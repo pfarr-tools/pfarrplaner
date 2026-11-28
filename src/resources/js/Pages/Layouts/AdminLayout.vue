@@ -153,13 +153,15 @@ export default {
         if (this.title != '') document.title = this.title + ' :: ' + this.layout.appName
     },
     data() {
+        const currentUser = /** @type {{ data?: unknown }} */ (this.$page.props.currentUser ?? {})
+
         return {
             sidebarPinned: false,
             sidebarHovered: false,
             mobileMenuOpen: false,
             dev: this.$page.props.dev,
             package: this.$page.props.package,
-            user: this.$page.props.currentUser.data,
+            user: currentUser.data ?? null,
             collapsed: true,
             layout: this.$page.props,
         }
@@ -175,7 +177,7 @@ export default {
         togglePin() {
             this.sidebarPinned = !this.sidebarPinned
             // Pin-Status speichern
-            localStorage.setItem('pfarrplaner_sidebar_pinned', this.sidebarPinned)
+            localStorage.setItem('pfarrplaner_sidebar_pinned', String(this.sidebarPinned))
         },
         toggleMobileMenu() {
             this.mobileMenuOpen = !this.mobileMenuOpen

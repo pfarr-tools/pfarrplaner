@@ -325,19 +325,82 @@ import FormDatePicker from '../components/Ui/forms/FormDatePicker.vue'
 import NavButton from '../components/Ui/buttons/NavButton.vue'
 import CreateServiceWizardButton from '../components/Ui/wizards/CreateServiceWizardButton.vue'
 import { SERVICE_REALTIME_CHANGED_EVENT } from '../services/ServiceRealtime.js'
+import { resolveApiClient } from '../components/Ui/apiClient.js'
+import dayjs from 'dayjs'
 
+/**
+ * Konfiguration eines einzelnen Startbildschirm-Tabs.
+ *
+ * @typedef {{ type: string, config?: Record<string, unknown>, [key: string]: unknown }} HomeScreenTabDefinition
+ */
+
+/**
+ * Vollständige Tab-Konfiguration des Startbildschirms.
+ *
+ * @typedef {{ tabs: HomeScreenTabDefinition[], [key: string]: unknown }} HomeScreenTabsConfig
+ */
+
+/**
+ * Allgemeine Anzeigeeinstellungen des Startbildschirms.
+ *
+ * @typedef {{ wizardButtons: boolean|string, showReplacements: boolean, [key: string]: unknown }} HomeScreenConfig
+ */
+
+/**
+ * Laufzeitzustand eines angezeigten Tabs.
+ *
+ * @typedef {Object} HomeTabView
+ * @property {string} key Eindeutiger Schlüssel des Tabs.
+ * @property {string} type Typ des Tabs.
+ * @property {string} title Angezeigter Titel.
+ * @property {number} index Index in der Tab-Konfiguration.
+ * @property {string} description Beschreibung des Tabs.
+ * @property {number} count Anzahl der Einträge.
+ * @property {boolean} loaded Ob die Tab-Daten bereits geladen wurden.
+ * @property {HomeScreenTabDefinition} [tabObject] Ursprüngliche Tab-Konfiguration.
+ * @property {string} [badgeType] Farbe des Zähler-Badges.
+ * @property {unknown} [extra] Weitere, von Tab-Komponenten genutzte Werte.
+ */
+
+/**
+ * Gottesdienst aus der Schnellauswahl des Startbildschirms.
+ *
+ * @typedef {{ id: number|string, slug?: string, timeText?: string, titleText?: string, locationText?: string, [key: string]: unknown }} QuickPickService
+ */
+
+/**
+ * Stellt sicher, dass die Tab-Konfiguration immer ein Array enthält.
+ *
+ * @param {unknown} config Rohwert aus den Inertia-Props.
+ * @returns {HomeScreenTabsConfig} Normalisierte Tab-Konfiguration.
+ */
 function normalizeHomeScreenTabsConfig(config) {
     if (!config || typeof config !== 'object' || Array.isArray(config)) {
         return { tabs: [] }
     }
 
-    if (!Array.isArray(config.tabs)) {
-        config.tabs = []
-    }
+    const source = /** @type {Record<string, unknown>} */ (config)
+    const tabs = Array.isArray(source.tabs)
+        ? source.tabs.filter(
+              (tab) =>
+                  Boolean(tab) &&
+                  typeof tab === 'object' &&
+                  typeof (/** @type {{ type?: unknown }} */ (tab).type) === 'string',
+          )
+        : []
 
-    return config
+    return {
+        ...source,
+        tabs: /** @type {HomeScreenTabDefinition[]} */ (tabs),
+    }
 }
 
+/**
+ * Stellt sicher, dass die Anzeigeeinstellungen vollständig sind.
+ *
+ * @param {unknown} config Rohwert aus den Inertia-Props.
+ * @returns {HomeScreenConfig} Normalisierte Anzeigeeinstellungen.
+ */
 function normalizeHomeScreenConfig(config) {
     if (!config || typeof config !== 'object' || Array.isArray(config)) {
         return {
@@ -346,15 +409,19 @@ function normalizeHomeScreenConfig(config) {
         }
     }
 
-    if (typeof config.wizardButtons === 'undefined') {
-        config.wizardButtons = false
-    }
+    const source = /** @type {Record<string, unknown>} */ (config)
+    const wizardButtons =
+        typeof source.wizardButtons === 'string' || typeof source.wizardButtons === 'boolean'
+            ? source.wizardButtons
+            : false
+    const showReplacements =
+        typeof source.showReplacements === 'boolean' ? source.showReplacements : false
 
-    if (typeof config.showReplacements === 'undefined') {
-        config.showReplacements = false
+    return {
+        ...source,
+        wizardButtons,
+        showReplacements,
     }
-
-    return config
 }
 
 export default {
@@ -397,25 +464,55 @@ export default {
         this.settings.homeScreenTabsConfig = normalizeHomeScreenTabsConfig(
             this.settings.homeScreenTabsConfig,
         )
-        var index = 0
-        this.myTabsConfig.tabs.forEach(function (tab, tabIndex) {
+
+        this.myTabsConfig.tabs.forEach((tab, tabIndex) => {
             this.myTabs[tab.type + tabIndex] = {
-                title: this.tabTitles[tabIndex],
+                title:
+                    typeof this.tabTitles[tabIndex] === 'string'
+                        ? this.tabTitles[tabIndex]
+                        : tab.type,
                 key: tab.type + tabIndex,
+                type: tab.type,
+                index: tabIndex,
                 description: '',
                 count: 0,
                 tabObject: tab,
                 loaded: false,
             }
-        }, this)
+        })
     },
     computed: {
+        /**
+         * Monat des aktuell gewählten Schnellauswahl-Datums.
+         *
+         * @returns {string} Lokalisierter Monat mit Jahr.
+         */
         quickPickerMonthText() {
             return this.myQuickPickViewDate.locale('de').format('MMMM YYYY')
         },
     },
+    /**
+     * Initialer Zustand des Startbildschirms.
+     *
+     * @returns {{
+     *   myUser: unknown,
+     *   config: HomeScreenConfig,
+     *   myTabNames: string[],
+     *   myTabsConfig: HomeScreenTabsConfig,
+     *   myTabs: Record<string, HomeTabView>,
+     *   myActiveTab: string | null,
+     *   myDatePickerSettings: { format: string, locale: string },
+     *   myQuickPickerDate: import('dayjs').Dayjs,
+     *   myQuickPickViewDate: import('dayjs').Dayjs,
+     *   myQuickPickerServices: QuickPickService[],
+     *   myQuickPickerChanges: number,
+     *   myQuickPickerLoading: boolean
+     * }}
+     */
     data() {
-        let myTabNames = this.settings.homeScreenTabs ? this.settings.homeScreenTabs.split(',') : []
+        const myTabNames = this.settings.homeScreenTabs
+            ? String(this.settings.homeScreenTabs).split(',')
+            : []
         const homeScreenConfig = normalizeHomeScreenConfig(this.settings.homeScreenConfig)
         const tabsConfig = normalizeHomeScreenTabsConfig(this.settings.homeScreenTabsConfig)
 
@@ -441,47 +538,63 @@ export default {
     async mounted() {
         window.addEventListener(SERVICE_REALTIME_CHANGED_EVENT, this.serviceRealtimeHandler)
 
-        if (this.myActiveTab) {
-            await this.$api()
+        const activeTab = this.myActiveTab
+        if (activeTab) {
+            await resolveApiClient(this.$api)
                 .get(
                     route('api.tab', {
-                        tab: this.myActiveTab,
+                        tab: activeTab,
                     }),
                 )
                 .then((response) => {
-                    this.myTabs[this.myActiveTab] = response.data.data
-                    this.myTabs[this.myActiveTab].loaded = true
+                    const data = /** @type {{ data: Partial<HomeTabView> }} */ (response.data)
+                    const tab = this.myTabs[activeTab]
+                    if (!tab) return
+
+                    this.myTabs[activeTab] = { ...tab, ...data.data, loaded: true }
                     this.$forceUpdate()
                 })
 
-            await Object.keys(this.myTabs).forEach(function (tabKey) {
-                this.$api()
+            Object.keys(this.myTabs).forEach((tabKey) => {
+                resolveApiClient(this.$api)
                     .get(
                         route('api.tab.count', {
                             tab: tabKey,
                         }),
                     )
                     .then((response) => {
-                        this.myTabs[response.data.key].count = response.data.count
+                        const data = /** @type {{ key: string, count: number }} */ (response.data)
+                        const tab = this.myTabs[data.key]
+                        if (!tab) return
+
+                        tab.count = data.count
                         this.$forceUpdate()
                     })
-            }, this)
+            })
 
-            await Object.keys(this.myTabs).forEach(function (tabKey) {
-                if (!this.myTabs[tabKey].loaded) {
-                    this.$api()
-                        .get(
-                            route('api.tab', {
-                                tab: tabKey,
-                            }),
-                        )
-                        .then((response) => {
-                            this.myTabs[tabKey] = response.data.data
-                            this.myTabs[tabKey].loaded = true
-                            this.$forceUpdate()
-                        })
-                }
-            }, this)
+            Object.keys(this.myTabs).forEach((tabKey) => {
+                const tab = this.myTabs[tabKey]
+                if (tab?.loaded) return
+
+                resolveApiClient(this.$api)
+                    .get(
+                        route('api.tab', {
+                            tab: tabKey,
+                        }),
+                    )
+                    .then((response) => {
+                        const data = /** @type {{ data: Partial<HomeTabView> }} */ (response.data)
+                        const currentTab = this.myTabs[tabKey]
+                        if (!currentTab) return
+
+                        this.myTabs[tabKey] = {
+                            ...currentTab,
+                            ...data.data,
+                            loaded: true,
+                        }
+                        this.$forceUpdate()
+                    })
+            })
         }
 
         this.quickPickDate(this.myQuickPickerDate)
@@ -492,64 +605,109 @@ export default {
     methods: {
         serviceRealtimeHandler() {
             Object.keys(this.myTabs)
-                .filter((tabKey) => this.myTabs[tabKey].loaded)
+                .filter((tabKey) => this.myTabs[tabKey]?.loaded)
                 .forEach((tabKey) => {
-                    this.$api()
+                    resolveApiClient(this.$api)
                         .get(route('api.tab', { tab: tabKey }))
                         .then((response) => {
-                            this.myTabs[tabKey] = response.data.data
-                            this.myTabs[tabKey].loaded = true
+                            const data = /** @type {{ data: Partial<HomeTabView> }} */ (
+                                response.data
+                            )
+                            const tab = this.myTabs[tabKey]
+                            if (!tab) return
+
+                            this.myTabs[tabKey] = { ...tab, ...data.data, loaded: true }
                             this.$forceUpdate()
                         })
-                        .catch((error) => {
-                            console.error('[Pfarrplaner] Home screen realtime refresh failed', {
-                                tab: tabKey,
-                                error,
-                            })
-                        })
+                        .catch((error) => this.logTabRefreshError(tabKey, error))
                 })
 
-            this.quickPickerDate(this.myQuickPickerDate)
+            this.quickPickDate(this.myQuickPickerDate)
         },
         /**
-         * Refresh quick-pick data and the visible calendar date.
+         * Protokolliert einen fehlgeschlagenen Realtime-Refresh eines Tabs.
          *
-         * @param {unknown} value Updated date value from the date picker.
+         * @param {string} tabKey Schlüssel des betroffenen Tabs.
+         * @param {unknown} error Aufgetretener Fehler.
+         * @returns {void}
+         */
+        logTabRefreshError(tabKey, error) {
+            console.error('[Pfarrplaner] Home screen realtime refresh failed', {
+                tab: tabKey,
+                error,
+            })
+        },
+        /**
+         * Aktualisiert die Schnellauswahl und das sichtbare Kalenderdatum.
+         *
+         * @param {unknown} value Neuer Wert des Datums-Pickers.
+         * @returns {void}
          */
         quickPickerUpdated(value) {
             this.quickPickDate(value)
             this.updateViewDate()
         },
+        /**
+         * Bestimmt den Komponentennamen zum Tab-Typ.
+         *
+         * @param {HomeTabView} tab Anzuzeigender Tab.
+         * @returns {string} Registrierter Komponentenname.
+         */
         tabComponent(tab) {
             return tab.type.charAt(0).toUpperCase() + tab.type.slice(1) + 'Tab'
         },
+        /**
+         * Aktiviert einen Tab.
+         *
+         * @param {HomeTabView} tab Anzuzeigender Tab.
+         * @returns {void}
+         */
         loadTab(tab) {
             this.myActiveTab = tab.key
             this.$forceUpdate()
         },
+        /**
+         * Lädt die Gottesdienste für das gewählte Schnellauswahl-Datum.
+         *
+         * @param {unknown} d Neuer Datumswert des Pickers.
+         * @returns {void}
+         */
         quickPickDate(d) {
-            const quickPickerDate = moment.isMoment(d) ? d : moment(d)
+            const input =
+                typeof d === 'string' ||
+                typeof d === 'number' ||
+                d instanceof Date ||
+                dayjs.isDayjs(d)
+                    ? d
+                    : undefined
+            const quickPickerDate = moment(input)
             if (!quickPickerDate.isValid()) {
                 return
             }
 
             this.myQuickPickerDate = quickPickerDate
             this.myQuickPickerLoading = true
-            this.$api()
+            resolveApiClient(this.$api)
                 .get(
                     route('api.calendar.quick-pick', {
                         date: this.myQuickPickerDate.format('DD.MM.YYYY'),
                     }),
                 )
                 .then((response) => {
-                    this.myQuickPickerServices = response.data
+                    this.myQuickPickerServices = /** @type {QuickPickService[]} */ (response.data)
                     this.myQuickPickerLoading = false
                     this.myQuickPickerChanges++
                     this.$forceUpdate()
                 })
         },
+        /**
+         * Übernimmt das sichtbare Datum aus einem Date-Picker-Event.
+         *
+         * @param {{ viewDate?: import('dayjs').Dayjs } | undefined} [e] Date-Picker-Event.
+         * @returns {void}
+         */
         updateViewDate(e) {
-            if (e && e.viewDate) {
+            if (e?.viewDate) {
                 this.myQuickPickViewDate = e.viewDate
             }
             this.$forceUpdate()
@@ -559,12 +717,30 @@ export default {
                 route('calendar', { date: this.myQuickPickViewDate.format('YYYY-MM') }),
             )
         },
+        /**
+         * Öffnet den Editor für einen Gottesdienst.
+         *
+         * @param {QuickPickService} service Ausgewählter Gottesdienst.
+         * @returns {void}
+         */
         editService(service) {
             this.$inertia.get(route('service.edit', { service: service.slug }))
         },
+        /**
+         * Öffnet den Liturgie-Editor für einen Gottesdienst.
+         *
+         * @param {QuickPickService} service Ausgewählter Gottesdienst.
+         * @returns {void}
+         */
         editLiturgy(service) {
             this.$inertia.get(route('liturgy.editor', { service: service.slug }))
         },
+        /**
+         * Öffnet den Predigt-Editor für einen Gottesdienst.
+         *
+         * @param {QuickPickService} service Ausgewählter Gottesdienst.
+         * @returns {void}
+         */
         editSermon(service) {
             this.$inertia.get(route('service.sermon.editor', { service: service.slug }))
         },

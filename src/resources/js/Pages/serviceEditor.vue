@@ -177,9 +177,9 @@
                         title="Kasualien"
                         :active-tab="activeTab"
                         :count="
-                            service.funerals.length +
-                            service.baptisms.length +
-                            service.weddings.length
+                            (service.funerals?.length ?? 0) +
+                            (service.baptisms?.length ?? 0) +
+                            (service.weddings?.length ?? 0)
                         "
                     />
                     <tab-header
@@ -198,7 +198,7 @@
                         id="registrations"
                         title="Anmeldungen"
                         :active-tab="activeTab"
-                        :count="service.seating ? service.seating.count : 0"
+                        :count="service.seating?.count ?? 0"
                     />
                     <tab-header
                         v-if="service.id"
@@ -212,12 +212,12 @@
                         id="comments"
                         title="Kommentare"
                         :active-tab="activeTab"
-                        :count="service.comments ? service.comments.length : 0"
+                        :count="service.comments?.length ?? 0"
                     />
                 </tab-headers>
             </template>
             <form
-                @submit.prevent="saveService"
+                @submit.prevent="saveService(true)"
                 id="serviceEditorForm"
                 class="service-editor-form"
                 aria-label="Veranstaltung bearbeiten"
@@ -340,6 +340,63 @@ import RegistrationsTab from '../components/ServiceEditor/tabs/RegistrationsTab.
 import NavButton from '../components/Ui/buttons/NavButton.vue'
 import RecurrenceTab from '../components/ServiceEditor/tabs/RecurrenceTab.vue'
 import { Link as InertiaLink } from '@inertiajs/vue3'
+import { resolveApiClient } from '../components/Ui/apiClient.js'
+
+/** @typedef {import('../components/ServiceEditor/types.d.ts').ServicePerson} ServicePerson */
+/** @typedef {import('../components/ServiceEditor/types.d.ts').ServiceAttachment} ServiceAttachment */
+/** @typedef {import('../components/ServiceEditor/types.d.ts').LiturgySheet} LiturgySheet */
+
+/** Ein Mitwirkender, der im Editor bereits als Objekt oder noch als Kennung vorliegt. */
+/** @typedef {ServicePerson | number | string} ServiceParticipant */
+
+/**
+ * Veranstaltungsdaten in der Form, wie sie der Editor verarbeitet.
+ *
+ * @typedef {{ [key: string]: unknown,
+ *   id?: number|string,
+ *   slug?: string,
+ *   event_class?: string,
+ *   alt_liturgy_date?: string|null,
+ *   pastors?: ServiceParticipant[],
+ *   organists?: ServiceParticipant[],
+ *   sacristans?: ServiceParticipant[],
+ *   tags?: ServicePerson[],
+ *   service_groups?: ServicePerson[],
+ *   related_cities?: Array<number|string|{id: number|string}>,
+ *   ministriesByCategory?: Record<string, ServiceParticipant[]>,
+ *   attachments?: ServiceAttachment[],
+ *   liturgy_blocks?: unknown[],
+ *   konfiapp_event_qr?: unknown,
+ *   funerals?: unknown[],
+ *   baptisms?: unknown[],
+ *   weddings?: unknown[],
+ *   seating?: { count?: number }|null,
+ *   comments?: unknown[] }} ServiceEditorRecord
+ */
+
+/** Ein Begriff aus der Liste der Dienste. */
+/** @typedef {{ category: string }} MinistryOption */
+
+/** Antwort der API zur Auswahl von Mitwirkenden. */
+/** @typedef {{ users: ServicePerson[], teams: ServicePerson[] }} PeopleSelectResponse */
+
+/**
+ * Datenpaket, das beim Speichern an die Anwendung gesendet wird.
+ *
+ * @typedef {{ [key: string]: unknown,
+ *   alt_liturgy_date: string|null,
+ *   participants: {
+ *     P: Array<number|string>,
+ *     O: Array<number|string>,
+ *     M: Array<number|string>
+ *   },
+ *   ministries: Record<number, { description: string, people: Array<number|string> }>,
+ *   tags: Array<number|string>,
+ *   serviceGroups: Array<number|string>,
+ *   closeAfterSaving?: number,
+ *   attachments?: Array<unknown>,
+ *   attachment_text?: string[] }} ServiceUpdatePayload
+ */
 
 export default {
     name: 'serviceEditor',
@@ -365,42 +422,71 @@ export default {
         TabHeaders,
     },
     props: {
-        service: Object,
-        tab: String,
-        locations: Array,
-        tags: Array,
-        serviceGroups: Array,
-        liturgySheets: Object,
-        backRoute: String,
-        availableCities: Array,
-        liturgyInfo: Array,
-        adsConfig: Object,
-        adChannels: Object,
-        offeringCertificate: Object,
+        service: { type: Object, required: true },
+        tab: { type: String, default: 'home' },
+        locations: { type: Array, default: () => [] },
+        tags: { type: Array, default: () => [] },
+        serviceGroups: { type: Array, default: () => [] },
+        liturgySheets: { type: Object, required: true },
+        backRoute: { type: String, required: true },
+        availableCities: { type: Array, default: () => [] },
+        liturgyInfo: { type: Array, default: () => [] },
+        adsConfig: { type: Object, default: () => ({}) },
+        adChannels: { type: Object, default: () => ({}) },
+        offeringCertificate: { type: Object, default: null },
     },
     created() {
-        this.normalizeServiceArrays(this.service)
+        this.normalizeServiceArrays(/** @type {ServiceEditorRecord} */ (this.service))
     },
     computed: {
         hasStreaming() {
             return Boolean(this.service?.id && this.service?.city?.google_access_token)
         },
+        /**
+         * Ob unter den Anhängen Bekanntgaben vorhanden sind.
+         *
+         * @returns {boolean} Wahr, wenn Bekanntgaben vorhanden sind.
+         */
         hasAnnouncements() {
             if (!this.service.id) return false
-            return this.service.attachments.some((attachment) => attachment.title == 'Bekanntgaben')
+            const attachments = /** @type {ServiceAttachment[]} */ (this.service.attachments ?? [])
+            return attachments.some((attachment) => attachment.title == 'Bekanntgaben')
         },
     },
+    /**
+     * Initialer Zustand des Veranstaltungseditors.
+     *
+     * @returns {{
+     *   apiToken: string,
+     *   activeTab: string,
+     *   editedService: ServiceEditorRecord,
+     *   files: { attachments: Array<ServiceAttachment|null>, attachment_text: string[] },
+     *   counted: number,
+     *   peopleCount: number,
+     *   peopleLoaded: boolean,
+     *   ministriesLoaded: boolean,
+     *   lists: { users: ServicePerson[], teams: ServicePerson[], ministries: MinistryOption[] }
+     * }}
+     */
     data() {
-        for (const relatedCityId in this.service.related_cities) {
-            this.service.related_cities[relatedCityId] =
-                this.service.related_cities[relatedCityId].id
-        }
+        const record = /** @type {ServiceEditorRecord} */ (this.service)
+        const relatedCities = record.related_cities ?? []
+        relatedCities.forEach((city, index) => {
+            if (city && typeof city === 'object') {
+                relatedCities[index] = city.id
+            }
+        })
+        record.related_cities = relatedCities
 
-        let myService = this.service
+        const myService = record
         myService.event_class = myService.event_class || 'service'
 
+        const currentUser = /** @type {{ data?: { api_token?: string } }} */ (
+            this.$page.props.currentUser ?? {}
+        )
+
         return {
-            apiToken: this.$page.props.currentUser.data.api_token,
+            apiToken: currentUser.data?.api_token ?? '',
             activeTab: this.tab,
             editedService: myService,
             files: { attachments: [null], attachment_text: [''] },
@@ -411,27 +497,34 @@ export default {
             lists: {
                 users: [],
                 teams: [],
-                ministries: {},
+                ministries: [],
             },
         }
     },
     mounted() {
-        this.$api()
+        resolveApiClient(this.$api)
             .get(route('api.people.select'))
             .then((response) => {
-                this.lists.users = response.data.users
-                this.lists.teams = response.data.teams
+                const data = /** @type {PeopleSelectResponse} */ (response.data)
+                this.lists.users = data.users
+                this.lists.teams = data.teams
                 this.peopleLoaded = true
             })
-        this.$api()
+        resolveApiClient(this.$api)
             .get(route('api.ministries.list'))
             .then((response) => {
-                this.lists.ministries = response.data
+                this.lists.ministries = /** @type {MinistryOption[]} */ (response.data)
                 this.ministriesLoaded = true
             })
         this.updatePeopleCounter()
     },
     methods: {
+        /**
+         * Stellt sicher, dass allerelationierten Arrays des Gottesdienstes Arrays sind.
+         *
+         * @param {ServiceEditorRecord} service Zu normalisierender Gottesdienst.
+         * @returns {void}
+         */
         normalizeServiceArrays(service) {
             ;[
                 'pastors',
@@ -448,37 +541,49 @@ export default {
                 service.ministriesByCategory = {}
             }
         },
+        /**
+         * Zählt die bereits ausgewählten Mitwirkenden.
+         *
+         * @returns {void}
+         */
         updatePeopleCounter() {
             let count = 0
-            let ministries = this.service.ministriesByCategory
+            const ministries = this.editedService.ministriesByCategory ?? {}
 
             ;[
-                this.editedService.pastors,
-                this.editedService.organists,
-                this.editedService.sacristans,
+                this.editedService.pastors ?? [],
+                this.editedService.organists ?? [],
+                this.editedService.sacristans ?? [],
             ].forEach((group) => {
                 group.forEach((person) => {
-                    if (isNaN(person)) count++
+                    if (isNaN(Number(person))) count++
                 })
             })
 
             Object.keys(ministries).forEach((ministry) => {
                 ministries[ministry].forEach((item) => {
-                    if (isNaN(item)) count++
+                    if (isNaN(Number(item))) count++
                 })
             })
             this.peopleCount = count
         },
+        /**
+         * Sendet die bearbeiteten Veranstaltungsdaten an die Anwendung.
+         *
+         * @param {boolean} closeAfterSaving Ob das Formular nach dem Speichern geschlossen wird.
+         * @returns {void}
+         */
         saveService(closeAfterSaving) {
+            /** @type {ServiceUpdatePayload} */
             const record = {
                 ...this.editedService,
                 alt_liturgy_date: this.editedService.alt_liturgy_date
                     ? moment(this.editedService.alt_liturgy_date).format('DD.MM.YYYY')
                     : null,
                 participants: {
-                    P: this.extractParticipants(this.editedService.pastors),
-                    O: this.extractParticipants(this.editedService.organists),
-                    M: this.extractParticipants(this.editedService.sacristans),
+                    P: this.extractParticipants(this.editedService.pastors ?? []),
+                    O: this.extractParticipants(this.editedService.organists ?? []),
+                    M: this.extractParticipants(this.editedService.sacristans ?? []),
                 },
                 ministries: {},
                 tags: [],
@@ -486,25 +591,34 @@ export default {
                 ...this.files,
             }
             let ct = 0
-            Object.keys(this.editedService.ministriesByCategory).forEach((key) => {
+            const ministriesByCategory = this.editedService.ministriesByCategory ?? {}
+            Object.keys(ministriesByCategory).forEach((key) => {
                 record.ministries[ct] = { description: key, people: [] }
-                this.editedService.ministriesByCategory[key].forEach((person) => {
-                    if (person) record.ministries[ct].people.push(person.id)
+                ministriesByCategory[key].forEach((person) => {
+                    if (person && typeof person === 'object') {
+                        record.ministries[ct].people.push(person.id)
+                    }
                 })
                 ct++
             })
-            this.editedService.tags.forEach((tag) => {
+            this.editedService.tags?.forEach((tag) => {
                 record.tags.push(tag.id)
             })
-            this.editedService.service_groups.forEach((group) => {
+            this.editedService.service_groups?.forEach((group) => {
                 record.serviceGroups.push(group.id)
             })
 
             record.closeAfterSaving = closeAfterSaving ? 1 : 0
 
-            this.$inertia.patch(route('service.update', this.service.slug), record, {
-                preserveState: false,
-            })
+            this.$inertia.patch(
+                route('service.update', this.service.slug),
+                /** @type {Record<string, import('@inertiajs/core').FormDataConvertible>} */ (
+                    /** @type {unknown} */ (record)
+                ),
+                {
+                    preserveState: false,
+                },
+            )
         },
         deleteService() {
             if (
@@ -513,25 +627,41 @@ export default {
                 )
             )
                 return
-            this.$inertia.delete(
-                route('service.destroy', this.editedService.slug),
-                {},
-                { preserveState: false },
-            )
+            const slug = this.editedService.slug
+            if (!slug) return
+
+            this.$inertia.delete(route('service.destroy', { service: slug }), {
+                preserveState: false,
+            })
         },
+        /**
+         * Extrahiert die Kennungen aus einer Liste ausgewählter Mitwirkender.
+         *
+         * @param {ServiceParticipant[]} e Ausgewählte Mitwirkende.
+         * @returns {Array<number|string>} Kennungen der Mitwirkenden.
+         */
         extractParticipants(e) {
-            var items = []
+            /** @type {Array<number|string>} */
+            const items = []
             e.forEach((person) => {
-                items.push(person.id)
+                if (person && typeof person === 'object') {
+                    items.push(person.id)
+                }
             })
             return items
         },
+        /**
+         * Zählt die zum Gottesdienst gehörenden Dateien und automatischen Anhänge.
+         *
+         * @returns {number} Anzahl der Anhänge.
+         */
         countAttachments() {
             if (!this.service.slug) return 0
-            let ctr = this.editedService.attachments.length
-            if (this.editedService.liturgy_blocks.length) {
-                for (const sheet in this.liturgySheets) {
-                    if (!this.liturgySheets[sheet].isNotAFile) ctr++
+            let ctr = this.editedService.attachments?.length ?? 0
+            if (this.editedService.liturgy_blocks?.length) {
+                const sheets = /** @type {Record<string, LiturgySheet>} */ (this.liturgySheets)
+                for (const sheet in sheets) {
+                    if (!sheets[sheet].isNotAFile) ctr++
                 }
             }
             if (this.editedService.konfiapp_event_qr) ctr++
@@ -551,8 +681,14 @@ export default {
             }
         },
     },
+    /**
+     * Reaktivitätsbrücke zu den Mitwirkenden-Listen für die Unterkomponenten.
+     *
+     * @returns {{ lists: { users: ServicePerson[], teams: ServicePerson[], ministries: MinistryOption[] } }}
+     */
     provide() {
-        const lists = {}
+        /** @type {{ users: ServicePerson[], teams: ServicePerson[], ministries: MinistryOption[] }} */
+        const lists = { users: [], teams: [], ministries: [] }
 
         Object.defineProperty(lists, 'users', {
             enumerable: true,

@@ -54,7 +54,7 @@
                     v-if="item.text === undefined"
                     class="px-4 p-2 text-start text-uppercase"
                 >
-                    {{ item }}
+                    {{ item.header }}
                 </div>
                 <inertia-link
                     v-if="item.text && item.inertia"
@@ -158,7 +158,7 @@
                     v-if="expanded && item.text === undefined"
                     class="px-4 p-2 text-start text-uppercase"
                 >
-                    {{ item }}
+                    {{ item.header }}
                 </div>
                 <inertia-link
                     v-if="item.text && item.inertia"
@@ -246,6 +246,55 @@
 </template>
 
 <script>
+/**
+ * Ein Menüeintrag der Seitenleiste: entweder eine Überschrift oder ein Link.
+ *
+ * @typedef {Object} SidebarItem
+ * @property {string} [text] Beschriftung eines Link-Eintrags.
+ * @property {boolean} [inertia] Ob der Link über Inertia geöffnet wird.
+ * @property {boolean} [active] Ob der Eintrag der aktiven Seite entspricht.
+ * @property {string} [url] Zieladresse des Eintrags.
+ * @property {string} [icon] CSS-Klasse des Symbols.
+ * @property {boolean} [profile] Ob das Symbol ein Profilbild darstellt.
+ * @property {string} [icon_color] Farbe des Symbols.
+ * @property {string} [header] Beschriftung eines Überschriften-Eintrags.
+ */
+
+/**
+ * Die für die Anzeige der Sidebar relevanten Paketinformationen.
+ *
+ * @typedef {Object} SidebarPackageInfo
+ * @property {{ version?: unknown }} [info] Versionsinformationen.
+ * @property {unknown} [env] Umgebung der Anwendung.
+ * @property {unknown} [date] Build-Datum der Anwendung.
+ */
+
+/**
+ * Normalisiert einen rohen Menüeintrag aus den Inertia-Props.
+ *
+ * @param {unknown} item Roher Menüeintrag.
+ * @returns {SidebarItem} Einheitlich strukturierter Menüeintrag.
+ */
+function normalizeSidebarItem(item) {
+    if (typeof item === 'string') {
+        return { header: item }
+    }
+    if (!item || typeof item !== 'object') {
+        return {}
+    }
+
+    const source = /** @type {Record<string, unknown>} */ (item)
+    return {
+        text: typeof source.text === 'string' ? source.text : undefined,
+        inertia: Boolean(source.inertia),
+        active: Boolean(source.active),
+        url: typeof source.url === 'string' ? source.url : '',
+        icon: typeof source.icon === 'string' ? source.icon : undefined,
+        profile: Boolean(source.profile),
+        icon_color: typeof source.icon_color === 'string' ? source.icon_color : undefined,
+    }
+}
+
 export default {
     name: 'Sidebar',
     props: {
@@ -253,6 +302,15 @@ export default {
         hovered: Boolean,
         mobile: Boolean,
     },
+    /**
+     * Initialer Zustand des Unterstützungs-Popups.
+     *
+     * @returns {{
+     *   supportMenuOpen: boolean,
+     *   supportMenuStyle: Record<string, string>,
+     *   supportMenuButton: HTMLElement | null
+     * }}
+     */
     data() {
         return {
             supportMenuOpen: false,
@@ -264,17 +322,35 @@ export default {
         expanded() {
             return this.pinned || this.hovered
         },
+        /**
+         * Version, Umgebung und Build-Datum für den Tooltip des Logos.
+         *
+         * @returns {string} Formatierte Paketinformation.
+         */
         appInfo() {
-            return (
-                this.$page.props.package.info.version +
-                '-' +
-                this.$page.props.package.env +
-                ', ' +
-                moment(this.$page.props.package.date).locale('de').format('LLLL')
+            const packageInfo = /** @type {SidebarPackageInfo} */ (this.$page.props.package ?? {})
+            const version = packageInfo.info?.version ?? ''
+            const env = packageInfo.env ?? ''
+            const date = moment(
+                typeof packageInfo.date === 'string' || typeof packageInfo.date === 'number'
+                    ? packageInfo.date
+                    : undefined,
             )
+
+            return `${String(version)}-${String(env)}, ${date.locale('de').format('LLLL')}`
         },
+        /**
+         * Normalisierte Menüeinträge der Seitenleiste.
+         *
+         * @returns {SidebarItem[]} Menüeinträge in darstellbarer Form.
+         */
         menu() {
-            return this.$page.props.menu
+            const items = this.$page.props.menu
+            if (!Array.isArray(items)) {
+                return []
+            }
+
+            return items.map(normalizeSidebarItem)
         },
         appName() {
             return this.$page.props.appName
@@ -296,30 +372,55 @@ export default {
             this.supportMenuOpen = false
             this.supportMenuButton = null
         },
+        /**
+         * Schließt das Unterstützungs-Popup bei einem Klick außerhalb.
+         *
+         * @param {MouseEvent} event Auslösendes Klickereignis.
+         * @returns {void}
+         */
         handleDocumentClick(event) {
             if (!this.supportMenuOpen) return
 
-            const clickedButton = this.supportMenuButton?.contains(event.target)
-            const clickedPopup = this.$refs.supportPopup?.contains(event.target)
+            const target = /** @type {Node | null} */ (event.target)
+            const clickedButton = this.supportMenuButton?.contains(target)
+            const popup = /** @type {HTMLElement | undefined} */ (
+                /** @type {unknown} */ (this.$refs.supportPopup)
+            )
+            const clickedPopup = popup?.contains(target)
 
             if (!clickedButton && !clickedPopup) {
                 this.closeSupportMenu()
             }
         },
+        /**
+         * Reicht den Hover-Status an die übergeordnete Layout-Komponente weiter.
+         *
+         * @param {boolean} state Neuer Hover-Status.
+         * @returns {void}
+         */
         setHover(state) {
             this.$emit('hover', state)
         },
+        /**
+         * Öffnet oder schließt das Unterstützungs-Popup am Button.
+         *
+         * @param {MouseEvent} event Auslösendes Klickereignis.
+         * @returns {void}
+         */
         toggleSupportMenu(event) {
             if (this.supportMenuOpen) {
                 this.closeSupportMenu()
                 return
             }
 
-            const rect = event.currentTarget.getBoundingClientRect()
+            const button = /** @type {HTMLElement | null} */ (event.currentTarget)
+            if (!button) return
+
+            const rect = button.getBoundingClientRect()
             const popupWidth = 240
             const left = Math.min(Math.max(12, rect.left), window.innerWidth - popupWidth - 12)
 
-            this.supportMenuButton = event.currentTarget
+            this.supportMenuButton = button
             this.supportMenuStyle = {
                 top: `${rect.top - 8}px`,
                 left: `${left}px`,

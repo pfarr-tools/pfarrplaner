@@ -147,23 +147,50 @@
 </template>
 
 <script>
+/**
+ * Angemeldeter Benutzer, wie er für die Topbar benötigt wird.
+ *
+ * @typedef {Object} TopbarUser
+ * @property {string} [name] Anzeigename.
+ * @property {string} [email] E-Mail-Adresse.
+ * @property {string} [image] Pfad zum Profilbild.
+ */
+
 export default {
     name: 'Topbar',
     computed: {
+        /**
+         * Angemeldeter Benutzer aus den Inertia-Props.
+         *
+         * @returns {TopbarUser} Benutzerdaten für das Profilmenü.
+         */
         user() {
-            return this.$page.props.currentUser.data
+            const currentUser = /** @type {{ data?: TopbarUser }} */ (
+                this.$page.props.currentUser ?? {}
+            )
+            return currentUser.data ?? {}
         },
         adminUserSwitchBack() {
             return this.$page.props.adminUserSwitchBack
         },
+        /**
+         * Slug der im Benutzermenü verlinkten Hilfeseite.
+         *
+         * @returns {string} Pfad der Hilfeseite ohne führende oder abschließende Schrägstriche.
+         */
         helpPage() {
-            return this.$page.props.helpPage ?? 'benutzerhandbuch'
+            return String(this.$page.props.helpPage ?? 'benutzerhandbuch')
         },
+        /**
+         * Vollständige URL zur passenden Seite im Benutzerhandbuch.
+         *
+         * @returns {string} Handbuch-URL.
+         */
         helpUrl() {
-            const baseUrl = (
-                this.$page.props.manualBaseUrl ?? 'https://handbuch.pfarrplaner.de'
+            const baseUrl = String(
+                this.$page.props.manualBaseUrl ?? 'https://handbuch.pfarrplaner.de',
             ).replace(/\/+$/, '')
-            const helpPage = String(this.helpPage || '').replace(/^\/+|\/+$/g, '')
+            const helpPage = this.helpPage.replace(/^\/+|\/+$/g, '')
             const suffix = helpPage ? `/${helpPage}/` : ''
 
             return `${baseUrl}${suffix}`
