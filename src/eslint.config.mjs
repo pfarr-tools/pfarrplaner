@@ -1,8 +1,10 @@
 import eslint from '@eslint/js'
 import jsdoc from 'eslint-plugin-jsdoc'
 import vue from 'eslint-plugin-vue'
+import globalsPackage from 'globals'
 
 const globals = {
+    ...globalsPackage.browser,
     __dirname: 'readonly',
     console: 'readonly',
     define: 'readonly',
@@ -14,6 +16,8 @@ const globals = {
     process: 'readonly',
     vi: 'readonly',
     window: 'readonly',
+    route: 'readonly',
+    moment: 'readonly',
 }
 
 export default [
