@@ -39,15 +39,18 @@
             id="servicesAccordion"
         >
             <accordion-element
-                v-for="(service, serviceIndex, serviceKey) in services"
-                v-if="service.konfiapp_event_qr"
+                v-for="(service, serviceIndex) in myServicesWithQR"
                 :title="
                     service.timeText + ': ' + service.titleText + ' (' + service.locationText + ')'
                 "
-                :key="serviceKey"
+                :key="serviceIndex"
             >
                 <img
-                    :src="route('qrcode', service.konfiapp_event_qr)"
+                    :src="
+                        service.konfiapp_event_qr
+                            ? route('qrcode', [service.konfiapp_event_qr])
+                            : ''
+                    "
                     class="img-fluid qr"
                 />
                 <div class="text-small">{{ getType(service) }}</div>
@@ -62,7 +65,7 @@
                 <thead></thead>
                 <tbody>
                     <tr
-                        v-for="(service, serviceIndex, serviceKey) in myServicesWithoutQR"
+                        v-for="(service, serviceKey) in myServicesWithoutQR"
                         :title="
                             service.timeText +
                             ': ' +
@@ -108,23 +111,45 @@ import Accordion from '../../../components/Ui/accordion/Accordion.vue'
 import AccordionElement from '../../../components/Ui/accordion/AccordionElement.vue'
 import FormSelectize from '../../../components/Ui/forms/FormSelectize.vue'
 
+/** @typedef {{ id?: string|number, slug?: string, timeText?: string, titleText?: string, locationText?: string, konfiapp_event_qr?: string|null, konfiapp_event_type?: string|number|null }} QrService */
+/** @typedef {{ id: string|number, punktzahl?: number, name?: string }} QrType */
+
 export default {
     name: 'QR',
     components: { FormSelectize, AccordionElement, Accordion },
     props: ['services', 'city', 'types', 'servicesWithoutQR'],
     data() {
-        let myServicesWithoutQR = this.servicesWithoutQR
-        for (let index in myServicesWithoutQR) {
-            myServicesWithoutQR[index].konfiapp_event_type = this.city.konfiapp_default_type || null
-        }
+        const myServicesWithoutQR = /** @type {QrService[]} */ (this.servicesWithoutQR || [])
+        myServicesWithoutQR.forEach((service) => {
+            service.konfiapp_event_type = this.city.konfiapp_default_type || null
+        })
 
         return {
             myServicesWithoutQR,
         }
     },
+    computed: {
+        /**
+         * Filtert die Gottesdienste mit QR-Code für die Akkordeonansicht.
+         *
+         * @returns {QrService[]} Gottesdienste mit angelegtem QR-Code.
+         */
+        myServicesWithQR() {
+            return /** @type {QrService[]} */ (this.services || []).filter(
+                (service) => service.konfiapp_event_qr,
+            )
+        },
+    },
     methods: {
+        /**
+         * Beschreibt die Kategorie und Punktzahl des gewählten Gottesdiensttyps.
+         *
+         * @param {QrService} service Gottesdienst mit gewähltem Typ.
+         * @returns {string} Beschreibung des Typs.
+         */
         getType(service) {
-            let filtered = this.types.filter((item) => {
+            const types = /** @type {QrType[]} */ (this.types || [])
+            const filtered = types.filter((item) => {
                 return item.id == service.konfiapp_event_type
             })
             if (filtered.length == 0) return ''
@@ -135,9 +160,15 @@ export default {
                 filtered[0]['name']
             )
         },
+        /**
+         * Legt den QR-Code für den gewählten Gottesdienst an.
+         *
+         * @param {QrService} service Gottesdienst mit gewähltem Typ.
+         * @returns {void}
+         */
         createQR(service) {
-            if (!service.konfiapp_event_type) return
-            this.$inertia.post(route('service.createQR', service.slug), {
+            if (!service.konfiapp_event_type || !service.slug) return
+            this.$inertia.post(route('service.createQR', [service.slug]), {
                 type: service.konfiapp_event_type,
             })
         },

@@ -34,7 +34,7 @@
             v-model="myType"
         />
         <div
-            v-if="link.needs.includes('cities')"
+            v-if="link && link.needs.includes('cities')"
             :key="link.id"
         >
             <FormSelectize
@@ -45,7 +45,7 @@
             />
         </div>
         <div
-            v-if="link.needs.includes('includeHidden')"
+            v-if="link && link.needs.includes('includeHidden')"
             :key="link.id"
         >
             <FormCheck
@@ -110,41 +110,61 @@
 import FormSelectize from '../../components/Ui/forms/FormSelectize.vue'
 import FormCheck from '../../components/Ui/forms/FormCheck.vue'
 
+/** @typedef {{ id: string|number, needs: string[] }} CalendarLink */
+/** @typedef {{ id: string|number }} CityOption */
+/** @typedef {{ cities: Array<string|number>, includeHidden: boolean }} CalendarLinkForm */
+/** @typedef {{ data: { id: string|number } }} CurrentUser */
+
 export default {
     name: 'Connect',
     props: ['calendarLinks', 'cities'],
     components: { FormCheck, FormSelectize },
     computed: {
+        /**
+         * Ermittelt den gewählten Kalenderlink anhand seiner Kennung.
+         *
+         * @returns {CalendarLink | undefined} Gewählter Kalenderlink.
+         */
         link() {
-            return this.calendarLinks.filter((item) => {
-                return item.id === this.myType
-            })[0]
+            const calendarLinks = /** @type {CalendarLink[]} */ (this.calendarLinks || [])
+            return calendarLinks.find((item) => item.id === this.myType)
         },
+        /**
+         * Baut die abonnierbare Kalender-URL mit allen benötigten Parametern.
+         *
+         * @returns {string} Kalender-URL oder ein leerer String ohne Token.
+         */
         url() {
-            if (!this.feedToken) return ''
+            if (!this.feedToken || !this.link) return ''
+            const currentUser = /** @type {CurrentUser} */ (
+                /** @type {unknown} */ (this.$page.props.currentUser)
+            )
+            /** @type {Record<string, string|number>} */
             const data = {
-                user: this.$page.props.currentUser.data.id,
+                user: currentUser.data.id,
                 token: this.feedToken,
                 key: this.link.id,
             }
             if (this.link.needs.includes('cities')) {
-                data['cities'] = this.myForm.cities.join(',')
+                data.cities = this.myForm.cities.join(',')
             }
             if (this.link.needs.includes('includeHidden')) {
-                data['includeHidden'] = this.myForm.includeHidden ? 1 : 0
+                data.includeHidden = this.myForm.includeHidden ? 1 : 0
             }
             return route('ical.export', data)
         },
     },
     data() {
+        const calendarLinks = /** @type {CalendarLink[]} */ (this.calendarLinks || [])
+        const cities = /** @type {CityOption[]} */ (this.cities || [])
         return {
-            myType: this.calendarLinks.length ? this.calendarLinks[0].id : null,
-            feedToken: null,
+            myType: calendarLinks.length ? calendarLinks[0].id : null,
+            feedToken: /** @type {string | null} */ (null),
             creatingToken: false,
-            myForm: {
-                cities: this.cities.length ? [this.cities[0].id] : null,
+            myForm: /** @type {CalendarLinkForm} */ ({
+                cities: cities.length ? [cities[0].id] : [],
                 includeHidden: false,
-            },
+            }),
         }
     },
     methods: {

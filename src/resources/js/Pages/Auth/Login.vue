@@ -127,14 +127,12 @@
                             </div>
                             <p
                                 v-if="
-                                    $page.props.flash?.status &&
-                                    !emailLinkRequested &&
-                                    !emailLinkStatusDismissed
+                                    flashStatus && !emailLinkRequested && !emailLinkStatusDismissed
                                 "
                                 class="text-success mt-2"
                                 role="status"
                             >
-                                {{ $page.props.flash.status }}
+                                {{ flashStatus }}
                             </p>
                             <p
                                 v-if="emailLinkError"
@@ -177,12 +175,12 @@
                             </div>
                         </div>
                         <p
-                            v-if="$page.props.flash?.status"
+                            v-if="flashStatus"
                             class="alert alert-warning mt-3"
                             role="alert"
                             data-testid="login-status"
                         >
-                            {{ $page.props.flash.status }}
+                            {{ flashStatus }}
                         </p>
                         <p
                             v-for="(error, field) in $page.props.errors || {}"
@@ -253,6 +251,11 @@ import FormCsrfToken from '../../components/Ui/forms/FormCsrfToken.vue'
 import DonationNotice from '../../components/Ui/DonationNotice.vue'
 import { Passkeys } from '@laravel/passkeys'
 
+/** @typedef {{ email: string, name: string, title?: string }} DemoUser */
+/** @typedef {{ status?: string, success?: string }} FlashMessages */
+/** @typedef {{ dev?: boolean, demo?: boolean, users?: DemoUser[], flash?: FlashMessages, [key: string]: unknown }} LoginPageProps */
+/** @typedef {{ name?: string, status?: number }} PasskeyFailure */
+
 export default {
     name: 'Login',
     components: { DonationNotice, FormCsrfToken, FormInput },
@@ -260,13 +263,25 @@ export default {
         layout() {
             return this.$page.props
         },
+        /**
+         * Statusmeldung aus den Flash-Daten der Anmeldeseite.
+         *
+         * @returns {string} Anzuzeigende Statusmeldung.
+         */
+        flashStatus() {
+            const pageProps = /** @type {LoginPageProps} */ (
+                /** @type {unknown} */ (this.$page.props)
+            )
+            return pageProps.flash?.status || ''
+        },
     },
     data() {
+        const pageProps = /** @type {LoginPageProps} */ (/** @type {unknown} */ (this.$page.props))
         return {
             csrf: null,
-            dev: this.$page.props.dev,
-            demo: this.$page.props.demo,
-            users: this.$page.props.users || [],
+            dev: pageProps.dev,
+            demo: pageProps.demo,
+            users: /** @type {DemoUser[]} */ (pageProps.users || []),
             loggingIn: false,
             passkeyLoading: false,
             emailLinkLoading: false,
@@ -275,7 +290,7 @@ export default {
             passkeyError: '',
             emailLinkError: '',
             form: {
-                email: this.$page.props.users?.[0]?.email || '',
+                email: pageProps.users?.[0]?.email || '',
             },
         }
     },
@@ -317,13 +332,22 @@ export default {
                 this.passkeyLoading = false
             }
         },
-        /** Explain common browser and device failures without exposing server details. */
+        /**
+         * Explain common browser and device failures without exposing server details.
+         *
+         * @param {unknown} error Fehlerobjekt der Passkey-API.
+         * @returns {string} Verständliche Fehlermeldung.
+         */
         passkeyErrorMessage(error) {
             if (!window.isSecureContext) {
                 return 'Passkeys benötigen eine sichere Verbindung (HTTPS). Öffne Pfarrplaner über eine HTTPS-Adresse oder nutze den E-Mail-Link.'
             }
 
-            switch (error?.name) {
+            const failure = /** @type {PasskeyFailure} */ (
+                /** @type {unknown} */ (error && typeof error === 'object' ? error : {})
+            )
+
+            switch (failure.name) {
                 case 'NotSupportedError':
                     return 'Dieser Browser oder dieses Gerät unterstützt die Passkey-Anmeldung nicht.'
                 case 'InvalidDomainError':
@@ -331,7 +355,7 @@ export default {
                 case 'UserCancelledError':
                     return 'Der Browser oder Geräteschlüssel hat die Passkey-Anmeldung abgebrochen. Prüfe, ob auf diesem Gerät ein Passkey für Pfarrplaner verfügbar ist, oder melde dich per E-Mail-Link an.'
                 case 'ServerError':
-                    return error.status === 429
+                    return failure.status === 429
                         ? 'Zu viele Passkey-Versuche. Bitte warte kurz oder melde dich per E-Mail-Link an.'
                         : 'Die Passkey-Anmeldung konnte nicht abgeschlossen werden. Bitte versuche es erneut oder nutze den E-Mail-Link.'
                 default:
@@ -367,11 +391,17 @@ export default {
                 this.emailLinkLoading = false
             }
         },
-        /** Submit the demo account selector form. */
+        /**
+         * Submit the demo account selector form with a fresh CSRF token.
+         *
+         * @param {SubmitEvent} event Absende-Ereignis des Anmeldeformulars.
+         * @returns {void}
+         */
         submit(event) {
             if (this.loggingIn || !this.demo) return
-            this.loggingIn = true
             const form = event.currentTarget
+            if (!(form instanceof window.HTMLFormElement)) return
+            this.loggingIn = true
             window.axios
                 .get(window.route('csrf.keepalive'))
                 .then((response) => {

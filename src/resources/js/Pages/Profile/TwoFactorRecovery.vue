@@ -86,6 +86,8 @@
 import axios from 'axios'
 import FormInput from '@/components/Ui/forms/FormInput.vue'
 
+/** @typedef {{ provisioning_uri: string, recovery_codes: string[] }} TwoFactorSetup */
+
 export default {
     name: 'TwoFactorRecovery',
     components: { FormInput },
@@ -97,7 +99,7 @@ export default {
             code: '',
             complete: false,
             error: '',
-            setup: null,
+            setup: /** @type {TwoFactorSetup | null} */ (null),
         }
     },
     computed: {
@@ -113,6 +115,12 @@ export default {
         async startEnrolment() {
             await this.runRequest(
                 () => axios.post(window.route('user.two-factor.start'), {}),
+                /**
+                 * Übernimmt die einmalig angezeigten TOTP-Einrichtungsdaten.
+                 *
+                 * @param {import('axios').AxiosResponse<TwoFactorSetup>} response Antwort mit dem TOTP-Setup.
+                 * @returns {void}
+                 */
                 (response) => {
                     this.setup = response.data
                 },
@@ -134,7 +142,13 @@ export default {
                 },
             )
         },
-        /** Run a TOTP request and keep server details and submitted secrets out of UI state. */
+        /**
+         * Run a TOTP request and keep server details and submitted secrets out of UI state.
+         *
+         * @param {() => Promise<import('axios').AxiosResponse>} request Auszuführender HTTP-Request.
+         * @param {(response: import('axios').AxiosResponse) => void} onSuccess Callback bei erfolgreicher Antwort.
+         * @returns {Promise<void>}
+         */
         async runRequest(request, onSuccess) {
             this.busy = true
             this.error = ''
@@ -144,7 +158,7 @@ export default {
                 onSuccess(response)
             } catch (error) {
                 this.error =
-                    error.response?.status === 429
+                    axios.isAxiosError(error) && error.response?.status === 429
                         ? 'Zu viele Versuche. Bitte später erneut versuchen.'
                         : 'Die Zwei-Faktor-Einrichtung konnte nicht ausgeführt werden.'
             } finally {

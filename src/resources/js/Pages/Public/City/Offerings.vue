@@ -231,10 +231,14 @@
 import { formatPlannerDateForDisplay } from '../../../helpers/plannerDates'
 import SignaturePad from '../../../Components/Forms/SignaturePad.vue'
 
+/** @typedef {{ id: string|number, date: string, time?: string, title?: string, location?: string, offering_goal?: string, offering_amount?: string|number, offering_denominations?: Record<string, number>, offerings_counter1?: string, offerings_counter2?: string }} OfferingService */
+/** @typedef {{ offering_amount: string, offering_denominations: Record<string, number>, offerings_counter1: string, offerings_counter2: string, signatures: string[] }} OfferingForm */
+/** @typedef {{ flash?: { success?: string } }} OfferingsPageProps */
+
 /**
  * Create a fresh empty array for nearby services.
  *
- * @returns {Array} Empty nearby service list.
+ * @returns {OfferingService[]} Empty nearby service list.
  */
 function defaultNearbyServices() {
     return []
@@ -260,40 +264,46 @@ export default {
             confirmationDismissed: false,
             nearbyServicesExpanded: false,
             form: this.createForm(),
-            selectedServiceId: null,
+            selectedServiceId: /** @type {string|number|null} */ (null),
         }
     },
     computed: {
         /**
          * Return the selected service record.
          *
-         * @returns {Object|undefined} Selected service.
+         * @returns {OfferingService|undefined} Selected service.
          */
         selectedService() {
-            return [...this.services, ...this.nearbyServices].find(
-                (service) => service.id === this.selectedServiceId,
-            )
+            const services = /** @type {OfferingService[]} */ ([
+                ...this.services,
+                ...this.nearbyServices,
+            ])
+            return services.find((service) => service.id === this.selectedServiceId)
         },
         /**
          * Return services without a previously recorded offering amount.
          *
-         * @returns {Array} Services that can still be entered.
+         * @returns {OfferingService[]} Services that can still be entered.
          */
         availableServices() {
-            return this.services.filter((service) => !service.offering_amount)
+            return /** @type {OfferingService[]} */ (this.services).filter(
+                (service) => !service.offering_amount,
+            )
         },
         /**
          * Return nearby services without a previously recorded offering amount.
          *
-         * @returns {Array} Additional services that can still be entered.
+         * @returns {OfferingService[]} Additional services that can still be entered.
          */
         availableNearbyServices() {
-            return this.nearbyServices.filter((service) => !service.offering_amount)
+            return /** @type {OfferingService[]} */ (this.nearbyServices).filter(
+                (service) => !service.offering_amount,
+            )
         },
         /**
          * Return the current and optionally expanded nearby service list.
          *
-         * @returns {Array} Services visible in the selection list.
+         * @returns {OfferingService[]} Services visible in the selection list.
          */
         serviceSelectionList() {
             return this.nearbyServicesExpanded
@@ -351,7 +361,10 @@ export default {
          * @returns {string|null} Success message, if present.
          */
         successMessage() {
-            return this.$page?.props?.flash?.success ?? null
+            const pageProps = /** @type {OfferingsPageProps} */ (
+                /** @type {unknown} */ (this.$page?.props)
+            )
+            return pageProps.flash?.success ?? null
         },
         /**
          * Determine whether the save confirmation should be displayed.
@@ -385,16 +398,17 @@ export default {
         /**
          * Build editable form data from a service.
          *
-         * @param {Object|undefined} service Service data.
-         * @returns {Object} Editable form data.
+         * @param {OfferingService} [service] Service data.
+         * @returns {OfferingForm} Editable form data.
          */
         createForm(service) {
+            /** @type {Record<string, number>} */
             const counts = {}
             Object.keys(this.denominations).forEach((cents) => {
                 counts[cents] = service?.offering_denominations?.[cents] ?? 0
             })
             return {
-                offering_amount: service?.offering_amount ?? '',
+                offering_amount: String(service?.offering_amount ?? ''),
                 offering_denominations: counts,
                 offerings_counter1: service?.offerings_counter1 ?? '',
                 offerings_counter2: service?.offerings_counter2 ?? '',
@@ -404,7 +418,7 @@ export default {
         /**
          * Select a service and load its existing offering values.
          *
-         * @param {Object} service Service data.
+         * @param {OfferingService} service Service data.
          * @returns {void}
          */
         selectService(service) {

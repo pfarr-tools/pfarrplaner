@@ -128,6 +128,9 @@ import FormCsrfToken from '../../components/Ui/forms/FormCsrfToken.vue'
 import FormGroup from '../../components/Ui/forms/FormGroup.vue'
 import DonationNotice from '../../components/Ui/DonationNotice.vue'
 
+/** @typedef {{ email: string, name: string, title?: string }} DemoUser */
+/** @typedef {{ email: string, remember: boolean, _token?: string }} DemoLoginForm */
+
 export default {
     name: 'Login',
     components: { DonationNotice, FormCsrfToken, FormGroup },
@@ -138,22 +141,28 @@ export default {
         },
     },
     data() {
+        const users = /** @type {DemoUser[]} */ (this.users || [])
         return {
             csrf: null,
             dev: this.$page.props.dev,
             attempts: 0,
             loggingIn: false,
-            form: {
-                email: this.users?.[0]?.email || '',
+            form: /** @type {DemoLoginForm} */ ({
+                email: users[0]?.email || '',
                 remember: false,
-            },
+            }),
         }
     },
     methods: {
+        /**
+         * Holt ein frisches CSRF-Token und meldet den gewählten Demo-Benutzer an.
+         *
+         * @returns {void}
+         */
         submit() {
             if (this.loggingIn) return
             this.loggingIn = true
-            axios.get(route('csrf.keepalive')).then((response) => {
+            window.axios.get(route('csrf.keepalive')).then((response) => {
                 this.form._token = response.data.token
                 this.$inertia.post(
                     route('login.demo'),
