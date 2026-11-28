@@ -47,7 +47,7 @@
                 </div>
             </div>
             <div class="col-sm-3">
-                <people-pane
+                <PeoplePane
                     @save="save"
                     :service="service"
                     :element="editedElement"
@@ -57,7 +57,7 @@
             </div>
         </div>
         <div class="p-1">
-            <time-fields
+            <TimeFields
                 v-if="element.data_type != 'block'"
                 :service="service"
                 :element="editedElement"
@@ -88,7 +88,6 @@ import PsalmEditor from '../Editors/PsalmEditor.vue'
 import ReadingEditor from '../Editors/ReadingEditor.vue'
 import SermonEditor from '../Editors/SermonEditor.vue'
 import SongEditor from '../Editors/SongEditor.vue'
-import __ from 'lodash'
 import TimeFields from '../Editors/Elements/TimeFields.vue'
 import PeoplePane from './PeoplePane.vue'
 import { typedApi } from '../Types/ApiClient.js'
@@ -170,7 +169,7 @@ export default {
          * @returns {void}
          */
         save: function () {
-            if (this.editedElement.data_type == 'block') {
+            if (this.editedElement.data_type === 'block') {
                 typedApi(this.$api)()
                     .patch(
                         route('api.liturgy.block.update', {
@@ -178,7 +177,7 @@ export default {
                         }),
                         this.editedElement,
                     )
-                    .then((response) => {
+                    .then(() => {
                         this.editedElement.editing = false
                         this.$emit('unfocus', this.editedElement)
                     })
@@ -190,7 +189,7 @@ export default {
                         }),
                         this.editedElement,
                     )
-                    .then((response) => {
+                    .then(() => {
                         this.editedElement.editing = false
                         this.$emit('unfocus', this.editedElement)
                     })

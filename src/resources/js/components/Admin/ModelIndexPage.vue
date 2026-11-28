@@ -67,16 +67,16 @@ export default {
 <template>
     <admin-layout :title="title">
         <template v-slot:navbar-left>
-            <nav-button
+            <NavButton
                 v-if="canCreate"
                 type="success"
                 icon="mdi mdi-plus"
                 :title="createLabel + ' hinzufügen'"
                 :href="route(createRouteName)"
-                >{{ createLabel }}</nav-button
+                >{{ createLabel }}</NavButton
             >
         </template>
-        <dataset
+        <Dataset
             v-slot="{ ds }"
             :ds-data="records"
             ds-sort-by="name"
@@ -87,14 +87,14 @@ export default {
                 :data-page-count="ds.dsPagecount"
             >
                 <div class="col-md-6 mb-2 mb-md-0">
-                    <dataset-search
+                    <DatasetSearch
                         ds-search-placeholder="Suchen..."
                         ref="search"
                         autofocus
                     />
                 </div>
                 <div class="col-md-5 text-end">
-                    <dataset-show class="float-right" />
+                    <DatasetShow class="float-right" />
                 </div>
             </div>
             <div class="row">
@@ -110,9 +110,9 @@ export default {
                                     <th></th>
                                 </tr>
                             </thead>
-                            <dataset-item tag="tbody">
+                            <DatasetItem tag="tbody">
                                 <template #default="{ row, rowIndex }">
-                                    <tr>
+                                    <tr :key="rowIndex">
                                         <slot
                                             name="table-row-label-column"
                                             v-bind:row="row"
@@ -147,7 +147,7 @@ export default {
                                         </td>
                                     </tr>
                                 </template>
-                            </dataset-item>
+                            </DatasetItem>
                         </table>
                     </div>
                 </div>
@@ -155,10 +155,10 @@ export default {
             <div
                 class="d-flex flex-md-row flex-column justify-content-between align-items-center border-top pt-2"
             >
-                <dataset-info class="mb-2 mb-md-0" />
-                <dataset-pager />
+                <DatasetInfo class="mb-2 mb-md-0" />
+                <DatasetPager />
             </div>
-        </dataset>
+        </Dataset>
     </admin-layout>
 </template>
 

@@ -29,7 +29,7 @@
 <template>
     <admin-layout title="Planungstabelle konfigurieren">
         <template #navbar-left>
-            <nav-button
+            <NavButton
                 type="primary"
                 icon="mdi mdi-table"
                 :disabled="setup.ministries.length == 0"
@@ -39,29 +39,29 @@
                         : 'Du musst mindestens einen Dienst auswählen, um eine Planungstabelle erstellen zu können.'
                 "
                 @click="showTable"
-                >Planungstabelle anzeigen</nav-button
+                >Planungstabelle anzeigen</NavButton
             >
         </template>
-        <form-selectize
+        <FormSelectize
             label="Planungstabelle für folgende Kirchengemeinden erstellen"
             :options="cities"
             v-model="setup.cities"
             name="cities"
             multiple
         />
-        <form-selectize
+        <FormSelectize
             label="Auf folgende Orte beschränken"
             placeholder="Leer lassen für alle Orte"
             v-model="setup.locations"
             :options="locations"
             multiple
         />
-        <date-range-input
+        <DateRangeInput
             label="Zeitraum"
             :model-value="dateRange"
             @update:modelValue="onDateRangeChange"
         />
-        <form-selectize
+        <FormSelectize
             name="ministries"
             label="Folgende Dienste anzeigen"
             :help="setup.ministries.length ? '' : 'Bitte wähle mindestens einen Dienst aus.'"
@@ -75,14 +75,13 @@
 <script>
 import FormSelectize from '../../../components/Ui/forms/FormSelectize.vue'
 import NavButton from '../../../components/Ui/buttons/NavButton.vue'
-import LocationSelect from '../../../components/Ui/elements/LocationSelect.vue'
 import DateRangeInput from '../../../components/Ui/elements/DateRangeInput.vue'
 export default {
     name: 'PlanningInputSetup',
-    components: { DateRangeInput, LocationSelect, NavButton, FormSelectize },
+    components: { DateRangeInput, NavButton, FormSelectize },
     props: ['cities', 'ministries', 'locations'],
     data() {
-        var myMinistries = []
+        const myMinistries = []
         for (const ministryKey in this.ministries) {
             myMinistries.push({ id: ministryKey, name: this.ministries[ministryKey] })
         }

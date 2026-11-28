@@ -28,21 +28,21 @@
 
 <template>
     <div class="baptisms-tab-config">
-        <form-check
+        <FormCheck
             label="Nur meine eigenen Taufen anzeigen"
-            v-model="tab.config.mine"
+            v-model="myConfig.mine"
         />
-        <form-check
+        <FormCheck
             label="Taufanfragen anzeigen"
-            v-model="tab.config.showRequests"
+            v-model="myConfig.showRequests"
         />
-        <form-check
+        <FormCheck
             label="Späteste Tauftermine zuerst anzeigen"
-            v-model="tab.config.newestFirst"
+            v-model="myConfig.newestFirst"
         />
-        <form-check
+        <FormCheck
             label="Ins Kirchenbuch eingetragene Taufen ausblenden"
-            v-model="tab.config.excludeProcessed"
+            v-model="myConfig.excludeProcessed"
         />
     </div>
 </template>
@@ -53,6 +53,17 @@ export default {
     name: 'BaptismsTabConfig',
     components: { FormCheck },
     props: ['tab'],
+    /**
+     * Stellt die Konfiguration des übergebenen Reiters als bearbeitbaren Zustand bereit.
+     *
+     * @returns {{ myConfig: Record<string, unknown> }} Bearbeitbare Reiterkonfiguration.
+     */
+    data() {
+        const myConfig = /** @type {Record<string, unknown>} */ (
+            /** @type {unknown} */ (this.tab.config || {})
+        )
+        return { myConfig }
+    },
 }
 </script>
 

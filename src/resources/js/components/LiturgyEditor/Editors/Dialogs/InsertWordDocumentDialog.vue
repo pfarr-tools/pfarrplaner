@@ -27,7 +27,7 @@
   -->
 
 <template>
-    <modal
+    <Modal
         title="Worddokument einfügen"
         close-button-label="Abbrechen"
         :allow-cancel="false"
@@ -35,19 +35,18 @@
         @cancel="$emit('input', '')"
         @close="$emit('input', '')"
     >
-        <form-file-upload
+        <FormFileUpload
             @input="upload"
             no-url="1"
             no-pixabay="1"
             no-camera="1"
             no-description="1"
         />
-    </modal>
+    </Modal>
 </template>
 
 <script>
 import Modal from '../../../Ui/modals/Modal.vue'
-import { romanize } from '@pfarr.tools/romanize'
 import FormFileUpload from '../../../Ui/forms/FormFileUpload.vue'
 import { typedApi } from '../../Types/ApiClient.js'
 
@@ -69,7 +68,7 @@ export default {
          * @returns {void}
          */
         upload(file) {
-            let fd = new FormData()
+            const fd = new FormData()
             fd.append('import', file)
 
             this.uploading = true

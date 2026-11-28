@@ -39,7 +39,8 @@
             <thead></thead>
             <tbody>
                 <tr
-                    v-for="(service, key, index) in services"
+                    v-for="service in services"
+                    :key="service.id"
                     title="Klicken, um auszuwählen"
                     @click="activateServiceStream(service)"
                 >

@@ -29,7 +29,10 @@
 <template>
     <admin-layout title="Administration">
         <div class="admin-index">
-            <div v-for="(groupModules, groupName) in modules">
+            <div
+                v-for="(groupModules, groupName) in modules"
+                :key="groupName"
+            >
                 <h3
                     v-if="groupModules.length"
                     class="mt-3"
@@ -53,6 +56,7 @@
                 >
                     <div
                         v-for="module in groupModules"
+                        :key="module.url"
                         class="col-md-4 p-2 module"
                         @click="$inertia.get(module.url)"
                         :title="'Klicken, um ' + module.text + ' zu verwalten'"
@@ -73,22 +77,9 @@
 </template>
 
 <script>
-import { Dataset, DatasetItem, DatasetSearch } from 'vue-dataset'
-import DatasetInfo from '../../components/Ui/dataset/DatasetInfo.vue'
-import DatasetShow from '../../components/Ui/dataset/DatasetShow.vue'
-import DatasetPager from '../../components/Ui/dataset/DatasetPager.vue'
-
 export default {
     name: 'Index',
     props: ['modules', 'canCreateCities'],
-    components: {
-        Dataset,
-        DatasetItem,
-        DatasetInfo,
-        DatasetPager,
-        DatasetSearch,
-        DatasetShow,
-    },
 }
 </script>
 

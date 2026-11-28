@@ -29,7 +29,7 @@
 <template>
     <admin-layout title="QR-Codes für Gottesdienste erstellen">
         <template v-slot:navbar-left>
-            <save-button
+            <SaveButton
                 label="Erstellen"
                 title="QR-Codes für Gottesdienste erstellen"
                 @click="renderReport"
@@ -40,8 +40,8 @@
             :action="route('reports.render', { report: 'konfiAppQR' })"
             @submit.prevent="renderReport"
         >
-            <form-csrf-token />
-            <form-selectize
+            <FormCsrfToken />
+            <FormSelectize
                 name="city"
                 label="QR-Codes für folgende Kirchengemeinde erstellen"
                 v-model="myCity"
@@ -52,13 +52,13 @@
                 name="city"
                 v-model="myCity"
             />
-            <form-date-range-picker
+            <FormDateRangePicker
                 label="Gottesdienste von"
                 v-model:from="myStart"
                 v-model:to="myEnd"
                 iso-date
             />
-            <form-input
+            <FormInput
                 name="copies"
                 label="Anzahl Kopien pro QR-Code"
                 type="number"
@@ -80,9 +80,9 @@ export default {
     props: ['cities', 'start'],
     components: { FormDateRangePicker, FormInput, FormCsrfToken, FormSelectize, SaveButton },
     data() {
-        let myStart = moment()
-        let myEnd = moment().add(3, 'months')
-        let myCopies = 1
+        const myStart = moment()
+        const myEnd = moment().add(3, 'months')
+        const myCopies = 1
 
         return {
             myCity: this.cities.length ? this.cities[0].id : null,

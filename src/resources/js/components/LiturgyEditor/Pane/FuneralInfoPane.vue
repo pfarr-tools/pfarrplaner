@@ -43,7 +43,7 @@
                     ></span>
                 </div>
                 <div class="col-md-2">
-                    <bible-reference
+                    <BibleReference
                         v-if="funeral.text"
                         :perikope="funeral.text"
                         title="Text:"
@@ -77,7 +77,7 @@ export default {
         },
         dodString() {
             if (!this.funeral.dod) return ''
-            let dod = moment(this.funeral.dod).locale('de')
+            const dod = moment(this.funeral.dod).locale('de')
             return (
                 dod.format('LL') +
                 ' (' +
@@ -96,7 +96,7 @@ export default {
     methods: {
         copyToClipboard() {
             if (!this.funeral.dod) return
-            let dod = moment(this.funeral.dod).locale('de')
+            const dod = moment(this.funeral.dod).locale('de')
             const cb = navigator.clipboard
             cb.writeText(
                 dod.format('LL') +

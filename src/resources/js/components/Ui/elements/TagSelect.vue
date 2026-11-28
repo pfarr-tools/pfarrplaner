@@ -31,7 +31,7 @@
         class="tag-select"
         :key="tagsUpdated"
     >
-        <form-selectize
+        <FormSelectize
             :name="name"
             :label="label"
             :help="help"
@@ -63,7 +63,7 @@ export default {
     props: ['tags', 'name', 'label', 'help', 'modelValue', 'return'],
     data() {
         /** @type {(number|string)[]} */
-        var myValue = []
+        const myValue = []
         if (this.modelValue) {
             const selectedTags = /** @type {Tag[]} */ (this.modelValue)
             selectedTags.forEach((item) => {
@@ -72,8 +72,8 @@ export default {
         }
 
         /** @type {Tag[]} */
-        let myTags = this.tags
-        let myReturnProperty = this.return || ''
+        const myTags = this.tags
+        const myReturnProperty = this.return || ''
 
         return {
             myValue: myValue,
@@ -121,7 +121,7 @@ export default {
         handleInput(e) {
             this.myValue = e
             /** @type {unknown[]} */
-            var items = []
+            const items = []
             const selectedIds = e.map((item) => String(item))
             const tags = /** @type {Tag[]} */ (this.tags)
             tags.forEach((tag) => {

@@ -67,7 +67,7 @@
                         class="liturgy-color"
                         :title="normalizedLiturgy.feastCircleName"
                     ></div>
-                    <bible-reference
+                    <BibleReference
                         :perikope="normalizedLiturgy.perikope"
                         title=""
                     />
@@ -148,15 +148,15 @@ export default {
         },
         headerTitle() {
             let title = this.today.format('DD.MM.YYYY')
-            if (this.day.day_type == 1) title += ' (eingeschränkter Tag)'
+            if (this.day.day_type === 1) title += ' (eingeschränkter Tag)'
             return title
         },
     },
     data: function () {
-        var scrollToMe = false
+        let scrollToMe = false
         if (this.scrollToDate) {
             if (
-                dayjs(this.scrollToDate).format('YYYYMMDD') ==
+                dayjs(this.scrollToDate).format('YYYYMMDD') ===
                 dayjs(this.day.date).format('YYYYMMDD')
             ) {
                 scrollToMe = true
@@ -167,7 +167,7 @@ export default {
             /** @type {unknown} */ (this.$page.props)
         )
         return {
-            limited: this.day.day_type == 1,
+            limited: this.day.day_type === 1,
             scrollToMe,
             currentUser: pageProps.currentUser.data.id,
         }

@@ -29,7 +29,7 @@
 <template>
     <admin-layout title="Übersicht der eingenommenen Opfer erstellen">
         <template v-slot:navbar-left>
-            <save-button
+            <SaveButton
                 label="Erstellen"
                 title="Übersicht der eingenommenen Opfer erstellen"
                 @click="renderReport"
@@ -40,8 +40,8 @@
             :action="route('reports.render', { report: 'offeringAmounts' })"
             @submit.prevent="renderReport"
         >
-            <form-csrf-token />
-            <city-location-filter
+            <FormCsrfToken />
+            <CityLocationFilter
                 :cities="cities"
                 :locations="locations"
                 city-label="Bericht für folgende Kirchengemeinden erstellen"
@@ -50,7 +50,7 @@
                 v-model:city-model-value="myCities"
                 v-model:location-model-value="myLocations"
             />
-            <form-date-range-picker
+            <FormDateRangePicker
                 label="Gottesdienste von"
                 v-model:from="myStart"
                 v-model:to="myEnd"
@@ -71,8 +71,8 @@ export default {
     props: ['cities', 'locations'],
     components: { CityLocationFilter, FormDateRangePicker, FormCsrfToken, SaveButton },
     data() {
-        let myStart = moment().startOf('year')
-        let myEnd = moment().endOf('year')
+        const myStart = moment().startOf('year')
+        const myEnd = moment().endOf('year')
 
         return {
             myCities: this.cities.length ? [this.cities[0].id] : null,

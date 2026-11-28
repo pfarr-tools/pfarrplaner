@@ -32,7 +32,7 @@
             <thead>
                 <tr>
                     <th class="no-print text-start"></th>
-                    <calendar-day-header
+                    <CalendarDayHeader
                         v-for="(day, index) in myDays"
                         :day="day"
                         :key="'_day_' + index"
@@ -41,12 +41,15 @@
                 </tr>
             </thead>
             <tbody>
-                <tr v-for="city in cities">
+                <tr
+                    v-for="city in cities"
+                    :key="city.id"
+                >
                     <th class="city-title">
                         <span class="pt-2">{{ city.name }}</span
                         ><span class="mdi mdi-arrow-down-circle pt-2"></span>
                     </th>
-                    <calendar-cell
+                    <CalendarCell
                         v-for="(day, index) in myDays"
                         :day="day"
                         :targetMode="targetMode"
@@ -64,12 +67,11 @@
 </template>
 
 <script>
-import NavButton from '../../Ui/buttons/NavButton.vue'
 import CalendarDayHeader from '../Day/Header.vue'
 import CalendarCell from '../Cell.vue'
 export default {
     name: 'CalendarNavHorizontal',
-    components: { CalendarCell, CalendarDayHeader, NavButton },
+    components: { CalendarCell, CalendarDayHeader },
     props: {
         date: String,
         days: {
@@ -104,7 +106,7 @@ export default {
     data() {
         const myDays = this.days
 
-        for (let dayId in myDays) {
+        for (const dayId in myDays) {
             myDays[dayId].index = dayId
         }
         return {
@@ -130,8 +132,8 @@ export default {
          */
         getServices(city, day) {
             const dayId = day.id ?? day.date
-            if (this.services[city.id] == undefined) return []
-            if (this.services[city.id][dayId] == undefined) return []
+            if (this.services[city.id] === undefined) return []
+            if (this.services[city.id][dayId] === undefined) return []
             return this.services[city.id][dayId]
         },
     },

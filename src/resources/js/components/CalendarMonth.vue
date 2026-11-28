@@ -70,7 +70,7 @@ export default {
     },
     beforeMount() {
         this.days.forEach((day, idx) => {
-            this.days[idx]['collapsed'] = day.day_type == 1
+            this.days[idx]['collapsed'] = day.day_type === 1
             this.days[idx]['foo'] = 'bar'
         })
     },
@@ -97,7 +97,7 @@ export default {
          * @returns {string} HTML für die Spaltenüberschrift.
          */
         formatDate: function (dateString) {
-            var m = moment(dateString)
+            const m = moment(dateString)
             if (m.day() > 0) {
                 return (
                     '<span class="special-weekday">' +
@@ -116,7 +116,7 @@ export default {
          * @returns {string} CSS-Klassen der Spalte.
          */
         renderClassAttribute: function (day) {
-            return 'hide_buttons ' + (day.day_type == 1 ? 'limited collapsed ' : '')
+            return 'hide_buttons ' + (day.day_type === 1 ? 'limited collapsed ' : '')
         },
         /**
          * Liefert den Tooltip einer Monatsspalte.
@@ -125,7 +125,7 @@ export default {
          * @returns {string} Tooltip-Text der Spalte.
          */
         renderDayTitle: function (day) {
-            return day.day_type == 1
+            return day.day_type === 1
                 ? moment(day.date).format('DD.MM.YYYY') + ' (Klicken, um Ansicht umzuschalten)'
                 : ''
         },

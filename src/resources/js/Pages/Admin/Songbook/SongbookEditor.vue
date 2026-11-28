@@ -29,24 +29,24 @@
 <template>
     <admin-layout title="Liederbuch bearbeiten">
         <template v-slot:navbar-left>
-            <save-button @click="saveSongbook" />
+            <SaveButton @click="saveSongbook" />
         </template>
-        <form-input
+        <FormInput
             label="Titel"
             name="name"
             v-model="mySongbook.name"
         />
-        <form-input
+        <FormInput
             label="Kürzel"
             name="code"
             v-model="mySongbook.code"
         />
-        <form-input
+        <FormInput
             label="ISBN"
             name="isbn"
             v-model="mySongbook.isbn"
         />
-        <form-textarea
+        <FormTextarea
             label="Beschreibung"
             name="description"
             v-model="mySongbook.description"
@@ -58,7 +58,7 @@
             Du musst das Liederbuch erst einmal speichern, um ein Bild hinzufügen zu können.
         </div>
         <div v-else>
-            <form-image-attacher
+            <FormImageAttacher
                 :attach-route="route('songbook.cover.attach', { model: mySongbook.id })"
                 :detach-route="route('songbook.cover.detach', { model: mySongbook.id })"
                 label="Titelbild"

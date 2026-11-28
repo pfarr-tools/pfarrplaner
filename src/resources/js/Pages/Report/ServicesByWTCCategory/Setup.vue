@@ -29,7 +29,7 @@
 <template>
     <admin-layout title="Übersicht der Gottesdienste nach AZE-Kategorie">
         <template v-slot:navbar-left>
-            <save-button
+            <SaveButton
                 label="Erstellen"
                 title="Übersicht der eingenommenen Opfer erstellen"
                 @click="renderReport"
@@ -40,15 +40,15 @@
             :action="route('reports.render', { report: 'servicesByWTCCategory' })"
             @submit.prevent="renderReport"
         >
-            <form-csrf-token />
-            <form-selectize
+            <FormCsrfToken />
+            <FormSelectize
                 name="cities[]"
                 label="Bericht für folgende Kirchengemeinden erstellen"
                 v-model="myCities"
                 :options="cities"
                 multiple
             />
-            <people-select
+            <PeopleSelect
                 name="people[]"
                 label="Bericht für folgende Personen erstellen"
                 :people="people"
@@ -68,8 +68,6 @@
 import SaveButton from '../../../components/Ui/buttons/SaveButton.vue'
 import FormSelectize from '../../../components/Ui/forms/FormSelectize.vue'
 import FormCsrfToken from '../../../components/Ui/forms/FormCsrfToken.vue'
-import FormInput from '../../../components/Ui/forms/FormInput.vue'
-import FormDatePicker from '../../../components/Ui/forms/FormDatePicker.vue'
 import PeopleSelect from '../../../components/Ui/elements/PeopleSelect.vue'
 import { submitReportForm } from '../../../helpers/submitReportForm'
 export default {
@@ -77,15 +75,13 @@ export default {
     props: ['people', 'cities'],
     components: {
         PeopleSelect,
-        FormDatePicker,
-        FormInput,
         FormCsrfToken,
         FormSelectize,
         SaveButton,
     },
     data() {
-        let myStart = moment().startOf('year')
-        let myEnd = moment().endOf('year')
+        const myStart = moment().startOf('year')
+        const myEnd = moment().endOf('year')
 
         return {
             myCities: this.cities.length ? [this.cities[0].id] : null,

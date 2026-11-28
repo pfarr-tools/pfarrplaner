@@ -28,16 +28,16 @@
 
 <template>
     <div class="template-info-pane">
-        <form-input
+        <FormInput
             label="Titel"
             v-model="myTemplate.title"
             autofocus
         />
-        <form-textarea
+        <FormTextarea
             label="Beschreibung"
             v-model="myTemplate.description"
         />
-        <form-input
+        <FormInput
             label="Quelle"
             v-model="myTemplate.special_location"
         />
@@ -72,7 +72,7 @@ export default {
             this.editing = true
         },
         saveTemplateInfo() {
-            if (undefined == this.myTemplate.id) {
+            if (this.myTemplate.id === undefined) {
                 this.$inertia.post(route('template.store'), this.myTemplate, {
                     preserveState: false,
                 })

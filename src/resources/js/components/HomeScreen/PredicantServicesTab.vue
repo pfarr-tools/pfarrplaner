@@ -4,7 +4,7 @@
             class="predicant-services-tab__header d-flex justify-content-between align-items-center mb-3"
         >
             <h2>{{ title }}</h2>
-            <form-selectize
+            <FormSelectize
                 label="Gemeinden"
                 :options="cities"
                 :multiple="true"
@@ -21,7 +21,7 @@
             Es sind keine offenen Gottesdienste vorhanden.
         </div>
 
-        <fake-table
+        <FakeTable
             v-else
             :columns="[3, 5, 2, 2]"
             :headers="['Gottesdienst', 'Details', 'Gemeinde', '']"
@@ -33,8 +33,8 @@
                 class="row mb-3 p-1"
                 :class="{ 'stripe-odd': serviceIndex % 2 === 0 }"
             >
-                <div class="col-md-3"><basic-info :service="service" /></div>
-                <div class="col-md-5"><details-info :service="service" /></div>
+                <div class="col-md-3"><BasicInfo :service="service" /></div>
+                <div class="col-md-5"><DetailsInfo :service="service" /></div>
                 <div class="col-md-2">{{ service.city?.name }}</div>
                 <div class="col-md-2 text-end">
                     <button
@@ -47,7 +47,7 @@
                     </button>
                 </div>
             </div>
-        </fake-table>
+        </FakeTable>
     </div>
 </template>
 
@@ -91,12 +91,25 @@ export default {
             selectedCities: (this.settings?.predicantServicesCities || []).map(Number),
             /** @type {import('./homeScreenTypes').HomeScreenId | null} */
             claiming: null,
+            /** @type {import('./homeScreenTypes').HomeScreenService[]} */
+            myServices: [...this.services],
         }
+    },
+    watch: {
+        /**
+         * Übernimmt Änderungen der Gottesdienstliste des übergeordneten Reiters.
+         *
+         * @param {import('./homeScreenTypes').HomeScreenService[]} services Gottesdienste.
+         * @returns {void}
+         */
+        services(services) {
+            this.myServices = [...services]
+        },
     },
     computed: {
         filteredServices() {
-            if (!this.selectedCities.length) return this.services
-            return this.services.filter(
+            if (!this.selectedCities.length) return this.myServices
+            return this.myServices.filter(
                 (service) =>
                     service.city_id !== undefined &&
                     this.selectedCities.includes(Number(service.city_id)),
@@ -122,7 +135,6 @@ export default {
          */
         async updateCities(cities) {
             this.selectedCities = (cities || []).map(Number)
-            this.settings.predicantServicesCities = this.selectedCities
             await this.apiClient().post(
                 route('setting.set', { user: this.user.id, key: 'predicantServicesCities' }),
                 {
@@ -142,8 +154,8 @@ export default {
                 await this.apiClient().post(
                     route('api.service.claimPredicant', { service: service.id }),
                 )
-                const index = this.services.findIndex((item) => item.id === service.id)
-                if (index !== -1) this.services.splice(index, 1)
+                const index = this.myServices.findIndex((item) => item.id === service.id)
+                if (index !== -1) this.myServices.splice(index, 1)
             } finally {
                 this.claiming = null
             }

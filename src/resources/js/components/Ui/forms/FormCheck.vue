@@ -27,7 +27,7 @@
   -->
 
 <template>
-    <form-group
+    <FormGroup
         :id="myId"
         :input-id="`${myId}Input`"
         :help="help"
@@ -68,7 +68,7 @@
                 :key="myValue"
             ></span>
         </div>
-    </form-group>
+    </FormGroup>
 </template>
 
 <script>
@@ -97,7 +97,7 @@ export default {
             return this.modelValue !== undefined ? this.modelValue : this.value
         },
         isChecked() {
-            return this.myValue && this.myValue != 0 && this.myValue != '0'
+            return this.myValue && this.myValue !== 0 && this.myValue !== '0'
         },
     },
     data() {

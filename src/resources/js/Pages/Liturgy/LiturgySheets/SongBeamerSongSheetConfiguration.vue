@@ -27,27 +27,27 @@
   -->
 
 <template>
-    <liturgy-sheet-configuration-layout
+    <LiturgySheetConfigurationLayout
         :title="sheetConfig.title"
         :service="service"
         :sheet-config="sheetConfig"
     >
-        <form-check
+        <FormCheck
             label="Platzhalter für Jingle, Intro, ..."
             v-model="myConfig.includeJingleAndIntro"
             name="config[includeJingleAndIntro]"
         />
-        <form-check
+        <FormCheck
             label="Mitwirkende anzeigen"
             v-model="myConfig.includeCredits"
             name="config[includeCredits]"
         />
-        <form-check
+        <FormCheck
             label="Liederliste am Anfang"
             v-model="myConfig.includeSongList"
             name="config[includeSongList]"
         />
-    </liturgy-sheet-configuration-layout>
+    </LiturgySheetConfigurationLayout>
 </template>
 
 <script>

@@ -36,7 +36,7 @@
         >
             Es sind keine anzuzeigenden Gottesdienste vorhanden.
         </div>
-        <fake-table
+        <FakeTable
             :columns="[2, 4, 4, 2]"
             :headers="['Gottesdienst', 'Liturgie', 'Infos zum Gottesdienst', '']"
             collapsed-header="Gottesdienste"
@@ -49,13 +49,13 @@
                 class="row mb-3 p-1"
             >
                 <div class="col-md-2">
-                    <basic-info :service="service" />
+                    <BasicInfo :service="service" />
                 </div>
                 <div class="col-md-4">
-                    <liturgical-info :service="service" />
+                    <LiturgicalInfo :service="service" />
                 </div>
                 <div class="col-md-4">
-                    <details-info :service="service" />
+                    <DetailsInfo :service="service" />
                 </div>
                 <div class="col-md-2 text-end">
                     <inertia-link
@@ -91,7 +91,7 @@
                     </inertia-link>
                 </div>
             </div>
-        </fake-table>
+        </FakeTable>
     </div>
 </template>
 

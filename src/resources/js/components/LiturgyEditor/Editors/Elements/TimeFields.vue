@@ -41,14 +41,14 @@
             class="row"
         >
             <div class="col-sm-6">
-                <form-input
+                <FormInput
                     label="Benötigte Zeit"
                     v-model="editedElement.data.time"
                     placeholder="MM:SS"
                 />
             </div>
             <div class="col-sm-6">
-                <form-input
+                <FormInput
                     label="Abweichende Geschwindigkeit"
                     help="Worte pro Minute"
                     v-model="editedElement.data.wpm"
@@ -65,7 +65,7 @@ export default {
     components: { FormInput },
     props: ['service', 'element', 'agendaMode'],
     data() {
-        var editedElement = this.element
+        const editedElement = this.element
         editedElement.data.time = editedElement.data.time || ''
         editedElement.data.wpm = editedElement.data.wpm || ''
 

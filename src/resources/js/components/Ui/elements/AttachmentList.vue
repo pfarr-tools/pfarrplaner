@@ -35,7 +35,7 @@
         @dragleave.prevent="dragLeave"
         @drop.prevent="handleDrop"
     >
-        <form-file-uploader
+        <FormFileUploader
             v-if="uploadRoute"
             ref="uploader"
             :upload-route="uploadRoute"
@@ -79,7 +79,7 @@
                     </button>
                 </div>
             </div>
-            <attachment
+            <Attachment
                 v-for="attachment in attachments"
                 :key="attachment.id || attachment.file"
                 :attachment="attachment"
@@ -95,7 +95,7 @@
         >
             {{ emptyMessage || 'Es sind noch keine Dateianhänge vorhanden.' }}
         </div>
-        <attachment-lightbox
+        <AttachmentLightbox
             v-if="lightboxIndex !== null"
             :attachments="imageAttachments"
             :index="lightboxIndex"

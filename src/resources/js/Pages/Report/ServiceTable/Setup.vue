@@ -29,7 +29,7 @@
 <template>
     <admin-layout title="Jahresplan der Gottesdienste erstellen">
         <template v-slot:navbar-left>
-            <save-button
+            <SaveButton
                 label="Erstellen"
                 title="Jahresplan der Gottesdienste erstellen"
                 @click="renderReport"
@@ -40,8 +40,8 @@
             :action="route('reports.render', { report: 'serviceTable' })"
             @submit.prevent="renderReport"
         >
-            <form-csrf-token />
-            <city-location-filter
+            <FormCsrfToken />
+            <CityLocationFilter
                 :cities="cities"
                 :locations="locations"
                 city-label="Jahresplan für folgende Kirchengemeinden erstellen"
@@ -50,20 +50,20 @@
                 v-model:city-model-value="myCities"
                 v-model:location-model-value="myLocations"
             />
-            <form-input
+            <FormInput
                 name="year"
                 label="Jahr"
                 v-model="myYear"
                 type="number"
             />
-            <form-selectize
+            <FormSelectize
                 name="ministries[]"
                 label="Folgende Dienste mit einschließen"
                 :options="ministries"
                 v-model="myMinistries"
                 multiple
             />
-            <form-selectize
+            <FormSelectize
                 name="name_format"
                 label="Namen ausgeben als"
                 :options="nameFormats"
@@ -85,7 +85,7 @@ export default {
     props: ['cities', 'locations', 'ministries'],
     components: { CityLocationFilter, FormInput, FormCsrfToken, FormSelectize, SaveButton },
     data() {
-        let nameFormats = [
+        const nameFormats = [
             { id: 1, name: 'Pfr. Müller' },
             { id: 2, name: 'Pfr. K. Müller' },
             { id: 3, name: 'Pfr. Karl Müller' },

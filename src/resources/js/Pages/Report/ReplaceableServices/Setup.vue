@@ -29,17 +29,17 @@
 <template>
     <admin-layout title="Zu vertretende Dienste für eine Person finden">
         <template v-slot:navbar-left>
-            <save-button
+            <SaveButton
                 label="Erstellen"
                 title="Zu vertretende Dienste für eine Person finden"
                 @click="renderReport"
             />
-            <nav-button
+            <NavButton
                 title="Zur Übersicht der Diensten mit Möglichkeit zum Eintragen"
                 icon="mdi mdi-list"
                 class="ms-1"
                 @click="wizard"
-                >Direkt eintragen</nav-button
+                >Direkt eintragen</NavButton
             >
         </template>
         <form
@@ -48,14 +48,14 @@
             @submit.prevent="renderReport"
             :key="myAction"
         >
-            <form-csrf-token />
-            <form-selectize
+            <FormCsrfToken />
+            <FormSelectize
                 name="person"
                 label="Nach folgender Person suchen"
                 :options="users"
                 v-model="myUser"
             />
-            <form-date-range-picker
+            <FormDateRangePicker
                 label="Dienste von"
                 v-model:from="myStart"
                 v-model:to="myEnd"
@@ -69,7 +69,6 @@
 import SaveButton from '../../../components/Ui/buttons/SaveButton.vue'
 import FormSelectize from '../../../components/Ui/forms/FormSelectize.vue'
 import FormCsrfToken from '../../../components/Ui/forms/FormCsrfToken.vue'
-import FormInput from '../../../components/Ui/forms/FormInput.vue'
 import FormDateRangePicker from '../../../components/Ui/forms/FormDateRangePicker.vue'
 import NavButton from '../../../components/Ui/buttons/NavButton.vue'
 import { submitReportForm } from '../../../helpers/submitReportForm'
@@ -79,7 +78,6 @@ export default {
     components: {
         NavButton,
         FormDateRangePicker,
-        FormInput,
         FormCsrfToken,
         FormSelectize,
         SaveButton,

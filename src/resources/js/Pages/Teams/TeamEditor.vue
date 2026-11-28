@@ -45,29 +45,29 @@
                 <span class="d-none d-md-inline">Löschen</span>
             </button>
         </template>
-        <card>
-            <card-body>
-                <form-input
+        <Card>
+            <CardBody>
+                <FormInput
                     name="name"
                     v-model="myTeam.name"
                     label="Bezeichnung"
                     autofocus
                 />
-                <form-selectize
+                <FormSelectize
                     name="city_id"
                     v-model="myTeam.city_id"
                     label="Kirchengemeinde"
                     :options="cities"
                 />
-                <people-select
+                <PeopleSelect
                     name="users"
                     v-model="myTeam.users"
                     :people="users"
                     label="Mitglieder"
                     :city="{ id: myTeam.city_id }"
                 />
-            </card-body>
-        </card>
+            </CardBody>
+        </Card>
     </admin-layout>
 </template>
 
