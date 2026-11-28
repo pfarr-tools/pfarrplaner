@@ -29,7 +29,7 @@
 <template>
     <admin-layout title="Programm für die Kinderkirche erstellen">
         <template v-slot:navbar-left>
-            <save-button
+            <SaveButton
                 label="Erstellen"
                 title="Programm für die Kinderkirche erstellen"
                 @click="renderReport"
@@ -40,14 +40,14 @@
             :action="route('reports.render', { report: 'childrensChurch' })"
             @submit.prevent="renderReport"
         >
-            <form-csrf-token />
-            <form-selectize
+            <FormCsrfToken />
+            <FormSelectize
                 name="city"
                 label="Liste für folgende Kirchengemeinde erstellen"
                 v-model="myCity"
                 :options="cities"
             />
-            <form-date-range-picker
+            <FormDateRangePicker
                 label="Gottesdienste von"
                 v-model:from="from"
                 v-model:to="to"
@@ -61,13 +61,12 @@
 import SaveButton from '../../../components/Ui/buttons/SaveButton.vue'
 import FormSelectize from '../../../components/Ui/forms/FormSelectize.vue'
 import FormCsrfToken from '../../../components/Ui/forms/FormCsrfToken.vue'
-import FormInput from '../../../components/Ui/forms/FormInput.vue'
 import FormDateRangePicker from '../../../components/Ui/forms/FormDateRangePicker.vue'
 import { submitReportForm } from '../../../helpers/submitReportForm'
 export default {
     name: 'Setup',
     props: ['cities'],
-    components: { FormDateRangePicker, FormInput, FormCsrfToken, FormSelectize, SaveButton },
+    components: { FormDateRangePicker, FormCsrfToken, FormSelectize, SaveButton },
     data() {
         return {
             myCity: this.cities.length ? this.cities[0].id : null,

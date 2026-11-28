@@ -30,7 +30,7 @@
     <div class="next-offerings-tab">
         <h2>{{ title }}</h2>
         <p>Angezeigt werden die Gottesdienste der nächsten 2 Monate.</p>
-        <fake-table
+        <FakeTable
             :columns="[2, 4, 4, 2]"
             :headers="['Gottesdienst', 'Infos zum Gottesdienst', 'Opfer', '']"
             collapsed-header="Gottesdienste"
@@ -42,10 +42,10 @@
                 class="row mb-3 p-1"
             >
                 <div class="col-md-2">
-                    <basic-info :service="service" />
+                    <BasicInfo :service="service" />
                 </div>
                 <div class="col-md-4">
-                    <details-info :service="service" />
+                    <DetailsInfo :service="service" />
                 </div>
                 <div class="col-md-4">
                     <div v-if="can('gd-opfer-lesen') || can('gd-opfer-bearbeiten')">
@@ -76,7 +76,7 @@
                     </inertia-link>
                 </div>
             </div>
-        </fake-table>
+        </FakeTable>
     </div>
 </template>
 
@@ -84,11 +84,10 @@
 import BasicInfo from '../Service/BasicInfo.vue'
 import FakeTable from '../Ui/FakeTable.vue'
 import DetailsInfo from '../Service/DetailsInfo.vue'
-import LiturgicalInfo from '../Service/LiturgicalInfo.vue'
 
 export default {
     name: 'NextOfferingsTab',
-    components: { BasicInfo, FakeTable, DetailsInfo, LiturgicalInfo },
+    components: { BasicInfo, FakeTable, DetailsInfo },
     props: {
         title: String,
         description: String,

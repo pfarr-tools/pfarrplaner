@@ -87,7 +87,7 @@
                         <span class="mdi mdi-format-header-1" />
                     </button>
                 </div>
-                <editor-content
+                <EditorContent
                     :editor="editor"
                     class="form-control tiptap-editor"
                 />
@@ -142,13 +142,16 @@ export default {
         const e = /** @type {import('../Types/LiturgyEditorTypes').PeopleEditorItem} */ (
             /** @type {unknown} */ (this.element)
         )
-        var emptyOption = /** @type {import('../Types/LiturgyEditorTypes').ResponsibleOption} */ ({
-            name: '',
-            type: '',
-        })
-        if (undefined == e.data.responsible) e.data.responsible = [emptyOption]
-        if (e.data.responsible.length == 0) e.data.responsible = [emptyOption]
-        if (undefined == e.data.agenda_description) e.data.agenda_description = ''
+        const emptyOption =
+            /** @type {import('../Types/LiturgyEditorTypes').ResponsibleOption} */ ({
+                name: '',
+                type: '',
+            })
+        if (e.data.responsible === undefined || e.data.responsible === null)
+            e.data.responsible = [emptyOption]
+        if (e.data.responsible.length === 0) e.data.responsible = [emptyOption]
+        if (e.data.agenda_description === undefined || e.data.agenda_description === null)
+            e.data.agenda_description = ''
 
         const options =
             /** @type {import('../Types/LiturgyEditorTypes').ResponsibleOption[]} */ ([])
@@ -164,7 +167,7 @@ export default {
             /** @type {Record<string, import('../Types/LiturgyEditorTypes').Person[]>} */ (
                 /** @type {unknown} */ (this.service)
             )
-        for (var ministryIndex in basicMinistries) {
+        for (const ministryIndex in basicMinistries) {
             options.push({
                 id: 'ministry:' + ministryIndex,
                 name: basicMinistries[ministryIndex],
@@ -205,8 +208,8 @@ export default {
         e.data.responsible.forEach((item) => {
             if (
                 item &&
-                typeof item == 'string' &&
-                (item.substr(0, 5) == 'free:' || !item.includes(':'))
+                typeof item === 'string' &&
+                (item.substr(0, 5) === 'free:' || !item.includes(':'))
             ) {
                 options.push({
                     id: item,

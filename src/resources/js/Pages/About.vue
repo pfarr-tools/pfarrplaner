@@ -80,9 +80,9 @@
                 </tr>
             </tbody>
         </table>
-        <donation-notice class="mb-4" />
+        <DonationNotice class="mb-4" />
         <hr class="my-3" />
-        <vue-markdown
+        <VueMarkdown
             class="changelog"
             :source="changelog"
         />
@@ -90,15 +90,12 @@
 </template>
 
 <script>
-import CardHeader from '../components/Ui/cards/cardHeader.vue'
-import CardBody from '../components/Ui/cards/cardBody.vue'
-import Card from '../components/Ui/cards/card.vue'
 import DonationNotice from '../components/Ui/DonationNotice.vue'
 import VueMarkdown from 'vue-markdown-render'
 
 export default {
     name: 'About',
-    components: { Card, CardBody, CardHeader, DonationNotice, VueMarkdown },
+    components: { DonationNotice, VueMarkdown },
 
     props: [
         'version',

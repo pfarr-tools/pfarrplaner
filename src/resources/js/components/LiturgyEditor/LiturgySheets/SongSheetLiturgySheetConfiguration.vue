@@ -27,24 +27,24 @@
   -->
 
 <template>
-    <liturgy-sheet-configuration-form
+    <LiturgySheetConfigurationForm
         :service="service"
         :sheet="sheet"
     >
         <fieldset>
             <legend>Lieder</legend>
-            <form-check
+            <FormCheck
                 label="Wo möglich, Noten abdrucken"
                 v-model="myConfig.renderMusic"
                 name="config[renderMusic]"
             />
-            <form-check
+            <FormCheck
                 label="Verse beim Notendruck kombinieren"
                 v-model="myConfig.renderMusic"
                 name="config[mergeVerses]"
             />
         </fieldset>
-    </liturgy-sheet-configuration-form>
+    </LiturgySheetConfigurationForm>
 </template>
 
 <script>

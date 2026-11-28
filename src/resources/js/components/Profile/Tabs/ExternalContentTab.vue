@@ -30,7 +30,7 @@
     <div class="external-content-tab">
         <fieldset>
             <legend>Homepage</legend>
-            <form-input
+            <FormInput
                 name="own_website"
                 label="Eigene Homepage"
                 help="URL der eigenen Homepage"
@@ -40,24 +40,24 @@
         </fieldset>
         <fieldset>
             <legend>Podcast</legend>
-            <form-input
+            <FormInput
                 name="own_podcast_title"
                 label="Titel"
                 v-model="editedUser.own_podcast_title"
             />
-            <form-input
+            <FormInput
                 name="own_podcast_url"
                 label="Adresse"
                 v-model="editedUser.own_podcast_url"
                 placeholder="https://..."
                 help="URL des eigenen Podcasts"
             />
-            <form-check
+            <FormCheck
                 name="own_podcast_spotify"
                 label="Auf Spotify verfügbar"
                 v-model="editedUser.own_podcast_spotify"
             />
-            <form-check
+            <FormCheck
                 name="own_podcast_itunes"
                 label="Auf iTunes verfügbar"
                 v-model="editedUser.own_podcast_itunes"

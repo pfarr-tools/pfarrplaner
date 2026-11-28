@@ -36,7 +36,7 @@
             <span>Es sind keine Beerdigungen eingetragen.</span>
         </div>
         <div v-else>
-            <fake-table
+            <FakeTable
                 :columns="[2, 2, 4, 3, 1]"
                 collapsed-header="Beerdigungen"
                 :headers="[
@@ -47,7 +47,7 @@
                     '',
                 ]"
             >
-                <funeral
+                <Funeral
                     v-for="(funeral, funeralIndex) in funerals"
                     :funeral="funeral"
                     :key="'case_funeral_' + funeral.id + '_' + funeralIndex"
@@ -56,7 +56,7 @@
                     class="row mb-3 p-1"
                     :class="{ 'stripe-odd': funeralIndex % 2 == 0 }"
                 />
-            </fake-table>
+            </FakeTable>
         </div>
         <hr />
         <h2>Trauungen</h2>
@@ -67,7 +67,7 @@
             <span>Es sind keine Trauungen eingetragen.</span>
         </div>
         <div v-else>
-            <fake-table
+            <FakeTable
                 :columns="[2, 2, 4, 3, 1]"
                 collapsed-header="Trauungen"
                 :headers="[
@@ -78,7 +78,7 @@
                     '',
                 ]"
             >
-                <wedding
+                <Wedding
                     v-for="(wedding, weddingIndex) in weddings"
                     :wedding="wedding"
                     :key="'case_wedding_' + wedding.id + '_' + weddingIndex"
@@ -87,7 +87,7 @@
                     class="mb-3 p-1"
                     :class="{ 'stripe-odd': weddingIndex % 2 == 0 }"
                 />
-            </fake-table>
+            </FakeTable>
         </div>
         <hr />
         <h2>Taufen</h2>
@@ -98,12 +98,12 @@
             <span>Es sind keine Taufen eingetragen.</span>
         </div>
         <div v-else>
-            <fake-table
+            <FakeTable
                 :columns="[2, 2, 4, 3, 1]"
                 collapsed-header="Taufen"
                 :headers="['Gottesdienst', 'Täufling', 'Informationen zur Taufe', 'Details', '']"
             >
-                <baptism
+                <Baptism
                     v-for="(baptism, baptismIndex) in baptisms"
                     :baptism="baptism"
                     :key="'case_baptism_' + baptism.id + '_' + baptismIndex"
@@ -112,7 +112,7 @@
                     class="mb-3 p-1"
                     :class="{ 'stripe-odd': baptismIndex % 2 == 0 }"
                 />
-            </fake-table>
+            </FakeTable>
         </div>
     </div>
 </template>

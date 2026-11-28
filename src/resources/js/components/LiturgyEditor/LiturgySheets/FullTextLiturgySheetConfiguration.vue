@@ -27,28 +27,28 @@
   -->
 
 <template>
-    <liturgy-sheet-configuration-form
+    <LiturgySheetConfigurationForm
         :service="service"
         :sheet="sheet"
     >
         <fieldset>
             <legend>Folgende Inhalte mit einschließen:</legend>
-            <form-check
+            <FormCheck
                 label="Komplette Liedtexte"
                 v-model="myConfig.includeSongTexts"
                 name="config[includeSongTexts]"
             />
-            <form-check
+            <FormCheck
                 label="Komplette Schriftlesungen"
                 v-model="myConfig.includeFullReadings"
                 name="config[includeFullReadings]"
             />
-            <form-check
+            <FormCheck
                 label="Ausführende Personen"
                 v-model="myConfig.includeRecipients"
                 name="config[includeRecipients]"
             />
-            <form-check
+            <FormCheck
                 v-if="service.city.konfiapp_apikey"
                 label="QR-Code für KonfiApp"
                 v-model="myConfig.includeFullReadings"
@@ -57,13 +57,13 @@
         </fieldset>
         <fieldset>
             <legend>Layout</legend>
-            <form-check
+            <FormCheck
                 label="Seitenzahlen"
                 v-model="myConfig.pageNumbers"
                 name="config[pageNumbers]"
             />
         </fieldset>
-    </liturgy-sheet-configuration-form>
+    </LiturgySheetConfigurationForm>
 </template>
 
 <script>

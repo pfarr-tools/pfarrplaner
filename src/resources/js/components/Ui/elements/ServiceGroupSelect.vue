@@ -28,7 +28,7 @@
 
 <template>
     <div class="service-group-select">
-        <form-selectize
+        <FormSelectize
             :name="name"
             :label="label"
             :help="help"
@@ -56,7 +56,7 @@ export default {
     props: ['serviceGroups', 'name', 'label', 'help', 'modelValue'],
     data() {
         /** @type {(number|string)[]} */
-        var myValue = []
+        const myValue = []
         if (this.modelValue) {
             const selectedGroups = /** @type {ServiceGroup[]} */ (this.modelValue)
             selectedGroups.forEach((item) => {
@@ -77,7 +77,7 @@ export default {
          */
         handleInput(e) {
             /** @type {ServiceGroup[]} */
-            var items = []
+            const items = []
             const serviceGroups = /** @type {ServiceGroup[]} */ (this.serviceGroups)
             serviceGroups.forEach((group) => {
                 if (e.map(String).includes(String(group.id))) items.push(group)

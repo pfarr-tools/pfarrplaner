@@ -11,7 +11,7 @@
 
 <template>
     <admin-layout title="Papierkorb">
-        <dataset
+        <Dataset
             v-slot="{ ds }"
             :ds-data="records"
             ds-sort-by="deletedAt"
@@ -28,7 +28,7 @@
                 :data-page-count="ds.dsPagecount"
             >
                 <div class="col-md-4 mb-2 mb-md-0">
-                    <dataset-search
+                    <DatasetSearch
                         ds-search-placeholder="Suchen..."
                         ref="search"
                         autofocus
@@ -65,7 +65,7 @@
                     </select>
                 </div>
                 <div class="col-md-2 text-end">
-                    <dataset-show class="float-right" />
+                    <DatasetShow class="float-right" />
                 </div>
             </div>
             <div class="table-responsive">
@@ -80,7 +80,7 @@
                             <th></th>
                         </tr>
                     </thead>
-                    <dataset-item tag="tbody">
+                    <DatasetItem tag="tbody">
                         <template #default="{ row }">
                             <tr>
                                 <td>{{ row.typeLabel }}</td>
@@ -116,7 +116,7 @@
                                 </td>
                             </tr>
                         </template>
-                    </dataset-item>
+                    </DatasetItem>
                 </table>
             </div>
             <div
@@ -128,10 +128,10 @@
             <div
                 class="d-flex flex-md-row flex-column justify-content-between align-items-center border-top pt-2"
             >
-                <dataset-info class="mb-2 mb-md-0" />
-                <dataset-pager />
+                <DatasetInfo class="mb-2 mb-md-0" />
+                <DatasetPager />
             </div>
-        </dataset>
+        </Dataset>
     </admin-layout>
 </template>
 

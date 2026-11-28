@@ -54,19 +54,19 @@
                 </ol>
             </div>
             <div class="col-md-6">
-                <form-textarea
+                <FormTextarea
                     label="HTML-Code zum Kopieren"
                     v-model="myHtml"
                     :rows="20"
                 />
-                <nav-button
+                <NavButton
                     type="light"
                     icon="mdi mdi-content-copy"
                     force-icon
                     @click="copyToClipboard"
                     title="In die Zwischenablage kopieren"
                     >Kopieren
-                </nav-button>
+                </NavButton>
             </div>
         </div>
     </admin-layout>
@@ -85,7 +85,7 @@ export default {
     methods: {
         copyToClipboard() {
             const cb = navigator.clipboard
-            cb.writeText(this.myHtml).then((result) => {})
+            cb.writeText(this.myHtml).then(() => {})
         },
     },
 }

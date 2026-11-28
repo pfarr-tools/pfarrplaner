@@ -132,46 +132,46 @@ export default {
 <template>
     <admin-layout title="Text bearbeiten">
         <template v-slot:navbar-left>
-            <save-button
+            <SaveButton
                 label="Speichern"
                 title="Text speichern"
                 @click="saveText"
             />
-            <nav-button
+            <NavButton
                 v-if="myText.id"
                 class="ms-1"
                 title="Text löschen"
                 icon="mdi mdi-delete"
                 type="danger"
                 @click="deleteText"
-                >Löschen</nav-button
+                >Löschen</NavButton
             >
         </template>
-        <form-input
+        <FormInput
             label="Titel"
             v-model="myText.title"
         />
-        <form-group label="Text">
-            <editor-content
+        <FormGroup label="Text">
+            <EditorContent
                 :editor="editor"
                 class="form-control tiptap-editor"
             />
-        </form-group>
-        <form-textarea
+        </FormGroup>
+        <FormTextarea
             label="Quellenangaben"
             v-model="myText.source"
         />
-        <form-textarea
+        <FormTextarea
             label="Anmerkungen"
             v-model="myText.notice"
         />
-        <form-selectize
+        <FormSelectize
             label="Code"
             v-model="myText.agenda_code"
             :options="codes"
             :settings="selectizeSettings"
-        ></form-selectize>
-        <form-selectize
+        ></FormSelectize>
+        <FormSelectize
             label="Enthält Variablen für"
             v-model="myText.needs_replacement"
             :options="replacementOptions"

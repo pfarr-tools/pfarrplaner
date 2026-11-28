@@ -27,9 +27,9 @@
   -->
 
 <template>
-    <card>
-        <card-header>Streaming-Check</card-header>
-        <card-body>
+    <Card>
+        <CardHeader>Streaming-Check</CardHeader>
+        <CardBody>
             <div
                 class="alert alert-danger"
                 v-if="activeBroadcasts.length == 0"
@@ -37,7 +37,7 @@
                 <b>Problem:</b> Es ist kein aktiver Stream vorhanden.
             </div>
             <div v-if="!activator && activeBroadcasts.length == 1">
-                <active-broadcast
+                <ActiveBroadcast
                     :broadcast="activeBroadcasts[0]"
                     @wrong="showActivator = true"
                 />
@@ -56,7 +56,7 @@
                     <li>Aktiviere den Stream für deinen Gottesdienst (siehe unten).</li>
                     <li>Starte deine Sendung.</li>
                 </ol>
-                <service-activator
+                <ServiceActivator
                     :services="nextServicesWithStream"
                     title="Verfügbare Streams"
                     @close="showActivator = false"
@@ -67,7 +67,7 @@
                 >
                     Mein Gottesdienst fehlt in der Liste.
                 </button>
-                <service-activator
+                <ServiceActivator
                     v-if="showServicesWithoutStream"
                     :services="nextServicesWithoutStream"
                     title="Gottesdienste ohne bereits angelegten Stream"
@@ -79,7 +79,7 @@
                 >
                     Mein Stream ist kein Gottesdienst.
                 </button>
-                <stream-activator
+                <StreamActivator
                     v-if="showOtherStreams"
                     :broadcasts="inactiveBroadcasts"
                     :city="city"
@@ -87,8 +87,8 @@
                     @close="showActivator = false"
                 />
             </div>
-        </card-body>
-    </card>
+        </CardBody>
+    </Card>
 </template>
 
 <script>
@@ -111,7 +111,7 @@ export default {
     ],
     computed: {
         activator() {
-            return this.showActivator || this.activeBroadcasts.length != 1
+            return this.showActivator || this.activeBroadcasts.length !== 1
         },
     },
     data() {

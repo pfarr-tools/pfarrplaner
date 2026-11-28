@@ -28,20 +28,19 @@
 
 <template>
     <div class="default-fields">
-        <form-input
+        <FormInput
             id="defaultFieldTitle"
             label="Titel im Ablaufplan"
-            v-model="element.title"
+            v-model="editedElement.title"
         />
-        <form-textarea
+        <FormTextarea
             v-if="agendaMode"
             id="agendaInstructions"
             label="Agendarische Hinweise"
             v-model="editedElement.data.agenda_instructions"
         />
         <div
-            v-else
-            v-if="editedElement.data.agenda_instructions"
+            v-else-if="editedElement.data.agenda_instructions"
             class="agenda-instructions"
         >
             {{ editedElement.data.agenda_instructions }}
@@ -76,8 +75,9 @@ export default {
         const e = /** @type {import('../../Types/LiturgyEditorTypes').LiturgyItem} */ (
             /** @type {unknown} */ (this.element)
         )
-        if (undefined == e.data) e.data = { responsible: [] }
-        if (undefined == e.data.agenda_instructions) e.data.agenda_instructions = ''
+        if (e.data === undefined || e.data === null) e.data = { responsible: [] }
+        if (e.data.agenda_instructions === undefined || e.data.agenda_instructions === null)
+            e.data.agenda_instructions = ''
         return {
             editedElement: e,
         }

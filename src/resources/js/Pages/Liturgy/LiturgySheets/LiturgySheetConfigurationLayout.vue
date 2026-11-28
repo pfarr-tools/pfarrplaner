@@ -47,9 +47,9 @@
         <div class="alert alert-info">
             Zu diesem Ausgabeformat gibt es Einstellungen, die du verändern kannst:
         </div>
-        <card>
-            <card-header>Einstellungen für {{ title }}</card-header>
-            <card-body>
+        <Card>
+            <CardHeader>Einstellungen für {{ title }}</CardHeader>
+            <CardBody>
                 <form
                     id="configForm"
                     method="post"
@@ -60,11 +60,11 @@
                         })
                     "
                 >
-                    <form-csrf-token />
+                    <FormCsrfToken />
                     <slot />
                 </form>
-            </card-body>
-        </card>
+            </CardBody>
+        </Card>
     </admin-layout>
 </template>
 

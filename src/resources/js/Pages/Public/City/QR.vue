@@ -34,11 +34,11 @@
         >
             Heute gibt es keine Gottesdienste mit QR-Codes in {{ city.name }}.
         </div>
-        <accordion
+        <Accordion
             v-else
             id="servicesAccordion"
         >
-            <accordion-element
+            <AccordionElement
                 v-for="(service, serviceIndex) in myServicesWithQR"
                 :title="
                     service.timeText + ': ' + service.titleText + ' (' + service.locationText + ')'
@@ -54,8 +54,8 @@
                     class="img-fluid qr"
                 />
                 <div class="text-small">{{ getType(service) }}</div>
-            </accordion-element>
-        </accordion>
+            </AccordionElement>
+        </Accordion>
         <div v-if="servicesWithoutQR">
             <hr />
             <h3>Gottesdienste ohne QR-Code</h3>
@@ -87,7 +87,7 @@
                             }}
                         </td>
                         <td class="text-end">
-                            <form-selectize
+                            <FormSelectize
                                 :options="types"
                                 v-model="service.konfiapp_event_type"
                                 class="text-start"
@@ -150,12 +150,12 @@ export default {
         getType(service) {
             const types = /** @type {QrType[]} */ (this.types || [])
             const filtered = types.filter((item) => {
-                return item.id == service.konfiapp_event_type
+                return String(item.id) === String(service.konfiapp_event_type)
             })
-            if (filtered.length == 0) return ''
+            if (filtered.length === 0) return ''
             return (
                 filtered[0]['punktzahl'] +
-                (filtered[0]['punktzahl'] == 1 ? ' Punkt' : ' Punkte') +
+                (Number(filtered[0]['punktzahl']) === 1 ? ' Punkt' : ' Punkte') +
                 ' in der Kategorie ' +
                 filtered[0]['name']
             )

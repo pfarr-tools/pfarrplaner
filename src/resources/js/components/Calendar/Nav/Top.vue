@@ -182,7 +182,7 @@
             </button>
         </div>
 
-        <create-service-wizard-button
+        <CreateServiceWizardButton
             v-if="canCreate"
             type="success"
             :cities="creatableCities"
@@ -192,7 +192,7 @@
             :key="moment(date).toISOString() + calendarMode"
         />
 
-        <nav-button
+        <NavButton
             v-if="calendarMode == 'services'"
             class="me-2"
             :type="targetMode ? 'warning' : 'outline-secondary'"
@@ -214,16 +214,16 @@
             @click="$emit('toggle-target-mode', !targetMode)"
         >
             {{ targetTitle() }}
-        </nav-button>
+        </NavButton>
 
-        <nav-button
+        <NavButton
             type="outline-secondary"
             icon="mdi mdi-email"
             force-icon
             :href="route('reports.setup', { report: 'ministryRequest' })"
         >
             Anfrage senden
-        </nav-button>
+        </NavButton>
     </div>
 </template>
 
@@ -298,7 +298,7 @@ export default {
          * @returns {void}
          */
         today() {
-            if (moment(this.date).format('YYYYMM') == moment().format('YYYYMM')) {
+            if (moment(this.date).format('YYYYMM') === moment().format('YYYYMM')) {
                 const el = document.getElementsByClassName('scroll-to-me')[0]
                 el?.parentElement?.scrollIntoView()
                 if (el) window.scroll(0, window.scrollY - 84)

@@ -27,27 +27,26 @@
   -->
 
 <template>
-    <modal
+    <Modal
         title="Bibeltext einfügen"
         close-button-label="Einfügen"
         min-height="50vh"
         @cancel="$emit('input', '')"
         @close="$emit('input', insertBibleReference)"
     >
-        <form-bible-reference-input
+        <FormBibleReferenceInput
             v-model="insertBibleReference"
             full-text
             :sources="textSources"
             :clipboard="false"
         />
-    </modal>
+    </Modal>
 </template>
 
 <script>
 import Modal from '../../../Ui/modals/Modal.vue'
 import FormBibleReferenceInput from '../../../Ui/forms/FormBibleReferenceInput.vue'
 import { romanize } from '@pfarr.tools/romanize'
-import RelativeDate from '@pfarr.tools/relative-date'
 
 export default {
     name: 'InsertBibleTextDialog',
@@ -61,7 +60,7 @@ export default {
     },
     components: { FormBibleReferenceInput, Modal },
     data() {
-        let textSources = /** @type {Record<string, string | undefined>} */ ({})
+        const textSources = /** @type {Record<string, string | undefined>} */ ({})
         if (undefined !== this.service.liturgicalInfo?.title) {
             textSources['Perikope für ' + this.service.liturgicalInfo.title] =
                 this.service.liturgicalInfo.currentPerikope

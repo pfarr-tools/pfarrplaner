@@ -36,7 +36,7 @@
     >
         <div class="celldata">
             <template v-if="loading">
-                <calendar-service-skeleton
+                <CalendarServiceSkeleton
                     v-for="index in skeletonCount"
                     :key="'skeleton_' + index"
                 />
@@ -45,7 +45,7 @@
                 v-for="(service, index) in services"
                 :key="service.id"
             >
-                <calendar-service
+                <CalendarService
                     :service="service"
                     :key="service.id"
                     :index="index"
@@ -59,9 +59,6 @@
     </td>
 </template>
 <script>
-import EventBus from '../../plugins/EventBus'
-import { CalendarToggleDayColumnEvent } from '../../events/CalendarToggleDayColumnEvent'
-import NavButton from '../Ui/buttons/NavButton.vue'
 import CalendarService from './Service.vue'
 import CalendarServiceSkeleton from './Service/Skeleton.vue'
 
@@ -69,7 +66,7 @@ export default {
     name: 'CalendarCell',
     emits: ['deleted'],
     props: ['city', 'day', 'services', 'targetMode', 'target', 'loading'],
-    components: { CalendarServiceSkeleton, CalendarService, NavButton },
+    components: { CalendarServiceSkeleton, CalendarService },
     computed: {
         skeletonCount() {
             return this.city?.is_org ? 3 : 2

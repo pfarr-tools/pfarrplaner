@@ -12,7 +12,7 @@
 <template>
     <admin-layout title="Excel-Tabelle der Gottesdienste erstellen">
         <template v-slot:navbar-left>
-            <save-button
+            <SaveButton
                 label="Erstellen"
                 title="Excel-Tabelle der Gottesdienste erstellen"
                 @click="renderReport"
@@ -23,8 +23,8 @@
             :action="route('reports.render', { report: 'serviceExcelTable' })"
             @submit.prevent="renderReport"
         >
-            <form-csrf-token />
-            <city-location-filter
+            <FormCsrfToken />
+            <CityLocationFilter
                 :cities="cities"
                 :locations="locations"
                 city-label="Tabelle für folgende Kirchengemeinden erstellen"
@@ -33,7 +33,7 @@
                 v-model:city-model-value="myCities"
                 v-model:location-model-value="myLocations"
             />
-            <form-date-range-picker
+            <FormDateRangePicker
                 label="Zeitraum"
                 name-from="start"
                 name-to="end"
@@ -41,19 +41,19 @@
                 v-model:to="myEnd"
                 iso-date
             />
-            <form-selectize
+            <FormSelectize
                 name="ministries[]"
                 label="Folgende weiteren Dienste mit einschließen"
                 :options="ministries"
                 v-model="myMinistries"
                 multiple
             />
-            <form-check
+            <FormCheck
                 name="readable_headers"
                 label="Lesbare Überschriften"
                 v-model="myReadableHeaders"
             />
-            <form-check
+            <FormCheck
                 name="services_only"
                 label="Nur Gottesdienste"
                 v-model="myServicesOnly"

@@ -28,17 +28,17 @@
 
 <template>
     <div class="weddings-tab-config">
-        <form-check
+        <FormCheck
             label="Nur meine eigenen Trauungen anzeigen"
-            v-model="tab.config.mine"
+            v-model="myConfig.mine"
         />
-        <form-check
+        <FormCheck
             label="Späteste Trautermine zuerst anzeigen"
-            v-model="tab.config.newestFirst"
+            v-model="myConfig.newestFirst"
         />
-        <form-check
+        <FormCheck
             label="Ins Kirchenbuch eingetragene Trauungen ausblenden"
-            v-model="tab.config.excludeProcessed"
+            v-model="myConfig.excludeProcessed"
         />
     </div>
 </template>
@@ -49,6 +49,11 @@ export default {
     name: 'WeddingsTabConfig',
     components: { FormCheck },
     props: ['tab'],
+    data() {
+        return {
+            myConfig: this.tab.config,
+        }
+    },
 }
 </script>
 

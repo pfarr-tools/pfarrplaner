@@ -29,7 +29,7 @@
 <template>
     <admin-layout title="Dienstreiseantrag erstellen">
         <template v-slot:navbar-left>
-            <save-button
+            <SaveButton
                 label="Erstellen"
                 title="Dienstreiseantrag erstellen"
                 @click="renderReport"
@@ -40,8 +40,8 @@
             :action="route('reports.render', { report: 'travelRequestForm' })"
             @submit.prevent="renderReport"
         >
-            <form-csrf-token />
-            <form-selectize
+            <FormCsrfToken />
+            <FormSelectize
                 name="absence"
                 label="Abwesenheitseintrag"
                 v-model="myAbsence"
@@ -66,9 +66,9 @@ export default {
     props: ['absences'],
     components: { FormCsrfToken, FormSelectize, SaveButton },
     data() {
-        let myAbsences = this.absences
+        const myAbsences = this.absences
 
-        for (let key in myAbsences) {
+        for (const key in myAbsences) {
             myAbsences[key].name = myAbsences[key].durationText + ' ' + myAbsences[key].reason
         }
 

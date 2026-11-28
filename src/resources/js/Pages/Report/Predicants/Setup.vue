@@ -29,7 +29,7 @@
 <template>
     <admin-layout :title="labels.predicant + 'nenanforderung erstellen'">
         <template v-slot:navbar-left>
-            <save-button
+            <SaveButton
                 label="Erstellen"
                 :title="labels.predicant + 'nenanforderung erstellen'"
                 @click="renderReport"
@@ -40,15 +40,15 @@
             :action="route('reports.render', { report: 'predicants' })"
             @submit.prevent="renderReport"
         >
-            <form-csrf-token />
-            <form-selectize
+            <FormCsrfToken />
+            <FormSelectize
                 name="cities[]"
                 :label="labels.predicant + 'nen für folgende Kirchengemeinden anfordern'"
                 v-model="myCities"
                 :options="cities"
                 multiple
             />
-            <form-date-range-picker
+            <FormDateRangePicker
                 label="Gottesdienste von"
                 v-model:from="from"
                 v-model:to="to"
@@ -62,20 +62,19 @@
 import SaveButton from '../../../components/Ui/buttons/SaveButton.vue'
 import FormSelectize from '../../../components/Ui/forms/FormSelectize.vue'
 import FormCsrfToken from '../../../components/Ui/forms/FormCsrfToken.vue'
-import FormInput from '../../../components/Ui/forms/FormInput.vue'
 import FormDateRangePicker from '../../../components/Ui/forms/FormDateRangePicker.vue'
 import { submitReportForm } from '../../../helpers/submitReportForm'
 export default {
     name: 'Setup',
     props: ['cities'],
-    components: { FormDateRangePicker, FormInput, FormCsrfToken, FormSelectize, SaveButton },
+    components: { FormDateRangePicker, FormCsrfToken, FormSelectize, SaveButton },
     data() {
         let from = moment().date(1).month(7)
         if (parseInt(moment().format('MMDD')) <= 1101)
             from = moment().date(1).month(2).add(1, 'years')
         if (parseInt(moment().format('MMDD')) <= 701) from = moment().date(1).month(10)
         if (parseInt(moment().format('MMDD')) <= 301) from = moment().date(1).month(6)
-        let to = moment(from)
+        const to = moment(from)
         to.add(4, 'months').subtract(1, 'day')
 
         return {

@@ -28,19 +28,19 @@
 
 <template>
     <div class="cases-tab-config">
-        <form-selectize
+        <FormSelectize
             label="Zeige mir alle Gottesdienste mit leeren Feldern für folgende Dienste"
             multiple
             :options="myMinistries"
             :settings="{ searchField: ['name'] }"
-            v-model="tab.config.ministries"
+            v-model="myConfig.ministries"
         />
-        <form-selectize
+        <FormSelectize
             label="Auf folgende Orte beschränken"
             multiple
             :options="locations"
             :settings="{ searchField: ['name'] }"
-            v-model="tab.config.locations"
+            v-model="myConfig.locations"
         />
     </div>
 </template>
@@ -66,6 +66,7 @@ export default {
         })
         return {
             myMinistries: myMinistries,
+            myConfig: this.tab.config,
         }
     },
 }
