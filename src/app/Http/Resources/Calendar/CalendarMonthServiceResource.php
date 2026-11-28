@@ -110,11 +110,13 @@ class CalendarMonthServiceResource extends JsonResource
             }
             $result[(string) $category] = $participants->map(function ($participant) {
                 /** @var User $participant */
-                return trim(implode(' ', array_filter([
+                $name = trim(implode(' ', array_filter([
                     $participant->title,
                     $participant->first_name,
                     $participant->last_name,
-                ]))) ?: $participant->name;
+                ], static fn (?string $part): bool => $part !== null && $part !== '')));
+
+                return $name !== '' ? $name : $participant->name;
             })->join(' | ');
         }
 

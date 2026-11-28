@@ -70,7 +70,7 @@ class CalendarApiFeatureTest extends TestCase
     {
         $city = City::factory()->create(['name' => 'Musterstadt']);
         $relatedCity = City::factory()->create(['name' => 'Tochtergemeinde']);
-        $user = User::factory()->create();
+        $user = User::factory()->create(['title' => null, 'first_name' => '0', 'last_name' => 'Beispiel']);
         $user->cities()->attach([$city->id, $relatedCity->id]);
 
         $service = Service::factory()->create([
@@ -92,7 +92,7 @@ class CalendarApiFeatureTest extends TestCase
         $response->assertJsonPath('loadedDate', '2024-01');
         $response->assertJsonPath('data.2024-01-14.services.'.$city->id.'.0.id', $service->id);
         $response->assertJsonPath('data.2024-01-14.services.'.$relatedCity->id.'.0.id', $service->id);
-        $response->assertJsonPath('data.2024-01-14.services.'.$city->id.'.0.participantText.P', $user->name);
+        $response->assertJsonPath('data.2024-01-14.services.'.$city->id.'.0.participantText.P', '0 Beispiel');
         $response->assertJsonPath('data.2024-01-14.services.'.$city->id.'.0.cc_lesson', 'Barmherzigkeit');
         $response->assertJsonMissingPath('data.2024-01-14.services.'.$city->id.'.0.pastors');
     }
@@ -156,10 +156,13 @@ class CalendarApiFeatureTest extends TestCase
             ->assertNotFound();
     }
 
+    /**
+     * Keep a zero title even when it is the participant's only name component.
+     */
     public function test_service_can_return_the_compact_calendar_representation(): void
     {
         $city = City::factory()->create();
-        $user = User::factory()->create();
+        $user = User::factory()->create(['title' => '0', 'first_name' => null, 'last_name' => null]);
         $user->cities()->attach($city->id);
         $service = Service::factory()->create(['city_id' => $city->id]);
         $service->participants()->attach($user->id, ['category' => 'P']);
@@ -169,7 +172,7 @@ class CalendarApiFeatureTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.id', $service->id)
             ->assertJsonPath('data.city_id', $city->id)
-            ->assertJsonPath('data.participantText.P', $user->name);
+            ->assertJsonPath('data.participantText.P', '0');
     }
 
     /**

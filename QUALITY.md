@@ -42,6 +42,23 @@ verwenden ausschließlich Docker und eine isolierte SQLite-Testumgebung.
 Diese Werte sind bei jeder Änderung neu zu verifizieren. Eine Verschlechterung
 ist vor dem Merge nach `main` zu beheben.
 
+## Zusätzliche PHPStan-Regeln
+
+`strictArrayFilter` verlangt bei `array_filter()` ein ausdrückliches
+Prädikat. Damit bleiben Textwerte wie `'0'` erhalten, wenn nur leere
+Texte entfernt werden sollen. Filter für IDs können ihren gültigen
+Wertebereich ausdrücklich festlegen. Die pauschale Aktivierung und die
+abweichenden PHPStan-Standardwerte des Pakets sind in `src/phpstan.neon`
+deaktiviert beziehungsweise auf die bisherigen Werte gesetzt.
+
+| Geprüfter Kandidat | Befunde | Entscheidung |
+| --- | ---: | --- |
+| `strictArrayFilter` | 10 | Aktiviert. Die Namensverarbeitung und die Kalenderanzeige behalten den Text `'0'`. |
+| `strictFunctionCalls` | 35 | Zurückgestellt. Die Umstellung erfordert geklärte Typgrenzen für IDs und Kompatibilität mit bestehenden Einstellungen und verschlüsselten Daten. |
+| `switchConditionsMatchingType` | 1 | Zurückgestellt. Der einzelne Fall betrifft ein bestehendes Kalenderkennzeichen, das als boolescher Wert oder Datenbankwert `1` vorliegen kann. |
+| `numericOperandsInArithmeticOperators` | 7 | Zurückgestellt. Datumsberechnungen für PDF-Ausgaben und Sitzplatzberechnungen benötigen eigene Entscheidungen zum Umgang mit fehlenden Werten. |
+| `booleansInConditions` | 962 | Zurückgestellt. Die Regel würde zahlreiche etablierte Prüfungen auf vorhandene Modelle, Texte und Listen umstellen. |
+
 ## Regeln für Entwicklung und KI-Agenten
 
 - Qualitätsanforderungen dürfen nicht eigenmächtig abgesenkt werden.

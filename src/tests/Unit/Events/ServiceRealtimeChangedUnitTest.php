@@ -44,4 +44,20 @@ class ServiceRealtimeChangedUnitTest extends TestCase
             array_map(static fn ($channel) => $channel->name, $event->broadcastOn())
         );
     }
+
+    /**
+     * Do not derive a broadcast channel from an invalid previous city ID.
+     */
+    public function test_broadcast_omits_an_invalid_previous_city_id(): void
+    {
+        $city = City::factory()->create();
+        $service = Service::factory()->create(['city_id' => $city->id]);
+
+        $event = new ServiceRealtimeChanged('updated', $service, -1);
+
+        $this->assertSame(
+            ['private-services.city.'.$city->id],
+            array_map(static fn ($channel) => $channel->name, $event->broadcastOn())
+        );
+    }
 }

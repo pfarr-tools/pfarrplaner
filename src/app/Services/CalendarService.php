@@ -392,11 +392,13 @@ class CalendarService
             /** @var string $category */
             $categoryKey = $category;
             $result[$categoryKey] = $participants->map(function ($participant) {
-                return trim(implode(' ', array_filter([
+                $name = trim(implode(' ', array_filter([
                     $participant->title,
                     $participant->first_name,
                     $participant->last_name,
-                ]))) ?: $participant->name;
+                ], static fn (?string $part): bool => $part !== null && $part !== '')));
+
+                return $name !== '' ? $name : $participant->name;
             })->join(' | ');
         }
 

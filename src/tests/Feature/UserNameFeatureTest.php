@@ -17,6 +17,7 @@ use App\Http\Resources\UserResource;
 use App\Models\People\User;
 use App\Services\NameService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class UserNameFeatureTest extends TestCase
@@ -45,6 +46,42 @@ class UserNameFeatureTest extends TestCase
         $ns = NameService::fromUser($user);
         $this->assertSame('Dr.', $ns->getTitle());
         $this->assertSame('Dr. Paul Fischer', $ns->format(NameService::TITLE_FIRST_LAST));
+    }
+
+    /**
+     * Retain a literal zero when parsing non-empty name components.
+     */
+    #[DataProvider('namesWithZeroComponents')]
+    public function test_from_name_keeps_zero_components(string $input, string $firstName, string $lastName): void
+    {
+        $name = NameService::fromName($input);
+
+        $this->assertSame($firstName, $name->getFirstName());
+        $this->assertSame($lastName, $name->getLastName());
+    }
+
+    /**
+     * Cover the single-token, space-separated, and comma-separated name formats.
+     *
+     * @return array<string, array{string, string, string}>
+     */
+    public static function namesWithZeroComponents(): array
+    {
+        return [
+            'single token' => ['0', '', '0'],
+            'space separated' => ['Anna 0', 'Anna', '0'],
+            'comma separated' => ['Beispiel, 0', '0', 'Beispiel'],
+        ];
+    }
+
+    /**
+     * Keep an explicitly provided zero title in all supported name formats.
+     */
+    public function test_from_name_keeps_an_explicit_zero_title(): void
+    {
+        foreach (['Beispiel', 'Anna Beispiel', 'Beispiel, Anna'] as $input) {
+            $this->assertSame('0', NameService::fromName($input, '0')->getTitle(), $input);
+        }
     }
 
     public function test_full_name_returns_trimmed_first_last()

@@ -16,7 +16,9 @@ Im Repository-Stamm stehen folgende Befehle zur Verfügung:
   CSS, SCSS und Sass mit Prettier und Blade-Templates mit `blade-formatter`.
 - `./planer dev format:check` prüft alle genannten Formate, ohne Dateien zu
   ändern. Im Quality-Lauf werden dabei nur geänderte Quellen geprüft.
-- `./planer dev analyse` führt PHPStan/Larastan auf Level 10 aus.
+- `./planer dev analyse` führt PHPStan/Larastan auf Level 10 aus und
+  verlangt mit `strictArrayFilter` ausdrückliche Filterkriterien für
+  `array_filter()`. Die Regelauswahl steht in [`QUALITY.md`](../../../QUALITY.md).
 - `./planer dev taint:check` führt Psalm mit Taint-Analyse aus; die Prüfung
   muss ohne Befunde bleiben.
 - `./planer dev lint` führt ESLint mit Vue-Regeln aus.

@@ -57,12 +57,16 @@ class ServiceRealtimeChanged implements ShouldBroadcast, ShouldDispatchAfterComm
         $this->date = $service->date?->copy()->setTimezone('Europe/Berlin')->toDateString();
         $this->oldCityId = $oldCityId;
         $this->oldDate = $oldDate;
-        $this->channelCityIds = array_values(array_unique(array_filter(array_merge(
+        $cityIds = array_merge(
             [$this->cityId, $this->oldCityId],
             $service->relatedCities()->pluck('cities.id')->map(
                 fn ($id): int => is_int($id) || is_string($id) ? (int) $id : 0,
             )->all()
-        ))));
+        );
+        $this->channelCityIds = array_values(array_unique(array_filter(
+            $cityIds,
+            static fn (?int $id): bool => $id !== null && $id > 0,
+        )));
     }
 
     /**

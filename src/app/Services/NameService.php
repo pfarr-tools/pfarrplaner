@@ -304,6 +304,8 @@ class NameService
     }
 
     /**
+     * Split a name into title, given name and surname, preserving non-empty components.
+     *
      * @return NameParts
      */
     protected static function splitNameParts(string $name, string $title = ''): array
@@ -317,24 +319,24 @@ class NameService
 
         if (str_contains($name, ',')) {
             [$lastName, $remaining] = array_map('trim', explode(',', $name, 2));
-            $remainingParts = self::extractTitleParts(array_values(array_filter(explode(' ', $remaining))));
+            $remainingParts = self::extractTitleParts($remaining === '' ? [] : explode(' ', $remaining));
 
             return [
                 'first_name' => trim(implode(' ', $remainingParts['parts'])),
                 'last_name' => $lastName,
-                'title' => trim(implode(' ', array_filter([$title, $remainingParts['title']]))),
+                'title' => trim($title.' '.$remainingParts['title']),
             ];
         }
 
-        $parts = array_values(array_filter(explode(' ', $name)));
-        $titleParts = self::extractTitleParts($parts);
+        $titleParts = self::extractTitleParts(explode(' ', $name));
         $parts = $titleParts['parts'];
+        $title = trim($title.' '.$titleParts['title']);
 
         if (count($parts) === 1) {
             return [
                 'first_name' => '',
                 'last_name' => $parts[0],
-                'title' => trim(implode(' ', array_filter([$title, $titleParts['title']]))),
+                'title' => $title,
             ];
         }
 
@@ -343,7 +345,7 @@ class NameService
         return [
             'first_name' => trim(implode(' ', $parts)),
             'last_name' => $lastName,
-            'title' => trim(implode(' ', array_filter([$title, $titleParts['title']]))),
+            'title' => $title,
         ];
     }
 
@@ -370,6 +372,8 @@ class NameService
     }
 
     /**
+     * Build distinct, non-empty normalized name variants for an existing user.
+     *
      * @return list<string>
      */
     protected static function userVariants(User $user): array
@@ -381,7 +385,7 @@ class NameService
             self::normalizeName($name->format(self::LAST_COMMA_FIRST)),
             self::normalizeName($name->format(self::TITLE_FIRST_LAST)),
             self::normalizeName(trim((string) ($user->last_name ?? ''))),
-        ])));
+        ], static fn (string $variant): bool => $variant !== '')));
     }
 
     /**
@@ -647,6 +651,9 @@ class NameService
         return $scores;
     }
 
+    /**
+     * Match an abbreviated name only when its prefix is at least three characters.
+     */
     protected static function matchesNamePrefix(string $input, string $candidate): bool
     {
         if (($input === '') || ($candidate === '')) {
@@ -656,6 +663,9 @@ class NameService
         return (mb_strlen($input) >= 3) && str_starts_with($candidate, $input);
     }
 
+    /**
+     * Match a single letter with an optional period to the candidate's initial.
+     */
     protected static function matchesInitial(string $input, string $candidate): bool
     {
         if (($input === '') || ($candidate === '')) {
@@ -666,6 +676,9 @@ class NameService
             && (mb_substr($input, 0, 1) === mb_substr($candidate, 0, 1));
     }
 
+    /**
+     * Allow prefixes or up to two character edits when comparing candidate name parts.
+     */
     protected static function isSmallTypo(string $input, string $candidate): bool
     {
         if (($input === '') || ($candidate === '')) {
@@ -683,6 +696,9 @@ class NameService
         return levenshtein($input, $candidate) <= 2;
     }
 
+    /**
+     * Exclude scheduling notes and other metadata from person identification.
+     */
     protected static function looksLikeCommentOrMeta(string $input): bool
     {
         $normalized = self::normalizeName($input);
@@ -710,6 +726,8 @@ class NameService
     }
 
     /**
+     * Build distinct, non-empty normalized variants for matching contextual names.
+     *
      * @param  NameCandidate  $candidate  Candidate name.
      * @return list<string>
      */
@@ -723,7 +741,7 @@ class NameService
             self::normalizeName($name->format(self::TITLE_FIRST_LAST)),
             self::normalizeName(trim((string) ($candidate['last_name'] ?? ''))),
             self::normalizeName(trim((string) ($candidate['first_name'] ?? ''))),
-        ])));
+        ], static fn (string $variant): bool => $variant !== '')));
     }
 
     /**
