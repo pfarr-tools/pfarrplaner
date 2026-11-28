@@ -15,13 +15,15 @@ Merge nach `main` frisch und erfolgreich auszuführen:
 | Formatierung | `./planer dev format:check` | 0 Abweichungen |
 | PHPStan/Larastan | `./planer dev analyse` | 0 Fehler, Level 10, Baseline leer |
 | Psalm-Taint-Analyse | `./planer dev taint:check` | 0 Taint-Befunde |
+| Architekturregeln | `./planer dev architecture:check` | 0 neue Verstöße gegen Modulgrenzen |
 | PHPDoc/JSDoc | `./planer dev docs:check` | 0 fehlende Blöcke |
 | ESLint | `./planer dev lint` | 0 Fehler |
 | Kombinierte Prüfung | `./planer dev quality` | erfolgreich |
 | PHP-Tests | `./planer dev test --no-browser --no-js` | 0 Fehler |
 | JavaScript-Tests | `./planer dev npm run test:js:run` | 0 Fehler |
 
-`./planer dev quality` bündelt die Prüfungen schreibgeschützt; Formatierung
+`./planer dev quality` bündelt die Prüfungen einschließlich der
+Architekturregeln schreibgeschützt; Formatierung
 wird zusätzlich manuell mit `./planer dev format` korrigiert. Die Prüfungen
 verwenden ausschließlich Docker und eine isolierte SQLite-Testumgebung.
 

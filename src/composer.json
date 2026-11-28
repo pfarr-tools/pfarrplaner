@@ -87,6 +87,7 @@
         "format": "@php vendor/bin/pint",
         "format:check": "@php vendor/bin/pint --test",
         "analyse": "@php vendor/bin/phpstan analyse --memory-limit=1G",
+        "architecture:check": "@php vendor/bin/phpunit --testsuite=Architecture",
         "docs:check": "@php scripts/check-documentation.php",
         "complexity:check": "@php scripts/check-complexity.php",
         "post-autoload-dump": [

@@ -69,13 +69,20 @@ Für neue Änderungen sind folgende Grenzen eine sinnvolle Ausgangsbasis:
   dürfen gemeinsame Models verwenden. Eigenständige, einander aufrufende
   Feature-Module sind damit noch nicht festgelegt.
 
-Das sind Zielregeln für neue Arbeit, noch keine Aussage, dass der Bestand sie
-vollständig erfüllt. Eine Sichtung von Verzeichnissen und expliziten
-`App\\`-Imports findet vorhandene Querverbindungen, erfasst aber dynamische
-Klassenauflösung und Laufzeitregistrierung nicht vollständig. Vor verbindlichen
-Architekturtests müssen erlaubte Ausnahmen geprüft und die Modulzuständigkeiten
-mit einem vollständigen Abhängigkeitsgraphen abgeglichen werden. Die
-automatisierte Durchsetzung ist deshalb ein eigener Schritt.
+Die ersten beiden Grenzen werden durch `./planer dev architecture:check`
+automatisiert geprüft. Der Test scannt explizite PHP-Namespace-Referenzen in
+`Models/`, `Actions/` und `Services/`. Damit werden neue Abhängigkeiten von
+Models und Actions zu HTTP-, Report-, Dokument- und UI-Modulen sowie neue
+Service-Abhängigkeiten zu Controllern erkannt. Dynamische Klassenauflösung,
+Laufzeitregistrierung und indirekte Aufrufe sind nicht Teil dieser Prüfung.
+
+Eine bestehende Ausnahme erlaubt `Models/People/User.php` die Referenz auf
+`App\\HomeScreens\\AbstractHomeScreen`, weil `User::getHomeScreen()` die
+gespeicherte Startseiten-Auswahl auflöst. Die Ausnahme ist im Architekturtest
+datei- und klassengenau dokumentiert. Neue Aufrufe aus Models zu Integrationen
+oder neue Querverbindungen zwischen Ausgabeformaten werden durch diese
+Einstiegsregeln nicht automatisch ausgeschlossen und bleiben bei Änderungen
+Gegenstand des Reviews.
 
 ## Zentrale Domänen
 
