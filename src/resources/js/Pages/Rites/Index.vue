@@ -187,8 +187,12 @@ export default {
     props: ['config'],
     components: { NavButton, Funeral, Wedding, Baptism, FakeTable, FormInput },
     data() {
+        const pageProps = /** @type {import('../Inputs/Types/PageTypes').PageProps} */ (
+            /** @type {unknown} */ (this.$page.props)
+        )
+
         return {
-            apiToken: this.$page.props.currentUser.data.api_token,
+            apiToken: pageProps.currentUser.data.api_token,
             component: this,
             query: '',
             searching: false,
@@ -200,6 +204,12 @@ export default {
         }
     },
     methods: {
+        /**
+         * Sucht Gottesdienste, Taufen, Trauungen und Beerdigungen.
+         *
+         * @param {string} query Suchbegriff.
+         * @returns {void}
+         */
         doSearch(query) {
             if (query.trim() == '') {
                 this.results = {
@@ -210,12 +220,14 @@ export default {
                 return
             }
             this.searching = true
-            this.$api()
-                .get(route('api.rites.query', { query: query }))
-                .then((response) => {
-                    this.searching = false
-                    this.results = response.data
-                })
+            const api = /** @type {import('../Inputs/Types/PageTypes').ApiComponent} */ (
+                /** @type {unknown} */ (this)
+            ).$api()
+
+            api.get(route('api.rites.query', { query: query })).then((response) => {
+                this.searching = false
+                this.results = response.data
+            })
         },
     },
 }

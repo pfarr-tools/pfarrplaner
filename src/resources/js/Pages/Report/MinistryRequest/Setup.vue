@@ -153,7 +153,33 @@ import NavButton from '../../../components/Ui/buttons/NavButton.vue'
 
 export default {
     name: 'Setup',
-    props: ['cities', 'ministries', 'locations', 'users', 'teams'],
+    props: {
+        cities: {
+            /** @type {import('vue').PropType<Array<{ id: number }>>} */
+            type: Array,
+            required: true,
+        },
+        ministries: {
+            /** @type {import('vue').PropType<Record<string, string>>} */
+            type: Object,
+            required: true,
+        },
+        locations: {
+            /** @type {import('vue').PropType<Array<Record<string, unknown>>>} */
+            type: Array,
+            required: true,
+        },
+        users: {
+            /** @type {import('vue').PropType<import('../../Inputs/Types/PageTypes').UserRecord[]>} */
+            type: Array,
+            required: true,
+        },
+        teams: {
+            /** @type {import('vue').PropType<Array<{ id: number }>>} */
+            type: Array,
+            required: true,
+        },
+    },
     components: {
         NavButton,
         FormTextarea,
@@ -170,6 +196,7 @@ export default {
     },
     computed: {
         selectedServices() {
+            /** @type {number[]} */
             let s = []
             for (let key in this.services) {
                 if (this.services[key].checked) s.push(this.services[key].id)
@@ -192,6 +219,9 @@ export default {
         this.getRecipients()
     },
     data() {
+        const pageProps = /** @type {import('../../Inputs/Types/PageTypes').PageProps} */ (
+            /** @type {unknown} */ (this.$page.props)
+        )
         let myMinistries = []
         for (let id in this.ministries) {
             myMinistries.push({ id: id, name: this.ministries[id] })
@@ -203,15 +233,17 @@ export default {
             myMinistries,
             myMinistry: null,
             onlyOpenServices: false,
-            myLocations: [],
+            myLocations: /** @type {number[]} */ ([]),
             myCities: this.cities.length ? [this.cities[0].id] : [],
-            services: [],
-            apiToken: this.$page.props.currentUser.data.api_token,
+            services:
+                /** @type {Array<{ id: number; checked: boolean; date: string; titleText: string; locationText: string }>} */ ([]),
+            apiToken: pageProps.currentUser.data.api_token,
             usersLoading: false,
             usersLoaded: 0,
             servicesLoading: false,
-            recipients: [],
-            emailAddresses: {},
+            recipients:
+                /** @type {Array<number | import('../../Inputs/Types/PageTypes').UserRecord>} */ ([]),
+            emailAddresses: /** @type {Record<number, string>} */ ({}),
             activeTab: 'services',
             message: '',
         }
@@ -238,6 +270,12 @@ export default {
         },
     },
     methods: {
+        /**
+         * Normalisiert ein Datum auf das ISO-Format.
+         *
+         * @param {import('dayjs').Dayjs | string} d Datum oder Datumstext.
+         * @returns {string} Datum im Format YYYY-MM-DD.
+         */
         queryDate(d) {
             return typeof d == 'object'
                 ? d.format('YYYY-MM-DD')
@@ -246,7 +284,11 @@ export default {
         async getServices() {
             if (!(this.myCities.length && this.from && this.to)) return []
             this.servicesLoading = true
-            this.services = await this.$api()
+            const api = /** @type {import('../../Inputs/Types/PageTypes').ApiComponent} */ (
+                /** @type {unknown} */ (this)
+            ).$api()
+
+            this.services = await api
                 .post(
                     route('api.report.step', {
                         report: 'ministryRequest',
@@ -271,6 +313,12 @@ export default {
             this.usersLoaded++
             this.$forceUpdate()
         },
+        /**
+         * Übernimmt die ausgewählten Orte.
+         *
+         * @param {number[]} e Orts-IDs.
+         * @returns {void}
+         */
         setLocation(e) {
             this.myLocations = e
         },
@@ -281,9 +329,9 @@ export default {
          */
         async sendMessage() {
             let record = {
-                services: [],
-                recipients: [],
-                address: {},
+                services: /** @type {number[]} */ ([]),
+                recipients: /** @type {number[]} */ ([]),
+                address: /** @type {Record<number, string>} */ ({}),
                 ministry: this.myMinistry,
                 text: this.message,
             }
@@ -312,7 +360,7 @@ export default {
         /**
          * Ask for a missing address and resolve an already registered person.
          *
-         * @param {Object} user Selected recipient without an email address.
+         * @param {import('../../Inputs/Types/PageTypes').UserRecord} user Empfänger ohne E-Mail-Adresse.
          * @return {Promise<{id: number, address: string}|null>} Recipient data or cancellation.
          */
         async getRecipientEmail(user) {
@@ -324,7 +372,10 @@ export default {
                 )
                 if (!address) return null
 
-                const response = await this.$api().post(route('api.people.email'), {
+                const api = /** @type {import('../../Inputs/Types/PageTypes').ApiComponent} */ (
+                    /** @type {unknown} */ (this)
+                ).$api()
+                const response = await api.post(route('api.people.email'), {
                     email: address,
                 })
                 const existingPerson = response.data.person

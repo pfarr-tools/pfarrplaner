@@ -205,7 +205,7 @@
                                 name="first_contact_with"
                                 label="Erstkontakt mit"
                                 v-model="myBaptism.first_contact_with"
-                                is-checked-item="1"
+                                :is-checked-item="true"
                             />
                         </div>
                         <div class="col-md-4">
@@ -256,7 +256,7 @@
                         <form-file-uploader
                             :single="true"
                             :parent="myBaptism"
-                            :upload-route="route('baptism.attach', this.myBaptism.id)"
+                            :upload-route="route('baptism.attach', { baptism: myBaptism.id })"
                             title="Anmeldeformular"
                             v-model="myBaptism.attachments"
                         />
@@ -270,13 +270,13 @@
                             label="Anmeldung unterschrieben"
                             v-model="myBaptism.signed"
                             name="signed"
-                            is-checked-item="1"
+                            :is-checked-item="true"
                         />
                         <form-check
                             label="Urkunden erstellt"
                             v-model="myBaptism.docs_ready"
                             name="ready"
-                            is-checked-item="1"
+                            :is-checked-item="true"
                         />
                         <form-input
                             label="Urkunden hinterlegt"
@@ -284,7 +284,7 @@
                             name="docs_where"
                             class="mt-3"
                             help="Wo sind die Unterlagen hinterlegt?"
-                            is-checked-item="1"
+                            :is-checked-item="true"
                         />
                     </div>
                     <form-check
@@ -325,7 +325,7 @@
                         delete-route-name="baptism.detach"
                         :parent-object="myBaptism"
                         parent-type="baptism"
-                        :upload-route="route('baptism.attach', myBaptism.id)"
+                        :upload-route="route('baptism.attach', { baptism: myBaptism.id })"
                         chunk-upload-route="/api/attachment-uploads"
                         :chunk-target="{
                             target_type: 'App\\Models\\Rites\\Baptism',
@@ -392,10 +392,11 @@ function formatDateTimeValue(value) {
 }
 
 /**
- * Prepares a baptism record for editing.
- * @param {Object} baptism Baptism record.
- * @param {string} currentUserName Current user's name.
- * @returns {Object} Formatted baptism form data.
+ * Bereitet eine Taufe für die Bearbeitung vor.
+ *
+ * @param {import('./Types/RiteTypes').BaptismFormData} baptism Taufeintrag.
+ * @param {string} currentUserName Name des aktuellen Benutzers.
+ * @returns {import('./Types/RiteTypes').BaptismFormData} Aufbereitete Formulardaten.
  */
 function formatBaptismForForm(baptism, currentUserName) {
     const formData = __.cloneDeep(baptism)
@@ -434,10 +435,16 @@ export default {
     },
     props: ['baptism', 'services', 'cities', 'pronounSets', 'attachments'],
     data() {
-        const myBaptism = useForm(
-            formatBaptismForForm(this.baptism, this.$page.props.currentUser.data.name),
+        const pageProps = /** @type {import('../Inputs/Types/PageTypes').PageProps} */ (
+            /** @type {unknown} */ (this.$page.props)
         )
-        const autoSaveDraft = getRiteDraft('baptisms', this.baptism.id)
+        const myBaptism = useForm(
+            formatBaptismForForm(this.baptism, pageProps.currentUser.data.name),
+        )
+        const autoSaveDraft =
+            /** @type {import('./Types/RiteTypes').RiteDraft<import('./Types/RiteTypes').BaptismFormData> | null} */ (
+                getRiteDraft('baptisms', this.baptism.id)
+            )
         return {
             myDatePickerConfig: {
                 locale: 'de',
@@ -467,7 +474,7 @@ export default {
             myBaptism: myBaptism,
             autoSaveDraft,
             autoSaveDraftHandled: !autoSaveDraft,
-            autoSaveTimer: null,
+            autoSaveTimer: /** @type {number | null} */ (null),
             autoSavePending: false,
             autoSaveQueued: false,
             autoSaveStatus: '',
@@ -480,7 +487,10 @@ export default {
         },
         hasRegistrationForm() {
             var found = false
-            this.myBaptism.attachments.forEach((attachment) => {
+            const attachments = /** @type {import('./Types/RiteTypes').RiteAttachment[]} */ (
+                this.myBaptism.attachments
+            )
+            attachments.forEach((attachment) => {
                 found = found || attachment.title == 'Anmeldeformular'
             })
             return found
@@ -496,15 +506,27 @@ export default {
     },
     beforeUnmount() {
         window.removeEventListener('online', this.retryAutoSave)
-        window.clearTimeout(this.autoSaveTimer)
+        if (this.autoSaveTimer !== null) window.clearTimeout(this.autoSaveTimer)
         if (this.hasUnsavedChanges) this.persistAutoSaveDraft(this.autoSaveSnapshot)
     },
     methods: {
+        /**
+         * Speichert einen Formular-Snapshot lokal als Entwurf.
+         *
+         * @param {string} snapshot Serialisierte Formulardaten.
+         * @returns {void}
+         */
         persistAutoSaveDraft(snapshot) {
             const data = JSON.parse(snapshot)
             saveRiteDraft('baptisms', this.myBaptism.id, data)
             this.autoSaveDraft = { data, updatedAt: new Date().toISOString() }
         },
+        /**
+         * Veranlasst das entprellte Speichern eines Formular-Snapshots.
+         *
+         * @param {string} snapshot Serialisierte Formulardaten.
+         * @returns {void}
+         */
         queueAutoSave(snapshot) {
             if (!this.autoSaveDraftHandled) return
             this.hasUnsavedChanges = true
@@ -515,9 +537,15 @@ export default {
                 return
             }
             this.autoSaveStatus = 'Änderungen werden gespeichert …'
-            window.clearTimeout(this.autoSaveTimer)
+            if (this.autoSaveTimer !== null) window.clearTimeout(this.autoSaveTimer)
             this.autoSaveTimer = window.setTimeout(() => this.syncAutoSave(snapshot), 1000)
         },
+        /**
+         * Synchronisiert einen Formular-Snapshot mit dem Server.
+         *
+         * @param {string} snapshot Serialisierte Formulardaten.
+         * @returns {Promise<void>}
+         */
         async syncAutoSave(snapshot) {
             if (this.autoSavePending) {
                 this.autoSaveQueued = true
@@ -538,7 +566,8 @@ export default {
             } catch (error) {
                 this.autoSaveStatus =
                     'Änderungen sind auf diesem Gerät gesichert; Synchronisierung fehlgeschlagen.'
-                if (!error.response && window.navigator.onLine) {
+                const requestError = /** @type {{ response?: unknown }} */ (error)
+                if (!requestError.response && window.navigator.onLine) {
                     this.autoSaveTimer = window.setTimeout(
                         () => this.syncAutoSave(this.autoSaveSnapshot),
                         5000,
@@ -552,23 +581,47 @@ export default {
                 }
             }
         },
+        /**
+         * Versucht einen lokalen Entwurf erneut zu synchronisieren.
+         *
+         * @returns {void}
+         */
         retryAutoSave() {
             if (!this.autoSaveDraftHandled || !this.autoSaveDraft) return
             this.syncAutoSave(JSON.stringify(this.autoSaveDraft.data))
         },
+        /**
+         * Stellt einen lokal gespeicherten Entwurf wieder her.
+         *
+         * @returns {void}
+         */
         restoreAutoSaveDraft() {
             if (!this.autoSaveDraft) return
             this.autoSaveDraftHandled = true
+            const pageProps = /** @type {import('../Inputs/Types/PageTypes').PageProps} */ (
+                /** @type {unknown} */ (this.$page.props)
+            )
             const restored = formatBaptismForForm(
                 { ...this.myBaptism.data(), ...this.autoSaveDraft.data },
-                this.$page.props.currentUser.data.name,
+                pageProps.currentUser.data.name,
+            )
+            const form = /** @type {Record<string, unknown>} */ (
+                /** @type {unknown} */ (this.myBaptism)
+            )
+            const source = /** @type {Record<string, unknown>} */ (
+                /** @type {unknown} */ (restored)
             )
             Object.keys(restored).forEach((key) => {
-                if (!['id', 'attachments'].includes(key)) this.myBaptism[key] = restored[key]
+                if (!['id', 'attachments'].includes(key)) form[key] = source[key]
             })
             this.myBaptism.clearErrors()
             this.autoSaveStatus = 'Entwurf wiederhergestellt.'
         },
+        /**
+         * Verwirft einen lokal gespeicherten Entwurf.
+         *
+         * @returns {void}
+         */
         discardAutoSaveDraft() {
             if (this.autoSaveDraft) {
                 clearRiteDraft(

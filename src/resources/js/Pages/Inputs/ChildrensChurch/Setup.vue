@@ -87,6 +87,12 @@ export default {
         },
     },
     methods: {
+        /**
+         * Übernimmt den gewählten Zeitraum in die Einstellungen.
+         *
+         * @param {Array<import('dayjs').Dayjs | null> | null} val Gewählter Zeitraum.
+         * @returns {void}
+         */
         onDateRangeChange(val) {
             if (val && val.length === 2 && val[1]) {
                 this.setup.from = moment(val[0]).format('DD.MM.YYYY')
@@ -94,7 +100,7 @@ export default {
             }
         },
         showTable() {
-            this.$inertia.post(route('inputs.input', 'childrensChurch'), this.setup)
+            this.$inertia.post(route('inputs.input', { input: 'childrensChurch' }), this.setup)
         },
     },
 }

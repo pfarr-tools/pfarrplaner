@@ -149,6 +149,7 @@
 </template>
 
 <script>
+import axios from 'axios'
 import PeopleSelect from '../../../components/Ui/elements/PeopleSelect.vue'
 import NavButton from '../../../components/Ui/buttons/NavButton.vue'
 import { Dataset, DatasetItem, DatasetSearch } from 'vue-dataset'
@@ -169,7 +170,28 @@ export default {
         DatasetSearch,
         DatasetShow,
     },
-    props: ['serviceSlugs', 'users', 'ministries', 'teams'],
+    props: {
+        serviceSlugs: {
+            /** @type {import('vue').PropType<string[]>} */
+            type: Array,
+            required: true,
+        },
+        users: {
+            /** @type {import('vue').PropType<Array<Record<string, unknown>>>} */
+            type: Array,
+            required: true,
+        },
+        ministries: {
+            /** @type {import('vue').PropType<Record<string, string>>} */
+            type: Object,
+            required: true,
+        },
+        teams: {
+            /** @type {import('vue').PropType<Array<Record<string, unknown>>>} */
+            type: Array,
+            required: true,
+        },
+    },
     created() {
         var myMinistries = []
         Object.keys(this.ministries).forEach((ministry) => {
@@ -177,9 +199,10 @@ export default {
         })
         this.serviceSlugs.forEach((slug) => {
             if (slug) {
-                axios.get(route('service.data', slug)).then((response) => {
+                axios.get(route('service.data', { service: slug })).then((response) => {
                     var record = {
-                        ministries: {},
+                        ministries:
+                            /** @type {Record<string, Array<{ id: number | string }>>} */ ({}),
                         slug: response.data.slug,
                         date: moment(response.data.date).format('DD.MM.YYYY'),
                         rawDate: moment(response.data.date).format('YYYYMMDD'),
@@ -193,8 +216,11 @@ export default {
                             record['ministries'][ministryKey] =
                                 response.data.ministriesByCategory[ministryKey] || []
                         } else {
+                            const ministryKeys = /** @type {Record<string, string>} */ (
+                                this.basicMinistryKeys
+                            )
                             record['ministries'][ministryKey] =
-                                response.data[this.basicMinistryKeys[ministryKey]] || []
+                                response.data[ministryKeys[ministryKey]] || []
                         }
                     }
 
@@ -221,18 +247,25 @@ export default {
                 A: 'otherParticipants',
             },
             serviceLoaded: 0,
-            services: [],
+            services: /** @type {import('../Types/PageTypes').PlanningService[]} */ ([]),
             columnWidth: columnWidth,
             saving: false,
             saved: false,
             showEntries: 25,
-            addPerson: null,
-            saveHandlers: {},
-            saveQueue: {},
-            saveInFlight: {},
+            addPerson: /** @type {Record<string, unknown> | null} */ (null),
+            saveHandlers: /** @type {Record<string, () => void>} */ ({}),
+            saveQueue:
+                /** @type {Record<string, import('../Types/PageTypes').PlanningServiceSnapshot>} */ ({}),
+            saveInFlight: /** @type {Record<string, boolean>} */ ({}),
         }
     },
     methods: {
+        /**
+         * Erzeugt eine kompakte Kopie der Personen-Zuordnung eines Gottesdienstes.
+         *
+         * @param {import('../Types/PageTypes').PlanningService} service Gottesdienst.
+         * @returns {import('../Types/PageTypes').PlanningServiceSnapshot} Kompakte Kopie.
+         */
         cloneService(service) {
             return {
                 slug: service.slug,
@@ -246,10 +279,24 @@ export default {
                 ),
             }
         },
+        /**
+         * Übernimmt eine geänderte Personen-Zuordnung und veranlasst das Speichern.
+         *
+         * @param {import('../Types/PageTypes').PlanningService} service Gottesdienst.
+         * @param {string} ministryKey Dienst-Schlüssel.
+         * @param {Array<{ id: number | string }>} people Zugeordnete Personen.
+         * @returns {void}
+         */
         onMinistryChanged(service, ministryKey, people) {
             service.ministries[ministryKey] = people
             this.saveService(service.slug, service)
         },
+        /**
+         * Liefert den entprellten Speicherhandler für einen Gottesdienst.
+         *
+         * @param {string} slug Slug des Gottesdienstes.
+         * @returns {() => void} Entprellter Speicherhandler.
+         */
         getSaveHandler(slug) {
             if (!this.saveHandlers[slug]) {
                 this.saveHandlers[slug] = __.debounce(() => {
@@ -259,6 +306,13 @@ export default {
 
             return this.saveHandlers[slug]
         },
+        /**
+         * Stellt einen Gottesdienst zum entprellten Speichern in die Warteschlange.
+         *
+         * @param {string} slug Slug des Gottesdienstes.
+         * @param {import('../Types/PageTypes').PlanningService} service Zu speichernder Gottesdienst.
+         * @returns {void}
+         */
         saveService(slug, service) {
             this.saved = false
             this.saving = true
@@ -267,6 +321,12 @@ export default {
             this.saveQueue[slug] = this.cloneService(service)
             this.getSaveHandler(slug)()
         },
+        /**
+         * Sendet den nächsten wartenden Gottesdienst an den Server.
+         *
+         * @param {string} slug Slug des Gottesdienstes.
+         * @returns {void}
+         */
         flushQueuedSave(slug) {
             if (this.saveInFlight[slug] || !this.saveQueue[slug]) return
 
@@ -274,8 +334,11 @@ export default {
             delete this.saveQueue[slug]
             this.saveInFlight[slug] = true
 
-            this.$api()
-                .post(route('inputs.save', 'planning'), payload)
+            const api = /** @type {import('../Types/PageTypes').ApiComponent} */ (
+                /** @type {unknown} */ (this)
+            ).$api()
+
+            api.post(route('inputs.save', { input: 'planning' }), payload)
                 .then((response) => {
                     this.saving = false
                     this.saved = true
@@ -292,9 +355,21 @@ export default {
                     this.addPerson = null
                 })
         },
+        /**
+         * Öffnet den Gottesdienst im Editor.
+         *
+         * @param {import('../Types/PageTypes').PlanningService} service Zu bearbeitender Gottesdienst.
+         * @returns {void}
+         */
         editService(service) {
-            window.open(route('service.edit', service.slug))
+            window.open(route('service.edit', { service: service.slug }))
         },
+        /**
+         * Übernimmt eine neu hinzugefügte Person.
+         *
+         * @param {Record<string, unknown>} person Hinzugefügte Person.
+         * @returns {void}
+         */
         onPersonAdded(person) {
             this.addPerson = person
         },

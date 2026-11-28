@@ -47,7 +47,11 @@ export default {
     name: 'OfferingCertificateSetup',
     components: { SaveButton },
     props: {
-        services: { type: Array, default: () => [] },
+        services: {
+            /** @type {import('vue').PropType<Array<{ id: number; dateText: string; timeText: string; titleText: string; city: { name: string } }>>} */
+            type: Array,
+            default: () => [],
+        },
     },
     methods: {
         /**
@@ -56,7 +60,10 @@ export default {
          * @returns {void}
          */
         renderReport() {
-            this.$refs.reportForm.submit()
+            const form = /** @type {{ submit: () => void } | undefined} */ (
+                /** @type {unknown} */ (this.$refs.reportForm)
+            )
+            if (form) form.submit()
         },
     },
 }

@@ -81,7 +81,7 @@
                     <button
                         type="button"
                         class="dropdown-item"
-                        @click.prevent.stop="$refs.funeralImport.click()"
+                        @click.prevent.stop="openImport"
                     >
                         Datenpaket aus Datei wiederherstellen
                     </button>
@@ -226,7 +226,7 @@
                             name="dod"
                             label="Sterbedatum"
                             :help="
-                                relativeDate(myFuneral.dod, moment()) +
+                                (myFuneral.dod ? relativeDate(myFuneral.dod, moment()) : '') +
                                 (age ? ' im Alter von ' + age + ' Jahren' : '')
                             "
                             :config="myDatePickerConfig"
@@ -282,7 +282,7 @@
             >
                 <fake-table
                     :columns="[2, 2, 2, 3, 3]"
-                    :headers="['Datum', 'Uhrzeit', 'Ort', $page.props.labels.pastor, '']"
+                    :headers="['Datum', 'Uhrzeit', 'Ort', labels.pastor, '']"
                     collapsed-header="Bestattung"
                 >
                     <div class="row p-1">
@@ -296,7 +296,7 @@
                         </div>
                         <div class="col-md-3 text-end">
                             <inertia-link
-                                :href="route('service.edit', funeral.service.slug)"
+                                :href="route('service.edit', { service: funeral.service.slug })"
                                 title="Gottesdienst bearbeiten"
                                 class="btn btn-light"
                             >
@@ -304,7 +304,7 @@
                                 <span class="d-none d-md-inline">Gottesdienst</span>
                             </inertia-link>
                             <inertia-link
-                                :href="route('liturgy.editor', funeral.service.slug)"
+                                :href="route('liturgy.editor', { service: funeral.service.slug })"
                                 title="Liturgie bearbeiten"
                                 class="btn btn-light"
                             >
@@ -312,7 +312,11 @@
                                 <span class="d-none d-md-inline">Liturgie</span>
                             </inertia-link>
                             <inertia-link
-                                :href="route('service.sermon.editor', funeral.service.slug)"
+                                :href="
+                                    route('service.sermon.editor', {
+                                        service: funeral.service.slug,
+                                    })
+                                "
                                 title="Predigt bearbeiten"
                                 class="btn btn-light"
                             >
@@ -487,8 +491,8 @@
                     <div class="row">
                         <div
                             class="col-md-3 p-2"
-                            v-for="(image, imageIndex, imageKey) in imageAttachments"
-                            :key="imageKey"
+                            v-for="(image, imageIndex) in imageAttachments"
+                            :key="imageIndex"
                         >
                             <attachment :attachment="image" />
                         </div>
@@ -811,7 +815,7 @@
                     :parent-object="myFuneral"
                     parent-type="funeral"
                     :prevent-empty-list-message="true"
-                    :upload-route="route('funeral.attach', myFuneral.id)"
+                    :upload-route="route('funeral.attach', { funeral: myFuneral.id })"
                     chunk-upload-route="/api/attachment-uploads"
                     :chunk-target="{
                         target_type: 'App\\Models\\Rites\\Funeral',
@@ -820,7 +824,7 @@
                     :key="myFuneral.attachments.length"
                 />
                 <fake-attachment
-                    :href="route('funeral.form', { funeral: this.myFuneral.id })"
+                    :href="route('funeral.form', { funeral: myFuneral.id })"
                     title="Formular für Kirchenregisteramt"
                     extension="pdf"
                     icon="mdi mdi-file-pdf-box"
@@ -890,16 +894,20 @@ function formatDateTimeValue(value) {
 }
 
 /**
- * Prepares a funeral record for editing.
- * @param {Object} funeral Funeral record.
- * @returns {Object} Formatted funeral form data.
+ * Bereitet eine Beerdigung für die Bearbeitung vor.
+ *
+ * @param {import('./Types/RiteTypes').FuneralFormData} funeral Beerdigungseintrag.
+ * @returns {import('./Types/RiteTypes').FuneralFormData} Aufbereitete Formulardaten.
  */
 function formatFuneralForForm(funeral) {
-    const formData = __.cloneDeep(funeral)
+    const formData = /** @type {import('./Types/RiteTypes').FuneralFormData} */ (
+        __.cloneDeep(funeral)
+    )
 
     formData.life = formData.life || ''
     formData.attachments = formData.attachments || []
 
+    const fields = /** @type {Record<string, unknown>} */ (/** @type {unknown} */ (formData))
     ;[
         'dob',
         'dod',
@@ -912,7 +920,7 @@ function formatFuneralForForm(funeral) {
         'wedding_date',
         'dod_spouse',
     ].forEach((key) => {
-        formData[key] = formatDateValue(formData[key])
+        fields[key] = formatDateValue(fields[key])
     })
 
     formData.appointment = formatDateTimeValue(formData.appointment)
@@ -950,16 +958,46 @@ export default {
         QuillDropdown,
         AutoSaveNotice,
     },
-    props: ['funeral', 'pronounSets', 'activeTab'],
+    props: {
+        funeral: {
+            /** @type {import('vue').PropType<import('./Types/RiteTypes').FuneralRecord>} */
+            type: Object,
+            required: true,
+        },
+        pronounSets: {
+            /** @type {import('vue').PropType<import('./Types/RiteTypes').PronounSet[]>} */
+            type: Array,
+            required: true,
+        },
+        activeTab: {},
+    },
     computed: {
         autoSaveSnapshot() {
             return JSON.stringify(this.prepareFuneralForm())
         },
+        /**
+         * Liefert die Beschriftungen aus den Inertia-Seiten-Props.
+         *
+         * @returns {import('../Inputs/Types/PageTypes').PageLabels} Beschriftungen.
+         */
+        labels() {
+            const pageProps = /** @type {import('../Inputs/Types/PageTypes').PageProps} */ (
+                /** @type {unknown} */ (this.$page.props)
+            )
+            return pageProps.labels
+        },
+        /**
+         * Erzeugt die Auswahlliste der Fürwort-Sets.
+         *
+         * @returns {Record<string, string>} Fürwort-Sets.
+         */
         pronounSetOptions() {
-            return this.pronounSets.reduce((result, pronounSet) => {
-                result[pronounSet.key] = pronounSet.label
-                return result
-            }, {})
+            /** @type {Record<string, string>} */
+            const options = {}
+            this.pronounSets.forEach((pronounSet) => {
+                options[pronounSet.key] = pronounSet.label
+            })
+            return options
         },
         funeralTypeOptions() {
             return {
@@ -977,25 +1015,31 @@ export default {
             )
         },
         imageAttachments() {
+            /** @type {import('./Types/RiteTypes').RiteAttachment[]} */
             let images = []
-            this.myFuneral.attachments.forEach((attachment) => {
-                if (attachment.mimeType.substr(0, 6) == 'image/') images.push(attachment)
+            const attachments = /** @type {import('./Types/RiteTypes').RiteAttachment[]} */ (
+                this.myFuneral.attachments
+            )
+            attachments.forEach((attachment) => {
+                if (attachment.mimeType?.substr(0, 6) == 'image/') images.push(attachment)
             })
             return images
         },
         endOfLifeText() {
+            /** @type {string[]} */
             let parts = []
             let dod = this.myFuneral.dod ? this.dateFromString(this.myFuneral.dod) : null
             let dob = this.myFuneral.dob ? this.dateFromString(this.myFuneral.dob) : null
-            if (this.myFuneral.dod) parts.push(dod.locale('de').format('dddd, DD.MM.YYYY'))
+            if (dod) parts.push(dod.locale('de').format('dddd, DD.MM.YYYY'))
             if (this.myFuneral.death_place) parts.push(this.myFuneral.death_place)
-            if (this.myFuneral.dod) parts.push(String(this.age) + ' Jahre alt')
-            if (this.myFuneral.dob && this.myFuneral.dod)
+            if (dod) parts.push(String(this.age) + ' Jahre alt')
+            if (dod && dob)
                 parts.push(dod.diff(dob, 'days').toLocaleString('de-DE') + ' Lebenstage')
             if (parts.length == 0) return ''
             return 'Gestorben: ' + parts.join(', ')
         },
         textSources() {
+            /** @type {Record<string, string>} */
             let sources = {}
             if (this.myFuneral.service.sermon && this.myFuneral.service.sermon.reference)
                 sources['Predigttext'] = this.myFuneral.service.sermon.reference
@@ -1006,7 +1050,7 @@ export default {
         },
     },
     mounted() {
-        this.refreshKey++
+        this.formKey++
         this.$forceUpdate()
         window.addEventListener('online', this.retryAutoSave)
     },
@@ -1016,11 +1060,20 @@ export default {
         },
     },
     data() {
-        const myFuneral = useForm(formatFuneralForForm(this.funeral))
+        const myFuneral = useForm(
+            formatFuneralForForm(
+                /** @type {import('./Types/RiteTypes').FuneralFormData} */ (
+                    /** @type {unknown} */ (this.funeral)
+                ),
+            ),
+        )
 
         let ls = this.getLocalStorage()
         let inLocalStorage = undefined !== ls.funerals[this.funeral.id]
-        const autoSaveDraft = getRiteDraft('funerals', this.funeral.id)
+        const autoSaveDraft =
+            /** @type {import('./Types/RiteTypes').RiteDraft<import('./Types/RiteTypes').FuneralFormData> | null} */ (
+                getRiteDraft('funerals', this.funeral.id)
+            )
 
         return {
             funeralDataset: {
@@ -1067,7 +1120,7 @@ export default {
             inLocalStorage,
             autoSaveDraft,
             autoSaveDraftHandled: !autoSaveDraft,
-            autoSaveTimer: null,
+            autoSaveTimer: /** @type {number | null} */ (null),
             autoSavePending: false,
             autoSaveQueued: false,
             autoSaveStatus: '',
@@ -1077,15 +1130,38 @@ export default {
     beforeUnmount() {
         this.editorText.destroy()
         window.removeEventListener('online', this.retryAutoSave)
-        window.clearTimeout(this.autoSaveTimer)
+        if (this.autoSaveTimer !== null) window.clearTimeout(this.autoSaveTimer)
         if (this.hasUnsavedChanges) this.persistAutoSaveDraft(this.autoSaveSnapshot)
     },
     methods: {
+        /**
+         * Öffnet die Dateiauswahl für den JSON-Import.
+         *
+         * @returns {void}
+         */
+        openImport() {
+            const input = /** @type {{ click: () => void }} */ (
+                /** @type {unknown} */ (this.$refs.funeralImport)
+            )
+            input.click()
+        },
+        /**
+         * Speichert einen Formular-Snapshot lokal als Entwurf.
+         *
+         * @param {string} snapshot Serialisierte Formulardaten.
+         * @returns {void}
+         */
         persistAutoSaveDraft(snapshot) {
             const data = JSON.parse(snapshot)
             saveRiteDraft('funerals', this.myFuneral.id, data)
             this.autoSaveDraft = { data, updatedAt: new Date().toISOString() }
         },
+        /**
+         * Veranlasst das entprellte Speichern eines Formular-Snapshots.
+         *
+         * @param {string} snapshot Serialisierte Formulardaten.
+         * @returns {void}
+         */
         queueAutoSave(snapshot) {
             if (!this.autoSaveDraftHandled) return
             this.hasUnsavedChanges = true
@@ -1096,9 +1172,15 @@ export default {
                 return
             }
             this.autoSaveStatus = 'Änderungen werden gespeichert …'
-            window.clearTimeout(this.autoSaveTimer)
+            if (this.autoSaveTimer !== null) window.clearTimeout(this.autoSaveTimer)
             this.autoSaveTimer = window.setTimeout(() => this.syncAutoSave(snapshot), 1000)
         },
+        /**
+         * Synchronisiert einen Formular-Snapshot mit dem Server.
+         *
+         * @param {string} snapshot Serialisierte Formulardaten.
+         * @returns {Promise<void>}
+         */
         async syncAutoSave(snapshot) {
             if (this.autoSavePending) {
                 this.autoSaveQueued = true
@@ -1119,7 +1201,8 @@ export default {
             } catch (error) {
                 this.autoSaveStatus =
                     'Änderungen sind auf diesem Gerät gesichert; Synchronisierung fehlgeschlagen.'
-                if (!error.response && window.navigator.onLine) {
+                const requestError = /** @type {{ response?: unknown }} */ (error)
+                if (!requestError.response && window.navigator.onLine) {
                     this.autoSaveTimer = window.setTimeout(
                         () => this.syncAutoSave(this.autoSaveSnapshot),
                         5000,
@@ -1133,16 +1216,31 @@ export default {
                 }
             }
         },
+        /**
+         * Versucht einen lokalen Entwurf erneut zu synchronisieren.
+         *
+         * @returns {void}
+         */
         retryAutoSave() {
             if (!this.autoSaveDraftHandled || !this.autoSaveDraft) return
             this.syncAutoSave(JSON.stringify(this.autoSaveDraft.data))
         },
+        /**
+         * Stellt einen lokal gespeicherten Entwurf wieder her.
+         *
+         * @returns {void}
+         */
         restoreAutoSaveDraft() {
             if (!this.autoSaveDraft) return
             this.autoSaveDraftHandled = true
             this.applyFormData(this.autoSaveDraft.data)
             this.autoSaveStatus = 'Entwurf wiederhergestellt.'
         },
+        /**
+         * Verwirft einen lokal gespeicherten Entwurf.
+         *
+         * @returns {void}
+         */
         discardAutoSaveDraft() {
             if (this.autoSaveDraft) {
                 clearRiteDraft(
@@ -1154,9 +1252,16 @@ export default {
             this.autoSaveDraft = null
             this.autoSaveDraftHandled = true
         },
+        /**
+         * Importiert einen zuvor heruntergeladenen Datenpaket.
+         *
+         * @param {Event} event Datei-Auswahlereignis.
+         * @returns {Promise<void>}
+         */
         async importFromJson(event) {
-            const file = event.target.files?.[0]
-            event.target.value = ''
+            const target = /** @type {HTMLInputElement} */ (event.target)
+            const file = target.files?.[0]
+            target.value = ''
             if (!file) return
             try {
                 const imported = JSON.parse(await file.text())
@@ -1175,11 +1280,18 @@ export default {
                         .filter((key) => Object.prototype.hasOwnProperty.call(imported, key))
                         .map((key) => [key, imported[key]]),
                 )
-                this.applyFormData(safeData)
+                this.applyFormData(
+                    /** @type {import('./Types/RiteTypes').FuneralFormData} */ (
+                        /** @type {unknown} */ (safeData)
+                    ),
+                )
                 this.autoSaveDraftHandled = true
                 this.autoSaveStatus = 'Datenpaket importiert.'
             } catch (error) {
-                window.alert(`Die Datei konnte nicht wiederhergestellt werden: ${error.message}`)
+                const importError = /** @type {{ message?: string }} */ (error)
+                window.alert(
+                    `Die Datei konnte nicht wiederhergestellt werden: ${importError.message ?? ''}`,
+                )
             }
         },
         copyAddress() {
@@ -1209,8 +1321,15 @@ export default {
             this.appointmentPlaceCopied++
             this.$forceUpdate()
         },
+        /**
+         * Bereitet die Formulardaten für das Speichern vor.
+         *
+         * @returns {Record<string, unknown>} Speicherbare Formulardaten.
+         */
         prepareFuneralForm() {
-            const record = __.cloneDeep(this.myFuneral.data())
+            const record = /** @type {Record<string, unknown>} */ (
+                /** @type {unknown} */ (__.cloneDeep(this.myFuneral.data()))
+            )
 
             ;[
                 'dob',
@@ -1252,6 +1371,12 @@ export default {
             window.location.href = route('funeral.form', { funeral: this.myFuneral.id })
         },
         relativeDate: RelativeDate,
+        /**
+         * Fügt einen Wert an der aktuellen Cursorposition in den Lebenslauf ein.
+         *
+         * @param {string} e Feldname des einzufügenden Werts.
+         * @returns {void}
+         */
         insertText(e) {
             var text = null
             switch (e) {
@@ -1262,10 +1387,14 @@ export default {
                     text = moment(this.myFuneral.dod, 'DD.MM.YYYY').locale('de').format('LL')
                     break
                 case 'age':
-                    text = this.age.toString()
+                    if (this.age !== null) text = String(this.age)
                     break
-                default:
-                    if (this.myFuneral[e]) text = this.myFuneral[e]
+                default: {
+                    const fields = /** @type {Record<string, unknown>} */ (
+                        /** @type {unknown} */ (this.myFuneral)
+                    )
+                    if (fields[e]) text = /** @type {string} */ (fields[e])
+                }
             }
             if (text)
                 this.editorText
@@ -1274,26 +1403,47 @@ export default {
                     .insertContent(text + ' ')
                     .run()
         },
+        /**
+         * Übernimmt einen Text in das Trauerblatt.
+         *
+         * @param {string} t Text.
+         * @returns {void}
+         */
         setFuneralText(t) {
             this.myFuneral.text = t
             this.referenceCopied++
         },
+        /**
+         * Parst ein Datum im deutschen Anzeigeformat.
+         *
+         * @param {string | null} s Datumstext.
+         * @returns {import('dayjs').Dayjs | null} Geparstes Datum oder null.
+         */
         dateFromString(s) {
-            if (!s) return false
+            if (!s) return null
             if (s.length != 10) return moment(s)
             return moment(s.substr(6, 4) + '-' + s.substr(3, 2) + '-' + s.substr(0, 2))
         },
+        /**
+         * Bildet einen altersbezogenen Text zwischen zwei Datumswerten.
+         *
+         * @param {string | null} date Enddatum.
+         * @param {string | null} startDate Startdatum.
+         * @param {string} prefix Text vor der Angabe.
+         * @param {string} suffix Text nach der Angabe.
+         * @returns {string} Altersangabe.
+         */
         ageText(date, startDate, prefix, suffix) {
-            startDate = this.dateFromString(startDate || this.myFuneral.dob)
-            date = this.dateFromString(date)
-            if (!(startDate && date)) return ''
-            suffix = suffix || ''
-            let dayDiff = date.diff(startDate, 'days')
-            if (dayDiff < 14) return prefix + String(dayDiff) + ' Tage' + suffix
+            const from = this.dateFromString(startDate || this.myFuneral.dob)
+            const to = this.dateFromString(date)
+            if (!(from && to)) return ''
+            const end = suffix || ''
+            let dayDiff = to.diff(from, 'days')
+            if (dayDiff < 14) return prefix + String(dayDiff) + ' Tage' + end
             if (dayDiff < 60) return prefix + 'ca. ' + String(Math.floor(dayDiff / 7)) + ' Wochen'
             if (dayDiff < 365)
-                return prefix + 'ca. ' + String(date.diff(startDate, 'months')) + ' Monate' + suffix
-            return prefix + String(date.diff(startDate, 'years')) + ' Jahre' + suffix
+                return prefix + 'ca. ' + String(to.diff(from, 'months')) + ' Monate' + end
+            return prefix + String(to.diff(from, 'years')) + ' Jahre' + end
         },
         downloadAsJson() {
             var dataStr =
@@ -1312,18 +1462,34 @@ export default {
             localStorage.pfarrplaner = JSON.stringify(ls)
             this.inLocalStorage = true
         },
+        /**
+         * Übernimmt Formulardaten in den Editor.
+         *
+         * @param {import('./Types/RiteTypes').FuneralFormData} source Zu übernehmende Daten.
+         * @returns {void}
+         */
         applyFormData(source) {
             const restored = formatFuneralForForm(source)
+            const form = /** @type {Record<string, unknown>} */ (
+                /** @type {unknown} */ (this.myFuneral)
+            )
+            const values = /** @type {Record<string, unknown>} */ (
+                /** @type {unknown} */ (restored)
+            )
             Object.keys(restored).forEach((key) => {
-                this.myFuneral[key] = restored[key]
+                form[key] = values[key]
             })
             this.myFuneral.clearErrors()
-            this.editorText.commands.setContent(this.myFuneral.life || '', false)
+            this.editorText.commands.setContent(this.myFuneral.life || '')
         },
         loadFromLocalStorage() {
             let ls = this.getLocalStorage()
             if (ls.funerals[this.myFuneral.id]) {
-                this.applyFormData(ls.funerals[this.myFuneral.id])
+                this.applyFormData(
+                    /** @type {import('./Types/RiteTypes').FuneralFormData} */ (
+                        ls.funerals[this.myFuneral.id]
+                    ),
+                )
                 this.formKey++
                 this.$forceUpdate()
                 this.deleteFromLocalStorage()
@@ -1335,8 +1501,15 @@ export default {
             localStorage.pfarrplaner = JSON.stringify(ls)
             this.inLocalStorage = false
         },
+        /**
+         * Liest den gemeinsamen Browser-Speicher und stellt die Strukturen sicher.
+         *
+         * @returns {{ funerals: Record<string, unknown> }} Pfarrplaner-Speicher.
+         */
         getLocalStorage() {
-            let ls = JSON.parse(localStorage.getItem('pfarrplaner')) || {}
+            let ls = /** @type {{ funerals: Record<string, unknown> }} */ (
+                JSON.parse(localStorage.getItem('pfarrplaner') || '{}') || {}
+            )
             ls.funerals = ls.funerals || {}
             return ls
         },

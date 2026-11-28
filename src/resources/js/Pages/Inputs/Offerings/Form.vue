@@ -71,8 +71,10 @@
                                     :key="rowIndex"
                                 >
                                     <td :class="row.cc ? '' : 'text-muted'">
-                                        <span class="service-date">{{ moment(row.date).format('DD.MM.YYYY') }}</span>,
-                                        {{ row.timeText }}<br />
+                                        <span class="service-date">{{
+                                            moment(row.date).format('DD.MM.YYYY')
+                                        }}</span
+                                        >, {{ row.timeText }}<br />
                                         {{ row.locationText }}
                                         <div>
                                             <span class="badge bg-secondary">{{
@@ -161,6 +163,7 @@
 </template>
 
 <script>
+import axios from 'axios'
 import NavButton from '../../../components/Ui/buttons/NavButton.vue'
 import FormInput from '../../../components/Ui/forms/FormInput.vue'
 import __ from 'lodash'
@@ -173,7 +176,16 @@ export default {
         FormInput,
         NavButton,
     },
-    props: ['services', 'users', 'ministries', 'teams'],
+    props: {
+        services: {
+            /** @type {import('vue').PropType<import('../Types/PageTypes').OfferingService[]>} */
+            type: Array,
+            required: true,
+        },
+        users: {},
+        ministries: {},
+        teams: {},
+    },
     data() {
         return {
             saving: false,
@@ -186,10 +198,23 @@ export default {
         serviceChanged: __.debounce((component, service) => {
             component.saveService(service)
         }, 1000),
+        /**
+         * Ändert die Opferart eines Gottesdienstes und speichert sie.
+         *
+         * @param {import('../Types/PageTypes').OfferingService} service Gottesdienst.
+         * @param {string} offeringType Neue Opferart.
+         * @returns {void}
+         */
         offeringTypeChanged(service, offeringType) {
             service.offering_type = offeringType
             this.saveService(service)
         },
+        /**
+         * Speichert die Opferangaben eines Gottesdienstes.
+         *
+         * @param {import('../Types/PageTypes').OfferingService} service Zu speichernder Gottesdienst.
+         * @returns {void}
+         */
         saveService(service) {
             const data = {
                 id: service.id,
@@ -205,7 +230,7 @@ export default {
             this.saving = true
             this.$forceUpdate()
 
-            axios.post(route('inputs.save', 'offerings'), data).then(() => {
+            axios.post(route('inputs.save', { input: 'offerings' }), data).then(() => {
                 this.saving = false
                 this.saved = true
                 this.$forceUpdate()
@@ -214,7 +239,7 @@ export default {
         /**
          * Copy the offering details to all visible services on the same date.
          *
-         * @param {Object} service The source service.
+         * @param {import('../Types/PageTypes').OfferingService} service Quellgottesdienst.
          * @returns {void}
          */
         applyOfferingToDate(service) {
@@ -238,24 +263,36 @@ export default {
         /**
          * Determine whether the date has more than one visible service.
          *
-         * @param {Object} service The service whose date is checked.
+         * @param {import('../Types/PageTypes').OfferingService} service Gottesdienst, dessen Datum geprüft wird.
          * @returns {boolean} Whether the date has multiple visible services.
          */
         hasMultipleServicesOnDate(service) {
-            return this.services.filter((candidate) => this.isSameServiceDate(candidate, service)).length > 1
+            return (
+                this.services.filter((candidate) => this.isSameServiceDate(candidate, service))
+                    .length > 1
+            )
         },
         /**
          * Compare services by the displayed calendar date.
          *
-         * @param {Object} firstService The first service.
-         * @param {Object} secondService The second service.
+         * @param {import('../Types/PageTypes').OfferingService} firstService Erster Gottesdienst.
+         * @param {import('../Types/PageTypes').OfferingService} secondService Zweiter Gottesdienst.
          * @returns {boolean} Whether both services take place on the same date.
          */
         isSameServiceDate(firstService, secondService) {
-            return moment(firstService.date).format('YYYY-MM-DD') === moment(secondService.date).format('YYYY-MM-DD')
+            return (
+                moment(firstService.date).format('YYYY-MM-DD') ===
+                moment(secondService.date).format('YYYY-MM-DD')
+            )
         },
+        /**
+         * Öffnet den Gottesdienst im Editor.
+         *
+         * @param {import('../Types/PageTypes').OfferingService} service Zu bearbeitender Gottesdienst.
+         * @returns {void}
+         */
         editService(service) {
-            window.open(route('service.edit', service.slug))
+            window.open(route('service.edit', { service: service.slug }))
         },
     },
 }

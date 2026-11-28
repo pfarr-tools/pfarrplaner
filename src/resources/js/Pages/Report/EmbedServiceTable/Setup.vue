@@ -131,7 +131,10 @@ export default {
     },
     methods: {
         renderReport() {
-            this.$inertia.post(route('reports.render', 'embedServiceTable'), this.myForm)
+            this.$inertia.post(
+                route('reports.render', { report: 'embedServiceTable' }),
+                this.myForm,
+            )
         },
     },
 }

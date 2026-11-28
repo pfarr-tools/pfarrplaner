@@ -108,6 +108,12 @@ export default {
                 format: this.myFormat,
             })
         },
+        /**
+         * Bildet aus einem Titel einen URL-Slug.
+         *
+         * @param {string} s Titel.
+         * @returns {string} URL-Slug.
+         */
         slug(s) {
             return kebabCase(s)
         },

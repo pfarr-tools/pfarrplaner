@@ -171,22 +171,30 @@ export default {
             }
         }
 
+        const pageProps = /** @type {import('../../Inputs/Types/PageTypes').PageProps} */ (
+            /** @type {unknown} */ (this.$page.props)
+        )
+
         return {
-            myTitle: this.$page.props.settings.quarterly_events_report_title || '',
+            myTitle: /** @type {string} */ (pageProps.settings.quarterly_events_report_title ?? ''),
             myLocation: this.locations.length ? this.locations[0].id : null,
-            myUser: this.$page.props.currentUser.data.id,
+            myUser: pageProps.currentUser.data.id,
             myStart: moment(),
             myEnd: moment().endOf('year'),
             quarters,
             myQuarter: quarters[0].id,
-            myNotes1: this.$page.props.settings.quarterly_events_report_notes1 || '',
-            myNotes2: this.$page.props.settings.quarterly_events_report_notes2 || '',
+            myNotes1: /** @type {string} */ (
+                pageProps.settings.quarterly_events_report_notes1 ?? ''
+            ),
+            myNotes2: /** @type {string} */ (
+                pageProps.settings.quarterly_events_report_notes2 ?? ''
+            ),
             myIncludeContact: true,
             includePastor: true,
             includeOrganist: true,
             includeSacristan: true,
             includeDescription: true,
-            globalLabels: this.$page.props.labels,
+            globalLabels: pageProps.labels,
         }
     },
     methods: {

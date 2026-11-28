@@ -111,7 +111,13 @@ import { submitReportForm } from '../../../helpers/submitReportForm'
 
 export default {
     name: 'Setup',
-    props: ['cities'],
+    props: {
+        cities: {
+            /** @type {import('vue').PropType<Array<{ id: number }>>} */
+            type: Array,
+            required: true,
+        },
+    },
     components: {
         FormCsrfToken,
         FormCheck,
@@ -131,16 +137,20 @@ export default {
         },
     },
     data() {
+        const pageProps = /** @type {import('../../Inputs/Types/PageTypes').PageProps} */ (
+            /** @type {unknown} */ (this.$page.props)
+        )
+
         return {
-            apiToken: this.$page.props.currentUser.data.api_token,
+            apiToken: pageProps.currentUser.data.api_token,
             myCity: this.cities.length ? this.cities[0].id : null,
             servicesLoading: false,
             servicesLoaded: 0,
             lastServiceLoading: false,
-            services: [],
-            myService: null,
-            myLastServiceDays: [],
-            myLastServiceDay: null,
+            services: /** @type {Array<{ id: number }>} */ ([]),
+            myService: /** @type {number | null} */ (null),
+            myLastServiceDays: /** @type {Array<{ id: number }>} */ ([]),
+            myLastServiceDay: /** @type {number | null} */ (null),
             lastServiceDaysLoaded: 1,
             amountLoading: false,
             amountLoaded: 1,
@@ -162,6 +172,12 @@ export default {
         },
     },
     methods: {
+        /**
+         * Normalisiert ein Datum auf das ISO-Format.
+         *
+         * @param {import('dayjs').Dayjs | string} d Datum oder Datumstext.
+         * @returns {string} Datum im Format YYYY-MM-DD.
+         */
         queryDate(d) {
             return typeof d == 'object'
                 ? d.format('YYYY-MM-DD')
@@ -170,7 +186,11 @@ export default {
         async getServices() {
             if (!this.myCity) return []
             this.servicesLoading = true
-            this.services = await this.$api()
+            const api = /** @type {import('../../Inputs/Types/PageTypes').ApiComponent} */ (
+                /** @type {unknown} */ (this)
+            ).$api()
+
+            this.services = await api
                 .post(
                     route('api.report.step', {
                         report: 'announcements',
@@ -189,7 +209,11 @@ export default {
         async getLastServiceDays() {
             if (!this.myCity || !this.myService) return []
             this.lastServiceLoading = true
-            this.myLastServiceDays = await this.$api()
+            const api = /** @type {import('../../Inputs/Types/PageTypes').ApiComponent} */ (
+                /** @type {unknown} */ (this)
+            ).$api()
+
+            this.myLastServiceDays = await api
                 .post(
                     route('api.report.step', {
                         report: 'announcements',
@@ -211,7 +235,11 @@ export default {
         async getAmount() {
             if (!this.myCity || !this.myLastServiceDay) return []
             this.amountLoading = true
-            this.amount = await this.$api()
+            const api = /** @type {import('../../Inputs/Types/PageTypes').ApiComponent} */ (
+                /** @type {unknown} */ (this)
+            ).$api()
+
+            this.amount = await api
                 .post(
                     route('api.report.step', {
                         report: 'announcements',
@@ -230,8 +258,14 @@ export default {
                 })
             if (this.myLastServiceDays.length) this.myLastServiceDay = this.myLastServiceDays[0].id
         },
+        /**
+         * Übernimmt die ausgewählte Kirchengemeinde.
+         *
+         * @param {number} e Gemeinde-ID.
+         * @returns {void}
+         */
         setLocation(e) {
-            this.myLocations = e
+            this.myCity = e
         },
         submitForm() {
             submitReportForm(route('reports.render', { report: 'announcements' }), {

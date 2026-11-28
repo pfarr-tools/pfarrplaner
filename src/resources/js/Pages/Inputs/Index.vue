@@ -77,9 +77,9 @@ export default {
     },
     methods: {
         /**
-         * Opens an input assistant through Inertia.
+         * Öffnet einen Eingabeassistenten über Inertia.
          *
-         * @param {Object} input The selected input assistant.
+         * @param {{ href: string }} input Ausgewählter Eingabeassistent.
          * @returns {void}
          */
         createInput(input) {

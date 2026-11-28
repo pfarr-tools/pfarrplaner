@@ -91,7 +91,10 @@ export default {
     },
     methods: {
         renderReport() {
-            this.$inertia.post(route('reports.render', 'embedRegistration'), this.myForm)
+            this.$inertia.post(
+                route('reports.render', { report: 'embedRegistration' }),
+                this.myForm,
+            )
         },
     },
 }

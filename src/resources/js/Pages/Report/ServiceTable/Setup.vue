@@ -91,8 +91,12 @@ export default {
             { id: 3, name: 'Pfr. Karl Müller' },
         ]
 
+        const pageProps = /** @type {import('../../Inputs/Types/PageTypes').PageProps} */ (
+            /** @type {unknown} */ (this.$page.props)
+        )
+
         return {
-            myUser: this.$page.props.currentUser.data.id,
+            myUser: pageProps.currentUser.data.id,
             myMinistries: [],
             myCities: this.cities.length > 0 ? [this.cities[0].id] : [],
             myLocations: [],

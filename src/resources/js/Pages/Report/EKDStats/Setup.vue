@@ -70,10 +70,14 @@ export default {
     props: ['cities'],
     components: { FormDatePicker, FormInput, FormCsrfToken, FormSelectize, SaveButton },
     data() {
+        const pageProps = /** @type {import('../../Inputs/Types/PageTypes').PageProps} */ (
+            /** @type {unknown} */ (this.$page.props)
+        )
+
         return {
-            myUser: this.$page.props.currentUser.data.id,
+            myUser: pageProps.currentUser.data.id,
             myCities: this.cities.length > 0 ? [this.cities[0].id] : [],
-            myYear: moment().subYear(1).format('YYYY'),
+            myYear: moment().subtract(1, 'year').format('YYYY'),
         }
     },
     methods: {

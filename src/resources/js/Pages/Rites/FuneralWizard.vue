@@ -67,7 +67,7 @@
             v-model="funeral.name"
         />
         <form-group
-            :label="$page.props.labels.pastor"
+            :label="labels.pastor"
             :key="pastorUpdated"
         >
             <people-select
@@ -171,8 +171,38 @@ import FakeTable from '../../components/Ui/FakeTable.vue'
 export default {
     name: 'FuneralWizard',
     components: { FakeTable, PeopleSelect, FormInput, LocationSelect, FormGroup, FormSelectize },
-    props: ['cities', 'locations', 'people', 'user', 'mastered'],
+    props: {
+        cities: {
+            /** @type {import('vue').PropType<Array<Record<string, unknown>>>} */
+            type: Array,
+            required: true,
+        },
+        locations: {
+            /** @type {import('vue').PropType<Array<Record<string, unknown>>>} */
+            type: Array,
+            required: true,
+        },
+        people: {
+            /** @type {import('vue').PropType<Array<Record<string, unknown>>>} */
+            type: Array,
+            required: true,
+        },
+        user: {
+            /** @type {import('vue').PropType<{ id: number }>} */
+            type: Object,
+            required: true,
+        },
+        mastered: {
+            /** @type {import('vue').PropType<import('./Types/RiteTypes').MasteredPool[]>} */
+            type: Array,
+            required: true,
+        },
+    },
     data() {
+        const pageProps = /** @type {import('../Inputs/Types/PageTypes').PageProps} */ (
+            /** @type {unknown} */ (this.$page.props)
+        )
+
         return {
             myDatePickerConfig: {
                 format: 'DD.MM.YYYY HH:mm',
@@ -181,38 +211,83 @@ export default {
             funeral: {
                 date: null,
                 city: null,
-                location: null,
+                location: /** @type {number | null} */ (null),
                 name: null,
-                pastor: [this.$page.props.currentUser.data],
+                pastor: /** @type {Array<Record<string, unknown>>} */ ([
+                    pageProps.currentUser.data,
+                ]),
             },
             poolsUpdated: 0,
             pastorUpdated: 0,
-            poolUsers: [],
+            poolUsers: /** @type {import('./Types/RiteTypes').PoolUserInfo[]} */ ([]),
             myCities: this.cities,
             originalCities: Object.assign(this.cities),
         }
     },
+    computed: {
+        /**
+         * Liefert die Beschriftungen aus den Inertia-Seiten-Props.
+         *
+         * @returns {import('../Inputs/Types/PageTypes').PageLabels} Beschriftungen.
+         */
+        labels() {
+            const pageProps = /** @type {import('../Inputs/Types/PageTypes').PageProps} */ (
+                /** @type {unknown} */ (this.$page.props)
+            )
+            return pageProps.labels
+        },
+    },
     methods: {
+        /**
+         * Übernimmt die ausgewählte Gemeinde.
+         *
+         * @param {number} e Orts-ID.
+         * @returns {void}
+         */
         setLocation(e) {
             this.funeral.location = e
         },
+        /**
+         * Legt die Beerdigung aus den Wizard-Angaben an.
+         *
+         * @returns {void}
+         */
         createFuneral() {
-            this.$inertia.post(route('funerals.wizard.save'), this.funeral)
+            this.$inertia.post(
+                route('funerals.wizard.save'),
+                /** @type {import('@inertiajs/core').RequestPayload} */ (
+                    /** @type {unknown} */ (this.funeral)
+                ),
+            )
         },
+        /**
+         * Lädt die Poolinformationen für den gewählten Termin.
+         *
+         * @param {string} date Datum im ISO-Format.
+         * @returns {void}
+         */
         checkPools(date) {
             console.log('checkPools', date)
-            this.$api()
-                .get(
-                    route('api.pools.mastered', {
-                        user: this.user.id,
-                        date: date.substring(0, 10),
-                    }),
-                )
-                .then((response) => {
-                    this.poolUsers = response.data.users
-                    this.poolsUpdated++
-                })
+            const api = /** @type {import('../Inputs/Types/PageTypes').ApiComponent} */ (
+                /** @type {unknown} */ (this)
+            ).$api()
+
+            api.get(
+                route('api.pools.mastered', {
+                    user: this.user.id,
+                    date: date.substring(0, 10),
+                }),
+            ).then((response) => {
+                this.poolUsers = response.data.users
+                this.poolsUpdated++
+            })
         },
+        /**
+         * Übernimmt eine Person als Pfarrer:in.
+         *
+         * @param {Record<string, unknown>} user Ausgewählte Person.
+         * @returns {void}
+         */
         setPastor(user) {
             this.funeral.pastor = [user]
             this.pastorUpdated++

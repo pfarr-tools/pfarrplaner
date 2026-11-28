@@ -27,11 +27,11 @@
   -->
 
 <template>
-    <admin-layout :title="$page.props.labels.predicant + 'nenanforderung erstellen'">
+    <admin-layout :title="labels.predicant + 'nenanforderung erstellen'">
         <template v-slot:navbar-left>
             <save-button
                 label="Erstellen"
-                :title="$page.props.labels.predicant + 'nenanforderung erstellen'"
+                :title="labels.predicant + 'nenanforderung erstellen'"
                 @click="renderReport"
             />
         </template>
@@ -43,9 +43,7 @@
             <form-csrf-token />
             <form-selectize
                 name="cities[]"
-                :label="
-                    $page.props.labels.predicant + 'nen für folgende Kirchengemeinden anfordern'
-                "
+                :label="labels.predicant + 'nen für folgende Kirchengemeinden anfordern'"
                 v-model="myCities"
                 :options="cities"
                 multiple
@@ -85,6 +83,19 @@ export default {
             from,
             to,
         }
+    },
+    computed: {
+        /**
+         * Liefert die Beschriftungen aus den Inertia-Seiten-Props.
+         *
+         * @returns {import('../../Inputs/Types/PageTypes').PageLabels} Beschriftungen.
+         */
+        labels() {
+            const pageProps = /** @type {import('../../Inputs/Types/PageTypes').PageProps} */ (
+                /** @type {unknown} */ (this.$page.props)
+            )
+            return pageProps.labels
+        },
     },
     methods: {
         renderReport() {

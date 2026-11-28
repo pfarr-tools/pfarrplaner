@@ -34,7 +34,7 @@
                 title="Eintragen"
                 icon="mdi mdi-calendar"
                 @click="execute"
-                :disabled="file && mySetup.calendar"
+                :disabled="!!(file && mySetup.calendar)"
                 >Eintragen
             </nav-button>
         </template>
@@ -195,7 +195,8 @@ export default {
     props: ['calendarConnections', 'setup'],
     data() {
         return {
-            file: null,
+            file: /** @type {File | null} */ (null),
+            uploading: false,
             mySetup: {
                 calendar: this.calendarConnections[0].id,
                 password: '',
@@ -220,10 +221,20 @@ export default {
         }
     },
     methods: {
+        /**
+         * Übernimmt die ausgewählte Kalenderdatei.
+         *
+         * @param {File} file Ausgewählte Datei.
+         * @returns {void}
+         */
         upload(file) {
             this.file = file
-            return
         },
+        /**
+         * Sendet die Einstellungen zusammen mit der Datei an den Server.
+         *
+         * @returns {void}
+         */
         execute() {
             let fd = new FormData()
             fd.append('setup[calendar]', this.mySetup.calendar)
@@ -237,10 +248,10 @@ export default {
             fd.append('setup[trailing]', this.mySetup.trailing)
             fd.append('setup[permitted]', JSON.stringify(this.mySetup.permitted))
             fd.append('setup[forceNext]', this.mySetup.forceNext)
-            fd.append('attachment', this.file)
+            if (this.file) fd.append('attachment', this.file)
 
             this.uploading = true
-            this.$inertia.post(route('inputs.save', 'birthdayVisits'), fd, {
+            this.$inertia.post(route('inputs.save', { input: 'birthdayVisits' }), fd, {
                 headers: {
                     'Content-Type': 'multipart/form-data',
                 },

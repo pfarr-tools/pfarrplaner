@@ -96,9 +96,32 @@ import FormDatePicker from '../../../components/Ui/forms/FormDatePicker.vue'
 import FormCheck from '../../../components/Ui/forms/FormCheck.vue'
 import PeopleSelect from '../../../components/Ui/elements/PeopleSelect.vue'
 import { submitReportForm } from '../../../helpers/submitReportForm'
+/**
+ * Gespeicherte Voreinstellungen des Pfarrhausbretts.
+ *
+ * @typedef {{
+ *   cities: number[],
+ *   parishes: number[],
+ *   pastors: number[],
+ *   altCity: string,
+ *   printHeaders: boolean
+ * }} BillBoardPreset
+ */
+
 export default {
     name: 'Setup',
-    props: ['cities', 'parishes'],
+    props: {
+        cities: {
+            /** @type {import('vue').PropType<Array<{ id: number }>>} */
+            type: Array,
+            required: true,
+        },
+        parishes: {
+            /** @type {import('vue').PropType<Record<number, Array<{ id: number; users: Array<{ id: number }> }>>>} */
+            type: Object,
+            required: true,
+        },
+    },
     components: {
         PeopleSelect,
         FormCheck,
@@ -109,12 +132,24 @@ export default {
         SaveButton,
     },
     computed: {
+        /**
+         * Liefert alle Pfarrämter der ausgewählten Gemeinden.
+         *
+         * @returns {Array<{ id: number; users: Array<{ id: number }> }>} Verfügbare Pfarrämter.
+         */
         availableParishes() {
+            /** @type {Array<{ id: number; users: Array<{ id: number }> }>} */
             let p = []
             this.myCities.forEach((city) => (p = p.concat(this.parishes[city])))
             return p
         },
+        /**
+         * Liefert alle Pfarrer:innen der verfügbaren Pfarrämter.
+         *
+         * @returns {Array<{ id: number }>} Verfügbare Pfarrer:innen.
+         */
         availablePastors() {
+            /** @type {Array<{ id: number }>} */
             let p = []
             this.availableParishes.forEach((parish) => p.push(...parish.users))
             return p
@@ -123,7 +158,12 @@ export default {
     data() {
         let myStart = moment().startOf('isoWeek').add(6, 'days')
 
-        let presets = this.$page.props.settings['reports_billboard_presets'] || {}
+        const pageProps = /** @type {import('../../Inputs/Types/PageTypes').PageProps} */ (
+            /** @type {unknown} */ (this.$page.props)
+        )
+        let presets = /** @type {BillBoardPreset} */ (
+            pageProps.settings['reports_billboard_presets'] || {}
+        )
         console.log('presets from setting', presets)
         presets.cities = presets.cities || []
         presets.parishes = presets.parishes || []
@@ -145,7 +185,7 @@ export default {
     },
     mounted() {
         this.$forceUpdate()
-        this.setParishes(this.myCity)
+        this.setParishes(this.myCities)
     },
     methods: {
         renderReport() {
@@ -158,11 +198,23 @@ export default {
                 printHeaders: this.printHeaders,
             })
         },
+        /**
+         * Aktualisiert die Pfarrämter nach einer Änderung der Gemeinden.
+         *
+         * @param {unknown} e Nicht verwendeter Event-Wert.
+         * @returns {void}
+         */
         setParishes(e) {
             this.myParishes = this.availableParishes.map(({ id }) => id)
             this.cityUpdated++
             this.setPastors(this.myParishes)
         },
+        /**
+         * Aktualisiert die Pfarrer:innen nach einer Änderung der Pfarrämter.
+         *
+         * @param {unknown} e Nicht verwendeter Event-Wert.
+         * @returns {void}
+         */
         setPastors(e) {
             this.myPastors = this.availablePastors.map(({ id }) => id)
             this.parishUpdated++

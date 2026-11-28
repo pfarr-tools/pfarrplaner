@@ -83,7 +83,7 @@ export default {
     },
     methods: {
         renderReport() {
-            this.$inertia.post(route('reports.render', 'embedEventsTable'), this.myForm)
+            this.$inertia.post(route('reports.render', { report: 'embedEventsTable' }), this.myForm)
         },
     },
 }

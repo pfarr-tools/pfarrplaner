@@ -108,8 +108,12 @@ export default {
             myMinistries.push({ id: key, name: this.ministries[key] })
         }
 
+        const pageProps = /** @type {import('../../Inputs/Types/PageTypes').PageProps} */ (
+            /** @type {unknown} */ (this.$page.props)
+        )
+
         return {
-            myUser: this.$page.props.currentUser.data.id,
+            myUser: pageProps.currentUser.data.id,
             myStart: moment(),
             myEnd: moment().endOf('year'),
             myMinistries,

@@ -134,7 +134,7 @@
                     <h3>Weitere Einstellungen</h3>
                     <div
                         v-for="(field, fieldKey) in selectedTemplate.fields"
-                        :key="index"
+                        :key="fieldKey"
                     >
                         <form-input
                             v-if="['text', 'number', 'password'].includes(field.type)"
@@ -194,7 +194,24 @@ import __ from 'lodash'
 
 export default {
     name: 'Setup',
-    props: ['cities', 'locations', 'layouts', 'tags'],
+    props: {
+        cities: {
+            /** @type {import('vue').PropType<Array<{ id: number; homepage?: string }>>} */
+            type: Array,
+            required: true,
+        },
+        locations: {
+            /** @type {import('vue').PropType<Array<{ id: number }>>} */
+            type: Array,
+            required: true,
+        },
+        layouts: {
+            /** @type {import('vue').PropType<Record<string, { id: string; name: string; templates: Record<string, { name: string; fields?: Array<{ type: string; label: string }> }> }>>} */
+            type: Object,
+            required: true,
+        },
+        tags: {},
+    },
     components: {
         NavButton,
         FormTextarea,
@@ -241,8 +258,8 @@ export default {
                 maxDays: 8,
                 limit: null,
                 template: myTemplates.length ? myTemplates[0].id : null,
-                'cors-origin': null,
-                options: {},
+                'cors-origin': /** @type {string | null} */ (null),
+                options: /** @type {Record<string, string | number>} */ ({}),
             },
             myTemplates,
             myTemplateSelectSettings: {
@@ -284,12 +301,21 @@ export default {
         doRender: __.debounce(function (component) {
             component.renderReport()
         }, 1000),
+        /**
+         * Rendert den Web-Builder-Code und übernimmt das Ergebnis.
+         *
+         * @returns {void}
+         */
         renderReport() {
-            this.$api()
-                .post(route('reports.render', 'embedWebBuilder'), this.myForm)
-                .then((response) => {
+            const api = /** @type {import('../../Inputs/Types/PageTypes').ApiComponent} */ (
+                /** @type {unknown} */ (this)
+            ).$api()
+
+            api.post(route('reports.render', { report: 'embedWebBuilder' }), this.myForm).then(
+                (response) => {
                     this.myRenderedCode = response.data
-                })
+                },
+            )
         },
         setCORSUrl(newVal = null) {
             if (!this.myForm['cors-origin']) this.myForm['cors-origin'] = this.findFirstUrl()

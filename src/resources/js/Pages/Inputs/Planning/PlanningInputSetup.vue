@@ -31,7 +31,6 @@
         <template #navbar-left>
             <nav-button
                 type="primary"
-                title="Planungstabelle anzeigen"
                 icon="mdi mdi-table"
                 :disabled="setup.ministries.length == 0"
                 :title="
@@ -107,6 +106,12 @@ export default {
         },
     },
     methods: {
+        /**
+         * Übernimmt den gewählten Zeitraum in die Einstellungen.
+         *
+         * @param {Array<import('dayjs').Dayjs | null> | null} val Gewählter Zeitraum.
+         * @returns {void}
+         */
         onDateRangeChange(val) {
             if (val && val.length === 2 && val[1]) {
                 this.setup.from = moment(val[0]).format('DD.MM.YYYY')
@@ -114,7 +119,7 @@ export default {
             }
         },
         showTable() {
-            this.$inertia.post(route('inputs.input', 'planning'), this.setup)
+            this.$inertia.post(route('inputs.input', { input: 'planning' }), this.setup)
         },
     },
 }

@@ -159,6 +159,7 @@
 </template>
 
 <script>
+import axios from 'axios'
 import PeopleSelect from '../../../components/Ui/elements/PeopleSelect.vue'
 import NavButton from '../../../components/Ui/buttons/NavButton.vue'
 import { Dataset, DatasetItem, DatasetSearch } from 'vue-dataset'
@@ -183,11 +184,20 @@ export default {
         DatasetSearch,
         DatasetShow,
     },
-    props: ['serviceSlugs', 'users', 'ministries', 'teams'],
+    props: {
+        serviceSlugs: {
+            /** @type {import('vue').PropType<string[]>} */
+            type: Array,
+            required: true,
+        },
+        users: {},
+        ministries: {},
+        teams: {},
+    },
     created() {
         this.serviceSlugs.forEach((slug) => {
             if (slug) {
-                axios.get(route('service.data', slug)).then((response) => {
+                axios.get(route('service.data', { service: slug })).then((response) => {
                     this.services.push(response.data)
                     this.services = __.orderBy(this.services, ['date'], ['asc'])
                     this.serviceLoaded++
@@ -200,7 +210,7 @@ export default {
     data() {
         return {
             serviceLoaded: 0,
-            services: [],
+            services: /** @type {import('../Types/PageTypes').ServiceRecord[]} */ ([]),
             saving: false,
             saved: false,
             showEntries: 25,
@@ -211,19 +221,34 @@ export default {
         serviceChanged: __.debounce((component, service) => {
             component.saveService(service.slug, service)
         }, 1000),
+        /**
+         * Speichert die Kinderkirche-Daten eines Gottesdienstes.
+         *
+         * @param {string} slug Slug des Gottesdienstes.
+         * @param {import('../Types/PageTypes').ServiceRecord} service Zu speichernder Gottesdienst.
+         * @returns {void}
+         */
         saveService(slug, service) {
             this.saved = false
             this.saving = true
             this.$forceUpdate()
 
-            axios.post(route('inputs.save', 'childrensChurch'), service).then((response) => {
-                this.saving = false
-                this.saved = true
-                this.$forceUpdate()
-            })
+            axios
+                .post(route('inputs.save', { input: 'childrensChurch' }), service)
+                .then((response) => {
+                    this.saving = false
+                    this.saved = true
+                    this.$forceUpdate()
+                })
         },
+        /**
+         * Öffnet den Gottesdienst im Editor.
+         *
+         * @param {import('../Types/PageTypes').ServiceRecord} service Zu bearbeitender Gottesdienst.
+         * @returns {void}
+         */
         editService(service) {
-            window.open(route('service.edit', service.slug))
+            window.open(route('service.edit', { service: service.slug }))
         },
     },
 }

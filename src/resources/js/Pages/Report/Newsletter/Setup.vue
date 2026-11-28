@@ -91,7 +91,12 @@ export default {
     },
     methods: {
         renderReport() {
-            this.$inertia.post(route('reports.render', 'newsletter'), this.myForm)
+            this.$inertia.post(
+                route('reports.render', { report: 'newsletter' }),
+                /** @type {import('@inertiajs/core').RequestPayload} */ (
+                    /** @type {unknown} */ (this.myForm)
+                ),
+            )
         },
     },
 }

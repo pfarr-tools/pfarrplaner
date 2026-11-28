@@ -71,8 +71,12 @@ export default {
     props: ['cities', 'locations'],
     components: { CityLocationFilter, FormInput, FormCsrfToken, SaveButton },
     data() {
+        const pageProps = /** @type {import('../../Inputs/Types/PageTypes').PageProps} */ (
+            /** @type {unknown} */ (this.$page.props)
+        )
+
         return {
-            myUser: this.$page.props.currentUser.data.id,
+            myUser: pageProps.currentUser.data.id,
             myCities: this.cities.length > 0 ? [this.cities[0].id] : [],
             myLocations: [],
             myYear: moment().format('YYYY'),

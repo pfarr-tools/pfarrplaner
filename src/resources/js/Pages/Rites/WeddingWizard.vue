@@ -78,7 +78,7 @@
             name="spouse2_name"
             v-model="wedding.spouse2_name"
         />
-        <form-group :label="$page.props.labels.pastor">
+        <form-group :label="labels.pastor">
             <people-select
                 :people="people"
                 v-model="wedding.pastor"
@@ -108,14 +108,33 @@ export default {
             wedding: {
                 date: null,
                 city: null,
-                location: null,
+                location: /** @type {number | null} */ (null),
                 spouse1_name: null,
                 spouse2_name: null,
                 pastor: [this.user.id],
             },
         }
     },
+    computed: {
+        /**
+         * Liefert die Beschriftungen aus den Inertia-Seiten-Props.
+         *
+         * @returns {import('../Inputs/Types/PageTypes').PageLabels} Beschriftungen.
+         */
+        labels() {
+            const pageProps = /** @type {import('../Inputs/Types/PageTypes').PageProps} */ (
+                /** @type {unknown} */ (this.$page.props)
+            )
+            return pageProps.labels
+        },
+    },
     methods: {
+        /**
+         * Übernimmt die ausgewählte Gemeinde.
+         *
+         * @param {number} e Orts-ID.
+         * @returns {void}
+         */
         setLocation(e) {
             this.wedding.location = e
         },

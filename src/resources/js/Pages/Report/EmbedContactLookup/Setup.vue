@@ -76,7 +76,10 @@ export default {
     },
     methods: {
         renderReport() {
-            this.$inertia.post(route('reports.render', 'embedContactLookup'), this.myForm)
+            this.$inertia.post(
+                route('reports.render', { report: 'embedContactLookup' }),
+                this.myForm,
+            )
         },
     },
 }

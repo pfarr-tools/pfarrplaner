@@ -150,6 +150,7 @@ import { Dataset, DatasetItem, DatasetSearch } from 'vue-dataset'
 import DatasetInfo from '../../../components/Ui/dataset/DatasetInfo.vue'
 import DatasetPager from '../../../components/Ui/dataset/DatasetPager.vue'
 import DatasetShow from '../../../components/Ui/dataset/DatasetShow.vue'
+import axios from 'axios'
 import PeopleSelect from '../../../components/Ui/elements/PeopleSelect.vue'
 
 export default {
@@ -172,6 +173,9 @@ export default {
         DatasetShow,
     },
     data() {
+        const pageProps = /** @type {import('../../Inputs/Types/PageTypes').PageProps} */ (
+            /** @type {unknown} */ (this.$page.props)
+        )
         let myMembers = {}
         let myServices = this.services
         let basicMinistryKeys = {
@@ -192,13 +196,33 @@ export default {
             saving: false,
             saved: false,
             myServices,
-            apiToken: this.$page.props.currentUser.data.api_token,
+            apiToken: pageProps.currentUser.data.api_token,
         }
     },
     methods: {
+        /**
+         * Liefert die Beschriftung eines Dienstes.
+         *
+         * @param {string} category Dienst-Schlüssel.
+         * @returns {string} Beschriftung des Dienstes.
+         */
         ministryText(category) {
             return this.ministries[category] || category
         },
+        /**
+         * Liefert die einem Gottesdienst in einer Kategorie zugeordneten Personen.
+         *
+         * @param {{
+         *   category: string,
+         *   service: {
+         *     pastors?: unknown[],
+         *     organists?: unknown[],
+         *     sacristans?: unknown[],
+         *     ministriesByCategory: Record<string, unknown[]>
+         *   }
+         * }} row Tabellenzeile.
+         * @returns {unknown[]} Zugeordnete Personen.
+         */
         getMembers(row) {
             switch (row.category) {
                 case 'P':
@@ -210,13 +234,27 @@ export default {
             }
             return row.service.ministriesByCategory[row.category] || []
         },
+        /**
+         * Speichert die geänderten Dienste eines Gottesdienstes.
+         *
+         * @param {Record<string, unknown>} service Zu speichernder Gottesdienst.
+         * @param {string} category Dienst-Schlüssel.
+         * @returns {void}
+         */
         updateService(service, category) {
-            axios.post(route('inputs.save', 'planning'), service).then((response) => {
+            axios.post(route('inputs.save', { input: 'planning' }), service).then((response) => {
                 this.saving = false
                 this.saved = true
                 this.$forceUpdate()
             })
         },
+        /**
+         * Verschiebt einen Gottesdienst in den Papierkorb.
+         *
+         * @param {{ service: { slug: string } }} row Tabellenzeile.
+         * @param {number} rowIndex Index der Zeile.
+         * @returns {void}
+         */
         deleteService(row, rowIndex) {
             if (
                 !confirm(
@@ -224,17 +262,19 @@ export default {
                 )
             )
                 return
-            this.$api()
-                .delete(
-                    route('api.service.destroy', {
-                        service: row.service.slug,
-                    }),
-                )
-                .then((response) => {
-                    console.log('rowIndex', rowIndex)
-                    this.myServices.splice(rowIndex, 1)
-                    this.$forceUpdate()
-                })
+            const api = /** @type {import('../../Inputs/Types/PageTypes').ApiComponent} */ (
+                /** @type {unknown} */ (this)
+            ).$api()
+
+            api.delete(
+                route('api.service.destroy', {
+                    service: row.service.slug,
+                }),
+            ).then((response) => {
+                console.log('rowIndex', rowIndex)
+                this.myServices.splice(rowIndex, 1)
+                this.$forceUpdate()
+            })
         },
     },
 }

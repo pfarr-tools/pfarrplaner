@@ -72,7 +72,7 @@ export default {
     },
     methods: {
         renderReport() {
-            this.$inertia.post(route('reports.render', 'embedStreaming'), this.myForm)
+            this.$inertia.post(route('reports.render', { report: 'embedStreaming' }), this.myForm)
         },
     },
 }

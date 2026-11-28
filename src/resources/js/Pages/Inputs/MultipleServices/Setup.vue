@@ -204,7 +204,19 @@ export default {
         DatasetSearch,
         DatasetShow,
     },
-    props: ['cities', 'locations', 'eventTypes'],
+    props: {
+        cities: {},
+        locations: {
+            /** @type {import('vue').PropType<import('../Types/PageTypes').LocationRecord[]>} */
+            type: Array,
+            required: true,
+        },
+        eventTypes: {
+            /** @type {import('vue').PropType<Record<string, { types: string[] }>>} */
+            type: Object,
+            required: true,
+        },
+    },
     mounted() {
         this.serviceList()
     },
@@ -218,7 +230,7 @@ export default {
             return moment(this.setup.from)
         },
         endDate() {
-            return typeof this.setup.to == 'Object' ? this.setup.to : moment(this.setup.to)
+            return moment(this.setup.to)
         },
         dateRange() {
             return [
@@ -259,7 +271,7 @@ export default {
                 { id: 5, name: 'Freitag' },
                 { id: 6, name: 'Samstag' },
             ],
-            services: [],
+            services: /** @type {import('../Types/PageTypes').GeneratedService[]} */ ([]),
         }
     },
     watch: {
@@ -289,11 +301,24 @@ export default {
         },
     },
     methods: {
-        defaultTimeForLocation(locationId = this.setup.location) {
-            const location = this.locations.find((item) => item.id == locationId)
+        /**
+         * Ermittelt die Standard-Uhrzeit eines Ortes.
+         *
+         * @param {number | null} [locationId] Orts-ID, sonst die aktuell gewählte.
+         * @returns {string} Uhrzeit im Format HH:mm.
+         */
+        defaultTimeForLocation(locationId) {
+            const id = locationId === undefined ? this.setup.location : locationId
+            const location = this.locations.find((item) => item.id == id)
 
             return location && location.default_time ? location.default_time.substr(0, 5) : ''
         },
+        /**
+         * Übernimmt den gewählten Zeitraum und berechnet die Gottesdienste neu.
+         *
+         * @param {Array<import('dayjs').Dayjs | null> | null} val Gewählter Zeitraum.
+         * @returns {void}
+         */
         onDateRangeChange(val) {
             if (val && val.length === 2 && val[1]) {
                 this.setup.from = moment(val[0]).toISOString()
@@ -313,7 +338,9 @@ export default {
             this.services = []
             // find first instance
             let current = moment(this.startDate)
-            while (current.format('d') != this.setup.weekDay) current = current.add(1, 'day')
+            while (Number(current.format('d')) != Number(this.setup.weekDay)) {
+                current = current.add(1, 'day')
+            }
 
             while (current <= this.endDate) {
                 this.services.push({
@@ -327,17 +354,32 @@ export default {
             this.computing = false
             this.computeCounter++
             this.$forceUpdate()
-            this.$nextTick(function () {
-                if (this.$refs.ds) this.$refs.ds.setActive(1)
+            this.$nextTick(() => {
+                const ds = /** @type {{ setActive: (page: number) => void } | undefined} */ (
+                    /** @type {unknown} */ (this.$refs.ds)
+                )
+                if (ds) ds.setActive(1)
             })
         },
         createServices() {
-            this.$inertia.post(route('inputs.save', 'multipleServices'), {
+            const payload = {
                 services: this.services,
                 title: this.setup.title,
                 eventType: this.setup.eventType,
-            })
+            }
+            this.$inertia.post(
+                route('inputs.save', { input: 'multipleServices' }),
+                /** @type {import('@inertiajs/core').RequestPayload} */ (
+                    /** @type {unknown} */ (payload)
+                ),
+            )
         },
+        /**
+         * Entfernt einen berechneten Gottesdienst aus der Tabelle.
+         *
+         * @param {number} index Index des Gottesdienstes.
+         * @returns {void}
+         */
         deleteRow(index) {
             this.services.splice(index, 1)
         },
