@@ -29,18 +29,18 @@
 <template>
     <admin-layout :title="myTag.name ? myTag.name + ' bearbeiten' : 'Neue Kennzeichnung'">
         <template v-slot:navbar-left>
-            <save-button @click="saveTag" />
-            <nav-button
+            <SaveButton @click="saveTag" />
+            <NavButton
                 class="ms-1"
                 v-if="myTag.id"
                 @click="deleteTag"
                 type="danger"
                 title="Kennzeichnung löschen"
                 icon="mdi mdi-delete"
-                >Löschen</nav-button
+                >Löschen</NavButton
             >
         </template>
-        <form-input
+        <FormInput
             name="name"
             label="Bezeichnung"
             v-model="myTag.name"

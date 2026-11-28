@@ -27,7 +27,7 @@
   -->
 
 <template>
-    <form-group
+    <FormGroup
         :id="myId"
         :label="label"
         :help="help"
@@ -49,7 +49,7 @@
             :placeholder="placeholder || ''"
             @change="locationChanged"
         />
-    </form-group>
+    </FormGroup>
 </template>
 
 <script>
@@ -196,7 +196,7 @@ export default {
             if (this.returnObject) {
                 if (!isNaN(Number(newVal)) && newVal !== '') {
                     const found = /** @type {Location[]} */ (this.locations || []).find(
-                        (loc) => loc.id == newVal,
+                        (loc) => Number(loc.id) === Number(newVal),
                     )
                     this.sendEvent(found || newVal)
                 } else {

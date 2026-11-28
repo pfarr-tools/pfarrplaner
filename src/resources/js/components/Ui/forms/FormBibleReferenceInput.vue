@@ -149,7 +149,6 @@ import axios from 'axios'
 import FormGroup from './FormGroup.vue'
 import __ from 'lodash'
 import { uid } from '../../../libraries/uid'
-/* global navigator, route */
 
 export default {
     name: 'FormBibleReferenceInput',

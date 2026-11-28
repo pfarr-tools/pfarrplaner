@@ -29,18 +29,18 @@
 <template>
     <admin-layout :title="myAdChannel.name ? myAdChannel.name + ' bearbeiten' : 'Neuer Werbekanal'">
         <template v-slot:navbar-left>
-            <save-button @click="saveAdChannel" />
-            <nav-button
+            <SaveButton @click="saveAdChannel" />
+            <NavButton
                 class="ms-1"
                 v-if="myAdChannel.id"
                 @click="deleteAdChannel"
                 type="danger"
                 title="Werbekanal löschen"
                 icon="mdi mdi-delete"
-                >Löschen</nav-button
+                >Löschen</NavButton
             >
         </template>
-        <form-input
+        <FormInput
             name="name"
             label="Bezeichnung"
             v-model="myAdChannel.name"

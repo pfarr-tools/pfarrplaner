@@ -105,7 +105,7 @@
                 &#10005;
             </button>
         </div>
-        <editor-content
+        <EditorContent
             :editor="editor"
             class="form-control tiptap-editor"
         />
@@ -126,7 +126,7 @@ export default {
     props: ['modelValue', 'settings', 'label'],
     inject: ['lists'],
     data() {
-        let defaultSettings = {
+        const defaultSettings = {
             toolbar: {
                 bold: false,
                 italic: false,
@@ -136,7 +136,7 @@ export default {
                 formats: {},
             },
         }
-        let mySettings = { ...defaultSettings, ...this.settings }
+        const mySettings = { ...defaultSettings, ...this.settings }
         const initContent = this.modelValue || ''
 
         return {

@@ -150,7 +150,7 @@ export default {
             VORL: 'Vorletzter Sonntag d. Kj.',
         }
 
-        let myItems = []
+        const myItems = []
         for (const codeKey in codes) {
             for (let i = 1; i <= 6; i++) {
                 myItems.push({
@@ -175,7 +175,7 @@ export default {
 </script>
 
 <template>
-    <form-selectize
+    <FormSelectize
         :label="label"
         :options="myItems"
         :settings="settings"
@@ -192,7 +192,7 @@ export default {
                 {{ value.title }} <span class="text-muted"> (Lesejahr {{ value.year }})</span>
             </div>
         </template>
-    </form-selectize>
+    </FormSelectize>
 </template>
 
 <style scoped>

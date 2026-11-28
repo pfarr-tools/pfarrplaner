@@ -28,14 +28,14 @@
 
 <template>
     <div>
-        <form-selectize
+        <FormSelectize
             :name="cityFieldName"
             :label="cityLabel"
             :options="cities"
             :multiple="multipleCities"
             v-model="myCities"
         />
-        <location-select
+        <LocationSelect
             :key="locationSelectKey"
             :name="locationFieldName"
             :label="locationLabel"

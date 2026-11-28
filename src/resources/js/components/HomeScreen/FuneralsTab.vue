@@ -37,7 +37,7 @@
             <span v-else>Zur Zeit sind keine Beerdigungen geplant.</span>
         </div>
         <div v-else>
-            <fake-table
+            <FakeTable
                 :columns="[2, 2, 4, 3, 1]"
                 collapsed-header="Beerdigungen"
                 :headers="[
@@ -48,7 +48,7 @@
                     '',
                 ]"
             >
-                <funeral
+                <Funeral
                     v-for="(funeral, funeralIndex) in funerals"
                     :funeral="funeral"
                     :key="funeral.id"
@@ -57,7 +57,7 @@
                     class="mb-3 p-1"
                     :class="{ 'stripe-odd': funeralIndex % 2 == 0 }"
                 />
-            </fake-table>
+            </FakeTable>
         </div>
     </div>
 </template>

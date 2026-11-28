@@ -57,15 +57,27 @@
                 class="need-predicant"
                 >{{ labels.predicant }} benötigt</span
             >
-            <span v-for="person in service.pastors">{{ person.name }} </span>
+            <span
+                v-for="person in service.pastors"
+                :key="person.id"
+                >{{ person.name }}
+            </span>
         </div>
         <div class="service-team service-organist">
             <span class="designation">{{ labels.code_organist }}: </span>
-            <span v-for="person in service.organists">{{ person.name }} </span>
+            <span
+                v-for="person in service.organists"
+                :key="person.id"
+                >{{ person.name }}
+            </span>
         </div>
         <div class="service-team service-sacristan">
             <span class="designation">{{ labels.code_sacristan }}: </span>
-            <span v-for="person in service.sacristans">{{ person.name }} </span>
+            <span
+                v-for="person in service.sacristans"
+                :key="person.id"
+                >{{ person.name }}
+            </span>
         </div>
         <div
             class="service-description"

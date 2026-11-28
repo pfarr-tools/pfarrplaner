@@ -27,25 +27,25 @@
   -->
 
 <template>
-    <liturgy-sheet-configuration-layout
+    <LiturgySheetConfigurationLayout
         :title="sheetConfig.title"
         :service="service"
         :sheet-config="sheetConfig"
     >
         <fieldset>
             <legend>Folgende Inhalte mit einschließen:</legend>
-            <form-check
+            <FormCheck
                 label="Komplette Liedtexte"
                 v-model="myConfig.includeSongTexts"
                 name="config[includeSongTexts]"
             />
-            <form-check
+            <FormCheck
                 label="Komplette Schriftlesungen"
                 v-model="myConfig.includeFullReadings"
                 name="config[includeFullReadings]"
             />
         </fieldset>
-    </liturgy-sheet-configuration-layout>
+    </LiturgySheetConfigurationLayout>
 </template>
 
 <script>

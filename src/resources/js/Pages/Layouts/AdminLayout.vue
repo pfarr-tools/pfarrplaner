@@ -48,7 +48,7 @@
                 class="d-lg-none position-fixed top-0 start-0 w-100 h-100 z-0"
                 :mobile="true"
                 :layout="layout"
-                :package="package"
+                :package="layout.package"
                 @close="mobileMenuOpen = false"
                 :appName="layout.appName"
                 :menu="layout.menu"
@@ -150,7 +150,7 @@ export default {
         },
     },
     mounted() {
-        if (this.title != '') document.title = this.title + ' :: ' + this.layout.appName
+        if (this.title !== '') document.title = this.title + ' :: ' + this.layout.appName
     },
     data() {
         const currentUser = /** @type {{ data?: unknown }} */ (this.$page.props.currentUser ?? {})

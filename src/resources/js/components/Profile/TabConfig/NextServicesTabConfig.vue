@@ -28,9 +28,9 @@
 
 <template>
     <div class="next-services-tab-config">
-        <form-check
+        <FormCheck
             label="Nur meine eigenen Gottesdienste anzeigen"
-            v-model="tab.config.mine"
+            v-model="myConfig.mine"
         />
     </div>
 </template>
@@ -41,6 +41,11 @@ export default {
     name: 'NextServicesTabConfig',
     components: { FormCheck },
     props: ['tab'],
+    data() {
+        return {
+            myConfig: this.tab?.config ?? {},
+        }
+    },
 }
 </script>
 

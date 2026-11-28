@@ -57,9 +57,9 @@ export default {
         },
     },
     data() {
-        let myItems = /** @type {Record<string, string | number | undefined>} */ ({})
+        const myItems = /** @type {Record<string, string | number | undefined>} */ ({})
         // filter empty items
-        for (let itemKey in this.menu.items) {
+        for (const itemKey in this.menu.items) {
             if (this.menu.items[itemKey]) myItems[itemKey] = this.menu.items[itemKey]
         }
         return { myItems }

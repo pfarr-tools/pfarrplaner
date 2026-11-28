@@ -57,7 +57,7 @@
                 :class="badgeClass()"
                 >{{ count }}</span
             >
-            <value-check
+            <ValueCheck
                 v-if="isCheckedItem"
                 :value="checkValue"
             />
