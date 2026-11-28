@@ -5,7 +5,8 @@
 Issue #27 führt verbindliche, Docker-native Prüfungen für neuen und geänderten
 Code ein. Die Qualitätsbefehle verwenden dieselbe PHP-, Node- und
 Abhängigkeitsumgebung wie die Entwicklung; lokale Installationen sind nicht
-erforderlich.
+erforderlich. Die verbindlichen Standards und aktuellen Zielwerte stehen in
+[`QUALITY.md`](../../../QUALITY.md).
 
 ## Befehle
 

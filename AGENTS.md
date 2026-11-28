@@ -4,6 +4,8 @@ Dieses Repository enthält die Docker-, Betriebs- und Migrationsschicht für
 Pfarrplaner. Die Laravel-Anwendung liegt als Git-Subtree unter `src/`. Die
 fachlichen und PHP-spezifischen Regeln von `src/AGENTS.md` gelten auch hier;
 diese Datei ergänzt sie um die Regeln für das Root-Repository.
+Verbindliche Qualitätsstandards und die aktuellen Gate-Werte stehen in
+[`QUALITY.md`](QUALITY.md); diese Datei verweist darauf.
 
 ## Commit Messages
 

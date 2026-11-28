@@ -1,0 +1,75 @@
+# Verbindliche Qualitätsstandards
+
+Dieses Dokument ist die zentrale, verbindliche Referenz für Codequalität im
+Pfarrplaner. Es gilt für manuelle Entwicklung und für KI-Coding-Agenten.
+Die Regeln in [`AGENTS.md`](AGENTS.md) bleiben ergänzend gültig. Eine
+Absenkung dieser Anforderungen bedarf einer ausdrücklichen Freigabe.
+
+## Qualitätsgates
+
+Alle Prüfungen laufen in der Docker-Umgebung. Folgende Befehle sind vor einem
+Merge nach `main` frisch und erfolgreich auszuführen:
+
+| Prüfung | Befehl | Zielwert |
+| --- | --- | --- |
+| Formatierung | `./planer dev format:check` | 0 Abweichungen |
+| PHPStan/Larastan | `./planer dev analyse` | 0 Fehler, Level 10, Baseline leer |
+| Psalm-Taint-Analyse | `./planer dev taint:check` | 0 Taint-Befunde |
+| PHPDoc/JSDoc | `./planer dev docs:check` | 0 fehlende Blöcke |
+| ESLint | `./planer dev lint` | 0 Fehler |
+| Kombinierte Prüfung | `./planer dev quality` | erfolgreich |
+| PHP-Tests | `./planer dev test --no-browser --no-js` | 0 Fehler |
+| JavaScript-Tests | `./planer dev npm run test:js:run` | 0 Fehler |
+
+`./planer dev quality` bündelt die Prüfungen schreibgeschützt; Formatierung
+wird zusätzlich manuell mit `./planer dev format` korrigiert. Die Prüfungen
+verwenden ausschließlich Docker und eine isolierte SQLite-Testumgebung.
+
+## Aktueller Stand (Bestandsaufnahme)
+
+| Kennzahl | Stand |
+| --- | ---: |
+| PHPStan-Level | 10 |
+| PHPStan-Baseline-Einträge | 0 |
+| Psalm-Taint-Befunde | 0 |
+| Formatierungsverstöße | 0 |
+| ESLint-Fehler | 0 |
+| PHP-Tests | 1224 bestanden, 5 übersprungen |
+| JavaScript-Tests | 549 bestanden |
+
+Diese Werte sind bei jeder Änderung neu zu verifizieren. Eine Verschlechterung
+ist vor dem Merge nach `main` zu beheben.
+
+## Regeln für Entwicklung und KI-Agenten
+
+- Qualitätsanforderungen dürfen nicht eigenmächtig abgesenkt werden.
+- Baselines dürfen nicht erweitert werden, um neue Fehler zu unterdrücken.
+- Analysefehler sind an ihrer Ursache zu beheben.
+- Ignore-Anweisungen bedürfen einer nachvollziehbaren technischen Begründung.
+- Unzutreffende PHPDoc-Annotationen, unnötige Casts und vergleichbare
+  Konstruktionen zur Umgehung der Typprüfung sind unzulässig.
+- Tests dürfen nicht abgeschwächt oder entfernt werden, um fehlerhafte
+  Implementierungen zu legitimieren.
+- Fehlerbehebungen werden nach Möglichkeit durch Regressionstests abgesichert.
+- Definierte Architekturgrenzen sind einzuhalten.
+- Berechtigungsprüfungen und Eingabevalidierungen dürfen nicht zur Behebung
+  funktionaler Probleme umgangen werden.
+- Neue Abhängigkeiten müssen einen nachvollziehbaren Mehrwert bieten.
+- Änderungen an verbindlichen Qualitätsstandards bedürfen einer ausdrücklichen
+  Freigabe.
+
+## Merge-Regeln
+
+Commits und Merges nach `main` sind nur erlaubt, wenn Formatierung,
+Qualitätsprüfung und Tests grün sind. Auf Feature-Branches darf der Prüfumfang
+während der Arbeit reduziert sein; vor dem Merge nach `main` müssen alle
+Gates vollständig grün sein. Abschließende, Issue- und Branch-schließende
+Merges nach `main` werden nach Möglichkeit als Squash-Commit ausgeführt.
+
+## Weiterentwicklung
+
+Issue #168 ist das übergeordnete Tracking-Issue für weitere Maßnahmen wie
+zusätzliche PHPStan-Regeln, Architekturtests, TypeScript-Typprüfung,
+Mutation Testing, Sicherheitsprüfungen, Dokumentenvalidierung und
+Performance-Tests. Diese Maßnahmen werden in eigenständigen Issues umgesetzt
+und hier nach Fertigstellung ergänzt.
