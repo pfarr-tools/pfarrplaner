@@ -36,7 +36,7 @@
             {{ wedding.service.timeText }}<br />
             {{ wedding.service.locationText }}
             <div v-if="showPastor">
-                <participants :participants="wedding.service.pastors" />
+                <Participants :participants="wedding.service.pastors" />
             </div>
         </div>
         <div class="col-md-2">
@@ -50,7 +50,7 @@
         </div>
         <div class="col-md-4">
             <div>
-                <checked-process-item
+                <CheckedProcessItem
                     :check="wedding.appointment"
                     negative="Traugespräch noch nicht vereinbart"
                 >
@@ -58,35 +58,35 @@
                         Traugespräch am
                         {{ moment(wedding.appointment).locale('de').format('LLLL') }} Uhr
                     </template>
-                </checked-process-item>
+                </CheckedProcessItem>
             </div>
             <div>
-                <checked-process-item
+                <CheckedProcessItem
                     :check="hasRegistrationForm"
                     positive="Anmeldeformular erstellt"
                     negative="Anmeldeformular noch nicht erstellt"
                 />
-                <checked-process-item
+                <CheckedProcessItem
                     :check="wedding.signed"
                     positive="Anmeldung unterschrieben"
                     negative="Anmeldung noch nicht unterschrieben"
                 />
             </div>
-            <checked-process-item
+            <CheckedProcessItem
                 :check="wedding.text"
                 positive="Trautext"
                 negative="Trautext noch nicht eingetragen"
             >
                 <template #positive>
-                    <bible-reference
+                    <BibleReference
                         title="Trautext:"
                         :perikope="{ Bibelstelle: wedding.text }"
                         inline="1"
                     />
                 </template>
-            </checked-process-item>
+            </CheckedProcessItem>
             <div v-if="wedding.spouse1_needs_dimissorial">
-                <checked-process-item
+                <CheckedProcessItem
                     v-if="wedding.spouse1_dimissorial_requested"
                     :check="wedding.spouse1_dimissorial_received"
                     :positive="'Dimissoriale für ' + spouseName(1) + ' erhalten'"
@@ -95,8 +95,8 @@
                         Dimissoriale für {{ spouseName(1) }} steht noch aus (beantragt am
                         {{ moment(wedding.spouse1_dimissorial_requested).format('DD.MM.YYYY') }})
                     </template>
-                </checked-process-item>
-                <checked-process-item
+                </CheckedProcessItem>
+                <CheckedProcessItem
                     v-else
                     :check="wedding.spouse1_dimissorial_requested"
                     :negative="'Dimissoriale für ' + spouseName(1) + ' noch nicht beantragt'"
@@ -104,7 +104,7 @@
                 />
             </div>
             <div v-if="wedding.spouse2_needs_dimissorial">
-                <checked-process-item
+                <CheckedProcessItem
                     v-if="wedding.spouse2_dimissorial_requested"
                     :check="wedding.spouse2_dimissorial_received"
                     :positive="'Dimissoriale für ' + spouseName(2) + ' erhalten'"
@@ -113,8 +113,8 @@
                         Dimissoriale für {{ spouseName(2) }} steht noch aus (beantragt am
                         {{ moment(wedding.spouse2_dimissorial_requested).format('DD.MM.YYYY') }})
                     </template>
-                </checked-process-item>
-                <checked-process-item
+                </CheckedProcessItem>
+                <CheckedProcessItem
                     v-else
                     :check="wedding.spouse2_dimissorial_requested"
                     :negative="'Dimissoriale für ' + spouseName(2) + ' noch nicht beantragt'"
@@ -122,7 +122,7 @@
                 />
             </div>
             <div v-if="wedding.needs_permission != 0">
-                <checked-process-item
+                <CheckedProcessItem
                     v-if="wedding.permission_requested"
                     :check="wedding.permission_received"
                     positive="Genehmigung vom Dekanatamt erhalten"
@@ -131,8 +131,8 @@
                         Genehmigung vom Dekanatamt steht noch aus (beantragt am
                         {{ moment(wedding.permission_requested).format('DD.MM.YYYY') }})
                     </template>
-                </checked-process-item>
-                <checked-process-item
+                </CheckedProcessItem>
+                <CheckedProcessItem
                     v-else
                     :check="wedding.permission_requested"
                     negative="Genehmigung des Dekanatamts noch nicht beantragt."
@@ -140,7 +140,7 @@
                 />
             </div>
             <div>
-                <checked-process-item
+                <CheckedProcessItem
                     :check="wedding.docs_ready"
                     positive="Urkunden erstellt"
                     negative="Urkunden noch nicht erstellt"
@@ -150,10 +150,10 @@
                             ><br />Hinterlegt: {{ wedding.docs_where }}</small
                         >
                     </template>
-                </checked-process-item>
+                </CheckedProcessItem>
             </div>
             <div>
-                <checked-process-item
+                <CheckedProcessItem
                     :check="wedding.processed"
                     positive="Ins Kirchenbuch eingetragen"
                     negative="Noch nicht ins Kirchenbuch eingetragen"
@@ -161,18 +161,18 @@
             </div>
         </div>
         <div class="col-md-3">
-            <file-drag-receiver
+            <FileDragReceiver
                 multi
                 v-model="myWedding.attachments"
                 :upload-route="route('wedding.attach', myWedding.id)"
                 :key="Object.keys(myWedding.attachments).length"
             >
-                <attachment
-                    v-for="(attachment, key, index) in wedding.attachments"
+                <Attachment
+                    v-for="(attachment, key) in wedding.attachments"
                     :key="'attachment' + key"
                     :attachment="attachment"
                 />
-            </file-drag-receiver>
+            </FileDragReceiver>
         </div>
         <div class="col-md-1 text-end">
             <a
@@ -195,7 +195,6 @@
 <script>
 import CheckedProcessItem from '../../Ui/elements/CheckedProcessItem.vue'
 import Attachment from '../../Ui/elements/Attachment.vue'
-import DetailsInfo from '../../Service/DetailsInfo.vue'
 import Participants from '../../Calendar/Service/Participants.vue'
 import FileDragReceiver from '../../Ui/elements/FileDragReceiver.vue'
 import BibleReference from '../../LiturgyEditor/Elements/BibleReference.vue'
@@ -206,17 +205,16 @@ export default {
         BibleReference,
         FileDragReceiver,
         Participants,
-        DetailsInfo,
         Attachment,
         CheckedProcessItem,
     },
     computed: {
         hasRegistrationForm() {
-            var found = false
+            let found = false
             /** @type {import('../types').ServiceAttachment[]} */
             const attachments = this.myWedding.attachments || []
             attachments.forEach((attachment) => {
-                found = found || attachment.title == 'Anmeldeformular'
+                found = found || attachment.title === 'Anmeldeformular'
             })
             return found
         },

@@ -28,7 +28,7 @@
 
 <template>
     <div class="seat-select">
-        <form-selectize
+        <FormSelectize
             :label="label"
             :help="help"
             :multiple="multiple"
@@ -81,15 +81,14 @@ export default {
          */
         myItems() {
             /** @type {SeatItem[]} */
-            var items = []
-            if (!this.excludedSections) this.excludedSections = []
-            const excluded = /** @type {unknown[]} */ (this.excludedSections)
+            const items = []
+            const excluded = /** @type {unknown[]} */ (this.excludedSections || [])
             const location = /** @type {{seating_sections: SeatingSection[]}} */ (this.location)
             location.seating_sections.forEach((section) => {
                 if (!excluded.includes(section)) {
-                    var sectionColor = section.color ? section.color : '#efefef'
+                    const sectionColor = section.color ? section.color : '#efefef'
                     section.seating_rows.forEach((row) => {
-                        var icon = Number(row.seats) > 1 ? 'couch' : 'chair'
+                        const icon = Number(row.seats) > 1 ? 'couch' : 'chair'
                         items.push({
                             id: row.title,
                             title: row.title,
@@ -99,10 +98,10 @@ export default {
                             color: row.color ? row.color : sectionColor,
                         })
                         if (row.split) {
-                            var splitFactor = row.split
-                            var chrVal = 64
+                            const splitFactor = row.split
+                            let chrVal = 64
                             splitFactor.split(',').forEach((factor) => {
-                                var title = row.title + String.fromCharCode(++chrVal)
+                                const title = row.title + String.fromCharCode(++chrVal)
                                 items.push({
                                     id: title,
                                     title: title,
@@ -121,11 +120,11 @@ export default {
     },
     data() {
         /** @type {string[]} */
-        var myValue = this.modelValue ? String(this.modelValue).split(',') : []
+        const myValue = this.modelValue ? String(this.modelValue).split(',') : []
         myValue.forEach((value, key) => {
             if (
-                (isNaN(Number(value)) && value.length == 2) ||
-                (!isNaN(Number(value)) && value.length == 1)
+                (isNaN(Number(value)) && value.length === 2) ||
+                (!isNaN(Number(value)) && value.length === 1)
             ) {
                 myValue[key] = '0' + value
             }
@@ -150,11 +149,11 @@ export default {
          * @returns {string} Rendered option markup.
          */
         renderItem(item, escape) {
-            var icon = ''
-            if (item.icon == 'couch') {
+            let icon = ''
+            if (item.icon === 'couch') {
                 icon = '<span class="mdi mdi-sofa"></span>'
             } else {
-                for (var i = 0; i < Number(item.seats); i++) {
+                for (let i = 0; i < Number(item.seats); i++) {
                     icon += '<span class="mdi mdi-sofa-single"></span>'
                 }
             }

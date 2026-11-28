@@ -27,7 +27,7 @@
   -->
 
 <template>
-    <liturgy-sheet-configuration-form
+    <LiturgySheetConfigurationForm
         :service="service"
         :sheet="sheet"
     >
@@ -41,12 +41,13 @@
                 <span class="mdi mdi-spin mdi-loading"></span>
             </div>
             <input
+                v-for="recipient in myConfig.recipients"
+                :key="recipient"
                 type="hidden"
-                v-for="(recipient, recipientIndex) in myConfig.recipients"
                 name="config[recipients][]"
                 :value="recipient"
             />
-            <form-selectize
+            <FormSelectize
                 v-if="recipients.length > 0"
                 multiple
                 name="config[recipients][]"
@@ -57,41 +58,41 @@
         </fieldset>
         <fieldset v-if="myConfig.recipients.length > 0">
             <legend>Folgende Inhalte mit einschließen:</legend>
-            <form-check
+            <FormCheck
                 label="Übersichtstabelle"
                 v-model="myConfig.includeTable"
                 name="config[includeTable]"
             />
-            <form-check
+            <FormCheck
                 label="Individuelle Texte für die genannten Personen"
                 v-model="myConfig.includeTexts"
                 name="config[includeTexts]"
             />
             <div v-if="myConfig.includeTexts">
-                <form-check
+                <FormCheck
                     label="Lieder, Psalmen usw. immer mit einschließen"
                     v-model="myConfig.includeSongTexts"
                     name="config[includeSongTexts]"
                 />
-                <form-check
+                <FormCheck
                     v-if="!myConfig.includeAllTexts"
                     label="Zwischenüberschriften für alle Elemente im Ablauf"
                     v-model="myConfig.includeAdditionalHeaders"
                     name="config[includeAdditionalHeaders]"
                 />
-                <form-check
+                <FormCheck
                     label="Texte der anderen Mitwirkenden"
                     v-model="myConfig.includeAllTexts"
                     name="config[includeAllTexts]"
                 />
-                <form-check
+                <FormCheck
                     label="Bei Schriftlesungen Bibeltext mit einschließen"
                     v-model="myConfig.includeFullReadings"
                     name="config[includeFullReadings]"
                 />
             </div>
         </fieldset>
-    </liturgy-sheet-configuration-form>
+    </LiturgySheetConfigurationForm>
 </template>
 
 <script>

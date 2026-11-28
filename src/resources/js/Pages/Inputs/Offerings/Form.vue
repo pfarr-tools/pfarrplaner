@@ -29,12 +29,12 @@
 <template>
     <admin-layout title="Opferplan bearbeiten">
         <template #navbar-left>
-            <nav-button
+            <NavButton
                 type="secondary"
                 icon="mdi mdi-projector-screen"
                 title="Beameransicht umschalten"
                 @click="beamerView = !beamerView"
-                >{{ beamerView ? 'Normale Ansicht' : 'Beameransicht' }}</nav-button
+                >{{ beamerView ? 'Normale Ansicht' : 'Beameransicht' }}</NavButton
             >
         </template>
         <template #after-flash>
@@ -82,7 +82,7 @@
                                             }}</span>
                                         </div>
                                         <div>
-                                            <nav-button
+                                            <NavButton
                                                 type="primary"
                                                 icon="mdi mdi-pencil"
                                                 force-icon
@@ -91,26 +91,26 @@
                                                 force-no-text
                                                 title="Gottesdienst bearbeiten (in neuem Tab)"
                                                 @click="editService(row)"
-                                                >Bearbeiten</nav-button
+                                                >Bearbeiten</NavButton
                                             >
-                                            <nav-button
+                                            <NavButton
                                                 v-if="hasMultipleServicesOnDate(row)"
                                                 type="outline-secondary"
                                                 class="btn-sm ms-1"
                                                 title="Opferangaben für alle Gottesdienste an diesem Tag übernehmen"
                                                 @click="applyOfferingToDate(row)"
-                                                >Für alle an diesem Tag übernehmen</nav-button
+                                                >Für alle an diesem Tag übernehmen</NavButton
                                             >
                                         </div>
                                     </td>
                                     <td>
                                         <div class="offering-goal-field">
-                                            <form-input
+                                            <FormInput
                                                 v-model="row.offering_goal"
                                                 @input="serviceChanged(component, row)"
                                             />
                                         </div>
-                                        <form-radio-group
+                                        <FormRadioGroup
                                             v-model="row.offering_type"
                                             :items="{
                                                 '': 'Eigener Beschluss',
@@ -122,24 +122,24 @@
                                         />
                                     </td>
                                     <td v-if="!beamerView">
-                                        <form-input
+                                        <FormInput
                                             v-model="row.offering_description"
                                             @input="serviceChanged(component, row)"
                                         />
                                     </td>
                                     <td v-if="!beamerView">
-                                        <form-input
+                                        <FormInput
                                             v-model="row.offerings_counter1"
                                             @input="serviceChanged(component, row)"
                                         />
-                                        <form-input
+                                        <FormInput
                                             v-model="row.offerings_counter2"
                                             @input="serviceChanged(component, row)"
                                             class="mt-1"
                                         />
                                     </td>
                                     <td v-if="!beamerView">
-                                        <form-input
+                                        <FormInput
                                             v-model="row.offering_amount"
                                             @input="serviceChanged(component, row)"
                                         />
@@ -170,7 +170,7 @@ import __ from 'lodash'
 import FormRadioGroup from '../../../components/Ui/forms/FormRadioGroup.vue'
 
 export default {
-    name: 'Form',
+    name: 'OfferingForm',
     components: {
         FormRadioGroup,
         FormInput,

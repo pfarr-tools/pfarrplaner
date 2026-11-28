@@ -28,24 +28,24 @@
 
 <template>
     <div class="ads-tab">
-        <tab-headers class="ads-section-tabs">
-            <tab-header
+        <TabHeaders class="ads-section-tabs">
+            <TabHeader
                 id="images"
                 title="Werbebilder"
                 :active-tab="activeSection"
                 :switch-handler="true"
                 @tab="activeSection = $event"
             />
-            <tab-header
+            <TabHeader
                 id="publications"
                 title="Veröffentlichungen"
                 :active-tab="activeSection"
                 :switch-handler="true"
                 @tab="activeSection = $event"
             />
-        </tab-headers>
-        <tabs>
-            <tab
+        </TabHeaders>
+        <Tabs>
+            <Tab
                 id="images"
                 :active-tab="activeSection"
             >
@@ -58,7 +58,7 @@
                             >
                         </div>
                         <div class="card-body">
-                            <form-file-uploader
+                            <FormFileUploader
                                 ref="uploader"
                                 :parent="myService"
                                 :upload-route="route('service.attach', myService.slug)"
@@ -191,8 +191,8 @@
                         </div>
                     </section>
                 </div>
-            </tab>
-            <tab
+            </Tab>
+            <Tab
                 id="publications"
                 :active-tab="activeSection"
             >
@@ -277,7 +277,7 @@
                                     Dieser Text wird verwendet, wenn ein Veröffentlichungskanal
                                     keinen eigenen Text hat.
                                 </p>
-                                <form-textarea
+                                <FormTextarea
                                     label="Kurzbeschreibung für Werbung"
                                     v-model="myService.ad_text"
                                 />
@@ -328,8 +328,8 @@
                         </div>
                     </article>
                 </div>
-            </tab>
-        </tabs>
+            </Tab>
+        </Tabs>
     </div>
 </template>
 
@@ -418,13 +418,13 @@ export default {
          * blaettle - Blättle: Text
          */
 
-        let myService = this.service
+        const myService = this.service
         if (undefined === myService.ad_text) myService.ad_text = ''
         if (undefined === myService.ad_configs) myService.ad_configs = {}
 
         // reformat ad_configs to be compatible with our ad channels format
         /** @type {Record<string, import('../types').AdConfig>} */
-        let myAdConfigs = {}
+        const myAdConfigs = {}
         for (const adConfigKey in myService.ad_configs) {
             myAdConfigs[myService.ad_configs[adConfigKey].slug] = {
                 offset: myService.ad_configs[adConfigKey].offset || null,
@@ -474,7 +474,7 @@ export default {
         getCutImage(cut) {
             /** @type {import('../types').ServiceAttachment[]} */
             const attachments = this.myService.attachments || []
-            return attachments.find((attachment) => attachment.cut == cut)?.file || null
+            return attachments.find((attachment) => attachment.cut === cut)?.file || null
         },
         /**
          * Find the attachment that belongs to a preset.
@@ -485,7 +485,7 @@ export default {
         getCutAttachment(cut) {
             /** @type {import('../types').ServiceAttachment[]} */
             const attachments = this.myService.attachments || []
-            return attachments.find((attachment) => attachment.cut == cut) || null
+            return attachments.find((attachment) => attachment.cut === cut) || null
         },
         /**
          * Check whether a cropped image exists for a preset.
@@ -496,7 +496,7 @@ export default {
         hasCutImage(cut) {
             /** @type {import('../types').ServiceAttachment[]} */
             const attachments = this.myService.attachments || []
-            return attachments.some((attachment) => attachment.cut == cut)
+            return attachments.some((attachment) => attachment.cut === cut)
         },
         /**
          * Identify image attachments that can be used as local crop sources.

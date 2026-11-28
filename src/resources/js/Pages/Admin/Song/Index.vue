@@ -29,15 +29,15 @@
 <template>
     <admin-layout title="Lieder">
         <template v-slot:navbar-left>
-            <nav-button
+            <NavButton
                 type="success"
                 icon="mdi mdi-plus"
                 title="Lied hinzufügen"
                 :href="route('admin.songs.create')"
-                >Neues Lied</nav-button
+                >Neues Lied</NavButton
             >
         </template>
-        <dataset
+        <Dataset
             v-slot="{ ds }"
             :ds-data="searchableSongs"
             ds-sort-by="title"
@@ -48,14 +48,14 @@
                 :data-page-count="ds.dsPagecount"
             >
                 <div class="col-md-6 mb-2 mb-md-0">
-                    <dataset-search
+                    <DatasetSearch
                         ds-search-placeholder="Suchen..."
                         ref="search"
                         autofocus
                     />
                 </div>
                 <div class="col-md-5 text-end">
-                    <dataset-show class="float-right" />
+                    <DatasetShow class="float-right" />
                 </div>
             </div>
             <div class="row">
@@ -69,12 +69,13 @@
                                     <th></th>
                                 </tr>
                             </thead>
-                            <dataset-item tag="tbody">
-                                <template #default="{ row, rowIndex }">
+                            <DatasetItem tag="tbody">
+                                <template #default="{ row }">
                                     <tr>
                                         <td class="text-small">
                                             <div
                                                 v-for="songbook in row.songbooks || []"
+                                                :key="songbook.code || songbook.name"
                                                 :title="
                                                     songbook.name +
                                                     (songbook.pivot.reference
@@ -101,7 +102,7 @@
                                         </td>
                                         <td>{{ row.title }}</td>
                                         <td class="text-end">
-                                            <nav-button
+                                            <NavButton
                                                 class="btn-sm"
                                                 type="light"
                                                 icon="mdi mdi-music-note-eighth"
@@ -110,7 +111,7 @@
                                                 force-no-text
                                                 :href="route('liturgy.song.musiceditor', row.id)"
                                             />
-                                            <nav-button
+                                            <NavButton
                                                 class="btn-sm"
                                                 type="primary"
                                                 icon="mdi mdi-pencil"
@@ -119,7 +120,7 @@
                                                 force-no-text
                                                 :href="route('admin.song.edit', row.id)"
                                             />
-                                            <nav-button
+                                            <NavButton
                                                 class="btn-sm"
                                                 type="danger"
                                                 icon="mdi mdi-delete"
@@ -131,7 +132,7 @@
                                         </td>
                                     </tr>
                                 </template>
-                            </dataset-item>
+                            </DatasetItem>
                         </table>
                     </div>
                 </div>
@@ -139,10 +140,10 @@
             <div
                 class="d-flex flex-md-row flex-column justify-content-between align-items-center border-top pt-2"
             >
-                <dataset-info class="mb-2 mb-md-0" />
-                <dataset-pager />
+                <DatasetInfo class="mb-2 mb-md-0" />
+                <DatasetPager />
             </div>
-        </dataset>
+        </Dataset>
     </admin-layout>
 </template>
 

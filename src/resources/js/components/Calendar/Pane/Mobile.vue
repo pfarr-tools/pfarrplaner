@@ -32,11 +32,19 @@
             <thead>
                 <tr>
                     <th></th>
-                    <th v-for="city in cities">{{ city.name.substr(0, 5) }}</th>
+                    <th
+                        v-for="city in cities"
+                        :key="city.id"
+                    >
+                        {{ city.name.substr(0, 5) }}
+                    </th>
                 </tr>
             </thead>
             <tbody>
-                <tr v-for="(day, index) in days">
+                <tr
+                    v-for="day in days"
+                    :key="day.date"
+                >
                     <th :title="dayTooltip(day)">
                         <span
                             class="badge"
@@ -52,8 +60,9 @@
                         </div>
                     </th>
                     <td
+                        v-for="city in cities"
+                        :key="city.id"
                         class="day-cell"
-                        v-for="(city, index) in cities"
                         @click="goToDay(day.date, city.id)"
                     >
                         <div v-if="city.loading">
@@ -61,7 +70,7 @@
                         </div>
                         <div
                             class="service-info"
-                            v-for="(service, serviceIndex) in getServices(city, day)"
+                            v-for="service in getServices(city, day)"
                             :key="service.id"
                             :class="{
                                 mine: service.isMine,
@@ -124,8 +133,8 @@ export default {
          * @returns {import('../calendarTypes').CalendarService[]} Gottesdienste des Tages.
          */
         getServices(city, day) {
-            if (this.services[city.id] == undefined) return []
-            if (this.services[city.id][day.date] == undefined) return []
+            if (this.services[city.id] === undefined || this.services[city.id] === null) return []
+            if (this.services[city.id][day.date] === undefined || this.services[city.id][day.date] === null) return []
             return this.services[city.id][day.date]
         },
         /**
@@ -145,7 +154,7 @@ export default {
          * @returns {string} CSS-Klasse.
          */
         dayBadgeClass(day) {
-            if (moment(day.date).isoWeekday() == 7) return 'badge-danger'
+            if (moment(day.date).isoWeekday() === 7) return 'badge-danger'
             return 'badge-light'
         },
         /**

@@ -33,89 +33,89 @@
         "
     >
         <template #navbar-left>
-            <save-button @click="saveLocation" />
-            <nav-button
+            <SaveButton @click="saveLocation" />
+            <NavButton
                 title="Bereich hinzufügen"
                 v-if="myLocation.id"
                 class="ms-1"
                 type="success"
                 icon="mdi mdi-plus"
-                >Bereich hinzufügen</nav-button
+                >Bereich hinzufügen</NavButton
             >
-            <nav-button
+            <NavButton
                 @click="addRow"
                 title="Reihe hinzufügen"
                 v-if="myLocation.id"
                 class="ms-1"
                 type="success"
                 icon="mdi mdi-plus"
-                >Reihe hinzufügen</nav-button
+                >Reihe hinzufügen</NavButton
             >
         </template>
         <template #tab-headers>
-            <tab-headers>
-                <tab-header
+            <TabHeaders>
+                <TabHeader
                     id="home"
                     :active-tab="activeTab"
                     title="Allgemeines"
                 />
-                <tab-header
+                <TabHeader
                     id="seating"
                     :active-tab="activeTab"
                     title="Sitzplätze"
                 />
-            </tab-headers>
+            </TabHeaders>
         </template>
-        <tabs>
-            <tab
+        <Tabs>
+            <Tab
                 id="home"
                 :active-tab="activeTab"
             >
-                <form-input
+                <FormInput
                     name="name"
                     label="Name"
                     v-model="myLocation.name"
                 />
-                <form-input
+                <FormInput
                     name="default_time"
                     label="Gottesdienst um"
                     v-model="myLocation.default_time"
                 />
-                <location-select
+                <LocationSelect
                     name="alternate_location_id"
                     label="Wenn parallel Kindergottesdienst stattfindet, dann normalerweise hier"
                     v-model="myLocation.alternate_location_id"
                     :locations="Object.values(alternateLocations)"
                 />
-                <form-input
+                <FormInput
                     name="at_text"
                     label="Ortsangabe, wenn ein Gottesdienst hier stattfindet"
                     v-model="myLocation.at_text"
                 />
-                <form-input
+                <FormInput
                     name="general_location_name"
                     label="Allgemeine Ortsangabe"
                     v-model="myLocation.general_location_name"
                     placeholder="z.B. in Tailfingen"
                 />
-                <form-textarea
+                <FormTextarea
                     name="instructions"
                     label="'Wichtige Informationen für Besucher"
                     v-model="myLocation.instructions"
                 />
-            </tab>
-            <tab
+            </Tab>
+            <Tab
                 id="seating"
                 :active-tab="activeTab"
             >
-                <dataset
-                    v-slot="{ ds }"
-                    :ds-data="seatingRows"
+                <Dataset
+                    v-slot="{}"
+                    :ds-data="mySeatingRows"
                     ds-sort-by="title"
                     :ds-search-in="['title', 'sectionTitle']"
                     :ds-search-as="{}"
                 >
-                    <dataset-search
+                    <DatasetSearch
                         ds-search-placeholder="Suchen..."
                         ref="search"
                         autofocus
@@ -133,13 +133,13 @@
                                             <th></th>
                                         </tr>
                                     </thead>
-                                    <dataset-item tag="tbody">
-                                        <template #default="{ row, rowIndex }">
+                                    <DatasetItem tag="tbody">
+                                        <template #default="{ row }">
                                             <tr>
                                                 <td>
                                                     <SeatingLabel :value="row.seating_section" />
                                                     <div class="seating-section-buttons">
-                                                        <nav-button
+                                                        <NavButton
                                                             class="btn-sm"
                                                             type="light"
                                                             icon="mdi mdi-pencil"
@@ -150,7 +150,7 @@
                                                             force-icon
                                                             force-no-text
                                                         />
-                                                        <nav-button
+                                                        <NavButton
                                                             class="btn-sm"
                                                             type="danger"
                                                             icon="mdi mdi-delete"
@@ -169,7 +169,7 @@
                                                 <td>{{ row.seats }}</td>
                                                 <td>{{ row.split }}</td>
                                                 <td class="text-end">
-                                                    <nav-button
+                                                    <NavButton
                                                         type="light"
                                                         icon="mdi mdi-pencil"
                                                         title="Reihe bearbeiten"
@@ -177,7 +177,7 @@
                                                         force-icon
                                                         force-no-text
                                                     />
-                                                    <nav-button
+                                                    <NavButton
                                                         type="danger"
                                                         icon="mdi mdi-delete"
                                                         title="Reihe löschen"
@@ -188,7 +188,7 @@
                                                 </td>
                                             </tr>
                                         </template>
-                                    </dataset-item>
+                                    </DatasetItem>
                                 </table>
                             </div>
                         </div>
@@ -196,12 +196,12 @@
                     <div
                         class="d-flex flex-md-row flex-column justify-content-between align-items-center border-top pt-2"
                     >
-                        <dataset-info class="mb-2 mb-md-0" />
-                        <dataset-pager />
+                        <DatasetInfo class="mb-2 mb-md-0" />
+                        <DatasetPager />
                     </div>
-                </dataset>
-            </tab>
-        </tabs>
+                </Dataset>
+            </Tab>
+        </Tabs>
     </admin-layout>
 </template>
 
@@ -209,13 +209,11 @@
 import { Dataset, DatasetItem, DatasetSearch } from 'vue-dataset'
 import DatasetInfo from '../../../components/Ui/dataset/DatasetInfo.vue'
 import DatasetPager from '../../../components/Ui/dataset/DatasetPager.vue'
-import DatasetShow from '../../../components/Ui/dataset/DatasetShow.vue'
 import TabHeaders from '../../../components/Ui/tabs/tabHeaders.vue'
 import TabHeader from '../../../components/Ui/tabs/tabHeader.vue'
 import Tabs from '../../../components/Ui/tabs/tabs.vue'
 import Tab from '../../../components/Ui/tabs/tab.vue'
 import FormInput from '../../../components/Ui/forms/FormInput.vue'
-import FormSelectize from '../../../components/Ui/forms/FormSelectize.vue'
 import LocationSelect from '../../../components/Ui/elements/LocationSelect.vue'
 import FormTextarea from '../../../components/Ui/forms/FormTextarea.vue'
 import SaveButton from '../../../components/Ui/buttons/SaveButton.vue'
@@ -230,7 +228,6 @@ export default {
         SaveButton,
         FormTextarea,
         LocationSelect,
-        FormSelectize,
         FormInput,
         Tab,
         Tabs,
@@ -241,20 +238,24 @@ export default {
         DatasetInfo,
         DatasetPager,
         DatasetSearch,
-        DatasetShow,
     },
     props: ['cities', 'location', 'alternateLocations', 'activeTab', 'seatingRows'],
     data() {
-        let myLocation = this.location
+        const myLocation = this.location
         if (myLocation.default_time) myLocation.default_time = myLocation.default_time.substr(0, 5)
 
-        for (let rowKey in this.seatingRows) {
-            this.seatingRows[rowKey]['sectionTitle'] =
-                this.seatingRows[rowKey].seating_section.title
+        /** @type {Record<string, any>} */
+        const mySeatingRows = {}
+        for (const rowKey in this.seatingRows) {
+            mySeatingRows[rowKey] = {
+                ...this.seatingRows[rowKey],
+                sectionTitle: this.seatingRows[rowKey].seating_section.title,
+            }
         }
 
         return {
             myLocation,
+            mySeatingRows,
         }
     },
     methods: {

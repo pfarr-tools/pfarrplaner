@@ -29,15 +29,15 @@
 <template>
     <admin-layout title="Psalmen">
         <template v-slot:navbar-left>
-            <nav-button
+            <NavButton
                 type="success"
                 icon="mdi mdi-plus"
                 title="Psalm hinzufügen"
                 :href="route('admin.psalms.create')"
-                >Neuer Psalm</nav-button
+                >Neuer Psalm</NavButton
             >
         </template>
-        <dataset
+        <Dataset
             v-slot="{ ds }"
             :ds-data="myPsalms"
             ds-sort-by="title"
@@ -51,14 +51,14 @@
                 :data-page-count="ds.dsPagecount"
             >
                 <div class="col-md-6 mb-2 mb-md-0">
-                    <dataset-search
+                    <DatasetSearch
                         ds-search-placeholder="Suchen..."
                         ref="search"
                         autofocus
                     />
                 </div>
                 <div class="col-md-5 text-end">
-                    <dataset-show class="float-right" />
+                    <DatasetShow class="float-right" />
                 </div>
             </div>
             <div class="row">
@@ -72,8 +72,8 @@
                                     <th></th>
                                 </tr>
                             </thead>
-                            <dataset-item tag="tbody">
-                                <template #default="{ row, rowIndex }">
+                            <DatasetItem tag="tbody">
+                                <template #default="{ row }">
                                     <tr>
                                         <td>
                                             {{
@@ -88,7 +88,7 @@
                                         </td>
                                         <td>{{ row.title }}</td>
                                         <td class="text-end">
-                                            <nav-button
+                                            <NavButton
                                                 class="btn-sm"
                                                 type="primary"
                                                 icon="mdi mdi-pencil"
@@ -97,7 +97,7 @@
                                                 force-no-text
                                                 :href="route('admin.psalm.edit', row.id)"
                                             />
-                                            <nav-button
+                                            <NavButton
                                                 class="btn-sm"
                                                 type="danger"
                                                 icon="mdi mdi-delete"
@@ -109,7 +109,7 @@
                                         </td>
                                     </tr>
                                 </template>
-                            </dataset-item>
+                            </DatasetItem>
                         </table>
                     </div>
                 </div>
@@ -117,10 +117,10 @@
             <div
                 class="d-flex flex-md-row flex-column justify-content-between align-items-center border-top pt-2"
             >
-                <dataset-info class="mb-2 mb-md-0" />
-                <dataset-pager />
+                <DatasetInfo class="mb-2 mb-md-0" />
+                <DatasetPager />
             </div>
-        </dataset>
+        </Dataset>
     </admin-layout>
 </template>
 

@@ -30,7 +30,7 @@
     <div class="rites-tab">
         <div v-if="myService.weddings.length > 0">
             <h3>Trauungen</h3>
-            <wedding
+            <Wedding
                 class="rite-wrapper"
                 :class="{ first: index != 0 }"
                 v-for="(wedding, key, index) in myService.weddings"
@@ -40,7 +40,7 @@
         </div>
         <div v-if="myService.baptisms.length > 0">
             <h3>Taufen</h3>
-            <baptism
+            <Baptism
                 class="rite-wrapper"
                 :class="{ first: index != 0 }"
                 v-for="(baptism, key, index) in myService.baptisms"
@@ -50,7 +50,7 @@
         </div>
         <div v-if="myService.funerals.length > 0">
             <h3>Bestattungen</h3>
-            <funeral
+            <Funeral
                 class="rite-wrapper"
                 :class="{ first: index != 0 }"
                 v-for="(funeral, key, index) in myService.funerals"
@@ -89,12 +89,6 @@
 </template>
 
 <script>
-import FormInput from '../../Ui/forms/FormInput.vue'
-import FormTextarea from '../../Ui/forms/FormTextarea.vue'
-import FormRadioGroup from '../../Ui/forms/FormRadioGroup.vue'
-import FormCheck from '../../Ui/forms/FormCheck.vue'
-import FormGroup from '../../Ui/forms/FormGroup.vue'
-import CheckedProcessItem from '../../Ui/elements/CheckedProcessItem.vue'
 import Baptism from '../rites/Baptism.vue'
 import Wedding from '../rites/Wedding.vue'
 import Funeral from '../rites/Funeral.vue'
@@ -105,12 +99,6 @@ export default {
         Wedding,
         Baptism,
         Funeral,
-        CheckedProcessItem,
-        FormGroup,
-        FormCheck,
-        FormRadioGroup,
-        FormTextarea,
-        FormInput,
     },
     props: {
         service: { type: Object, required: true },

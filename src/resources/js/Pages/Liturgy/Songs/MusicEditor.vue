@@ -29,7 +29,7 @@
 <template>
     <admin-layout :title="song.title + ' :: Noteneditor '">
         <template #navbar-left>
-            <save-button @click="saveSong" />
+            <SaveButton @click="saveSong" />
         </template>
         <div class="row">
             <div class="col-md-6">
@@ -63,28 +63,28 @@
                         >
                             <div class="row">
                                 <div class="col-sm-4">
-                                    <form-input
+                                    <FormInput
                                         name="key"
                                         label="Tonart"
                                         v-model="mySong.key"
                                     />
                                 </div>
                                 <div class="col-sm-4">
-                                    <form-input
+                                    <FormInput
                                         name="measure"
                                         label="Takt"
                                         v-model="mySong.measure"
                                     />
                                 </div>
                                 <div class="col-sm-4">
-                                    <form-input
+                                    <FormInput
                                         name="note_length"
                                         label="Notenlänge"
                                         v-model="mySong.note_length"
                                     />
                                 </div>
                             </div>
-                            <form-textarea
+                            <FormTextarea
                                 name="prolog"
                                 label="Weitere Konfiguration"
                                 v-model="mySong.prolog"
@@ -116,12 +116,12 @@
                             aria-labelledby="headingOne"
                             data-parent="#accordionExample"
                         >
-                            <form-textarea
+                            <FormTextarea
                                 name="notation_refrain"
                                 label="Notation (Kehrvers)"
                                 v-model="mySong.refrain_notation"
                             />
-                            <form-textarea
+                            <FormTextarea
                                 name="refrain_text_notation"
                                 label="Kehrverstext"
                                 v-model="mySong.refrain_text_notation"
@@ -152,7 +152,7 @@
                             aria-labelledby="headingOne"
                             data-parent="#accordionExample"
                         >
-                            <form-textarea
+                            <FormTextarea
                                 name="notation"
                                 label="Notation (Strophen)"
                                 v-model="mySong.notation"
@@ -161,6 +161,7 @@
                     </div>
                     <div
                         v-for="(verse, verseIndex) in mySong.verses"
+                        :key="verse.number"
                         class="card z-depth-0 bordered"
                     >
                         <div
@@ -197,7 +198,7 @@
                             aria-labelledby="headingOne"
                             data-parent="#accordionExample"
                         >
-                            <form-textarea
+                            <FormTextarea
                                 label="Verstext"
                                 v-model="verse.notation"
                             />
@@ -284,7 +285,7 @@ export default {
                 const notation = verse.notation || ''
                 const lines = notation.trim().split('\n')
                 lines.forEach((line) => {
-                    if (line.trim() != '') {
+                    if (line.trim() !== '') {
                         verseLines[verse.number].push('w:' + verse.number + '.~' + line)
                     }
                 })

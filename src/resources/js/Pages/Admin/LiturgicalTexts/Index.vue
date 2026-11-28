@@ -32,19 +32,19 @@
         title="Liturgische Texte"
     >
         <template v-slot:navbar-left>
-            <nav-button
+            <NavButton
                 :href="route('admin.text.create')"
                 type="success"
-                >Neuen Text anlegen</nav-button
+                >Neuen Text anlegen</NavButton
             >
         </template>
-        <dataset
-            v-slot="{ ds }"
+        <Dataset
+            v-slot="{}"
             :ds-data="texts"
             ds-sort-by="title"
             :ds-search-in="['title', 'code', 'quelle']"
         >
-            <dataset-search
+            <DatasetSearch
                 ds-search-placeholder="Suchen..."
                 ref="search"
                 autofocus
@@ -60,8 +60,8 @@
                                     <th></th>
                                 </tr>
                             </thead>
-                            <dataset-item tag="tbody">
-                                <template #default="{ row, rowIndex }">
+                            <DatasetItem tag="tbody">
+                                <template #default="{ row }">
                                     <tr>
                                         <td>
                                             <b>{{ row.title }}</b>
@@ -71,7 +71,7 @@
                                         </td>
                                         <td>{{ row.agenda_code }}</td>
                                         <td class="text-end">
-                                            <nav-button
+                                            <NavButton
                                                 type="light"
                                                 icon="mdi mdi-pencil"
                                                 title="Text bearbeiten"
@@ -79,7 +79,7 @@
                                                 force-icon
                                                 force-no-text
                                             />
-                                            <nav-button
+                                            <NavButton
                                                 type="danger"
                                                 icon="mdi mdi-delete"
                                                 title="Text löschen"
@@ -90,7 +90,7 @@
                                         </td>
                                     </tr>
                                 </template>
-                            </dataset-item>
+                            </DatasetItem>
                         </table>
                     </div>
                 </div>
@@ -98,10 +98,10 @@
             <div
                 class="d-flex flex-md-row flex-column justify-content-between align-items-center border-top pt-2"
             >
-                <dataset-info class="mb-2 mb-md-0" />
-                <dataset-pager />
+                <DatasetInfo class="mb-2 mb-md-0" />
+                <DatasetPager />
             </div>
-        </dataset>
+        </Dataset>
     </admin-layout>
 </template>
 
@@ -109,7 +109,6 @@
 import { Dataset, DatasetItem, DatasetSearch } from 'vue-dataset'
 import DatasetInfo from '../../../components/Ui/dataset/DatasetInfo.vue'
 import DatasetPager from '../../../components/Ui/dataset/DatasetPager.vue'
-import DatasetShow from '../../../components/Ui/dataset/DatasetShow.vue'
 import NavButton from '../../../components/Ui/buttons/NavButton.vue'
 
 export default {
@@ -120,7 +119,6 @@ export default {
         DatasetInfo,
         DatasetPager,
         DatasetSearch,
-        DatasetShow,
     },
     props: ['texts'],
     data() {

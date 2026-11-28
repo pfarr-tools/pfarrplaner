@@ -29,7 +29,7 @@
 <template>
     <admin-layout title="Quartalsprogramm erstellen">
         <template v-slot:navbar-left>
-            <save-button
+            <SaveButton
                 label="Erstellen"
                 title="Quartalsprogramm erstellen"
                 @click="renderReport"
@@ -40,19 +40,19 @@
             :action="route('reports.render', { report: 'quarterlyEvents' })"
             @submit.prevent="renderReport"
         >
-            <form-csrf-token />
-            <form-input
+            <FormCsrfToken />
+            <FormInput
                 name="title"
                 label="Titel"
                 v-model="myTitle"
             />
-            <form-selectize
+            <FormSelectize
                 name="location"
                 label="Liste für folgenden Veranstaltungsort"
                 :options="locations"
                 v-model="myLocation"
             />
-            <form-selectize
+            <FormSelectize
                 name="quarter"
                 label="Quartal"
                 :options="quarters"
@@ -118,17 +118,17 @@
                     >
                 </div>
             </div>
-            <form-textarea
+            <FormTextarea
                 name="notes1"
                 label="Hinweise vor der Übersicht der Gottesdienste"
                 v-model="myNotes1"
             />
-            <form-textarea
+            <FormTextarea
                 name="notes2"
                 label="Hinweise nach der Übersicht der Gottesdienste"
                 v-model="myNotes2"
             />
-            <form-check
+            <FormCheck
                 name="includeContact"
                 v-model="myIncludeContact"
                 label="Meine Kontaktdaten für weitere Informationen mit aufnehmen"
@@ -142,7 +142,6 @@ import SaveButton from '../../../components/Ui/buttons/SaveButton.vue'
 import FormSelectize from '../../../components/Ui/forms/FormSelectize.vue'
 import FormCsrfToken from '../../../components/Ui/forms/FormCsrfToken.vue'
 import FormInput from '../../../components/Ui/forms/FormInput.vue'
-import FormDatePicker from '../../../components/Ui/forms/FormDatePicker.vue'
 import FormTextarea from '../../../components/Ui/forms/FormTextarea.vue'
 import FormCheck from '../../../components/Ui/forms/FormCheck.vue'
 import { submitReportForm } from '../../../helpers/submitReportForm'
@@ -152,17 +151,16 @@ export default {
     components: {
         FormCheck,
         FormTextarea,
-        FormDatePicker,
         FormInput,
         FormCsrfToken,
         FormSelectize,
         SaveButton,
     },
     data() {
-        let quarters = []
+        const quarters = []
         for (let year = moment().year(); year <= moment().year() + 4; year++) {
             for (let q = 1; q <= 4; q++) {
-                let qStart = String(year) + '-' + String((q - 1) * 3 + 1).padStart(2, '0') + '-01'
+                const qStart = String(year) + '-' + String((q - 1) * 3 + 1).padStart(2, '0') + '-01'
                 if (moment(qStart) >= moment())
                     quarters.push({
                         id: qStart,

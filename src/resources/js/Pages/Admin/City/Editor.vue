@@ -29,84 +29,84 @@
 <template>
     <admin-layout :title="getTitle()">
         <template #navbar-left>
-            <save-button @click="saveCity" />
-            <nav-button
+            <SaveButton @click="saveCity" />
+            <NavButton
                 v-if="canDelete"
                 class="ms-1"
                 type="danger"
                 icon="mdi mdi-delete"
                 @click="deleteCity"
-                >Löschen</nav-button
+                >Löschen</NavButton
             >
         </template>
         <template #tab-headers>
-            <tab-headers>
-                <tab-header
+            <TabHeaders>
+                <TabHeader
                     id="home"
                     title="Allgemeines"
                     :active-tab="activeTab"
                 />
-                <tab-header
+                <TabHeader
                     v-if="!myCity.is_org"
                     id="offerings"
                     title="Opfer"
                     :active-tab="activeTab"
                 />
-                <tab-header
+                <TabHeader
                     v-if="!myCity.is_org"
                     id="parishes"
                     title="Pfarrämter"
                     :active-tab="activeTab"
                 />
-                <tab-header
+                <TabHeader
                     v-if="!myCity.is_org"
                     id="streaming"
                     title="Streaming"
                     :active-tab="activeTab"
                 />
-                <tab-header
+                <TabHeader
                     v-if="!myCity.is_org"
                     id="locations"
                     title="Veranstaltungsorte"
                     :active-tab="activeTab"
                 />
-                <tab-header
+                <TabHeader
                     v-if="!myCity.is_org"
                     id="integrations"
                     title="Weitere Integrationen"
                     :active-tab="activeTab"
                 />
-                <tab-header
+                <TabHeader
                     v-if="!myCity.is_org"
                     id="ads"
                     title="Werbung"
                     :active-tab="activeTab"
                 />
-            </tab-headers>
+            </TabHeaders>
         </template>
-        <tabs>
-            <tab
+        <Tabs>
+            <Tab
                 id="home"
                 :active-tab="activeTab"
             >
-                <form-input
+                <FormInput
                     name="name"
                     label="Name der Kirchengemeinde"
                     v-model="myCity.name"
                     autofocus
                 />
-                <form-input
+                <FormInput
                     name="offical_name"
                     label="Offizielle Bezeichnung"
                     v-model="myCity.official_name"
                 />
-                <form-check
+                <FormCheck
                     class="mt-2"
                     name="is_org"
                     label="Diese Kirchengemeinde ist eine Sammelgemeinde für mehrere Einzelgemeinden"
                     v-model="myCity.is_org"
                 />
-                <form-selectize
+                <FormSelectize
                     v-if="myCity.is_org"
                     name="childIds[]"
                     label="Zugehörige Einzelgemeinden"
@@ -115,13 +115,13 @@
                     multiple
                 />
 
-                <form-input
+                <FormInput
                     class="mt-2"
                     name="homepage"
                     label="Homepage der Kirchengemeinde"
                     v-model="myCity.homepage"
                 />
-                <form-image-attacher
+                <FormImageAttacher
                     v-if="city.id"
                     v-model="myCity.logo"
                     label="Logo der Kirchengemeinde"
@@ -136,7 +136,7 @@
                     Die Kirchengemeinde muss erst gespeichert werden, bevor ein Logo hochgeladen
                     werden kann.
                 </div>
-                <form-selectize
+                <FormSelectize
                     v-if="ministriesLoaded"
                     multiple
                     name="default_ministries"
@@ -147,54 +147,54 @@
                 <div v-else>
                     <span class="mdi mdi-spin mdi-loading"></span> Diensteliste wird geladen...
                 </div>
-            </tab>
-            <tab
+            </Tab>
+            <Tab
                 v-if="!myCity.is_org"
                 id="offerings"
                 :active-tab="activeTab"
             >
-                <form-input
+                <FormInput
                     name="default_offering_goal"
                     label="Opferzweck, wenn nicht angegeben"
                     v-model="myCity.default_offering_goal"
                 />
-                <form-input
+                <FormInput
                     name="default_offering_description"
                     label="Opferbeschreibung bei leerem Opferzweck"
                     v-model="myCity.default_offering_description"
                 />
-                <form-input
+                <FormInput
                     name="default_funeral_offering_goal"
                     label="Opferzweck für Beerdigungen"
                     v-model="myCity.default_funeral_offering_goal"
                 />
-                <form-input
+                <FormInput
                     name="default_funeral_offering_description"
                     label="Opferbeschreibung bei Beerdigungen"
                     v-model="myCity.default_funeral_offering_description"
                 />
-                <form-input
+                <FormInput
                     name="default_wedding_offering_goal"
                     label="Opferzweck für Trauungen"
                     v-model="myCity.default_wedding_offering_goal"
                 />
-                <form-input
+                <FormInput
                     name="default_wedding_offering_description"
                     label="Opferbeschreibung bei Trauungen"
                     v-model="myCity.default_wedding_offering_description"
                 />
-                <form-input
+                <FormInput
                     name="default_offering_url"
                     label="Allgemeine Spendenseite"
                     v-model="myCity.default_offering_url"
                 />
-                <form-input
+                <FormInput
                     name="offering_certificate_email"
                     type="email"
                     label="Opferurkunde automatisch versenden an:"
                     v-model="myCity.offering_certificate_email"
                 />
-                <form-check
+                <FormCheck
                     name="electronic_offering_signatures"
                     label="Elektronische Unterschriften bei der öffentlichen Opfererfassung verlangen"
                     v-model="myCity.electronic_offering_signatures"
@@ -225,62 +225,62 @@
                         class="offering-qr"
                     />
                 </div>
-                <form-input
+                <FormInput
                     name="iban"
                     label="Bankkonto (IBAN)"
                     v-model="myCity.iban"
                 />
-                <form-input
+                <FormInput
                     name="bic"
                     label="Bankkonto (BIC)"
                     v-model="myCity.bic"
                 />
-            </tab>
-            <tab
+            </Tab>
+            <Tab
                 v-if="!myCity.is_org"
                 id="streaming"
                 :active-tab="activeTab"
             >
-                <form-input
+                <FormInput
                     name="youtube_channel_url"
                     label="URL für den YouTube-Kanal"
                     v-model="myCity.youtube_channel_url"
                 />
-                <form-selectize
+                <FormSelectize
                     name="youtube_active_stream_id"
                     v-model="myCity.youtube_active_stream_id"
                     label="Streamschlüssel für die aktive Sendung"
                     :options="streamOptions"
                 />
-                <form-selectize
+                <FormSelectize
                     name="youtube_passive_stream_id"
                     v-model="myCity.youtube_passive_stream_id"
                     label="Streamschlüssel für inaktive Sendungen"
                     :options="streamOptions"
                 />
-                <form-check
+                <FormCheck
                     name="youtube_auto_startstop"
                     v-model="myCity.youtube_auto_startstop"
                     label="Sendungen automatisch starten und stoppen "
                 />
-                <form-check
+                <FormCheck
                     name="youtube_self_declared_for_children"
                     v-model="myCity.youtube_self_declared_for_children"
                     label="Sendungen als Kindersendungen markieren"
                 />
-                <form-input
+                <FormInput
                     type="number"
                     name="youtube_cutoff_days"
                     v-model="myCity.youtube_cutoff_days"
                     label="Aufzeichnungen auf Youtube nach __ Tagen automatisch auf privat schalten"
                 />
-            </tab>
-            <tab
+            </Tab>
+            <Tab
                 v-if="!myCity.is_org"
                 id="locations"
                 :active-tab="activeTab"
             >
-                <model-index-list
+                <ModelIndexList
                     :records="city.locations"
                     :can-create="true"
                     title="Veranstaltungsorte"
@@ -291,13 +291,13 @@
                     edit-route-name="admin.location.edit"
                     model-label="Veranstaltungsort"
                 />
-            </tab>
-            <tab
+            </Tab>
+            <Tab
                 v-if="!myCity.is_org"
                 id="parishes"
                 :active-tab="activeTab"
             >
-                <model-index-list
+                <ModelIndexList
                     :records="city.parishes"
                     :can-create="true"
                     title="Pfarrämter"
@@ -308,14 +308,14 @@
                     edit-route-name="admin.parish.edit"
                     model-label="Pfarramt"
                 />
-            </tab>
-            <tab
+            </Tab>
+            <Tab
                 v-if="!myCity.is_org"
                 id="integrations"
                 :active-tab="activeTab"
             >
-                <accordion id="integrationsAccordion2">
-                    <accordion-element
+                <Accordion id="integrationsAccordion2">
+                    <AccordionElement
                         title="KonfiApp"
                         image="/img/external/konfiapp.png"
                     >
@@ -357,20 +357,20 @@
                             <span class="badge bg-secondary">veranstaltungen.qr.create</span>
                             <span class="badge bg-secondary">veranstaltungen.qr.delete</span>
                         </p>
-                        <form-input
+                        <FormInput
                             name="konfiapp_apikey"
                             label="API-Schlüssel für die KonfiApp"
                             v-model="myCity.konfiapp_apikey"
                         />
-                        <konfi-app-event-type-select
+                        <KonfiAppEventTypeSelect
                             v-if="myCity.konfiapp_apikey"
                             name="konfiapp_event_type"
                             label="Veranstaltungsart in der KonfiApp"
                             :city="myCity"
                             v-model="myCity.konfiapp_default_type"
                         />
-                    </accordion-element>
-                    <accordion-element
+                    </AccordionElement>
+                    <AccordionElement
                         title="CommuniApp"
                         image="/img/external/communiapp.png"
                     >
@@ -398,30 +398,30 @@
                             Integrationen > Rest-Api angelegt werden. Der dort erstellte Schlüssel
                             muss in das untenstehende Eingabefeld kopiert werden.
                         </p>
-                        <form-textarea
+                        <FormTextarea
                             name="communiapp_token"
                             v-model="myCity.communiapp_token"
                             label="Zugangstoken für die CommuniApp"
                         />
-                        <form-input
+                        <FormInput
                             name="communiapp_default_group_id"
                             v-model="myCity.communiapp_default_group_id"
                             label="Gruppen-ID der Hauptgruppe"
                         />
-                        <form-input
+                        <FormInput
                             name="communiapp_url"
                             v-model="myCity.communiapp_url"
                             label="URL der App"
                         />
-                    </accordion-element>
-                </accordion>
-            </tab>
-            <tab
+                    </AccordionElement>
+                </Accordion>
+            </Tab>
+            <Tab
                 v-if="!myCity.is_org"
                 id="ads"
                 :active-tab="activeTab"
             >
-                <model-index-list
+                <ModelIndexList
                     :records="city.ad_channels"
                     :can-create="true"
                     title="Werbekanäle"
@@ -431,15 +431,12 @@
                     edit-route-name="admin.adchannel.edit"
                     model-label="Werbekanal"
                 />
-            </tab>
-        </tabs>
+            </Tab>
+        </Tabs>
     </admin-layout>
 </template>
 
 <script>
-import Card from '../../../components/Ui/cards/card.vue'
-import CardHeader from '../../../components/Ui/cards/cardHeader.vue'
-import CardBody from '../../../components/Ui/cards/cardBody.vue'
 import TabHeaders from '../../../components/Ui/tabs/tabHeaders.vue'
 import TabHeader from '../../../components/Ui/tabs/tabHeader.vue'
 import Tabs from '../../../components/Ui/tabs/tabs.vue'
@@ -454,7 +451,6 @@ import KonfiAppEventTypeSelect from '../../../components/Ui/elements/KonfiAppEve
 import Accordion from '../../../components/Ui/accordion/Accordion.vue'
 import AccordionElement from '../../../components/Ui/accordion/AccordionElement.vue'
 import ModelIndexList from '../../../components/Admin/ModelIndexList.vue'
-import ModelIndexPage from '../../../components/Admin/ModelIndexPage.vue'
 import NavButton from '../../../components/Ui/buttons/NavButton.vue'
 import SaveButton from '../../../components/Ui/buttons/SaveButton.vue'
 
@@ -463,7 +459,6 @@ export default {
     components: {
         SaveButton,
         NavButton,
-        ModelIndexPage,
         ModelIndexList,
         AccordionElement,
         Accordion,
@@ -477,9 +472,6 @@ export default {
         Tabs,
         TabHeader,
         TabHeaders,
-        CardBody,
-        CardHeader,
-        Card,
     },
     props: [
         'city',
@@ -509,8 +501,8 @@ export default {
     data() {
         /** @type {{ id: string, name: string }[]} */
         const myMinistries = []
-        var streamOptions = []
-        for (var streamKey in this.streams) {
+        const streamOptions = []
+        for (const streamKey in this.streams) {
             streamOptions.push({ id: streamKey, name: this.streams[streamKey] })
         }
 

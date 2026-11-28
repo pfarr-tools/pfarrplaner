@@ -81,38 +81,38 @@
                     aria-label="Ansicht umschalten"
                     v-if="editedService.event_class == 'service'"
                 >
-                    <inertia-link
+                    <InertiaLink
                         class="btn btn-secondary"
                         :href="route('service.edit', service.slug)"
                     >
                         <span class="mdi mdi-pencil me-1"></span>
                         <span class="d-none d-xl-inline">Bearbeiten</span>
-                    </inertia-link>
-                    <inertia-link
+                    </InertiaLink>
+                    <InertiaLink
                         class="btn btn-outline-secondary"
                         :href="route('liturgy.editor', service.slug)"
                         title="Liturgie anzeigen"
                     >
                         <span class="mdi mdi-view-list me-1"></span>
                         <span class="d-none d-xl-inline">Liturgie</span>
-                    </inertia-link>
-                    <inertia-link
+                    </InertiaLink>
+                    <InertiaLink
                         class="btn btn-outline-secondary"
                         :href="route('service.sermon.editor', service.slug)"
                         title="Liturgie anzeigen"
                     >
                         <span class="mdi mdi-microphone me-1"></span>
                         <span class="d-none d-xl-inline">Predigt</span>
-                    </inertia-link>
+                    </InertiaLink>
                 </div>
-                <inertia-link
+                <InertiaLink
                     class="btn btn-outline-secondary"
                     :href="route('service.ads', service.slug)"
                     title="Werbung bearbeiten"
                 >
                     <span class="mdi mdi-bullhorn me-1"></span>
                     <span class="d-none d-xl-inline">Werbung</span>
-                </inertia-link>
+                </InertiaLink>
 
                 <div class="ms-1 dropdown show">
                     <button
@@ -146,32 +146,32 @@
                 </div>
             </template>
             <template #tab-headers>
-                <tab-headers>
-                    <tab-header
+                <TabHeaders>
+                    <TabHeader
                         id="home"
                         title="Allgemeines"
                         :active-tab="activeTab"
                     />
-                    <tab-header
+                    <TabHeader
                         v-if="editedService.event_class == 'service'"
                         id="people"
                         title="Mitwirkende"
                         :active-tab="activeTab"
                         :count="peopleCount"
                     />
-                    <tab-header
+                    <TabHeader
                         v-if="editedService.event_class == 'event'"
                         id="recurrence"
                         title="Wiederholungen"
                         :active-tab="activeTab"
                     />
-                    <tab-header
+                    <TabHeader
                         v-if="editedService.event_class == 'service'"
                         id="offerings"
                         title="Opfer"
                         :active-tab="activeTab"
                     />
-                    <tab-header
+                    <TabHeader
                         v-if="editedService.event_class == 'service' && service.id"
                         id="rites"
                         title="Kasualien"
@@ -182,39 +182,39 @@
                             (service.weddings?.length ?? 0)
                         "
                     />
-                    <tab-header
+                    <TabHeader
                         v-if="editedService.event_class == 'service'"
                         id="cc"
                         title="Kinderkirche"
                         :active-tab="activeTab"
                     />
-                    <tab-header
+                    <TabHeader
                         v-if="editedService.event_class == 'service' && service.id && hasStreaming"
                         id="streaming"
                         title="Streaming"
                         :active-tab="activeTab"
                     />
-                    <tab-header
+                    <TabHeader
                         id="registrations"
                         title="Anmeldungen"
                         :active-tab="activeTab"
                         :count="service.seating?.count ?? 0"
                     />
-                    <tab-header
+                    <TabHeader
                         v-if="service.id"
                         id="attachments"
                         title="Dateien"
                         :active-tab="activeTab"
                         :count="countAttachments()"
                     />
-                    <tab-header
+                    <TabHeader
                         v-if="service.id"
                         id="comments"
                         title="Kommentare"
                         :active-tab="activeTab"
                         :count="service.comments?.length ?? 0"
                     />
-                </tab-headers>
+                </TabHeaders>
             </template>
             <form
                 @submit.prevent="saveService(true)"
@@ -222,12 +222,12 @@
                 class="service-editor-form"
                 aria-label="Veranstaltung bearbeiten"
             >
-                <tabs>
-                    <tab
+                <Tabs>
+                    <Tab
                         id="home"
                         :active-tab="activeTab"
                     >
-                        <home-tab
+                        <HomeTab
                             :service="editedService"
                             :locations="locations"
                             :cities="availableCities"
@@ -235,20 +235,20 @@
                             :tags="tags"
                             :service-groups="serviceGroups"
                         />
-                    </tab>
-                    <tab
+                    </Tab>
+                    <Tab
                         v-if="editedService.event_class == 'event'"
                         id="recurrence"
                         :active-tab="activeTab"
                     >
-                        <recurrence-tab :service="editedService" />
-                    </tab>
-                    <tab
+                        <RecurrenceTab :service="editedService" />
+                    </Tab>
+                    <Tab
                         id="people"
                         v-if="editedService.event_class == 'service'"
                         :active-tab="activeTab"
                     >
-                        <people-tab
+                        <PeopleTab
                             v-if="peopleLoaded && ministriesLoaded"
                             :service="service"
                             :teams="lists.teams"
@@ -262,59 +262,59 @@
                         >
                             <span class="mdi mdi-spin mdi-loading"></span>
                         </div>
-                    </tab>
-                    <tab
+                    </Tab>
+                    <Tab
                         v-if="editedService.event_class == 'service'"
                         id="offerings"
                         :active-tab="activeTab"
                     >
-                        <offerings-tab :service="service" />
-                    </tab>
-                    <tab
+                        <OfferingsTab :service="service" />
+                    </Tab>
+                    <Tab
                         v-if="editedService.event_class == 'service'"
                         id="rites"
                         :active-tab="activeTab"
                     >
-                        <rites-tab :service="service" />
-                    </tab>
-                    <tab
+                        <RitesTab :service="service" />
+                    </Tab>
+                    <Tab
                         v-if="editedService.event_class == 'service'"
                         id="cc"
                         :active-tab="activeTab"
                     >
-                        <c-c-tab :service="service" />
-                    </tab>
-                    <tab
+                        <CCTab :service="service" />
+                    </Tab>
+                    <Tab
                         v-if="editedService.event_class == 'service' && hasStreaming"
                         id="streaming"
                         :active-tab="activeTab"
                     >
-                        <streaming-tab :service="service" />
-                    </tab>
-                    <tab
+                        <StreamingTab :service="service" />
+                    </Tab>
+                    <Tab
                         id="registrations"
                         :active-tab="activeTab"
                     >
-                        <registrations-tab :service="service" />
-                    </tab>
-                    <tab
+                        <RegistrationsTab :service="service" />
+                    </Tab>
+                    <Tab
                         id="attachments"
                         :active-tab="activeTab"
                     >
-                        <attachments-tab
+                        <AttachmentsTab
                             :service="service"
                             :liturgy-sheets="liturgySheets"
                             :files="files"
                             :offering-certificate="offeringCertificate"
                         />
-                    </tab>
-                    <tab
+                    </Tab>
+                    <Tab
                         id="comments"
                         :active-tab="activeTab"
                     >
-                        <comments-tab :service="service" />
-                    </tab>
-                </tabs>
+                        <CommentsTab :service="service" />
+                    </Tab>
+                </Tabs>
             </form>
         </admin-layout>
     </div>
@@ -327,9 +327,6 @@ import Tabs from '../components/Ui/tabs/tabs.vue'
 import Tab from '../components/Ui/tabs/tab.vue'
 import HomeTab from '../components/ServiceEditor/tabs/HomeTab.vue'
 import OfferingsTab from '../components/ServiceEditor/tabs/OfferingsTab.vue'
-import Card from '../components/Ui/cards/card.vue'
-import CardHeader from '../components/Ui/cards/cardHeader.vue'
-import CardBody from '../components/Ui/cards/cardBody.vue'
 import CCTab from '../components/ServiceEditor/tabs/CCTab.vue'
 import StreamingTab from '../components/ServiceEditor/tabs/StreamingTab.vue'
 import RitesTab from '../components/ServiceEditor/tabs/RitesTab.vue'
@@ -337,7 +334,6 @@ import AttachmentsTab from '../components/ServiceEditor/tabs/AttachmentsTab.vue'
 import PeopleTab from '../components/ServiceEditor/tabs/PeopleTab.vue'
 import CommentsTab from '../components/ServiceEditor/tabs/CommentsTab.vue'
 import RegistrationsTab from '../components/ServiceEditor/tabs/RegistrationsTab.vue'
-import NavButton from '../components/Ui/buttons/NavButton.vue'
 import RecurrenceTab from '../components/ServiceEditor/tabs/RecurrenceTab.vue'
 import { Link as InertiaLink } from '@inertiajs/vue3'
 import { resolveApiClient } from '../components/Ui/apiClient.js'
@@ -403,7 +399,6 @@ export default {
     components: {
         InertiaLink,
         RecurrenceTab,
-        NavButton,
         RegistrationsTab,
         CommentsTab,
         PeopleTab,
@@ -411,9 +406,6 @@ export default {
         RitesTab,
         StreamingTab,
         CCTab,
-        CardBody,
-        CardHeader,
-        Card,
         OfferingsTab,
         HomeTab,
         Tab,
@@ -450,7 +442,7 @@ export default {
         hasAnnouncements() {
             if (!this.service.id) return false
             const attachments = /** @type {ServiceAttachment[]} */ (this.service.attachments ?? [])
-            return attachments.some((attachment) => attachment.title == 'Bekanntgaben')
+            return attachments.some((attachment) => attachment.title === 'Bekanntgaben')
         },
     },
     /**

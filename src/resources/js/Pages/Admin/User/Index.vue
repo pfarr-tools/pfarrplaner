@@ -29,25 +29,25 @@
 <template>
     <admin-layout title="Benutzerverwaltung">
         <template #navbar-left>
-            <nav-button
+            <NavButton
                 v-if="canCreate"
                 type="success"
                 icon="mdi mdi-account-plus"
                 title="Neue Person anlegen"
                 @click="createUser"
-                >Person hinzufügen</nav-button
+                >Person hinzufügen</NavButton
             >
-            <nav-button
+            <NavButton
                 v-if="isSuperAdmin"
                 type="warning"
                 icon="mdi mdi-account-multiple-check"
                 title="Doppelte Personeneinträge finden"
                 class="ms-1"
                 @click="findDuplicates"
-                >Duplikate finden</nav-button
+                >Duplikate finden</NavButton
             >
         </template>
-        <dataset
+        <Dataset
             v-slot="{ ds }"
             :ds-data="users"
             ds-sort-by="sortName"
@@ -59,7 +59,7 @@
                 :data-page-count="ds.dsPagecount"
             >
                 <div class="col-md-6 mb-2 mb-md-0">
-                    <dataset-search
+                    <DatasetSearch
                         ds-search-placeholder="Suchen..."
                         ref="search"
                         autofocus
@@ -89,7 +89,7 @@
                     </template>
                 </div>
                 <div class="col-md-5 text-end">
-                    <dataset-show class="float-right" />
+                    <DatasetShow class="float-right" />
                 </div>
             </div>
             <div class="row">
@@ -104,8 +104,8 @@
                                     <th></th>
                                 </tr>
                             </thead>
-                            <dataset-item tag="tbody">
-                                <template #default="{ row, rowIndex }">
+                            <DatasetItem tag="tbody">
+                                <template #default="{ row }">
                                     <tr>
                                         <td>
                                             <div>
@@ -123,24 +123,25 @@
                                                 <span v-else>{{ row.name }}</span>
                                             </div>
                                             <span
-                                                class="badge bg-secondary"
                                                 v-for="city in row.home_cities"
+                                                :key="city.id"
+                                                class="badge bg-secondary"
                                                 >{{ city.name }}</span
                                             >
                                         </td>
                                         <td>
-                                            <cities-with-access :user="row" />
+                                            <CitiesWithAccess :user="row" />
                                         </td>
                                         <td>
                                             <div>{{ row.email }}</div>
-                                            <role-badge
+                                            <RoleBadge
                                                 v-for="role in row.roles"
                                                 :role="role"
                                                 :key="role.name"
                                             />
                                         </td>
                                         <td class="text-end">
-                                            <nav-button
+                                            <NavButton
                                                 type="primary"
                                                 icon="mdi mdi-account-edit"
                                                 title="Person bearbeiten"
@@ -150,7 +151,7 @@
                                                 force-no-text
                                                 @click="editUser(row)"
                                             />
-                                            <nav-button
+                                            <NavButton
                                                 type="light"
                                                 icon="mdi mdi-call-merge"
                                                 title="Personen zusammenführen"
@@ -160,7 +161,7 @@
                                                 force-no-text
                                                 @click="mergeUser(row)"
                                             />
-                                            <nav-button
+                                            <NavButton
                                                 type="light"
                                                 icon="mdi mdi-account-switch"
                                                 title="Als diese Person anmelden"
@@ -174,7 +175,7 @@
                                                 force-no-text
                                                 @click="loginAsUser(row)"
                                             />
-                                            <nav-button
+                                            <NavButton
                                                 type="danger"
                                                 icon="mdi mdi-account-remove"
                                                 title="Person löschen"
@@ -187,7 +188,7 @@
                                         </td>
                                     </tr>
                                 </template>
-                            </dataset-item>
+                            </DatasetItem>
                         </table>
                     </div>
                 </div>
@@ -195,20 +196,14 @@
             <div
                 class="d-flex flex-md-row flex-column justify-content-between align-items-center border-top pt-2"
             >
-                <dataset-info class="mb-2 mb-md-0" />
-                <dataset-pager />
+                <DatasetInfo class="mb-2 mb-md-0" />
+                <DatasetPager />
             </div>
-        </dataset>
+        </Dataset>
     </admin-layout>
 </template>
 
 <script>
-import Card from '../../../components/Ui/cards/card.vue'
-import CardBody from '../../../components/Ui/cards/cardBody.vue'
-import FakeTable from '../../../components/Ui/FakeTable.vue'
-import CardHeader from '../../../components/Ui/cards/cardHeader.vue'
-import FormInput from '../../../components/Ui/forms/FormInput.vue'
-import PersonName from '../../../components/Ui/elements/Person/PersonName.vue'
 import NavButton from '../../../components/Ui/buttons/NavButton.vue'
 import { Dataset, DatasetItem, DatasetSearch } from 'vue-dataset'
 import axios from 'axios'
@@ -237,12 +232,6 @@ export default {
         RoleBadge,
         CitiesWithAccess,
         NavButton,
-        PersonName,
-        FormInput,
-        CardHeader,
-        FakeTable,
-        CardBody,
-        Card,
         Dataset,
         DatasetItem,
         DatasetInfo,
@@ -289,6 +278,8 @@ export default {
         checkboxes: {
             deep: true,
             /**
+             * Speichert die Filteroptionen für den Benutzer.
+             *
              * @param {Array<{ name: string, value: boolean }>} checkboxes Filteroptionen.
              * @returns {void}
              */
@@ -315,7 +306,7 @@ export default {
          */
         canEdit(user) {
             if (user.isAdmin) {
-                if (user.name == 'Admin') return this.currentUser.name == 'Admin'
+                if (user.name === 'Admin') return this.currentUser.name === 'Admin'
                 return this.currentUser.isAdmin
             }
             return (

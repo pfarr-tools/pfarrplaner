@@ -30,7 +30,7 @@
     <div class="attachments-tab">
         <h3>Angehängte Dateien</h3>
         <div>
-            <attachment-list
+            <AttachmentList
                 v-model="myService.attachments"
                 delete-route-name="service.detach"
                 parent-type="service"
@@ -47,7 +47,7 @@
             v-for="sheet in configurableLiturgySheets"
             :key="'dlg' + sheet.key"
         >
-            <modal
+            <Modal
                 v-if="dialogs[sheet.key]"
                 :title="dialogTitle(sheet)"
                 :allow-cancel="!sheet.configurationCloseOnly"
@@ -61,7 +61,7 @@
                     :service="service"
                     :sheet="sheet"
                 />
-            </modal>
+            </Modal>
         </template>
     </div>
 </template>
@@ -101,6 +101,7 @@ export default {
         files: { type: Object, required: true },
         offeringCertificate: { type: Object, default: null },
     },
+    emits: ['update:files'],
     computed: {
         downloadableLiturgySheets() {
             return Object.values(this.liturgySheets).filter((sheet) => sheet && !sheet.isNotAFile)
@@ -109,18 +110,18 @@ export default {
             return this.downloadableLiturgySheets.filter((sheet) => sheet.configurationComponent)
         },
         hasAutoAttachments() {
-            return this.myService.event_class == 'service'
+            return this.myService.event_class === 'service'
         },
         hasAnnouncements() {
-            if (this.myService.event_class != 'service') return false
+            if (this.myService.event_class !== 'service') return false
             let found = false
             /** @type {import('../types').ServiceAttachment[]} */
             const attachments = this.service.attachments || []
             attachments.forEach((attachment) => {
-                found = found || attachment.title == 'Bekanntgaben'
+                found = found || attachment.title === 'Bekanntgaben'
             })
             for (const sheetKey in this.liturgySheets) {
-                found = found || sheetKey == 'Schriftlesung und Abkündigungen'
+                found = found || sheetKey === 'Schriftlesung und Abkündigungen'
             }
             return found
         },
@@ -295,17 +296,20 @@ export default {
             return this.downloadSheet(attachment)
         },
         newRow() {
-            this.files.attachment_text.push('')
-            this.files.attachments.push(null)
+            this.$emit('update:files', {
+                ...this.files,
+                attachment_text: [...this.files.attachment_text, ''],
+                attachments: [...this.files.attachments, null],
+            })
             this.$forceUpdate()
         },
         /**
          * Detach an uploaded file from the service.
          *
          * @param {import('../types').ServiceAttachment} attachment Attachment to remove.
-         * @param {number | string} key Index of the attachment in the list.
+         * @param {number | string} _key Index of the attachment in the list.
          */
-        deleteAttachment(attachment, key) {
+        deleteAttachment(attachment, _key) {
             if (!confirm('Willst du diese Datei wirklich löschen?')) return
             axios
                 .delete(
@@ -334,7 +338,7 @@ export default {
             if (description === null) return
             title = description
 
-            let fd = new FormData()
+            const fd = new FormData()
             fd.append('attachment_text[0]', title)
             fd.append('attachments[0]', file)
 

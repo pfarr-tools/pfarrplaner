@@ -49,8 +49,8 @@
             </div>
         </template>
         <div v-if="serviceSlugs.length - serviceLoaded == 0">
-            <dataset
-                v-slot="{ ds }"
+            <Dataset
+                v-slot="{}"
                 :ds-data="services"
                 ds-sort-by="date"
             >
@@ -63,14 +63,15 @@
                                         <th>Gottesdienst</th>
                                         <th
                                             v-for="(
-                                                ministry, ministryKey, ministryIndex
+                                                ministry, ministryKey
                                             ) in ministries"
+                                        :key="ministryKey"
                                         >
                                             {{ ministry }}
                                         </th>
                                     </tr>
                                 </thead>
-                                <dataset-item tag="tbody">
+                                <DatasetItem tag="tbody">
                                     <template #default="{ row, rowIndex }">
                                         <tr>
                                             <td>
@@ -82,7 +83,7 @@
                                                     }}</span>
                                                 </div>
                                                 <div>
-                                                    <nav-button
+                                                    <NavButton
                                                         type="primary"
                                                         icon="mdi mdi-pencil"
                                                         force-icon
@@ -91,16 +92,16 @@
                                                         title="Gottesdienst bearbeiten (in neuem Tab)"
                                                         @click="editService(row)"
                                                         >Bearbeiten
-                                                    </nav-button>
+                                                    </NavButton>
                                                 </div>
                                             </td>
                                             <td
                                                 v-for="(
-                                                    ministry, ministryKey, ministryIndex
+                                                    ministry, ministryKey
                                                 ) in ministries"
                                                 :key="ministryKey + rowIndex"
                                             >
-                                                <people-select
+                                                <PeopleSelect
                                                     :label="ministry"
                                                     :people="users"
                                                     :teams="teams"
@@ -128,7 +129,7 @@
                                             <p class="text-center">No results found</p>
                                         </div>
                                     </template>
-                                </dataset-item>
+                                </DatasetItem>
                             </table>
                         </div>
                     </div>
@@ -136,14 +137,14 @@
                 <div
                     class="d-flex flex-md-row flex-column justify-content-between align-items-center border-top pt-2"
                 >
-                    <dataset-info class="mb-2 mb-md-0" />
-                    <dataset-show
+                    <DatasetInfo class="mb-2 mb-md-0" />
+                    <DatasetShow
                         class="mb-2 mb-md-0"
                         :ds-show-entries="showEntries"
                     />
-                    <dataset-pager />
+                    <DatasetPager />
                 </div>
-            </dataset>
+            </Dataset>
         </div>
     </admin-layout>
 </template>
@@ -152,7 +153,7 @@
 import axios from 'axios'
 import PeopleSelect from '../../../components/Ui/elements/PeopleSelect.vue'
 import NavButton from '../../../components/Ui/buttons/NavButton.vue'
-import { Dataset, DatasetItem, DatasetSearch } from 'vue-dataset'
+import { Dataset, DatasetItem } from 'vue-dataset'
 import DatasetInfo from '../../../components/Ui/dataset/DatasetInfo.vue'
 import DatasetPager from '../../../components/Ui/dataset/DatasetPager.vue'
 import DatasetShow from '../../../components/Ui/dataset/DatasetShow.vue'
@@ -167,7 +168,6 @@ export default {
         DatasetItem,
         DatasetInfo,
         DatasetPager,
-        DatasetSearch,
         DatasetShow,
     },
     props: {
@@ -193,14 +193,14 @@ export default {
         },
     },
     created() {
-        var myMinistries = []
+        const myMinistries = []
         Object.keys(this.ministries).forEach((ministry) => {
             if (!['P', 'O', 'M', 'A'].includes(ministry)) myMinistries.push(ministry)
         })
         this.serviceSlugs.forEach((slug) => {
             if (slug) {
                 axios.get(route('service.data', { service: slug })).then((response) => {
-                    var record = {
+                    const record = {
                         ministries:
                             /** @type {Record<string, Array<{ id: number | string }>>} */ ({}),
                         slug: response.data.slug,
@@ -235,9 +235,9 @@ export default {
     },
     data() {
         let columnWidth = 4
-        let ministryCount = Object.keys(this.ministries).length
-        if (ministryCount == 1) columnWidth = 12
-        if (ministryCount == 2) columnWidth = 6
+        const ministryCount = Object.keys(this.ministries).length
+        if (ministryCount === 1) columnWidth = 12
+        if (ministryCount === 2) columnWidth = 6
 
         return {
             basicMinistryKeys: {
@@ -339,7 +339,7 @@ export default {
             ).$api()
 
             api.post(route('inputs.save', { input: 'planning' }), payload)
-                .then((response) => {
+                .then(() => {
                     this.saving = false
                     this.saved = true
                     this.$forceUpdate()

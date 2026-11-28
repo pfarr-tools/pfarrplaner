@@ -29,7 +29,7 @@
 <template>
     <admin-layout title="Dienstplan für einzelne Dienste erstellen">
         <template v-slot:navbar-left>
-            <save-button
+            <SaveButton
                 label="Erstellen"
                 title="Dienstplan für einzelne Dienste erstellen"
                 @click="renderReport"
@@ -40,8 +40,8 @@
             :action="route('reports.render', { report: 'singleMinistry' })"
             @submit.prevent="renderReport"
         >
-            <form-csrf-token />
-            <city-location-filter
+            <FormCsrfToken />
+            <CityLocationFilter
                 :cities="cities"
                 :locations="locations"
                 city-label="Plan für folgende Kirchengemeinden erstellen"
@@ -50,20 +50,20 @@
                 v-model:city-model-value="myCities"
                 v-model:location-model-value="myLocations"
             />
-            <form-selectize
+            <FormSelectize
                 name="ministries[]"
                 label="Dienste"
                 :options="myMinistries"
                 v-model="mySelectedMinistries"
                 multiple
             />
-            <form-date-range-picker
+            <FormDateRangePicker
                 label="Gottesdienste von"
                 v-model:from="myStart"
                 v-model:to="myEnd"
                 iso-date
             />
-            <form-radio-group
+            <FormRadioGroup
                 name="file_format"
                 label="Dateiformat"
                 v-model="myFileFormat"
@@ -72,7 +72,7 @@
                     xlsx: 'Microsoft Excel-Tabelle',
                 }"
             />
-            <form-check
+            <FormCheck
                 name="includeHeader"
                 label="Überschriftenblock mit ausgeben"
                 v-model="includeHeader"
@@ -103,8 +103,8 @@ export default {
         SaveButton,
     },
     data() {
-        let myMinistries = []
-        for (let key in this.ministries) {
+        const myMinistries = []
+        for (const key in this.ministries) {
             myMinistries.push({ id: key, name: this.ministries[key] })
         }
 

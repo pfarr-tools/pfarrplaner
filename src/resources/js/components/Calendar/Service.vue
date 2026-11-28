@@ -108,7 +108,7 @@
                     {{ myService.liturgicalInfo?.title || myService.liturgicalInfo?.Bezeichnung }}
                 </div>
             </div>
-            <controlled-access
+            <ControlledAccess
                 v-if="myService.controlled_access"
                 :service="myService"
             />
@@ -145,25 +145,25 @@
                 {{ myService.internal_remarks }}
             </div>
 
-            <calendar-service-participants
+            <CalendarServiceParticipants
                 :participants="myService.pastors"
                 :text="participantText('P')"
                 :category="labels.code_pastor"
                 :predicant="myService.need_predicant"
             />
-            <calendar-service-participants
+            <CalendarServiceParticipants
                 :participants="myService.organists"
                 :text="participantText('O')"
                 :category="labels.code_organist"
                 :predicant="0"
             />
-            <calendar-service-participants
+            <CalendarServiceParticipants
                 :participants="myService.sacristans"
                 :text="participantText('M')"
                 :category="labels.code_sacristan"
                 :predicant="0"
             />
-            <calendar-service-participants
+            <CalendarServiceParticipants
                 v-for="(participants, ministry) in otherParticipantText"
                 :key="ministry"
                 :participants="[]"
@@ -275,7 +275,7 @@
                 </div>
             </div>
         </div>
-        <modal
+        <Modal
             v-if="selfEntryModalVisible"
             title="Mich für diesen Gottesdienst eintragen"
             close-button-label="Eintragen"
@@ -289,7 +289,7 @@
                 {{ moment(myService.date).format('DD.MM.YYYY') }}, {{ myService.timeText }},
                 {{ myService.locationTextWithCity }}
             </div>
-            <form-selectize
+            <FormSelectize
                 :key="ministryListUpdated"
                 :options="availableMinistries"
                 label="Für folgenden Dienst eintragen"
@@ -297,15 +297,12 @@
                 @input="changeSelfEntryMinistries"
                 multiple
             />
-        </modal>
+        </Modal>
     </div>
 </template>
 <script>
 import ControlledAccess from './Element/ControlledAccess.vue'
 import CalendarServiceParticipants from './Service/Participants.vue'
-import CalendarServiceBaptism from './Service/Baptism.vue'
-import CalendarServiceFuneral from './Service/Funeral.vue'
-import CalendarServiceWedding from './Service/Wedding.vue'
 import Modal from '../Ui/modals/Modal.vue'
 import FormSelectize from '../Ui/forms/FormSelectize.vue'
 
@@ -315,9 +312,6 @@ export default {
     components: {
         FormSelectize,
         Modal,
-        CalendarServiceWedding,
-        CalendarServiceFuneral,
-        CalendarServiceBaptism,
         CalendarServiceParticipants,
         ControlledAccess,
     },
@@ -350,7 +344,7 @@ export default {
         foreign() {
             if (this.loading) return false
             if (!this.city) return false
-            if (!this.city.is_org) return this.city.id != this.myService.city_id
+            if (!this.city.is_org) return String(this.city.id) !== String(this.myService.city_id)
             return !(this.city.childIds || []).includes(this.myService.city_id ?? '')
         },
         isFuneral() {
@@ -632,7 +626,9 @@ export default {
                 baptismCount: service.baptismCount ?? ((service.baptisms || []).length || 0),
                 baptismSummary: service.baptismSummary || service.baptismsText || '',
                 isSpecialTime: service.isSpecialTime ?? this.detectSpecialTime(service),
-                isSpecialLocation: service.isSpecialLocation ?? service.location == null,
+                isSpecialLocation:
+                    service.isSpecialLocation ??
+                    (service.location === null || service.location === undefined),
                 liturgicalInfo: service.liturgicalInfo || {},
             })
         },
@@ -690,10 +686,10 @@ export default {
          * @returns {boolean} Ob die Zeit besonders ist.
          */
         detectSpecialTime(service) {
-            if (service.location == null) return true
-            if (service.location.default_time == null) return true
+            if (service.location === null || service.location === undefined) return true
+            if (service.location.default_time === null || service.location.default_time === undefined) return true
             if (service.location.default_time === '') return true
-            return service.time != service.location.default_time.substr(0, 5)
+            return service.time !== service.location.default_time.substr(0, 5)
         },
         /**
          * Aktualisiert die auswählbaren Dienste aus den Gemeinde-Einstellungen.

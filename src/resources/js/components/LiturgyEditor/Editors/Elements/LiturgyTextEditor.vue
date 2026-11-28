@@ -126,7 +126,7 @@
                 <span class="mdi mdi-text"></span> Lit. Texte
             </button>
 
-            <quill-dropdown
+            <QuillDropdown
                 v-for="funeralDataset in funeralDataSets"
                 :key="funeralDataset.funeral.id"
                 :label="funeralDataset.funeral.buried_name"
@@ -136,7 +136,7 @@
                 @input="insertText($event)"
             />
 
-            <quill-dropdown
+            <QuillDropdown
                 v-for="baptismDataset in baptismDataSets"
                 :key="baptismDataset.baptism.id"
                 :label="baptismDataset.baptism.candidate_name"
@@ -146,7 +146,7 @@
                 @input="insertText($event)"
             />
 
-            <quill-dropdown
+            <QuillDropdown
                 v-for="weddingDataset in weddingDataSets"
                 :key="weddingDataset.wedding.id"
                 :label="
@@ -165,24 +165,24 @@
                 @input="insertText($event)"
             />
         </div>
-        <editor-content
+        <EditorContent
             :editor="editor"
             class="form-control tiptap-editor"
         />
 
-        <insert-liturgic-text-dialog
+        <InsertLiturgicTextDialog
             v-if="dialogs.insertLiturgic"
             class="dialog"
             :service="service"
             @input="insertLiturgicText"
         />
-        <insert-bible-text-dialog
+        <InsertBibleTextDialog
             v-if="dialogs.insertBible"
             class="dialog"
             :service="service"
             @input="insertBibleText"
         />
-        <insert-word-document-dialog
+        <InsertWordDocumentDialog
             v-if="dialogs.insertWord"
             class="dialog"
             @input="insertWordText"
@@ -225,7 +225,7 @@ export default {
     },
     inject: ['lists'],
     data() {
-        let funeralDataSets =
+        const funeralDataSets =
             /** @type {Array<{ funeral: import('../../Types/LiturgyEditorTypes').RiteEvent, data: Record<string, string | number | undefined> }>} */ ([])
         this.service.funerals.forEach((funeral) => {
             funeralDataSets.push({
@@ -249,10 +249,10 @@ export default {
             })
         })
 
-        let baptismDataSets =
+        const baptismDataSets =
             /** @type {Array<{ baptism: import('../../Types/LiturgyEditorTypes').RiteEvent, data: Record<string, string> }>} */ ([])
         this.service.baptisms.forEach((baptism) => {
-            let nameSet = new NameService(baptism.candidate_name)
+            const nameSet = new NameService(baptism.candidate_name)
             baptismDataSets.push({
                 baptism: baptism,
                 data: {
@@ -263,10 +263,10 @@ export default {
             })
         })
 
-        let weddingDataSets =
+        const weddingDataSets =
             /** @type {Array<{ wedding: import('../../Types/LiturgyEditorTypes').RiteEvent, data: Record<string, string> }>} */ ([])
         this.service.weddings.forEach((wedding) => {
-            let nameSet = [
+            const nameSet = [
                 String(wedding.spouse1_name || '').split(','),
                 String(wedding.spouse2_name || '').split(','),
             ]
@@ -283,7 +283,7 @@ export default {
             })
         })
 
-        let defaultSettings = {
+        const defaultSettings = {
             toolbar: {
                 bold: false,
                 italic: false,
@@ -364,10 +364,10 @@ export default {
          * Fügt Text am aktuellen Cursor ein.
          *
          * @param {string | number | undefined} value Einzufügender Text.
-         * @param {boolean} withHtml Ob der Text als HTML eingefügt wird.
+         * @param {boolean} _withHtml Ob der Text als HTML eingefügt wird.
          * @returns {void}
          */
-        insertText(value, withHtml = false) {
+        insertText(value, _withHtml = false) {
             if (!value) return
             this.editor.chain().focus().insertContent(String(value)).run()
         },

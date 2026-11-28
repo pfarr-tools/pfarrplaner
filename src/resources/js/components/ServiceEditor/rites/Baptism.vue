@@ -36,7 +36,7 @@
             {{ baptism.service.timeText }}<br />
             {{ baptism.service.locationText }}
             <div v-if="showPastor">
-                <participants :participants="baptism.service.pastors" />
+                <Participants :participants="baptism.service.pastors" />
             </div>
         </div>
         <div class="col-md-2">
@@ -46,7 +46,7 @@
             >
         </div>
         <div class="col-md-4">
-            <checked-process-item
+            <CheckedProcessItem
                 :check="baptism.first_contact_on && baptism.first_contact_with"
                 negative="Erstkontakt nicht dokumentiert"
             >
@@ -57,9 +57,9 @@
                     </span>
                     {{ baptism.first_contact_with }}
                 </template>
-            </checked-process-item>
+            </CheckedProcessItem>
             <div>
-                <checked-process-item
+                <CheckedProcessItem
                     :check="baptism.appointment"
                     negative="Taufgespräch noch nicht vereinbart"
                 >
@@ -67,38 +67,38 @@
                         Taufgespräch am
                         {{ moment(baptism.appointment).locale('de').format('LLLL') }} Uhr
                     </template>
-                </checked-process-item>
+                </CheckedProcessItem>
             </div>
-            <dimissorial-check-item :parent="baptism" />
+            <DimissorialCheckItem :parent="baptism" />
             <div>
-                <checked-process-item
+                <CheckedProcessItem
                     :check="baptism.hasRegistrationForm"
                     positive="Anmeldung aufgenommen und Anmeldeformular erstellt"
                     negative="Anmeldeformular noch nicht erstellt"
                 />
-                <checked-process-item
+                <CheckedProcessItem
                     :check="baptism.signed"
                     positive="Anmeldung unterschrieben"
                     negative="Anmeldung noch nicht unterschrieben"
                 />
             </div>
             <div>
-                <checked-process-item
+                <CheckedProcessItem
                     :check="baptism.text"
                     positive="Taufspruch"
                     negative="Taufspruch noch nicht eingetragen"
                 >
                     <template #positive>
-                        <bible-reference
+                        <BibleReference
                             title="Taufspruch:"
                             :perikope="{ Bibelstelle: myBaptism.text }"
                             inline="1"
                         />
                     </template>
-                </checked-process-item>
+                </CheckedProcessItem>
             </div>
             <div>
-                <checked-process-item
+                <CheckedProcessItem
                     :check="baptism.docs_ready"
                     positive="Urkunden erstellt"
                     negative="Urkunden noch nicht erstellt"
@@ -108,10 +108,10 @@
                             ><br />Hinterlegt: {{ baptism.docs_where }}</small
                         >
                     </template>
-                </checked-process-item>
+                </CheckedProcessItem>
             </div>
             <div>
-                <checked-process-item
+                <CheckedProcessItem
                     :check="baptism.processed"
                     positive="Ins Kirchenbuch eingetragen"
                     negative="Noch nicht ins Kirchenbuch eingetragen"
@@ -119,18 +119,18 @@
             </div>
         </div>
         <div class="col-md-3">
-            <file-drag-receiver
+            <FileDragReceiver
                 multi
                 v-model="myBaptism.attachments"
                 :upload-route="route('baptism.attach', myBaptism.id)"
                 :key="Object.keys(myBaptism.attachments).length"
             >
-                <attachment
-                    v-for="(attachment, key, index) in myBaptism.attachments"
+                <Attachment
+                    v-for="(attachment, key) in myBaptism.attachments"
                     :key="'attachment' + key"
                     :attachment="attachment"
                 />
-            </file-drag-receiver>
+            </FileDragReceiver>
         </div>
         <div class="col-md-1 text-end">
             <inertia-link
@@ -153,7 +153,6 @@
 <script>
 import CheckedProcessItem from '../../Ui/elements/CheckedProcessItem.vue'
 import Attachment from '../../Ui/elements/Attachment.vue'
-import DetailsInfo from '../../Service/DetailsInfo.vue'
 import Participants from '../../Calendar/Service/Participants.vue'
 import FileDragReceiver from '../../Ui/elements/FileDragReceiver.vue'
 import BibleReference from '../../LiturgyEditor/Elements/BibleReference.vue'
@@ -166,7 +165,6 @@ export default {
         BibleReference,
         FileDragReceiver,
         Participants,
-        DetailsInfo,
         Attachment,
         CheckedProcessItem,
     },

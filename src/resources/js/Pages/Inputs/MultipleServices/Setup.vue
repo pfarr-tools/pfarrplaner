@@ -29,17 +29,17 @@
 <template>
     <admin-layout title="Mehrere Gottesdienste anlegen">
         <template #navbar-left>
-            <nav-button
+            <NavButton
                 type="primary"
                 title="Gottesdienste anlegen"
                 icon="mdi mdi-table"
                 @click="createServices"
                 >Anlegen
-            </nav-button>
+            </NavButton>
         </template>
         <div class="row">
             <div class="col-md-3">
-                <location-select
+                <LocationSelect
                     label="Gottesdienste an folgendem Ort anlegen"
                     :locations="locations"
                     v-model="setup.location"
@@ -49,7 +49,7 @@
             </div>
             <div class="col-md-3">
                 <div v-if="eventTypes[location.city_id]">
-                    <form-selectize
+                    <FormSelectize
                         label="KonfiApp"
                         :options="eventTypes[location.city_id].types"
                         v-model="setup.eventType"
@@ -57,7 +57,7 @@
                 </div>
             </div>
             <div class="col-md-6">
-                <form-input
+                <FormInput
                     label="Abweichender Titel"
                     v-model="setup.title"
                     @input="serviceList"
@@ -66,21 +66,21 @@
         </div>
         <div class="row">
             <div class="col-md-3">
-                <date-range-input
+                <DateRangeInput
                     label="Zeitraum"
                     :model-value="dateRange"
                     @update:modelValue="onDateRangeChange"
                 />
             </div>
             <div class="col-md-3">
-                <form-input
+                <FormInput
                     label="Uhrzeit"
                     type="time"
                     v-model="setup.time"
                 />
             </div>
             <div class="col-md-3">
-                <form-selectize
+                <FormSelectize
                     label="Wochentag"
                     :options="weekDays"
                     v-model="setup.weekDay"
@@ -88,7 +88,7 @@
                 />
             </div>
             <div class="col-md-3">
-                <form-group label="Rhythmus (jede ... Woche)">
+                <FormGroup label="Rhythmus (jede ... Woche)">
                     <input
                         class="mx-1 form-control"
                         type="number"
@@ -96,13 +96,13 @@
                         size="4"
                         @input="serviceList"
                     />
-                </form-group>
+                </FormGroup>
             </div>
         </div>
         <div v-if="!computing">
             <hr />
-            <dataset
-                v-slot="{ ds }"
+            <Dataset
+                v-slot="{}"
                 ref="ds"
                 :ds-data="services"
                 ds-sort-by="date"
@@ -119,7 +119,7 @@
                                         <th></th>
                                     </tr>
                                 </thead>
-                                <dataset-item tag="tbody">
+                                <DatasetItem tag="tbody">
                                     <template #default="{ row, rowIndex }">
                                         <tr>
                                             <td>
@@ -127,7 +127,7 @@
                                                 {{ String(row.date.isoWeek()).padStart(2, '0') }})
                                             </td>
                                             <td>
-                                                <form-input
+                                                <FormInput
                                                     type="time"
                                                     v-model="row.time"
                                                     :key="computeCounter"
@@ -137,7 +137,7 @@
                                                 {{ row.locationText }}
                                             </td>
                                             <td>
-                                                <nav-button
+                                                <NavButton
                                                     class="btn-sm"
                                                     type="danger"
                                                     icon="mdi mdi-delete"
@@ -145,7 +145,7 @@
                                                     force-icon
                                                     title="Reihe löschen"
                                                     @click="deleteRow(rowIndex)"
-                                                ></nav-button>
+                                                ></NavButton>
                                             </td>
                                         </tr>
                                     </template>
@@ -154,7 +154,7 @@
                                             <p class="text-center">No results found</p>
                                         </div>
                                     </template>
-                                </dataset-item>
+                                </DatasetItem>
                             </table>
                         </div>
                     </div>
@@ -162,14 +162,14 @@
                 <div
                     class="d-flex flex-md-row flex-column justify-content-between align-items-center border-top pt-2"
                 >
-                    <dataset-info class="mb-2 mb-md-0" />
-                    <dataset-show
+                    <DatasetInfo class="mb-2 mb-md-0" />
+                    <DatasetShow
                         class="mb-2 mb-md-0"
                         :ds-show-entries="showEntries"
                     />
-                    <dataset-pager />
+                    <DatasetPager />
                 </div>
-            </dataset>
+            </Dataset>
         </div>
     </admin-layout>
 </template>
@@ -180,18 +180,16 @@ import FormSelectize from '../../../components/Ui/forms/FormSelectize.vue'
 import NavButton from '../../../components/Ui/buttons/NavButton.vue'
 import LocationSelect from '../../../components/Ui/elements/LocationSelect.vue'
 import FormInput from '../../../components/Ui/forms/FormInput.vue'
-import { Dataset, DatasetItem, DatasetSearch } from 'vue-dataset'
+import { Dataset, DatasetItem } from 'vue-dataset'
 import DatasetInfo from '../../../components/Ui/dataset/DatasetInfo.vue'
 import DatasetPager from '../../../components/Ui/dataset/DatasetPager.vue'
 import DatasetShow from '../../../components/Ui/dataset/DatasetShow.vue'
-import FormBibleReferenceInput from '../../../components/Ui/forms/FormBibleReferenceInput.vue'
 import DateRangeInput from '../../../components/Ui/elements/DateRangeInput.vue'
 
 export default {
     name: 'Setup',
     components: {
         DateRangeInput,
-        FormBibleReferenceInput,
         FormInput,
         LocationSelect,
         NavButton,
@@ -201,7 +199,6 @@ export default {
         DatasetItem,
         DatasetInfo,
         DatasetPager,
-        DatasetSearch,
         DatasetShow,
     },
     props: {
@@ -223,7 +220,7 @@ export default {
     computed: {
         location() {
             return this.locations.filter((item) => {
-                return item.id == this.setup.location
+                return String(item.id) === String(this.setup.location)
             })[0]
         },
         startDate() {
@@ -283,15 +280,15 @@ export default {
             this.serviceList()
         },
         setup: {
-            handler(newVal, oldVal) {
-                let newCity = this.locations.filter((item) => {
-                    return item.id == newVal.location
+            handler(newVal) {
+                const newCity = this.locations.filter((item) => {
+                    return String(item.id) === String(newVal.location)
                 })[0]
-                let oldCity = this.locations.filter((item) => {
-                    return item.id == newVal.location
+                const oldCity = this.locations.filter((item) => {
+                    return String(item.id) === String(newVal.location)
                 })[0]
-                if (undefined != this.eventTypes[newVal]) {
-                    if (newCity != oldCity) {
+                if (this.eventTypes[newVal] !== undefined && this.eventTypes[newVal] !== null) {
+                    if (newCity !== oldCity) {
                         this.setup.eventType = newCity.konfiapp_default_type || null
                     }
                 } else {
@@ -309,7 +306,7 @@ export default {
          */
         defaultTimeForLocation(locationId) {
             const id = locationId === undefined ? this.setup.location : locationId
-            const location = this.locations.find((item) => item.id == id)
+            const location = this.locations.find((item) => String(item.id) === String(id))
 
             return location && location.default_time ? location.default_time.substr(0, 5) : ''
         },
@@ -338,7 +335,7 @@ export default {
             this.services = []
             // find first instance
             let current = moment(this.startDate)
-            while (Number(current.format('d')) != Number(this.setup.weekDay)) {
+            while (Number(current.format('d')) !== Number(this.setup.weekDay)) {
                 current = current.add(1, 'day')
             }
 

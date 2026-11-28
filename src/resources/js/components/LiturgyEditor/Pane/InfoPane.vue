@@ -26,7 +26,7 @@
   - along with this program.  If not, see <http://www.gnu.org/licenses/>.
   -->
 
-<template xmlns="http://www.w3.org/1999/html">
+<template>
     <div class="liturgy-editor-info-pane">
         <div v-if="showable && liturgy['Bezeichnung']">
             <div
@@ -88,6 +88,7 @@
                                 </a>
                                 <a
                                     v-for="(link, linkTitle) in liturgy.Links"
+                                    :key="linkTitle"
                                     target="_blank"
                                     :href="link"
                                     class="dropdown-item"
@@ -109,35 +110,35 @@
                 </div>
                 <div class="row">
                     <div class="col-12 col-md-2">
-                        <bible-reference
+                        <BibleReference
                             :perikope="liturgy.Wochenspruch"
                             title="WSp"
                         />
-                        <bible-reference
+                        <BibleReference
                             :perikope="liturgy.Psalm"
                             title="Ps"
                         />
-                        <bible-reference
+                        <BibleReference
                             :perikope="liturgy.Predigt"
                             title="Pr"
                         />
                     </div>
                     <div class="col-12 col-md-2">
-                        <bible-reference
+                        <BibleReference
                             :perikope="liturgy.Perikopen?.['Altes Testament']"
                             title="AT"
                         />
-                        <bible-reference
+                        <BibleReference
                             :perikope="liturgy.Perikopen?.['Evangelium']"
                             title="Ev"
                         />
-                        <bible-reference
+                        <BibleReference
                             :perikope="liturgy.Perikopen?.['Epistel']"
                             title="Ep"
                         />
                     </div>
                     <div class="col-12 col-md-2">
-                        <bible-reference
+                        <BibleReference
                             v-for="n in 3"
                             :perikope="liturgy.Perikopen?.[n]"
                             :key="'litTextsPerikope' + n"
@@ -146,7 +147,7 @@
                         />
                     </div>
                     <div class="col-12 col-md-2">
-                        <bible-reference
+                        <BibleReference
                             v-for="n in 3"
                             :perikope="liturgy.Perikopen?.[n + 3]"
                             :key="'litTextsPerikope' + (n + 3)"
@@ -157,7 +158,7 @@
                         />
                     </div>
                     <div class="col-12 col-md-2">
-                        <bible-reference
+                        <BibleReference
                             v-for="pKey in morePericopes"
                             :perikope="liturgy.Perikopen?.[pKey]"
                             :key="'litTextsPerikope' + pKey"
@@ -165,12 +166,14 @@
                         />
                     </div>
                     <div class="col-12 col-md-2">
-                        <div
-                            v-if="liturgy['Lieder']"
-                            v-for="song in liturgy['Lieder']"
-                        >
-                            {{ song.Buch }} {{ song.Nummer }} {{ song.Titel }}
-                        </div>
+                        <template v-if="liturgy['Lieder']">
+                            <div
+                                v-for="song in liturgy['Lieder']"
+                                :key="song.Buch + song.Nummer"
+                            >
+                                {{ song.Buch }} {{ song.Nummer }} {{ song.Titel }}
+                            </div>
+                        </template>
                     </div>
                 </div>
             </div>
@@ -184,7 +187,7 @@
                 </div>
                 <div class="col-md-4 text-end">
                     <div class="text-start">
-                        <proprium-select
+                        <PropriumSelect
                             label="Proprium auswählen"
                             @update:modelValue="setAlternativeProprium"
                             v-model="myService.alt_proprium"
@@ -193,26 +196,26 @@
                 </div>
             </div>
         </div>
-        <funeral-info-pane
-            v-if="service.isEditable"
-            v-for="funeral in myService.funerals"
-            :key="'funeral_info_' + funeral.id"
-            :funeral="funeral"
-            :service="service"
-        />
+        <template v-if="service.isEditable">
+            <FuneralInfoPane
+                v-for="funeral in myService.funerals"
+                :key="'funeral_info_' + funeral.id"
+                :funeral="funeral"
+                :service="service"
+            />
+        </template>
     </div>
 </template>
 
 <script>
 import BibleReference from '../Elements/BibleReference.vue'
 import FuneralInfoPane from './FuneralInfoPane.vue'
-import FormDatePicker from '../../Ui/forms/FormDatePicker.vue'
 import PropriumSelect from '../../ServiceEditor/PropriumSelect.vue'
 import axios from 'axios'
 
 export default {
     name: 'InfoPane',
-    components: { PropriumSelect, FormDatePicker, FuneralInfoPane, BibleReference },
+    components: { PropriumSelect, FuneralInfoPane, BibleReference },
     props: {
         service: {
             /** @type {import('vue').PropType<import('../Types/LiturgyEditorTypes').Service>} */
@@ -262,58 +265,57 @@ export default {
         /**
          * Wandelt eine Zahl in römische Ziffern um.
          *
-         * @source http://blog.stevenlevithan.com/archives/javascript-roman-numeral-converter
+         * @see http://blog.stevenlevithan.com/archives/javascript-roman-numeral-converter
          * @param {string | number} num Zahl, die umgewandelt wird.
          * @returns {string} Römische Darstellung der Zahl.
          */
         romanize(num) {
             if (isNaN(Number(num))) return ''
-            var digits = String(+num).split(''),
-                key = [
-                    '',
-                    'C',
-                    'CC',
-                    'CCC',
-                    'CD',
-                    'D',
-                    'DC',
-                    'DCC',
-                    'DCCC',
-                    'CM',
-                    '',
-                    'X',
-                    'XX',
-                    'XXX',
-                    'XL',
-                    'L',
-                    'LX',
-                    'LXX',
-                    'LXXX',
-                    'XC',
-                    '',
-                    'I',
-                    'II',
-                    'III',
-                    'IV',
-                    'V',
-                    'VI',
-                    'VII',
-                    'VIII',
-                    'IX',
-                ],
-                roman = '',
-                i = 3
+            const digits = String(+num).split('')
+            const key = [
+                '',
+                'C',
+                'CC',
+                'CCC',
+                'CD',
+                'D',
+                'DC',
+                'DCC',
+                'DCCC',
+                'CM',
+                '',
+                'X',
+                'XX',
+                'XXX',
+                'XL',
+                'L',
+                'LX',
+                'LXX',
+                'LXXX',
+                'XC',
+                '',
+                'I',
+                'II',
+                'III',
+                'IV',
+                'V',
+                'VI',
+                'VII',
+                'VIII',
+                'IX',
+            ]
+            let roman = ''
+            let i = 3
             while (i--) roman = (key[+(digits.pop() || '') + i * 10] || '') + roman
             return Array(+digits.join('') + 1).join('M') + roman
         },
         /**
          * Speichert ein abweichendes Proprium für den Gottesdienst.
          *
-         * @param {string | number | null} e Gewähltes Proprium.
          * @returns {void}
          */
-        setAlternativeProprium(e) {
-            let record =
+        setAlternativeProprium() {
+            const record =
                 /** @type {Omit<import('../Types/LiturgyEditorTypes').Service, 'participants'> & { participants?: import('../Types/LiturgyEditorTypes').Person[] }} */ (
                     /** @type {unknown} */ (this.myService)
                 )
@@ -323,7 +325,7 @@ export default {
                     route('service.update', { service: this.myService.slug, format: 'json' }),
                     record,
                 )
-                .then((response) => {
+                .then(() => {
                     window.location.reload()
                 })
         },

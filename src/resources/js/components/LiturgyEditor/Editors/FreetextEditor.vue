@@ -28,31 +28,31 @@
 
 <template>
     <div class="liturgy-item-freetext-editor">
-        <form-input
+        <FormInput
             id="freetextEditorTitle"
             v-model="editedElement.title"
             label="Titel im Ablaufplan"
         />
 
-        <liturgy-text-editor
+        <LiturgyTextEditor
             v-model="editedElement.data.description"
             :settings="myEditorSettings"
             label="Notizen"
             :service="service"
         />
-        <text-stats :text="editedElement.data.description" />
+        <TextStats :text="editedElement.data.description" />
 
-        <rich-text-editor
+        <RichTextEditor
             v-model="editedElement.data.handoutText"
             label="Text für Liedblätter ,usw."
             :settings="myEditorSettings"
         />
-        <form-check
+        <FormCheck
             label="Titel in Liedblättern, usw. unterdrücken"
             v-model="editedElement.data.handoutSuppressTitle"
             class="mb-1"
         />
-        <form-textarea
+        <FormTextarea
             v-model="editedElement.data.slideText"
             label="Text für Folien"
             class="mb-1"
@@ -64,13 +64,6 @@
 <script>
 import TextStats from '../Elements/TextStats.vue'
 import FormInput from '../../Ui/forms/FormInput.vue'
-import FormSelectize from '../../Ui/forms/FormSelectize.vue'
-import NavButton from '../../Ui/buttons/NavButton.vue'
-import FormFileUpload from '../../Ui/forms/FormFileUpload.vue'
-import { romanize } from '@pfarr.tools/romanize'
-import FormBibleReferenceInput from '../../Ui/forms/FormBibleReferenceInput.vue'
-import ReplacementMenu from './Elements/ReplacementMenu.vue'
-import ReplacementMenuButton from './Elements/ReplacementMenuButton.vue'
 import RelativeDate from '@pfarr.tools/relative-date'
 import LiturgyTextEditor from './Elements/LiturgyTextEditor.vue'
 import FormTextarea from '../../Ui/forms/FormTextarea.vue'
@@ -84,12 +77,6 @@ export default {
         RichTextEditor,
         FormTextarea,
         LiturgyTextEditor,
-        ReplacementMenuButton,
-        ReplacementMenu,
-        FormBibleReferenceInput,
-        FormFileUpload,
-        NavButton,
-        FormSelectize,
         FormInput,
         TextStats,
     },
@@ -115,7 +102,7 @@ export default {
         },
     },
     data() {
-        var e = this.element
+        const e = this.element
 
         e.data = {
             description: '',
@@ -128,9 +115,7 @@ export default {
         /** @type {import('../Types/LiturgyEditorTypes').ReplacementMenu[]} */
         const replacementMenus = []
 
-        this.service.baptisms.forEach((baptism) => {})
         this.service.funerals.forEach((funeral) => {
-            let items = {}
             replacementMenus.push({
                 title: funeral.buried_name,
                 icon: 'mdi mdi-grave-stone',
@@ -153,7 +138,6 @@ export default {
                 },
             })
         })
-        this.service.weddings.forEach((wedding) => {})
 
         return {
             apiToken: /** @type {import('../Types/LiturgyEditorTypes').LiturgyPageProps} */ (
