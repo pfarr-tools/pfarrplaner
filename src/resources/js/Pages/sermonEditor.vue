@@ -345,7 +345,7 @@
 
 <script>
 import { markRaw } from 'vue'
-import axios from 'axios'
+const axios = window.axios
 import { Editor, EditorContent } from '@tiptap/vue-3'
 import StarterKit from '@tiptap/starter-kit'
 import Underline from '@tiptap/extension-underline'

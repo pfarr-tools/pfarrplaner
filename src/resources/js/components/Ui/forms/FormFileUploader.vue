@@ -254,7 +254,7 @@
 /** @typedef {import('./uploadTypes').ImageTransform} ImageTransform */
 /** @typedef {import('./uploadTypes').UploadPreset} UploadPreset */
 
-import axios from 'axios'
+const axios = window.axios
 import FormFileUpload from './FormFileUpload.vue'
 import Modal from '../modals/Modal.vue'
 import AttachmentImageEditor from './AttachmentImageEditor.vue'

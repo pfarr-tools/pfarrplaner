@@ -85,7 +85,7 @@
 <script>
 import FormCheck from '../../Ui/forms/FormCheck.vue'
 import FormTextarea from '../../Ui/forms/FormTextarea.vue'
-import axios from 'axios'
+const axios = window.axios
 export default {
     name: 'CommentsTab',
     components: { FormTextarea, FormCheck },

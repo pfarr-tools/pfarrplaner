@@ -419,7 +419,7 @@ import FormSelectize from '../../Ui/forms/FormSelectize.vue'
 import ItemTextStats from '../Elements/ItemTextStats.vue'
 import ItemStartingTime from '../Elements/ItemStartingTime.vue'
 import LiturgyInsertMenu from '../Elements/LiturgyInsertMenu.vue'
-import axios from 'axios'
+const axios = window.axios
 import { typedApi } from '../Types/ApiClient.js'
 
 export default {

@@ -89,7 +89,7 @@ export default {
         /**
          * Range prepared for the date picker component.
          *
-         * @returns {Date[]|undefined}
+         * @returns {Date[]|null}
          */
         internalRange() {
             const values =
@@ -98,10 +98,10 @@ export default {
                     : this.from && this.to
                       ? [this.from, this.to]
                       : null
-            if (!values) return undefined
+            if (!values) return null
             const start = this.toDate(values[0])
             const end = this.toDate(values[1])
-            if (!start || !end) return undefined
+            if (!start || !end) return null
             return [start, end]
         },
     },

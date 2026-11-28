@@ -342,7 +342,7 @@ import TabHeader from '../../Ui/tabs/tabHeader.vue'
 import Tabs from '../../Ui/tabs/tabs.vue'
 import Tab from '../../Ui/tabs/tab.vue'
 import { createAdsImagePresets } from '../adsImagePresets.js'
-import axios from 'axios'
+const axios = window.axios
 
 export default {
     name: 'AdsTab',

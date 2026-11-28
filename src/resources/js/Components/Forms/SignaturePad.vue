@@ -97,7 +97,9 @@ export default {
             const ratio = Math.max(window.devicePixelRatio || 1, 1)
             canvas.width = Math.max(canvas.offsetWidth, 300) * ratio
             canvas.height = Math.max(canvas.offsetHeight, 144) * ratio
-            this.context.setTransform(ratio, 0, 0, ratio, 0, 0)
+            if (typeof this.context.setTransform === 'function') {
+                this.context.setTransform(ratio, 0, 0, ratio, 0, 0)
+            }
             this.redraw()
         },
         /**

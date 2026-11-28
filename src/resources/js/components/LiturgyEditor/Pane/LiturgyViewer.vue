@@ -189,7 +189,7 @@
 <script>
 import ItemTextStats from '../Elements/ItemTextStats.vue'
 import ItemStartingTime from '../Elements/ItemStartingTime.vue'
-import axios from 'axios'
+const axios = window.axios
 import { typedApi } from '../Types/ApiClient.js'
 
 export default {

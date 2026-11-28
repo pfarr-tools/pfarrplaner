@@ -127,7 +127,7 @@ import TextStats from '../Elements/TextStats.vue'
 import SongEditPane from './Elements/SongEditPane.vue'
 import FormSelectize from '../../Ui/forms/FormSelectize.vue'
 import FormInput from '../../Ui/forms/FormInput.vue'
-import axios from 'axios'
+const axios = window.axios
 import { typedApi } from '../Types/ApiClient.js'
 
 export default {

@@ -73,7 +73,7 @@ import FormTextarea from '../../Ui/forms/FormTextarea.vue'
 import FormCheck from '../../Ui/forms/FormCheck.vue'
 import FormInput from '../../Ui/forms/FormInput.vue'
 import { getTextSources } from '../../../libraries/TextSources'
-import axios from 'axios'
+const axios = window.axios
 
 export default {
     name: 'ReadingEditor',

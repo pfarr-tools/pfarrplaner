@@ -70,7 +70,7 @@
 </template>
 
 <script>
-import axios from 'axios'
+const axios = window.axios
 import CalendarControlCitySort from '../Control/CitySort.vue'
 
 export default {

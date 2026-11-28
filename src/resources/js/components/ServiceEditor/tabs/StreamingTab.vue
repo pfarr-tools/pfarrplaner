@@ -171,7 +171,7 @@
 import FormInput from '../../Ui/forms/FormInput.vue'
 import FormTextarea from '../../Ui/forms/FormTextarea.vue'
 import FormGroup from '../../Ui/forms/FormGroup.vue'
-import axios from 'axios'
+const axios = window.axios
 
 export default {
     name: 'StreamingTab',

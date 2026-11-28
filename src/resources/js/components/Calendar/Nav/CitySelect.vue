@@ -27,7 +27,7 @@
   -->
 
 <script>
-import axios from 'axios'
+const axios = window.axios
 import draggable from 'vuedraggable'
 import EventBus from '../../../plugins/EventBus'
 import { CalendarNewSortOrderEvent } from '../../../events/CalendarNewSortOrderEvent'

@@ -90,7 +90,7 @@
 <script>
 import FormInput from '../../Ui/forms/FormInput.vue'
 import FormSelectize from '../../Ui/forms/FormSelectize.vue'
-import axios from 'axios'
+const axios = window.axios
 
 export default {
     name: 'SermonEditor',

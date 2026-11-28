@@ -225,7 +225,7 @@ import Seat from '../../Ui/elements/seating/Seat.vue'
 import SectionSelect from '../../Ui/elements/SectionSelect.vue'
 import FormDatePicker from '../../Ui/forms/FormDatePicker.vue'
 import NavButton from '../../Ui/buttons/NavButton.vue'
-import axios from 'axios'
+const axios = window.axios
 
 export default {
     name: 'RegistrationsTab',

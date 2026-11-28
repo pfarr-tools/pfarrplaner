@@ -78,7 +78,7 @@ import SBLiturgySheetConfiguration from '../../LiturgyEditor/LiturgySheets/SBLit
 import A4WordSpecificLiturgySheetConfiguration from '../../LiturgyEditor/LiturgySheets/A4WordSpecificLiturgySheetConfiguration.vue'
 import SongMailLiturgySheetDialog from '../../LiturgyEditor/LiturgySheets/SongMailLiturgySheetDialog.vue'
 import AIPromptLiturgySheetDialog from '../../LiturgyEditor/LiturgySheets/AIPromptLiturgySheetDialog.vue'
-import axios from 'axios'
+const axios = window.axios
 
 export default {
     name: 'AttachmentsTab',

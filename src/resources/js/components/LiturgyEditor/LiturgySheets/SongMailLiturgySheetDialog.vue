@@ -73,7 +73,7 @@
 
 <script>
 import FormTextarea from '../../Ui/forms/FormTextarea.vue'
-import axios from 'axios'
+const axios = window.axios
 
 export default {
     name: 'SongMailLiturgySheetDialog',

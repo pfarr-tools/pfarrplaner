@@ -550,9 +550,8 @@ export default {
         /** Read the TOTP key locally from the provisioning URI. */
         provisioningSecret() {
             const setup = this.setup
-            return setup
-                ? new window.URL(setup.provisioning_uri).searchParams.get('secret') || ''
-                : ''
+            if (!setup?.provisioning_uri) return ''
+            return new window.URL(setup.provisioning_uri).searchParams.get('secret') || ''
         },
         /** Return recovery codes as newline-separated text for display and copying. */
         recoveryCodesText() {

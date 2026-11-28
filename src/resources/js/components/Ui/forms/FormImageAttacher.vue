@@ -107,7 +107,7 @@
 </template>
 
 <script>
-import axios from 'axios'
+const axios = window.axios
 import FormFileUpload from './FormFileUpload.vue'
 import FormGroup from './FormGroup.vue'
 import Modal from '../modals/Modal.vue'

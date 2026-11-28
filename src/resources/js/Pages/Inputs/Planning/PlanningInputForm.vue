@@ -146,7 +146,7 @@
 </template>
 
 <script>
-import axios from 'axios'
+const axios = window.axios
 import PeopleSelect from '../../../components/Ui/elements/PeopleSelect.vue'
 import NavButton from '../../../components/Ui/buttons/NavButton.vue'
 import { Dataset, DatasetItem } from 'vue-dataset'

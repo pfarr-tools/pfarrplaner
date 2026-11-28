@@ -110,7 +110,7 @@
 /** @typedef {import('./attachmentTypes').AttachmentRecord} AttachmentRecord */
 /** @typedef {import('./attachmentTypes').AutoAttachmentRecord} AutoAttachmentRecord */
 
-import axios from 'axios'
+const axios = window.axios
 import Attachment from './Attachment.vue'
 import AttachmentLightbox from './AttachmentLightbox.vue'
 import FormFileUploader from '../forms/FormFileUploader.vue'

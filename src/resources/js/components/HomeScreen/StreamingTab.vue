@@ -203,7 +203,7 @@
 </template>
 
 <script>
-import axios from 'axios'
+const axios = window.axios
 import FakeTable from '../Ui/FakeTable.vue'
 import DetailsInfo from '../Service/DetailsInfo.vue'
 import CheckedProcessItem from '../Ui/elements/CheckedProcessItem.vue'

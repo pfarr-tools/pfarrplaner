@@ -163,7 +163,7 @@
 </template>
 
 <script>
-import axios from 'axios'
+const axios = window.axios
 import NavButton from '../../../components/Ui/buttons/NavButton.vue'
 import FormInput from '../../../components/Ui/forms/FormInput.vue'
 import __ from 'lodash'

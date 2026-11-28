@@ -269,7 +269,7 @@
 </template>
 
 <script>
-import axios from 'axios'
+const axios = window.axios
 import FormGroup from '../forms/FormGroup.vue'
 import Multiselect from '@vueform/multiselect'
 import '@vueform/multiselect/themes/default.css'

@@ -42,7 +42,7 @@ import localizedFormat from 'dayjs/plugin/localizedFormat'
 import relativeTime from 'dayjs/plugin/relativeTime'
 import isoWeek from 'dayjs/plugin/isoWeek'
 import utc from 'dayjs/plugin/utc'
-import axios from 'axios'
+const axios = window.axios
 
 window.$ = window.jQuery = $
 window.Popper = Popper
@@ -81,12 +81,14 @@ if (currentToken) {
 ;(async () => {
     try {
         await window.axios.get('/csrf-cookie')
-    } catch (e) {}
+    } catch (error) {
+        void error
+    }
 })()
 
 // Inertia / Vue 3
 import { createApp, h, reactive } from 'vue'
-import { createInertiaApp, Link, router } from '@inertiajs/vue3'
+import { createInertiaApp, Link } from '@inertiajs/vue3'
 
 // Plugins
 import LaravelPermission from './plugins/LaravelPermission.js'
@@ -123,7 +125,6 @@ createInertiaApp({
 
         app.component('admin-layout', AdminLayout)
         app.component('inertia-link', Link) // backward-compat alias
-        app.component('Link', Link)
         app.component('date-picker', DatePickerShim)
 
         app.directive('focus', {

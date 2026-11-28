@@ -143,7 +143,7 @@ import { Dataset, DatasetItem } from 'vue-dataset'
 import DatasetInfo from '../../../components/Ui/dataset/DatasetInfo.vue'
 import DatasetPager from '../../../components/Ui/dataset/DatasetPager.vue'
 import DatasetShow from '../../../components/Ui/dataset/DatasetShow.vue'
-import axios from 'axios'
+const axios = window.axios
 import PeopleSelect from '../../../components/Ui/elements/PeopleSelect.vue'
 
 export default {

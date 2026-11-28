@@ -38,6 +38,7 @@ verwenden ausschließlich Docker und eine isolierte SQLite-Testumgebung.
 | Formatierungsverstöße | 0 |
 | TypeScript-Typfehler | 0 |
 | ESLint-Fehler | 0 |
+| Altlasten (ESLint-Warnungen) | noch nicht vollständig abgebaut |
 | PHP-Tests | 1224 bestanden, 5 übersprungen |
 | JavaScript-Tests | 549 bestanden |
 

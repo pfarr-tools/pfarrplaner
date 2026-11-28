@@ -206,7 +206,7 @@
 <script>
 import NavButton from '../../../components/Ui/buttons/NavButton.vue'
 import { Dataset, DatasetItem, DatasetSearch } from 'vue-dataset'
-import axios from 'axios'
+const axios = window.axios
 
 /**
  * Prüft eine Berechtigung über das global registrierte LaravelPermission-Plugin.

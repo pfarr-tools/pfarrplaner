@@ -211,7 +211,7 @@
 import BibleReference from '../Elements/BibleReference.vue'
 import FuneralInfoPane from './FuneralInfoPane.vue'
 import PropriumSelect from '../../ServiceEditor/PropriumSelect.vue'
-import axios from 'axios'
+const axios = window.axios
 
 export default {
     name: 'InfoPane',
