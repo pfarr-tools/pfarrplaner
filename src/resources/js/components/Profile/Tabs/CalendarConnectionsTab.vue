@@ -102,24 +102,57 @@
 <script>
 import FakeTable from '../../Ui/FakeTable.vue'
 import CopyableCode from '../../Ui/CopyableCode.vue'
+
+/**
+ * @typedef {Object} CalendarConnection
+ * @property {number} id Nummer der Kalenderverbindung.
+ * @property {string} [title] Anzeigename der Verbindung.
+ * @property {string} [uri] CalDAV-URL der Verbindung.
+ */
+
 export default {
     name: 'CalendarConnectionsTab',
     components: { CopyableCode, FakeTable },
-    props: ['user', 'calendarConnections'],
+    props: {
+        user: { type: Object, required: true },
+        calendarConnections: {
+            /** @type {import('vue').PropType<CalendarConnection[]>} */
+            type: Array,
+            default: () => [],
+        },
+    },
     computed: {
+        /**
+         * Ermittelt die Route zum Anlegen einer Verbindung, sofern sie existiert.
+         *
+         * @returns {string | null} URL der Route.
+         */
         createRoute() {
-            return route().has('calendarConnection.create')
+            const router = /** @type {typeof route & { has: (name: string) => boolean }} */ (route)
+            return router.has('calendarConnection.create')
                 ? route('calendarConnection.create')
                 : null
         },
     },
     methods: {
+        /**
+         * Öffnet den Editor für eine Kalenderverbindung.
+         *
+         * @param {CalendarConnection} calendarConnection Zu bearbeitende Verbindung.
+         * @returns {void}
+         */
         editConnection(calendarConnection) {
-            this.$inertia.get(route('calendarConnection.edit', calendarConnection.id))
+            this.$inertia.get(route('calendarConnection.edit', [calendarConnection.id]))
         },
+        /**
+         * Löscht eine Kalenderverbindung nach Rückfrage.
+         *
+         * @param {CalendarConnection} calendarConnection Zu löschende Verbindung.
+         * @returns {void}
+         */
         deleteConnection(calendarConnection) {
             if (confirm('Willst du diese Verbindung wirklich löschen?')) {
-                this.$inertia.delete(route('calendarConnection.destroy', calendarConnection.id))
+                this.$inertia.delete(route('calendarConnection.destroy', [calendarConnection.id]))
             }
         },
     },

@@ -50,9 +50,17 @@ import FormSelectize from '../../Ui/forms/FormSelectize.vue'
 export default {
     name: 'MissingEntriesTabConfig',
     components: { FormSelectize },
-    props: ['tab', 'ministries', 'locations'],
+    props: {
+        tab: { type: Object, required: true },
+        ministries: {
+            /** @type {import('vue').PropType<Record<string, string>>} */
+            type: Object,
+            default: () => ({}),
+        },
+        locations: { type: Array, default: () => [] },
+    },
     data() {
-        var myMinistries = []
+        const myMinistries = /** @type {Array<{ id: string, name: string }>} */ ([])
         Object.entries(this.ministries).forEach((ministry) => {
             myMinistries.push({ id: ministry[1], name: ministry[1] })
         })

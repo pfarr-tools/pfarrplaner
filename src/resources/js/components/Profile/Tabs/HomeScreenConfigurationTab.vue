@@ -184,6 +184,19 @@ import WeddingsTabConfig from '../TabConfig/WeddingsTabConfig.vue'
 import FormCheck from '../../Ui/forms/FormCheck.vue'
 import FormGroup from '../../Ui/forms/FormGroup.vue'
 
+/**
+ * @typedef {{ type: string, config?: Record<string, unknown>, configVisible?: boolean, [key: string]: unknown }} HomeScreenTab
+ */
+
+/**
+ * @typedef {{ tabs?: unknown[], [key: string]: unknown }} HomeScreenTabsConfig
+ */
+
+/**
+ * @typedef {{ tabs: HomeScreenTab[], [key: string]: unknown }} NormalizedHomeScreenTabsConfig
+ */
+
+/** @type {Record<string, import('vue').Component>} */
 const TAB_CONFIGURATION_COMPONENTS = {
     nextServices: NextServicesTabConfig,
     predicantServices: PredicantServicesTabConfig,
@@ -195,6 +208,12 @@ const TAB_CONFIGURATION_COMPONENTS = {
     weddings: WeddingsTabConfig,
 }
 
+/**
+ * Kopiert die Konfiguration eines Startseitenreiters ohne geteilte Referenzen.
+ *
+ * @param {Record<string, unknown> | null | undefined} config Zu kopierende Konfiguration.
+ * @returns {Record<string, unknown>} Kopierte Konfiguration.
+ */
 function cloneConfig(config) {
     if (!config || typeof config !== 'object' || Array.isArray(config)) {
         return {}
@@ -203,6 +222,12 @@ function cloneConfig(config) {
     return { ...config }
 }
 
+/**
+ * Stellt sicher, dass die Startseitenkonfiguration eine Reiterliste enthält.
+ *
+ * @param {HomeScreenTabsConfig | null | undefined} config Zu normalisierende Konfiguration.
+ * @returns {NormalizedHomeScreenTabsConfig} Normalisierte Konfiguration.
+ */
 function normalizeHomeScreenTabsConfig(config) {
     if (!config || typeof config !== 'object' || Array.isArray(config)) {
         return { tabs: [] }
@@ -212,7 +237,7 @@ function normalizeHomeScreenTabsConfig(config) {
         config.tabs = []
     }
 
-    return config
+    return /** @type {NormalizedHomeScreenTabsConfig} */ (config)
 }
 
 export default {
@@ -230,16 +255,24 @@ export default {
         StreamingTabConfig,
         WeddingsTabConfig,
     },
-    props: [
-        'availableTabs',
-        'homeScreenTabsConfig',
-        'cities',
-        'locations',
-        'ministries',
-        'settings',
-        'thirdParty',
-        'moduleGroups',
-    ],
+    props: {
+        availableTabs: {
+            /** @type {import('vue').PropType<Record<string, HomeScreenTab>>} */
+            type: Object,
+            default: () => ({}),
+        },
+        homeScreenTabsConfig: {
+            /** @type {import('vue').PropType<HomeScreenTabsConfig | null>} */
+            type: Object,
+            default: null,
+        },
+        cities: { type: Array, default: () => [] },
+        locations: { type: Array, default: () => [] },
+        ministries: { type: Object, default: () => ({}) },
+        settings: { type: Object, required: true },
+        thirdParty: { type: [Boolean, String], default: false },
+        moduleGroups: { type: Object, default: () => ({}) },
+    },
     created() {
         if (undefined === this.settings.homeScreen)
             this.settings.homeScreen = 'homescreen:configurable'
@@ -251,13 +284,21 @@ export default {
     },
     data() {
         const tabsConfig = normalizeHomeScreenTabsConfig(this.homeScreenTabsConfig)
-        tabsConfig.tabs = tabsConfig.tabs.map((tab) => this.normalizeTab(tab))
+        tabsConfig.tabs = tabsConfig.tabs.map((tab) =>
+            this.normalizeTab(/** @type {HomeScreenTab} */ (tab)),
+        )
 
         return {
             myTabs: tabsConfig.tabs,
         }
     },
     methods: {
+        /**
+         * Ergänzt einen Reiter um Standardwerte und den Konfigurationszustand.
+         *
+         * @param {HomeScreenTab} tab Zu normalisierender Reiter.
+         * @returns {HomeScreenTab} Normalisierter Reiter.
+         */
         normalizeTab(tab) {
             const defaultTab = this.availableTabs[tab.type] || {}
             const defaultConfig = cloneConfig(defaultTab.config)
@@ -272,6 +313,12 @@ export default {
                 configVisible: false,
             }
         },
+        /**
+         * Fügt einen neuen Reiter zur Startseitenkonfiguration hinzu.
+         *
+         * @param {string} tabType Typ des hinzuzufügenden Reiters.
+         * @returns {void}
+         */
         addTab(tabType) {
             this.myTabs.push(
                 this.normalizeTab({
@@ -280,16 +327,40 @@ export default {
                 }),
             )
         },
+        /**
+         * Entfernt einen Reiter aus der Startseitenkonfiguration.
+         *
+         * @param {number} tabIndex Index des zu entfernenden Reiters.
+         * @returns {void}
+         */
         deleteTab(tabIndex) {
-            this.MyTabs = this.myTabs.splice(tabIndex, 1)
+            this.myTabs.splice(tabIndex, 1)
         },
+        /**
+         * Blendet die Konfiguration eines Reiters ein oder aus.
+         *
+         * @param {number} tabIndex Index des Reiters.
+         * @returns {void}
+         */
         toggleConfig(tabIndex) {
             this.myTabs[tabIndex].configVisible = !this.myTabs[tabIndex].configVisible
             this.$forceUpdate()
         },
+        /**
+         * Prüft, ob ein Reiter zusätzliche Einstellungen bietet.
+         *
+         * @param {HomeScreenTab} tab Zu prüfender Reiter.
+         * @returns {boolean} Ob Einstellungen vorhanden sind.
+         */
         hasConfiguration(tab) {
             return !!this.configurationComponent(tab) && Object.keys(tab.config || {}).length > 0
         },
+        /**
+         * Ermittelt die Konfigurationskomponente für einen Reitertyp.
+         *
+         * @param {HomeScreenTab} tab Reiter mit dem gewünschten Typ.
+         * @returns {import('vue').Component | null} Passende Komponente oder null.
+         */
         configurationComponent(tab) {
             return TAB_CONFIGURATION_COMPONENTS[tab.type] || null
         },

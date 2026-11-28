@@ -220,10 +220,41 @@ import abcjs from 'abcjs'
 import 'abcjs/abcjs-audio.css'
 import SaveButton from '../../../components/Ui/buttons/SaveButton.vue'
 
+/**
+ * @typedef {Object} MusicVerse
+ * @property {string | number} number Nummer der Strophe.
+ * @property {string} text Verstext.
+ * @property {string} [notation] ABC-Notation der Strophe.
+ */
+
+/**
+ * @typedef {Object} MusicSong
+ * @property {number} id Nummer des Liedes.
+ * @property {string} [title] Titel des Liedes.
+ * @property {string} [songbook_abbreviation] Kurzzeichen des Gesangbuchs.
+ * @property {string} [reference] Liednummer.
+ * @property {string} [copyrights] Urheberrechtshinweise.
+ * @property {string} [measure] Taktangabe.
+ * @property {string} [note_length] Notenlänge.
+ * @property {string} [prolog] Zusätzliche Kopfzeilen.
+ * @property {string} [key] Tonart.
+ * @property {string} [notation] ABC-Notation der Strophen.
+ * @property {string} [refrain] Kehrvers.
+ * @property {string} [refrain_notation] ABC-Notation des Kehrverses.
+ * @property {string} [refrain_text_notation] Text des Kehrverses.
+ * @property {MusicVerse[]} verses Strophen des Liedes.
+ */
+
 export default {
     name: 'MusicEditor',
     components: { SaveButton, FormTextarea, FormInput },
-    props: ['song'],
+    props: {
+        song: {
+            /** @type {import('vue').PropType<MusicSong>} */
+            type: Object,
+            required: true,
+        },
+    },
     computed: {
         music() {
             let music =
@@ -247,10 +278,11 @@ export default {
                 this.mySong.note_length +
                 '\n'
 
-            let verseLines = {}
+            const verseLines = /** @type {Record<string | number, string[]>} */ ({})
             this.mySong.verses.forEach((verse) => {
                 verseLines[verse.number] = []
-                let lines = verse.notation.trim().split('\n')
+                const notation = verse.notation || ''
+                const lines = notation.trim().split('\n')
                 lines.forEach((line) => {
                     if (line.trim() != '') {
                         verseLines[verse.number].push('w:' + verse.number + '.~' + line)
@@ -291,7 +323,8 @@ export default {
                 '\n'
             if (this.mySong.refrain_notation) {
                 let lineCtr = 0
-                let refrainLines = (this.mySong.refrain_text_notation || '').split('\n')
+                const refrainText = this.mySong.refrain_text_notation || ''
+                const refrainLines = refrainText.split('\n')
                 this.mySong.refrain_notation.split('\n').forEach((line) => {
                     music += line + '\n'
                     music += 'w:' + refrainLines[lineCtr] + '\n'
@@ -302,8 +335,8 @@ export default {
         },
     },
     data() {
-        let mySong = this.setupSong(this.song)
-        let verseVisible = {}
+        const mySong = /** @type {MusicSong} */ (this.setupSong(this.song))
+        const verseVisible = /** @type {Record<string | number, boolean>} */ ({})
         for (const verseIndex in mySong.verses) {
             mySong.verses[verseIndex].notation =
                 mySong.verses[verseIndex].notation || mySong.verses[verseIndex].text || ''
@@ -334,6 +367,12 @@ export default {
         },
     },
     methods: {
+        /**
+         * Ergänzt fehlende Notationseinstellungen mit sinnvollen Standardwerten.
+         *
+         * @param {MusicSong} mySong Zu bearbeitendes Lied.
+         * @returns {MusicSong} Lied mit vollständigen Einstellungen.
+         */
         setupSong(mySong) {
             mySong.key = mySong.key || 'C'
             mySong.measure = mySong.measure || '4/4'

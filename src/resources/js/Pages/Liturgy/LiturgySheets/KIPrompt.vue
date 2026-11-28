@@ -40,7 +40,7 @@
         <form-textarea
             label="Vorgeschlagener Prompt"
             v-model="myBody"
-            rows="20"
+            :rows="20"
         />
     </admin-layout>
 </template>

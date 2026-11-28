@@ -57,7 +57,7 @@ export default {
     components: { FormCheck, LiturgySheetConfigurationLayout },
     props: ['service', 'sheetConfig', 'config'],
     data() {
-        var recipients = []
+        const recipients = /** @type {Array<{ id: number, name?: string }>} */ ([])
 
         return {
             myConfig: this.config,

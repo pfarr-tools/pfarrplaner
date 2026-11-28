@@ -127,6 +127,13 @@ import DatasetPager from '../../../components/Ui/dataset/DatasetPager.vue'
 import DatasetShow from '../../../components/Ui/dataset/DatasetShow.vue'
 import NavButton from '../../../components/Ui/buttons/NavButton.vue'
 
+/**
+ * @typedef {Object} LiturgyTemplate
+ * @property {number} id Nummer der Vorlage.
+ * @property {string} [slug] URL-Slug der Vorlage.
+ * @property {string} [title] Titel der Vorlage.
+ */
+
 export default {
     props: ['templates'],
     components: {
@@ -149,15 +156,33 @@ export default {
         createTemplate() {
             this.$inertia.get(route('template.create'))
         },
+        /**
+         * Öffnet den Editor für die ausgewählte Gottesdienstvorlage.
+         *
+         * @param {LiturgyTemplate} template Zu bearbeitende Vorlage.
+         * @returns {void}
+         */
         editTemplate(template) {
-            this.$inertia.get(route('liturgy.editor', template.slug))
+            this.$inertia.get(route('liturgy.editor', [template.slug]))
         },
+        /**
+         * Dupliziert die ausgewählte Gottesdienstvorlage.
+         *
+         * @param {LiturgyTemplate} template Zu duplizierende Vorlage.
+         * @returns {void}
+         */
         duplicateTemplate(template) {
-            this.$inertia.post(route('template.duplicate', template.id))
+            this.$inertia.post(route('template.duplicate', [template.id]))
         },
+        /**
+         * Löscht die ausgewählte Gottesdienstvorlage nach Rückfrage.
+         *
+         * @param {LiturgyTemplate} template Zu löschende Vorlage.
+         * @returns {void}
+         */
         deleteTemplate(template) {
             if (!confirm('Willst du diese Vorlage wirklich unwiderruflich löschen?')) return
-            this.$inertia.delete(route('template.destroy', template.id))
+            this.$inertia.delete(route('template.destroy', [template.id]))
         },
     },
 }

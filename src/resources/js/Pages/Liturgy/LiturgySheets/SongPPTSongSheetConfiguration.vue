@@ -28,7 +28,7 @@
 
 <template>
     <liturgy-sheet-configuration-layout
-        :title="sheetConfig.title"
+        :title="sheetConfig.title || ''"
         :service="service"
         :sheet-config="sheetConfig"
     >
@@ -139,7 +139,7 @@
                         v-if="!titleSlideAttachments.length"
                         title="Titelfolie"
                         :single="true"
-                        :upload-route="route('service.attach', service.slug)"
+                        :upload-route="route('service.attach', [service.slug])"
                         chunk-upload-route="/api/attachment-uploads"
                         :chunk-target="{
                             target_type: 'App\\Models\\Service',
@@ -212,7 +212,7 @@
                 <hr />
                 <form-selectize
                     label="Veranstaltungen aus folgenden Kirchengemeinden einschließen"
-                    :key="this.myCities.length"
+                    :key="myCities.length"
                     multiple
                     v-model="myConfig.showAdsFromCities"
                     name="config[showAdsFromCities][]"
@@ -253,6 +253,46 @@ import FormFileUploader from '../../../components/Ui/forms/FormFileUploader.vue'
 import AttachmentList from '../../../components/Ui/elements/AttachmentList.vue'
 import TabHeader from '../../../components/Ui/tabs/tabHeader.vue'
 import TabHeaders from '../../../components/Ui/tabs/tabHeaders.vue'
+import { typedApi } from '../../../components/LiturgyEditor/Types/ApiClient.js'
+
+/**
+ * @typedef {import('../../../components/Ui/elements/attachmentTypes').AttachmentRecord & { id: number, cut?: string }} PptAttachment
+ */
+
+/**
+ * @typedef {Object} PptService
+ * @property {number} id Nummer des Gottesdienstes.
+ * @property {string} slug URL-Slug des Gottesdienstes.
+ * @property {number} [city_id] Kirchengemeinde des Gottesdienstes.
+ * @property {PptAttachment[]} [attachments] Anhänge des Gottesdienstes.
+ * @property {import('../../../components/LiturgyEditor/Types/LiturgyEditorTypes').LiturgyBlock[]} [liturgy_blocks] Ablauf des Gottesdienstes.
+ * @property {unknown} [liturgy] Alternativer Ablauf des Gottesdienstes.
+ */
+
+/**
+ * @typedef {Object} PptConfig
+ * @property {string} [backgroundColor] Hintergrundfarbe für Textfolien.
+ * @property {string} [backgroundColorEmpty] Hintergrundfarbe für leere Folien.
+ * @property {string} [textColor] Textfarbe.
+ * @property {string} [verticalAlignment] Vertikale Ausrichtung.
+ * @property {number} [fontSize] Schriftgröße.
+ * @property {string} [slideBetweenElements] Zwischenfolie.
+ * @property {string} [titleSlideTitle] Titel der Titelfolie.
+ * @property {string} [titleSlideSubtitle] Untertitel der Titelfolie.
+ * @property {number | null} [titleSlideAttachmentId] Anhang der Titelfolie.
+ * @property {boolean} [includeJingleAndIntro] Jingle und Intro einbinden.
+ * @property {boolean} [includeCredits] Mitwirkende anzeigen.
+ * @property {boolean} [includeSongList] Liederliste anzeigen.
+ * @property {boolean} [includeSongbookReference] Liederbuchhinweise anzeigen.
+ * @property {boolean} [renderMusic] Noten statt Text verwenden.
+ * @property {boolean} [includeVirtualSongsheetQR] QR-Code anzeigen.
+ * @property {boolean} [includeAdLoopStart] Werbung am Anfang einfügen.
+ * @property {boolean} [includeAdLoopEnd] Werbung am Ende einfügen.
+ * @property {Array<number | string>} [includeAdLoopElements] Elemente mit Werbung.
+ * @property {Array<number | string>} [showAdsFromCities] Kirchengemeinden mit Werbung.
+ * @property {number} [adLoopDelay] Weiterschaltung in Sekunden.
+ * @property {string} [outputFormat] Ausgabeformat.
+ */
 
 export default {
     name: 'SongPPTSongSheetConfiguration',
@@ -268,31 +308,56 @@ export default {
         FormCheck,
         LiturgySheetConfigurationLayout,
     },
-    props: ['service', 'sheetConfig', 'config'],
+    props: {
+        service: {
+            /** @type {import('vue').PropType<PptService>} */
+            type: Object,
+            required: true,
+        },
+        sheetConfig: {
+            /** @type {import('vue').PropType<import('../../../components/LiturgyEditor/Types/LiturgyEditorTypes').LiturgySheet>} */
+            type: Object,
+            required: true,
+        },
+        config: {
+            /** @type {import('vue').PropType<PptConfig | null>} */
+            type: Object,
+            default: null,
+        },
+    },
+    /**
+     * Lädt die Kirchengemeinden für die Werbeeinstellungen.
+     *
+     * @returns {void}
+     */
     created() {
-        this.$api()
+        typedApi(this.$api)()
             .get(route('api.cities.index'))
             .then((response) => {
                 this.myCities = response.data
             })
     },
     data() {
-        let myConfig = this.config || {}
-        if (!(myConfig.showAdsFromCities || []).length)
+        const myConfig = /** @type {PptConfig} */ (/** @type {unknown} */ (this.config || {}))
+        if (!(myConfig.showAdsFromCities || []).length && this.service.city_id !== undefined)
             myConfig.showAdsFromCities = [this.service.city_id]
         if (!myConfig.outputFormat) myConfig.outputFormat = 'ppt'
         if (!myConfig.slideBetweenElements) myConfig.slideBetweenElements = 'empty'
 
-        let myItems = []
+        const myItems = /** @type {Array<{ id: number, name?: string }>} */ ([])
         if (!(myConfig.includeAdLoopElements || []).length) myConfig.includeAdLoopElements = []
-        ;(this.service.liturgy || this.service.liturgy_blocks || []).forEach((block) => {
+        const blocks =
+            /** @type {import('../../../components/LiturgyEditor/Types/LiturgyEditorTypes').LiturgyBlock[]} */ (
+                /** @type {unknown} */ (this.service.liturgy || this.service.liturgy_blocks || [])
+            )
+        blocks.forEach((block) => {
             block.items.forEach((item) => {
                 myItems.push({ id: item.id, name: item.title })
             })
         })
 
         return {
-            myCities: [],
+            myCities: /** @type {Array<{ id: number, name?: string }>} */ ([]),
             myConfig,
             myItems,
             myColorOptions: [
@@ -324,9 +389,15 @@ export default {
         },
     },
     methods: {
-        /** Store the uploaded title-slide attachment in the export configuration. */
+        /**
+         * Store the uploaded title-slide attachment in the export configuration.
+         *
+         * @param {PptAttachment[]} attachments Aktuell zum Gottesdienst gehörende Anhänge.
+         * @returns {void}
+         */
         setTitleSlideAttachment(attachments) {
-            const attachment = (attachments || []).find((item) => item.cut === 'ppt-title-slide')
+            const available = attachments || []
+            const attachment = available.find((item) => item.cut === 'ppt-title-slide')
             if (!attachment) {
                 this.myConfig.titleSlideAttachmentId = null
                 this.service.attachments = attachments?.length

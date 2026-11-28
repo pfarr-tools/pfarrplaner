@@ -136,7 +136,7 @@
                     <inertia-link
                         v-if="currentService?.slug"
                         class="btn btn-outline-secondary"
-                        :href="route('service.ads', currentService.slug)"
+                        :href="route('service.ads', [currentService.slug])"
                         title="Werbung bearbeiten"
                     >
                         <span class="mdi mdi-bullhorn me-1"></span>
@@ -305,10 +305,10 @@
                                     </button>
                                     <template v-if="funerals.length">
                                         <button
-                                            v-for="(funeral, funeralIndex, funeralKey) in funerals"
-                                            type="light"
+                                            v-for="(funeral, funeralIndex) in funerals"
+                                            type="button"
                                             class="btn btn-sm btn-outline-secondary me-2"
-                                            :key="funeralKey"
+                                            :key="funeralIndex"
                                             :title="
                                                 'Lebenslauf von ' +
                                                 funeral.buried_name +
@@ -345,6 +345,7 @@
 
 <script>
 import { markRaw } from 'vue'
+import axios from 'axios'
 import { Editor, EditorContent } from '@tiptap/vue-3'
 import StarterKit from '@tiptap/starter-kit'
 import Underline from '@tiptap/extension-underline'
@@ -359,6 +360,42 @@ import { getTextSources } from '../libraries/TextSources'
 import FormTextarea from '../components/Ui/forms/FormTextarea.vue'
 import FormInput from '../components/Ui/forms/FormInput.vue'
 
+/**
+ * @typedef {import('../components/LiturgyEditor/Types/LiturgyEditorTypes').RiteEvent} RiteEvent
+ */
+
+/**
+ * @typedef {Object} SermonService
+ * @property {number} [id] Nummer des Gottesdienstes.
+ * @property {string} slug URL-Slug des Gottesdienstes.
+ * @property {string} date Datum des Gottesdienstes.
+ * @property {string} [titleText] Titel des Gottesdienstes.
+ * @property {string} [locationText] Ort des Gottesdienstes.
+ * @property {boolean} [isEditable] Bearbeitungsrechte des Benutzers.
+ * @property {RiteEvent[]} funerals Beerdigungen des Gottesdienstes.
+ */
+
+/**
+ * @typedef {Object} EditedSermon
+ * @property {number} [id] Nummer der bereits gespeicherten Predigt.
+ * @property {string} title Titel der Predigt.
+ * @property {string} subtitle Untertitel der Predigt.
+ * @property {string} reference Predigttext.
+ * @property {string} series Predigtreihe.
+ * @property {string} summary Zusammenfassung.
+ * @property {string} text Predigttext im HTML-Format.
+ * @property {string} image Bild der Predigt.
+ * @property {string} notes_header Kopfzeile der Notizen.
+ * @property {string} key_points Kernpunkte.
+ * @property {string} questions Fragen.
+ * @property {string} literature Literaturhinweise.
+ * @property {string} audio_recording Audioaufzeichnung.
+ * @property {string} video_url Videolink.
+ * @property {string} external_url Externer Link.
+ * @property {boolean} cc_license Creative-Commons-Lizenz.
+ * @property {boolean} permit_handouts Handouts erlauben.
+ */
+
 export default {
     name: 'sermonEditor',
     components: {
@@ -372,19 +409,38 @@ export default {
         EditorContent,
     },
     props: {
-        sermon: Object,
-        services: Array,
+        sermon: {
+            /** @type {import('vue').PropType<EditedSermon | null>} */
+            type: Object,
+            default: null,
+        },
+        services: {
+            /** @type {import('vue').PropType<SermonService[]>} */
+            type: Array,
+            default: () => [],
+        },
         service: {
+            /** @type {import('vue').PropType<SermonService | null>} */
             type: Object,
             default: null,
         },
     },
     computed: {
+        /**
+         * Ermittelt den Gottesdienst, zu dem die Predigt aktuell gehört.
+         *
+         * @returns {SermonService | null} Aktueller Gottesdienst.
+         */
         currentService() {
             return this.service || this.services?.[0] || null
         },
+        /**
+         * Sammelt alle Beerdigungen der mit der Predigt verknüpften Gottesdienste.
+         *
+         * @returns {RiteEvent[]} Beerdigungen mit Lebensläufen.
+         */
         funerals() {
-            let f = []
+            const f = /** @type {RiteEvent[]} */ ([])
             this.services.forEach((s) => {
                 if (s.funerals.length > 0) {
                     s.funerals.forEach((funeral) => {
@@ -396,7 +452,7 @@ export default {
         },
     },
     data() {
-        var emptySermon = {
+        const emptySermon = /** @type {EditedSermon} */ ({
             title: '',
             subtitle: '',
             reference: '',
@@ -413,14 +469,14 @@ export default {
             external_url: '',
             cc_license: false,
             permit_handouts: false,
-        }
-        var editedSermon = this.sermon ? this.sermon : emptySermon
+        })
+        const editedSermon = /** @type {EditedSermon} */ (this.sermon || emptySermon)
         if (null === editedSermon.text) editedSermon.text = ''
 
-        let allServices = this.services?.length
-            ? this.services
-            : [this.currentService].filter(Boolean)
-        let textSources = {}
+        const allServices = /** @type {SermonService[]} */ (
+            this.services?.length ? this.services : [this.currentService].filter(Boolean)
+        )
+        let textSources = /** @type {Record<string, string>} */ ({})
         allServices.forEach((thisService) => {
             const theseTextSources = getTextSources(thisService)
             textSources = {
@@ -429,11 +485,13 @@ export default {
             }
         })
 
+        const component = /** @type {{ textUpdated: number }} */ (/** @type {unknown} */ (this))
+
         return {
             referenceCopied: 0,
             textUpdated: 0,
             editedSermon: editedSermon,
-            fileUpload: null,
+            fileUpload: /** @type {File | null} */ (null),
             removeImage: false,
             textSources,
             editorText: markRaw(
@@ -448,7 +506,7 @@ export default {
                     ],
                     onUpdate: ({ editor }) => {
                         editedSermon.text = editor.getHTML()
-                        this.textUpdated++
+                        component.textUpdated++
                     },
                 }),
             ),
@@ -473,26 +531,34 @@ export default {
         this.editorLiterature.destroy()
     },
     methods: {
+        /**
+         * Überträgt die Predigt samt Bild an den Server.
+         *
+         * @returns {void}
+         */
         saveSermon() {
-            let formData = new FormData(document.getElementById('formSermon'))
+            const form = /** @type {HTMLFormElement | null} */ (
+                document.getElementById('formSermon')
+            )
+            const formData = new FormData(form || undefined)
             for (const [key, value] of Object.entries(this.editedSermon)) {
-                if (key != 'image') formData.append(key, value || '')
+                if (key !== 'image') {
+                    formData.append(key, value ? String(value) : '')
+                }
             }
-            if (!formData.has('cc_license')) formData.append('cc_license', 0)
-            if (!formData.has('permit_handouts')) formData.append('permit_handouts', 0)
-            if (this.removeImage) formData.append('remove_image', 1)
+            if (!formData.has('cc_license')) formData.append('cc_license', '0')
+            if (!formData.has('permit_handouts')) formData.append('permit_handouts', '0')
+            if (this.removeImage) formData.append('remove_image', '1')
             if (this.fileUpload) {
                 formData.append('image', this.fileUpload)
             }
+            const service = this.currentService
+            if (!service) return
             if (undefined === this.editedSermon.id) {
-                this.$inertia.post(
-                    route('sermon.store', { service: this.currentService.slug }),
-                    formData,
-                    {
-                        headers: { 'Content-Type': 'multipart/form-data' },
-                        preserveState: false,
-                    },
-                )
+                this.$inertia.post(route('sermon.store', { service: service.slug }), formData, {
+                    headers: { 'Content-Type': 'multipart/form-data' },
+                    preserveState: false,
+                })
             } else {
                 formData.append('_method', 'PATCH')
                 this.$inertia.post(
@@ -505,6 +571,12 @@ export default {
                 )
             }
         },
+        /**
+         * Trennt die Predigt von einem Gottesdienst.
+         *
+         * @param {SermonService} service Zu trennender Gottesdienst.
+         * @returns {void}
+         */
         uncoupleService(service) {
             if (
                 this.services.length > 1 ||
@@ -517,12 +589,31 @@ export default {
                 })
             }
         },
+        /**
+         * Übernimmt das ausgewählte Bild in den Formularstatus.
+         *
+         * @param {Event} event Change-Event der Dateiauswahl.
+         * @returns {void}
+         */
         setImage(event) {
-            this.fileUpload = event.target.files[0]
+            const input = /** @type {HTMLInputElement | null} */ (event.target)
+            this.fileUpload = input?.files?.[0] || null
         },
+        /**
+         * Fügt Text an der aktuellen Position im Editor ein.
+         *
+         * @param {import('@tiptap/vue-3').Editor} editor Zu bearbeitender Editor.
+         * @param {string} text Einzufügender Text.
+         * @returns {void}
+         */
         insertText(editor, text) {
             if (text) editor.chain().focus().insertContent(text).run()
         },
+        /**
+         * Fragt eine Bibelstelle ab und fügt den gefundenen Text ein.
+         *
+         * @returns {void}
+         */
         insertBible() {
             var reference = window.prompt('Welche Bibelstelle möchtest du einfügen?')
             axios
@@ -541,10 +632,22 @@ export default {
                     }
                 })
         },
+        /**
+         * Übernimmt die ausgewählte Bibelstelle in die Predigt.
+         *
+         * @param {string} ref Bibelstellenangabe.
+         * @returns {void}
+         */
         setSermonReference(ref) {
             this.editedSermon.reference = ref
             this.referenceCopied++
         },
+        /**
+         * Fügt den Lebenslauf einer beerdigten Person in die Predigt ein.
+         *
+         * @param {RiteEvent} funeral Beerdigung mit Lebenslauf.
+         * @returns {void}
+         */
         insertFuneralStory(funeral) {
             this.editorText
                 .chain()

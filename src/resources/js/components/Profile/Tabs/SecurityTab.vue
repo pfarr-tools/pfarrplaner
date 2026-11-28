@@ -498,6 +498,15 @@ import QRCode from 'qrcode'
 import { Dataset, DatasetItem } from 'vue-dataset'
 import OneTimeCodeInput from '../../Ui/forms/OneTimeCodeInput.vue'
 import { PasskeyRegistration } from '@/lib/passkeyRegistration'
+
+/**
+ * @typedef {{ id: number, name: string, authenticator?: string, [key: string]: unknown }} Passkey
+ */
+
+/**
+ * @typedef {{ provisioning_uri: string, recovery_codes?: string[], [key: string]: unknown }} TwoFactorSetup
+ */
+
 export default {
     name: 'SecurityTab',
     components: { Dataset, DatasetItem, OneTimeCodeInput },
@@ -510,7 +519,7 @@ export default {
     emits: ['two-factor-enabled', 'two-factor-disabled', 'passkey-created'],
     data() {
         return {
-            setup: null,
+            setup: /** @type {TwoFactorSetup | null} */ (null),
             qrCode: '',
             setupStep: 1,
             setupModalOpen: false,
@@ -519,7 +528,13 @@ export default {
             clipboardError: '',
             factorEnabled: this.twoFactorEnabled,
             factorPending: this.twoFactorPending,
-            managedPasskeys: this.passkeys.map((passkey) => ({ ...passkey })),
+            managedPasskeys: /** @type {Passkey[]} */ (
+                /** @type {unknown} */ (
+                    this.passkeys.map((passkey) => ({
+                        .../** @type {Record<string, unknown>} */ (passkey),
+                    }))
+                )
+            ),
             newPasskeyName: '',
             passkeyNameModalOpen: false,
             passkeyBusy: false,
@@ -534,7 +549,10 @@ export default {
     computed: {
         /** Read the TOTP key locally from the provisioning URI. */
         provisioningSecret() {
-            return new window.URL(this.setup.provisioning_uri).searchParams.get('secret') || ''
+            const setup = this.setup
+            return setup
+                ? new window.URL(setup.provisioning_uri).searchParams.get('secret') || ''
+                : ''
         },
         /** Return recovery codes as newline-separated text for display and copying. */
         recoveryCodesText() {
@@ -542,7 +560,23 @@ export default {
         },
     },
     methods: {
-        /** Copy setup data and report clipboard success or failure to the user. */
+        /**
+         * Setzt den Fokus auf ein per Template-Ref markiertes Element.
+         *
+         * @param {unknown} ref Aufzulösendes Template-Ref.
+         * @returns {void}
+         */
+        focusRef(ref) {
+            const element = /** @type {HTMLElement | null | undefined} */ (ref)
+            element?.focus()
+        },
+        /**
+         * Copy setup data and report clipboard success or failure to the user.
+         *
+         * @param {string} value Zu kopierender Inhalt.
+         * @param {string} field Kennung des kopierten Feldes.
+         * @returns {Promise<void>}
+         */
         async copyToClipboard(value, field) {
             this.clipboardError = ''
             this.copiedField = ''
@@ -555,53 +589,75 @@ export default {
                     'Der Inhalt konnte nicht kopiert werden. Bitte markiere ihn und kopiere ihn manuell.'
             }
         },
-        /** Register a discoverable passkey in the authenticated session. */
+        /**
+         * Register a discoverable passkey in the authenticated session.
+         *
+         * @returns {Promise<void>}
+         */
         async registerPasskey() {
             if (this.passkeyBusy || !this.newPasskeyName.trim()) return
 
             this.passkeyBusy = true
             this.passkeyError = ''
             try {
-                const result = await PasskeyRegistration.register({
-                    name: this.newPasskeyName.trim(),
-                    routes: {
-                        options: window.route('user.passkeys.options'),
-                        submit: window.route('user.passkeys.store'),
-                        diagnostics: window.route('user.passkeys.diagnostics'),
-                    },
-                })
+                const result = /** @type {Passkey} */ (
+                    await PasskeyRegistration.register({
+                        name: this.newPasskeyName.trim(),
+                        routes: {
+                            options: window.route('user.passkeys.options'),
+                            submit: window.route('user.passkeys.store'),
+                            diagnostics: window.route('user.passkeys.diagnostics'),
+                        },
+                    })
+                )
                 this.managedPasskeys.unshift({ ...result, authenticator: 'Passkey' })
                 this.newPasskeyName = ''
                 this.$emit('passkey-created')
                 this.passkeyNameModalOpen = false
-                this.$nextTick(() => this.$refs.registerPasskeyTrigger?.focus())
+                this.$nextTick(() => this.focusRef(this.$refs.registerPasskeyTrigger))
             } catch (error) {
-                this.passkeyError = error.message
+                this.passkeyError =
+                    error instanceof Error
+                        ? error.message
+                        : 'Passkey-Einrichtung nicht möglich. Bitte erneut versuchen.'
             } finally {
                 this.passkeyBusy = false
             }
         },
-        /** Open the passkey-name dialog and move focus to its input. */
+        /**
+         * Open the passkey-name dialog and move focus to its input.
+         *
+         * @returns {void}
+         */
         openPasskeyNameDialog() {
             this.newPasskeyName = ''
             this.passkeyError = ''
             this.passkeyNameModalOpen = true
-            this.$nextTick(() => this.$refs.passkeyNameInput?.focus())
+            this.$nextTick(() => this.focusRef(this.$refs.passkeyNameInput))
         },
-        /** Close the device-name dialog and restore focus to its trigger. */
+        /**
+         * Close the device-name dialog and restore focus to its trigger.
+         *
+         * @returns {void}
+         */
         closePasskeyNameDialog() {
             if (this.passkeyBusy) return
 
             this.passkeyNameModalOpen = false
             this.newPasskeyName = ''
             this.passkeyError = ''
-            this.$nextTick(() => this.$refs.registerPasskeyTrigger?.focus())
+            this.$nextTick(() => this.focusRef(this.$refs.registerPasskeyTrigger))
         },
-        /** Persist a changed display name for one owned passkey. */
+        /**
+         * Persist a changed display name for one owned passkey.
+         *
+         * @param {Passkey} passkey Umzubenennender Passkey.
+         * @returns {Promise<void>}
+         */
         async renamePasskey(passkey) {
             await this.runPasskeyManagement(async () => {
                 const response = await axios.patch(
-                    window.route('user.passkeys.rename', passkey.id),
+                    window.route('user.passkeys.rename', [passkey.id]),
                     {
                         name: passkey.name,
                     },
@@ -609,16 +665,26 @@ export default {
                 passkey.name = response.data.name
             })
         },
-        /** Revoke one passkey after explicit confirmation. */
+        /**
+         * Revoke one passkey after explicit confirmation.
+         *
+         * @param {Passkey} passkey Zu widerrufender Passkey.
+         * @returns {Promise<void>}
+         */
         async revokePasskey(passkey) {
             if (!window.confirm(`Passkey „${passkey.name}“ wirklich widerrufen?`)) return
 
             await this.runPasskeyManagement(async () => {
-                await axios.delete(window.route('user.passkeys.destroy', passkey.id))
+                await axios.delete(window.route('user.passkeys.destroy', [passkey.id]))
                 this.managedPasskeys = this.managedPasskeys.filter((item) => item.id !== passkey.id)
             })
         },
-        /** Run an authenticated passkey mutation and report failures. */
+        /**
+         * Run an authenticated passkey mutation and report failures.
+         *
+         * @param {() => Promise<void>} action Auszuführende Passkey-Änderung.
+         * @returns {Promise<void>}
+         */
         async runPasskeyManagement(action) {
             this.passkeyBusy = true
             this.passkeyError = ''
@@ -630,7 +696,11 @@ export default {
                 this.passkeyBusy = false
             }
         },
-        /** Open and reset the guided enrollment dialog. */
+        /**
+         * Open and reset the guided enrollment dialog.
+         *
+         * @returns {void}
+         */
         openSetup() {
             this.setup = null
             this.qrCode = ''
@@ -643,7 +713,11 @@ export default {
             this.setupModalOpen = true
             this.$nextTick(() => this.$el.querySelector('.setup-dialog')?.focus())
         },
-        /** Clear transient secrets when the enrollment dialog is closed. */
+        /**
+         * Clear transient secrets when the enrollment dialog is closed.
+         *
+         * @returns {void}
+         */
         closeSetup() {
             if (this.twoFactor.busy) return
 
@@ -655,15 +729,23 @@ export default {
             this.clipboardError = ''
             this.twoFactor.error = ''
             this.twoFactor.code = ''
-            this.$nextTick(() => this.$refs.setupTrigger?.focus())
+            this.$nextTick(() => this.focusRef(this.$refs.setupTrigger))
         },
-        /** Keep keyboard focus inside the guided setup dialog. */
+        /**
+         * Keep keyboard focus inside the guided setup dialog.
+         *
+         * @param {KeyboardEvent} event Tastaturereignis im Dialog.
+         * @returns {void}
+         */
         trapSetupFocus(event) {
-            const dialog = event.currentTarget
-            const focusable = Array.from(
-                dialog.querySelectorAll(
-                    'button:not([disabled]), input:not([disabled]):not([type="hidden"]), summary, [tabindex]:not([tabindex="-1"])',
-                ),
+            const dialog = /** @type {HTMLElement | null} */ (event.currentTarget)
+            if (!dialog) return
+            const focusable = /** @type {HTMLElement[]} */ (
+                Array.from(
+                    dialog.querySelectorAll(
+                        'button:not([disabled]), input:not([disabled]):not([type="hidden"]), summary, [tabindex]:not([tabindex="-1"])',
+                    ),
+                )
             )
             if (!focusable.length) {
                 event.preventDefault()
@@ -672,6 +754,7 @@ export default {
 
             const first = focusable[0]
             const last = focusable[focusable.length - 1]
+            if (!first || !last) return
             if (
                 event.shiftKey &&
                 (document.activeElement === first || document.activeElement === dialog)
@@ -686,7 +769,11 @@ export default {
                 first.focus()
             }
         },
-        /** Start TOTP enrollment for the authenticated account. */
+        /**
+         * Start TOTP enrollment for the authenticated account.
+         *
+         * @returns {Promise<void>}
+         */
         async startTwoFactor() {
             if (this.twoFactor.busy) return
 
@@ -700,7 +787,11 @@ export default {
                 },
             )
         },
-        /** Confirm the code from the authenticator application. */
+        /**
+         * Confirm the code from the authenticator application.
+         *
+         * @returns {Promise<void>}
+         */
         async confirmTwoFactor() {
             await this.runTwoFactorRequest(
                 () =>
@@ -717,11 +808,15 @@ export default {
                     this.twoFactor.code = ''
                     this.$emit('two-factor-enabled')
                     this.twoFactor.error = ''
-                    this.$nextTick(() => this.$refs.setupTrigger?.focus())
+                    this.$nextTick(() => this.focusRef(this.$refs.setupTrigger))
                 },
             )
         },
-        /** Disable TOTP after explicit confirmation. */
+        /**
+         * Disable TOTP after explicit confirmation.
+         *
+         * @returns {Promise<void>}
+         */
         async disableTwoFactor() {
             if (!window.confirm('Zwei-Faktor-Authentifizierung wirklich deaktivieren?')) return
             await this.runTwoFactorRequest(
@@ -734,7 +829,13 @@ export default {
                 },
             )
         },
-        /** Execute a TOTP request and normalize its generic error responses. */
+        /**
+         * Execute a TOTP request and normalize its generic error responses.
+         *
+         * @param {() => Promise<import('axios').AxiosResponse>} request Auszuführender HTTP-Request.
+         * @param {(response: import('axios').AxiosResponse) => void | Promise<void>} onSuccess Erfolgsbehandlung.
+         * @returns {Promise<void>}
+         */
         async runTwoFactorRequest(request, onSuccess) {
             this.twoFactor.busy = true
             this.twoFactor.error = ''
@@ -743,10 +844,14 @@ export default {
                 const response = await request()
                 await onSuccess(response)
             } catch (error) {
+                const httpError =
+                    /** @type {import('axios').AxiosError<{ errors?: { code?: string[] } }>} */ (
+                        error
+                    )
                 this.twoFactor.error =
-                    error.response?.status === 429
+                    httpError.response?.status === 429
                         ? 'Zu viele Versuche. Bitte später erneut versuchen.'
-                        : error.response?.data?.errors?.code?.[0] ||
+                        : httpError.response?.data?.errors?.code?.[0] ||
                           'Die Zwei-Faktor-Aktion konnte nicht ausgeführt werden.'
             } finally {
                 this.twoFactor.busy = false

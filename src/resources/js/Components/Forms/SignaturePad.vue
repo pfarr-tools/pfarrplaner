@@ -43,6 +43,10 @@
 let nextId = 0
 
 /**
+ * @typedef {{ x: number, y: number }} SignaturePoint
+ */
+
+/**
  * Capture one person's electronic signature as a PNG image.
  */
 export default {
@@ -56,15 +60,17 @@ export default {
     data() {
         return {
             canvasId: `signature-pad-${nextId++}`,
-            context: null,
+            context: /** @type {CanvasRenderingContext2D | null} */ (null),
             drawing: false,
             isEmpty: !this.modelValue,
-            lastPoint: null,
-            strokes: [],
+            lastPoint: /** @type {SignaturePoint | null} */ (null),
+            strokes: /** @type {SignaturePoint[][]} */ ([]),
         }
     },
     mounted() {
-        this.context = this.$refs.canvas.getContext('2d')
+        const canvas = this.getCanvas()
+        if (!canvas) return
+        this.context = canvas.getContext('2d')
         this.resizeCanvas()
         window.addEventListener('resize', this.resizeCanvas)
     },
@@ -73,17 +79,25 @@ export default {
     },
     methods: {
         /**
+         * Return the canvas element once the template ref has been mounted.
+         *
+         * @returns {HTMLCanvasElement | null} The canvas element.
+         */
+        getCanvas() {
+            return /** @type {HTMLCanvasElement | null} */ (this.$refs.canvas)
+        },
+        /**
          * Keep the canvas density-independent while preserving drawn points.
          *
          * @returns {void}
          */
         resizeCanvas() {
-            if (!this.context || !this.$refs.canvas) return
+            const canvas = this.getCanvas()
+            if (!this.context || !canvas) return
             const ratio = Math.max(window.devicePixelRatio || 1, 1)
-            const canvas = this.$refs.canvas
             canvas.width = Math.max(canvas.offsetWidth, 300) * ratio
             canvas.height = Math.max(canvas.offsetHeight, 144) * ratio
-            this.context.setTransform?.(ratio, 0, 0, ratio, 0, 0)
+            this.context.setTransform(ratio, 0, 0, ratio, 0, 0)
             this.redraw()
         },
         /**
@@ -93,10 +107,12 @@ export default {
          * @returns {void}
          */
         handlePointerDown(event) {
-            event.currentTarget.setPointerCapture?.(event.pointerId)
+            const target = /** @type {Element | null} */ (event.currentTarget)
+            target?.setPointerCapture?.(event.pointerId)
             this.drawing = true
-            this.lastPoint = this.pointFromEvent(event)
-            this.strokes.push([this.lastPoint])
+            const point = this.pointFromEvent(event)
+            this.lastPoint = point
+            this.strokes.push([point])
         },
         /**
          * Draw one pointer segment and retain it for orientation changes.
@@ -105,13 +121,16 @@ export default {
          * @returns {void}
          */
         handlePointerMove(event) {
-            if (!this.drawing) return
+            const context = this.context
+            const lastPoint = this.lastPoint
+            if (!this.drawing || !context || !lastPoint) return
             const point = this.pointFromEvent(event)
-            this.context.beginPath()
-            this.context.moveTo(this.lastPoint.x, this.lastPoint.y)
-            this.context.lineTo(point.x, point.y)
-            this.context.stroke()
-            this.strokes.at(-1).push(point)
+            context.beginPath()
+            context.moveTo(lastPoint.x, lastPoint.y)
+            context.lineTo(point.x, point.y)
+            context.stroke()
+            const stroke = this.strokes.at(-1)
+            if (stroke) stroke.push(point)
             this.lastPoint = point
         },
         /**
@@ -131,7 +150,9 @@ export default {
          * @returns {{x: number, y: number}} Canvas coordinates.
          */
         pointFromEvent(event) {
-            const bounds = this.$refs.canvas.getBoundingClientRect()
+            const canvas = this.getCanvas()
+            if (!canvas) return { x: event.clientX, y: event.clientY }
+            const bounds = canvas.getBoundingClientRect()
             return { x: event.clientX - bounds.left, y: event.clientY - bounds.top }
         },
         /**
@@ -140,16 +161,20 @@ export default {
          * @returns {void}
          */
         redraw() {
-            this.context.clearRect(0, 0, this.$refs.canvas.width, this.$refs.canvas.height)
-            this.context.lineWidth = 1.6
-            this.context.lineCap = 'round'
-            this.context.strokeStyle = '#111'
+            const canvas = this.getCanvas()
+            const context = this.context
+            if (!canvas || !context) return
+            context.clearRect(0, 0, canvas.width, canvas.height)
+            context.lineWidth = 1.6
+            context.lineCap = 'round'
+            context.strokeStyle = '#111'
             this.strokes.forEach((stroke) => {
                 if (stroke.length < 2) return
-                this.context.beginPath()
-                this.context.moveTo(stroke[0].x, stroke[0].y)
-                stroke.slice(1).forEach((point) => this.context.lineTo(point.x, point.y))
-                this.context.stroke()
+                const first = stroke[0]
+                context.beginPath()
+                context.moveTo(first.x, first.y)
+                stroke.slice(1).forEach((point) => context.lineTo(point.x, point.y))
+                context.stroke()
             })
         },
         /**
@@ -159,7 +184,8 @@ export default {
          */
         emitSignature() {
             this.isEmpty = this.strokes.length === 0
-            const image = this.isEmpty ? '' : this.$refs.canvas.toDataURL('image/png')
+            const canvas = this.getCanvas()
+            const image = this.isEmpty || !canvas ? '' : canvas.toDataURL('image/png')
             this.$emit('update:modelValue', image)
             this.$emit('changed', image)
         },
@@ -170,7 +196,10 @@ export default {
          */
         clear() {
             this.strokes = []
-            this.context?.clearRect(0, 0, this.$refs.canvas.width, this.$refs.canvas.height)
+            const canvas = this.getCanvas()
+            if (canvas && this.context) {
+                this.context.clearRect(0, 0, canvas.width, canvas.height)
+            }
             this.isEmpty = true
             this.$emit('update:modelValue', '')
             this.$emit('changed', '')

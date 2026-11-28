@@ -55,8 +55,8 @@
                     method="post"
                     :action="
                         route('liturgy.download', {
-                            service: this.service.slug,
-                            key: this.sheetConfig.key,
+                            service: service.slug,
+                            key: sheetConfig.key,
                         })
                     "
                 >
@@ -74,13 +74,37 @@ import CardHeader from '../../../components/Ui/cards/cardHeader.vue'
 import CardBody from '../../../components/Ui/cards/cardBody.vue'
 import FormCsrfToken from '../../../components/Ui/forms/FormCsrfToken.vue'
 
+/**
+ * @typedef {{ slug: string, [key: string]: unknown }} LiturgyConfigService
+ */
+
 export default {
     name: 'LiturgySheetConfigurationLayout',
     components: { FormCsrfToken, CardBody, CardHeader, Card },
-    props: ['title', 'service', 'sheetConfig'],
+    props: {
+        title: { type: String, required: true },
+        service: {
+            /** @type {import('vue').PropType<LiturgyConfigService>} */
+            type: Object,
+            required: true,
+        },
+        sheetConfig: {
+            /** @type {import('vue').PropType<import('../../../components/LiturgyEditor/Types/LiturgyEditorTypes').LiturgySheet>} */
+            type: Object,
+            required: true,
+        },
+    },
     methods: {
+        /**
+         * Sendet das Einstellungsformular des Liturgieblatts ab.
+         *
+         * @returns {void}
+         */
         submit() {
-            document.getElementById('configForm').submit()
+            const form = /** @type {HTMLFormElement | null} */ (
+                document.getElementById('configForm')
+            )
+            form?.submit()
         },
         back() {
             history.back()

@@ -89,7 +89,7 @@
                 >
                     <inertia-link
                         class="btn btn-outline-secondary"
-                        :href="route('service.edit', service.slug)"
+                        :href="route('service.edit', [service.slug])"
                         title="Gottesdienst bearbeiten"
                     >
                         <span class="mdi mdi-pencil me-lg-1"></span>
@@ -104,7 +104,7 @@
                     </button>
                     <inertia-link
                         class="btn btn-outline-secondary"
-                        :href="route('service.sermon.editor', service.slug)"
+                        :href="route('service.sermon.editor', [service.slug])"
                         title="Liturgie anzeigen"
                     >
                         <span class="mdi mdi-microphone me-lg-1"></span>
@@ -113,7 +113,7 @@
                     <inertia-link
                         v-if="service.slug && !templateMode"
                         class="btn btn-outline-secondary"
-                        :href="route('service.ads', service.slug)"
+                        :href="route('service.ads', [service.slug])"
                         title="Werbung bearbeiten"
                     >
                         <span class="mdi mdi-bullhorn me-lg-1"></span>
@@ -197,10 +197,27 @@ import LiturgyMaterialsButton from '../components/LiturgyEditor/Elements/Liturgy
 import LiturgySheetDownloadButton from '../components/LiturgyEditor/Elements/LiturgySheetDownloadButton.vue'
 import LiturgyWorkspaceHeader from '../components/LiturgyEditor/Pane/LiturgyWorkspaceHeader.vue'
 
+/**
+ * @typedef {import('../components/LiturgyEditor/Types/LiturgyEditorTypes').Service} Service
+ * @typedef {import('../components/LiturgyEditor/Types/LiturgyEditorTypes').LiturgySheet} LiturgySheet
+ * @typedef {import('../components/LiturgyEditor/Types/LiturgyEditorTypes').Person} Person
+ * @typedef {import('../components/LiturgyEditor/Types/LiturgyEditorTypes').LiturgyBlock} LiturgyBlock
+ * @typedef {import('../components/LiturgyEditor/Types/LiturgyEditorTypes').LiturgyItem} LiturgyItem
+ * @typedef {import('../components/LiturgyEditor/Types/LiturgyEditorTypes').LiturgyPageProps} LiturgyPageProps
+ */
+
 export default {
     props: {
-        service: Object,
-        liturgySheets: Object,
+        service: {
+            /** @type {import('vue').PropType<Service>} */
+            type: Object,
+            required: true,
+        },
+        liturgySheets: {
+            /** @type {import('vue').PropType<Record<string, LiturgySheet>>} */
+            type: Object,
+            default: () => ({}),
+        },
         autoFocusBlock: {
             type: String,
             default: null,
@@ -210,8 +227,9 @@ export default {
             default: null,
         },
         ministries: {
-            type: Object,
-            default: [],
+            /** @type {import('vue').PropType<Person[]>} */
+            type: Array,
+            default: () => [],
         },
         markers: {
             type: Object,
@@ -237,16 +255,23 @@ export default {
         if (undefined == this.$settings.wpm) this.$settings.wpm = 110
 
         return {
-            blockIndex: null,
-            itemIndex: null,
-            element: null,
+            blockIndex: /** @type {number | null} */ (null),
+            itemIndex: /** @type {number | null} */ (null),
+            element: /** @type {LiturgyItem | LiturgyBlock | null} */ (null),
             infoWindow: false,
-            templateMode: this.service.isTemplate,
+            showModal: false,
+            templateMode: !!this.service.isTemplate,
             myService: this.service,
             blockCount: (this.service.liturgy_blocks || []).length,
         }
     },
     methods: {
+        /**
+         * Ermittelt den Seitentitel für Gottesdienst oder Vorlage.
+         *
+         * @param {Service} service Dargestellter Gottesdienst.
+         * @returns {string} Seitentitel.
+         */
         title(service) {
             if (this.templateMode) return 'Vorlage bearbeiten'
             return (
@@ -256,54 +281,111 @@ export default {
                 service.timeText
             )
         },
+        /**
+         * Übernimmt das fokussierte Ablaufelement aus dem Liturgiebaum.
+         *
+         * @param {number | null} blockIndex Index des Abschnitts.
+         * @param {number | null} itemIndex Index des Elements im Abschnitt.
+         * @param {LiturgyItem | LiturgyBlock | null} element Fokussiertes Element.
+         * @returns {void}
+         */
         updateFocus(blockIndex, itemIndex, element) {
             this.blockIndex = blockIndex
             this.itemIndex = itemIndex
             this.element = element
             this.showModal = true
         },
+        /**
+         * Aktualisiert die Anzahl der Abschnitte des Ablaufs.
+         *
+         * @param {number} blockCount Neue Anzahl der Abschnitte.
+         * @returns {void}
+         */
         updateBlockCount(blockCount) {
             this.blockCount = blockCount
         },
+        /**
+         * Speichert die Einstellung zum Runden der Zeitangaben.
+         *
+         * @returns {void}
+         */
         setLiturgyTimesRounded() {
+            const user = /** @type {LiturgyPageProps} */ (/** @type {unknown} */ (this.$page.props))
+                .currentUser
             this.$inertia.post(
                 route('setting.set', {
-                    user: this.$page.props.currentUser.data.id,
+                    user: user.data.id,
                     key: 'liturgy_times_rounded',
                 }),
                 {
-                    value: this.$settings.liturgy_times_rounded,
+                    value: /** @type {boolean} */ (this.$settings.liturgy_times_rounded),
                 },
             )
             window.location.reload()
         },
+        /**
+         * Speichert die Sprechgeschwindigkeit des aktuellen Benutzers.
+         *
+         * @returns {void}
+         */
         setWPM() {
-            this.$inertia.post(
-                route('setting.set', { user: this.$page.props.currentUser.data.id, key: 'wpm' }),
-                {
-                    value: this.$settings.wpm,
-                },
-            )
+            const user = /** @type {LiturgyPageProps} */ (/** @type {unknown} */ (this.$page.props))
+                .currentUser
+            this.$inertia.post(route('setting.set', { user: user.data.id, key: 'wpm' }), {
+                value: /** @type {number} */ (this.$settings.wpm),
+            })
         },
+        /**
+         * Lädt die Seite nach geänderten Einstellungen neu.
+         *
+         * @returns {void}
+         */
         reloadPage() {
             window.location.reload()
         },
+        /**
+         * Öffnet den Import-Dialog des Liturgiebaums.
+         *
+         * @returns {void}
+         */
         openImport() {
-            this.$refs.liturgyTree?.openImportModal()
+            const tree = /** @type {{ openImportModal: () => void } | undefined} */ (
+                /** @type {unknown} */ (this.$refs.liturgyTree)
+            )
+            tree?.openImportModal()
         },
+        /**
+         * Speichert die Änderungen an der aktuellen Vorlage.
+         *
+         * @returns {void}
+         */
         saveTemplate() {
-            this.$inertia.patch(route('template.update', this.myService.id), this.myService)
+            const payload =
+                /** @type {Record<string, string | number | boolean | null | undefined>} */ (
+                    /** @type {unknown} */ (this.myService)
+                )
+            this.$inertia.patch(route('template.update', [this.myService.id]), payload)
         },
+        /**
+         * Speichert den aktuellen Gottesdienst als neue Vorlage.
+         *
+         * @returns {void}
+         */
         saveAsTemplate() {
             this.$inertia.post(
-                route('template.saveAsTemplate', this.service.id),
+                route('template.saveAsTemplate', [this.service.id]),
                 {},
                 { preserveState: false },
             )
         },
+        /**
+         * Löscht die aktuelle Vorlage nach Rückfrage.
+         *
+         * @returns {void}
+         */
         deleteTemplate() {
             if (!confirm('Willst du diese Vorlage wirklich unwiderruflich löschen?')) return
-            this.$inertia.delete(route('template.destroy', this.service.id))
+            this.$inertia.delete(route('template.destroy', [this.service.id]))
         },
     },
 }
