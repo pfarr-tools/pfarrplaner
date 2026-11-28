@@ -213,14 +213,15 @@ export default {
         },
     },
     data() {
-        const sources = this.sources || {}
+        const sources = /** @type {Record<string, string>} */ (this.sources || {})
+        const pageProps = /** @type {Record<string, {versions: string[]}>} */ (this.$page.props)
 
         const myOptions = []
         for (const sourceKey in sources) {
             myOptions.push({ id: sources[sourceKey], name: sourceKey + ': ' + sources[sourceKey] })
         }
 
-        const availableVersions = [...this.$page.props.bible.versions]
+        const availableVersions = [...pageProps.bible.versions]
         if (this.allowOwnVersion) {
             availableVersions.push('Eigener Text')
         }
@@ -228,7 +229,7 @@ export default {
         /** The current Bible reference including its selected translation version. */
         let myValue = (this.modelValue !== undefined ? this.modelValue : this.value) || ''
         if (!myValue.includes('['))
-            myValue += ' [' + (this.version || this.$page.props.bible.versions[0] || '') + ']'
+            myValue += ' [' + (this.version || pageProps.bible.versions[0] || '') + ']'
         const parts = myValue.split('[')
         const myVersion = parts[1].replace(']', '').trim()
         const myReference = parts[0].replace(/ $/, '')
@@ -295,23 +296,43 @@ export default {
                 ?.writeText(this.myBibleText + ' (' + this.myReference + ')')
                 .then(() => {})
         },
+        /**
+         * Select a Bible reference from the source list.
+         *
+         * @param {string} id Reference selected by the user.
+         * @returns {void}
+         */
         setTextFromList(id) {
             this.myReference = id
             this.setNewValue()
-            this.$refs.sourceToggle?.click()
+            const toggle = /** @type {HTMLElement|undefined} */ (this.$refs.sourceToggle)
+            toggle?.click()
         },
+        /**
+         * Select a Bible translation version.
+         *
+         * @param {string} option Version selected by the user.
+         * @returns {void}
+         */
         setVersion(option) {
             this.myVersion = option
             this.setNewValue()
-            this.$refs.versionToggle?.click()
+            const toggle = /** @type {HTMLElement|undefined} */ (this.$refs.versionToggle)
+            toggle?.click()
         },
         setNewValue(fetchBibleText = true) {
             this.myValue = this.myReference + ' [' + this.myVersion + ']'
             this.returnInput()
             if (fetchBibleText) this.bibleText(this)
         },
+        /**
+         * Update the reference from the text input.
+         *
+         * @param {Event} e Input event of the reference field.
+         * @returns {void}
+         */
         handleInput(e) {
-            this.myReference = e.target.value
+            this.myReference = /** @type {HTMLInputElement} */ (e.target).value
             this.setNewValue()
         },
         returnInput() {

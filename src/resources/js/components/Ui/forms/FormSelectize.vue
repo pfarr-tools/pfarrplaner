@@ -100,6 +100,23 @@ import Multiselect from '@vueform/multiselect'
 import '@vueform/multiselect/themes/default.css'
 import { uid } from '../../../libraries/uid'
 
+/**
+ * Multiselect settings accepted by the component.
+ *
+ * @typedef {{
+ *     valueField?: string,
+ *     labelField?: string,
+ *     optgroupField?: string,
+ *     optgroupLabelField?: string,
+ *     optgroupValueField?: string,
+ *     optgroups?: Array<Record<string, unknown>>,
+ *     options?: Array<Record<string, unknown>>,
+ *     allowEmptyOption?: boolean,
+ *     emptyOptionLabel?: string,
+ *     [key: string]: unknown
+ * }} SelectizeSettings
+ */
+
 export default {
     name: 'FormSelectize',
     components: { FormGroup, Multiselect },
@@ -116,7 +133,11 @@ export default {
         help: String,
         placeholder: String,
         error: String,
-        settings: {},
+        settings: {
+            /** @type {import('vue').PropType<SelectizeSettings>} */
+            type: Object,
+            default: () => ({}),
+        },
         preLabel: String,
         multiple: { type: Boolean, default: false },
         canClear: { type: Boolean, default: true },
@@ -150,11 +171,19 @@ export default {
         hasNativeSupport() {
             return !!this.name
         },
+        /**
+         * Options resolved from the configured props and settings.
+         *
+         * @returns {Array<Record<string, unknown>>}
+         */
         resolvedOptions() {
+            /** @type {Array<Record<string, unknown>>} */
             let opts = []
-            if (this.options && this.options.length > 0) opts = this.options
-            else if (this.items && this.items.length > 0) opts = this.items
-            else if (this.settings && this.settings.options) opts = this.settings.options
+            if (this.options && this.options.length > 0)
+                opts = /** @type {Array<Record<string, unknown>>} */ (this.options)
+            else if (this.items && this.items.length > 0)
+                opts = /** @type {Array<Record<string, unknown>>} */ (this.items)
+            else if (this.settings?.options) opts = this.settings.options
 
             if (!this.isGrouped) {
                 if (this.settings && this.settings.allowEmptyOption) {
@@ -167,12 +196,14 @@ export default {
                 return opts
             }
 
+            const settings = /** @type {SelectizeSettings} */ (this.settings || {})
             const {
                 optgroupField,
                 optgroupLabelField,
                 optgroupValueField,
                 optgroups = [],
-            } = this.settings
+            } = settings
+            if (!optgroupField || !optgroupLabelField || !optgroupValueField) return opts
             const groups = optgroups.map((group) => ({
                 _groupLabel: group[optgroupLabelField],
                 _groupOptions: opts.filter(
@@ -180,7 +211,7 @@ export default {
                 ),
             }))
 
-            if (this.settings.allowEmptyOption) {
+            if (settings.allowEmptyOption) {
                 const emptyLabel = this.settings.emptyOptionLabel || ''
                 groups.unshift({
                     _groupLabel: '',
@@ -202,10 +233,22 @@ export default {
         },
     },
     methods: {
+        /**
+         * Normalize an incoming value for the multiselect component.
+         *
+         * @param {unknown} value Raw model value.
+         * @returns {unknown} Normalized value.
+         */
         normalizeValue(value) {
             if (this.multiple) return Array.isArray(value) ? value : []
             return value
         },
+        /**
+         * Emit the value selected in the multiselect.
+         *
+         * @param {unknown} newVal Selected value.
+         * @returns {void}
+         */
         changed(newVal) {
             this.$emit('input', newVal)
             this.$emit('update:modelValue', newVal)

@@ -42,15 +42,24 @@
 
 <script>
 import FormSelectize from '../forms/FormSelectize.vue'
+
+/**
+ * @typedef {Object} ServiceGroup
+ * @property {number|string} id Identifier of the service group.
+ * @property {string} [name] Name of the service group.
+ */
+
 export default {
     name: 'ServiceGroupSelect',
     emits: ['update:modelValue'],
     components: { FormSelectize },
     props: ['serviceGroups', 'name', 'label', 'help', 'modelValue'],
     data() {
+        /** @type {(number|string)[]} */
         var myValue = []
         if (this.modelValue) {
-            this.modelValue.forEach((item) => {
+            const selectedGroups = /** @type {ServiceGroup[]} */ (this.modelValue)
+            selectedGroups.forEach((item) => {
                 myValue.push(item.id)
             })
         }
@@ -60,10 +69,18 @@ export default {
         }
     },
     methods: {
+        /**
+         * Emit the service groups matching the current selection.
+         *
+         * @param {(number|string)[]} e Selected group identifiers.
+         * @returns {void}
+         */
         handleInput(e) {
+            /** @type {ServiceGroup[]} */
             var items = []
-            this.serviceGroups.forEach((group) => {
-                if (e.includes(group.id.toString())) items.push(group)
+            const serviceGroups = /** @type {ServiceGroup[]} */ (this.serviceGroups)
+            serviceGroups.forEach((group) => {
+                if (e.map(String).includes(String(group.id))) items.push(group)
             })
             this.$emit('update:modelValue', items)
         },

@@ -72,7 +72,6 @@
                         :no-camera="noCamera"
                         :no-pixabay="noPixabay"
                         :no-url="noUrl"
-                        no-description="noDescription"
                         :helpText="
                             handlePaste
                                 ? 'Du kannst das Bild auch einfach mit Strg+V aus der Zwischenablage einfügen.'
@@ -108,6 +107,7 @@
 </template>
 
 <script>
+import axios from 'axios'
 import FormFileUpload from './FormFileUpload.vue'
 import FormGroup from './FormGroup.vue'
 import Modal from '../modals/Modal.vue'
@@ -117,7 +117,7 @@ import 'vue-advanced-cropper/dist/style.css'
 export default {
     name: 'FormImageAttacher',
     components: { FormGroup, Modal, FormFileUpload, Cropper },
-    emits: ['update:modelValue'],
+    emits: ['input', 'update:modelValue'],
     props: [
         'attachRoute',
         'detachRoute',
@@ -160,14 +160,20 @@ export default {
             myValue: this.modelValue,
             modalCropperOpen: false,
             cropableImage: '',
-            cropableAttachment: null,
+            cropableAttachment: /** @type {Record<string, unknown>|null} */ (null),
             canvasSettings,
             stencilSettings,
-            info: {},
+            info: /** @type {{user?: string}|null} */ ({}),
             allowNoCropping: undefined == this.allowUncropped ? true : this.allowUncropped,
         }
     },
     methods: {
+        /**
+         * Upload a pasted or selected image file.
+         *
+         * @param {File} file Image file to upload.
+         * @returns {void}
+         */
         upload(file) {
             let fd = new FormData()
             fd.append('attachments[0]', file)
@@ -186,9 +192,15 @@ export default {
                     this.allowCropping(response.data)
                 })
         },
+        /**
+         * Attach an image downloaded from a URL.
+         *
+         * @param {{url: string, info?: {user?: string}, description?: string}} data Download information.
+         * @returns {void}
+         */
         uploadUrl(data) {
             this.uploading = true
-            this.info = data.info
+            this.info = data.info || null
             axios
                 .post(this.attachRoute, {
                     uploadFromUrl: data.url,
@@ -202,14 +214,31 @@ export default {
                     this.allowCropping(response.data)
                 })
         },
+        /**
+         * Build the image URL for an attachment path.
+         *
+         * @param {string} image Stored attachment path.
+         * @returns {string} Image route.
+         */
         imageRoute(image) {
             return route('image', { path: image.replace('attachments/', '') })
         },
+        /**
+         * Open the cropper for a newly uploaded image.
+         *
+         * @param {{image: string}} data Upload response.
+         * @returns {void}
+         */
         allowCropping(data) {
             this.modalCropperOpen = true
             this.cropableImage = this.imageRoute(data.image)
             this.cropableAttachment = data
         },
+        /**
+         * Delete the currently attached image.
+         *
+         * @returns {void}
+         */
         detachImage() {
             if (!confirm('Willst du dieses Bild wirklich löschen?')) return
             axios.delete(this.detachRoute).then((response) => {
@@ -217,8 +246,15 @@ export default {
                 this.$emit('update:modelValue', '')
             })
         },
+        /**
+         * Upload an image pasted from the clipboard.
+         *
+         * @param {ClipboardEvent} event Paste event.
+         * @returns {void}
+         */
         attachFromClipboard(event) {
-            const items = (event.clipboardData || event.originalEvent.clipboardData).items
+            const items = event.clipboardData?.items
+            if (!items) return
             let blob = null
 
             for (const item of items) {
@@ -232,11 +268,20 @@ export default {
                 event.preventDefault()
             }
         },
+        /**
+         * Crop the image and upload the rendered result.
+         *
+         * @returns {void}
+         */
         cropImage() {
-            const { coordinates, canvas } = this.$refs.cropper.getResult()
+            const cropper = /** @type {{getResult: () => {canvas: HTMLCanvasElement|null}}} */ (
+                this.$refs.cropper
+            )
+            const { canvas } = cropper.getResult()
             if (canvas) {
-                if (!this.noSource && this.info && this.info.user) {
+                if (!this.noSource && this.info?.user) {
                     let context = canvas.getContext('2d')
+                    if (!context) return
                     context.save()
                     context.translate(10, canvas.height - 10)
                     context.rotate((3 * Math.PI) / 2)
@@ -250,6 +295,7 @@ export default {
                 this.detachImage()
                 const form = new FormData()
                 canvas.toBlob((blob) => {
+                    if (!blob) return
                     form.append('attachments[0]', blob)
                     form.append('legalInfo', JSON.stringify(this.info))
                     axios.post(this.attachRoute, form).then((response) => {

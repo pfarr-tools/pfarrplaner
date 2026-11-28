@@ -48,7 +48,7 @@
             <small v-else
                 >.{{ attachment.extension
                 }}<span v-if="attachment.size !== null"
-                    >, {{ fileSize(attachment.size) }}</span
+                    >, {{ fileSize(Number(attachment.size)) }}</span
                 ></small
             >
         </div>
@@ -126,11 +126,17 @@
 </template>
 
 <script>
+/** @typedef {import('./attachmentTypes').AttachmentRecord} AttachmentRecord */
+
 export default {
     name: 'Attachment',
     emits: ['delete-attachment', 'show-lightbox'],
     props: {
-        attachment: Object,
+        attachment: {
+            /** @type {import('vue').PropType<AttachmentRecord>} */
+            type: Object,
+            required: true,
+        },
         allowDelete: Boolean,
         inlineLightbox: { type: Boolean, default: true },
     },
@@ -141,7 +147,10 @@ export default {
     },
     computed: {
         isImage() {
-            return this.attachment.hasFile && this.attachment.mimeType.substr(0, 5) === 'image'
+            return (
+                Boolean(this.attachment.hasFile) &&
+                this.attachment.mimeType?.substr(0, 5) === 'image'
+            )
         },
         tooltipTitle() {
             return this.attachment.errorMessage
@@ -157,12 +166,18 @@ export default {
             if (!this.attachment.hasFile) return
             this.redirectTo(route('attachment', { attachment: this.attachment.id }))
         },
+        /**
+         * Navigate to a download URL.
+         *
+         * @param {string} url Download URL.
+         * @returns {void}
+         */
         redirectTo(url) {
             window.location.href = url
         },
         /**
          * Get human-readable file size
-         * @param size
+         * @param {number} size File size in bytes.
          * @returns {string}
          * @source https://programanddesign.com/js/human-readable-file-size-in-javascript/
          */
@@ -170,14 +185,24 @@ export default {
             if (!size) return '0 B'
             var i = Math.floor(Math.log(size) / Math.log(1024))
             return (
-                (size / Math.pow(1024, i)).toFixed(2) * 1 + ' ' + ['B', 'kB', 'MB', 'GB', 'TB'][i]
+                parseFloat((size / Math.pow(1024, i)).toFixed(2)) +
+                ' ' +
+                ['B', 'kB', 'MB', 'GB', 'TB'][i]
             )
         },
+        /**
+         * Ask the parent to delete this attachment.
+         *
+         * @param {Event} event Click event on the delete button.
+         * @returns {void}
+         */
         deleteAttachment(event) {
             this.$emit('delete-attachment')
         },
         imageRoute() {
-            return route('image', { path: this.attachment.file.replace('attachments/', '') })
+            return route('image', {
+                path: this.attachment.file?.replace('attachments/', '') || '',
+            })
         },
         openLightbox() {
             this.$emit('show-lightbox', this.attachment)

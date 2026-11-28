@@ -44,9 +44,9 @@
             :value="currentValue"
             class="form-control"
             :class="{ 'is-invalid': field.error, 'checked-input': isCheckedItem }"
-            :type="type"
+            :type="inputType"
             :autocomplete="autocomplete"
-            :inputmode="inputmode"
+            :inputmode="inputMode"
             :placeholder="placeholder"
             :autofocus="autofocus"
             :disabled="disabled"
@@ -55,7 +55,7 @@
             :aria-invalid="field.error ? 'true' : 'false'"
             :aria-describedby="field.describedBy || undefined"
             :name="name"
-            @input="onInput($event.target.value)"
+            @input="onInput"
         />
     </FormGroup>
 </template>
@@ -99,6 +99,26 @@ export default {
         },
     },
     computed: {
+        /**
+         * Validated input type for the native input element.
+         *
+         * @returns {'search'|'text'|'url'|'none'|'email'|'tel'|'numeric'|'decimal'}
+         */
+        inputType() {
+            return /** @type {'search'|'text'|'url'|'none'|'email'|'tel'|'numeric'|'decimal'} */ (
+                this.type || 'text'
+            )
+        },
+        /**
+         * Validated inputmode for the native input element.
+         *
+         * @returns {'none'|'text'|'tel'|'url'|'email'|'numeric'|'decimal'|'search'|undefined}
+         */
+        inputMode() {
+            return /** @type {'none'|'text'|'tel'|'url'|'email'|'numeric'|'decimal'|'search'|undefined} */ (
+                this.inputmode
+            )
+        },
         currentValue() {
             return this.modelValue !== undefined ? this.modelValue : this.value
         },
@@ -109,9 +129,16 @@ export default {
         }
     },
     methods: {
-        onInput(v) {
-            this.$emit('input', v)
-            this.$emit('update:modelValue', v)
+        /**
+         * Emit the current value of the text input.
+         *
+         * @param {Event} event Input event of the text input.
+         * @returns {void}
+         */
+        onInput(event) {
+            const value = /** @type {HTMLInputElement} */ (event.target).value
+            this.$emit('input', value)
+            this.$emit('update:modelValue', value)
         },
     },
 }

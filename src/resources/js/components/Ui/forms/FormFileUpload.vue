@@ -97,7 +97,7 @@
             >
                 <div
                     class="drop-target"
-                    :key="dragging"
+                    :key="String(dragging)"
                     :class="{ dragging: dragging }"
                     @dragenter.prevent="dragEnter"
                     @dragover.prevent
@@ -137,13 +137,13 @@
             >
                 <div
                     class="drop-target"
-                    :key="dragging"
+                    :key="String(dragging)"
                     :class="{ dragging: dragging }"
                 >
                     <input
                         class="form-control-file"
                         accept="image/*"
-                        capture="camera"
+                        capture="environment"
                         type="file"
                         @change="handleInput"
                     />
@@ -189,6 +189,7 @@ import NavButton from '../buttons/NavButton.vue'
 import FormInput from './FormInput.vue'
 import FormPixabayPicker from './FormPixabayPicker.vue'
 import __ from 'lodash'
+import { resolveApiClient } from '../apiClient.js'
 
 export default {
     name: 'FormFileUpload',
@@ -214,7 +215,7 @@ export default {
             multi: this.multiple ? true : false,
             showTab: 0,
             uploadUrl: '',
-            info: null,
+            info: /** @type {unknown} */ (null),
             inboxFiles: [],
             showInbox: !this.noInbox,
             tabUpdate: 0,
@@ -225,9 +226,16 @@ export default {
         this.refreshInboxIndex()
     },
     methods: {
+        /**
+         * Emit files selected with the native file input.
+         *
+         * @param {Event} event Change event of the file input.
+         * @returns {void}
+         */
         handleInput(event) {
-            this.emitFiles(event.target.files)
-            event.target.value = ''
+            const input = /** @type {HTMLInputElement} */ (event.target)
+            this.emitFiles(input.files || [])
+            input.value = ''
             this.dragging = false
         },
         /**
@@ -241,12 +249,30 @@ export default {
             if (!this.multi) selectedFiles.splice(1)
             selectedFiles.forEach((file) => this.$emit('input', file))
         },
+        /**
+         * Mark the drop target as active.
+         *
+         * @param {DragEvent} e Drag event.
+         * @returns {void}
+         */
         dragEnter(e) {
             this.dragging = true
         },
+        /**
+         * Remove the active marker from the drop target.
+         *
+         * @param {DragEvent} e Drag event.
+         * @returns {void}
+         */
         dragLeave(e) {
             this.dragging = false
         },
+        /**
+         * Handle dropped files or a dropped URL.
+         *
+         * @param {DragEvent} e Drop event.
+         * @returns {Promise<void>}
+         */
         async drop(e) {
             this.dragging = false
 
@@ -268,18 +294,20 @@ export default {
         },
         /**
          * Get human-readable file size
-         * @param size
+         * @param {number} size File size in bytes.
          * @returns {string}
          * @source https://programanddesign.com/js/human-readable-file-size-in-javascript/
          */
         fileSize(size) {
             var i = Math.floor(Math.log(size) / Math.log(1024))
             return (
-                (size / Math.pow(1024, i)).toFixed(2) * 1 + ' ' + ['B', 'kB', 'MB', 'GB', 'TB'][i]
+                parseFloat((size / Math.pow(1024, i)).toFixed(2)) +
+                ' ' +
+                ['B', 'kB', 'MB', 'GB', 'TB'][i]
             )
         },
         refreshInboxIndex() {
-            this.$api()
+            resolveApiClient(this.$api)
                 .get(route('api.inbox.index'))
                 .then((response) => {
                     if (!response.data) {
@@ -295,13 +323,19 @@ export default {
         uploadFromUrl() {
             this.$emit('upload-url', { url: this.uploadUrl, info: this.info })
         },
+        /**
+         * Prepare a Pixabay result for upload.
+         *
+         * @param {{webformatURL?: string, largeImageURL?: string, fullHDURL?: string, previewURL?: string}} e Pixabay result.
+         * @returns {void}
+         */
         uploadFromPixabay(e) {
             const imageUrls = [e.webformatURL, e.largeImageURL, e.fullHDURL, e.previewURL].filter(
                 Boolean,
             )
             const cdnUrl = imageUrls.find((url) => {
                 try {
-                    return new URL(url).hostname === 'cdn.pixabay.com'
+                    return new URL(url || '').hostname === 'cdn.pixabay.com'
                 } catch {
                     return false
                 }
@@ -312,10 +346,21 @@ export default {
             this.info = e
             this.$emit('upload-url', { url: this.uploadUrl, info: this.info, pixabay: true })
         },
-        /** Prefer the high-resolution CDN variant while avoiding Pixabay's rate-limited get URLs. */
+        /**
+         * Prefer the high-resolution CDN variant while avoiding Pixabay's rate-limited URLs.
+         *
+         * @param {string} url Candidate image URL.
+         * @returns {string} Preferred image URL.
+         */
         preferredPixabayUrl(url) {
             return url.replace(/_(?:150|640)\.(?=[a-z0-9]+(?:\?|$))/i, '_1280.')
         },
+        /**
+         * Emit a file selected from the server-side inbox.
+         *
+         * @param {{name: string}} e Inbox file.
+         * @returns {void}
+         */
         uploadFromInbox(e) {
             this.$emit('upload-inbox', e)
         },

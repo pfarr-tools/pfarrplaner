@@ -50,7 +50,7 @@
             :aria-required="required ? 'true' : 'false'"
             :aria-invalid="field.error ? 'true' : 'false'"
             :aria-describedby="field.describedBy || undefined"
-            @input="onInput($event.target.value)"
+            @input="onInput"
         />
     </form-group>
 </template>
@@ -93,9 +93,16 @@ export default {
         }
     },
     methods: {
-        onInput(v) {
-            this.$emit('input', v)
-            this.$emit('update:modelValue', v)
+        /**
+         * Emit the current value of the textarea.
+         *
+         * @param {Event} event Input event of the textarea.
+         * @returns {void}
+         */
+        onInput(event) {
+            const value = /** @type {HTMLTextAreaElement} */ (event.target).value
+            this.$emit('input', value)
+            this.$emit('update:modelValue', value)
         },
     },
 }

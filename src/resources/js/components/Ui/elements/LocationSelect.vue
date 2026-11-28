@@ -58,6 +58,15 @@ import Multiselect from '@vueform/multiselect'
 import '@vueform/multiselect/themes/default.css'
 import { uid } from '../../../libraries/uid'
 
+/**
+ * @typedef {Object} Location
+ * @property {number|string} id Identifier of the location.
+ * @property {string} [name] Name of the location.
+ * @property {{name?: string}} [city] City the location belongs to.
+ *
+ * @typedef {number|string|null|Array<number|string>} LocationValue
+ */
+
 export default {
     name: 'LocationSelect',
     emits: ['input', 'update:modelValue', 'set-location'],
@@ -81,6 +90,7 @@ export default {
     },
     data() {
         const initVal = this.modelValue !== undefined ? this.modelValue : this.value
+        /** @type {LocationValue} */
         let myValue = this.multiple ? [] : null
 
         if (initVal !== null && initVal !== undefined) {
@@ -100,18 +110,22 @@ export default {
     },
     computed: {
         groupedOptions() {
+            /** @type {Record<string, Location[]>} */
             const cityGroups = {}
-            ;(this.locations || []).forEach((item) => {
+            const locations = /** @type {Location[]} */ (this.locations || [])
+            locations.forEach((item) => {
                 const cityName = item.city?.name || ''
                 if (!cityGroups[cityName]) cityGroups[cityName] = []
                 cityGroups[cityName].push(item)
             })
 
+            /** @type {Array<{label: string, options: unknown[]}>} */
             const groupedOptions = Object.keys(cityGroups).map((cityName) => ({
                 label: cityName,
                 options: cityGroups[cityName],
             }))
 
+            /** @type {Array<{id: unknown, name: unknown}>} */
             const freiOptions = []
             const currentValues = this.multiple
                 ? Array.isArray(this.myValue)
@@ -123,7 +137,7 @@ export default {
                     value !== null &&
                     value !== undefined &&
                     String(value).trim() !== '' &&
-                    isNaN(value)
+                    isNaN(Number(value))
                 ) {
                     freiOptions.push({ id: value, name: value })
                 }
@@ -143,19 +157,30 @@ export default {
         },
     },
     methods: {
+        /**
+         * Normalize an incoming model value to ids.
+         *
+         * @param {unknown} value Raw model value.
+         * @returns {LocationValue} Normalized value.
+         */
         normalizeValue(value) {
             if (this.multiple) {
                 if (Array.isArray(value))
-                    return value.map((item) => (typeof item === 'object' ? item.id : item))
+                    return value.map((item) =>
+                        typeof item === 'object' && item !== null
+                            ? /** @type {{id: number|string}} */ (item).id
+                            : /** @type {number|string} */ (item),
+                    )
                 return []
             }
-            if (value !== null && value !== undefined && typeof value === 'object') return value.id
-            return value ?? null
+            if (value !== null && value !== undefined && typeof value === 'object')
+                return /** @type {{id: number|string}} */ (value).id
+            return /** @type {LocationValue} */ (value ?? null)
         },
 
         /**
          * Called by Multiselect @change. newVal is the value-prop value ('id').
-         * @param {string|number|null} newVal
+         * @param {LocationValue} newVal
          */
         locationChanged(newVal) {
             if (newVal === null || newVal === undefined) {
@@ -169,8 +194,10 @@ export default {
             }
 
             if (this.returnObject) {
-                if (!isNaN(newVal) && newVal !== '') {
-                    const found = (this.locations || []).find((loc) => loc.id == newVal)
+                if (!isNaN(Number(newVal)) && newVal !== '') {
+                    const found = /** @type {Location[]} */ (this.locations || []).find(
+                        (loc) => loc.id == newVal,
+                    )
                     this.sendEvent(found || newVal)
                 } else {
                     // freetext string
@@ -182,7 +209,10 @@ export default {
         },
 
         /**
-         * @param {Object|string|null} found
+         * Emit the selected location to the configured listeners.
+         *
+         * @param {Location|LocationValue} found Selected location.
+         * @returns {void}
          */
         sendEvent(found) {
             if (this.useInput) {

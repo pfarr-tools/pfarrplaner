@@ -105,17 +105,33 @@
 </template>
 
 <script>
+import { resolveApiClient } from '../apiClient.js'
+
+/**
+ * @typedef {Object} Interstitial
+ * @property {string} key Identifier used to persist user responses.
+ * @property {'info'|'warning'|'danger'} [level] Severity of the message.
+ * @property {string} title Headline of the message.
+ * @property {string} [text] Optional explanatory text.
+ * @property {string[]} [details] Optional list of detail lines.
+ * @property {Array<{label: string, url: string}>} [links] Optional related links.
+ * @property {string} [action_url] Primary action target.
+ * @property {string} [action_label] Label of the primary action.
+ * @property {boolean} [repeatable] Whether the hint can be snoozed repeatedly.
+ * @property {boolean} [dismissible] Whether the hint can be dismissed.
+ */
+
 export default {
     name: 'InterstitialOverlay',
     data() {
         return {
             busy: false,
             actionError: '',
-            dismissedKeys: [],
-            deferredKeys: [],
-            deferredUntil: {},
+            dismissedKeys: /** @type {string[]} */ ([]),
+            deferredKeys: /** @type {string[]} */ ([]),
+            deferredUntil: /** @type {Record<string, string>} */ ({}),
             currentTime: Date.now(),
-            clockInterval: null,
+            clockInterval: /** @type {number|null} */ (null),
         }
     },
     computed: {
@@ -123,9 +139,20 @@ export default {
             const sessionId = this.$page.props.sessionId || 'guest'
             return `pfarrplaner_interstitials_later:${sessionId}`
         },
+        /**
+         * Currently visible interstitial messages.
+         *
+         * @returns {Interstitial[]}
+         */
         interstitials() {
-            return this.$page.props.interstitials || []
+            const props = /** @type {Record<string, unknown>} */ (this.$page.props)
+            return /** @type {Interstitial[]} */ (props.interstitials || [])
         },
+        /**
+         * First interstitial that has not been handled yet.
+         *
+         * @returns {Interstitial|null}
+         */
         currentInterstitial() {
             return (
                 this.interstitials.find((item) => {
@@ -143,6 +170,11 @@ export default {
         badgeClass() {
             return `interstitial-badge-${this.currentInterstitial?.level || 'info'}`
         },
+        /**
+         * Label matching the severity of the active interstitial.
+         *
+         * @returns {string}
+         */
         badgeLabel() {
             const labels = {
                 info: 'Hinweis',
@@ -150,7 +182,8 @@ export default {
                 danger: 'Bitte beachten',
             }
 
-            return labels[this.currentInterstitial?.level] || labels.info
+            const level = this.currentInterstitial?.level || 'info'
+            return labels[level] || labels.info
         },
     },
     created() {
@@ -163,11 +196,19 @@ export default {
         if (this.clockInterval) window.clearInterval(this.clockInterval)
     },
     methods: {
-        /** Refresh the local clock so an expired snooze can show without a reload. */
+        /**
+         * Refresh the local clock so an expired snooze can show without a reload.
+         *
+         * @returns {void}
+         */
         refreshCurrentTime() {
             this.currentTime = Date.now()
         },
-        /** Snooze the reminder before visiting the recommended security settings. */
+        /**
+         * Snooze the reminder before visiting the recommended security settings.
+         *
+         * @returns {Promise<void>}
+         */
         async handlePrimaryAction() {
             const item = this.currentInterstitial
             if (!item?.action_url || this.busy) return
@@ -176,21 +217,37 @@ export default {
 
             this.$inertia.get(item.action_url)
         },
-        /** Load tab-scoped snoozes used by non-repeatable interstitials. */
+        /**
+         * Load tab-scoped snoozes used by non-repeatable interstitials.
+         *
+         * @returns {string[]} Keys deferred in this browser tab.
+         */
         loadDeferredKeys() {
             try {
-                return JSON.parse(window.sessionStorage.getItem(this.storageKey) || '[]')
+                return /** @type {string[]} */ (
+                    JSON.parse(window.sessionStorage.getItem(this.storageKey) || '[]')
+                )
             } catch {
                 return []
             }
         },
+        /**
+         * Persist tab-scoped snoozes.
+         *
+         * @returns {void}
+         */
         saveDeferredKeys() {
             window.sessionStorage.setItem(this.storageKey, JSON.stringify(this.deferredKeys))
         },
-        /** Persist a response action and hide the active interstitial locally. */
+        /**
+         * Persist a response action and hide the active interstitial locally.
+         *
+         * @param {string} action Action chosen by the user.
+         * @returns {Promise<boolean>} Whether the action was saved.
+         */
         async handleAction(action) {
             if (!this.currentInterstitial || this.busy) {
-                return
+                return false
             }
 
             this.busy = true
@@ -198,7 +255,7 @@ export default {
             const key = this.currentInterstitial.key
 
             try {
-                const response = await this.$api().post(
+                const response = await resolveApiClient(this.$api).post(
                     window.route('interstitial.update', { key }),
                     { action },
                 )

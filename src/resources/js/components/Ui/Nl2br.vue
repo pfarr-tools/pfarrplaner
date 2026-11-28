@@ -37,6 +37,7 @@ export default {
     },
     render() {
         const lines = (this.text ?? '').split('\n')
+        /** @type {Array<import('vue').VNode | string>} */
         const children = []
         lines.forEach((line, i) => {
             if (i > 0) children.push(h('br'))

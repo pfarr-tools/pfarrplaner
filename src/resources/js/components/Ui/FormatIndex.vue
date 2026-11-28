@@ -91,10 +91,27 @@
 </template>
 
 <script>
+import { uid } from '../../libraries/uid'
+
+/**
+ * @typedef {Object} FormatItem
+ * @property {string} [key] Optional key used for rendering the list entry.
+ * @property {string} title Displayed title of the format.
+ * @property {string} [description] Optional short description.
+ * @property {string} [href] Target of the format link.
+ * @property {string} [icon] Optional icon CSS classes.
+ * @property {boolean} [inertia] Whether selection is handled by Inertia.
+ *
+ * @typedef {Object} FormatGroup
+ * @property {string} title Title of the group.
+ * @property {FormatItem[]} items Formats contained in the group.
+ */
+
 export default {
     name: 'FormatIndex',
     props: {
         groups: {
+            /** @type {import('vue').PropType<FormatGroup[]>} */
             type: Array,
             required: true,
         },
@@ -118,12 +135,13 @@ export default {
     emits: ['select'],
     data() {
         return {
+            componentUid: uid(),
             searchTerm: '',
         }
     },
     computed: {
         searchId() {
-            return `format-index-search-${this._.uid}`
+            return `format-index-search-${this.componentUid}`
         },
         visibleGroups() {
             const searchTerm = this.searchTerm.toLocaleLowerCase()
@@ -158,7 +176,7 @@ export default {
          * Handles selection of a card and preserves regular link navigation.
          *
          * @param {MouseEvent} event The card click event.
-         * @param {Object} item The selected format item.
+         * @param {FormatItem} item The selected format item.
          * @returns {void}
          */
         selectItem(event, item) {

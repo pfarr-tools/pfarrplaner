@@ -76,7 +76,7 @@
             >
                 <img
                     v-if="isImage(item)"
-                    :src="item.previewUrl"
+                    :src="item.previewUrl || undefined"
                     class="queue-preview"
                     :alt="item.title"
                 />
@@ -248,11 +248,19 @@
 </template>
 
 <script>
+/** @typedef {import('./uploadTypes').UploadItem} UploadItem */
+/** @typedef {import('./uploadTypes').UploadItemMetadata} UploadItemMetadata */
+/** @typedef {import('./uploadTypes').EditorVariant} EditorVariant */
+/** @typedef {import('./uploadTypes').ImageTransform} ImageTransform */
+/** @typedef {import('./uploadTypes').UploadPreset} UploadPreset */
+
+import axios from 'axios'
 import FormFileUpload from './FormFileUpload.vue'
 import Modal from '../modals/Modal.vue'
 import AttachmentImageEditor from './AttachmentImageEditor.vue'
 import { appendFiles, duplicateUploadItem } from './attachmentUploadQueue.js'
 import { uploadFileInChunks } from './resumableUpload.js'
+import { resolveApiClient } from '../apiClient.js'
 
 export default {
     name: 'FormFileUploader',
@@ -296,14 +304,14 @@ export default {
         }
         return {
             dragging: false,
-            queue: [],
+            queue: /** @type {UploadItem[]} */ ([]),
             modalCropperOpen: false,
-            editingItem: null,
+            editingItem: /** @type {UploadItem | null} */ (null),
             cropableImage: '',
             cropableAttachment: null,
             canvasSettings,
             stencilSettings,
-            info: null,
+            info: /** @type {unknown} */ (null),
             updateUploader: 0,
         }
     },
@@ -317,6 +325,14 @@ export default {
         readyItems() {
             return this.queue.filter((item) => item.status === 'ready' || item.status === 'error')
         },
+        /**
+         * Configured crop targets.
+         *
+         * @returns {UploadPreset[]}
+         */
+        availablePresets() {
+            return /** @type {UploadPreset[]} */ (this.presets || [])
+        },
         totalProgress() {
             if (!this.queue.length) return 0
             return Math.round(
@@ -329,8 +345,8 @@ export default {
          * Add files to the local queue without starting an HTTP request.
          *
          * @param {File|File[]} files Files selected by the user.
-         * @param {Object} metadata Initial target metadata for the queue items.
-         * @returns {Object[]}
+         * @param {UploadItemMetadata} metadata Initial target metadata for the queue items.
+         * @returns {UploadItem[]}
          */
         addFile(files, metadata = {}) {
             const selected = Array.isArray(files) ? files : [files]
@@ -340,7 +356,8 @@ export default {
                 item.status = 'editing'
                 if (this.title) item.title = this.title
                 item.preset =
-                    metadata.preset || (this.presets?.length === 1 ? this.presets[0] : null)
+                    metadata.preset ||
+                    (this.availablePresets.length === 1 ? this.availablePresets[0] : null)
                 item.cut = item.preset?.cut || metadata.cut || null
             })
             this.queue.push(...newItems)
@@ -348,18 +365,37 @@ export default {
             this.openNextEditor()
             return newItems
         },
+        /**
+         * Create a preview object URL for image files.
+         *
+         * @param {File} file File to preview.
+         * @returns {string|null} Object URL or null for non-image files.
+         */
         previewUrl(file) {
             return file.type?.startsWith('image/') && window.URL?.createObjectURL
                 ? window.URL.createObjectURL(file)
                 : null
         },
+        /**
+         * Check whether a queue item contains an image with a preview.
+         *
+         * @param {UploadItem} item Queue item to inspect.
+         * @returns {boolean} Whether the item is an image.
+         */
         isImage(item) {
-            return item.file.type?.startsWith('image/') && item.previewUrl
+            return Boolean(item.file.type?.startsWith('image/') && item.previewUrl)
         },
+        /**
+         * Translate an upload status into its German label.
+         *
+         * @param {UploadItem} item Queue item to label.
+         * @returns {string} Status label.
+         */
         statusLabel(item) {
             return (
                 {
                     ready: 'Bereit',
+                    editing: 'Wird bearbeitet',
                     uploading: 'Wird hochgeladen',
                     done: 'Fertig',
                     error: 'Fehler',
@@ -372,17 +408,35 @@ export default {
         dragLeave() {
             this.dragging = false
         },
+        /**
+         * Add files dropped onto the upload surface.
+         *
+         * @param {DragEvent} event Drop event of the upload surface.
+         * @returns {void}
+         */
         drop(event) {
             this.dragging = false
             if (event.dataTransfer?.files?.length)
                 this.addFile(Array.from(event.dataTransfer.files))
         },
+        /**
+         * Remove an item from the queue and release its preview URL.
+         *
+         * @param {UploadItem} item Queue item to remove.
+         * @returns {void}
+         */
         remove(item) {
             if (item.previewUrl && window.URL?.revokeObjectURL)
                 window.URL.revokeObjectURL(item.previewUrl)
             this.queue = this.queue.filter((queueItem) => queueItem.id !== item.id)
             this.$emit('queue-change', this.queue.length)
         },
+        /**
+         * Open the metadata editor for a queue item.
+         *
+         * @param {UploadItem} item Queue item to edit.
+         * @returns {void}
+         */
         openEditor(item) {
             this.editingItem = item
         },
@@ -407,6 +461,13 @@ export default {
             this.openNextEditor()
             if (this.single) await this.uploadAll()
         },
+        /**
+         * Duplicate a queue item as an independent variant.
+         *
+         * @param {UploadItem} item Queue item to duplicate.
+         * @param {UploadItemMetadata} metadata Overrides for the duplicate.
+         * @returns {void}
+         */
         duplicate(item, metadata = {}) {
             const duplicate = duplicateUploadItem(item, metadata)
             duplicate.previewUrl = this.previewUrl(duplicate.file)
@@ -415,15 +476,24 @@ export default {
         /**
          * Assign a configured target preset to a queue variant.
          *
-         * @param {Object} item Queue variant.
+         * @param {UploadItem} item Queue variant.
          * @param {string} cut Target cut identifier.
          * @returns {void}
          */
         selectPreset(item, cut) {
-            const preset = (this.presets || []).find((candidate) => candidate.cut === cut) || null
+            const preset = this.availablePresets.find((candidate) => candidate.cut === cut) || null
             item.cut = preset?.cut || null
             item.preset = preset
         },
+        /**
+         * Apply the editor output to the current item and its variants.
+         *
+         * @param {File} file Rendered file of the first variant.
+         * @param {ImageTransform} transform Transform of the first variant.
+         * @param {UploadPreset|null} preset Crop target of the first variant.
+         * @param {EditorVariant[]} variants All rendered variants.
+         * @returns {void}
+         */
         applyEditorResult(file, transform, preset = null, variants = []) {
             if (!this.editingItem) return
             const sourceItem = this.editingItem
@@ -458,6 +528,12 @@ export default {
             this.openNextEditor()
             if (this.single) this.uploadAll()
         },
+        /**
+         * Retry a failed upload.
+         *
+         * @param {UploadItem} item Queue item to retry.
+         * @returns {void}
+         */
         retry(item) {
             item.status = 'ready'
             item.error = null
@@ -467,6 +543,12 @@ export default {
         async uploadAll() {
             for (const item of this.readyItems) await this.uploadItem(item)
         },
+        /**
+         * Upload a single queue item.
+         *
+         * @param {UploadItem} item Queue item to upload.
+         * @returns {Promise<void>}
+         */
         async uploadItem(item) {
             item.status = 'uploading'
             item.error = null
@@ -486,20 +568,35 @@ export default {
                 this.queue = this.queue.filter((queueItem) => queueItem.id !== item.id)
                 this.$emit('queue-change', this.queue.length)
             } catch (error) {
+                const uploadError =
+                    /** @type {{response?: {data?: {message?: string}}, message?: string}} */ (
+                        error
+                    )
                 item.status = 'error'
                 item.error =
-                    error.response?.data?.message ||
-                    error.message ||
+                    uploadError.response?.data?.message ||
+                    uploadError.message ||
                     'Die Datei konnte nicht hochgeladen werden.'
             }
         },
-        /** Determine whether a queue item uses the resumable protocol. */
+        /**
+         * Determine whether a queue item uses the resumable protocol.
+         *
+         * @param {UploadItem} item Queue item to inspect.
+         * @returns {boolean}
+         */
         shouldUseChunks(item) {
             return Boolean(
                 this.chunkUploadRoute &&
                 item.file.size >= (this.chunkThreshold || 10 * 1024 * 1024),
             )
         },
+        /**
+         * Upload a queue item with a single multipart request.
+         *
+         * @param {UploadItem} item Queue item to upload.
+         * @returns {Promise<unknown>} Response data of the upload.
+         */
         async uploadDirect(item) {
             const form = new FormData()
             form.append('attachment_text[0]', item.title)
@@ -507,7 +604,9 @@ export default {
             if (item.cut || this.cut) form.append('cut', item.cut || this.cut)
             const response = await axios.post(this.uploadRoute, form, {
                 headers: { 'Content-Type': 'multipart/form-data' },
-                onUploadProgress: (progressEvent) => {
+                onUploadProgress: (
+                    /** @type {import('axios').AxiosProgressEvent} */ progressEvent,
+                ) => {
                     if (progressEvent.total)
                         item.progress = Math.round(
                             (progressEvent.loaded / progressEvent.total) * 100,
@@ -516,8 +615,14 @@ export default {
             })
             return response.data
         },
+        /**
+         * Upload a queue item with the resumable chunk protocol.
+         *
+         * @param {UploadItem} item Queue item to upload.
+         * @returns {Promise<unknown>} Response data of the completed upload.
+         */
         async uploadChunked(item) {
-            const target = this.chunkTarget || {}
+            const target = /** @type {Record<string, unknown>} */ (this.chunkTarget || {})
             return uploadFileInChunks(item.file, {
                 chunkSize: this.chunkSize || 5 * 1024 * 1024,
                 session: item.uploadSession,
@@ -565,21 +670,26 @@ export default {
                 },
             })
         },
-        /** Download a URL source, using the authenticated client for internal proxies. */
+        /**
+         * Download a URL source, using the authenticated client for internal proxies.
+         *
+         * @param {{url: string, info?: unknown, pixabay?: boolean, authenticated?: boolean, title?: string}} data Download request.
+         * @returns {void}
+         */
         uploadUrl(data) {
             this.info = data.info
             const download = data.pixabay
-                ? this.$api()
+                ? resolveApiClient(this.$api)
                       .post(route('api.pixabay.image'), { url: data.url }, { responseType: 'blob' })
                       .then((response) => response.data)
                 : data.authenticated
-                  ? this.$api()
+                  ? resolveApiClient(this.$api)
                         .get(data.url, { responseType: 'blob' })
                         .then((response) => response.data)
                   : fetch(data.url).then((response) => response.blob())
             download
                 .then((blob) => {
-                    const name = data.url.split('/').pop().split('?')[0] || 'download'
+                    const name = data.url.split('/').pop()?.split('?')[0] || 'download'
                     const [item] = this.addFile(
                         new File([blob], name, { type: blob.type || 'application/octet-stream' }),
                     )
@@ -592,6 +702,12 @@ export default {
                     this.editingItem = null
                 })
         },
+        /**
+         * Queue a file from the server-side inbox for upload.
+         *
+         * @param {{name: string}} inboxFile Inbox file to download.
+         * @returns {void}
+         */
         uploadInbox(inboxFile) {
             axios
                 .get(route('api.inbox.download', { filename: inboxFile.name }), {
@@ -612,7 +728,13 @@ export default {
                     item.error = 'Die Datei aus der Ablage konnte nicht geladen werden.'
                 })
         },
-        /** Queue an existing attachment as a new local editing source. */
+        /**
+         * Queue an existing attachment as a new local editing source.
+         *
+         * @param {{file: string, title?: string}} attachment Existing attachment.
+         * @param {UploadPreset|null} preset Crop target to apply.
+         * @returns {Promise<void>}
+         */
         async reuseAttachment(attachment, preset = null) {
             const response = await fetch(
                 route('image', { path: attachment.file.replace('attachments/', '') }),

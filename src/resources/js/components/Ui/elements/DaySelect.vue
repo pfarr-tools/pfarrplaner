@@ -60,6 +60,12 @@
 import FormGroup from '../forms/FormGroup.vue'
 import { uid } from '../../../libraries/uid'
 
+/**
+ * @typedef {Object} SelectableDay
+ * @property {number|string} id Identifier of the day.
+ * @property {string|Date} date Date represented by the day.
+ */
+
 export default {
     name: 'DaySelect',
     emits: ['input', 'update:modelValue'],
@@ -78,7 +84,11 @@ export default {
         placeholder: String,
         error: String,
         city: Object,
-        days: Array,
+        days: {
+            /** @type {import('vue').PropType<SelectableDay[]>} */
+            type: Array,
+            default: () => [],
+        },
     },
     data() {
         const initVal = this.modelValue !== undefined ? this.modelValue : this.value
@@ -96,12 +106,15 @@ export default {
         },
     },
     methods: {
+        /**
+         * Emit the day selected in the dropdown.
+         *
+         * @param {Event} event Change event of the select element.
+         * @returns {void}
+         */
         changed(event) {
-            let found = false
-            const target = event.target.value
-            this.days.forEach(function (day) {
-                if (target == day.id) found = day
-            })
+            const target = /** @type {HTMLSelectElement} */ (event.target).value
+            const found = this.days.find((day) => String(day.id) === target)
             if (found) {
                 this.myValue = found.id
                 this.$emit('input', found)

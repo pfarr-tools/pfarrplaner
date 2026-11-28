@@ -26,7 +26,7 @@
                 :autofocus="index === 0"
                 required
                 class="form-control code-digit"
-                @input="updateDigit(index, $event.target.value)"
+                @input="inputDigit(index, $event)"
                 @keydown="handleKeydown(index, $event)"
             />
         </div>
@@ -63,7 +63,7 @@ export default {
     data() {
         return {
             digits: Array.from({ length: this.length }, (_, index) => this.modelValue[index] || ''),
-            inputs: [],
+            inputs: /** @type {HTMLInputElement[]} */ ([]),
             announcement: '',
         }
     },
@@ -91,15 +91,42 @@ export default {
         },
     },
     methods: {
-        /** Keep refs to native inputs for predictable keyboard navigation. */
+        /**
+         * Keep refs to native inputs for predictable keyboard navigation.
+         *
+         * @param {unknown} element Input element assigned by the template ref.
+         * @param {number} index Index of the digit field.
+         * @returns {void}
+         */
         setInputRef(element, index) {
-            if (element) this.inputs[index] = element
+            if (element) this.inputs[index] = /** @type {HTMLInputElement} */ (element)
         },
-        /** Remove whitespace and non-digits from authenticator codes. */
+        /**
+         * Read the value of a digit field and update the code.
+         *
+         * @param {number} index Index of the digit field.
+         * @param {Event} event Input event of the digit field.
+         * @returns {void}
+         */
+        inputDigit(index, event) {
+            this.updateDigit(index, /** @type {HTMLInputElement} */ (event.target).value)
+        },
+        /**
+         * Remove whitespace and non-digits from authenticator codes.
+         *
+         * @param {unknown} value Raw input value.
+         * @returns {string} Digits only.
+         */
         cleanCode(value) {
             return String(value || '').replace(/\D/g, '')
         },
-        /** Update one digit, distribute autofill, and move focus forward. */
+        /**
+         * Update one digit, distribute autofill, and move focus forward.
+         *
+         * @param {number} index Index of the digit field.
+         * @param {unknown} value Raw value entered by the user.
+         * @returns {void}
+         */
         updateDigit(index, value) {
             const entered = this.cleanCode(value)
             const next = [...this.digits]
@@ -119,7 +146,12 @@ export default {
             this.$emit('update:modelValue', next.join(''))
             this.announcement = `${next.filter(Boolean).length} von ${this.length} Ziffern eingegeben.`
         },
-        /** Distribute a pasted numeric code from the first field. */
+        /**
+         * Distribute a pasted numeric code from the first field.
+         *
+         * @param {ClipboardEvent} event Paste event.
+         * @returns {void}
+         */
         pasteCode(event) {
             const pasted = this.cleanCode(event.clipboardData?.getData('text'))
             if (!pasted) return
@@ -133,7 +165,13 @@ export default {
                     : `${normalized.length} von ${this.length} Ziffern eingefügt.`
             this.inputs[Math.min(pasted.length, this.length) - 1]?.focus()
         },
-        /** Move backward on Backspace and support arrow-key navigation. */
+        /**
+         * Move backward on Backspace and support arrow-key navigation.
+         *
+         * @param {number} index Index of the digit field.
+         * @param {KeyboardEvent} event Key event of the digit field.
+         * @returns {void}
+         */
         handleKeydown(index, event) {
             if (event.key === 'Backspace' && !this.digits[index] && index > 0) {
                 this.inputs[index - 1]?.focus()

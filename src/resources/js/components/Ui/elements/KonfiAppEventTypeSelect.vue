@@ -43,6 +43,7 @@
 
 <script>
 import FormSelectize from '../forms/FormSelectize.vue'
+import { resolveApiClient } from '../apiClient.js'
 
 export default {
     name: 'KonfiAppEventTypeSelect',
@@ -57,8 +58,8 @@ export default {
     },
     components: { FormSelectize },
     created() {
-        this.$api()
-            .get('/api/city/' + this.city.id + '/konfiapp-types')
+        resolveApiClient(this.$api)
+            .get('/api/city/' + this.city?.id + '/konfiapp-types')
             .then((response) => {
                 return response.data
             })
@@ -68,11 +69,17 @@ export default {
     },
     data() {
         return {
-            items: [],
+            items: /** @type {Array<Record<string, unknown>>} */ ([]),
             myValue: this.modelValue !== undefined ? this.modelValue : this.value,
         }
     },
     methods: {
+        /**
+         * Emit the selected event type.
+         *
+         * @param {unknown} e Value emitted by the multiselect.
+         * @returns {void}
+         */
         handleInput(e) {
             const value = e && typeof e === 'object' && 'id' in e ? e.id : e
             this.$emit('input', value)

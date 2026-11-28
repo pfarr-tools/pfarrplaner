@@ -46,20 +46,50 @@
 
 <script>
 import FormSelectize from '../forms/FormSelectize.vue'
+
+/**
+ * @typedef {Object} SeatingRow
+ * @property {string} title Label of the row.
+ * @property {number|string} seats Number of seats.
+ * @property {string} [color] Row-specific colour.
+ * @property {string} [split] Comma separated split factors.
+ *
+ * @typedef {Object} SeatingSection
+ * @property {string} title Label of the section.
+ * @property {string} [color] Section-specific colour.
+ * @property {SeatingRow[]} seating_rows Rows of the section.
+ *
+ * @typedef {Object} SeatItem
+ * @property {string} id Identifier used as the select value.
+ * @property {string} title Displayed label.
+ * @property {string} section Name of the section.
+ * @property {number|string} seats Number of seats.
+ * @property {string} icon Icon class for rendering.
+ * @property {string} color Colour of the seat.
+ */
+
 export default {
     name: 'SeatSelect',
     emits: ['update:modelValue'],
     components: { FormSelectize },
     props: ['location', 'label', 'help', 'multiple', 'name', 'excludeSections', 'modelValue'],
     computed: {
+        /**
+         * Selectable seats derived from the location seating plan.
+         *
+         * @returns {SeatItem[]}
+         */
         myItems() {
+            /** @type {SeatItem[]} */
             var items = []
             if (!this.excludedSections) this.excludedSections = []
-            this.location.seating_sections.forEach((section) => {
-                if (!this.excludedSections.includes(section)) {
+            const excluded = /** @type {unknown[]} */ (this.excludedSections)
+            const location = /** @type {{seating_sections: SeatingSection[]}} */ (this.location)
+            location.seating_sections.forEach((section) => {
+                if (!excluded.includes(section)) {
                     var sectionColor = section.color ? section.color : '#efefef'
                     section.seating_rows.forEach((row) => {
-                        var icon = row.seats > 1 ? 'couch' : 'chair'
+                        var icon = Number(row.seats) > 1 ? 'couch' : 'chair'
                         items.push({
                             id: row.title,
                             title: row.title,
@@ -90,9 +120,13 @@ export default {
         },
     },
     data() {
-        var myValue = this.modelValue ? this.modelValue.split(',') : []
+        /** @type {string[]} */
+        var myValue = this.modelValue ? String(this.modelValue).split(',') : []
         myValue.forEach((value, key) => {
-            if ((isNaN(value) && value.length == 2) || (!isNaN(value) && value.length == 1)) {
+            if (
+                (isNaN(Number(value)) && value.length == 2) ||
+                (!isNaN(Number(value)) && value.length == 1)
+            ) {
                 myValue[key] = '0' + value
             }
         })
@@ -108,12 +142,19 @@ export default {
         }
     },
     methods: {
+        /**
+         * Render a seat option for selectize.
+         *
+         * @param {SeatItem} item Seat to render.
+         * @param {(value: string) => string} escape HTML escaper.
+         * @returns {string} Rendered option markup.
+         */
         renderItem(item, escape) {
             var icon = ''
             if (item.icon == 'couch') {
                 icon = '<span class="mdi mdi-sofa"></span>'
             } else {
-                for (var i = 0; i < item.seats; i++) {
+                for (var i = 0; i < Number(item.seats); i++) {
                     icon += '<span class="mdi mdi-sofa-single"></span>'
                 }
             }
@@ -128,10 +169,16 @@ export default {
                 escape(item.section) +
                 ' &middot; ' +
                 escape(item.seats.toString()) +
-                (item.seats > 1 ? ' Plätze' : ' Platz') +
+                (Number(item.seats) > 1 ? ' Plätze' : ' Platz') +
                 '</span></div>'
             )
         },
+        /**
+         * Emit the selected seats as a comma separated string.
+         *
+         * @param {string[]} e Selected seat identifiers.
+         * @returns {void}
+         */
         handleInput(e) {
             this.$emit('update:modelValue', e.join(','))
         },

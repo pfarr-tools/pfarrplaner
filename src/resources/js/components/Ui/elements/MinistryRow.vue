@@ -69,6 +69,12 @@
 import Multiselect from '@vueform/multiselect'
 import '@vueform/multiselect/themes/default.css'
 import PeopleSelect from './PeopleSelect.vue'
+
+/**
+ * @typedef {Object} Ministry
+ * @property {string} category Category of the ministry.
+ */
+
 export default {
     name: 'MinistryRow',
     emits: ['input', 'update:modelValue', 'count', 'delete'],
@@ -86,18 +92,22 @@ export default {
         city: Object,
     },
     data() {
+        /** @type {Ministry[]} */
         var myMinistries = []
         const defaults = ['P', 'O', 'M', 'A']
-        this.ministries.forEach(function (ministry) {
+        const ministries = /** @type {Ministry[]} */ (this.ministries || [])
+        ministries.forEach(function (ministry) {
             if (!defaults.includes(ministry.category)) {
                 myMinistries.push(ministry)
             }
         })
         return {
-            myDescription: this.title != 'test' ? this.title : '',
+            myDescription: this.title && this.title !== 'test' ? this.title : '',
             myMinistries: myMinistries,
             myMembers: this.members,
-            store: this.modelValue !== undefined ? this.modelValue : this.value,
+            store: /** @type {Record<string, unknown>} */ (
+                this.modelValue !== undefined ? this.modelValue : this.value
+            ),
         }
     },
     computed: {
@@ -109,8 +119,9 @@ export default {
         myDescription: {
             /**
              * Called when ministry description changes
-             * @param newVal new ministry description
-             * @param oldVal old ministry description
+             * @param {string} newVal New ministry description.
+             * @param {string} oldVal Previous ministry description.
+             * @returns {void}
              */
             handler: function (newVal, oldVal) {
                 this.store[newVal] = this.store[oldVal]
@@ -123,7 +134,8 @@ export default {
     methods: {
         /**
          * Called when ministry assignment changes
-         * @param newVal Array with all assigned people ids
+         * @param {unknown} newVal Array with all assigned people ids.
+         * @returns {void}
          */
         changed(newVal) {
             this.store[this.myDescription] = newVal

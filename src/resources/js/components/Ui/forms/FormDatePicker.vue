@@ -112,9 +112,21 @@ export default {
         }
     },
     methods: {
+        /**
+         * Translate a moment-style format into a Luxon format.
+         *
+         * @param {string|undefined} format Moment-style format.
+         * @returns {string} Luxon format.
+         */
         toLuxonFormat(format) {
             return (format || 'DD.MM.YYYY').replace(/DD/g, 'dd').replace(/YYYY/g, 'yyyy')
         },
+        /**
+         * Interpret local date parts in the Berlin timezone.
+         *
+         * @param {import('luxon').DateTime} parts Source date containing the parts.
+         * @returns {import('luxon').DateTime} DateTime in Berlin.
+         */
         berlinFromLocalParts(parts) {
             return DateTime.fromObject(
                 {
@@ -132,6 +144,12 @@ export default {
                 },
             )
         },
+        /**
+         * Convert an accepted date value into an ISO string.
+         *
+         * @param {unknown} value Date value to convert.
+         * @returns {unknown} ISO string or the original value.
+         */
         toIsoDate(value) {
             if (!value) return value
 
@@ -149,14 +167,14 @@ export default {
             }
 
             if (!dateTime && this.myDatePickerConfig.format == 'DD.MM.YYYY') {
-                dateTime = DateTime.fromFormat(value, luxonFormat, {
+                dateTime = DateTime.fromFormat(String(value), luxonFormat, {
                     zone: 'Europe/Berlin',
                     locale: this.myDatePickerConfig.locale || 'de',
                 })
             }
 
             if (!dateTime) {
-                dateTime = DateTime.fromFormat(value, luxonFormat, {
+                dateTime = DateTime.fromFormat(String(value), luxonFormat, {
                     zone: 'Europe/Berlin',
                     locale: this.myDatePickerConfig.locale || 'de',
                 })
@@ -164,11 +182,24 @@ export default {
 
             return dateTime.isValid ? dateTime.toUTC().toISO() : value
         },
+        /**
+         * Emit a date picker model update.
+         *
+         * @param {unknown} value Value emitted by the date picker.
+         * @returns {void}
+         */
         handleModelUpdate(value) {
             this.$emit('update:modelValue', this.isoDate ? this.toIsoDate(value) : value)
         },
+        /**
+         * Emit a raw input event value.
+         *
+         * @param {unknown} e Input event or plain value.
+         * @returns {void}
+         */
         handleInputEvent(e) {
-            const value = e?.target?.value ?? e
+            const event = /** @type {Event|null} */ (e)
+            const value = event?.target ? /** @type {HTMLInputElement} */ (event.target).value : e
             let out
             if (this.isoDate) {
                 out = this.toIsoDate(value)

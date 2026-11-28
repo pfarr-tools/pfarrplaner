@@ -48,19 +48,30 @@
 
 <script>
 import FormSelectize from '../forms/FormSelectize.vue'
+import { resolveApiClient } from '../apiClient.js'
+
+/**
+ * @typedef {Object} Tag
+ * @property {number|string} id Identifier of the tag.
+ * @property {string} name Name of the tag.
+ */
+
 export default {
     name: 'TagSelect',
     emits: ['update:modelValue'],
     components: { FormSelectize },
     props: ['tags', 'name', 'label', 'help', 'modelValue', 'return'],
     data() {
+        /** @type {(number|string)[]} */
         var myValue = []
         if (this.modelValue) {
-            this.modelValue.forEach((item) => {
+            const selectedTags = /** @type {Tag[]} */ (this.modelValue)
+            selectedTags.forEach((item) => {
                 myValue.push(item.id)
             })
         }
 
+        /** @type {Tag[]} */
         let myTags = this.tags
         let myReturnProperty = this.return || ''
 
@@ -70,7 +81,10 @@ export default {
                 options: myTags,
                 create: this.addTag,
                 render: {
-                    option_create: function (data, escape) {
+                    option_create: function (
+                        /** @type {{input: string}} */ data,
+                        /** @type {(value: string) => string} */ escape,
+                    ) {
                         return (
                             '<div class="create">Neue Kennzeichnung anlegen: <strong>' +
                             escape(data.input) +
@@ -84,6 +98,13 @@ export default {
         }
     },
     methods: {
+        /**
+         * Render the selectize option for a tag.
+         *
+         * @param {{name: string}} item Tag to render.
+         * @param {(value: string) => string} escape HTML escaper.
+         * @returns {string} Rendered option markup.
+         */
         renderOption(item, escape) {
             return (
                 '<div class="item" style="padding-left: 3px;"><span class="mdi mdi-tag"></span> ' +
@@ -91,23 +112,33 @@ export default {
                 '</div>'
             )
         },
+        /**
+         * Emit the tags matching the current selectize selection.
+         *
+         * @param {(number|string)[]} e Selected tag identifiers.
+         * @returns {void}
+         */
         handleInput(e) {
             this.myValue = e
+            /** @type {unknown[]} */
             var items = []
             const selectedIds = e.map((item) => String(item))
-            if (!this.myReturnProperty) {
-                this.tags.forEach((tag) => {
-                    if (selectedIds.includes(String(tag.id))) items.push(tag)
-                })
-            } else {
-                this.tags.forEach((tag) => {
-                    if (selectedIds.includes(String(tag.id))) items.push(tag[this.myReturnProperty])
-                })
-            }
+            const tags = /** @type {Tag[]} */ (this.tags)
+            tags.forEach((tag) => {
+                if (!selectedIds.includes(String(tag.id))) return
+                if (!this.myReturnProperty) items.push(tag)
+                else items.push(/** @type {Record<string, unknown>} */ (tag)[this.myReturnProperty])
+            })
             this.$emit('update:modelValue', items)
         },
+        /**
+         * Persist a new tag and add it to the current selection.
+         *
+         * @param {string} e Name entered by the user.
+         * @returns {{name: string}} Option representing the new tag.
+         */
         addTag(e) {
-            this.$api()
+            resolveApiClient(this.$api)
                 .post(route('api.tags.store'), { name: e })
                 .then((response) => {
                     this.mySelectizeSettings.options.push(response.data)

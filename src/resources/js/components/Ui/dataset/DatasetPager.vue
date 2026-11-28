@@ -33,7 +33,7 @@
                 class="page-link"
                 href="#"
                 title="Zurück"
-                :tabindex="disabledPrevious && '-1'"
+                :tabindex="disabledPrevious ? '-1' : undefined"
                 :aria-disabled="disabledPrevious && 'true'"
                 @click.prevent="setActive(dsPage !== 1 && dsPagecount !== 0 ? dsPage - 1 : dsPage)"
             >
@@ -72,7 +72,7 @@
                 class="page-link"
                 href="#"
                 title="Weiter"
-                :tabindex="disabledNext && '-1'"
+                :tabindex="disabledNext ? '-1' : undefined"
                 :aria-disabled="disabledNext && 'true'"
                 @click.prevent="
                     setActive(dsPage !== dsPagecount && dsPagecount !== 0 ? dsPage + 1 : dsPage)

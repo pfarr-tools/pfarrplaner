@@ -29,7 +29,7 @@
 <template>
     <div
         class="file-drag-receiver"
-        :key="dragging"
+        :key="String(dragging)"
         :class="{ dragging: dragging }"
         @drop.prevent.stop="dropped"
         @dragenter.prevent="dragging = true"
@@ -48,6 +48,8 @@
 </template>
 
 <script>
+import axios from 'axios'
+
 export default {
     name: 'FileDragReceiver',
     emits: ['input'],
@@ -55,24 +57,37 @@ export default {
     data() {
         return {
             dragging: false,
+            uploading: false,
             myList: this.list,
         }
     },
     methods: {
+        /**
+         * Upload all files dropped onto the receiver.
+         *
+         * @param {DragEvent} e Drop event.
+         * @returns {void}
+         */
         dropped(e) {
             this.dragging = false
-            if (e.dataTransfer.files.length > 0) {
-                if (this.multi) {
-                    Array.from(e.dataTransfer.files).forEach((file) => {
-                        this.upload(file)
-                    })
-                } else {
-                    this.upload(e.dataTransfer.files[0])
-                }
+            const files = e.dataTransfer?.files
+            if (!files || !files.length) return
+            if (this.multi) {
+                Array.from(files).forEach((file) => {
+                    this.upload(file)
+                })
+            } else {
+                this.upload(files[0])
             }
         },
+        /**
+         * Upload a single file, asking for a description when needed.
+         *
+         * @param {File} file File to upload.
+         * @returns {void}
+         */
         upload(file) {
-            let title = this.title
+            let title = /** @type {string|null} */ (this.title || null)
             let fileName = file.name
             if (!title) {
                 title = file.name

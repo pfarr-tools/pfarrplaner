@@ -209,6 +209,22 @@
 </template>
 
 <script>
+/** @typedef {import('./uploadTypes').UploadPreset} UploadPreset */
+/** @typedef {import('./uploadTypes').ImageTransform} ImageTransform */
+/** @typedef {import('./uploadTypes').EditorVariant} EditorVariant */
+
+/**
+ * @typedef {Object} EditorTarget
+ * @property {string} key Identifier of the crop target.
+ * @property {string} label Displayed label of the crop target.
+ * @property {UploadPreset|null} preset Configured target, or null for free crops.
+ *
+ * @typedef {Object} DragState
+ * @property {number} pointerId Identifier of the active pointer.
+ * @property {number} startX Horizontal position at the start of the drag.
+ * @property {number} startY Vertical position at the start of the drag.
+ */
+
 export default {
     name: 'AttachmentImageEditor',
     emits: ['apply', 'cancel'],
@@ -216,9 +232,21 @@ export default {
         file: { type: File, required: true },
         width: { type: Number, default: null },
         height: { type: Number, default: null },
-        preset: { type: Object, default: null },
-        presets: { type: Array, default: () => [] },
-        initialTransform: { type: Object, default: null },
+        preset: {
+            /** @type {import('vue').PropType<UploadPreset|null>} */
+            type: Object,
+            default: null,
+        },
+        presets: {
+            /** @type {import('vue').PropType<UploadPreset[]>} */
+            type: Array,
+            default: () => [],
+        },
+        initialTransform: {
+            /** @type {import('vue').PropType<ImageTransform|null>} */
+            type: Object,
+            default: null,
+        },
         allowFreeCrop: { type: Boolean, default: true },
     },
     data() {
@@ -227,22 +255,30 @@ export default {
             previewUrl:
                 typeof URL.createObjectURL === 'function' ? URL.createObjectURL(this.file) : '',
             imageReady: false,
-            sourceImage: null,
+            sourceImage: /** @type {HTMLImageElement | null} */ (null),
             selectedTargets: this.preset?.cut ? [this.preset.cut] : [],
             isFreeCropSelected: this.allowFreeCrop && !this.preset?.cut && !this.presets.length,
             activeTargetKey: initialKey,
-            targetStates: { [initialKey]: this.createState(this.initialTransform) },
-            dragState: null,
+            targetStates: /** @type {Record<string, ImageTransform>} */ ({
+                [initialKey]: this.createState(this.initialTransform),
+            }),
+            dragState: /** @type {DragState | null} */ (null),
         }
     },
     computed: {
+        /**
+         * Crop targets currently active in the editor.
+         *
+         * @returns {EditorTarget[]}
+         */
         activeTargets() {
+            /** @type {EditorTarget[]} */
             const targets = this.selectedTargets
                 .map((cut) => {
                     const preset = this.presets.find((candidate) => candidate.cut === cut)
                     return preset ? { key: cut, label: preset.title, preset } : null
                 })
-                .filter(Boolean)
+                .filter((target) => target !== null)
             if (this.allowFreeCrop && this.isFreeCropSelected)
                 targets.push({ key: 'free', label: 'Freier Zuschnitt', preset: null })
             return targets
@@ -334,7 +370,12 @@ export default {
             URL.revokeObjectURL(this.previewUrl)
     },
     methods: {
-        /** Create the mutable transform state for one target. */
+        /**
+         * Create the mutable transform state for one target.
+         *
+         * @param {ImageTransform|null} transform Transform to start from.
+         * @returns {ImageTransform} Mutable transform state.
+         */
         createState(transform = null) {
             return {
                 offsetX: transform?.offsetX || 0,
@@ -345,12 +386,22 @@ export default {
                 flipY: transform?.flipY || false,
             }
         },
-        /** Return and lazily create a transform state for a target. */
+        /**
+         * Return and lazily create a transform state for a target.
+         *
+         * @param {string} key Identifier of the target.
+         * @returns {ImageTransform} Transform state of the target.
+         */
         stateFor(key) {
             if (!this.targetStates[key]) this.targetStates[key] = this.createState()
             return this.targetStates[key]
         },
-        /** Switch the active target after selecting it. */
+        /**
+         * Switch the active target after selecting it.
+         *
+         * @param {string} cut Identifier of the selected target.
+         * @returns {void}
+         */
         selectTarget(cut) {
             if (this.selectedTargets.includes(cut)) this.activeTargetKey = cut
             else if (this.activeTargetKey === cut)
@@ -363,13 +414,23 @@ export default {
             else if (this.activeTargetKey === 'free')
                 this.activeTargetKey = this.selectedTargets[0] || ''
         },
-        /** Rotate the active target by an arbitrary angle. */
+        /**
+         * Rotate the active target by an arbitrary angle.
+         *
+         * @param {number} degrees Angle in degrees.
+         * @returns {void}
+         */
         rotate(degrees) {
             this.currentState.rotation = this.normalizeRotation(
                 this.currentState.rotation + degrees,
             )
         },
-        /** Toggle one axis without losing the other transforms. */
+        /**
+         * Toggle one axis without losing the other transforms.
+         *
+         * @param {'x'|'y'} axis Axis to mirror.
+         * @returns {void}
+         */
         flip(axis) {
             const property = axis === 'x' ? 'flipX' : 'flipY'
             this.currentState[property] = !this.currentState[property]
@@ -378,7 +439,12 @@ export default {
         resetTransform() {
             this.targetStates[this.currentTarget.key] = this.createState()
         },
-        /** Begin dragging the active image. */
+        /**
+         * Begin dragging the active image.
+         *
+         * @param {PointerEvent} event Pointer down event on the image stage.
+         * @returns {void}
+         */
         startDrag(event) {
             if (!this.imageReady) return
             this.dragState = {
@@ -386,9 +452,15 @@ export default {
                 startX: event.clientX,
                 startY: event.clientY,
             }
-            event.currentTarget.setPointerCapture?.(event.pointerId)
+            const target = /** @type {Element | null} */ (event.currentTarget)
+            target?.setPointerCapture?.(event.pointerId)
         },
-        /** Move the active image while dragging. */
+        /**
+         * Move the active image while dragging.
+         *
+         * @param {PointerEvent} event Pointer move event on the image stage.
+         * @returns {void}
+         */
         moveDrag(event) {
             if (!this.dragState || this.dragState.pointerId !== event.pointerId) return
             this.currentState.offsetX += event.clientX - this.dragState.startX
@@ -399,13 +471,24 @@ export default {
                 startY: event.clientY,
             }
         },
-        /** End dragging the active image. */
+        /**
+         * End dragging the active image.
+         *
+         * @param {PointerEvent} event Pointer up event on the image stage.
+         * @returns {void}
+         */
         stopDrag(event) {
             if (this.dragState?.pointerId !== event.pointerId) return
-            event.currentTarget.releasePointerCapture?.(event.pointerId)
+            const target = /** @type {Element | null} */ (event.currentTarget)
+            target?.releasePointerCapture?.(event.pointerId)
             this.dragState = null
         },
-        /** Zoom the active image with Ctrl plus the mouse wheel. */
+        /**
+         * Zoom the active image with Ctrl plus the mouse wheel.
+         *
+         * @param {WheelEvent} event Wheel event on the image stage.
+         * @returns {void}
+         */
         handleWheel(event) {
             if (!event.ctrlKey) return
             this.currentState.zoom = Math.max(
@@ -413,20 +496,39 @@ export default {
                 Math.min(8, this.currentState.zoom + (event.deltaY < 0 ? 0.1 : -0.1)),
             )
         },
-        /** Normalize rotations to the slider range. */
+        /**
+         * Normalize rotations to the slider range.
+         *
+         * @param {number} rotation Angle in degrees.
+         * @returns {number} Normalized angle.
+         */
         normalizeRotation(rotation) {
             let normalized = rotation
             while (normalized > 180) normalized -= 360
             while (normalized < -180) normalized += 360
             return normalized
         },
-        /** Format a target aspect ratio. */
+        /**
+         * Format a target aspect ratio.
+         *
+         * @param {UploadPreset} candidate Crop target to describe.
+         * @returns {string} Human readable aspect ratio.
+         */
         formatAspectRatio(candidate) {
             return candidate?.width && candidate?.height
                 ? `${(candidate.width / candidate.height).toFixed(2)}:1`
                 : 'frei'
         },
-        /** Calculate a cover scale including the rotated image bounds. */
+        /**
+         * Calculate a cover scale including the rotated image bounds.
+         *
+         * @param {number} imageWidth Width of the source image.
+         * @param {number} imageHeight Height of the source image.
+         * @param {number} stageWidth Width of the editor stage.
+         * @param {number} stageHeight Height of the editor stage.
+         * @param {number} rotation Rotation in degrees.
+         * @returns {number} Scale factor covering the stage.
+         */
         coverScale(imageWidth, imageHeight, stageWidth, stageHeight, rotation) {
             const radians = (Math.abs(rotation) * Math.PI) / 180
             const rotatedWidth =
@@ -435,9 +537,16 @@ export default {
                 Math.abs(imageWidth * Math.sin(radians)) + Math.abs(imageHeight * Math.cos(radians))
             return Math.max(stageWidth / rotatedWidth, stageHeight / rotatedHeight)
         },
-        /** Render a target state into a local file. */
+        /**
+         * Render a target state into a local file.
+         *
+         * @param {EditorTarget} target Crop target to render.
+         * @returns {Promise<File>} Rendered image file.
+         */
         renderVariant(target) {
-            const image = this.sourceImage || this.$refs.image
+            const image = /** @type {HTMLImageElement | null} */ (
+                this.sourceImage || this.$refs.image
+            )
             if (!image || !this.imageReady)
                 return Promise.reject(new Error('Bildzuschnitt ist nicht verfügbar.'))
             const width = target.preset?.width || image.naturalWidth || this.width || 1200
@@ -481,7 +590,14 @@ export default {
             )
             return this.renderFile(canvas, target.key, outputType)
         },
-        /** Turn a rendered canvas into a local file. */
+        /**
+         * Turn a rendered canvas into a local file.
+         *
+         * @param {HTMLCanvasElement} canvas Rendered image canvas.
+         * @param {string} key Target identifier used in the file name.
+         * @param {string} type MIME type of the output image.
+         * @returns {Promise<File>} Rendered image file.
+         */
         renderFile(canvas, key = '', type = 'image/jpeg') {
             return new Promise((resolve, reject) => {
                 canvas.toBlob(
@@ -516,6 +632,7 @@ export default {
                     preset: target.preset,
                 })
             const first = variants[0]
+            if (!first) return
             this.$emit('apply', first.file, first.transform, first.preset, variants)
         },
     },

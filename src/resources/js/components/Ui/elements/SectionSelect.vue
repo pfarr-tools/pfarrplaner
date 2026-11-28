@@ -73,8 +73,14 @@ export default {
         }
     },
     methods: {
+        /**
+         * Emit the selected section identifiers.
+         *
+         * @param {string|string[]} e Selected value from selectize.
+         * @returns {void}
+         */
         handleInput(e) {
-            const val = this.multiple ? e.join(',') : e
+            const val = Array.isArray(e) ? e.join(',') : e
             this.$emit('update:modelValue', val)
             this.$emit('input', val)
         },

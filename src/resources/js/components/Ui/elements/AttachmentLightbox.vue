@@ -108,11 +108,17 @@
 </template>
 
 <script>
+/** @typedef {import('./attachmentTypes').AttachmentRecord} AttachmentRecord */
+
 export default {
     name: 'AttachmentLightbox',
     emits: ['close', 'previous', 'next', 'download'],
     props: {
-        attachments: { type: Array, default: () => [] },
+        attachments: {
+            /** @type {import('vue').PropType<AttachmentRecord[]>} */
+            type: Array,
+            default: () => [],
+        },
         index: { type: Number, default: 0 },
     },
     data() {
@@ -124,12 +130,17 @@ export default {
         },
     },
     computed: {
+        /**
+         * Attachment shown at the current lightbox index.
+         *
+         * @returns {AttachmentRecord}
+         */
         current() {
-            return this.attachments[this.index] || this.attachments[0]
+            return this.attachments[this.index] || this.attachments[0] || { title: '', file: '' }
         },
     },
     mounted() {
-        this.$el.focus()
+        ;/** @type {HTMLElement} */ (this.$el).focus()
     },
     methods: {
         close() {
@@ -141,17 +152,34 @@ export default {
         next() {
             this.$emit('next')
         },
-        /** Change the lightbox zoom while keeping it within a usable range. */
+        /**
+         * Change the lightbox zoom while keeping it within a usable range.
+         *
+         * @param {number} delta Relative zoom change.
+         * @returns {void}
+         */
         changeZoom(delta) {
             this.zoom = Math.max(0.25, Math.min(4, this.zoom + delta))
         },
-        /** Zoom only when the user explicitly holds Ctrl while scrolling. */
+        /**
+         * Zoom only when the user explicitly holds Ctrl while scrolling.
+         *
+         * @param {WheelEvent} event Wheel event on the lightbox.
+         * @returns {void}
+         */
         handleWheel(event) {
             if (event.ctrlKey) this.changeZoom(event.deltaY < 0 ? 0.25 : -0.25)
         },
+        /**
+         * Build the image URL for an attachment.
+         *
+         * @param {AttachmentRecord} attachment Attachment to display.
+         * @param {boolean} download Whether a download is requested.
+         * @returns {string} Image URL.
+         */
         imageRoute(attachment, download = false) {
             return route('image', {
-                path: attachment.file.replace('attachments/', ''),
+                path: attachment.file?.replace('attachments/', '') || '',
                 ...(download ? { download: 1 } : {}),
             })
         },

@@ -115,8 +115,15 @@ export default {
         },
     },
     methods: {
+        /**
+         * Update the checkbox value and notify listeners.
+         *
+         * @param {Event} event Change event of the checkbox.
+         * @returns {void}
+         */
         handleInput(event) {
-            this.myValue = event.target.checked ? 1 : 0
+            const target = /** @type {HTMLInputElement} */ (event.target)
+            this.myValue = target.checked ? 1 : 0
             this.$emit('input', this.myValue)
             this.$emit('update:modelValue', this.myValue)
         },

@@ -36,11 +36,32 @@
 </template>
 
 <script>
+/**
+ * @typedef {Object} RolePermission
+ * @property {string} name Displayed name of the permission.
+ *
+ * @typedef {Object} Role
+ * @property {string} name Displayed name of the role.
+ * @property {RolePermission[]} permissions Permissions granted by the role.
+ */
+
 export default {
     name: 'RoleBadge',
-    props: ['role'],
+    props: {
+        role: {
+            /** @type {import('vue').PropType<Role>} */
+            type: Object,
+            required: true,
+        },
+    },
     computed: {
+        /**
+         * Comma separated permission names of the role.
+         *
+         * @returns {string}
+         */
         permissionString() {
+            /** @type {string[]} */
             let p = []
             this.role.permissions.forEach((permission) => {
                 p.push(permission.name)

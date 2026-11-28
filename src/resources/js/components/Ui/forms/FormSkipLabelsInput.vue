@@ -50,6 +50,12 @@ export default {
         },
     },
     methods: {
+        /**
+         * Persist a new skip label value.
+         *
+         * @param {unknown} value Value selected by the user.
+         * @returns {void}
+         */
         setValue(value) {
             this.myValue = value
             this.$emit('update:modelValue', value)

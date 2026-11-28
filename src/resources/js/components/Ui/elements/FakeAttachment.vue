@@ -50,6 +50,12 @@ export default {
     name: 'FakeAttachment',
     props: ['title', 'icon', 'extension', 'size', 'href', 'description', 'useInertia'],
     methods: {
+        /**
+         * Open a generated attachment or notify the parent.
+         *
+         * @param {MouseEvent} e Click event on the attachment.
+         * @returns {void}
+         */
         download(e) {
             if (this.href) {
                 e.preventDefault()
@@ -64,16 +70,24 @@ export default {
         },
         /**
          * Get human-readable file size
-         * @param size
+         * @param {number} size File size in bytes.
          * @returns {string}
          * @source https://programanddesign.com/js/human-readable-file-size-in-javascript/
          */
         fileSize(size) {
             var i = Math.floor(Math.log(size) / Math.log(1024))
             return (
-                (size / Math.pow(1024, i)).toFixed(2) * 1 + ' ' + ['B', 'kB', 'MB', 'GB', 'TB'][i]
+                parseFloat((size / Math.pow(1024, i)).toFixed(2)) +
+                ' ' +
+                ['B', 'kB', 'MB', 'GB', 'TB'][i]
             )
         },
+        /**
+         * Ask the parent to delete this attachment.
+         *
+         * @param {Event} event Click event on the delete button.
+         * @returns {void}
+         */
         deleteAttachment(event) {
             this.$emit('delete-attachment')
         },

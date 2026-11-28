@@ -72,12 +72,17 @@
 import Card from '../cards/card.vue'
 import CardHeader from '../cards/cardHeader.vue'
 import CardBody from '../cards/cardBody.vue'
+import { inject } from 'vue'
 import { uid } from '../../../libraries/uid'
 export default {
     name: 'AccordionElement',
     props: ['title', 'icon', 'image'],
     components: { CardBody, CardHeader, Card },
-    inject: ['accordionId'],
+    setup() {
+        return {
+            accordionId: inject('accordionId', ''),
+        }
+    },
     data() {
         return {
             open: false,

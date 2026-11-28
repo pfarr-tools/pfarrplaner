@@ -94,6 +94,12 @@ export default {
         badgeClass() {
             return this.badgeType ? 'badge-' + this.badgeType : 'badge-primary'
         },
+        /**
+         * Switch to this tab and notify the parent when a handler is configured.
+         *
+         * @param {MouseEvent} e Triggering click event.
+         * @returns {void}
+         */
         tabSwitch(e) {
             if (this.switchHandler) {
                 e.preventDefault()

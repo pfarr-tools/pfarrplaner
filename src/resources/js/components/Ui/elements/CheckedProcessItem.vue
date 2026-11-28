@@ -68,6 +68,12 @@ export default {
         },
     },
     methods: {
+        /**
+         * Return the icon for a fulfilled or unfulfilled criterion.
+         *
+         * @param {unknown} criterion Value of the criterion.
+         * @returns {string} Icon class.
+         */
         checkClass(criterion) {
             return criterion ? this.iconPositive : this.iconNegative
         },

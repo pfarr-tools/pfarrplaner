@@ -63,6 +63,12 @@ export default {
         href: String,
     },
     methods: {
+        /**
+         * Navigate to the configured href or emit a click event.
+         *
+         * @param {MouseEvent} event Triggering click event.
+         * @returns {void}
+         */
         handleClick(event) {
             if (this.href) {
                 if (!event.ctrlKey) {

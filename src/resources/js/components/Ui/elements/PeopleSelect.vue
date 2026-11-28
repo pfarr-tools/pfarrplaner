@@ -150,10 +150,11 @@
                                     <div class="text-bold">{{ displayName(person, true) }}</div>
                                     <div>
                                         <span class="text-sm">in Kirchengemeinde</span
-                                        ><span v-if="person.city_scopes.length > 1">n</span>:
+                                        ><span v-if="(person.city_scopes?.length || 0) > 1">n</span
+                                        >:
                                         <div
                                             class="badge bg-light"
-                                            v-for="city in person.city_scopes"
+                                            v-for="city in person.city_scopes || []"
                                             :key="city.id"
                                         >
                                             {{ city.name }}
@@ -268,6 +269,7 @@
 </template>
 
 <script>
+import axios from 'axios'
 import FormGroup from '../forms/FormGroup.vue'
 import Multiselect from '@vueform/multiselect'
 import '@vueform/multiselect/themes/default.css'
@@ -278,12 +280,45 @@ import { Avatar } from 'vue3-avatar'
 import EventBus from '../../../plugins/EventBus'
 import { NewPersonAddedEvent } from '../../../events/NewPersonAddedEvent'
 import { uid } from '../../../libraries/uid'
+import { resolveApiClient } from '../apiClient.js'
+
+/**
+ * @typedef {Object} SelectUser
+ * @property {number|string} id Identifier of the user.
+ * @property {string} name Displayed name of the user.
+ *
+ * @typedef {Object} SelectPerson
+ * @property {number|string} id Identifier of the person.
+ * @property {string} name Displayed name of the person.
+ * @property {string} [first_name] First name of the person.
+ * @property {string} [last_name] Last name of the person.
+ * @property {string} [title] Academic title of the person.
+ * @property {string} [email] Email address used for duplicate checks.
+ * @property {string} [type] Icon class of the person.
+ * @property {string} [category] Group the person belongs to.
+ * @property {string} [userString] Concatenated names of team users.
+ * @property {string} [image] Avatar image URL.
+ * @property {Array<{id: number|string, name: string}>} [city_scopes] Cities the person has access to.
+ * @property {SelectUser[]} [users] Users of a team entry.
+ *
+ * @typedef {Object} SelectTeam
+ * @property {number|string} id Identifier of the team.
+ * @property {string} name Displayed name of the team.
+ * @property {SelectUser[]} users Members of the team.
+ *
+ * @typedef {Object} NewPersonData
+ * @property {string} name Displayed name.
+ * @property {string} first_name First name.
+ * @property {string} last_name Last name.
+ * @property {string} title Academic title.
+ * @property {string} email Email address.
+ */
 
 let uuid = 0
 
 export default {
     name: 'PeopleSelect',
-    emits: ['input', 'update:modelValue'],
+    emits: ['input', 'update:modelValue', 'added', 'count'],
     components: { NavButton, Modal, FormInput, FormGroup, Multiselect, Avatar },
     props: {
         label: String,
@@ -315,10 +350,6 @@ export default {
             },
         },
     },
-    beforeCreate() {
-        this.uuid = uuid.toString()
-        uuid += 1
-    },
     mounted() {
         if (this.myId == '') this.myId = uid()
         EventBus.listen(NewPersonAddedEvent, this.handleGlobalAddNewPersonEvent)
@@ -327,31 +358,44 @@ export default {
         EventBus.remove(NewPersonAddedEvent, this.handleGlobalAddNewPersonEvent)
     },
     data() {
+        const instanceUuid = String(uuid)
+        uuid += 1
+        /** @type {(number|string)[]} */
         var myValue = []
+        /** @type {Record<string, SelectPerson|SelectTeam>} */
         var myPeopleReference = {}
+        /** @type {Record<string, SelectTeam>} */
         var myTeamReference = {}
-        var myPeople = this.people.filter(
-            (person) => person.id != this.$page.props.currentUser.data.id,
+        const pageProps = /** @type {Record<string, {data: SelectPerson}>} */ (this.$page.props)
+        const currentUser = pageProps.currentUser.data
+        /** @type {SelectPerson[]} */
+        var myPeople = /** @type {SelectPerson[]} */ (this.people || []).filter(
+            (person) => person.id != currentUser.id,
         )
-        myPeople.unshift(this.$page.props.currentUser.data)
+        myPeople.unshift(currentUser)
 
         const initValRaw = this.modelValue !== undefined ? this.modelValue : this.value
         const initVal = Array.isArray(initValRaw) ? initValRaw : []
         initVal.forEach(function (person) {
-            myValue.push(isNaN(person) ? person.id : person)
+            myValue.push(
+                isNaN(person)
+                    ? /** @type {SelectPerson} */ (person).id
+                    : /** @type {number|string} */ (person),
+            )
         })
 
-        myPeopleReference[this.$page.props.currentUser.data.id] = {
+        myPeopleReference[currentUser.id] = {
+            id: currentUser.id,
             type: 'mdi mdi-account',
-            name: this.$page.props.currentUser.data.name,
-            userString: this.$page.props.currentUser.data.name,
+            name: currentUser.name,
+            userString: currentUser.name,
             category: 'Ich selbst',
         }
 
         myPeople.forEach((person) => {
             myPeopleReference[person.id] = person
             person.type = person.type || 'mdi mdi-account'
-            if (person.id == this.$page.props.currentUser.data.id) {
+            if (person.id == currentUser.id) {
                 person.category = 'Ich'
             } else {
                 person.category = person.category || 'Andere Personen'
@@ -359,8 +403,10 @@ export default {
             person.userString = person.userString || ''
         })
 
-        this.teams.forEach((team) => {
+        const teams = /** @type {SelectTeam[]} */ (this.teams || [])
+        teams.forEach((team) => {
             myTeamReference[team.id] = team
+            /** @type {SelectPerson} */
             let tempTeam = {
                 name: team.name,
                 id: 'team:' + team.id,
@@ -369,12 +415,13 @@ export default {
                 users: team.users,
                 userString: '',
             }
-            tempTeam.users.forEach((user) => (tempTeam.userString += user.name + ' '))
+            team.users.forEach((user) => (tempTeam.userString += user.name + ' '))
             myPeople.push(tempTeam)
         })
 
         return {
-            apiToken: this.$page.props.currentUser.data.api_token,
+            uuid: instanceUuid,
+            apiToken: /** @type {{api_token?: string}} */ (currentUser).api_token,
             createCallback: null,
             myId: this.id || '',
             myValue: myValue,
@@ -384,24 +431,26 @@ export default {
             clicked: false,
             personCreated: false,
             personCreatedCounter: 0,
-            personCreatedData: null,
+            personCreatedData: /** @type {SelectPerson|null} */ (null),
             showNewPersonModal: false,
             searchingForPerson: false,
-            searchResults: [],
+            searchResults: /** @type {SelectPerson[]} */ ([]),
             ignoreSearchResults: false,
-            duplicatePerson: null,
+            duplicatePerson: /** @type {SelectPerson|null} */ (null),
             searchQuery: '',
-            newPerson: {
+            newPerson: /** @type {NewPersonData} */ ({
                 name: '',
                 first_name: '',
                 last_name: '',
                 title: '',
-            },
+                email: '',
+            }),
             myTeamReference: myTeamReference,
         }
     },
     computed: {
         groupedPeople() {
+            /** @type {Record<string, SelectPerson[]>} */
             const groups = {}
             const order = ['Ich', 'Ich selbst', 'Andere Personen', 'Teams']
             this.myPeople.forEach((person) => {
@@ -418,14 +467,24 @@ export default {
         },
     },
     methods: {
+        /**
+         * Expand team selections and emit the selected people.
+         *
+         * @param {(number|string)[]} newVal Selected identifiers from Multiselect.
+         * @returns {void}
+         */
         changed(newVal) {
             if (!newVal) newVal = []
+            /** @type {SelectPerson[]} */
             var externalValue = []
+            /** @type {(number|string)[]} */
             var newVal2 = []
 
             newVal.forEach((item) => {
-                if (isNaN(item) && item.substr(0, 5) == 'team:') {
-                    this.myTeamReference[item.substr(5)].users.forEach((user) => {
+                const key = String(item)
+                if (isNaN(Number(item)) && key.substr(0, 5) == 'team:') {
+                    const users = this.myTeamReference[key.substr(5)]?.users || []
+                    users.forEach((user) => {
                         newVal2.push(user.id)
                     })
                 } else {
@@ -434,7 +493,8 @@ export default {
             })
 
             newVal2.forEach((item) => {
-                externalValue.push(this.myPeopleReference[item])
+                const reference = this.myPeopleReference[item]
+                if (reference) externalValue.push(/** @type {SelectPerson} */ (reference))
             })
 
             if (this.personCreatedData) this.$emit('added', this.personCreatedData)
@@ -451,7 +511,7 @@ export default {
          */
         async closeNewPersonModal() {
             if (this.newPerson.email) {
-                const response = await this.$api().post(route('api.people.email'), {
+                const response = await resolveApiClient(this.$api).post(route('api.people.email'), {
                     email: this.newPerson.email,
                 })
                 if (response.data.person) {
@@ -472,7 +532,7 @@ export default {
             var component = this
             this.showNewPersonModal = false
             axios
-                .post(route('users.add'), { ...this.newPerson, city_id: this.city.id })
+                .post(route('users.add'), { ...this.newPerson, city_id: this.city?.id })
                 .then((response) => response.data)
                 .then((data) => {
                     data.type = 'mdi mdi-account'
@@ -495,6 +555,7 @@ export default {
          * @return {void}
          */
         useDuplicatePerson() {
+            if (!this.duplicatePerson) return
             this.extendPersonScopeAndCloseModal(this.duplicatePerson)
             this.duplicatePerson = null
         },
@@ -505,15 +566,26 @@ export default {
          */
         useAnotherEmail() {
             this.duplicatePerson = null
-            this.$nextTick(() => this.$refs.newPersonEmail?.$el?.focus())
+            this.$nextTick(() => {
+                const emailInput = /** @type {{$el?: HTMLElement}|undefined} */ (
+                    this.$refs.newPersonEmail
+                )
+                emailInput?.$el?.focus()
+            })
         },
         cancelNewPersonModal() {
             this.showNewPersonModal = false
         },
+        /**
+         * Activate an existing person for the configured city and select it.
+         *
+         * @param {SelectPerson} person Person found by the email check.
+         * @returns {void}
+         */
         extendPersonScopeAndCloseModal(person) {
             this.showNewPersonModal = false
             if (this.city) {
-                this.$api().post(
+                resolveApiClient(this.$api).post(
                     route('api.people.activate', {
                         user: person.id,
                         city: this.city.id,
@@ -533,6 +605,13 @@ export default {
             EventBus.publish(new NewPersonAddedEvent(this.uuid, person))
         },
         newPersonModalShown() {},
+        /**
+         * Build the display name of a person.
+         *
+         * @param {SelectPerson} person Person to describe.
+         * @param {boolean} showTitle Whether the title should be included.
+         * @returns {string} Display name.
+         */
         displayName(person, showTitle = false) {
             let n = showTitle ? (person.title ? person.title + ' ' : '') : ''
             return (
@@ -542,6 +621,12 @@ export default {
                     : person.name)
             )
         },
+        /**
+         * Prepare the new person modal for a free-text entry.
+         *
+         * @param {string} item Name entered by the user.
+         * @returns {void}
+         */
         addPerson(item) {
             var tmp, firstName, lastName
             tmp = item.split(' ')
@@ -558,7 +643,7 @@ export default {
             this.searchingForPerson = true
             this.showNewPersonModal = true
             this.searchResults = []
-            this.$api()
+            resolveApiClient(this.$api)
                 .post(
                     route('api.people.search', {
                         searchString: item,
@@ -578,6 +663,12 @@ export default {
                 this.ignoreSearchResults = true
             }
         },
+        /**
+         * Add a person created in another component to the local selection.
+         *
+         * @param {{origin: string, person: SelectPerson}} e Global event payload.
+         * @returns {void}
+         */
         handleGlobalAddNewPersonEvent(e) {
             if (e.origin == this.uuid) return
             const person = {

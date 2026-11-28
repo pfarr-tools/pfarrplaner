@@ -73,7 +73,10 @@ export default {
         },
         locale() {
             const key = this.localeString.replace('-', '')
-            return dateFnsLocales[key] || dateFnsLocales[this.localeString] || dateFnsLocales.de
+            const locales = /** @type {Record<string, import('date-fns').Locale>} */ (
+                dateFnsLocales
+            )
+            return locales[key] || locales[this.localeString] || dateFnsLocales.de
         },
         hasTime() {
             return this.momentFormat.includes('HH')
@@ -102,6 +105,12 @@ export default {
                 .replace(/DD/g, 'dd')
                 .replace(/YYYY/g, 'yyyy')
         },
+        /**
+         * Convert Luxon date parts into a local JavaScript date.
+         *
+         * @param {import('luxon').DateTime} dateTime Source date.
+         * @returns {Date} Local date.
+         */
         localDateFromParts(dateTime) {
             return new Date(
                 dateTime.year,
@@ -113,6 +122,12 @@ export default {
                 dateTime.millisecond,
             )
         },
+        /**
+         * Interpret an input value as a Berlin date-time.
+         *
+         * @param {unknown} value Raw input value.
+         * @returns {import('luxon').DateTime|null} Parsed date-time or null.
+         */
         berlinDateTimeFromInput(value) {
             if (!value) return null
 
@@ -145,6 +160,12 @@ export default {
 
             return null
         },
+        /**
+         * Parse a typed date string.
+         *
+         * @param {unknown} value Raw input value.
+         * @returns {Date|null} Parsed date or null.
+         */
         parseTypedInput(value) {
             if (typeof value !== 'string') return null
 
@@ -155,6 +176,12 @@ export default {
 
             return parsed.isValid ? this.localDateFromParts(parsed) : null
         },
+        /**
+         * Parse an incoming model value.
+         *
+         * @param {unknown} v Raw model value.
+         * @returns {Date|null} Parsed date or null.
+         */
         parseInput(v) {
             if (!v) return null
             if (v instanceof Date) return isNaN(v.getTime()) ? null : v
@@ -174,21 +201,28 @@ export default {
 
             return null
         },
+        /**
+         * Emit a date selected in the date picker.
+         *
+         * @param {unknown} date Value emitted by the picker.
+         * @returns {void}
+         */
         onDateChange(date) {
-            if (!date) {
+            const selected = /** @type {Date|null} */ (date)
+            if (!selected) {
                 this.$emit('update:modelValue', null)
                 this.$emit('input', null)
                 return
             }
             if (this.isoDate) {
-                const berlinTime = this.berlinDateTimeFromInput(date)
+                const berlinTime = this.berlinDateTimeFromInput(selected)
                 const formatted = berlinTime
                     ? berlinTime.toFormat(this.getLuxonFormat(), { locale: this.localeString })
                     : null
                 this.$emit('update:modelValue', formatted)
                 this.$emit('input', berlinTime ? berlinTime.toUTC().toISO() : null)
             } else {
-                const formatted = window.moment(date).format(this.momentFormat)
+                const formatted = window.moment(selected).format(this.momentFormat)
                 this.$emit('update:modelValue', formatted)
                 this.$emit('input', formatted)
             }

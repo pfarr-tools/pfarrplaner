@@ -27,6 +27,12 @@
   -->
 
 <script>
+/**
+ * @typedef {Object} WizardCity
+ * @property {number|string} id Identifier of the city.
+ * @property {string} name Displayed name of the city.
+ */
+
 export default {
     name: 'CreateServiceWizardButton',
     props: ['cities', 'type', 'date', 'events', 'title'],
@@ -38,6 +44,12 @@ export default {
         }
     },
     methods: {
+        /**
+         * Open the creation form for the selected city.
+         *
+         * @param {WizardCity} city City the new entry belongs to.
+         * @returns {void}
+         */
         createNewEntry(city) {
             if (!this.events) {
                 this.$inertia.get(route('service.create', { city: city.id, date: this.myDate }))
@@ -100,7 +112,7 @@ export default {
                 />
                 <inertia-link
                     class="dropdown-item"
-                    :href="route('inputs.setup', 'multipleServices')"
+                    :href="route('inputs.setup', { input: 'multipleServices' })"
                     v-if="!events"
                 >
                     Mehrere Gottesdienste auf einmal anlegen...

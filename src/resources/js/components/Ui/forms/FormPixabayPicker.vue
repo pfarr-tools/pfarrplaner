@@ -159,6 +159,17 @@
 <script>
 import FormGroup from './FormGroup.vue'
 import Modal from '../modals/Modal.vue'
+import { resolveApiClient } from '../apiClient.js'
+
+/**
+ * @typedef {Object} PixabayResult
+ * @property {number|string} id Identifier of the image.
+ * @property {string} [user] Name of the contributing user.
+ * @property {string} [webformatURL] Medium-sized image URL.
+ * @property {string} [previewURL] Small preview image URL.
+ * @property {string} [tags] Comma separated tags of the image.
+ */
+
 export default {
     name: 'FormPixabayPicker',
     emits: ['input'],
@@ -167,9 +178,11 @@ export default {
         return {
             page: 1,
             pages: 0,
-            token: this.$page.props.currentUser.data.api_token,
+            token: /** @type {{data: {api_token?: string}}} */ (
+                /** @type {Record<string, unknown>} */ (this.$page.props).currentUser
+            ).data.api_token,
             totalHits: 0,
-            results: [],
+            results: /** @type {PixabayResult[]} */ ([]),
             search: '',
             loading: false,
             error: '',
@@ -187,7 +200,7 @@ export default {
             this.page = page
             this.dialogOpen = true
             const searchUrl = route('api.pixabay.query', { query: this.search })
-            this.$api()
+            resolveApiClient(this.$api)
                 .get(`${searchUrl}/${page}`)
                 .then((response) => {
                     this.totalHits = response.data.totalHits || 0
@@ -205,6 +218,12 @@ export default {
                 })
         },
         /** Emit the selected Pixabay hit to the shared local upload flow. */
+        /**
+         * Emit a Pixabay result selected by the user.
+         *
+         * @param {PixabayResult} result Selected result.
+         * @returns {void}
+         */
         selectResult(result) {
             this.$emit('input', result)
             this.dialogOpen = false

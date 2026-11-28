@@ -49,14 +49,28 @@
 </template>
 
 <script>
+import { inject } from 'vue'
+
+/**
+ * @typedef {Object} ShowEntriesOption
+ * @property {number|string} value Number of entries represented by the option.
+ * @property {number|string} text Displayed label of the option.
+ */
+
 export default {
-    inject: ['showEntries'],
+    emits: ['changed'],
+    setup() {
+        return {
+            showEntries: /** @type {(count: number) => void} */ (inject('showEntries', () => {})),
+        }
+    },
     props: {
         dsShowEntries: {
             type: Number,
             default: 10,
         },
         dsShowEntriesLovs: {
+            /** @type {import('vue').PropType<ShowEntriesOption[]>} */
             type: Array,
             default: () => [
                 { value: 5, text: 5 },
@@ -76,9 +90,16 @@ export default {
         this.showEntries(Number(this.dsShowEntries))
     },
     methods: {
+        /**
+         * Propagate the selected number of displayed entries.
+         *
+         * @param {Event} e Change event of the entries select.
+         * @returns {void}
+         */
         change(e) {
-            this.$emit('changed', Number(e.target.value))
-            this.showEntries(Number(e.target.value))
+            const value = Number(/** @type {HTMLSelectElement} */ (e.target).value)
+            this.$emit('changed', value)
+            this.showEntries(value)
         },
     },
 }

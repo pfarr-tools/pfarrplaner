@@ -156,17 +156,30 @@ export default {
         },
     },
     methods: {
+        /**
+         * Convert a radio value into its runtime type.
+         *
+         * @param {unknown} value Raw radio value.
+         * @returns {unknown} Normalized value.
+         */
         normalizeValue(value) {
             if (value === '') return ''
-            if (!isNaN(value) && value !== null && value !== false) return parseInt(value)
+            if (!isNaN(Number(value)) && value !== null && value !== false)
+                return parseInt(String(value))
             return value
         },
+        /**
+         * Update the selected radio value and notify listeners.
+         *
+         * @param {Event} event Change event of a radio input.
+         * @returns {void}
+         */
         changed(event) {
-            let result = Array.isArray(event.target.value)
-                ? event.target.value[0]
-                : event.target.value
-            if (result !== '' && !isNaN(result)) result = parseInt(result)
-            if (event.target.checked) {
+            const target = /** @type {HTMLInputElement & {value: string|string[]}} */ (event.target)
+            /** @type {string|number} */
+            let result = Array.isArray(target.value) ? target.value[0] : target.value
+            if (result !== '' && !isNaN(Number(result))) result = parseInt(String(result))
+            if (target.checked) {
                 this.myValue = result
                 this.$emit('input', result)
                 this.$emit('update:modelValue', result)

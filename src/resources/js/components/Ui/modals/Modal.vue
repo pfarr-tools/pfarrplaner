@@ -155,6 +155,12 @@ export default {
             document.body.classList.remove('modal-open')
             this.$emit('close')
         },
+        /**
+         * Close the modal and inform listeners about the source of the cancellation.
+         *
+         * @param {'window'|'button'|'esc'} source Origin of the cancel action.
+         * @returns {void}
+         */
         cancelModal(source) {
             document.body.classList.remove('modal-open')
             this.$emit('cancel', source)

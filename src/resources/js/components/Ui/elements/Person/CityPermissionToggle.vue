@@ -97,9 +97,16 @@ export default {
         }
     },
     methods: {
+        /**
+         * Emit the selected permission level.
+         *
+         * @param {Event} e Change event of the select element.
+         * @returns {void}
+         */
         changed(e) {
-            this.$emit('update:modelValue', e.target.value)
-            this.$emit('input', e.target.value)
+            const value = /** @type {HTMLSelectElement} */ (e.target).value
+            this.$emit('update:modelValue', value)
+            this.$emit('input', value)
         },
     },
 }
