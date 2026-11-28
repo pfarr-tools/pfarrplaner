@@ -53,7 +53,7 @@
                     <button
                         class="btn btn-sm btn-danger"
                         title="Kommentar löschen"
-                        @click.prevent="deleteComment(comment.id, key, index)"
+                        @click.prevent="deleteComment(comment.id, key)"
                     >
                         <span class="mdi mdi-delete"></span>
                     </button>
@@ -85,6 +85,7 @@
 <script>
 import FormCheck from '../../Ui/forms/FormCheck.vue'
 import FormTextarea from '../../Ui/forms/FormTextarea.vue'
+import axios from 'axios'
 export default {
     name: 'CommentsTab',
     components: { FormTextarea, FormCheck },
@@ -113,9 +114,15 @@ export default {
                     this.newComment.private = false
                 })
         },
-        deleteComment(id, key, index) {
+        /**
+         * Remove a comment from the service after it was deleted on the server.
+         *
+         * @param {number | string} id Id of the comment.
+         * @param {number | string} key Index of the comment in the list.
+         */
+        deleteComment(id, key) {
             if (!confirm('Willst du diesen Kommentar wirklich löschen?')) return
-            axios.delete(route('comment.destroy', id)).then(() => {
+            axios.delete(route('comment.destroy', [id])).then(() => {
                 this.myService.comments.splice(key, 1)
             })
         },

@@ -302,6 +302,7 @@ export default {
         },
         RRule() {
             if (!this.recurring) return ''
+            /** @type {Record<string, string | number | null>} */
             let rruleConditions = {
                 FREQ: this.recurrOptions.freq,
                 INTERVAL: this.recurrOptions.interval,
@@ -391,6 +392,12 @@ export default {
             this.recurrOptions.freq = frequency
             this.freqDropdown = false
         },
+        /**
+         * Build the default recurrence options for a service.
+         *
+         * @param {import('../types').RecurrentService} service Service being edited.
+         * @returns {import('../types').RecurrenceOptions} Default options.
+         */
         setDefaults(service) {
             return {
                 freq: 'WEEKLY',
@@ -406,8 +413,15 @@ export default {
                 monthMode: 'dayNo',
             }
         },
+        /**
+         * Parse the stored RRULE into the options used by the form.
+         *
+         * @param {import('../types').RecurrentService} service Service being edited.
+         * @returns {import('../types').RecurrenceOptions} Parsed options.
+         */
         parse(service) {
             if (service.rrule == '') return this.setDefaults(service)
+            /** @type {Record<string, string>} */
             let parsed = {}
             let parts = service.rrule.replace('RRULE:', '').split(';')
             for (const key in parts) {
@@ -422,18 +436,29 @@ export default {
                 ...parsed,
             }
         },
+        /**
+         * Add or remove a weekday from the weekly repetition rule.
+         *
+         * @param {InputEvent} e Checkbox input event.
+         * @param {string} wkDay Two-letter weekday code.
+         */
         setWeekDayFromInput(e, wkDay) {
-            this.recurrOptions.byday = this.recurrOptions.byday
-                ? this.recurrOptions.byday
-                      .split(',')
-                      .filter((e) => e != wkDay)
-                      .join(',')
-                : ''
-            if (e.target.checked) {
-                let tmp = this.recurrOptions.byday.split(',').filter((e) => e != '')
-                tmp.push(wkDay)
-                this.recurrOptions.byday = tmp.join(',')
+            const target = /** @type {HTMLInputElement} */ (e.target)
+            /** @type {string} */
+            let byday = this.recurrOptions.byday || ''
+            if (byday) {
+                byday = byday
+                    .split(',')
+                    .filter((day) => day != wkDay)
+                    .join(',')
             }
+            if (target.checked) {
+                /** @type {string[]} */
+                const days = byday.split(',').filter((day) => day != '')
+                days.push(wkDay)
+                byday = days.join(',')
+            }
+            this.recurrOptions.byday = byday
         },
     },
 }

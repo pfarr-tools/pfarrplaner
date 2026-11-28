@@ -100,7 +100,7 @@ export default {
         FormInput,
     },
     props: {
-        service: Object,
+        service: { type: Object, required: true },
     },
     computed: {
         disabled() {

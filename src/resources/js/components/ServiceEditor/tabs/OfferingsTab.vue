@@ -109,12 +109,14 @@ export default {
         FormInput,
     },
     props: {
-        service: Object,
+        service: { type: Object, required: true },
     },
     computed: {
         hasAnnouncements() {
             let found = false
-            this.service.attachments.forEach((attachment) => {
+            /** @type {import('../types').ServiceAttachment[]} */
+            const attachments = this.service.attachments || []
+            attachments.forEach((attachment) => {
                 found = found || attachment.title == 'Bekanntgaben'
             })
             return found

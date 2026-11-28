@@ -109,7 +109,7 @@
                     :exclude-sections="myService.exclude_sections"
                     multiple
                     label="Folgende Plätze zurückhalten"
-                    :help="'z.B. für ' + this.$page.props.labels.sacristan + ', Ordner:in, usw.'"
+                    :help="'z.B. für ' + sacristanLabel + ', Ordner:in, usw.'"
                 />
             </div>
         </div>
@@ -189,7 +189,7 @@
                                     icon="mdi mdi-pencil"
                                     title="Buchung bearbeiten"
                                     class="btn-sm"
-                                    :href="route('booking.edit', booking.id)"
+                                    :href="route('booking.edit', [booking.id])"
                                     force-icon
                                     force-no-text
                                 />
@@ -224,6 +224,7 @@ import Seat from '../../Ui/elements/seating/Seat.vue'
 import SectionSelect from '../../Ui/elements/SectionSelect.vue'
 import FormDatePicker from '../../Ui/forms/FormDatePicker.vue'
 import NavButton from '../../Ui/buttons/NavButton.vue'
+import axios from 'axios'
 
 export default {
     name: 'RegistrationsTab',
@@ -239,6 +240,19 @@ export default {
         FormCheck,
     },
     props: ['service'],
+    computed: {
+        /**
+         * Localized label for the sacristan role.
+         *
+         * @returns {string} Role label or an empty string when unavailable.
+         */
+        sacristanLabel() {
+            const labels = /** @type {import('../types').ServiceLabels | undefined} */ (
+                this.$page?.props.labels
+            )
+            return labels?.sacristan ?? ''
+        },
+    },
     data() {
         var myService = this.service
         DatePickerConfig['format'] = 'DD.MM.YYYY HH:mm'
@@ -248,9 +262,14 @@ export default {
         }
     },
     methods: {
+        /**
+         * Pin a booking to its currently assigned seat.
+         *
+         * @param {import('../types').Booking} booking Booking to pin.
+         */
         pinToSeat(booking) {
             axios
-                .post(route('booking.pin', booking.id), {
+                .post(route('booking.pin', [booking.id]), {
                     service_id: this.service.id,
                     booking_id: booking.id,
                     fixed_seat: this.service.seating.list[booking.code],
@@ -261,14 +280,26 @@ export default {
                     booking.fixed_seat = this.service.seating.list[booking.code]
                 })
         },
+        /**
+         * Delete a booking after it was removed on the server.
+         *
+         * @param {import('../types').Booking} booking Booking to remove.
+         * @param {number | string} bookingKey Index of the booking in the list.
+         */
         deleteBooking(booking, bookingKey) {
             if (confirm('Soll diese Anmeldung wirklich gelöscht werden?')) {
-                axios.delete(route('booking.destroy', booking.id)).then(() => {
+                axios.delete(route('booking.destroy', [booking.id])).then(() => {
                     this.myService.bookings.splice(bookingKey, 1)
                 })
             }
         },
+        /**
+         * Store the titles of the excluded sections on the service.
+         *
+         * @param {Array<{title: string}>} e Selected sections.
+         */
         handleExcludedSectionsInput(e) {
+            /** @type {string[]} */
             var items = []
             e.forEach((item) => {
                 items.push(item.title)

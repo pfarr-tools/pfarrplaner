@@ -314,17 +314,19 @@ export default {
         FormTextarea,
     },
     props: {
-        service: Object,
-        locations: Array,
-        tags: Array,
-        serviceGroups: Array,
-        cities: Array,
-        liturgyInfo: Array,
+        service: { type: Object, required: true },
+        locations: { type: Array, default: () => [] },
+        tags: { type: Array, default: () => [] },
+        serviceGroups: { type: Array, default: () => [] },
+        cities: { type: Array, default: () => [] },
+        liturgyInfo: { type: Array, default: () => [] },
     },
     computed: {
         hasAnnouncements() {
             let found = false
-            this.service.attachments.forEach((attachment) => {
+            /** @type {import('../types').ServiceAttachment[]} */
+            const attachments = this.service.attachments || []
+            attachments.forEach((attachment) => {
                 found = found || attachment.title == 'Bekanntgaben'
             })
             return found
@@ -333,16 +335,18 @@ export default {
             return dateFnsLocales.de
         },
         eventDateRange() {
-            return [
-                this.toPickerDate(this.myService.date),
-                this.toPickerDate(this.myService.end || this.myService.date),
-            ]
+            const start = this.toPickerDate(this.myService.date)
+            const end = this.toPickerDate(this.myService.end || this.myService.date)
+            if (!start || !end) return null
+            return [start, end]
         },
     },
     data() {
         let myService = this.service
+        /** @type {import('../types').ServiceCity[]} */
         let relatableCities = []
-        this.cities.forEach((city) => {
+        const cities = /** @type {import('../types').ServiceCity[]} */ (this.cities)
+        cities.forEach((city) => {
             if (city.id != this.service.city_id) relatableCities.push(city)
         })
         myService.event_class = myService.event_class || 'service'
@@ -375,11 +379,22 @@ export default {
         }
     },
     methods: {
+        /**
+         * Convert a stored date value into a date for the date picker.
+         *
+         * @param {string | Date | null | undefined} value Stored date value.
+         * @returns {Date | null} Parsed date or null for invalid values.
+         */
         toPickerDate(value) {
             if (!value) return null
             const parsed = moment(value)
             return parsed.isValid() ? parsed.toDate() : null
         },
+        /**
+         * Store the selected date range on the service.
+         *
+         * @param {Date[] | null} range Start and end date from the picker.
+         */
         setEventDateRange(range) {
             if (!range || range.length < 2 || !range[0] || !range[1]) return
 
@@ -407,6 +422,11 @@ export default {
                 this.endTimeUpdated++
             }
         },
+        /**
+         * Apply a location or a free-text venue to the service.
+         *
+         * @param {import('../types').ServiceCity | string | null | undefined} location Selected location.
+         */
         setLocation(location) {
             this.locationUpdating = true
             if (location === null || location === undefined) {
@@ -427,6 +447,11 @@ export default {
             }
             this.locationUpdating = false
         },
+        /**
+         * Keep the end time in sync with a changed start time.
+         *
+         * @param {string | Date | null} e New start time from the picker.
+         */
         adjustEndTime(e) {
             if (this.myService.event_class === 'service') {
                 this.adjustAllDay()

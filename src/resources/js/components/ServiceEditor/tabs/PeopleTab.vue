@@ -32,7 +32,7 @@
             <div class="col-md-4">
                 <people-select
                     name="participants[P][]"
-                    :label="$page.props.labels.pastor"
+                    :label="labels.pastor"
                     :people="people"
                     :teams="teams"
                     v-model="myService.pastors"
@@ -42,18 +42,14 @@
                 />
                 <form-check
                     name="need_predicant"
-                    :label="
-                        'Für diesen Gottesdienst wird ein:e ' +
-                        $page.props.labels.predicant +
-                        ' benötigt.'
-                    "
+                    :label="'Für diesen Gottesdienst wird ein:e ' + labels.predicant + ' benötigt.'"
                     v-model="myService.need_predicant"
                 />
             </div>
             <div class="col-md-4">
                 <people-select
                     name="participants[O][]"
-                    :label="$page.props.labels.organist"
+                    :label="labels.organist"
                     :people="people"
                     :teams="teams"
                     v-model="myService.organists"
@@ -65,7 +61,7 @@
             <div class="col-md-4">
                 <people-select
                     name="participants[M][]"
-                    :label="$page.props.labels.sacristan"
+                    :label="labels.sacristan"
                     :people="people"
                     :teams="teams"
                     v-model="myService.sacristans"
@@ -96,9 +92,9 @@
         </div>
         <ministry-row
             v-for="(members, title, index) in myService.ministriesByCategory"
-            :title="title"
+            :title="String(title)"
             :members="members"
-            :index="index"
+            :index="Number(index)"
             :people="people"
             :teams="teams"
             :key="
@@ -169,12 +165,22 @@ export default {
         FormCheck,
     },
     props: {
-        service: Object,
-        locations: Array,
-        days: Array,
-        people: Array,
-        ministries: Array,
-        teams: Array,
+        service: { type: Object, required: true },
+        locations: { type: Array, default: () => [] },
+        days: { type: Array, default: () => [] },
+        people: { type: Array, default: () => [] },
+        ministries: { type: Array, default: () => [] },
+        teams: { type: Array, default: () => [] },
+    },
+    computed: {
+        /**
+         * Localized role labels provided by Inertia.
+         *
+         * @returns {import('../types').ServiceLabels} Role labels.
+         */
+        labels() {
+            return /** @type {import('../types').ServiceLabels} */ (this.$page.props.labels)
+        },
     },
     data() {
         if (!this.service.ministriesByCategory) this.service.ministriesByCategory = {}
@@ -183,7 +189,9 @@ export default {
         let myService = this.service
         if (Array.isArray(myService.ministriesByCategory)) myService.ministriesByCategory = {}
         if (!myService.ministriesByCategory) myService.ministriesByCategory = {}
-        this.service.city.default_ministries.forEach((ministry) => {
+        /** @type {string[]} */
+        const defaultMinistries = this.service.city.default_ministries || []
+        defaultMinistries.forEach((ministry) => {
             if (undefined == myService.ministriesByCategory[ministry])
                 myService.ministriesByCategory[ministry] = []
         })
@@ -200,38 +208,53 @@ export default {
             this.myService.ministriesByCategory['Neuer Dienst'] = []
             this.$forceUpdate()
         },
+        /**
+         * Remove a ministry category from the service.
+         *
+         * @param {string} category Name of the ministry category.
+         */
         deleteRow(category) {
             delete this.myService.ministriesByCategory[category]
             this.updatePeopleCounter()
             this.$forceUpdate()
         },
+        /** Copy the list of involved people to the clipboard. */
         copyCredits() {
-            var credits = { Liturgie: [], Orgel: [] }
-            let sacristanKey = this.$page.props.labels.sacristan.replaceAll(':in', '')
+            /** @type {Record<string, string[]>} */
+            const credits = { Liturgie: [], Orgel: [] }
+            const sacristanKey = this.labels.sacristan.replaceAll(':in', '')
             credits[sacristanKey] = []
 
-            this.myService.pastors.forEach((person) => {
+            /** @type {import('../types').ServicePerson[]} */
+            const pastors = this.myService.pastors || []
+            pastors.forEach((person) => {
                 credits.Liturgie.push(person.name)
             })
-            this.myService.organists.forEach((person) => {
+            /** @type {import('../types').ServicePerson[]} */
+            const organists = this.myService.organists || []
+            organists.forEach((person) => {
                 credits.Orgel.push(person.name)
             })
-            Object.entries(this.myService.ministriesByCategory).forEach((item) => {
-                item[1].forEach((person) => {
-                    if (!credits[item[0]]) credits[item[0]] = []
-                    credits[item[0]].push(person.name)
+            /** @type {import('../types').MinistryCategories} */
+            const ministriesByCategory = this.myService.ministriesByCategory || {}
+            Object.entries(ministriesByCategory).forEach(([category, people]) => {
+                if (!credits[category]) credits[category] = []
+                people.forEach((person) => {
+                    credits[category].push(person.name)
                 })
             })
-            this.myService.sacristans.forEach((person) => {
+            /** @type {import('../types').ServicePerson[]} */
+            const sacristans = this.myService.sacristans || []
+            sacristans.forEach((person) => {
                 credits[sacristanKey].push(person.name)
             })
 
-            var creditsText = []
-            Object.entries(credits).forEach((item) => {
-                creditsText.push(item[0] + ': ' + item[1].join(', '))
+            /** @type {string[]} */
+            const creditsText = []
+            Object.entries(credits).forEach(([category, names]) => {
+                creditsText.push(category + ': ' + names.join(', '))
             })
-            const cb = navigator.clipboard
-            cb.writeText(creditsText.join(' · ')).then((result) => {
+            navigator.clipboard.writeText(creditsText.join(' · ')).then(() => {
                 this.creditsCopied = true
             })
         },

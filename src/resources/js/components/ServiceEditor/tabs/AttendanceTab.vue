@@ -59,27 +59,30 @@
             <div class="col-md-6"><label>Rolle</label></div>
             <div class="col-md-6"><label>Eingeteilte Personen</label></div>
         </div>
-        <ministry-row
+        <template
             v-for="(members, title, index) in myService.ministriesByCategory"
-            v-if="!['Protokoll', 'Vorsitz'].includes(title)"
-            :title="title"
-            :members="members"
-            :index="index"
-            :people="people"
-            :teams="teams"
             :key="
                 'ministry_rows' +
                 Object.entries(myService.ministriesByCategory).length +
                 '_' +
                 index
             "
-            :ministries="ministries"
-            v-model="myService.ministriesByCategory"
-            @delete="deleteRow"
-            :include-teams-from-city="myService.city"
-            :city="myService.city"
-            @count="updatePeopleCounter"
-        />
+        >
+            <ministry-row
+                v-if="!['Protokoll', 'Vorsitz'].includes(String(title))"
+                :title="String(title)"
+                :members="members"
+                :index="Number(index)"
+                :people="people"
+                :teams="teams"
+                :ministries="ministries"
+                v-model="myService.ministriesByCategory"
+                @delete="deleteRow"
+                :include-teams-from-city="myService.city"
+                :city="myService.city"
+                @count="updatePeopleCounter"
+            />
+        </template>
         <button
             class="btn btn-light btn-sm"
             @click.prevent.stop="addRow"
@@ -110,12 +113,12 @@ export default {
         FormCheck,
     },
     props: {
-        service: Object,
-        locations: Array,
-        days: Array,
-        people: Array,
-        ministries: Array,
-        teams: Array,
+        service: { type: Object, required: true },
+        locations: { type: Array, default: () => [] },
+        days: { type: Array, default: () => [] },
+        people: { type: Array, default: () => [] },
+        ministries: { type: Array, default: () => [] },
+        teams: { type: Array, default: () => [] },
     },
     data() {
         if (!this.service.ministriesByCategory) this.service.ministriesByCategory = {}
@@ -136,6 +139,11 @@ export default {
             this.myService.ministriesByCategory['Neuer Dienst'] = []
             this.$forceUpdate()
         },
+        /**
+         * Remove a ministry category from the service.
+         *
+         * @param {string} category Name of the ministry category.
+         */
         deleteRow(category) {
             delete this.myService.ministriesByCategory[category]
             this.updatePeopleCounter()

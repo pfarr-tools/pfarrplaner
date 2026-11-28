@@ -35,6 +35,7 @@ export default {
     components: { FormSelectize },
     props: ['modelValue', 'label'],
     data() {
+        /** @type {Record<string, string>} */
         const codes = {
             '1ADV': '1. Advent',
             '1NCF': '1. So. n. Christfest',

@@ -218,7 +218,7 @@
                                 :class="
                                     publication.isGeneral
                                         ? 'mdi-information-outline text-primary'
-                                        : publication.config.offset > 0
+                                        : (publication.config.offset ?? 0) > 0
                                           ? 'mdi-check-circle text-success'
                                           : 'mdi-close-circle text-muted'
                                 "
@@ -259,10 +259,7 @@
                                 :value="activePublication.text"
                                 :aria-label="`Abweichender Text für ${activePublication.name}`"
                                 :disabled="!activePublication.config.offset"
-                                @input="
-                                    myService.ad_configs[activePublication.key].ad_text =
-                                        $event.target.value
-                                "
+                                @input="adConfigUpdateText(activePublication.key, $event)"
                             />
                         </div>
                     </div>
@@ -288,7 +285,10 @@
                             <template v-else>
                                 <div class="mb-3">
                                     <h4 class="h6 mb-1">{{ activePublication.name }}</h4>
-                                    <div class="small text-muted">
+                                    <div
+                                        v-if="activePublication.preset"
+                                        class="small text-muted"
+                                    >
                                         Bild-Cut:
                                         <strong>{{ activePublication.preset.title }}</strong> ·
                                         {{ activePublication.preset.width }}×{{
@@ -298,12 +298,12 @@
                                 </div>
                                 <div
                                     class="publication-preview"
-                                    :class="`publication-preview-${activePublication.preset.cut}`"
+                                    :class="`publication-preview-${activePublication.preset?.cut}`"
                                 >
                                     <img
                                         v-if="activePublication.attachment"
                                         :src="imageRoute(activePublication.attachment.file)"
-                                        :alt="activePublication.preset.title"
+                                        :alt="activePublication.preset?.title"
                                     />
                                     <div
                                         v-else
@@ -342,6 +342,7 @@ import TabHeader from '../../Ui/tabs/tabHeader.vue'
 import Tabs from '../../Ui/tabs/tabs.vue'
 import Tab from '../../Ui/tabs/tab.vue'
 import { createAdsImagePresets } from '../adsImagePresets.js'
+import axios from 'axios'
 
 export default {
     name: 'AdsTab',
@@ -354,20 +355,21 @@ export default {
         Tab,
     },
     props: {
-        service: Object,
-        config: Object,
-        adChannels: Object,
+        service: { type: Object, required: true },
+        config: { type: Object, required: true },
+        adChannels: { type: Object, required: true },
     },
     computed: {
         imagePresets() {
             return createAdsImagePresets(this.config?.images?.cuts, slug)
         },
         sourceAttachments() {
-            return (this.myService.attachments || []).filter((attachment) =>
-                this.isImageAttachment(attachment),
-            )
+            /** @type {import('../types').ServiceAttachment[]} */
+            const attachments = this.myService.attachments || []
+            return attachments.filter((attachment) => this.isImageAttachment(attachment))
         },
         publicationCards() {
+            /** @type {import('../types').AdPublication[]} */
             const cards = [
                 {
                     key: 'general',
@@ -382,10 +384,12 @@ export default {
             return cards.concat(
                 Object.entries(this.adChannels || {}).map(([key, channel]) => {
                     const preset = this.presetForChannel(key)
+                    /** @type {import('../types').AdConfig} */
                     const config = this.myService.ad_configs[key]
                     return {
                         key,
                         name: channel.name,
+                        isGeneral: false,
                         preset,
                         config,
                         text: config?.ad_text || '',
@@ -419,6 +423,7 @@ export default {
         if (undefined === myService.ad_configs) myService.ad_configs = {}
 
         // reformat ad_configs to be compatible with our ad channels format
+        /** @type {Record<string, import('../types').AdConfig>} */
         let myAdConfigs = {}
         for (const adConfigKey in myService.ad_configs) {
             myAdConfigs[myService.ad_configs[adConfigKey].slug] = {
@@ -445,38 +450,83 @@ export default {
             adChannelsUpdated: 0,
             activeAdChannel: 'general',
             activeSection: 'images',
+            /** @type {Record<string, string>} */
             sourceTargets: {},
         }
     },
     methods: {
+        /**
+         * Build the URL for an attachment image path.
+         *
+         * @param {string | null | undefined} url Stored attachment path.
+         * @returns {string} Image route or an empty string.
+         */
         imageRoute(url) {
-            if (!url) return null
+            if (!url) return ''
             return route('image', { path: url.replace('attachments/', '') })
         },
+        /**
+         * Find the cropped file for a preset.
+         *
+         * @param {string} cut Preset cut key.
+         * @returns {string | null} Path of the cropped image.
+         */
         getCutImage(cut) {
-            return (
-                this.myService.attachments.find((attachment) => attachment.cut == cut)?.file || null
-            )
+            /** @type {import('../types').ServiceAttachment[]} */
+            const attachments = this.myService.attachments || []
+            return attachments.find((attachment) => attachment.cut == cut)?.file || null
         },
+        /**
+         * Find the attachment that belongs to a preset.
+         *
+         * @param {string} cut Preset cut key.
+         * @returns {import('../types').ServiceAttachment | null} Matching attachment.
+         */
         getCutAttachment(cut) {
-            return this.myService.attachments.find((attachment) => attachment.cut == cut) || null
+            /** @type {import('../types').ServiceAttachment[]} */
+            const attachments = this.myService.attachments || []
+            return attachments.find((attachment) => attachment.cut == cut) || null
         },
+        /**
+         * Check whether a cropped image exists for a preset.
+         *
+         * @param {string} cut Preset cut key.
+         * @returns {boolean} Whether a matching attachment exists.
+         */
         hasCutImage(cut) {
-            return this.myService.attachments.some((attachment) => attachment.cut == cut)
+            /** @type {import('../types').ServiceAttachment[]} */
+            const attachments = this.myService.attachments || []
+            return attachments.some((attachment) => attachment.cut == cut)
         },
-        /** Identify image attachments that can be used as local crop sources. */
+        /**
+         * Identify image attachments that can be used as local crop sources.
+         *
+         * @param {import('../types').ServiceAttachment | null | undefined} attachment Attachment to check.
+         * @returns {boolean} Whether the attachment is an image.
+         */
         isImageAttachment(attachment) {
             return Boolean(
                 attachment?.mimeType?.startsWith('image/') ||
                 /\.(avif|gif|jpe?g|png|svg|webp)$/i.test(attachment?.file || ''),
             )
         },
-        /** Return the stable key used for source target selections. */
+        /**
+         * Return the stable key used for source target selections.
+         *
+         * @param {import('../types').ServiceAttachment} attachment Source attachment.
+         * @returns {string} Stable key.
+         */
         sourceKey(attachment) {
-            return attachment.id || attachment.file
+            return String(attachment.id || attachment.file || '')
         },
-        /** Select the default image cut used by a publication channel. */
+        /**
+         * Select the default image cut used by a publication channel.
+         *
+         * @param {string} channelKey Channel key.
+         * @returns {import('../types').AdsImagePreset} Preset for the channel.
+         */
         presetForChannel(channelKey) {
+            /** @type {Record<string, string>} */
             const preferredCuts = {
                 story: 'story',
                 communiapp: 'communiapp',
@@ -489,14 +539,28 @@ export default {
                 this.imagePresets[0] || { cut: '', title: 'Kein Bild-Cut', width: 1, height: 1 }
             )
         },
-        /** Open an existing image in the cropper with its selected target preset. */
+        /**
+         * Open an existing image in the cropper with its selected target preset.
+         *
+         * @param {import('../types').ServiceAttachment} attachment Source attachment.
+         */
         useExistingSource(attachment) {
             const preset = this.imagePresets.find(
                 (candidate) => candidate.cut === this.sourceTargets[this.sourceKey(attachment)],
             )
-            if (preset) this.$refs.uploader.reuseAttachment(attachment, preset)
+            const uploader =
+                /** @type {{ reuseAttachment: (attachment: import('../types').ServiceAttachment, preset: import('../types').AdsImagePreset) => void } | undefined} */ (
+                    this.$refs.uploader
+                )
+            if (preset && uploader) uploader.reuseAttachment(attachment, preset)
         },
+        /**
+         * Detach an image from the service.
+         *
+         * @param {import('../types').ServiceAttachment | null | undefined} attachment Attachment to remove.
+         */
         deleteAttachment(attachment) {
+            if (!attachment) return
             if (!confirm('Willst du diese Datei wirklich löschen?')) return
             axios
                 .delete(
@@ -509,13 +573,27 @@ export default {
                     this.myService.attachments = response.data
                 })
         },
+        /**
+         * Store the lead time of a publication channel.
+         *
+         * @param {string} adChannelKey Channel key.
+         * @param {InputEvent} e Input event.
+         */
         adConfigUpdateOffset(adChannelKey, e) {
-            if (e.target.value > 0) {
-                this.myService.ad_configs[adChannelKey].offset = parseInt(e.target.value)
-            } else {
-                this.myService.ad_configs[adChannelKey].offset = null
-            }
+            const target = /** @type {HTMLInputElement} */ (e.target)
+            const offset = parseInt(target.value)
+            this.myService.ad_configs[adChannelKey].offset = offset > 0 ? offset : null
             this.adConfigsUpdated++
+        },
+        /**
+         * Store the individual text of a publication channel.
+         *
+         * @param {string} adChannelKey Channel key.
+         * @param {InputEvent} e Input event.
+         */
+        adConfigUpdateText(adChannelKey, e) {
+            const target = /** @type {HTMLTextAreaElement} */ (e.target)
+            this.myService.ad_configs[adChannelKey].ad_text = target.value
         },
     },
 }

@@ -213,7 +213,9 @@ export default {
     computed: {
         hasRegistrationForm() {
             var found = false
-            this.myWedding.attachments.forEach((attachment) => {
+            /** @type {import('../types').ServiceAttachment[]} */
+            const attachments = this.myWedding.attachments || []
+            attachments.forEach((attachment) => {
                 found = found || attachment.title == 'Anmeldeformular'
             })
             return found
@@ -237,9 +239,16 @@ export default {
                 preserveState: false,
             })
         },
+        /**
+         * Format the surname and given name of one spouse.
+         *
+         * @param {1 | 2} index Number of the spouse.
+         * @returns {string} Formatted name.
+         */
         spouseName(index) {
-            var name = this.myWedding['spouse' + index + '_name'].split(', ')
-            return name[1] + ' ' + name[0]
+            const fullName = index === 1 ? this.myWedding.spouse1_name : this.myWedding.spouse2_name
+            const parts = fullName.split(', ')
+            return parts[1] + ' ' + parts[0]
         },
     },
 }

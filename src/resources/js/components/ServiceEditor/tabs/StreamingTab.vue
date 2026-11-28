@@ -174,6 +174,7 @@ import FormTextarea from '../../Ui/forms/FormTextarea.vue'
 import FormRadioGroup from '../../Ui/forms/FormRadioGroup.vue'
 import FormCheck from '../../Ui/forms/FormCheck.vue'
 import FormGroup from '../../Ui/forms/FormGroup.vue'
+import axios from 'axios'
 
 export default {
     name: 'StreamingTab',
@@ -185,7 +186,7 @@ export default {
         FormInput,
     },
     props: {
-        service: Object,
+        service: { type: Object, required: true },
     },
     computed: {
         videoId() {

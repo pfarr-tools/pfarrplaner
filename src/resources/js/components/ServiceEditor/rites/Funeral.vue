@@ -169,7 +169,6 @@ export default {
         DetailsInfo,
         Attachment,
         CheckedProcessItem,
-        DateTime,
     },
     props: ['funeral', 'showService', 'showPastor'],
     data() {

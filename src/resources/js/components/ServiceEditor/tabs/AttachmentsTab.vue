@@ -78,6 +78,7 @@ import SBLiturgySheetConfiguration from '../../LiturgyEditor/LiturgySheets/SBLit
 import A4WordSpecificLiturgySheetConfiguration from '../../LiturgyEditor/LiturgySheets/A4WordSpecificLiturgySheetConfiguration.vue'
 import SongMailLiturgySheetDialog from '../../LiturgyEditor/LiturgySheets/SongMailLiturgySheetDialog.vue'
 import AIPromptLiturgySheetDialog from '../../LiturgyEditor/LiturgySheets/AIPromptLiturgySheetDialog.vue'
+import axios from 'axios'
 
 export default {
     name: 'AttachmentsTab',
@@ -95,10 +96,10 @@ export default {
         AIPromptLiturgySheetDialog,
     },
     props: {
-        service: Object,
-        liturgySheets: Object,
-        files: Object,
-        offeringCertificate: Object,
+        service: { type: Object, required: true },
+        liturgySheets: { type: Object, required: true },
+        files: { type: Object, required: true },
+        offeringCertificate: { type: Object, default: null },
     },
     computed: {
         downloadableLiturgySheets() {
@@ -113,7 +114,9 @@ export default {
         hasAnnouncements() {
             if (this.myService.event_class != 'service') return false
             let found = false
-            this.service.attachments.forEach((attachment) => {
+            /** @type {import('../types').ServiceAttachment[]} */
+            const attachments = this.service.attachments || []
+            attachments.forEach((attachment) => {
                 found = found || attachment.title == 'Bekanntgaben'
             })
             for (const sheetKey in this.liturgySheets) {
@@ -173,18 +176,35 @@ export default {
         },
     },
     methods: {
+        /**
+         * Build the open/closed state for every configurable liturgy sheet.
+         *
+         * @param {Record<string, import('../types').LiturgySheet>} sheets Configured liturgy sheets.
+         * @returns {Record<string, boolean>} Dialog state keyed by sheet key.
+         */
         createDialogs(sheets) {
+            /** @type {Record<string, boolean>} */
             const dialogs = {}
             Object.values(sheets).forEach((sheet) => {
                 if (sheet.configurationComponent) dialogs[sheet.key] = false
             })
             return dialogs
         },
+        /**
+         * Open the configuration dialog for a sheet.
+         *
+         * @param {string} key Key of the liturgy sheet.
+         */
         openDialog(key) {
             this.$nextTick(() => {
                 this.dialogs[key] = true
             })
         },
+        /**
+         * Download a liturgy sheet, optionally after configuring it.
+         *
+         * @param {import('../types').DownloadableAttachment} sheet Sheet to download.
+         */
         downloadSheet(sheet) {
             if (sheet.configurationPage) {
                 this.$inertia.visit(
@@ -197,22 +217,49 @@ export default {
                 })
             }
         },
+        /**
+         * Submit the generated download form for a configured sheet.
+         *
+         * @param {import('../types').DownloadableAttachment} sheet Configured sheet.
+         */
         downloadConfiguredSheet(sheet) {
-            document.getElementById('frm' + sheet.key).submit()
+            if (!sheet.key) return
+            const form = /** @type {HTMLFormElement | null} */ (
+                document.getElementById('frm' + sheet.key)
+            )
+            form?.submit()
             this.dialogs[sheet.key] = false
         },
+        /**
+         * Handle closing a sheet configuration dialog.
+         *
+         * @param {import('../types').DownloadableAttachment} sheet Configured sheet.
+         */
         handleDialogClose(sheet) {
             if (sheet.configurationCloseOnly) {
-                this.dialogs[sheet.key] = false
+                if (sheet.key) this.dialogs[sheet.key] = false
                 return
             }
 
             this.downloadConfiguredSheet(sheet)
         },
+        /**
+         * Return the title of a sheet configuration dialog.
+         *
+         * @param {import('../types').DownloadableAttachment} sheet Configured sheet.
+         * @returns {string} Dialog title.
+         */
         dialogTitle(sheet) {
-            if (sheet.configurationCloseOnly) return sheet.title
-            return sheet.title + ' herunterladen'
+            const title = sheet.title ?? ''
+            if (sheet.configurationCloseOnly) return title
+            return title + ' herunterladen'
         },
+        /**
+         * Return the label of the dialog's primary action button.
+         *
+         * @param {import('../types').DownloadableAttachment} sheet Configured sheet.
+         * @returns {string} Button label.
+         */
         dialogCloseButtonLabel(sheet) {
             if (sheet.configurationCloseOnly) return 'Schließen'
             return 'Herunterladen'
@@ -231,14 +278,20 @@ export default {
                 service: this.myService.id,
             })
         },
+        /**
+         * Open an automatically generated attachment.
+         *
+         * @param {import('../types').ServiceAttachment} attachment Attachment to open.
+         */
         openAutoAttachment(attachment) {
             if (attachment.type === 'qr') return this.downloadQR()
             if (attachment.type === 'announcements') return this.downloadAnnouncements()
             if (attachment.type === 'offering-certificate') {
-                window.location.href = attachment.url
+                if (attachment.url) window.location.href = attachment.url
                 return
             }
-            if (attachment.configurationComponent) return this.openDialog(attachment.key)
+            if (attachment.configurationComponent && attachment.key)
+                return this.openDialog(attachment.key)
             return this.downloadSheet(attachment)
         },
         newRow() {
@@ -246,6 +299,12 @@ export default {
             this.files.attachments.push(null)
             this.$forceUpdate()
         },
+        /**
+         * Detach an uploaded file from the service.
+         *
+         * @param {import('../types').ServiceAttachment} attachment Attachment to remove.
+         * @param {number | string} key Index of the attachment in the list.
+         */
         deleteAttachment(attachment, key) {
             if (!confirm('Willst du diese Datei wirklich löschen?')) return
             axios
@@ -259,12 +318,21 @@ export default {
                     this.myService.attachments = response.data
                 })
         },
+        /**
+         * Upload a new attachment and add it to the service.
+         *
+         * @param {File} file File selected by the user.
+         */
         upload(file) {
             let title = file.name
             title = title.substr(0, title.lastIndexOf('.'))
             title = title.charAt(0).toUpperCase() + title.slice(1)
-            title = window.prompt('Bitte gib eine Beschreibung zu dieser Datei an.', title)
-            if (null == title) return
+            const description = window.prompt(
+                'Bitte gib eine Beschreibung zu dieser Datei an.',
+                title,
+            )
+            if (description === null) return
+            title = description
 
             let fd = new FormData()
             fd.append('attachment_text[0]', title)

@@ -115,9 +115,9 @@ export default {
         FormCheck,
     },
     props: {
-        service: Object,
-        tags: Array,
-        serviceGroups: Array,
+        service: { type: Object, required: true },
+        tags: { type: Array, default: () => [] },
+        serviceGroups: { type: Array, default: () => [] },
     },
     data() {
         return {

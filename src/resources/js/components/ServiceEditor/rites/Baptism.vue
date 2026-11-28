@@ -176,7 +176,7 @@ export default {
         }
     },
     props: {
-        baptism: Object,
+        baptism: { type: Object, required: true },
         showService: {
             type: Boolean,
             default: false,

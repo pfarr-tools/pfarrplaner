@@ -60,9 +60,9 @@
         </div>
         <div
             v-if="
-                ((myService.weddings.length == myService.baptisms.length) ==
-                    myService.funerals.length) ==
-                0
+                !myService.weddings.length &&
+                !myService.baptisms.length &&
+                !myService.funerals.length
             "
         >
             Für diesen Gottesdienst sind noch keine Kasualien eingetragen.
@@ -113,7 +113,7 @@ export default {
         FormInput,
     },
     props: {
-        service: Object,
+        service: { type: Object, required: true },
     },
     data() {
         return {
