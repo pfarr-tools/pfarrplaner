@@ -94,6 +94,13 @@ import Card from '../components/Ui/cards/card.vue'
 import CardBody from '../components/Ui/cards/cardBody.vue'
 import CardHeader from '../components/Ui/cards/cardHeader.vue'
 import FormInput from '../components/Ui/forms/FormInput.vue'
+
+/**
+ * Gespeicherter API-Token aus den Inertia-Props.
+ *
+ * @typedef {{ id: number, name: string, created_at: string, [key: string]: unknown }} ApiToken
+ */
+
 export default {
     name: 'tokens',
     components: { FormInput, CardHeader, CardBody, Card },
@@ -107,6 +114,12 @@ export default {
         addToken() {
             this.$inertia.post(route('tokens.create', { title: this.newTokenTitle }))
         },
+        /**
+         * Löscht einen API-Token nach einer Rückfrage.
+         *
+         * @param {ApiToken} token Zu löschender Token.
+         * @returns {void}
+         */
         deleteToken(token) {
             if (!confirm('Willst du diesen Zugangsschlüssel wirklich löschen?')) return
             this.$inertia.delete(route('tokens.destroy', { token: token.id }))

@@ -26,7 +26,22 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+/**
+ * Person, die in einer PeopleSelect-Instanz neu angelegt oder aktiviert wurde.
+ *
+ * @typedef {{ id: number|string, name: string, [key: string]: unknown }} AddedPerson
+ */
+
+/**
+ * Ereignis über eine neue Person für alle PeopleSelect-Instanzen.
+ */
 export class NewPersonAddedEvent {
+    /**
+     * Speichert Ursprung und Person, damit andere Auswahlfelder sie übernehmen können.
+     *
+     * @param {string} origin Kennung der auslösenden Komponente.
+     * @param {AddedPerson} person Neu angelegte oder aktivierte Person.
+     */
     constructor(origin, person) {
         this.origin = origin
         this.person = person

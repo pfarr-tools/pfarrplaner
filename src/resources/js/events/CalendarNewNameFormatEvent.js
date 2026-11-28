@@ -26,7 +26,15 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+/**
+ * Ereignis über eine Änderung des Namensformats im Kalender.
+ */
 export class CalendarNewNameFormatEvent {
+    /**
+     * Speichert das neue Namensformat für die Empfänger des Ereignisses.
+     *
+     * @param {string} format Neues Namensformat aus den Nutzer-Einstellungen.
+     */
     constructor(format) {
         this.format = format
     }

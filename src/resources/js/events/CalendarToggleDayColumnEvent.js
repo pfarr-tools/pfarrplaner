@@ -26,7 +26,16 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+/**
+ * Ereignis über das Ein- oder Ausblenden einer Tagespalette im Kalender.
+ */
 export class CalendarToggleDayColumnEvent {
+    /**
+     * Speichert Datum und Sichtbarkeitszustand der umgeschalteten Tagespalette.
+     *
+     * @param {string} day Datum der Tagespalette im Format YYYY-MM-DD.
+     * @param {boolean} state Gewünschter Sichtbarkeitszustand.
+     */
     constructor(day, state) {
         this.day = day
         this.state = state

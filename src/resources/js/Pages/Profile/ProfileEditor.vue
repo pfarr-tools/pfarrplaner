@@ -146,17 +146,29 @@ import SubscriptionsTab from '../../components/Profile/Tabs/SubscriptionsTab.vue
 import HomeScreenConfigurationTab from '../../components/Profile/Tabs/HomeScreenConfigurationTab.vue'
 import ExternalContentTab from '../../components/Profile/Tabs/ExternalContentTab.vue'
 
-/** Normalize the optional home-screen configuration before editor use. */
+/**
+ * Vollständige Tab-Konfiguration des Startbildschirms.
+ *
+ * @typedef {{ tabs: unknown[], [key: string]: unknown }} HomeScreenTabsConfig
+ */
+
+/**
+ * Stellt sicher, dass die Startseitenkonfiguration eine Reiterliste enthält.
+ *
+ * @param {unknown} config Rohwert aus den Inertia-Props.
+ * @returns {HomeScreenTabsConfig} Normalisierte Tab-Konfiguration.
+ */
 function normalizeHomeScreenTabsConfig(config) {
     if (!config || typeof config !== 'object' || Array.isArray(config)) {
         return { tabs: [] }
     }
 
-    if (!Array.isArray(config.tabs)) {
-        config.tabs = []
+    const source = /** @type {Record<string, unknown>} */ (config)
+    if (!Array.isArray(source.tabs)) {
+        source.tabs = []
     }
 
-    return config
+    return /** @type {HomeScreenTabsConfig} */ (source)
 }
 
 export default {
@@ -213,7 +225,12 @@ export default {
                 own_podcast_spotify: this.user.own_podcast_spotify,
                 own_podcast_itunes: this.user.own_podcast_itunes,
             }
-            this.$inertia.patch(window.route('user.profile.save'), result)
+            this.$inertia.patch(
+                window.route('user.profile.save'),
+                /** @type {Record<string, import('@inertiajs/core').FormDataConvertible>} */ (
+                    /** @type {unknown} */ (result)
+                ),
+            )
         },
     },
 }

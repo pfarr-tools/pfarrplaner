@@ -84,13 +84,19 @@
 <script>
 import OneTimeCodeInput from '../../components/Ui/forms/OneTimeCodeInput.vue'
 
+/**
+ * Unterstützte Art des einmaligen Anmeldecodes.
+ *
+ * @typedef {'totp' | 'recovery'} CodeMode
+ */
+
 export default {
     components: { OneTimeCodeInput },
     /** Initialize the one-time code form and request state. */
     data() {
         return {
             code: '',
-            codeMode: 'totp',
+            codeMode: /** @type {CodeMode} */ ('totp'),
             processing: false,
         }
     },
@@ -122,7 +128,12 @@ export default {
                 },
             )
         },
-        /** Clear any previous code when the user changes verification method. */
+        /**
+         * Wechselt die Code-Art und verwirft einen bereits eingegebenen Code.
+         *
+         * @param {CodeMode} mode Gewünschte Code-Art.
+         * @returns {void}
+         */
         switchCodeMode(mode) {
             this.codeMode = mode
             this.code = ''
