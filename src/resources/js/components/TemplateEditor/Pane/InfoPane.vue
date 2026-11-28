@@ -55,6 +55,7 @@ export default {
     data() {
         return {
             myTemplate: this.modelValue,
+            editing: false,
         }
     },
     props: ['modelValue'],
@@ -71,10 +72,12 @@ export default {
             this.editing = true
         },
         saveTemplateInfo() {
-            if (undefined == this.template.id) {
-                this.$inertia.post(route('template.store'), this.template, { preserveState: false })
+            if (undefined == this.myTemplate.id) {
+                this.$inertia.post(route('template.store'), this.myTemplate, {
+                    preserveState: false,
+                })
             } else {
-                this.$inertia.patch(route('template.update', this.template.id), this.template, {
+                this.$inertia.patch(route('template.update', this.myTemplate.id), this.myTemplate, {
                     preserveState: false,
                 })
             }

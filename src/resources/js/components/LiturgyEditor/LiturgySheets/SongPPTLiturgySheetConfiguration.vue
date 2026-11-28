@@ -337,8 +337,18 @@ export default {
         }
     },
     computed: {
+        /**
+         * Liefert die als Titelfolie markierten Anhänge für die Anhangsliste.
+         *
+         * @returns {import('../../Ui/elements/attachmentTypes').AttachmentRecord[]} Anhänge der Titelfolie.
+         */
         titleSlideAttachments() {
-            return this.myAttachments.filter((attachment) => attachment.cut === 'ppt-title-slide')
+            const attachments = this.myAttachments.filter(
+                (attachment) => attachment.cut === 'ppt-title-slide',
+            )
+            return /** @type {import('../../Ui/elements/attachmentTypes').AttachmentRecord[]} */ (
+                /** @type {unknown} */ (attachments)
+            )
         },
         titleSlidePreset() {
             return {

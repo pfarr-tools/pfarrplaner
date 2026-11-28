@@ -315,6 +315,12 @@ export default {
                 { preserveState: false },
             )
         },
+        /**
+         * Erzeugt einen Link zum YouTube-Live-Studio.
+         *
+         * @param {string} title Anzeigetext des Links.
+         * @returns {string} HTML des Links.
+         */
         ccLink(title) {
             return (
                 '<a target="blank" href="https://studio.youtube.com/video/' +

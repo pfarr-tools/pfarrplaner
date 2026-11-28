@@ -33,6 +33,8 @@ import DatasetInfo from '../Ui/dataset/DatasetInfo.vue'
 import DatasetPager from '../Ui/dataset/DatasetPager.vue'
 import DatasetShow from '../Ui/dataset/DatasetShow.vue'
 
+/** @typedef {{ canDelete?: boolean, canEdit?: boolean, deleteRoute?: string, editRoute?: string, [key: string]: unknown }} ModelIndexPageRow */
+
 export default {
     name: 'ModelIndexPage',
     components: {
@@ -46,6 +48,12 @@ export default {
     },
     props: ['title', 'records', 'canCreate', 'createLabel', 'createRouteName', 'modelLabel'],
     methods: {
+        /**
+         * Löscht einen Eintrag nach Rückfrage, sofern eine Löschroute vorliegt.
+         *
+         * @param {ModelIndexPageRow} row Zu löschender Eintrag.
+         * @returns {void}
+         */
         deleteRecord(row) {
             if (!row.canDelete) return
             if (!row.deleteRoute) return

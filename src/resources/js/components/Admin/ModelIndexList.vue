@@ -33,6 +33,8 @@ import DatasetInfo from '../Ui/dataset/DatasetInfo.vue'
 import DatasetPager from '../Ui/dataset/DatasetPager.vue'
 import DatasetShow from '../Ui/dataset/DatasetShow.vue'
 
+/** @typedef {{ id: number | string, name?: string, label?: string, [key: string]: unknown }} ModelIndexRow */
+
 export default {
     name: 'ModelIndexList',
     components: {
@@ -56,10 +58,23 @@ export default {
         'labelBy',
     ],
     methods: {
-        deleteRecord(row, rowKey) {
+        /**
+         * Löscht einen Eintrag nach Rückfrage.
+         *
+         * @param {ModelIndexRow} row Zu löschender Eintrag.
+         * @param {number} _rowKey Index der Zeile in der Tabelle.
+         * @returns {void}
+         */
+        deleteRecord(row, _rowKey) {
             if (!confirm('Willst du diesen Eintrag wirklich unwiderruflich löschen?')) return
             this.$inertia.delete(route(this.deleteRouteName, { modelId: row.id }))
         },
+        /**
+         * Liefert die in der Tabelle angezeigte Beschriftung eines Eintrags.
+         *
+         * @param {ModelIndexRow} row Tabellenzeile.
+         * @returns {unknown} Angezeigte Beschriftung.
+         */
         rowLabel(row) {
             console.log(row, this.labelBy)
             if (undefined !== this.labelBy) {

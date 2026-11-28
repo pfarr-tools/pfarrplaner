@@ -203,6 +203,14 @@ import CalendarNavTop from '../../components/Calendar/Nav/Top.vue'
 import CalendarCitySelect from '../../components/Calendar/Nav/CitySelect.vue'
 import CalendarSelect from '../../components/Calendar/Nav/CalendarSelect.vue'
 import EventsCalendar from '../../components/Calendar/Pane/EventsCalendar.vue'
+import { typedApi } from '../../components/LiturgyEditor/Types/ApiClient.js'
+
+/** @typedef {import('../../components/Calendar/calendarTypes').CalendarPageProps} CalendarPageProps */
+/** @typedef {import('../../components/Calendar/calendarTypes').CalendarId} CalendarId */
+/** @typedef {import('../../components/Calendar/calendarTypes').CalendarCity} CalendarCity */
+/** @typedef {import('../../components/Calendar/calendarTypes').CalendarPerson} CalendarPerson */
+/** @typedef {import('../../components/Calendar/calendarTypes').CalendarOption} CalendarOption */
+/** @typedef {import('../../components/Calendar/calendarTypes').CalendarTarget} CalendarTarget */
 
 export default {
     components: {
@@ -234,27 +242,33 @@ export default {
         }
     },
     data() {
+        const pageProps = /** @type {CalendarPageProps} */ (
+            /** @type {unknown} */ (this.$page.props)
+        )
+
         return {
             calendarState: Math.random().toString(36).substr(2, 9),
             myDate: this.date,
-            cityList: this.cities,
-            settings: this.$page.props.settings || {},
-            calendarMode: this.$page.props.settings.calendar_mode || 'services',
+            cityList: /** @type {CalendarCity[]} */ (this.cities),
+            settings: /** @type {CalendarPageProps['settings']} */ (pageProps.settings || {}),
+            calendarMode: /** @type {'services' | 'events'} */ (
+                pageProps.settings.calendar_mode || 'services'
+            ),
             targetMode: false,
             showTargetModeModal: false,
             peopleLoaded: 0,
-            myPeople: [],
-            myTeams: [],
+            myPeople: /** @type {CalendarPerson[]} */ ([]),
+            myTeams: /** @type {CalendarPerson[]} */ ([]),
             ministriesLoaded: false,
-            myMinistries: [],
-            target: {
+            myMinistries: /** @type {CalendarOption[]} */ ([]),
+            target: /** @type {CalendarTarget} */ ({
                 people: [],
-                ministry: this.$page.props.currentUser.data.isPastor ? 'P' : null,
+                ministry: pageProps.currentUser.data.isPastor ? 'P' : null,
                 exclusive: false,
-            },
+            }),
             calendarData: this.initialCalendarData,
             selectedCalendar: this.normalizeSelectedCalendar(
-                this.$page.props.settings.calendar_select || this.calendars[0]?.id || null,
+                pageProps.settings.calendar_select || this.calendars[0]?.id || null,
             ),
         }
     },
@@ -266,9 +280,21 @@ export default {
         EventBus.listen(CalendarNewSortOrderEvent, this.sortHandler)
     },
     methods: {
+        /**
+         * Übernimmt eine neue Sortierung der Kalenderstädte.
+         *
+         * @param {import('../../events/CalendarNewSortOrderEvent').CalendarNewSortOrderEvent} e Sortierungsereignis.
+         * @returns {void}
+         */
         sortHandler(e) {
             this.cityList = e.list
         },
+        /**
+         * Öffnet oder schließt den Dialog für den schnellen Eintrag.
+         *
+         * @param {boolean} e Gewünschter Zustand des Zielmodus.
+         * @returns {void}
+         */
         toggleTargetMode(e) {
             if (!e) {
                 this.targetMode = false
@@ -277,8 +303,14 @@ export default {
             this.showTargetModeModal = true
             this.ensureTargetModeDataLoaded()
         },
+        /**
+         * Wechselt zwischen Gottesdienst- und Veranstaltungskalender.
+         *
+         * @param {string} e Gewählter Kalendermodus.
+         * @returns {void}
+         */
         toggleCalendarMode(e) {
-            this.calendarMode = e || 'services'
+            this.calendarMode = /** @type {'services' | 'events'} */ (e || 'services')
             this.setUserSetting('calendar_mode', this.calendarMode)
         },
         setTarget() {
@@ -292,40 +324,66 @@ export default {
             this.showTargetModeModal = false
             this.targetMode = false
         },
+        /**
+         * Navigiert zu einem Datum im Format YYYY-MM.
+         *
+         * @param {string} targetDate Ziel-Datum.
+         * @returns {void}
+         */
         navigateTo(targetDate) {
             this.myDate = targetDate
         },
+        /**
+         * Normalisiert die Kalenderauswahl zu einer Liste von Kennungen.
+         *
+         * @param {unknown} value Rohe Kalenderauswahl.
+         * @returns {CalendarId[]} Liste der ausgewählten Kalenderkennungen.
+         */
         normalizeSelectedCalendar(value) {
-            if (Array.isArray(value)) return value
+            if (Array.isArray(value)) return /** @type {CalendarId[]} */ (value)
             if (value === null || value === undefined || value === '') return []
-            return [value]
+            return /** @type {CalendarId[]} */ ([value])
         },
+        /**
+         * Übernimmt die geänderte Kalenderauswahl und speichert sie.
+         *
+         * @param {unknown} e Neue Kalenderauswahl.
+         * @returns {void}
+         */
         selectCalendar(e) {
             this.selectedCalendar = this.normalizeSelectedCalendar(e)
             this.setUserSetting('calendar_select', this.selectedCalendar)
         },
+        /**
+         * Lädt Personen, Teams und Dienste für den schnellen Eintrag.
+         *
+         * @returns {void}
+         */
         ensureTargetModeDataLoaded() {
+            const pageProps = /** @type {CalendarPageProps} */ (
+                /** @type {unknown} */ (this.$page.props)
+            )
             if (!this.peopleLoaded) {
-                this.$api()
+                typedApi(this.$api)()
                     .get(route('api.people.select'))
                     .then((response) => {
                         this.myPeople = response.data.users
                         this.myTeams = response.data.teams
                         this.target.people = this.myPeople.filter(
-                            (person) => person.id == this.$page.props.currentUser.data.id,
+                            (person) => person.id == pageProps.currentUser.data.id,
                         )
                         this.peopleLoaded = 1
                     })
             }
 
             if (!this.ministriesLoaded) {
-                this.$api()
+                typedApi(this.$api)()
                     .get(route('api.ministries.list'))
                     .then((response) => {
                         this.myMinistries = [
-                            { id: 'P', name: this.$page.props.labels.pastor },
-                            { id: 'O', name: this.$page.props.labels.organist },
-                            { id: 'M', name: this.$page.props.labels.sacristan },
+                            { id: 'P', name: pageProps.labels.pastor },
+                            { id: 'O', name: pageProps.labels.organist },
+                            { id: 'M', name: pageProps.labels.sacristan },
                         ]
                         for (const ministryKey in response.data) {
                             this.myMinistries.push({

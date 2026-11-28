@@ -48,6 +48,9 @@
 
 <script>
 import CalendarDayEventsByCity from './CalendarDayEventsByCity.vue'
+import { typedApi } from './LiturgyEditor/Types/ApiClient.js'
+
+/** @typedef {import('./Calendar/calendarTypes').CalendarCity} CalendarCity */
 
 export default {
     name: 'CalendarCitiesColumn',
@@ -55,7 +58,7 @@ export default {
     props: ['days'],
     data() {
         return {
-            cities: [],
+            cities: /** @type {CalendarCity[]} */ ([]),
         }
     },
 
@@ -64,10 +67,16 @@ export default {
     },
 
     methods: {
+        /**
+         * Lädt die im Kalender darzustellenden Gemeinden.
+         *
+         * @param {string} [api_url] Alternative API-URL.
+         * @returns {void}
+         */
         getData(api_url) {
-            api_url = api_url || '/api/cities'
-            this.$api()
-                .get(api_url)
+            const url = api_url || '/api/cities'
+            typedApi(this.$api)()
+                .get(url)
                 .then((response) => {
                     this.cities = response.data
                 })

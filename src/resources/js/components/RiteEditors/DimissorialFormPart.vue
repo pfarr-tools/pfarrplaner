@@ -83,11 +83,18 @@ import FormInput from '../Ui/forms/FormInput.vue'
 import FormDatePicker from '../Ui/forms/FormDatePicker.vue'
 import DimissorialUrl from './DimissorialUrl.vue'
 
+/**
+ * Normalisiert ein Datum aus dem Formular auf DD.MM.YYYY.
+ *
+ * @param {unknown} value Rohe Datumseingabe.
+ * @returns {unknown} Normalisiertes Datum oder der Ursprungswert.
+ */
 function normalizeDateValue(value) {
     if (!value) return value
     if (typeof value === 'string' && moment(value, 'DD.MM.YYYY', true).isValid()) return value
 
-    const parsedValue = moment(value, ['YYYY-MM-DD', moment.ISO_8601], true)
+    if (typeof value !== 'string' && !(value instanceof Date)) return ''
+    const parsedValue = moment(value, 'YYYY-MM-DD', true)
     if (parsedValue.isValid()) return parsedValue.format('DD.MM.YYYY')
 
     return ''

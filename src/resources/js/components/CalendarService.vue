@@ -27,7 +27,7 @@
   -->
 
 <template>
-    <div v-if="loading"><span class="mdi mdi-spin mdi-loading"></span></div>
+    <div v-if="loading || !service"><span class="mdi mdi-spin mdi-loading"></span></div>
     <div
         v-else
         class="service-entry editable"
@@ -43,7 +43,7 @@
         <template v-else>
             <div class="service-time">{{ service.timeText }} HO</div>
             <span class="separator">|</span>
-            <div class="service-location">{{ service.location.name }}</div>
+            <div class="service-location">{{ service.location?.name }}</div>
         </template>
         <img
             v-if="service.cc"
@@ -51,20 +51,20 @@
             :title="ccInfo()"
         />
         <div class="service-team service-pastor">
-            <span class="designation">{{ $page.props.labels.code_pastor }}: </span>
+            <span class="designation">{{ labels.code_pastor }}: </span>
             <span
                 v-if="service.need_predicant"
                 class="need-predicant"
-                >{{ $page.props.labels.predicant }} benötigt</span
+                >{{ labels.predicant }} benötigt</span
             >
             <span v-for="person in service.pastors">{{ person.name }} </span>
         </div>
         <div class="service-team service-organist">
-            <span class="designation">{{ $page.props.labels.code_organist }}: </span>
+            <span class="designation">{{ labels.code_organist }}: </span>
             <span v-for="person in service.organists">{{ person.name }} </span>
         </div>
         <div class="service-team service-sacristan">
-            <span class="designation">{{ $page.props.labels.code_sacristan }}: </span>
+            <span class="designation">{{ labels.code_sacristan }}: </span>
             <span v-for="person in service.sacristans">{{ person.name }} </span>
         </div>
         <div
@@ -73,46 +73,76 @@
         ></div>
         <div class="service-description">
             <span
-                v-if="service.baptisms.length > 0"
+                v-if="service.baptisms && service.baptisms.length > 0"
                 :title="service.baptismsText"
-                ><span class="mdi mdi-water"></span>{{ service.baptims.length }}</span
+                ><span class="mdi mdi-water"></span>{{ service.baptisms.length }}</span
             >
         </div>
     </div>
 </template>
 
 <script>
+import { typedApi } from './LiturgyEditor/Types/ApiClient.js'
+
+/** @typedef {import('./Calendar/calendarTypes').CalendarService} CalendarService */
+/** @typedef {import('./Calendar/calendarTypes').CalendarPageProps} CalendarPageProps */
+
 export default {
     name: 'CalendarService',
     props: ['serviceId'],
     data() {
         return {
-            service: [],
+            service: /** @type {CalendarService | null} */ (null),
             loading: true,
         }
+    },
+    computed: {
+        /**
+         * Beschriftungen aus den von Inertia geteilten Seitendaten.
+         *
+         * @returns {CalendarPageProps['labels']} Beschriftungen der Kalenderansicht.
+         */
+        labels() {
+            const pageProps = /** @type {CalendarPageProps} */ (
+                /** @type {unknown} */ (this.$page.props)
+            )
+            return pageProps.labels
+        },
     },
     created() {
         this.getData()
     },
 
     methods: {
+        /**
+         * Lädt den Gottesdienst für die übergebene Kennung.
+         *
+         * @param {string} [api_url] Alternative API-URL.
+         * @returns {void}
+         */
         getData(api_url) {
-            api_url = api_url || '/api/service/' + this.serviceId
-            this.$api()
-                .get(api_url)
+            const url = api_url || '/api/service/' + this.serviceId
+            typedApi(this.$api)()
+                .get(url)
                 .then((response) => {
                     this.service = response.data
                     this.loading = false
                 })
         },
+        /**
+         * Beschreibt die parallele Kinderkirche des Gottesdienstes.
+         *
+         * @returns {string} Informationen zur Kinderkirche.
+         */
         ccInfo: function () {
+            if (!this.service) return ''
             return (
                 'Parallel Kinderkirche (' +
-                service.cc_location +
+                this.service.cc_location +
                 ') zum Thema ' +
-                service.cc_lesson +
+                this.service.cc_lesson +
                 ': ' +
-                service.cc_staff
+                this.service.cc_staff
             )
         },
     },

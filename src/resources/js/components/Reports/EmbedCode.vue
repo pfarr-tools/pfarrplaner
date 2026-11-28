@@ -57,7 +57,7 @@
                 <form-textarea
                     label="HTML-Code zum Kopieren"
                     v-model="myHtml"
-                    rows="20"
+                    :rows="20"
                 />
                 <nav-button
                     type="light"

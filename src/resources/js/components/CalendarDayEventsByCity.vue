@@ -46,13 +46,17 @@
 <script>
 import CalendarDayEventsByCity from './CalendarDayEventsByCity.vue'
 import CalendarService from './CalendarService.vue'
+import { typedApi } from './LiturgyEditor/Types/ApiClient.js'
+
+/** @typedef {import('./Calendar/calendarTypes').CalendarId} CalendarId */
+
 export default {
     name: 'CalendarDayEventsByCity',
     components: { CalendarService },
     props: ['day', 'city'],
     data() {
         return {
-            services: [],
+            services: /** @type {CalendarId[]} */ ([]),
             loading: true,
         }
     },
@@ -62,12 +66,18 @@ export default {
     },
 
     methods: {
+        /**
+         * Lädt die Gottesdienstkennungen für den Tag und die Gemeinde.
+         *
+         * @param {string} [api_url] Alternative API-URL.
+         * @returns {void}
+         */
         getData(api_url) {
-            api_url =
+            const url =
                 api_url ||
                 route('api.services.byDayAndCity', { day: this.day.id, city: this.city.id })
-            this.$api()
-                .get(api_url)
+            typedApi(this.$api)()
+                .get(url)
                 .then((response) => {
                     this.services = response.data
                     this.loading = false

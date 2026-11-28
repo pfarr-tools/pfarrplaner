@@ -47,7 +47,7 @@
                             <div
                                 :class="{
                                     'card-header': 1,
-                                    'day-header-So': today.format('E') == 7,
+                                    'day-header-So': Number(today.format('E')) === 7,
                                 }"
                             >
                                 {{ today.format('dddd') }}
@@ -87,7 +87,7 @@
                     <th class="text-center">
                         {{ city.name }}
                         <div
-                            v-if="absences.length && $can('urlaub-lesen')"
+                            v-if="absences.length && can('urlaub-lesen')"
                             class="my-1"
                         >
                             <div
@@ -147,6 +147,24 @@ export default {
         back() {
             window.history.back()
         },
+        /**
+         * Prüft eine Berechtigung über das global registrierte LaravelPermission-Plugin.
+         *
+         * @param {string} permission Zu prüfende Berechtigung.
+         * @returns {boolean} Ob die Berechtigung erteilt ist.
+         */
+        can(permission) {
+            const plugin = /** @type {{ $can: (permission: string) => boolean }} */ (
+                /** @type {unknown} */ (this)
+            )
+            return plugin.$can(permission)
+        },
+        /**
+         * Formatiert den Vertretungshinweis einer Abwesenheit.
+         *
+         * @param {import('../Absences/PlannerTypes').PlannerAbsence} absence Abwesenheitseintrag.
+         * @returns {string} Vertretungshinweis in Klammern oder ein leerer String.
+         */
         replacementText: function (absence) {
             return absence.replacementText ? '[V: ' + absence.replacementText + ']' : ''
         },

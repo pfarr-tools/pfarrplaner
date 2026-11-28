@@ -38,27 +38,34 @@
         <table class="table table-striped table-hover">
             <thead></thead>
             <tbody>
-                <tr
-                    v-for="(broadcast, key, index) in broadcasts"
-                    title="Klicken, um auszuwählen"
-                    v-if="!broadcast.service"
-                    @click="activateBroadcast(broadcast)"
+                <template
+                    v-for="(broadcast, key) in broadcasts"
+                    :key="key"
                 >
-                    <td>
-                        {{ moment(broadcast.snippet.scheduledStartTime).locale('de').format('LLL')
-                        }}<br />
-                        {{ broadcast.snippet.title }}
-                    </td>
-                    <td>
-                        <button
-                            class="btn btn-success"
-                            @click="activateBroadcast(broadcast)"
-                            title="Diesen Livestream aktivieren"
-                        >
-                            <span class="mdi mdi-check"></span> Aktivieren
-                        </button>
-                    </td>
-                </tr>
+                    <tr
+                        v-if="!broadcast.service"
+                        title="Klicken, um auszuwählen"
+                        @click="activateBroadcast(broadcast)"
+                    >
+                        <td>
+                            {{
+                                moment(broadcast.snippet.scheduledStartTime)
+                                    .locale('de')
+                                    .format('LLL')
+                            }}<br />
+                            {{ broadcast.snippet.title }}
+                        </td>
+                        <td>
+                            <button
+                                class="btn btn-success"
+                                @click="activateBroadcast(broadcast)"
+                                title="Diesen Livestream aktivieren"
+                            >
+                                <span class="mdi mdi-check"></span> Aktivieren
+                            </button>
+                        </td>
+                    </tr>
+                </template>
             </tbody>
         </table>
     </div>
@@ -69,6 +76,12 @@ export default {
     name: 'StreamActivator',
     props: ['broadcasts', 'title', 'city'],
     methods: {
+        /**
+         * Aktiviert einen ausgewählten Livestream.
+         *
+         * @param {{ id: number | string, service?: unknown, snippet?: { scheduledStartTime?: string, title?: string } }} broadcast Zu aktivierender Stream.
+         * @returns {void}
+         */
         activateBroadcast(broadcast) {
             this.$emit('close')
             this.$inertia.post(

@@ -40,12 +40,12 @@
         >
             <span class="mdi mdi-ring"></span>
             <calendar-service-wedding
-                v-if="$can('gd-kasualien-lesen') || $can('gd-kasualien-barbeiten')"
+                v-if="can('gd-kasualien-lesen') || can('gd-kasualien-barbeiten')"
                 v-for="(wedding, index) in service.weddings"
                 :key="wedding.id"
                 :wedding="wedding"
                 trailer=", "
-                :trail="index > 0"
+                :trail="Number(index) > 0"
             />
         </div>
         <div
@@ -54,12 +54,12 @@
         >
             <span class="mdi mdi-grave-stone"></span>
             <calendar-service-funeral
-                v-if="$can('gd-kasualien-lesen') || $can('gd-kasualien-barbeiten')"
+                v-if="can('gd-kasualien-lesen') || can('gd-kasualien-barbeiten')"
                 v-for="(wedding, index) in service.weddings"
                 :key="wedding.id"
                 :wedding="wedding"
                 trailer=", "
-                :trail="index > 0"
+                :trail="Number(index) > 0"
             />
         </div>
         <div
@@ -79,17 +79,17 @@
 
         <calendar-service-participants
             :participants="service.pastors"
-            :category="$page.props.labels.code_pastor"
+            :category="labels.code_pastor"
             :predicant="service.need_predicant"
         />
         <calendar-service-participants
             :participants="service.organists"
-            :category="$page.props.labels.code_organist"
+            :category="labels.code_organist"
             :predicant="0"
         />
         <calendar-service-participants
             :participants="service.sacristans"
-            :category="$page.props.labels.code_sacristan"
+            :category="labels.code_sacristan"
             :predicant="0"
         />
         <calendar-service-participants
@@ -99,14 +99,14 @@
             :category="ministry"
             :predicant="0"
         />
-        <div v-if="$can('gd-kasualien-lesen') || $can('gd-kasualien-nur-statistik')">
+        <div v-if="can('gd-kasualien-lesen') || can('gd-kasualien-nur-statistik')">
             <div
                 class="service-description"
                 v-if="service.baptisms.length > 0"
             >
                 <span
                     class="mdi mdi-water"
-                    :title="$can('gd-kasualien-lesen') ? service.baptismsText : ''"
+                    :title="can('gd-kasualien-lesen') ? service.baptismsText : ''"
                 ></span>
                 {{ service.baptisms.length }}
             </div>
@@ -119,6 +119,8 @@ import CalendarServiceWedding from '../Calendar/Service/Wedding.vue'
 import CalendarServiceFuneral from '../Calendar/Service/Funeral.vue'
 import CalendarServiceParticipants from '../Calendar/Service/Participants.vue'
 
+/** @typedef {import('../Calendar/calendarTypes').CalendarPageProps} CalendarPageProps */
+
 export default {
     name: 'DetailsInfo',
     components: { CalendarServiceParticipants, CalendarServiceFuneral, CalendarServiceWedding },
@@ -127,7 +129,7 @@ export default {
         let myService = this.service
         if (Array.isArray(myService.ministriesByCategory)) myService.ministriesByCategory = {}
         if (!myService.ministriesByCategory) myService.ministriesByCategory = {}
-        this.service.city.default_ministries.forEach((ministry) => {
+        this.service.city.default_ministries.forEach((/** @type {string} */ ministry) => {
             if (!myService.ministriesByCategory[ministry])
                 myService.ministriesByCategory[ministry] = []
         })
@@ -135,6 +137,33 @@ export default {
         return {
             myService,
         }
+    },
+    computed: {
+        /**
+         * Liefert die Beschriftungen aus den von Inertia geteilten Seitendaten.
+         *
+         * @returns {CalendarPageProps['labels']} Beschriftungen der Kalenderansicht.
+         */
+        labels() {
+            const pageProps = /** @type {CalendarPageProps} */ (
+                /** @type {unknown} */ (this.$page.props)
+            )
+            return pageProps.labels
+        },
+    },
+    methods: {
+        /**
+         * Prüft eine Berechtigung über das global registrierte LaravelPermission-Plugin.
+         *
+         * @param {string} permission Zu prüfende Berechtigung.
+         * @returns {boolean} Ob die Berechtigung erteilt ist.
+         */
+        can(permission) {
+            const plugin = /** @type {{ $can: (permission: string) => boolean }} */ (
+                /** @type {unknown} */ (this)
+            )
+            return plugin.$can(permission)
+        },
     },
 }
 </script>

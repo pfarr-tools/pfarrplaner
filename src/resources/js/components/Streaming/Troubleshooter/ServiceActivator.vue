@@ -68,6 +68,12 @@ export default {
     name: 'ServiceActivator',
     props: ['services', 'title'],
     methods: {
+        /**
+         * Aktiviert den Livestream eines Gottesdienstes.
+         *
+         * @param {import('../../Calendar/calendarTypes').CalendarService} service Zu aktivierender Gottesdienst.
+         * @returns {void}
+         */
         activateServiceStream(service) {
             this.$emit('close')
             this.$inertia.post(

@@ -99,18 +99,24 @@ import FormInput from '../../components/Ui/forms/FormInput.vue'
 import FormSelectize from '../../components/Ui/forms/FormSelectize.vue'
 import FormCheck from '../../components/Ui/forms/FormCheck.vue'
 
+/** @typedef {{ id: number | string, name?: string, pivot?: { connection_type: number } }} CityConnectionItem */
+/** @typedef {Record<string, { connection_type: number }>} CitySyncMap */
+
 export default {
     name: 'Setup',
     components: { FormCheck, FormSelectize, FormInput },
     props: ['calendarConnection', 'cities'],
     data() {
         // get cities / pivot data
+        /** @type {CitySyncMap} */
         var myCitiesSync = {}
-        this.cities.forEach((city) => {
+        this.cities.forEach((/** @type {CityConnectionItem} */ city) => {
             myCitiesSync[city.id] = { connection_type: 0 }
         })
-        this.calendarConnection.cities.forEach((city) => {
-            myCitiesSync[city.id] = { connection_type: city.pivot.connection_type }
+        this.calendarConnection.cities.forEach((/** @type {CityConnectionItem} */ city) => {
+            myCitiesSync[city.id] = {
+                connection_type: city.pivot ? city.pivot.connection_type : 0,
+            }
         })
 
         return {
