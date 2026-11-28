@@ -352,7 +352,7 @@
             <select
                 class="form-select mb-3"
                 :value="selectedPoolId(activePoolmasterCreateUser)"
-                @change="setSelectedPoolId(activePoolmasterCreateUser, $event.target.value)"
+                @change="setSelectedPoolId(activePoolmasterCreateUser, $event)"
             >
                 <option
                     v-for="pool in availablePools(activePoolmasterCreateUser)"
@@ -387,48 +387,87 @@ import {
 export default {
     name: 'Planner',
     components: { AbsenceNav, Card, CardBody, DateRangeInput, Modal },
-    props: [
-        'start',
-        'end',
-        'year',
-        'month',
-        'months',
-        'years',
-        'now',
-        'holidays',
-        'days',
-        'sectionConfig',
-        'pinList',
-        'pastorPinList',
-        'pools',
-    ],
+    props: {
+        start: { type: [String, Date], default: null },
+        end: { type: [String, Date], default: null },
+        year: { type: Number, required: true },
+        month: { type: Number, required: true },
+        months: { type: Array, default: () => [] },
+        years: {
+            /** @type {import('vue').PropType<number[]>} */
+            type: Array,
+            default: () => [],
+        },
+        now: { type: [String, Date], default: null },
+        holidays: { type: Object, default: () => ({}) },
+        days: {
+            /** @type {import('vue').PropType<Record<string | number, import('./PlannerTypes').PlannerDay>>} */
+            type: Object,
+            default: () => ({}),
+        },
+        sectionConfig: {
+            /** @type {import('vue').PropType<import('./PlannerTypes').PlannerOpenSections | null>} */
+            type: Object,
+            default: null,
+        },
+        pinList: {
+            /** @type {import('vue').PropType<Array<number | string>>} */
+            type: Array,
+            default: () => [],
+        },
+        pastorPinList: {
+            /** @type {import('vue').PropType<Array<number | string> | null>} */
+            type: Array,
+            default: null,
+        },
+        pools: {
+            /** @type {import('vue').PropType<import('./PlannerTypes').PlannerPool[]>} */
+            type: Array,
+            default: () => [],
+        },
+    },
     mounted() {
         this.loadPlanner()
     },
     data() {
+        /** @type {import('./PlannerTypes').PlannerOpenSections} */
         const mask = {
             'Eigenes Konto': true,
         }
         mask[this.pastorPluralLabel()] = true
         mask['Mitarbeitende'] = true
+        const pageProps = /** @type {{ currentUser: { data: { isPastor: boolean } } }} */ (
+            /** @type {unknown} */ (this.$page.props)
+        )
 
         return {
+            /** @type {import('./PlannerTypes').PlannerSectionUsers} */
             users: {},
+            /** @type {import('./PlannerTypes').PlannerUser[]} */
             plannerUsers: [],
+            /** @type {import('./PlannerTypes').PlannerUserDays} */
             userDays: {},
             loadingUsers: true,
+            /** @type {Record<string | number, boolean>} */
             loadingUserDays: {},
+            /** @type {string[]} */
             sections: [],
             openSections: this.normalizeOpenSections(this.sectionConfig, mask),
             pinnedUsers: this.pinList || [],
             pinnedPastors: this.pastorPinList === null ? null : this.pastorPinList || [],
+            /** @type {import('./PlannerTypes').PlannerUser[]} */
             toggleableUsers: [],
-            isPastor: this.$page.props.currentUser.data.isPastor,
+            isPastor: pageProps.currentUser.data.isPastor,
+            /** @type {import('./PlannerTypes').PlannerDrafts} */
             draftAbsenceRanges: {},
             draftAbsenceRangeFormatted: '',
+            /** @type {import('./PlannerTypes').PlannerDrafts} */
             draftPoolmasterRanges: {},
+            /** @type {import('./PlannerTypes').PlannerSelectedPools} */
             selectedPoolIds: {},
+            /** @type {number | string | null} */
             activeAbsenceCreateUserId: null,
+            /** @type {number | string | null} */
             activePoolmasterCreateUserId: null,
         }
     },
@@ -436,6 +475,9 @@ export default {
         pageTitle() {
             return 'Urlaubsplaner ' + this.formatPlannerDate(this.start, 'LLLL yyyy')
         },
+        /**
+         * @returns {Array<import('./PlannerTypes').PlannerDay & { key: string, weekdayShort: string, dayOfMonth: string }>} Eindeutige Kalendertage der Kopfzeile.
+         */
         calendarDays() {
             return Object.values(this.days || {})
                 .filter(
@@ -450,7 +492,7 @@ export default {
                         dayOfMonth: this.formatPlannerDate(day.date, 'dd'),
                     })
                     return days
-                }, [])
+                }, /** @type {Array<import('./PlannerTypes').PlannerDay & { key: string, weekdayShort: string, dayOfMonth: string }>} */ ([]))
         },
         sectionColumnCount() {
             return this.calendarDays.length + 1
@@ -464,7 +506,7 @@ export default {
         /**
          * Group visibility controls by pastor and employee category.
          *
-         * @returns {Array<{label: string, users: Object[]}>} Visibility groups.
+         * @returns {Array<{label: string, users: import('./PlannerTypes').PlannerUser[]}>} Visibility groups.
          */
         plannerVisibilitySections() {
             const pastorLabel = this.pastorPluralLabel()
@@ -478,10 +520,12 @@ export default {
                         pools.push(pool)
                     }
                     return pools
-                }, [])
+                }, /** @type {import('./PlannerTypes').PlannerPool[]} */ ([]))
                 .sort((a, b) => (a.name < b.name ? -1 : 1))
 
+            /** @type {Set<number | string>} */
             const assignedPastorIds = new Set()
+            /** @type {Array<{label: string, users: import('./PlannerTypes').PlannerUser[]}>} */
             const sections = []
             groupablePools.forEach((pool) => {
                 const users = pastors.filter(
@@ -522,10 +566,19 @@ export default {
          * @returns {string} Localized plural label.
          */
         pastorPluralLabel() {
-            const label = this.$page.props.labels.pastor
+            const labels = /** @type {{ pastor: string }} */ (
+                /** @type {unknown} */ (this.$page.props.labels)
+            )
+            const label = labels.pastor
 
             return label.endsWith(':in') ? label + 'nen' : label + ':innen'
         },
+        /**
+         * Normalisiert einen Planer-Datumswert auf die Zeitzone Europe/Berlin.
+         *
+         * @param {import('./PlannerTypes').PlannerDate} value Datumswert.
+         * @returns {import('luxon').DateTime | null} Normalisiertes Datum oder null.
+         */
         plannerDateTime(value) {
             if (!value) return null
             if (DateTime.isDateTime(value)) {
@@ -543,13 +596,33 @@ export default {
 
             return DateTime.fromJSDate(fallback.toDate()).setZone('Europe/Berlin').setLocale('de')
         },
+        /**
+         * Formatiert einen Planer-Datumswert.
+         *
+         * @param {import('./PlannerTypes').PlannerDate} value Datumswert.
+         * @param {string} format Luxon-Format.
+         * @returns {string} Formatiertes Datum oder ein leerer String.
+         */
         formatPlannerDate(value, format) {
             const plannerDate = this.plannerDateTime(value)
             return plannerDate ? plannerDate.toFormat(format) : ''
         },
+        /**
+         * Liefert den ISO-Wochentag eines Datumswerts.
+         *
+         * @param {import('./PlannerTypes').PlannerDate} value Datumswert.
+         * @returns {number | null} Wochentag (1–7) oder null.
+         */
         plannerIsoWeekday(value) {
             return this.plannerDateTime(value)?.weekday || null
         },
+        /**
+         * Vereinigt gespeicherte Abschnittseinstellungen mit den Standardwerten.
+         *
+         * @param {import('./PlannerTypes').PlannerOpenSections | null | undefined} sectionConfig Gespeicherte Einstellungen.
+         * @param {import('./PlannerTypes').PlannerOpenSections} defaults Standardwerte.
+         * @returns {import('./PlannerTypes').PlannerOpenSections} Zusammengeführte Einstellungen.
+         */
         normalizeOpenSections(sectionConfig, defaults) {
             return {
                 ...defaults,
@@ -562,9 +635,21 @@ export default {
 
             return fallback ? [fallback.toJSDate(), fallback.toJSDate()] : []
         },
+        /**
+         * Liefert die Pools einer Person.
+         *
+         * @param {import('./PlannerTypes').PlannerUser | null | undefined} user Person.
+         * @returns {import('./PlannerTypes').PlannerPool[]} Pools der Person.
+         */
         availablePools(user) {
             return user?.pools ?? []
         },
+        /**
+         * Sucht eine Person anhand ihrer Kennung.
+         *
+         * @param {number | string | null} userId Kennung der Person.
+         * @returns {import('./PlannerTypes').PlannerUser | null} Gefundene Person oder null.
+         */
         findUserById(userId) {
             if (!userId) return null
 
@@ -578,17 +663,35 @@ export default {
             this.activeAbsenceCreateUserId = null
             this.activePoolmasterCreateUserId = null
         },
+        /**
+         * Öffnet den Dialog zum Anlegen einer Abwesenheit.
+         *
+         * @param {import('./PlannerTypes').PlannerUser} user Betroffene Person.
+         * @returns {void}
+         */
         openAbsenceCreateModal(user) {
             this.draftAbsenceRange(user)
             this.activePoolmasterCreateUserId = null
             this.activeAbsenceCreateUserId = user.id
         },
+        /**
+         * Öffnet den Dialog zum Anlegen eines Poolmaster-Einsatzes.
+         *
+         * @param {import('./PlannerTypes').PlannerUser} user Betroffene Person.
+         * @returns {void}
+         */
         openPoolmasterCreateModal(user) {
             this.draftPoolmasterRange(user)
             this.selectedPoolId(user)
             this.activeAbsenceCreateUserId = null
             this.activePoolmasterCreateUserId = user.id
         },
+        /**
+         * Liefert den Entwurf eines Abwesenheitszeitraums.
+         *
+         * @param {import('./PlannerTypes').PlannerUser} user Betroffene Person.
+         * @returns {import('./PlannerTypes').PlannerRange} Zeitraum des Entwurfs.
+         */
         draftAbsenceRange(user) {
             if (!this.draftAbsenceRanges[user.id]) {
                 this.draftAbsenceRanges[user.id] = this.defaultPlannerRange()
@@ -596,9 +699,22 @@ export default {
 
             return this.draftAbsenceRanges[user.id]
         },
+        /**
+         * Speichert den Entwurf eines Abwesenheitszeitraums.
+         *
+         * @param {import('./PlannerTypes').PlannerUser} user Betroffene Person.
+         * @param {import('./PlannerTypes').PlannerRange} range Zeitraum des Entwurfs.
+         * @returns {void}
+         */
         setDraftAbsenceRange(user, range) {
             this.draftAbsenceRanges[user.id] = range
         },
+        /**
+         * Liefert den Entwurf eines Poolmaster-Zeitraums.
+         *
+         * @param {import('./PlannerTypes').PlannerUser} user Betroffene Person.
+         * @returns {import('./PlannerTypes').PlannerRange} Zeitraum des Entwurfs.
+         */
         draftPoolmasterRange(user) {
             if (!this.draftPoolmasterRanges[user.id]) {
                 this.draftPoolmasterRanges[user.id] = this.defaultPlannerRange()
@@ -606,9 +722,22 @@ export default {
 
             return this.draftPoolmasterRanges[user.id]
         },
+        /**
+         * Speichert den Entwurf eines Poolmaster-Zeitraums.
+         *
+         * @param {import('./PlannerTypes').PlannerUser} user Betroffene Person.
+         * @param {import('./PlannerTypes').PlannerRange} range Zeitraum des Entwurfs.
+         * @returns {void}
+         */
         setDraftPoolmasterRange(user, range) {
             this.draftPoolmasterRanges[user.id] = range
         },
+        /**
+         * Liefert den für eine Person gewählten Pool.
+         *
+         * @param {import('./PlannerTypes').PlannerUser} user Betroffene Person.
+         * @returns {number | string} Kennung des gewählten Pools.
+         */
         selectedPoolId(user) {
             if (!this.selectedPoolIds[user.id]) {
                 this.selectedPoolIds[user.id] = this.availablePools(user)[0]?.id ?? ''
@@ -616,23 +745,53 @@ export default {
 
             return this.selectedPoolIds[user.id]
         },
-        setSelectedPoolId(user, poolId) {
-            this.selectedPoolIds[user.id] = Number(poolId)
+        /**
+         * Speichert den für eine Person gewählten Pool.
+         *
+         * @param {import('./PlannerTypes').PlannerUser} user Betroffene Person.
+         * @param {Event} event Änderungsereignis der Pool-Auswahl.
+         * @returns {void}
+         */
+        setSelectedPoolId(user, event) {
+            const target = /** @type {HTMLSelectElement | null} */ (event.target)
+            this.selectedPoolIds[user.id] = Number(target?.value)
         },
+        /**
+         * Erzeugt die Nutzdaten für eine neue Abwesenheit.
+         *
+         * @param {import('./PlannerTypes').PlannerUser} user Betroffene Person.
+         * @param {import('./PlannerTypes').PlannerDate} from Beginn.
+         * @param {import('./PlannerTypes').PlannerDate} to Ende.
+         * @returns {Record<string, import('@inertiajs/core').FormDataConvertible>} Nutzdaten der Anfrage.
+         */
         createAbsencePayload(user, from, to) {
-            return {
+            return /** @type {Record<string, import('@inertiajs/core').FormDataConvertible>} */ ({
                 user_id: user.id,
                 reason: 'Urlaub',
                 from: serializePlannerDateToUtc(from),
                 to: serializePlannerDateToUtc(to, { endOfDay: true }),
-            }
+            })
         },
+        /**
+         * Sendet eine neue Abwesenheit an das Backend.
+         *
+         * @param {import('./PlannerTypes').PlannerUser} user Betroffene Person.
+         * @param {import('./PlannerTypes').PlannerDate} from Beginn.
+         * @param {import('./PlannerTypes').PlannerDate} to Ende.
+         * @returns {void}
+         */
         submitNewAbsence(user, from, to) {
             this.$inertia.post(
                 window.route('absence.store'),
                 this.createAbsencePayload(user, from, to),
             )
         },
+        /**
+         * Legt eine Abwesenheit für den aktuellen Entwurfszeitraum an.
+         *
+         * @param {import('./PlannerTypes').PlannerUser} user Betroffene Person.
+         * @returns {void}
+         */
         createAbsenceForRange(user) {
             const range = this.draftAbsenceRange(user)
             if (!range?.[0] || !range?.[1]) return
@@ -640,6 +799,12 @@ export default {
             this.closeCreateModals()
             this.submitNewAbsence(user, range[0], range[1])
         },
+        /**
+         * Legt einen Poolmaster-Einsatz für den aktuellen Entwurfszeitraum an.
+         *
+         * @param {import('./PlannerTypes').PlannerUser} user Betroffene Person.
+         * @returns {void}
+         */
         createPoolmasterForRange(user) {
             const range = this.draftPoolmasterRange(user)
             const poolId = this.selectedPoolId(user)
@@ -665,15 +830,22 @@ export default {
         },
         async loadPlanner() {
             const response = await window.axios.get(window.route('planner.users'))
-            this.plannerUsers = response.data
-            const users = this.sortUsers(response.data)
-            this.users = users
+            /** @type {import('./PlannerTypes').PlannerUser[]} */
+            const plannerUsers = response.data
+            this.plannerUsers = plannerUsers
+            this.users = this.sortUsers(plannerUsers)
             this.loadingUsers = false
 
-            response.data.forEach((user) => {
+            plannerUsers.forEach((user) => {
                 this.reloadUserDays(user)
             })
         },
+        /**
+         * Lädt die Tagesdaten einer Person neu.
+         *
+         * @param {import('./PlannerTypes').PlannerUser} user Betroffene Person.
+         * @returns {void}
+         */
         reloadUserDays(user) {
             if (!user?.id) return
 
@@ -692,20 +864,43 @@ export default {
                     delete this.loadingUserDays[user.id]
                 })
         },
+        /**
+         * Liefert den sortierfreundlichen Anzeigenamen einer Person.
+         *
+         * @param {import('./PlannerTypes').PlannerUser} user Person.
+         * @returns {string} Anzeigename.
+         */
         formatUserName(user) {
             if (user.first_name && user.last_name) {
                 return `${user.last_name}, ${user.first_name}`
             }
 
-            return user.name
+            return user.name ?? ''
         },
+        /**
+         * Erzeugt einen stabilen Schlüssel für eine Planerzeile.
+         *
+         * @param {string} category Abschnitt der Planerzeile.
+         * @param {import('./PlannerTypes').PlannerUser} user Person.
+         * @returns {string} Zeilenschlüssel.
+         */
         userRowKey(category, user) {
             return `${category}-${user.id}-${this.openSections[category] ? 'open' : 'closed'}`
         },
+        /**
+         * Speichert eine Planereinstellung beim Benutzerkonto.
+         *
+         * @param {string} key Einstellungskennung.
+         * @param {unknown} value Neuer Wert.
+         * @returns {void}
+         */
         persistPlannerSetting(key, value) {
+            const currentUser = /** @type {{ data: { id: number | string } }} */ (
+                /** @type {unknown} */ (this.$page.props.currentUser)
+            )
             window.axios.post(
                 window.route('setting.set', {
-                    user: this.$page.props.currentUser.data.id,
+                    user: currentUser.data.id,
                     key: key,
                 }),
                 {
@@ -713,25 +908,59 @@ export default {
                 },
             )
         },
+        /**
+         * Liefert die CSS-Klassen einer Kalenderzelle.
+         *
+         * @param {import('./PlannerTypes').PlannerUser} user Person.
+         * @param {import('./PlannerTypes').PlannerDay} day Kalendertag.
+         * @returns {string} CSS-Klassen.
+         */
         dayClass(user, day) {
             const prefix = user.canEdit ? 'editable ' : ''
             if (this.plannerIsoWeekday(day.date) === 7) return prefix + 'sunday'
             if (day.holiday) return prefix + 'vacation'
             return prefix + 'day'
         },
+        /**
+         * Liefert die CSS-Klassen eines Tages in der Kopfzeile.
+         *
+         * @param {import('./PlannerTypes').PlannerDay} day Kalendertag.
+         * @returns {string} CSS-Klassen.
+         */
         headerDayClass(day) {
             let classes = 'day'
             if (day.holiday) classes += ' vacation'
             if (this.plannerIsoWeekday(day.date) === 7) classes += ' sunday-header'
             return classes
         },
+        /**
+         * Prüft, ob eine Zelle bearbeitet werden darf.
+         *
+         * @param {import('./PlannerTypes').PlannerUser | null | undefined} user Person.
+         * @param {import('./PlannerTypes').PlannerAbsence | null | undefined} absence Abwesenheit.
+         * @returns {boolean} Ob die Zelle bearbeitbar ist.
+         */
         canEditCell(user, absence) {
             return !!(user?.canEdit || absence?.canEdit)
         },
+        /**
+         * Prüft, ob an einem Tag eine neue Abwesenheit angelegt werden darf.
+         *
+         * @param {import('./PlannerTypes').PlannerUser} user Person.
+         * @param {import('./PlannerTypes').PlannerDay} day Kalendertag.
+         * @returns {boolean} Ob eine Abwesenheit angelegt werden darf.
+         */
         canCreateAbsenceOnDay(user, day) {
             const userDay = this.getUserDay(user, day)
             return !!(user.canEdit && userDay && !userDay.duration && !userDay.busy)
         },
+        /**
+         * Prüft, ob eine Zelle angeklickt werden kann.
+         *
+         * @param {import('./PlannerTypes').PlannerUser} user Person.
+         * @param {import('./PlannerTypes').PlannerDay} day Kalendertag.
+         * @returns {boolean} Ob die Zelle anklickbar ist.
+         */
         isCellClickable(user, day) {
             const userDay = this.getUserDay(user, day)
             if (userDay?.duration) {
@@ -740,6 +969,13 @@ export default {
 
             return this.canCreateAbsenceOnDay(user, day)
         },
+        /**
+         * Liefert die CSS-Klassen einer Planerzelle.
+         *
+         * @param {import('./PlannerTypes').PlannerUser} user Person.
+         * @param {import('./PlannerTypes').PlannerDay} day Kalendertag.
+         * @returns {string} CSS-Klassen.
+         */
         cellClass(user, day) {
             const userDay = this.getUserDay(user, day)
             if (userDay?.duration) {
@@ -761,9 +997,16 @@ export default {
 
             return classes
         },
+        /**
+         * Liefert den Tooltip einer Planerzelle.
+         *
+         * @param {import('./PlannerTypes').PlannerUser} user Person.
+         * @param {import('./PlannerTypes').PlannerDay} day Kalendertag.
+         * @returns {string} Tooltip-Text.
+         */
         cellTitle(user, day) {
             const userDay = this.getUserDay(user, day)
-            if (userDay?.duration) {
+            if (userDay?.duration && userDay.absence) {
                 return this.absenceTitle(user, userDay.absence)
             }
 
@@ -781,10 +1024,25 @@ export default {
 
             return 'An diesem Tag kann kein neuer Abwesenheitseintrag angelegt werden.'
         },
+        /**
+         * Prüft, ob der Abwesenheitsgrund in der Zelle angezeigt wird.
+         *
+         * @param {import('./PlannerTypes').PlannerUser} user Person.
+         * @param {import('./PlannerTypes').PlannerDay} day Kalendertag.
+         * @returns {boolean} Ob der Grund angezeigt wird.
+         */
         showAbsenceReason(user, day) {
             const absence = this.getUserDay(user, day)?.absence
             return !!(absence && (user.canEdit || absence.canEdit || absence.replacing))
         },
+        /**
+         * Öffnet die Bearbeitung der Zelle oder legt eine neue Abwesenheit an.
+         *
+         * @param {import('./PlannerTypes').PlannerUser} user Person.
+         * @param {import('./PlannerTypes').PlannerDay} day Kalendertag.
+         * @param {import('./PlannerTypes').PlannerAbsence | null | undefined} absence Abwesenheit.
+         * @returns {void}
+         */
         edit(user, day, absence) {
             if (!this.canEditCell(user, absence)) return
 
@@ -805,8 +1063,16 @@ export default {
 
             this.submitNewAbsence(user, day.date, day.date)
         },
+        /**
+         * Liefert die CSS-Klassen einer Abwesenheitszelle.
+         *
+         * @param {import('./PlannerTypes').PlannerUser} user Person.
+         * @param {import('./PlannerTypes').PlannerDay} day Kalendertag.
+         * @returns {string} CSS-Klassen.
+         */
         absenceClass(user, day) {
-            const absence = this.userDays[user.id][day.day].absence
+            const absence = this.getUserDay(user, day)?.absence
+            if (!absence) return this.dayClass(user, day)
             const absenceStatus = ' ' + this.absenceStatusClass(absence)
             let editable = ' not-editable'
             if (user.canEdit || absence.canEdit) editable = ' editable'
@@ -818,7 +1084,7 @@ export default {
         /**
          * Return a stable visual status for an absence, including legacy/null values.
          *
-         * @param {Object} absence Absence data from the planner API.
+         * @param {import('./PlannerTypes').PlannerAbsence | null | undefined} absence Absence data from the planner API.
          * @returns {string} CSS class for the approval state.
          */
         absenceStatusClass(absence) {
@@ -826,14 +1092,21 @@ export default {
                 ? 'absence-status-approved'
                 : 'absence-status-unapproved'
         },
+        /**
+         * Liefert den Tooltip für eine Abwesenheit.
+         *
+         * @param {import('./PlannerTypes').PlannerUser} user Person.
+         * @param {import('./PlannerTypes').PlannerAbsence} absence Abwesenheit.
+         * @returns {string} Tooltip-Text.
+         */
         absenceTitle(user, absence) {
             if (!user.canEdit && !absence.canEdit && !absence.replacing) {
                 return (
-                    absence.user.name +
+                    (absence.user?.name ?? '') +
                     ' (' +
-                    this.formatPlannerDate(absence.from, 'dd.MM.yyyy') +
+                    this.formatPlannerDate(absence.from ?? null, 'dd.MM.yyyy') +
                     ' - ' +
-                    this.formatPlannerDate(absence.to, 'dd.MM.yyyy') +
+                    this.formatPlannerDate(absence.to ?? null, 'dd.MM.yyyy') +
                     ')'
                 )
             }
@@ -848,17 +1121,24 @@ export default {
             }
 
             return (
-                absence.reason +
+                (absence.reason ?? '') +
                 ' (' +
-                this.formatPlannerDate(absence.from, 'dd.MM.yyyy') +
+                this.formatPlannerDate(absence.from ?? null, 'dd.MM.yyyy') +
                 ' - ' +
-                this.formatPlannerDate(absence.to, 'dd.MM.yyyy') +
+                this.formatPlannerDate(absence.to ?? null, 'dd.MM.yyyy') +
                 ') ' +
                 replacementText +
                 statusText +
                 (user.canEdit ? ' --> Klicken, um zu bearbeiten' : '')
             )
         },
+        /**
+         * Liefert die Spaltenbreite einer Planerzelle.
+         *
+         * @param {import('./PlannerTypes').PlannerUser} user Person.
+         * @param {import('./PlannerTypes').PlannerDay} day Kalendertag.
+         * @returns {number | string} Anzahl der überspannten Spalten.
+         */
         colspan(user, day) {
             if (undefined === this.userDays[user.id]) return this.calendarDays.length
             return this.userDays[user.id][day.day].duration || 1
@@ -866,19 +1146,26 @@ export default {
         /**
          * Sort visible users into the planner sections, including configured pool groups.
          *
-         * @param {Object[]} users Users returned by the planner endpoint.
-         * @returns {Object<string, Object[]>} Users grouped by section label.
+         * @param {import('./PlannerTypes').PlannerUser[]} users Users returned by the planner endpoint.
+         * @returns {import('./PlannerTypes').PlannerSectionUsers} Users grouped by section label.
          */
         sortUsers(users) {
+            /** @type {import('./PlannerTypes').PlannerSectionUsers} */
             const sortedUsers = {}
+            /** @type {Array<number | string>} */
             const usedIds = []
+            /** @type {import('./PlannerTypes').PlannerUser[]} */
             const allToggleableUsers = []
+            const pageProps =
+                /** @type {{ currentUser: { data: { id: number | string, isPastor: boolean } } }} */ (
+                    /** @type {unknown} */ (this.$page.props)
+                )
 
             this.sections = []
             this.toggleableUsers = []
 
             users.forEach((user) => {
-                if (user.id === this.$page.props.currentUser.data.id) {
+                if (user.id === pageProps.currentUser.data.id) {
                     sortedUsers['Eigenes Konto'] = []
                     this.sections.push('Eigenes Konto')
                     sortedUsers['Eigenes Konto'].push(user)
@@ -896,19 +1183,23 @@ export default {
                             pools.push(pool)
                         }
                         return pools
-                    }, [])
+                    }, /** @type {import('./PlannerTypes').PlannerPool[]} */ ([]))
                     .sort((a, b) => (a.name < b.name ? -1 : 1))
 
                 const pastorSection = this.pastorPluralLabel()
-                const groupedPastors = new Map(
-                    groupablePools.map((pool) => [
-                        pool.id,
-                        {
-                            label: `${pastorSection} ${pool.name}`,
-                            users: [],
-                        },
-                    ]),
-                )
+                const groupedPastors =
+                    /** @type {Map<number | string, { label: string, users: import('./PlannerTypes').PlannerUser[] }>} */ (
+                        new Map(
+                            groupablePools.map((pool) => [
+                                pool.id,
+                                {
+                                    label: `${pastorSection} ${pool.name}`,
+                                    users: [],
+                                },
+                            ]),
+                        )
+                    )
+                /** @type {import('./PlannerTypes').PlannerUser[]} */
                 const ungroupedPastors = []
                 users.forEach((user) => {
                     if (usedIds.includes(user.id)) return
@@ -923,9 +1214,10 @@ export default {
                                 (user.pools || []).some((userPool) => userPool.id === pool.id),
                             )
                             if (userPools.length) {
-                                userPools.forEach((pool) =>
-                                    groupedPastors.get(pool.id).users.push(user),
-                                )
+                                userPools.forEach((pool) => {
+                                    const group = groupedPastors.get(pool.id)
+                                    if (group) group.users.push(user)
+                                })
                             } else {
                                 ungroupedPastors.push(user)
                             }
@@ -963,7 +1255,7 @@ export default {
                 })
             }
 
-            if (!this.$page.props.currentUser.data.isPastor) {
+            if (!pageProps.currentUser.data.isPastor) {
                 users.forEach((user) => {
                     if (usedIds.includes(user.id)) return
                     if (user.isPastor) return
@@ -979,15 +1271,27 @@ export default {
             }
 
             this.toggleableUsers = allToggleableUsers.sort((a, b) =>
-                a.sortName < b.sortName ? -1 : 1,
+                (a.sortName ?? '') < (b.sortName ?? '') ? -1 : 1,
             )
 
             return sortedUsers
         },
+        /**
+         * Schaltet einen Planer-Abschnitt auf und speichert den Zustand.
+         *
+         * @param {string} category Abschnittskennung.
+         * @returns {void}
+         */
         toggleRow(category) {
             this.openSections[category] = !this.openSections[category]
             this.persistPlannerSetting('planner_open_sections', this.openSections)
         },
+        /**
+         * Heftet eine Person im Planer an oder löst die Markierung.
+         *
+         * @param {import('./PlannerTypes').PlannerUser} user Betroffene Person.
+         * @returns {void}
+         */
         togglePinned(user) {
             user.pinned = !user.pinned
             const settingKey = user.isPastor ? 'planner_pinned_pastors' : 'planner_pinned_users'
@@ -1012,10 +1316,23 @@ export default {
                 user.isPastor ? this.pinnedPastors : this.pinnedUsers,
             )
         },
+        /**
+         * Liefert den Tageseintrag einer Person.
+         *
+         * @param {import('./PlannerTypes').PlannerUser | null | undefined} user Person.
+         * @param {import('./PlannerTypes').PlannerDay | null | undefined} day Kalendertag.
+         * @returns {import('./PlannerTypes').PlannerUserDay | null} Tageseintrag oder null.
+         */
         getUserDay(user, day) {
             if (!user || !day) return null
             return this.userDays?.[user.id]?.[day.day] || null
         },
+        /**
+         * Prüft, ob die Tagesdaten einer Person noch geladen werden.
+         *
+         * @param {import('./PlannerTypes').PlannerUser} user Person.
+         * @returns {boolean} Ob die Tagesdaten geladen werden.
+         */
         isUserDaysLoading(user) {
             return !!this.loadingUserDays[user.id]
         },

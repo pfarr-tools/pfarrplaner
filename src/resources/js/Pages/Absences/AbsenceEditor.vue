@@ -477,6 +477,9 @@ export default {
             get() {
                 return [this.form.from, this.form.to]
             },
+            /**
+             * @param {[string | Date | null, string | Date | null]} value Gewählter Zeitraum.
+             */
             set([from, to]) {
                 this.form.from = from ? this.serializePlannerDate(from) : null
                 this.form.to = to ? this.serializePlannerDate(to, true) : null
@@ -489,9 +492,23 @@ export default {
     },
 
     methods: {
+        /**
+         * Serialisiert ein Datum im Planer-Zeitformat.
+         *
+         * @param {string | Date | import('luxon').DateTime | null} value Datumswert.
+         * @param {boolean} endOfDay Ob das Tagesende verwendet wird.
+         * @returns {string | null} Serialisiertes Datum.
+         */
         serializePlannerDate(value, endOfDay = false) {
             return serializePlannerDateToUtc(value, { endOfDay })
         },
+        /**
+         * Erzeugt den Hinweistext für noch ausstehende Prüfungen.
+         *
+         * @param {Array<{ name: string }> | null} users Betroffene Prüferinnen und Prüfer.
+         * @param {string} action Auszuführende Handlung.
+         * @returns {string} Hinweistext.
+         */
         needsCheckText(users, action) {
             if (!users || !users.length) {
                 return `Dieser Antrag muss noch ${action} werden.`
@@ -508,8 +525,14 @@ export default {
             })
         },
 
+        /**
+         * Entfernt die Vertretung am angegebenen Index.
+         *
+         * @param {number | string} index Index der zu entfernenden Vertretung.
+         * @returns {void}
+         */
         deleteReplacement(index) {
-            this.form.replacements.splice(index, 1)
+            this.form.replacements.splice(Number(index), 1)
         },
 
         prepareForm() {
@@ -518,11 +541,13 @@ export default {
             record.from = this.serializePlannerDate(record.from)
             record.to = this.serializePlannerDate(record.to, true)
 
-            record.replacements = record.replacements.map((r) => ({
-                ...r,
-                from: r.range?.[0] ? this.serializePlannerDate(r.range[0]) : null,
-                to: r.range?.[1] ? this.serializePlannerDate(r.range[1], true) : null,
-            }))
+            record.replacements = record.replacements.map(
+                (/** @type {{ range?: [string | Date | null, string | Date | null] }} */ r) => ({
+                    ...r,
+                    from: r.range?.[0] ? this.serializePlannerDate(r.range[0]) : null,
+                    to: r.range?.[1] ? this.serializePlannerDate(r.range[1], true) : null,
+                }),
+            )
 
             if (this.maySelfAdminister) {
                 record.workflow_status = this.setApproved ? 11 : 10
@@ -537,6 +562,12 @@ export default {
             return record
         },
 
+        /**
+         * Wechselt den aktiven Reiter.
+         *
+         * @param {string} tab Kennung des Reiters.
+         * @returns {void}
+         */
         switchTab(tab) {
             this.myActiveTab = tab
         },

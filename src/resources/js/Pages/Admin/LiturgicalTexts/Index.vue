@@ -131,12 +131,24 @@ export default {
         }
     },
     methods: {
+        /**
+         * Öffnet den Editor für den gewählten Text.
+         *
+         * @param {import('./LiturgicalTextTypes').LiturgicalText & { id: number | string }} text Zu bearbeitender Text.
+         * @returns {void}
+         */
         editText(text) {
-            this.$inertia.get(route('admin.text.edit', text.id))
+            this.$inertia.get(route('admin.text.edit', [text.id]))
         },
+        /**
+         * Löscht den gewählten Text nach Rückfrage.
+         *
+         * @param {import('./LiturgicalTextTypes').LiturgicalText & { id: number | string }} text Zu löschender Text.
+         * @returns {void}
+         */
         deleteText(text) {
             if (!confirm('Willst du diesen Text wirklich unwiderruflich löschen?')) return
-            this.$inertia.delete(route('admin.text.destroy', text.id))
+            this.$inertia.delete(route('admin.text.destroy', [text.id]))
         },
     },
 }

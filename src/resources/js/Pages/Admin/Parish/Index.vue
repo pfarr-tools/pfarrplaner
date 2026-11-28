@@ -133,15 +133,35 @@ export default {
         addParish() {
             this.$inertia.get(route('parish.create'))
         },
+        /**
+         * Öffnet den Editor für das gewählte Pfarramt.
+         *
+         * @param {import('./ParishTypes').ParishListItem} parish Zu bearbeitendes Pfarramt.
+         * @returns {void}
+         */
         editParish(parish) {
-            this.$inertia.get(route('parish.edit', parish.id))
+            this.$inertia.get(route('parish.edit', [parish.id]))
         },
+        /**
+         * Löscht das gewählte Pfarramt nach Rückfrage.
+         *
+         * @param {import('./ParishTypes').ParishListItem} parish Zu löschendes Pfarramt.
+         * @returns {void}
+         */
         deleteParish(parish) {
             if (!confirm('Willst du dieses Pfarramt wirklich löschen?')) return
-            this.$inertia.delete(route('parish.destroy', parish.id))
+            this.$inertia.delete(route('parish.destroy', [parish.id]))
         },
+        /**
+         * Sucht Pfarrämter anhand des Namens ihrer Kirchengemeinde.
+         *
+         * @param {string} value Aktueller Zellwert.
+         * @param {string} searchString Suchbegriff.
+         * @param {{ owning_city: { name: string } | null }} rowData Datensatz der Tabelle.
+         * @returns {boolean} Ob der Datensatz zum Suchbegriff passt.
+         */
         searchAsCity(value, searchString, rowData) {
-            return rowData.owning_city.name.toLowerCase().includes(searchString)
+            return (rowData.owning_city?.name || '').toLowerCase().includes(searchString)
         },
     },
 }

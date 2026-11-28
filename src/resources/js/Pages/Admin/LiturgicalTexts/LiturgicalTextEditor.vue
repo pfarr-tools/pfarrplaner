@@ -50,20 +50,46 @@ export default {
         FormTextarea,
         FormInput,
     },
-    props: { text: Object, codes: Array },
+    props: {
+        text: {
+            /** @type {import('vue').PropType<import('./LiturgicalTextTypes').LiturgicalText>} */
+            type: Object,
+            required: true,
+        },
+        codes: {
+            /** @type {import('vue').PropType<import('./LiturgicalTextTypes').SelectOption[]>} */
+            type: Array,
+            default: () => [],
+        },
+    },
     data() {
+        /** @type {import('./LiturgicalTextTypes').LiturgicalText} */
+        const myText = this.text
         return {
-            myText: this.text,
+            myText,
             replacementOptions: [
                 { id: 'funeral', name: 'Beerdigung' },
                 { id: 'baptism', name: 'Taufe' },
                 { id: 'wedding', name: 'Trauung' },
             ],
             selectizeSettings: {
+                /**
+                 * Erzeugt eine neue Option aus der Benutzereingabe.
+                 *
+                 * @param {string} input Benutzereingabe.
+                 * @returns {import('./LiturgicalTextTypes').SelectOption} Neue Option.
+                 */
                 create: function (input) {
                     return { id: input, name: input }
                 },
                 render: {
+                    /**
+                     * Rendert den Eintrag zum Anlegen eines neuen Codes.
+                     *
+                     * @param {{ input: string }} data Selectize-Daten.
+                     * @param {(value: string) => string} escape Funktion zum Escapen von HTML.
+                     * @returns {string} HTML des Eintrags.
+                     */
                     option_create: function (data, escape) {
                         return (
                             '<div class="create">Neuen Code anlegen: <strong>' +
@@ -78,7 +104,7 @@ export default {
                     content: this.text.text || '',
                     extensions: [StarterKit, Underline],
                     onUpdate: ({ editor }) => {
-                        this.myText.text = editor.getHTML()
+                        myText.text = editor.getHTML()
                     },
                 }),
             ),
@@ -90,14 +116,14 @@ export default {
     methods: {
         saveText() {
             if (this.myText.id) {
-                this.$inertia.patch(route('admin.text.update', this.myText.id), this.myText)
+                this.$inertia.patch(route('admin.text.update', [this.myText.id]), this.myText)
             } else {
                 this.$inertia.post(route('admin.text.store'), this.myText)
             }
         },
         deleteText() {
             if (!confirm('Willst du diesen Text wirklich unwiderruflich löschen?')) return
-            this.$inertia.delete(route('admin.text.destroy', this.myText.id))
+            this.$inertia.delete(route('admin.text.destroy', [this.myText.id]))
         },
     },
 }

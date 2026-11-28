@@ -33,7 +33,7 @@
                     type="url"
                     :value="createdLink.url"
                     readonly
-                    @focus="$event.target.select()"
+                    @focus="selectLink($event)"
                 />
                 <button
                     type="button"
@@ -77,7 +77,11 @@ export default {
     props: {
         userId: { type: Number, required: true },
     },
-    /** Initialize transient URL state; the raw token is never persisted in page state. */
+    /**
+     * Initialize transient URL state; the raw token is never persisted in page state.
+     *
+     * @returns {{ createdLink: { url: string, expiresAt: string } | null, generating: boolean, copyStatus: string, error: string }} Lokaler Komponentenzustand.
+     */
     data() {
         return {
             createdLink: null,
@@ -110,7 +114,7 @@ export default {
 
             try {
                 const response = await axios.post(
-                    window.route('user.account.login-link', this.userId),
+                    window.route('user.account.login-link', [this.userId]),
                     {},
                 )
                 if (!response.data?.manual_login_url || !response.data?.expires_at) {
@@ -134,13 +138,29 @@ export default {
                 if (!globalThis.navigator.clipboard?.writeText) {
                     throw new Error('Clipboard API unavailable')
                 }
+                if (!this.createdLink) {
+                    return
+                }
                 await globalThis.navigator.clipboard.writeText(this.createdLink.url)
                 this.copyStatus = 'Anmeldelink wurde kopiert.'
             } catch {
-                this.$refs.linkInput?.focus()
-                this.$refs.linkInput?.select()
+                const input = /** @type {HTMLInputElement | null | undefined} */ (
+                    this.$refs.linkInput
+                )
+                input?.focus()
+                input?.select()
                 this.copyStatus = 'Automatisches Kopieren nicht möglich. Der Link ist markiert.'
             }
+        },
+        /**
+         * Markiert den Anmeldelink beim Fokussieren des Eingabefeldes.
+         *
+         * @param {FocusEvent} event Fokus-Ereignis des Eingabefeldes.
+         * @returns {void}
+         */
+        selectLink(event) {
+            const input = /** @type {HTMLInputElement | null} */ (event.target)
+            input?.select()
         },
     },
 }

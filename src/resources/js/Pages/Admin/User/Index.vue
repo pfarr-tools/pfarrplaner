@@ -211,6 +211,19 @@ import FormInput from '../../../components/Ui/forms/FormInput.vue'
 import PersonName from '../../../components/Ui/elements/Person/PersonName.vue'
 import NavButton from '../../../components/Ui/buttons/NavButton.vue'
 import { Dataset, DatasetItem, DatasetSearch } from 'vue-dataset'
+import axios from 'axios'
+
+/**
+ * Prüft eine Berechtigung über das global registrierte LaravelPermission-Plugin.
+ *
+ * @param {unknown} context Komponenteninstanz oder globales Vue-Objekt.
+ * @param {string} permission Berechtigungskennung.
+ * @returns {boolean} Ob die Berechtigung vorliegt.
+ */
+function hasGlobalPermission(context, permission) {
+    const plugin = /** @type {{ hasPermission: (name: string) => boolean }} */ (context)
+    return plugin.hasPermission(permission)
+}
 import CitiesWithAccess from '../../../components/Ui/elements/Person/CitiesWithAccess.vue'
 import RoleBadge from '../../../components/Ui/elements/Person/RoleBadge.vue'
 import DatasetInfo from '../../../components/Ui/dataset/DatasetInfo.vue'
@@ -238,22 +251,26 @@ export default {
         DatasetShow,
     },
     data() {
+        const pageProps =
+            /** @type {{ currentUser: { data: { id: number, name: string, isAdmin: boolean, isSuperAdmin: boolean, isLocalAdmin: boolean } }, settings: { userIndexFilterOfficialOnly?: number } }} */ (
+                /** @type {unknown} */ (this.$page.props)
+            )
         return {
             filter: '',
-            isAdmin: this.$page.props.currentUser.data.isAdmin,
-            isSuperAdmin: this.$page.props.currentUser.data.isSuperAdmin,
-            currentUser: this.$page.props.currentUser.data,
+            isAdmin: pageProps.currentUser.data.isAdmin,
+            isSuperAdmin: pageProps.currentUser.data.isSuperAdmin,
+            currentUser: pageProps.currentUser.data,
             checkboxes: [
                 {
                     name: 'isOfficialUser',
                     title: 'Nur Benutzerkonten anzeigen (Personen ohne Login-Konto ausblenden)',
                     icon: 'mdi mdi-account-check',
                     label: 'nur Benutzerkonten',
-                    value: !!(this.$page.props.settings.userIndexFilterOfficialOnly ?? 1),
+                    value: !!(pageProps.settings.userIndexFilterOfficialOnly ?? 1),
                     condition:
-                        this.$page.props.currentUser.data.isLocalAdmin ||
-                        this.$page.props.currentUser.data.isAdmin ||
-                        this.hasPermission('benutzer-beabeiten'),
+                        pageProps.currentUser.data.isLocalAdmin ||
+                        pageProps.currentUser.data.isAdmin ||
+                        hasGlobalPermission(this, 'benutzer-beabeiten'),
                 },
             ],
         }
@@ -271,6 +288,10 @@ export default {
     watch: {
         checkboxes: {
             deep: true,
+            /**
+             * @param {Array<{ name: string, value: boolean }>} checkboxes Filteroptionen.
+             * @returns {void}
+             */
             handler(checkboxes) {
                 const cb = checkboxes.find((c) => c.name === 'isOfficialUser')
                 if (cb) {
@@ -286,6 +307,12 @@ export default {
         },
     },
     methods: {
+        /**
+         * Prüft, ob das angegebene Benutzerkonto bearbeitet werden darf.
+         *
+         * @param {{ id: number | string, name: string, isAdmin?: boolean }} user Zu prüfendes Benutzerkonto.
+         * @returns {boolean} Ob das Konto bearbeitet werden darf.
+         */
         canEdit(user) {
             if (user.isAdmin) {
                 if (user.name == 'Admin') return this.currentUser.name == 'Admin'
@@ -294,29 +321,53 @@ export default {
             return (
                 this.currentUser.isAdmin ||
                 this.currentUser.isLocalAdmin ||
-                this.hasPermission('benutzer-bearbeiten')
+                hasGlobalPermission(this, 'benutzer-bearbeiten')
             )
         },
         createUser() {
             this.$inertia.get(route('user.create'))
         },
+        /**
+         * Öffnet den Editor für das gewählte Benutzerkonto.
+         *
+         * @param {{ id: number | string, name: string }} user Zu bearbeitendes Benutzerkonto.
+         * @returns {void}
+         */
         editUser(user) {
-            this.$inertia.get(route('user.edit', user.id))
+            this.$inertia.get(route('user.edit', [user.id]))
         },
+        /**
+         * Löscht das gewählte Benutzerkonto nach Rückfrage.
+         *
+         * @param {{ id: number | string, name: string }} user Zu löschendes Benutzerkonto.
+         * @returns {void}
+         */
         deleteUser(user) {
             if (
                 confirm(
                     'Möchtest du ' + user.name + ' wirklich endgültig und unwiderruflich löschen?',
                 )
             ) {
-                this.$inertia.delete(route('user.destroy', user.id))
+                this.$inertia.delete(route('user.destroy', [user.id]))
             }
         },
+        /**
+         * Wechselt in die Ansicht des gewählten Benutzerkontos.
+         *
+         * @param {{ id: number | string, name: string }} user Zu übernehmendes Benutzerkonto.
+         * @returns {void}
+         */
         loginAsUser(user) {
-            this.$inertia.post(route('user.switch', user.id))
+            this.$inertia.post(route('user.switch', [user.id]))
         },
+        /**
+         * Öffnet den Assistenten zum Zusammenführen von Benutzerkonten.
+         *
+         * @param {{ id: number | string, name: string }} user Zu zusammenführendes Benutzerkonto.
+         * @returns {void}
+         */
         mergeUser(user) {
-            window.location.href = route('user.join', user.id)
+            window.location.href = route('user.join', [user.id])
         },
         findDuplicates() {
             this.$inertia.get(route('users.duplicates'))

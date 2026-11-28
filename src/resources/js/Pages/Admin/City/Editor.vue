@@ -445,6 +445,7 @@ import TabHeader from '../../../components/Ui/tabs/tabHeader.vue'
 import Tabs from '../../../components/Ui/tabs/tabs.vue'
 import Tab from '../../../components/Ui/tabs/tab.vue'
 import FormInput from '../../../components/Ui/forms/FormInput.vue'
+import { typedApi } from '../../../components/LiturgyEditor/Types/ApiClient.js'
 import FormSelectize from '../../../components/Ui/forms/FormSelectize.vue'
 import FormCheck from '../../../components/Ui/forms/FormCheck.vue'
 import FormImageAttacher from '../../../components/Ui/forms/FormImageAttacher.vue'
@@ -491,35 +492,46 @@ export default {
         'offeringsQrUrl',
     ],
     created() {
-        this.$api()
+        typedApi(this.$api)()
             .get(route('api.ministries.list'))
             .then((response) => {
-                for (const ministryKey in response.data) {
+                /** @type {Record<string, { category: string }>} */
+                const ministries = response.data
+                for (const ministryKey in ministries) {
                     this.myMinistries.push({
-                        id: response.data[ministryKey].category,
-                        name: response.data[ministryKey].category,
+                        id: ministries[ministryKey].category,
+                        name: ministries[ministryKey].category,
                     })
                 }
                 this.ministriesLoaded = true
             })
     },
     data() {
+        /** @type {{ id: string, name: string }[]} */
+        const myMinistries = []
         var streamOptions = []
         for (var streamKey in this.streams) {
             streamOptions.push({ id: streamKey, name: this.streams[streamKey] })
         }
 
-        let myCity = {
+        /** @type {Array<{ id: number | string }>} */
+        const children = this.city.children || []
+        const myCity = {
             is_org: false,
-            children: [],
+            children,
             ...this.city,
         }
-        myCity.childIds = []
-        myCity.children.forEach((child) => myCity.childIds.push(child.id))
+        /** @type {Array<number | string>} */
+        const childIds = []
+        children.forEach((child) => childIds.push(child.id))
+        myCity.childIds = childIds
 
+        const currentUser = /** @type {{ data: { api_token: string } }} */ (
+            /** @type {unknown} */ (this.$page.props.currentUser)
+        )
         return {
-            apiToken: this.$page.props.currentUser.data.api_token,
-            myMinistries: [],
+            apiToken: currentUser.data.api_token,
+            myMinistries,
             ministriesLoaded: false,
             myCity,
             activeTab: this.tab || 'home',

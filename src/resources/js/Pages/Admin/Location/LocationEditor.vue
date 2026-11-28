@@ -275,22 +275,46 @@ export default {
             }
         },
         addSection() {},
+        /**
+         * Öffnet den Editor für den gewählten Sitzplanbereich.
+         *
+         * @param {{ id: number | string }} section Zu bearbeitender Bereich.
+         * @returns {void}
+         */
         editSection(section) {
-            this.$inertia.get(route('seatingSection.edit', section.id))
+            this.$inertia.get(route('seatingSection.edit', [section.id]))
         },
+        /**
+         * Löscht den gewählten Sitzplanbereich nach Rückfrage.
+         *
+         * @param {{ id: number | string }} section Zu löschender Bereich.
+         * @returns {void}
+         */
         deleteSection(section) {
             if (!confirm('Willst du diesen Bereich wirklich aus dem Sitzplan löschen?')) return
-            this.$inertia.delete(route('seatingSection.destroy', section.id))
+            this.$inertia.delete(route('seatingSection.destroy', [section.id]))
         },
         addRow() {
             this.$inertia.get(route('seatingRow.create', this.myLocation.id))
         },
+        /**
+         * Öffnet den Editor für die gewählte Sitzreihe.
+         *
+         * @param {{ id: number | string }} row Zu bearbeitende Reihe.
+         * @returns {void}
+         */
         editRow(row) {
-            this.$inertia.get(route('seatingRow.edit', row.id))
+            this.$inertia.get(route('seatingRow.edit', [row.id]))
         },
+        /**
+         * Löscht die gewählte Sitzreihe nach Rückfrage.
+         *
+         * @param {{ id: number | string }} row Zu löschende Reihe.
+         * @returns {void}
+         */
         deleteRow(row) {
             if (!confirm('Willst du diese Reihe wirklich aus dem Sitzplan löschen?')) return
-            this.$inertia.delete(route('seatingRow.destroy', row.id))
+            this.$inertia.delete(route('seatingRow.destroy', [row.id]))
         },
     },
 }

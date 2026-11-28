@@ -130,15 +130,35 @@ export default {
         DatasetShow,
     },
     methods: {
+        /**
+         * Sucht Orte anhand des Namens ihrer Kirchengemeinde.
+         *
+         * @param {string} value Aktueller Zellwert.
+         * @param {string} searchString Suchbegriff.
+         * @param {{ city: { name: string } | null }} rowData Datensatz der Tabelle.
+         * @returns {boolean} Ob der Datensatz zum Suchbegriff passt.
+         */
         searchAsCity(value, searchString, rowData) {
-            return rowData.city.name.toLowerCase().includes(searchString)
+            return (rowData.city?.name || '').toLowerCase().includes(searchString)
         },
+        /**
+         * Öffnet den Editor für den gewählten Ort.
+         *
+         * @param {{ id: number | string }} location Zu bearbeitender Ort.
+         * @returns {void}
+         */
         editLocation(location) {
-            this.$inertia.get(route('location.edit', location.id))
+            this.$inertia.get(route('location.edit', [location.id]))
         },
+        /**
+         * Löscht den gewählten Ort nach Rückfrage.
+         *
+         * @param {{ id: number | string }} location Zu löschender Ort.
+         * @returns {void}
+         */
         deleteLocation(location) {
             if (confirm('Willst du diesen Ort wirklich löschen?'))
-                this.$inertia.delete(route('location.destroy', location.id))
+                this.$inertia.delete(route('location.destroy', [location.id]))
         },
     },
 }

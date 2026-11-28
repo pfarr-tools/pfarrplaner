@@ -167,7 +167,10 @@ export default {
     },
     computed: {
         searchableSongs() {
-            return (this.songs || []).map((song) => {
+            /** @type {Array<{ id: number | string, title?: string, alt_eg?: string, songbooks?: Array<{ code?: string, name?: string, pivot?: { reference?: string } }> }>} */
+            const songs = this.songs || []
+            return songs.map((song) => {
+                /** Gesangbuchverweise des Liedes als Suchtext. */
                 const songbookReferences = (song.songbooks || [])
                     .map((songbook) => {
                         return [
@@ -194,9 +197,15 @@ export default {
         },
     },
     methods: {
+        /**
+         * Löscht das gewählte Lied nach Rückfrage.
+         *
+         * @param {{ id: number | string }} song Zu löschendes Lied.
+         * @returns {void}
+         */
         deleteSong(song) {
             if (!confirm('Willst du wirklich das komplette Lied löschen?')) return
-            this.$inertia.delete(route('admin.song.destroy', song.id))
+            this.$inertia.delete(route('admin.song.destroy', [song.id]))
         },
     },
 }

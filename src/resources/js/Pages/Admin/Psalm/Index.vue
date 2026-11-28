@@ -149,10 +149,24 @@ export default {
         DatasetShow,
     },
     methods: {
+        /**
+         * Löscht den gewählten Psalm nach Rückfrage.
+         *
+         * @param {{ id: number | string }} psalm Zu löschender Psalm.
+         * @returns {void}
+         */
         deletePsalm(psalm) {
             if (!confirm('Willst du wirklich den kompletten Psalm löschen?')) return
-            this.$inertia.delete(route('admin.psalm.destroy', psalm.id))
+            this.$inertia.delete(route('admin.psalm.destroy', [psalm.id]))
         },
+        /**
+         * Sucht Psalmen anhand von Gesangbuch, Referenz und Titel.
+         *
+         * @param {string} value Aktueller Zellwert.
+         * @param {string} searchString Suchbegriff.
+         * @param {{ songbook_abbreviation?: string, songbook?: string, reference?: string, title?: string }} rowData Datensatz der Tabelle.
+         * @returns {boolean} Ob der Datensatz zum Suchbegriff passt.
+         */
         searchFullTitle(value, searchString, rowData) {
             return String(
                 (rowData.songbook_abbreviation || rowData.songbook || '') +

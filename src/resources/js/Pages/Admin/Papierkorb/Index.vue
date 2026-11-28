@@ -167,6 +167,12 @@ export default {
         },
     },
     methods: {
+        /**
+         * Stellt einen gelöschten Datensatz wieder her.
+         *
+         * @param {{ warning?: string, restoreRoute: string, deleteRoute: string }} row Tabellenzeile.
+         * @returns {void}
+         */
         restoreRecord(row) {
             let text = 'Willst du diesen Eintrag wirklich wiederherstellen?'
             if (row.warning) {
@@ -175,6 +181,12 @@ export default {
             if (!confirm(text)) return
             this.$inertia.patch(row.restoreRoute)
         },
+        /**
+         * Löscht einen Datensatz endgültig und unwiderruflich.
+         *
+         * @param {{ warning?: string, restoreRoute: string, deleteRoute: string }} row Tabellenzeile.
+         * @returns {void}
+         */
         forceDeleteRecord(row) {
             if (!confirm('Willst du diesen Eintrag wirklich endgültig und unwiderruflich löschen?'))
                 return

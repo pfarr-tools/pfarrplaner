@@ -150,9 +150,15 @@ export default {
         DatasetShow,
     },
     methods: {
+        /**
+         * Löscht das gewählte Liederbuch nach Rückfrage.
+         *
+         * @param {{ id: number | string }} songbook Zu löschendes Liederbuch.
+         * @returns {void}
+         */
         deleteSongbook(songbook) {
             if (!confirm('Willst du wirklich das komplette Liederbuch löschen?')) return
-            this.$inertia.delete(route('admin.songbook.destroy', songbook.id))
+            this.$inertia.delete(route('admin.songbook.destroy', [songbook.id]))
         },
     },
 }

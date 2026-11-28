@@ -93,6 +93,12 @@ export default {
             if (!this.myPoolmaster.id) return 'Poolmaster:in werden'
             return 'Einsatz als Poolmaster:in bearbeiten'
         },
+        /**
+         * Übernimmt den gewählten Zeitraum in den Einsatz.
+         *
+         * @param {[string | Date | import('luxon').DateTime, string | Date | import('luxon').DateTime]} e Gewählter Zeitraum.
+         * @returns {void}
+         */
         setDateRange(e) {
             this.myPoolmaster.start = serializePlannerDateToBerlinDateString(e[0])
             this.myPoolmaster.end = serializePlannerDateToBerlinDateString(e[1])

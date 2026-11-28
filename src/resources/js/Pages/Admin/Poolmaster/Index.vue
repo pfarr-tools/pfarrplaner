@@ -68,6 +68,12 @@ export default {
     },
     props: ['pools', 'canCreate'],
     methods: {
+        /**
+         * Gibt die von der Tabelle gelieferten Daten zu Diagnosezwecken aus.
+         *
+         * @param {unknown} data Daten der Tabellenzeile.
+         * @returns {string} Leerer String für die Tabellenspalte.
+         */
         logData(data) {
             console.log(data)
             return ''

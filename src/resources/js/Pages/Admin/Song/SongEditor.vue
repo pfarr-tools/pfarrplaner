@@ -221,8 +221,14 @@ export default {
                 refrain_after: false,
             })
         },
+        /**
+         * Entfernt die Strophe am angegebenen Index.
+         *
+         * @param {number | string} verseIndex Index der zu entfernenden Strophe.
+         * @returns {void}
+         */
         deleteVerse(verseIndex) {
-            this.mySong.verses.splice(verseIndex, 1)
+            this.mySong.verses.splice(Number(verseIndex), 1)
         },
     },
 }

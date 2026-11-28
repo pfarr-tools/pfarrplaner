@@ -116,6 +116,9 @@ export default {
         canRecover: { type: Boolean, default: false },
         unavailableReason: { type: String, default: '' },
         history: {
+            /**
+             * @type {import('vue').PropType<Array<{ createdAt: string, actor: { name: string, id: number | string }, supportReference: string }>>}
+             */
             type: Array,
             default: function defaultHistory() {
                 return []

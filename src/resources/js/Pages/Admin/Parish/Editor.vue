@@ -99,7 +99,7 @@
         <form-textarea
             name="csv"
             label="CSV-formatierte Straßeneinträge aus DaviP"
-            rows="15"
+            :rows="15"
             v-model="myParish.csv"
         />
     </admin-layout>
@@ -115,11 +115,20 @@ export default {
     name: 'ParishEditor',
     components: { FormTextarea, FormSelectize, FormInput, NavButton, SaveButton },
     props: {
-        parish: Object,
-        cities: Array,
+        parish: {
+            /** @type {import('vue').PropType<import('./ParishTypes').Parish>} */
+            type: Object,
+            required: true,
+        },
+        cities: {
+            /** @type {import('vue').PropType<Array<{ id: number | string, name: string }>>} */
+            type: Array,
+            default: () => [],
+        },
     },
     data() {
-        let myParish = this.parish
+        /** @type {import('./ParishTypes').Parish} */
+        const myParish = this.parish
 
         myParish.owningCity = myParish.city_id
         myParish.csv = myParish.csv || ''
@@ -131,14 +140,14 @@ export default {
         saveParish() {
             console.log(this.myParish)
             if (this.myParish.id) {
-                this.$inertia.patch(route('admin.parish.update', this.myParish.id), this.myParish)
+                this.$inertia.patch(route('admin.parish.update', [this.myParish.id]), this.myParish)
             } else {
                 this.$inertia.post(route('admin.parishes.store'), this.myParish)
             }
         },
         deleteParish() {
             if (!confirm('Willst du dieses Pfarramt wirklich löschen?')) return
-            this.$inertia.delete(route('admin.parish.destroy', this.myParish.id))
+            this.$inertia.delete(route('admin.parish.destroy', [this.myParish.id]))
         },
     },
 }

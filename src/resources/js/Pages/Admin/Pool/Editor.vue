@@ -100,8 +100,12 @@ export default {
             myPool: this.pool
                 ? {
                       ...this.pool,
-                      cities: this.pool.cities.map((city) => city.id),
-                      users: this.pool.users.map((user) => user.id),
+                      cities: this.pool.cities.map(
+                          (/** @type {{ id: number | string }} */ city) => city.id,
+                      ),
+                      users: this.pool.users.map(
+                          (/** @type {{ id: number | string }} */ user) => user.id,
+                      ),
                   }
                 : {
                       id: null,
@@ -125,12 +129,22 @@ export default {
             if (!this.myPool.id) {
                 this.$inertia.post(route('admin.pools.store'), {
                     ...this.myPool,
-                    users: this.myPool.users.map((user) => (isNaN(user) ? user.id : user)),
+                    users: this.myPool.users.map(
+                        (/** @type {number | string | { id: number | string }} */ user) =>
+                            isNaN(Number(user))
+                                ? /** @type {{ id: number | string }} */ (user).id
+                                : user,
+                    ),
                 })
             } else {
                 this.$inertia.patch(route('admin.pool.update', { modelId: this.myPool.id }), {
                     ...this.myPool,
-                    users: this.myPool.users.map((user) => (isNaN(user) ? user.id : user)),
+                    users: this.myPool.users.map(
+                        (/** @type {number | string | { id: number | string }} */ user) =>
+                            isNaN(Number(user))
+                                ? /** @type {{ id: number | string }} */ (user).id
+                                : user,
+                    ),
                 })
             }
         },

@@ -209,11 +209,11 @@
                     :can-recover="twoFactorRecovery.canRecover"
                     :history="twoFactorRecovery.history"
                     :unavailable-reason="twoFactorRecovery.unavailableReason"
-                    :recovery-route="route('user.two-factor.recover', myUser.id)"
+                    :recovery-route="route('user.two-factor.recover', [myUser.id])"
                 />
                 <ManualLoginLinkControl
                     v-if="canManageAccount && myUser.isOfficialUser && !myUser.isLocked"
-                    :user-id="myUser.id"
+                    :user-id="Number(myUser.id)"
                 />
                 <section
                     v-if="canManageAccount && myUser.isOfficialUser"
@@ -336,13 +336,14 @@
                         v-for="(module, moduleIndex) in moduleGroup"
                         :key="module.key"
                         class="row module-row p-2"
-                        :class="moduleIndex % 2 ? 'odd' : 'even'"
+                        :class="Number(moduleIndex) % 2 ? 'odd' : 'even'"
                     >
                         <div class="col-md-1">
                             <FormCheck
                                 label=""
                                 :name="'settings[modules][' + module.key + ']'"
-                                v-model="mySettings.modules[module.key]"
+                                :model-value="mySettings.modules?.[module.key]"
+                                @update:model-value="setModuleSetting(module.key, $event)"
                             />
                         </div>
                         <div class="col-md-11">
@@ -413,15 +414,13 @@
                                         class="form-control font-monospace"
                                         rows="5"
                                         :value="JSON.stringify(mySettings[settingKey], null, 2)"
-                                        @change="
-                                            (e) => updateJsonSetting(settingKey, e.target.value)
-                                        "
+                                        @change="updateJsonSettingFromEvent(settingKey, $event)"
                                     ></textarea>
                                 </div>
                                 <VueJsonPretty
                                     v-else
                                     @click="editSetting = settingKey"
-                                    :data="mySettings[settingKey]"
+                                    :data="settingValue(settingKey)"
                                 />
                             </div>
                             <div class="col-md-1 text-end">
@@ -465,7 +464,7 @@
                         Wenn die folgenden Felder ausgefüllt sind, durchläuft ein Abwesenheitsantrag
                         dieser Person zuerst
                         <a
-                            :href="`${($page.props.manualBaseUrl ?? 'https://handbuch.pfarrplaner.de').replace(/\/+$/, '')}/urlaubsplan/`"
+                            :href="`${manualBaseUrl}/urlaubsplan/`"
                             target="_blank"
                             >einen Genehmigungsprozess</a
                         >.
@@ -560,7 +559,19 @@ export default {
         TabHeaders,
         VueJsonPretty,
     },
+    /**
+     * @returns {{
+     *   myUser: import('./UserTypes').EditorUser,
+     *   cityPermission: Record<string | number, import('./UserTypes').CityPermissionValue>,
+     *   mySubscriptions: Record<string | number, import('./UserTypes').SubscriptionValue>,
+     *   riskTaker: boolean,
+     *   mySettings: import('./UserTypes').UserSettings,
+     *   editSetting: string | null,
+     *   emailChanged: number
+     * }} Lokaler Editorzustand.
+     */
     data() {
+        /** @type {import('./UserTypes').EditorUser} */
         const myUser = { ...this.user }
 
         myUser.home_cities = this.reduceToIds(myUser.home_cities)
@@ -575,6 +586,7 @@ export default {
 
         const raw = this.settings
         // Normalize: treat null/undefined/[] as "no settings"
+        /** @type {import('./UserTypes').UserSettings} */
         let mySettings = raw && !Array.isArray(raw) && typeof raw === 'object' ? { ...raw } : {}
         // create empty settings for new users
         mySettings = {
@@ -601,38 +613,52 @@ export default {
         if (undefined === mySettings.modules) {
             mySettings.modules = {}
             for (const group in this.modules) {
-                this.modules[group].forEach((module) => {
-                    mySettings.modules[module.key] = 1
+                /** @type {Array<{ key: string }>} */
+                const groupModules = this.modules[group] || []
+                groupModules.forEach((module) => {
+                    if (mySettings.modules) mySettings.modules[module.key] = 1
                 })
             }
         }
 
+        /** @type {Record<string | number, import('./UserTypes').CityPermissionValue>} */
         const cityPermission = {}
-        this.adminCities.forEach((city) => {
+        /** @type {Array<{ id: number | string }>} */
+        const adminCities = this.adminCities || []
+        adminCities.forEach((city) => {
             cityPermission[city.id] = { permission: 'n' }
-            myUser.cities.forEach((thisCity) => {
+            myUser.cities?.forEach((thisCity) => {
                 if (String(thisCity) === String(city.id)) {
-                    cityPermission[thisCity] = { permission: 'r' }
+                    cityPermission[/** @type {string | number} */ (thisCity)] = {
+                        permission: 'r',
+                    }
                 }
             })
-            myUser.writable_cities.forEach((thisCity) => {
+            myUser.writable_cities?.forEach((thisCity) => {
                 if (String(thisCity) === String(city.id)) {
-                    cityPermission[thisCity] = { permission: 'w' }
+                    cityPermission[/** @type {string | number} */ (thisCity)] = {
+                        permission: 'w',
+                    }
                 }
             })
-            myUser.admin_cities.forEach((thisCity) => {
+            myUser.admin_cities?.forEach((thisCity) => {
                 if (String(thisCity) === String(city.id)) {
-                    cityPermission[thisCity] = { permission: 'a' }
+                    cityPermission[/** @type {string | number} */ (thisCity)] = {
+                        permission: 'a',
+                    }
                 }
             })
         })
 
+        /** @type {Record<string | number, import('./UserTypes').SubscriptionValue>} */
         const mySubscriptions = {}
-        this.subscriptions.forEach((subscription) => {
+        /** @type {Array<{ city_id: number | string, subscription_type: number | string }>} */
+        const subscriptions = this.subscriptions || []
+        subscriptions.forEach((subscription) => {
             mySubscriptions[subscription.city_id] = subscription
         })
 
-        this.adminCities.forEach((city) => {
+        adminCities.forEach((city) => {
             mySubscriptions[city.id] = mySubscriptions[city.id] || { subscription_type: 0 }
         })
 
@@ -642,18 +668,32 @@ export default {
             mySubscriptions,
             riskTaker: false,
             mySettings,
-            editSetting: null,
+            editSetting: /** @type {string | null} */ (null),
             emailChanged: 0,
         }
     },
     computed: {
         /** Determine whether the current Super-Admin may manage this account. */
         canManageAccount() {
-            const currentUser = this.$page.props.currentUser?.data
+            const pageProps =
+                /** @type {{ currentUser?: { data?: { id: number | string, isSuperAdmin: boolean } } }} */ (
+                    /** @type {unknown} */ (this.$page.props)
+                )
+            const currentUser = pageProps.currentUser?.data
             return Boolean(
                 currentUser?.isSuperAdmin &&
                 Number(currentUser.id) !== Number(this.myUser.id) &&
                 !this.myUser.isSuperAdmin,
+            )
+        },
+        /** Liefert die Basis-URL des Benutzerhandbuchs ohne abschließende Schrägstriche. */
+        manualBaseUrl() {
+            const pageProps = /** @type {{ manualBaseUrl?: string }} */ (
+                /** @type {unknown} */ (this.$page.props)
+            )
+            return (pageProps.manualBaseUrl ?? 'https://handbuch.pfarrplaner.de').replace(
+                /\/+$/,
+                '',
             )
         },
         /** Return user setting keys that currently have a value. */
@@ -672,7 +712,9 @@ export default {
             const action = locked ? 'sperren' : 'entsperren'
             if (!window.confirm(`Soll dieses Konto wirklich ${action} werden?`)) return
             router.post(
-                window.route(locked ? 'user.account.lock' : 'user.account.unlock', this.myUser.id),
+                window.route(locked ? 'user.account.lock' : 'user.account.unlock', [
+                    this.myUser.id,
+                ]),
                 {},
                 { onSuccess: this.reloadAccountEditor },
             )
@@ -680,14 +722,14 @@ export default {
         /** Revoke every passkey registered for this account. */
         revokeAllPasskeys() {
             if (!window.confirm('Alle Passkeys dieses Kontos widerrufen?')) return
-            router.delete(window.route('user.passkeys.revoke-all', this.myUser.id), {
+            router.delete(window.route('user.passkeys.revoke-all', [this.myUser.id]), {
                 onSuccess: this.reloadAccountEditor,
             })
         },
         /** Remove account access while retaining the person's data. */
         resetAccount() {
             if (!window.confirm('Konto entfernen und alle Zugangsdaten widerrufen?')) return
-            router.delete(window.route('user.account.reset', this.myUser.id), {
+            router.delete(window.route('user.account.reset', [this.myUser.id]), {
                 onSuccess: this.reloadAccountEditor,
             })
         },
@@ -695,6 +737,51 @@ export default {
         reloadAccountEditor() {
             window.location.reload()
         },
+        /**
+         * Setzt eine Modul-Einstellung und legt die Einstellungsgruppe bei Bedarf an.
+         *
+         * @param {string} key Modulkennung.
+         * @param {unknown} value Neuer Wert.
+         * @returns {void}
+         */
+        setModuleSetting(key, value) {
+            if (!this.mySettings.modules) this.mySettings.modules = {}
+            this.mySettings.modules[key] = /** @type {number | boolean} */ (value)
+        },
+        /**
+         * Liefert eine Einstellung als JSON-kompatiblen Wert für die Anzeige.
+         *
+         * @param {string} key Einstellungskennung.
+         * @returns {string | number | boolean | unknown[] | Record<string, unknown> | null} Angezeigter Wert.
+         */
+        settingValue(key) {
+            const value = this.mySettings[key]
+            return typeof value === 'string' ||
+                typeof value === 'number' ||
+                typeof value === 'boolean'
+                ? value
+                : /** @type {Record<string, unknown> | unknown[] | null} */ (
+                      /** @type {unknown} */ (value ?? null)
+                  )
+        },
+        /**
+         * Liest den geänderten JSON-Text aus dem Eingabefeld aus.
+         *
+         * @param {string} key Einstellungskennung.
+         * @param {Event} event Änderungsereignis des Textbereichs.
+         * @returns {void}
+         */
+        updateJsonSettingFromEvent(key, event) {
+            const target = /** @type {HTMLTextAreaElement | null} */ (event.target)
+            if (target) this.updateJsonSetting(key, target.value)
+        },
+        /**
+         * Übernimmt eine gültige JSON-Einstellung.
+         *
+         * @param {string} key Einstellungskennung.
+         * @param {string} jsonText Neuer JSON-Text.
+         * @returns {void}
+         */
         updateJsonSetting(key, jsonText) {
             try {
                 this.mySettings[key] = JSON.parse(jsonText)
@@ -703,11 +790,13 @@ export default {
             }
         },
         saveUser() {
+            /** @type {Record<string, string>} */
             const permissions = {}
             for (const city in this.cityPermission) {
                 permissions[city] = this.cityPermission[city].permission
             }
 
+            /** @type {Record<string, number | string>} */
             const subscriptions = {}
             for (const city in this.mySubscriptions) {
                 subscriptions[city] = this.mySubscriptions[city].subscription_type
@@ -716,16 +805,20 @@ export default {
             const record = {
                 ...this.myUser,
                 settings: this.mySettings,
-                cityPermissions: this.cityPermissions,
+                cityPermissions: this.cityPermission,
                 vacation_admins: this.reduceToIds(this.myUser.vacation_admins),
                 vacation_approvers: this.reduceToIds(this.myUser.vacation_approvers),
                 permissions,
                 subscriptions,
             }
+            const payload =
+                /** @type {Record<string, import('@inertiajs/core').FormDataConvertible>} */ (
+                    /** @type {unknown} */ (record)
+                )
             if (this.myUser.id) {
-                this.$inertia.patch(window.route('user.update', this.myUser.id), record)
+                this.$inertia.patch(window.route('user.update', [this.myUser.id]), payload)
             } else {
-                this.$inertia.post(window.route('user.store'), record)
+                this.$inertia.post(window.route('user.store'), payload)
             }
         },
         deleteUser() {
@@ -736,20 +829,33 @@ export default {
                         ' wirklich endgültig und unwiderruflich löschen?',
                 )
             ) {
-                this.$inertia.delete(window.route('user.destroy', this.user.id))
+                this.$inertia.delete(window.route('user.destroy', [this.user.id]))
             }
         },
+        /**
+         * Reduziert Auswahlwerte auf ihre Kennungen.
+         *
+         * @param {Array<number | string | { id: number | string }> | null | undefined} records Benutzer, Rollen oder Kirchengemeinden.
+         * @returns {Array<number | string>} Kennungen der übergebenen Datensätze.
+         */
         reduceToIds(records) {
+            /** @type {Array<number | string>} */
             const ids = []
-            records.forEach((record) => {
-                if (record && !isNaN(record)) {
-                    ids.push(record)
-                } else {
-                    if (record.id) ids.push(record.id)
+            ;(records || []).forEach((record) => {
+                if (record && !isNaN(Number(record))) {
+                    ids.push(/** @type {number | string} */ (record))
+                } else if (record && typeof record === 'object' && record.id) {
+                    ids.push(record.id)
                 }
             })
             return ids
         },
+        /**
+         * Entfernt eine Einstellung.
+         *
+         * @param {string} key Einstellungskennung.
+         * @returns {void}
+         */
         deleteSetting(key) {
             delete this.mySettings[key]
         },

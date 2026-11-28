@@ -183,15 +183,32 @@ import SaveButton from '../../../components/Ui/buttons/SaveButton.vue'
 
 export default {
     name: 'DuplicatesWizard',
-    props: { possibleDuplicates: Array, withoutDuplicates: Array },
+    props: {
+        possibleDuplicates: {
+            /** @type {import('vue').PropType<import('./UserTypes').DuplicateUser[]>} */
+            type: Array,
+            default: () => [],
+        },
+        withoutDuplicates: {
+            /** @type {import('vue').PropType<import('./UserTypes').DuplicateUser[]>} */
+            type: Array,
+            default: () => [],
+        },
+    },
     components: { SaveButton, FormSelectize, FormInput },
+    /**
+     * @returns {{ people: import('./UserTypes').WizardPerson[] }} Bearbeitbare Personenliste.
+     */
     data() {
         const people = this.possibleDuplicates.map((person) => ({
             ...person,
             editTitle: person.title || '',
             editFirstName: person.first_name || '',
             editLastName: person.last_name || '',
-            duplicates: Object.values(person.duplicates).map((d) => ({ ...d, selected: true })),
+            duplicates: (person.duplicates || []).map((d) => ({
+                ...d,
+                selected: true,
+            })),
         }))
         return { people }
     },
@@ -206,9 +223,22 @@ export default {
         },
     },
     methods: {
-        availableFor() {
+        /**
+         * Liefert die für eine Person noch verfügbaren Duplikate.
+         *
+         * @param {import('./UserTypes').WizardPerson} person Person, für die Duplikate gesucht werden.
+         * @returns {import('./UserTypes').DuplicateUser[]} Verfügbare Benutzerkonten.
+         */
+        availableFor(person) {
             return this.availableUsers
         },
+        /**
+         * Fügt ein ausgewähltes Duplikat zur Zusammenführung hinzu.
+         *
+         * @param {import('./UserTypes').WizardPerson} person Zielperson.
+         * @param {number | string} id Primärschlüssel des Duplikats.
+         * @returns {void}
+         */
         addDuplicateToPerson(person, id) {
             const user = this.withoutDuplicates.find((u) => u.id == id)
             if (user && !this.usedIds.has(user.id)) {
@@ -220,6 +250,12 @@ export default {
                 })
             }
         },
+        /**
+         * Fügt ein weiteres Benutzerkonto zur Bearbeitungsliste hinzu.
+         *
+         * @param {number | string} id Primärschlüssel des Benutzerkontos.
+         * @returns {void}
+         */
         addUserToList(id) {
             const user = this.withoutDuplicates.find((u) => u.id == id)
             if (user && !this.usedIds.has(user.id)) {
@@ -233,6 +269,7 @@ export default {
             }
         },
         fixDuplicates() {
+            /** @type {import('./UserTypes').FixGroup[]} */
             const groups = []
             this.people.forEach((person) => {
                 const selectedSources = person.duplicates.filter((d) => d.selected).map((d) => d.id)

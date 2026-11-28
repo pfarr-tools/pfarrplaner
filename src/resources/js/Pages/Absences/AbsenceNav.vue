@@ -192,21 +192,50 @@
 export default {
     name: 'AbsenceNav',
     data() {
+        const date = new Date(this.year, this.month - 1, 1)
         return {
             slave: false,
             allColumnsOpen: false,
-            numericDate: parseInt(moment(this.date).format('YYYYMM')),
-            date: new Date(this.year, this.month - 1, 1),
+            numericDate: parseInt(moment(date).format('YYYYMM')),
+            date,
         }
     },
-    props: ['years', 'year', 'month'],
+    props: {
+        years: {
+            /** @type {import('vue').PropType<number[]>} */
+            type: Array,
+            default: () => [],
+        },
+        year: {
+            /** @type {import('vue').PropType<number>} */
+            type: Number,
+            required: true,
+        },
+        month: {
+            /** @type {import('vue').PropType<number>} */
+            type: Number,
+            required: true,
+        },
+    },
     methods: {
+        /**
+         * Erzeugt die URL für den gewählten Monat.
+         *
+         * @param {number} month Monatsnummer.
+         * @returns {string} URL der Monatsansicht.
+         */
         monthLink: function (month) {
             return route('absences.index', {
                 year: this.date.getFullYear(),
                 month,
             })
         },
+        /**
+         * Erzeugt die URL für das gewählte Jahr.
+         *
+         * @param {number} year Jahreszahl.
+         * @returns {string} URL der Jahresansicht.
+         */
         yearLink: function (year) {
             return route('absences.index', {
                 year: year,
