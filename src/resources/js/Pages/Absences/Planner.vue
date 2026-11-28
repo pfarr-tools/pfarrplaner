@@ -34,7 +34,7 @@
         no-outer-padding
     >
         <template #navbar-left>
-            <absence-nav
+            <AbsenceNav
                 :year="year"
                 :month="month"
                 :years="years"
@@ -95,8 +95,8 @@
         </template>
 
         <div class="planner-page">
-            <card class="planner-card">
-                <card-body class="p-0 planner-card-body">
+            <Card class="planner-card">
+                <CardBody class="p-0 planner-card-body">
                     <div class="table-responsive tbl-absences">
                         <table
                             class="table table-bordered table-hover table-sm mb-0 absence-planner-table"
@@ -305,11 +305,11 @@
                             </tbody>
                         </table>
                     </div>
-                </card-body>
-            </card>
+                </CardBody>
+            </Card>
         </div>
 
-        <modal
+        <Modal
             v-if="activeAbsenceCreateUser"
             title="Neue Abwesenheit anlegen"
             close-button-label="Anlegen"
@@ -326,15 +326,15 @@
                     Enddatum.</strong
                 >
             </p>
-            <date-range-input
+            <DateRangeInput
                 label="Zeitraum"
                 inline
                 :model-value="draftAbsenceRange(activeAbsenceCreateUser)"
                 @update:model-value="setDraftAbsenceRange(activeAbsenceCreateUser, $event)"
             />
-        </modal>
+        </Modal>
 
-        <modal
+        <Modal
             v-if="activePoolmasterCreateUser"
             title="Poolmaster:in anlegen"
             close-button-label="Anlegen"
@@ -362,13 +362,13 @@
                     {{ pool.name }}
                 </option>
             </select>
-            <date-range-input
+            <DateRangeInput
                 label="Zeitraum"
                 inline
                 :model-value="draftPoolmasterRange(activePoolmasterCreateUser)"
                 @update:model-value="setDraftPoolmasterRange(activePoolmasterCreateUser, $event)"
             />
-        </modal>
+        </Modal>
     </admin-layout>
 </template>
 
@@ -406,7 +406,7 @@ export default {
         this.loadPlanner()
     },
     data() {
-        let mask = {
+        const mask = {
             'Eigenes Konto': true,
         }
         mask[this.pastorPluralLabel()] = true
@@ -495,9 +495,7 @@ export default {
                 }
             })
 
-            const ungroupedPastors = pastors.filter(
-                (user) => !assignedPastorIds.has(user.id),
-            )
+            const ungroupedPastors = pastors.filter((user) => !assignedPastorIds.has(user.id))
             if (ungroupedPastors.length) {
                 sections.push({ label: pastorLabel, users: ungroupedPastors })
             }
@@ -540,7 +538,7 @@ export default {
                 }
             }
 
-            const fallback = moment(value)
+            const fallback = window.moment(value)
             if (!fallback.isValid()) return null
 
             return DateTime.fromJSDate(fallback.toDate()).setZone('Europe/Berlin').setLocale('de')
@@ -630,7 +628,10 @@ export default {
             }
         },
         submitNewAbsence(user, from, to) {
-            this.$inertia.post(route('absence.store'), this.createAbsencePayload(user, from, to))
+            this.$inertia.post(
+                window.route('absence.store'),
+                this.createAbsencePayload(user, from, to),
+            )
         },
         createAbsenceForRange(user) {
             const range = this.draftAbsenceRange(user)
@@ -645,7 +646,7 @@ export default {
             if (!range?.[0] || !range?.[1] || !poolId) return
 
             this.$inertia.post(
-                route('admin.poolmasters.store'),
+                window.route('admin.poolmasters.store'),
                 {
                     user_id: user.id,
                     pool_id: poolId,
@@ -663,7 +664,7 @@ export default {
             )
         },
         async loadPlanner() {
-            const response = await axios.get(route('planner.users'))
+            const response = await window.axios.get(window.route('planner.users'))
             this.plannerUsers = response.data
             const users = this.sortUsers(response.data)
             this.users = users
@@ -677,9 +678,9 @@ export default {
             if (!user?.id) return
 
             this.loadingUserDays[user.id] = true
-            axios
+            window.axios
                 .get(
-                    route('planner.days', {
+                    window.route('planner.days', {
                         user: user.id,
                         date: this.formatPlannerDate(this.start, 'yyyy-MM'),
                     }),
@@ -702,8 +703,8 @@ export default {
             return `${category}-${user.id}-${this.openSections[category] ? 'open' : 'closed'}`
         },
         persistPlannerSetting(key, value) {
-            axios.post(
-                route('setting.set', {
+            window.axios.post(
+                window.route('setting.set', {
                     user: this.$page.props.currentUser.data.id,
                     key: key,
                 }),
@@ -713,7 +714,7 @@ export default {
             )
         },
         dayClass(user, day) {
-            let prefix = user.canEdit ? 'editable ' : ''
+            const prefix = user.canEdit ? 'editable ' : ''
             if (this.plannerIsoWeekday(day.date) === 7) return prefix + 'sunday'
             if (day.holiday) return prefix + 'vacation'
             return prefix + 'day'
@@ -791,12 +792,12 @@ export default {
                 if (absence.poolmaster_id) {
                     if (!absence.canEdit) return
                     this.$inertia.visit(
-                        route('admin.poolmaster.edit', { modelId: absence.poolmaster_id }),
+                        window.route('admin.poolmaster.edit', { modelId: absence.poolmaster_id }),
                     )
                     return
                 }
 
-                this.$inertia.visit(route('absence.edit', { absence: absence.id }))
+                this.$inertia.visit(window.route('absence.edit', { absence: absence.id }))
                 return
             }
 
@@ -806,7 +807,7 @@ export default {
         },
         absenceClass(user, day) {
             const absence = this.userDays[user.id][day.day].absence
-            let absenceStatus = ' ' + this.absenceStatusClass(absence)
+            const absenceStatus = ' ' + this.absenceStatusClass(absence)
             let editable = ' not-editable'
             if (user.canEdit || absence.canEdit) editable = ' editable'
             if (absence.sick_days && (absence.canEdit || user.canEdit)) editable = ' sick editable'
@@ -869,9 +870,9 @@ export default {
          * @returns {Object<string, Object[]>} Users grouped by section label.
          */
         sortUsers(users) {
-            let sortedUsers = {}
-            let usedIds = []
-            let allToggleableUsers = []
+            const sortedUsers = {}
+            const usedIds = []
+            const allToggleableUsers = []
 
             this.sections = []
             this.toggleableUsers = []
