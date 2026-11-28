@@ -27,21 +27,42 @@
  */
 
 /**
- * @source https://yavuztas.dev/javascript/vuejs/2019/11/10/type-based-global-events-in-vuejs.html
+ * See https://yavuztas.dev/javascript/vuejs/2019/11/10/type-based-global-events-in-vuejs.html
  */
 import mitt from 'mitt'
 
 const eventBusGlobalKey = '__pfarrplanerEventBus'
 
 /**
+ * Event payloads published through the shared application bus.
+ * @typedef {Record<string, object>} AppEvents
+ */
+
+/**
+ * Event class exposing a stable name for bus subscriptions.
+ * @typedef {Function & { eventName?: string }} EventClass
+ */
+
+/**
+ * Vue application carrying the emitter as a global property.
+ * @typedef {{ config: { globalProperties: { $bus?: unknown } } }} BusApp
+ */
+
+/**
  * Keep one emitter for all Vite chunks loaded by the application.
  *
- * @returns {import('mitt').Emitter} Shared event emitter.
+ * @returns {import('mitt').Emitter<AppEvents>} Shared event emitter.
  */
 function getEmitter() {
-    if (!globalThis[eventBusGlobalKey]) globalThis[eventBusGlobalKey] = mitt()
+    const globals = /** @type {{ __pfarrplanerEventBus?: import('mitt').Emitter<AppEvents> }} */ (
+        /** @type {unknown} */ (globalThis)
+    )
+    const existing = globals[eventBusGlobalKey]
+    if (existing) return existing
 
-    return globalThis[eventBusGlobalKey]
+    const created = /** @type {import('mitt').Emitter<AppEvents>} */ (mitt())
+    globals[eventBusGlobalKey] = created
+    return created
 }
 
 const emitter = getEmitter()
@@ -49,7 +70,7 @@ const emitter = getEmitter()
 /**
  * Resolve a stable event key that survives bundling and minification.
  *
- * @param {Function} eventClass Event class.
+ * @param {EventClass} eventClass Event class.
  * @returns {string} Event key.
  */
 function getEventKey(eventClass) {
@@ -57,17 +78,44 @@ function getEventKey(eventClass) {
 }
 
 export default {
+    /**
+     * Register the shared emitter as a Vue global property.
+     *
+     * @param {BusApp} app Vue application instance.
+     * @returns {void}
+     */
     install(app) {
         app.config.globalProperties.$bus = emitter
     },
 
-    /** @param {Function} eventClass  @param {Function} handler */
+    /**
+     * Listen to an event until the listener is removed explicitly.
+     *
+     * @param {EventClass} eventClass Event class.
+     * @param {Function} handler Event listener.
+     * @returns {void}
+     */
     listen(eventClass, handler) {
-        emitter.on(getEventKey(eventClass), handler)
+        emitter.on(
+            getEventKey(eventClass),
+            /** @type {(event: object) => void} */ (/** @type {unknown} */ (handler)),
+        )
     },
 
-    /** @param {Function} eventClass  @param {Function} handler */
+    /**
+     * Listen to an event exactly once.
+     *
+     * @param {EventClass} eventClass Event class.
+     * @param {Function} handler Event listener.
+     * @returns {void}
+     */
     listenOnce(eventClass, handler) {
+        /**
+         * Remove the wrapper after the first matching event was delivered.
+         *
+         * @param {object} e Published event.
+         * @returns {void}
+         */
         const wrapper = (e) => {
             handler(e)
             emitter.off(getEventKey(eventClass), wrapper)
@@ -75,20 +123,39 @@ export default {
         emitter.on(getEventKey(eventClass), wrapper)
     },
 
-    /** @param {Function} eventClass  @param {Function} [handler] */
+    /**
+     * Remove one listener or all listeners of an event.
+     *
+     * @param {EventClass} eventClass Event class.
+     * @param {Function} [handler] Listener to remove.
+     * @returns {void}
+     */
     remove(eventClass, handler) {
         if (handler) {
-            emitter.off(getEventKey(eventClass), handler)
+            emitter.off(
+                getEventKey(eventClass),
+                /** @type {(event: object) => void} */ (/** @type {unknown} */ (handler)),
+            )
         } else {
             emitter.off(getEventKey(eventClass))
         }
     },
 
+    /**
+     * Drop every registered listener.
+     *
+     * @returns {void}
+     */
     removeAll() {
         emitter.all.clear()
     },
 
-    /** @param {Object} event */
+    /**
+     * Publish an event instance to its registered listeners.
+     *
+     * @param {object} event Event instance to publish.
+     * @returns {void}
+     */
     publish(event) {
         emitter.emit(getEventKey(event.constructor), event)
     },

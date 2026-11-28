@@ -1,12 +1,30 @@
 const STORAGE_KEY = 'pfarrplaner'
 
 /**
+ * Locally stored draft of a rite form.
+ * @typedef {{ data: Record<string, unknown>, updatedAt: string }} RiteDraft
+ */
+
+/**
+ * Shape of the Pfarrplaner entry in browser storage.
+ * @typedef {Object} PfarrplanerStorage
+ * @property {Record<string, Record<string, RiteDraft>>} [autosaves] Drafts grouped by rite and id.
+ */
+
+/**
  * Reads the shared browser storage object without failing on stale JSON.
- * @returns {Object} Stored Pfarrplaner browser data.
+ *
+ * @returns {PfarrplanerStorage} Stored Pfarrplaner browser data.
  */
 function readStorage() {
     try {
-        return JSON.parse(window.localStorage.getItem(STORAGE_KEY)) || {}
+        const raw = window.localStorage.getItem(STORAGE_KEY)
+        if (!raw) return {}
+
+        const parsed = JSON.parse(raw)
+        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {}
+
+        return /** @type {PfarrplanerStorage} */ (parsed)
     } catch {
         return {}
     }
@@ -14,9 +32,10 @@ function readStorage() {
 
 /**
  * Returns an unsynchronized draft for a rite.
+ *
  * @param {string} rite Rite type.
  * @param {number|string} id Rite identifier.
- * @returns {Object|null} Draft record or null.
+ * @returns {RiteDraft|null} Draft record or null.
  */
 export function getRiteDraft(rite, id) {
     return readStorage().autosaves?.[rite]?.[id] || null
@@ -24,16 +43,17 @@ export function getRiteDraft(rite, id) {
 
 /**
  * Stores a local draft before attempting a server synchronization.
+ *
  * @param {string} rite Rite type.
  * @param {number|string} id Rite identifier.
- * @param {Object} data Rite form data.
+ * @param {Record<string, unknown>} data Rite form data.
  * @returns {string} Serialized snapshot used to avoid clearing newer edits.
  */
 export function saveRiteDraft(rite, id, data) {
     const storage = readStorage()
-    storage.autosaves = storage.autosaves || {}
-    storage.autosaves[rite] = storage.autosaves[rite] || {}
-    storage.autosaves[rite][id] = { data, updatedAt: new Date().toISOString() }
+    const autosaves = (storage.autosaves ||= {})
+    const draftsByRite = (autosaves[rite] ||= {})
+    draftsByRite[id] = { data, updatedAt: new Date().toISOString() }
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(storage))
 
     return JSON.stringify(data)
@@ -41,6 +61,7 @@ export function saveRiteDraft(rite, id, data) {
 
 /**
  * Deletes a draft only if it still matches the server-saved snapshot.
+ *
  * @param {string} rite Rite type.
  * @param {number|string} id Rite identifier.
  * @param {string} snapshot Serialized saved form data.
@@ -48,12 +69,16 @@ export function saveRiteDraft(rite, id, data) {
  */
 export function clearRiteDraft(rite, id, snapshot) {
     const storage = readStorage()
-    const draft = storage.autosaves?.[rite]?.[id]
-    if (!draft || JSON.stringify(draft.data) !== snapshot) return false
+    const autosaves = storage.autosaves
+    const draftsByRite = autosaves?.[rite]
+    const draft = draftsByRite?.[id]
+    if (!autosaves || !draftsByRite || !draft || JSON.stringify(draft.data) !== snapshot) {
+        return false
+    }
 
-    delete storage.autosaves[rite][id]
-    if (Object.keys(storage.autosaves[rite]).length === 0) delete storage.autosaves[rite]
-    if (Object.keys(storage.autosaves).length === 0) delete storage.autosaves
+    delete draftsByRite[id]
+    if (Object.keys(draftsByRite).length === 0) delete autosaves[rite]
+    if (Object.keys(autosaves).length === 0) delete storage.autosaves
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(storage))
 
     return true

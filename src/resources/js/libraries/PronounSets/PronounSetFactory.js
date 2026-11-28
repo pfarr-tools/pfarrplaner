@@ -29,16 +29,23 @@
 import { ErPronounSet } from './ErPronounSet'
 import { SiePronounSet } from './SiePronounSet'
 
+/**
+ * Creates the pronoun set matching a stored pronoun key.
+ */
 export class PronounSetFactory {
+    /**
+     * Return the pronoun set matching a stored key.
+     *
+     * @param {string|null|undefined} key Stored pronoun set key; missing keys use the default set.
+     * @returns {import('./AbstractPronounSet').AbstractPronounSet} Matching pronoun set.
+     */
     static get(key) {
         switch (key) {
             case 'sie':
                 return new SiePronounSet()
-                break
             case 'er':
             default:
                 return new ErPronounSet()
-                break
         }
     }
 }
