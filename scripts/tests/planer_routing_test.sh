@@ -46,6 +46,9 @@ printf 'compose -f %s/compose.yaml exec -T -u 0 app sh -c if [ -e storage/logs/q
 printf 'compose -f %s/compose.yaml exec --user www-data -e APP_ENV=testing -e DB_CONNECTION=sqlite -e DB_DATABASE=:memory: -e APP_KEY=base64:MTIzNDU2Nzg5MDEyMzQ1Njc4OTAxMjM0NTY3ODkwMTI= -e DATABASE_KEY=base64:MTIzNDU2Nzg5MDEyMzQ1Njc4OTAxMjM0NTY3ODkwMTI= -e APP_NAME=Pfarrplaner -e PUSHER_APP_ID=1 -e PUSHER_APP_KEY=testing-key -e PUSHER_APP_SECRET=testing-secret app php artisan test\n' "$ROOT" >> "$TEST_ROOT/development-test"
 printf 'compose -f %s/compose.yaml exec -T -u 0 app sh -c if [ -e storage/logs/query.log ]; then chmod 666 storage/logs/query.log; fi\n' "$ROOT" >> "$TEST_ROOT/development-test"
 PLANER_ROUTING_LOG="$TEST_ROOT/log" run_and_assert "$TEST_ROOT/development-test" dev test
+sed 's|app php artisan test$|app php artisan test tests/Architecture --no-browser --no-js|' \
+  "$TEST_ROOT/development-test" > "$TEST_ROOT/development-architecture-check"
+PLANER_ROUTING_LOG="$TEST_ROOT/log" run_and_assert "$TEST_ROOT/development-architecture-check" dev architecture:check
 
 PLANER_ROUTING_LOG="$TEST_ROOT/log" run_and_assert_rejected dev exec app php artisan test
 

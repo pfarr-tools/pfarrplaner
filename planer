@@ -144,7 +144,7 @@ EOF
       ;;
     analyse) compose exec --user www-data app composer analyse ;;
     taint:check) compose exec --user www-data app composer taint:check ;;
-    architecture:check) compose exec --user www-data app composer architecture:check ;;
+    architecture:check) run_dev test tests/Architecture --no-browser --no-js ;;
     docs:check)
       compose exec --user www-data app composer docs:check
       compose run --rm vite npm run docs:check

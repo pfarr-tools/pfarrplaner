@@ -13,6 +13,7 @@
 
 namespace Tests\Architecture;
 
+use PhpToken;
 use PHPUnit\Framework\TestCase;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
@@ -97,6 +98,45 @@ class ModuleDependencyTest extends TestCase
     }
 
     /**
+     * Apply the controller boundary to each class imported through a shared prefix.
+     */
+    public function test_namespace_scanner_detects_grouped_imports(): void
+    {
+        $source = <<<'PHP'
+            <?php
+            namespace App\Services;
+
+            use App\Http\Controllers\{ServiceController, CalendarController};
+            PHP;
+
+        self::assertSame(
+            ['App\\Http\\Controllers\\ServiceController', 'App\\Http\\Controllers\\CalendarController'],
+            $this->findForbiddenNames($source, ['App\\Http\\Controllers\\'])
+        );
+    }
+
+    /**
+     * Resolve a namespace alias while permitting a sibling of the forbidden namespace.
+     */
+    public function test_namespace_scanner_resolves_namespace_aliases(): void
+    {
+        $source = <<<'PHP'
+            <?php
+            namespace App\Services;
+
+            use App\Http as Web;
+
+            Web\Controllers\ServiceController::class;
+            Web\Resources\ServiceResource::class;
+            PHP;
+
+        self::assertSame(
+            ['App\\Http\\Controllers\\ServiceController'],
+            $this->findForbiddenNames($source, ['App\\Http\\Controllers\\'])
+        );
+    }
+
+    /**
      * Find forbidden application namespace references in the selected source directories.
      *
      * @param  list<string>  $sourceDirectories  Application directories to inspect.
@@ -137,7 +177,7 @@ class ModuleDependencyTest extends TestCase
     }
 
     /**
-     * Extract fully qualified PHP names that match the forbidden prefixes.
+     * Scan imports and qualified names, resolving namespace aliases within their declaration scope.
      *
      * @param  string  $source  PHP source to inspect.
      * @param  list<string>  $forbiddenNamespaces  Namespace prefixes to reject.
@@ -145,15 +185,47 @@ class ModuleDependencyTest extends TestCase
      */
     private function findForbiddenNames(string $source, array $forbiddenNamespaces): array
     {
-        $matches = [];
-        $nameTokenTypes = [T_NAME_QUALIFIED, T_NAME_FULLY_QUALIFIED];
+        $tokens = array_values(array_filter(
+            PhpToken::tokenize($source, TOKEN_PARSE),
+            static fn (PhpToken $token): bool => ! $token->isIgnorable(),
+        ));
+        $references = [];
+        $aliases = [];
+        $depth = 0;
+        $namespaceDepth = 0;
 
-        foreach (token_get_all($source) as $token) {
-            if (! is_array($token) || ! in_array($token[0], $nameTokenTypes, true)) {
-                continue;
+        for ($index = 0, $length = count($tokens); $index < $length; $index++) {
+            $token = $tokens[$index];
+            if ($token->is(T_NAMESPACE)) {
+                $aliases = [];
+                $separator = $tokens[$index + 1]->is('{') ? $index + 1 : $index + 2;
+                $namespaceDepth = $tokens[$separator]->is('{') ? $depth + 1 : $depth;
+            } elseif ($token->is([ord('{'), T_CURLY_OPEN, T_DOLLAR_OPEN_CURLY_BRACES])) {
+                $depth++;
+            } elseif ($token->is(ord('}'))) {
+                $depth--;
+                if ($depth < $namespaceDepth) {
+                    $aliases = [];
+                    $namespaceDepth = $depth;
+                }
+            } elseif ($token->is(T_USE) && $depth === $namespaceDepth && ! $tokens[$index + 1]->is('(')) {
+                foreach ($this->readImports($tokens, $index) as $import) {
+                    $references[] = $import['name'];
+                    if ($import['alias'] !== null) {
+                        $aliases[strtolower($import['alias'])] = $import['name'];
+                    }
+                }
+            } elseif ($token->is(T_NAME_QUALIFIED)) {
+                [$prefix, $suffix] = explode('\\', $token->text, 2);
+                $namespace = $aliases[strtolower($prefix)] ?? null;
+                $references[] = $namespace === null ? $token->text : $namespace.'\\'.$suffix;
+            } elseif ($token->is(T_NAME_FULLY_QUALIFIED)) {
+                $references[] = ltrim($token->text, '\\');
             }
+        }
 
-            $name = ltrim($token[1], '\\');
+        $matches = [];
+        foreach ($references as $name) {
             foreach ($forbiddenNamespaces as $forbiddenNamespace) {
                 if (str_starts_with($name, $forbiddenNamespace)) {
                     $matches[$name] = true;
@@ -163,5 +235,55 @@ class ModuleDependencyTest extends TestCase
         }
 
         return array_keys($matches);
+    }
+
+    /**
+     * Read a namespace-level use statement and advance its cursor to its terminator.
+     *
+     * @param  list<PhpToken>  $tokens  Tokens with whitespace and comments removed.
+     * @param  int  $index  Cursor at the use keyword, updated to the end of the import.
+     * @return list<array{name: string, alias: string|null}> Imported names and their class or namespace aliases.
+     */
+    private function readImports(array $tokens, int &$index): array
+    {
+        $prefix = '';
+        $imports = [];
+        $index++;
+        $classImports = ! $tokens[$index]->is([T_FUNCTION, T_CONST]);
+        if (! $classImports) {
+            $index++;
+        }
+
+        while (! $tokens[$index]->is([';', T_CLOSE_TAG])) {
+            if ($tokens[$index]->is([',', '}'])) {
+                $index++;
+
+                continue;
+            }
+
+            $classImport = $classImports;
+            if ($tokens[$index]->is([T_FUNCTION, T_CONST])) {
+                $classImport = false;
+                $index++;
+            }
+
+            $name = ltrim($tokens[$index++]->text, '\\');
+            if ($tokens[$index]->is(T_NS_SEPARATOR)) {
+                $prefix = $name.'\\';
+                $index += 2;
+
+                continue;
+            }
+
+            $parts = explode('\\', $name);
+            $alias = end($parts);
+            if ($tokens[$index]->is(T_AS)) {
+                $alias = $tokens[$index + 1]->text;
+                $index += 2;
+            }
+            $imports[] = ['name' => $prefix.$name, 'alias' => $classImport ? $alias : null];
+        }
+
+        return $imports;
     }
 }

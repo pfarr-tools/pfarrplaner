@@ -255,10 +255,11 @@ Ein optionaler Datei- oder Verzeichnispfad begrenzt den PHPUnit-Lauf auf diese
 Tests. `--filter` wird zusätzlich an PHPUnit weitergereicht und kann nach
 Testname oder regulärem Ausdruck auswählen, zum Beispiel:
 `./planer dev test tests/Feature/ExampleTest.php --filter=test_index_loads`.
-`./planer dev test` erzwingt
-SQLite im Speicher. `./planer dev artisan test` wird mit
-einer Warnung blockiert; auch `./planer dev exec app php artisan test` wird ohne
-Ausführung blockiert. Für beide Fälle ist `./planer dev test` zu verwenden.
+`./planer dev test` erzwingt SQLite im Speicher. `./planer dev architecture:check`
+führt die Architekturtests mit derselben Isolation aus.
+`./planer dev artisan test` wird mit einer Warnung blockiert; auch
+`./planer dev exec app php artisan test` wird ohne Ausführung blockiert.
+Für beide Fälle ist `./planer dev test` zu verwenden.
 `./planer dev fresh` benötigt zusätzlich `--force`.
 Zusätzlich bricht die gemeinsame PHPUnit-Basis direkte Testaufrufe ab, wenn
 `APP_ENV`, `DB_CONNECTION` oder die isolierte Testdatenbank nicht korrekt

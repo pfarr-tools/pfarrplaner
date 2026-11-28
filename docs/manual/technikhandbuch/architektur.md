@@ -70,9 +70,10 @@ Für neue Änderungen sind folgende Grenzen eine sinnvolle Ausgangsbasis:
   Feature-Module sind damit noch nicht festgelegt.
 
 Die ersten beiden Grenzen werden durch `./planer dev architecture:check`
-automatisiert geprüft. Der Test scannt explizite PHP-Namespace-Referenzen in
-`Models/`, `Actions/` und `Services/`. Damit werden neue Abhängigkeiten von
-Models und Actions zu HTTP-, Report-, Dokument- und UI-Modulen sowie neue
+automatisiert in der isolierten Testumgebung geprüft. Der Test scannt explizite
+PHP-Namespace-Referenzen in `Models/`, `Actions/` und `Services/` und löst
+gruppierte Imports und Namespace-Aliasse auf. Damit werden neue Abhängigkeiten
+von Models und Actions zu HTTP-, Report-, Dokument- und UI-Modulen sowie neue
 Service-Abhängigkeiten zu Controllern erkannt. Dynamische Klassenauflösung,
 Laufzeitregistrierung und indirekte Aufrufe sind nicht Teil dieser Prüfung.
 
