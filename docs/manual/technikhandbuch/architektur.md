@@ -20,6 +20,63 @@ Das Projekt folgt im Kern einer Laravel-Struktur, nutzt aber mehrere projektweit
 - Geschäftslogik wandert häufig in `app/Actions/`
 - Modelle registrieren ihre Routen selbst über `registerRoutes()` und `registerApiRoutes()`
 
+## Module und Abhängigkeiten
+
+Die Verzeichnisse unter `app/` bilden keine durchgängig getrennten Laravel-Module.
+Ein Teil benennt fachliche Bereiche, ein anderer Teil technische Aufgaben oder
+Ausgabeformate. Die Zuordnung beschreibt die heutige Organisation des Codes:
+
+| Codebereich | Aufgabe im aktuellen Aufbau | Typische Abhängigkeiten |
+| --- | --- | --- |
+| `routes/`, `Http/` | Web- und API-Einstiegspunkte, Validierung, Autorisierung und Antworten | Actions, Models, Services, Reports |
+| `Actions/` | Anwendungsfälle und Schreibabläufe | Contracts, Models, Events, Rules |
+| `Models/` | Eloquent-Persistenz, Beziehungen und daran gebundene Fachlogik | andere Models, Traits, Services und einzelne Integrationen |
+| `Services/` | Gemeinsam verwendete Anwendungs- und Infrastrukturabläufe | Models; einzelne Services nutzen außerdem HTTP-Requests oder HTTP-Resources |
+| `Integrations/`, `Calendars/`, `DAV/`, `Imports/` | Externe Systeme, Kalenderprotokolle und Datenübernahme | Models, Services, Events |
+| `Reports/`, `Liturgy/`, `Documents/`, `FileFormats/` | Berichte, liturgische Verarbeitung und Dateiausgaben | Models, Services und untereinander verwendete Ausgabehelfer |
+| `UI/`, `HomeScreen/`, `HomeScreens/`, `Inputs/` | Menüs, Startseiten und spezialisierte Eingabeabläufe | Models, Services und teilweise Controller |
+| `Events/`, `Listeners/`, `Observers/`, `Jobs/`, `Console/` | Reaktionen auf Änderungen, Hintergrundarbeit und Befehle | Models, Services, Events |
+
+Ein typischer Schreibablauf beginnt an einer Route und einem Controller. Der
+Controller prüft Zugriff und Eingaben und delegiert die Änderung an eine Action
+oder einen Service. Diese arbeiten überwiegend mit Eloquent-Modellen. Eine
+Antwort wird anschließend als Inertia-, API-, Report- oder Dokumentausgabe
+erstellt.
+
+Der Code hat dabei bereits mehrere Querschnittsverbindungen. Zum Beispiel
+verwendet `Models/Service` neben Beziehungen und Hilfstraits auch
+`LiturgyService`, `MinistryService`, die KonfiApp-Integration und DAV-Klassen.
+Der `CalendarService` nimmt einen HTTP-Request entgegen und erzeugt
+Kalender-Resources. `UI/Modules/PapierkorbModule` ruft eine Zugriffsmethode
+des `PapierkorbController` auf. Diese Beispiele zeigen, dass Modelle und
+Services keine rein fachlichen, von Laravel und der Ausgabe getrennten
+Schichten sind.
+
+### Vorgeschlagene Abhängigkeitsgrenzen
+
+Für neue Änderungen sind folgende Grenzen eine sinnvolle Ausgangsbasis:
+
+- Request-Validierung, HTTP-Status und Inertia- oder API-Resources bleiben an
+  den HTTP-Einstiegspunkten. Actions und Models erhalten geprüfte Werte oder
+  fachliche Objekte statt Controller und Request-Objekte.
+- Models sollen keine Controller, Views, Reports oder Dokumente aufrufen.
+  Direkte Integrationsaufrufe aus bestehenden Modellen sind bekannte
+  Querschnittsverbindungen; neue Aufrufe sollen über Services oder
+  Integrationsklassen laufen.
+- Actions und Services kapseln Anwendungsabläufe. Sie sollen keine
+  Controller-Implementierungen importieren.
+- Fachliche Unterbereiche wie Kasualien, Abwesenheiten, Liturgie und Sitzplätze
+  dürfen gemeinsame Models verwenden. Eigenständige, einander aufrufende
+  Feature-Module sind damit noch nicht festgelegt.
+
+Das sind Zielregeln für neue Arbeit, noch keine Aussage, dass der Bestand sie
+vollständig erfüllt. Eine Sichtung von Verzeichnissen und expliziten
+`App\\`-Imports findet vorhandene Querverbindungen, erfasst aber dynamische
+Klassenauflösung und Laufzeitregistrierung nicht vollständig. Vor verbindlichen
+Architekturtests müssen erlaubte Ausnahmen geprüft und die Modulzuständigkeiten
+mit einem vollständigen Abhängigkeitsgraphen abgeglichen werden. Die
+automatisierte Durchsetzung ist deshalb ein eigener Schritt.
+
 ## Zentrale Domänen
 
 - **Gottesdienste und Veranstaltungen**: `Service`, Kalender, Mitwirkende, Werbung, Berichte
