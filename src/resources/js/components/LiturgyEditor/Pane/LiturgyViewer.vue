@@ -29,43 +29,45 @@
 <template>
     <div class="liturgy-tree pb-4">
         <div class="row py-2 border-bottom mb-2">
-            <div class="col-md-6"></div>
-            <div class="col-md-6 text-end"></div>
+            <div class="col-md-6" />
+            <div class="col-md-6 text-end" />
         </div>
         <div
             v-for="(block, blockIndex) in blocks"
+            :key="block.id"
             class="liturgy-block"
         >
             <div
-                class="row"
                 :ref="'block' + blockIndex"
                 :key="'block' + blockIndex"
+                class="row"
             >
                 <div class="col-11 liturgy-block-title">
                     <span
                         class="mdi mdi-drag-horizontal handle me-1"
                         title="Klicken und ziehen, um die Position im Ablauf zu verändern"
-                    ></span>
+                    />
                     <span
                         class="mdi mdi-chevron-right-circle"
                         style="display: none"
-                    ></span>
+                    />
                     {{ block.title }}
                 </div>
                 <div
-                    class="col-1 text-end"
                     v-if="editable"
-                ></div>
+                    class="col-1 text-end"
+                />
             </div>
             <div
                 v-for="(item, itemIndex) in block.items"
+                :key="item.id"
                 class="liturgy-item"
                 :data-block-index="blockIndex"
                 :data-item-index="itemIndex"
             >
                 <div
-                    class="row item"
                     :ref="'block' + blockIndex + '_item' + itemIndex"
+                    class="row item"
                     title="Klicken, um zu bearbeiten."
                 >
                     <div class="col-sm-3 item-title">
@@ -73,16 +75,16 @@
                             class="fa data-type-icon handle me-1"
                             :class="icons[item.data_type]"
                             title="Klicken und ziehen, um die Position im Ablauf zu verändern"
-                        ></span>
+                        />
                         <span
                             class="mdi mdi-chevron-right-circle"
                             style="display: none"
-                        ></span>
+                        />
                         {{ item.title }}
                     </div>
                     <div
-                        class="col-sm-4"
                         v-if="item.data_type == 'sermon'"
+                        class="col-sm-4"
                     >
                         <div v-if="myService.sermon === null">
                             <i>Für diesen Gottesdienst ist noch keine Predigt angelegt.</i>
@@ -101,8 +103,8 @@
                         </div>
                     </div>
                     <div
-                        class="col-sm-4"
                         v-else
+                        class="col-sm-4"
                     >
                         {{ itemDescription(item) }}
                         <span
@@ -113,7 +115,7 @@
                             <span
                                 class="mdi mdi-account"
                                 :title="dataReplacerTitle(item)"
-                            ></span>
+                            />
                         </span>
                         <span
                             v-if="
@@ -128,20 +130,21 @@
                     <div class="col-sm-2 responsible-list">
                         <div v-if="item.data.responsible.length > 0">
                             <span
-                                class="badge bg-light"
                                 v-for="record in item.data.responsible"
+                                :key="String(record)"
+                                class="badge bg-light"
                                 v-html="displayResponsible(record)"
                             />
                         </div>
                     </div>
                     <div class="col-sm-2">
                         <div class="row">
-                            <item-starting-time
+                            <ItemStartingTime
                                 class="col-6"
                                 :item="item"
                                 :service="service"
                             />
-                            <item-text-stats
+                            <ItemTextStats
                                 class="col-6"
                                 :item="item"
                                 :service="service"
@@ -152,10 +155,10 @@
             </div>
         </div>
         <div
-            class="row"
             v-if="blocks.length > 0"
+            class="row"
         >
-            <div class="col-sm-7"></div>
+            <div class="col-sm-7" />
             <div
                 class="col-sm-2"
                 style="border-top: solid 1px lightgray"
@@ -164,13 +167,13 @@
             </div>
             <div class="col-sm-2">
                 <div class="row">
-                    <item-starting-time
+                    <ItemStartingTime
                         class="col-6"
                         style="border-top: solid 1px lightgray"
                         :item="{ id: -1 }"
                         :service="service"
                     />
-                    <item-starting-time
+                    <ItemStartingTime
                         class="col-6"
                         style="border-top: solid 1px lightgray"
                         :item="{ id: -1 }"
@@ -184,26 +187,43 @@
 </template>
 
 <script>
-import LiturgyBlock from '../Elements/LiturgyBlock.vue'
-import DetailsPane from './DetailsPane.vue'
-import Modal from '../../Ui/modals/Modal.vue'
-import FormSelectize from '../../Ui/forms/FormSelectize.vue'
 import ItemTextStats from '../Elements/ItemTextStats.vue'
 import ItemStartingTime from '../Elements/ItemStartingTime.vue'
-import NavButton from '../../Ui/buttons/NavButton.vue'
 import axios from 'axios'
 import { typedApi } from '../Types/ApiClient.js'
 
 export default {
     name: 'LiturgyViewer',
     components: {
-        NavButton,
         ItemStartingTime,
         ItemTextStats,
-        FormSelectize,
-        Modal,
-        LiturgyBlock,
-        DetailsPane,
+    },
+    provide() {
+        const lists = {}
+
+        Object.defineProperty(lists, 'songs', {
+            enumerable: true,
+
+            get: () => this.songList,
+        })
+        Object.defineProperty(lists, 'texts', {
+            enumerable: true,
+
+            get: () => this.texts,
+        })
+        Object.defineProperty(lists, 'sermons', {
+            enumerable: true,
+
+            get: () => this.sermons,
+        })
+        Object.defineProperty(lists, 'ministries', {
+            enumerable: true,
+
+            get: () => this.ministries,
+        })
+        return {
+            lists,
+        }
     },
     props: {
         service: {
@@ -214,6 +234,7 @@ export default {
         sheets: {
             /** @type {import('vue').PropType<Record<string, import('../Types/LiturgyEditorTypes').LiturgySheet>>} */
             type: Object,
+
             default: () => ({}),
         },
         agendaMode: {
@@ -231,77 +252,13 @@ export default {
         ministries: {
             /** @type {import('vue').PropType<import('../Types/LiturgyEditorTypes').Person[]>} */
             type: Array,
+
             default: () => [],
         },
         markers: {
             type: Object,
             default: null,
         },
-    },
-    /**
-     * Load existing sources
-     * @returns {Promise<void>}
-     */
-    async created() {
-        typedApi(this.$api)()
-            .get(
-                route('api.liturgy.sources', {
-                    serviceId: this.service.id,
-                }),
-            )
-            .then((response) => {
-                if (response.data) {
-                    this.sources = response.data
-                    this.sourceSelectizeSettings.placeholder = 'Ablaufelemente importieren...'
-                    this.importFrom = -1
-                }
-            })
-
-        axios
-            .get(route('liturgy.sermons', [this.myService.slug]))
-            .then((response) => (this.sermons = response.data))
-        typedApi(this.$api)()
-            .get(route('api.liturgy.text.list'))
-            .then((response) => (this.texts = response.data))
-        typedApi(this.$api)()
-            .get(route('api.liturgy.song.select'))
-            .then((response) => {
-                this.songList = response.data
-            })
-    },
-    /**
-     * Fokussiert die per URL vorgegebenen Elemente nach dem Aufbau der Ansicht.
-     *
-     * @returns {void}
-     */
-    mounted() {
-        if (this.autoFocusItem && this.autoFocusBlock) {
-            var autoFocusBlock = parseInt(this.autoFocusBlock)
-            var autoFocusItem = parseInt(this.autoFocusItem)
-            var foundBlock = /** @type {number | false} */ (false)
-            var foundItem = /** @type {number | false} */ (false)
-            this.blocks.forEach((block, blockIndex) => {
-                block.items.forEach((item, itemIndex) => {
-                    if (block.id == autoFocusBlock && item.id == autoFocusItem) {
-                        foundBlock = blockIndex
-                        foundItem = itemIndex
-                    }
-                })
-            })
-            if (foundBlock !== false && foundItem !== false) this.focusItem(foundBlock, foundItem)
-        } else {
-            if (this.autoFocusBlock) {
-                var autoFocusBlock = parseInt(this.autoFocusBlock)
-                var foundBlock = /** @type {number | false} */ (false)
-                this.blocks.forEach((block, blockIndex) => {
-                    if (block.id == autoFocusBlock) foundBlock = blockIndex
-                })
-                if (foundBlock !== false) this.focusBlock(foundBlock)
-            }
-        }
-    },
-    beforeUnmount() {
-        // here we need to do some dirty checking and saving!
     },
     data() {
         const myService = this.service
@@ -314,7 +271,7 @@ export default {
             myBlocks[idx].editing = false
             myBlocks[idx].items.forEach(function (val2, idx2) {
                 myBlocks[idx].items[idx2].editing = false
-                if (undefined == myBlocks[idx].items[idx2].data.responsible)
+                if (myBlocks[idx].items[idx2].data.responsible === undefined)
                     myBlocks[idx].items[idx2].data.responsible = []
             })
         })
@@ -355,6 +312,69 @@ export default {
             },
         }
     },
+    /**
+     * Load existing sources
+     * @returns {Promise<void>}
+     */
+    async created() {
+        typedApi(this.$api)()
+            .get(
+                route('api.liturgy.sources', {
+                    serviceId: this.service.id,
+                }),
+            )
+            .then((response) => {
+                if (response.data) {
+                    this.sources = response.data
+                    this.sourceSelectizeSettings.placeholder = 'Ablaufelemente importieren...'
+                    this.importFrom = -1
+                }
+            })
+
+        axios
+            .get(route('liturgy.sermons', [this.myService.slug]))
+            .then((response) => (this.sermons = response.data))
+        typedApi(this.$api)()
+            .get(route('api.liturgy.text.list'))
+            .then((response) => (this.texts = response.data))
+        typedApi(this.$api)()
+            .get(route('api.liturgy.song.select'))
+            .then((response) => {
+                this.songList = response.data
+            })
+    },
+    /**
+     * Fokussiert die per URL vorgegebenen Elemente nach dem Aufbau der Ansicht.
+     *
+     * @returns {void}
+     */
+    mounted() {
+        if (this.autoFocusItem && this.autoFocusBlock) {
+            const autoFocusBlock = parseInt(this.autoFocusBlock)
+            const autoFocusItem = parseInt(this.autoFocusItem)
+            let foundBlock = /** @type {number | false} */ (false)
+            let foundItem = /** @type {number | false} */ (false)
+            this.blocks.forEach((block, blockIndex) => {
+                block.items.forEach((item, itemIndex) => {
+                    if (block.id === autoFocusBlock && item.id === autoFocusItem) {
+                        foundBlock = blockIndex
+                        foundItem = itemIndex
+                    }
+                })
+            })
+            if (foundBlock !== false && foundItem !== false) this.focusItem(foundBlock, foundItem)
+        } else if (this.autoFocusBlock) {
+            const autoFocusBlock = parseInt(this.autoFocusBlock)
+            let foundBlock = /** @type {number | false} */ (false)
+            this.blocks.forEach((block, blockIndex) => {
+                if (block.id === autoFocusBlock) foundBlock = blockIndex
+            })
+            if (foundBlock !== false) this.focusBlock(foundBlock)
+        }
+    },
+    beforeUnmount() {
+        // here we need to do some dirty checking and saving!
+    },
     methods: {
         /**
          * Legt einen neuen Abschnitt an.
@@ -372,12 +392,12 @@ export default {
                     },
                 )
                 .then((response) => {
-                    let block = response.data
-                    if (undefined == block.items) block.items = []
+                    const block = response.data
+                    if (block.items === undefined) block.items = []
                     block.data_type = 'block'
                     block.typeDescription = 'Abschnitt'
                     block.editing = false
-                    let blockIndex = this.blocks.push(response.data)
+                    const blockIndex = this.blocks.push(response.data)
                     this.focusBlock(blockIndex - 1)
                 })
         },
@@ -394,7 +414,7 @@ export default {
                         block: this.blocks[index].id,
                     }),
                 )
-                .then((response) => {
+                .then((_response) => {
                     this.blocks.splice(index, 1)
                 })
         },
@@ -404,10 +424,10 @@ export default {
          * @returns {void}
          */
         saveState() {
-            var i = 0
+            let i = 0
             this.blocks.forEach(function (block) {
                 block.sortable = i++
-                var j = 0
+                let j = 0
                 block.items.forEach(function (item) {
                     item.sortable = j++
                 })
@@ -428,7 +448,7 @@ export default {
          */
         addItem(blockIndex, type) {
             if (!this.editable) return false
-            var obj
+            let obj
             switch (type) {
                 case 'Freetext':
                     obj = {
@@ -471,10 +491,10 @@ export default {
                     obj,
                 )
                 .then((response) => {
-                    let item = response.data.item
-                    if (item.data.length == 0) item.data = {}
-                    if (undefined == item.data.responsible) item.data.responsible = []
-                    let itemIndex = this.blocks[blockIndex].items.push(item)
+                    const item = response.data.item
+                    if (item.data.length === 0) item.data = {}
+                    if (item.data.responsible === undefined) item.data.responsible = []
+                    const itemIndex = this.blocks[blockIndex].items.push(item)
                     this.focusItem(blockIndex, itemIndex - 1)
                 })
             //var index = this.blocks[blockIndex].items.push(obj);
@@ -493,7 +513,7 @@ export default {
                         item: this.blocks[blockIndex].items[itemIndex].id,
                     }),
                 )
-                .then((response) => {
+                .then((_response) => {
                     this.blocks[blockIndex].items.splice(itemIndex, 1)
                 })
         },
@@ -505,7 +525,7 @@ export default {
          */
         focusBlock(blockIndex) {
             if (!this.editable) return false
-            if (this.focusedBlock == blockIndex) {
+            if (this.focusedBlock === blockIndex) {
                 this.blocks[blockIndex].editing = false
                 this.focusOff()
             } else {
@@ -526,7 +546,7 @@ export default {
          */
         focusItem(blockIndex, itemIndex) {
             if (!this.editable) return false
-            if (this.focusedBlock == blockIndex && this.focusedItem == itemIndex) {
+            if (this.focusedBlock === blockIndex && this.focusedItem === itemIndex) {
                 this.blocks[blockIndex].items[itemIndex].editing = false
                 this.focusOff()
             } else {
@@ -554,19 +574,20 @@ export default {
          */
         itemDescription(item) {
             switch (item.data_type) {
-                case 'freetext':
+                case 'freetext': {
                     if (null === item.data.description) return ''
                     if (undefined === item.data.description) return ''
-                    let s = item.data.description
+                    const s = item.data.description
                         .replaceAll('<p>', '')
                         .replaceAll('</p>', '\r\n')
                         .replaceAll('<br>', '\n')
                         .replaceAll('<br />', '\n')
                         .replaceAll('<br/>', '\n')
                     return s.length > 40 ? s.substr(0, 40) + '...' : s
-                case 'psalm':
-                    if (undefined == item.data.psalm) return ''
-                    var title = item.data.psalm.title || ''
+                }
+                case 'psalm': {
+                    if (item.data.psalm === undefined) return ''
+                    let title = item.data.psalm.title || ''
                     if (item.data.psalm.reference) {
                         title = item.data.psalm.reference + ' ' + title
                     }
@@ -576,14 +597,15 @@ export default {
                         title = item.data.psalm.songbook + ' ' + title
                     }
                     return title
+                }
                 case 'sermon':
                     return ''
                 case 'reading':
                     return item.data.reference || ''
-                case 'song':
-                    if (undefined == item.data.song) return ''
-                    if (undefined == item.data.song.song) return ''
-                    var title = item.data.song.song.title || ''
+                case 'song': {
+                    if (item.data.song === undefined) return ''
+                    if (item.data.song.song === undefined) return ''
+                    let title = item.data.song.song.title || ''
                     if (item.data.song.altEG) {
                         title = '(EG ' + item.data.song.altEG + ') ' + title
                     }
@@ -599,6 +621,7 @@ export default {
                         title = title + ', ' + item.data.verses
                     }
                     return title
+                }
             }
             return ''
         },
@@ -632,7 +655,7 @@ export default {
                 this.blocks[idx].editing = false
                 for (const idx2 in this.blocks[idx].items) {
                     this.blocks[idx].items[idx2].editing = false
-                    if (undefined == this.blocks[idx].items[idx2].data.responsible)
+                    if (this.blocks[idx].items[idx2].data.responsible === undefined)
                         this.blocks[idx].items[idx2].data.responsible = []
                 }
             }
@@ -663,16 +686,16 @@ export default {
          * @returns {string} HTML für die Anzeige.
          */
         displayResponsible(record) {
-            var title = ''
-            if (typeof record != 'string') return ''
-            var tmp = record.split(':')
-            if (tmp[0] == 'user') {
+            let title = ''
+            if (typeof record !== 'string') return ''
+            const tmp = record.split(':')
+            if (tmp[0] === 'user') {
                 this.myService.participants.forEach(function (person) {
-                    if (String(person.id) == tmp[1])
+                    if (String(person.id) === tmp[1])
                         title = '<span class="mdi mdi-account-check"></span> ' + person.name
                 })
                 return title
-            } else if (tmp[0] == 'ministry') {
+            } else if (tmp[0] === 'ministry') {
                 const pageProps =
                     /** @type {import('../Types/LiturgyEditorTypes').LiturgyPageProps} */ (
                         /** @type {unknown} */ (this.$page.props)
@@ -706,7 +729,7 @@ export default {
          */
         importElements() {
             this.modalOpen = false
-            if (this.importFrom == -1) return
+            if (this.importFrom === -1) return
             this.reloadingTree = true
             typedApi(this.$api)()
                 .post(
@@ -727,8 +750,8 @@ export default {
          */
         dataReplacerTitle(item) {
             if (!item.data.needs_replacement) return ''
-            var t = 'Dieses Element wird mit Hilfe von persönlichen Daten '
-            var error = ''
+            let t = 'Dieses Element wird mit Hilfe von persönlichen Daten '
+            let error = ''
             let replacerObject =
                 /** @type {import('../Types/LiturgyEditorTypes').RiteEvent | null} */ (null)
             const serviceByType =
@@ -737,7 +760,7 @@ export default {
                 )
             const relevantEvents = serviceByType[String(item.data.needs_replacement) + 's'] || []
             relevantEvents.forEach((obj) => {
-                if (obj.id == item.data.replacement) replacerObject = obj
+                if (String(obj.id) === String(item.data.replacement)) replacerObject = obj
             })
             if (null === replacerObject) item.data.replacement = null
             switch (item.data.needs_replacement) {
@@ -745,7 +768,7 @@ export default {
                     t += 'für eine Bestattung'
                     if (!item.data.replacement) {
                         error = 'Es ist noch keine Bestattung ausgewählt!'
-                        if (this.myService.funerals.length == 0)
+                        if (this.myService.funerals.length === 0)
                             error += ' Dem Gottesdienst sind keine Bestattungen zugeordnet!'
                     } else {
                         t += ' (' + replacerObject?.buried_name + ')'
@@ -756,7 +779,7 @@ export default {
                     if (!item.data.replacement) {
                         3
                         error = 'Es ist noch keine Taufe ausgewählt!'
-                        if (this.myService.baptisms.length == 0)
+                        if (this.myService.baptisms.length === 0)
                             error += ' Dem Gottesdienst sind keine Taufen zugeordnet!'
                     } else {
                         t += ' (' + replacerObject?.candidate_name + ')'
@@ -766,7 +789,7 @@ export default {
                     t += 'für eine Trauung'
                     if (!item.data.replacement) {
                         error = 'Es ist noch keine Trauung ausgewählt!'
-                        if (this.myService.weddings.length == 0)
+                        if (this.myService.weddings.length === 0)
                             error += ' Dem Gottesdienst sind keine Trauungen zugeordnet!'
                     } else {
                         t +=
@@ -822,7 +845,7 @@ export default {
                     /** @type {import('../Types/LiturgyEditorTypes').LiturgyItem} */ (
                         /** @type {unknown} */ (item)
                     )
-                if (undefined == editedItem.data.responsible) editedItem.data.responsible = []
+                if (editedItem.data.responsible === undefined) editedItem.data.responsible = []
                 this.blocks[blockIndex].items[itemIndex] = editedItem
                 this.blocks[blockIndex].items[itemIndex].editing = false
             } else {
@@ -837,29 +860,6 @@ export default {
             this.$forceUpdate()
             this.focusOff()
         },
-    },
-    provide() {
-        const lists = {}
-
-        Object.defineProperty(lists, 'songs', {
-            enumerable: true,
-            get: () => this.songList,
-        })
-        Object.defineProperty(lists, 'texts', {
-            enumerable: true,
-            get: () => this.texts,
-        })
-        Object.defineProperty(lists, 'sermons', {
-            enumerable: true,
-            get: () => this.sermons,
-        })
-        Object.defineProperty(lists, 'ministries', {
-            enumerable: true,
-            get: () => this.ministries,
-        })
-        return {
-            lists,
-        }
     },
 }
 </script>

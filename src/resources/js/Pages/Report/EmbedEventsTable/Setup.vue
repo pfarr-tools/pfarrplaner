@@ -28,31 +28,31 @@
 
 <template>
     <admin-layout title="HTML-Code für eine Veranstaltungstabelle erstellen">
-        <template v-slot:navbar-left>
-            <save-button
+        <template #navbar-left>
+            <SaveButton
                 label="Erstellen"
                 title="HTML-Code für eine Veranstaltungstabelle erstellen"
                 @click="renderReport"
             />
         </template>
-        <form-selectize
+        <FormSelectize
+            v-model="myForm.cities"
             name="cities"
             label="Tabelle für folgende Kirchengemeinden erstellen"
-            v-model="myForm.cities"
             :options="cities"
             multiple
         />
-        <form-input
+        <FormInput
+            v-model="myForm.numDays"
             name="numDays"
             label="Anzahl der angezeigten Tage"
             type="number"
-            v-model="myForm.numDays"
         />
-        <form-input
+        <FormInput
+            v-model="myForm['cors-origin']"
             name="cors-origin"
             label="Aufrufende Website"
             placeholder="z.B. https://www.tailfingen-evangelisch.de"
-            v-model="myForm['cors-origin']"
         />
     </admin-layout>
 </template>
@@ -60,19 +60,13 @@
 <script>
 import SaveButton from '../../../components/Ui/buttons/SaveButton.vue'
 import FormSelectize from '../../../components/Ui/forms/FormSelectize.vue'
-import FormCsrfToken from '../../../components/Ui/forms/FormCsrfToken.vue'
 import FormInput from '../../../components/Ui/forms/FormInput.vue'
-import FormDatePicker from '../../../components/Ui/forms/FormDatePicker.vue'
-import FormCheck from '../../../components/Ui/forms/FormCheck.vue'
 
 export default {
     name: 'Setup',
+    components: { FormInput, FormSelectize, SaveButton },
     props: ['cities'],
-    components: { FormCheck, FormDatePicker, FormInput, FormCsrfToken, FormSelectize, SaveButton },
     data() {
-        let myStart = moment()
-        let myEnd = moment().add(7, 'days')
-
         return {
             myForm: {
                 cities: this.cities.length ? [this.cities[0].id] : null,

@@ -28,17 +28,17 @@
 
 <template>
     <admin-layout title="Liederbücher">
-        <template v-slot:navbar-left>
-            <nav-button
+        <template #navbar-left>
+            <NavButton
                 type="success"
                 icon="mdi mdi-plus"
                 title="Neues Liederbuch anlegen"
                 :href="route('admin.songbooks.create')"
             >
                 Neues Liederbuch
-            </nav-button>
+            </NavButton>
         </template>
-        <dataset
+        <Dataset
             v-slot="{ ds }"
             :ds-data="songbooks"
             ds-sort-by="name"
@@ -49,14 +49,14 @@
                 :data-page-count="ds.dsPagecount"
             >
                 <div class="col-md-6 mb-2 mb-md-0">
-                    <dataset-search
-                        ds-search-placeholder="Suchen..."
+                    <DatasetSearch
                         ref="search"
+                        ds-search-placeholder="Suchen..."
                         autofocus
                     />
                 </div>
                 <div class="col-md-5 text-end">
-                    <dataset-show class="float-right" />
+                    <DatasetShow class="float-right" />
                 </div>
             </div>
             <div class="row">
@@ -65,14 +65,14 @@
                         <table class="table table-striped table-hover d-md-table">
                             <thead>
                                 <tr>
-                                    <th></th>
+                                    <th />
                                     <th>Kürzel</th>
                                     <th>Titel</th>
-                                    <th></th>
+                                    <th />
                                 </tr>
                             </thead>
-                            <dataset-item tag="tbody">
-                                <template #default="{ row, rowIndex }">
+                            <DatasetItem tag="tbody">
+                                <template #default="{ row }">
                                     <tr>
                                         <td>
                                             <img
@@ -88,11 +88,15 @@
                                         </td>
                                         <td>{{ row.code }}</td>
                                         <td>
-                                            <div class="text-bold">{{ row.name }}</div>
-                                            <div class="text-small">{{ row.description }}</div>
+                                            <div class="text-bold">
+                                                {{ row.name }}
+                                            </div>
+                                            <div class="text-small">
+                                                {{ row.description }}
+                                            </div>
                                         </td>
                                         <td class="text-end">
-                                            <nav-button
+                                            <NavButton
                                                 v-if="row.canEdit"
                                                 class="btn-sm"
                                                 type="primary"
@@ -102,7 +106,7 @@
                                                 force-no-text
                                                 :href="route('admin.songbook.edit', row.id)"
                                             />
-                                            <nav-button
+                                            <NavButton
                                                 v-if="row.canDelete"
                                                 class="btn-sm"
                                                 type="danger"
@@ -115,7 +119,7 @@
                                         </td>
                                     </tr>
                                 </template>
-                            </dataset-item>
+                            </DatasetItem>
                         </table>
                     </div>
                 </div>
@@ -123,10 +127,10 @@
             <div
                 class="d-flex flex-md-row flex-column justify-content-between align-items-center border-top pt-2"
             >
-                <dataset-info class="mb-2 mb-md-0" />
-                <dataset-pager />
+                <DatasetInfo class="mb-2 mb-md-0" />
+                <DatasetPager />
             </div>
-        </dataset>
+        </Dataset>
     </admin-layout>
 </template>
 
@@ -139,7 +143,6 @@ import NavButton from '../../../components/Ui/buttons/NavButton.vue'
 
 export default {
     name: 'Index',
-    props: ['songbooks'],
     components: {
         NavButton,
         Dataset,
@@ -149,6 +152,7 @@ export default {
         DatasetSearch,
         DatasetShow,
     },
+    props: ['songbooks'],
     methods: {
         /**
          * Löscht das gewählte Liederbuch nach Rückfrage.

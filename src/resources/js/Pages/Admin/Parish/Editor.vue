@@ -28,79 +28,80 @@
 
 <template>
     <admin-layout :title="(parish.name || 'Neues Pfarramt') + ' bearbeiten'">
-        <template v-slot:navbar-left>
-            <save-button @click="saveParish" />
-            <nav-button
-                @click="deleteParish"
+        <template #navbar-left>
+            <SaveButton @click="saveParish" />
+            <NavButton
                 title="Pfarramt löschen"
                 class="ms-1"
                 type="danger"
                 icon="mdi mdi-delete"
-                >Löschen</nav-button
+                @click="deleteParish"
             >
+                Löschen
+            </NavButton>
         </template>
-        <form-input
+        <FormInput
+            v-model="myParish.name"
             name="name"
             label="Name"
-            v-model="myParish.name"
         />
-        <form-input
+        <FormInput
+            v-model="myParish.code"
             name="code"
             label="Bezeichnung in DaviP"
-            v-model="myParish.code"
         />
-        <form-input
+        <FormInput
+            v-model="myParish.congregation_name"
             name="congregation_name"
             label="Name der Teilkirchengemeinde"
-            v-model="myParish.congregation_name"
             placeholder="Leer lassen, wenn keine Teilkirchengemeinde"
         />
-        <form-input
+        <FormInput
+            v-model="myParish.congregation_url"
             name="congregation_url"
             label="Link zur Teilkirchengemeinde"
-            v-model="myParish.congregation_url"
             placeholder="Leer lassen, wenn keine Teilkirchengemeinde"
         />
-        <form-input
+        <FormInput
+            v-model="myParish.address"
             name="address"
             label="Straße"
-            v-model="myParish.address"
         />
-        <form-input
+        <FormInput
+            v-model="myParish.zip"
             name="zip"
             label="Postleitzahl"
-            v-model="myParish.zip"
         />
-        <form-input
+        <FormInput
+            v-model="myParish.city"
             name="city"
             label="Ort"
-            v-model="myParish.city"
         />
-        <form-input
+        <FormInput
+            v-model="myParish.phone"
             name="phone"
             label="Telefon"
-            v-model="myParish.phone"
         />
-        <form-input
+        <FormInput
+            v-model="myParish.email"
             name="email"
             label="E-Mailadresse"
-            v-model="myParish.email"
         />
-        <form-input
+        <FormInput
+            v-model="myParish.assistant"
             name="assistant"
             label="Assistenz im Büro"
-            v-model="myParish.assistant"
         />
-        <form-input
+        <FormInput
+            v-model="myParish.opening_hours"
             name="opening_hours"
             label="Öffnungszeiten"
-            v-model="myParish.opening_hours"
         />
-        <form-textarea
+        <FormTextarea
+            v-model="myParish.csv"
             name="csv"
             label="CSV-formatierte Straßeneinträge aus DaviP"
             :rows="15"
-            v-model="myParish.csv"
         />
     </admin-layout>
 </template>
@@ -109,11 +110,10 @@
 import SaveButton from '../../../components/Ui/buttons/SaveButton.vue'
 import NavButton from '../../../components/Ui/buttons/NavButton.vue'
 import FormInput from '../../../components/Ui/forms/FormInput.vue'
-import FormSelectize from '../../../components/Ui/forms/FormSelectize.vue'
 import FormTextarea from '../../../components/Ui/forms/FormTextarea.vue'
 export default {
     name: 'ParishEditor',
-    components: { FormTextarea, FormSelectize, FormInput, NavButton, SaveButton },
+    components: { FormTextarea, FormInput, NavButton, SaveButton },
     props: {
         parish: {
             /** @type {import('vue').PropType<import('./ParishTypes').Parish>} */
@@ -123,6 +123,7 @@ export default {
         cities: {
             /** @type {import('vue').PropType<Array<{ id: number | string, name: string }>>} */
             type: Array,
+
             default: () => [],
         },
     },

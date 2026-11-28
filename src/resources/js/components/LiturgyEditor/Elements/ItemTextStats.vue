@@ -29,15 +29,13 @@
 <template>
     <div>
         <small
-            ><span class="mdi mdi-timer"></span>
+            ><span class="mdi mdi-timer" />
             <span :class="speechTime == '00:00' ? 'warning' : ''">{{ speechTime }}</span></small
         >
     </div>
 </template>
 
 <script>
-import TextStats from './TextStats.vue'
-
 /**
  * Berechnet die Redezeit eines Ablaufelements in Sekunden.
  *
@@ -57,26 +55,26 @@ export function speechTimeInSeconds(item, service, rounded, wpm) {
     function getVersesToDisplay(song) {
         const range = song.data.verses
         /** @type {string[]} */
-        var verses = []
-        if (undefined == song.data.song) return []
-        if (undefined == song.data.song.song) return []
-        if (null === range || undefined === range || range == '') {
+        const verses = []
+        if (song.data.song === undefined) return []
+        if (song.data.song.song === undefined) return []
+        if (null === range || undefined === range || range === '') {
             song.data.song.song.verses.forEach((v) => verses.push(String(v.number)))
             return verses
         }
         range.split('+').forEach(function (subRange) {
             if (subRange.indexOf('-') >= 0) {
-                var tmp = subRange.split('-')
-                if (tmp[0] != '' && tmp[1] != '') {
+                const tmp = subRange.split('-')
+                if (tmp[0] !== '' && tmp[1] !== '') {
                     if (!Number.isNaN(Number(tmp[0])) && !Number.isNaN(Number(tmp[1]))) {
-                        for (var i = parseInt(tmp[0]); i <= parseInt(tmp[1]); i++)
+                        for (let i = parseInt(tmp[0]); i <= parseInt(tmp[1]); i++)
                             verses.push(i.toString())
                     }
-                } else if (tmp[0] != '') {
+                } else if (tmp[0] !== '') {
                     verses.push(tmp[0])
                 }
             } else {
-                if (subRange != '') verses.push(subRange)
+                if (subRange !== '') verses.push(subRange)
             }
         })
         return verses
@@ -90,14 +88,14 @@ export function speechTimeInSeconds(item, service, rounded, wpm) {
     function quotableSongText(song) {
         const songDetail = song.data.song?.song
         if (!songDetail) return ''
-        var text = ''
+        let text = ''
         getVersesToDisplay(song).forEach(function (verseNumber) {
             songDetail.verses.forEach(function (verse) {
-                if (verse.number == verseNumber) {
+                if (String(verse.number) === verseNumber) {
                     if (verse.refrain_before) text += '<p>' + String(songDetail.refrain) + '</p>'
                     text +=
                         '<p>' +
-                        (verse.number != '' ? verse.number + '. ' : '') +
+                        (verse.number !== '' && verse.number !== 0 ? verse.number + '. ' : '') +
                         verse.text +
                         '</p>'
                     if (verse.refrain_after) text += '<p>' + String(songDetail.refrain) + '</p>'
@@ -150,7 +148,7 @@ export function speechTimeInSeconds(item, service, rounded, wpm) {
 
 export default {
     name: 'ItemTextStats',
-    components: { TextStats },
+    components: {},
     props: {
         item: {
             /** @type {import('vue').PropType<import('../Types/LiturgyEditorTypes').LiturgyItem>} */
@@ -241,10 +239,10 @@ export default {
         getVersesToDisplay(song) {
             const range = song.data.verses
             /** @type {string[]} */
-            var verses = []
-            if (undefined == song.data.song) return []
-            if (undefined == song.data.song.song) return []
-            if (null === range || undefined === range || range == '') {
+            const verses = []
+            if (song.data.song === undefined) return []
+            if (song.data.song.song === undefined) return []
+            if (null === range || undefined === range || range === '') {
                 song.data.song.song.verses.forEach(function (verse) {
                     verses.push(String(verse.number))
                 })
@@ -252,18 +250,18 @@ export default {
             }
             range.split('+').forEach(function (subRange) {
                 if (subRange.indexOf('-') >= 0) {
-                    var tmp = subRange.split('-')
-                    if (tmp[0] != '' && tmp[1] != '') {
+                    const tmp = subRange.split('-')
+                    if (tmp[0] !== '' && tmp[1] !== '') {
                         if (!Number.isNaN(Number(tmp[0])) && !Number.isNaN(Number(tmp[1]))) {
-                            for (var i = parseInt(tmp[0]); i <= parseInt(tmp[1]); i++) {
+                            for (let i = parseInt(tmp[0]); i <= parseInt(tmp[1]); i++) {
                                 verses.push(i.toString())
                             }
                         }
-                    } else if (tmp[0] != '') {
+                    } else if (tmp[0] !== '') {
                         verses.push(tmp[0])
                     }
                 } else {
-                    if (subRange != '') verses.push(subRange)
+                    if (subRange !== '') verses.push(subRange)
                 }
             })
             return verses
@@ -277,17 +275,17 @@ export default {
         quotableSongText(song) {
             const songDetail = song.data.song?.song
             if (!songDetail) return ''
-            var text = ''
+            let text = ''
             this.getVersesToDisplay(song).forEach(function (verseNumber) {
                 songDetail.verses.forEach(function (verse) {
-                    if (verse.number == verseNumber) {
+                    if (String(verse.number) === verseNumber) {
                         if (verse.refrain_before) {
                             text = text + '<p>' + String(songDetail.refrain) + '</p>'
                         }
                         text =
                             text +
                             '<p>' +
-                            (verse.number != '' ? verse.number + '. ' : '') +
+                            (verse.number !== '' && verse.number !== 0 ? verse.number + '. ' : '') +
                             verse.text +
                             '</p>'
                         if (verse.refrain_after) {
@@ -328,7 +326,7 @@ export default {
          * @returns {number} Redezeit in Sekunden.
          */
         speechTimeInSeconds() {
-            let seconds = Math.floor((this.wordCount() / this.getItemWPM()) * 60)
+            const seconds = Math.floor((this.wordCount() / this.getItemWPM()) * 60)
             return this.rounded ? Math.ceil(seconds / 30) * 30 : seconds
         },
         /**

@@ -39,10 +39,10 @@
                 title="Ablaufelemente importieren"
                 @click.prevent.stop="openImport"
             >
-                <span class="mdi mdi-file-import-outline me-lg-1"></span>
+                <span class="mdi mdi-file-import-outline me-lg-1" />
                 <span class="d-none d-lg-inline">Importieren</span>
             </button>
-            <liturgy-sheet-download-button
+            <LiturgySheetDownloadButton
                 class="me-2"
                 :service="service"
                 :sheets="templateMode ? {} : liturgySheets"
@@ -55,51 +55,53 @@
                     class="btn btn-secondary"
                     title="Als Vorlage speichern"
                     @click.prevent.stop="saveAsTemplate"
-                    ><span class="mdi mdi-file-plus me-lg-1"></span
-                    ><span class="d-none d-lg-inline">Als Vorlage speichern</span></a
+                    ><span class="mdi mdi-file-plus me-lg-1" /><span class="d-none d-lg-inline"
+                        >Als Vorlage speichern</span
+                    ></a
                 >&nbsp;
             </span>
             <span v-else>
-                <save-button
+                <SaveButton
                     v-if="service.isEditable"
                     @click="saveTemplate"
-                    >Vorlage speichern</save-button
+                    >Vorlage speichern</SaveButton
                 >&nbsp;
                 <a
                     class="btn btn-danger"
                     title="Vorlage löschen"
                     @click.prevent.stop="deleteTemplate"
-                    ><span class="mdi mdi-delete me-lg-1"></span
-                    ><span class="d-none d-lg-inline">Löschen</span></a
+                    ><span class="mdi mdi-delete me-lg-1" /><span class="d-none d-lg-inline"
+                        >Löschen</span
+                    ></a
                 >
             </span>
             <slot name="toolbar" />
         </template>
         <template #navbar-right>
             <div class="d-flex align-items-center">
-                <liturgy-materials-button
+                <LiturgyMaterialsButton
                     class="me-2"
                     :service="service"
                 />
                 <div
+                    v-if="service.isEditable"
                     class="btn-group calendar-mode-toggle"
                     role="group"
                     aria-label="Ansicht umschalten"
-                    v-if="service.isEditable"
                 >
                     <inertia-link
                         class="btn btn-outline-secondary"
                         :href="route('service.edit', [service.slug])"
                         title="Gottesdienst bearbeiten"
                     >
-                        <span class="mdi mdi-pencil me-lg-1"></span>
+                        <span class="mdi mdi-pencil me-lg-1" />
                         <span class="d-none d-lg-inline">Bearbeiten</span>
                     </inertia-link>
                     <button
                         class="btn btn-secondary"
                         href="#"
                     >
-                        <span class="mdi mdi-view-list me-lg-1"></span>
+                        <span class="mdi mdi-view-list me-lg-1" />
                         <span class="d-none d-lg-inline">Liturgie</span>
                     </button>
                     <inertia-link
@@ -107,7 +109,7 @@
                         :href="route('service.sermon.editor', [service.slug])"
                         title="Liturgie anzeigen"
                     >
-                        <span class="mdi mdi-microphone me-lg-1"></span>
+                        <span class="mdi mdi-microphone me-lg-1" />
                         <span class="d-none d-lg-inline">Predigt</span>
                     </inertia-link>
                     <inertia-link
@@ -116,27 +118,27 @@
                         :href="route('service.ads', [service.slug])"
                         title="Werbung bearbeiten"
                     >
-                        <span class="mdi mdi-bullhorn me-lg-1"></span>
+                        <span class="mdi mdi-bullhorn me-lg-1" />
                         <span class="d-none d-lg-inline">Werbung</span>
                     </inertia-link>
                 </div>
             </div>
         </template>
         <template
-            #control-sidebar
             v-if="service.isEditable"
+            #control-sidebar
         >
-            <form-check
-                label="Zeitangaben runden"
+            <FormCheck
                 v-model="$settings.liturgy_times_rounded"
+                label="Zeitangaben runden"
                 @input="setLiturgyTimesRounded"
             />
-            <form-input
+            <FormInput
+                v-model="$settings.wpm"
                 class="mt-2"
                 label="Sprechgeschwindigkeit"
-                v-model="$settings.wpm"
-                @input="setWPM"
                 help="Wörter pro Minute"
+                @input="setWPM"
             />
             <button
                 class="btn btn-sm btn-primary"
@@ -146,25 +148,25 @@
             </button>
         </template>
         <div class="liturgy-editor-page">
-            <liturgy-workspace-header
+            <LiturgyWorkspaceHeader
                 :service="service"
                 :template-mode="templateMode"
                 :editable="service.isEditable"
                 :block-count="blockCount"
             />
-            <info-pane
+            <InfoPane
                 v-if="!templateMode"
                 :service="service"
                 :show-materials-button="false"
                 @info="infoWindow = true"
             />
-            <template-info-pane
+            <TemplateInfoPane
                 v-if="templateMode"
                 v-model="myService"
             />
-            <liturgy-tree
-                ref="liturgyTree"
+            <LiturgyTree
                 v-if="service.isEditable"
+                ref="liturgyTree"
                 :service="service"
                 :sheets="templateMode ? {} : liturgySheets"
                 :agenda-mode="templateMode"
@@ -175,8 +177,8 @@
                 @update-focus="updateFocus"
                 @update-block-count="updateBlockCount"
             />
-            <liturgy-viewer
-                v-else="service.isEditable"
+            <LiturgyViewer
+                v-else
                 :service="service"
                 :sheets="templateMode ? {} : liturgySheets"
             />
@@ -207,6 +209,18 @@ import LiturgyWorkspaceHeader from '../components/LiturgyEditor/Pane/LiturgyWork
  */
 
 export default {
+    components: {
+        SaveButton,
+        FormInput,
+        FormCheck,
+        InfoPane,
+        TemplateInfoPane,
+        LiturgyTree,
+        LiturgyViewer,
+        LiturgyMaterialsButton,
+        LiturgySheetDownloadButton,
+        LiturgyWorkspaceHeader,
+    },
     props: {
         service: {
             /** @type {import('vue').PropType<Service>} */
@@ -216,6 +230,7 @@ export default {
         liturgySheets: {
             /** @type {import('vue').PropType<Record<string, LiturgySheet>>} */
             type: Object,
+
             default: () => ({}),
         },
         autoFocusBlock: {
@@ -229,6 +244,7 @@ export default {
         ministries: {
             /** @type {import('vue').PropType<Person[]>} */
             type: Array,
+
             default: () => [],
         },
         markers: {
@@ -237,22 +253,10 @@ export default {
         },
         liturgyInfo: Array,
     },
-    components: {
-        SaveButton,
-        FormInput,
-        FormCheck,
-        InfoPane,
-        TemplateInfoPane,
-        LiturgyTree,
-        LiturgyViewer,
-        LiturgyMaterialsButton,
-        LiturgySheetDownloadButton,
-        LiturgyWorkspaceHeader,
-    },
     data() {
-        if (undefined == this.$settings.liturgy_times_rounded)
+        if (this.$settings.liturgy_times_rounded === undefined)
             this.$settings.liturgy_times_rounded = false
-        if (undefined == this.$settings.wpm) this.$settings.wpm = 110
+        if (this.$settings.wpm === undefined) this.$settings.wpm = 110
 
         return {
             blockIndex: /** @type {number | null} */ (null),

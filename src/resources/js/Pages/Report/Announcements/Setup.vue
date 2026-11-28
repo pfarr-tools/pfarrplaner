@@ -28,16 +28,17 @@
 
 <template>
     <admin-layout title="Bekanntgaben erstellen">
-        <template v-slot:navbar-left>
-            <nav-button
+        <template #navbar-left>
+            <NavButton
                 type="primary"
                 icon="mdi mdi-email-fast"
                 title="Bekanntgaben erstellen"
                 @click="submitForm"
-                >Erstellen
-            </nav-button>
+            >
+                Erstellen
+            </NavButton>
         </template>
-        <template v-slot:before-flash>
+        <template #before-flash>
             <div
                 v-if="servicesLoading || lastServiceLoading"
                 class="alert alert-warning"
@@ -50,42 +51,42 @@
             :action="route('reports.render', { report: 'announcements' })"
             @submit.prevent="submitForm"
         >
-            <form-csrf-token />
-            <form-selectize
+            <FormCsrfToken />
+            <FormSelectize
+                v-model="myCity"
                 label="Kirchengemeinde"
                 name="city"
-                v-model="myCity"
                 :options="cities"
             />
             <div v-if="!servicesLoading && services.length > 0">
-                <form-selectize
+                <FormSelectize
+                    v-model="myService"
                     label="Bekanntgaben für den folgenden Gottesdienst erstellen"
                     name="service"
                     :options="services"
-                    v-model="myService"
                 />
             </div>
-            <form-check
+            <FormCheck
+                v-model="excludeRegularWeekly"
                 label="Wöchentlich wiederholte Veranstaltungen (nicht Gottesdienste) ausschließen"
                 name="excludeRegularWeekly"
-                v-model="excludeRegularWeekly"
                 class="mb-1"
             />
             <div v-if="!lastServiceLoading && myLastServiceDays.length > 0">
-                <form-selectize
-                    label="Herzlichen Dank für das Opfer der Gottesdienste vom..."
+                <FormSelectize
                     :key="lastServiceDaysLoaded"
+                    v-model="myLastServiceDay"
+                    label="Herzlichen Dank für das Opfer der Gottesdienste vom..."
                     name="lastService"
                     :options="myLastServiceDays"
-                    v-model="myLastServiceDay"
                 />
             </div>
             <div v-if="!amountLoading">
-                <form-input
-                    label="... in Höhe von ..."
+                <FormInput
                     :key="amountLoaded"
-                    name="offerings"
                     v-model="amount"
+                    label="... in Höhe von ..."
+                    name="offerings"
                 />
             </div>
         </form>
@@ -95,15 +96,6 @@
 <script>
 import FormInput from '../../../components/Ui/forms/FormInput.vue'
 import FormSelectize from '../../../components/Ui/forms/FormSelectize.vue'
-import FormDatePicker from '../../../components/Ui/forms/FormDatePicker.vue'
-import LocationSelect from '../../../components/Ui/elements/LocationSelect.vue'
-import FakeTable from '../../../components/Ui/FakeTable.vue'
-import PeopleSelect from '../../../components/Ui/elements/PeopleSelect.vue'
-import TabHeaders from '../../../components/Ui/tabs/tabHeaders.vue'
-import TabHeader from '../../../components/Ui/tabs/tabHeader.vue'
-import Tabs from '../../../components/Ui/tabs/tabs.vue'
-import Tab from '../../../components/Ui/tabs/tab.vue'
-import FormTextarea from '../../../components/Ui/forms/FormTextarea.vue'
 import NavButton from '../../../components/Ui/buttons/NavButton.vue'
 import FormCheck from '../../../components/Ui/forms/FormCheck.vue'
 import FormCsrfToken from '../../../components/Ui/forms/FormCsrfToken.vue'
@@ -111,29 +103,18 @@ import { submitReportForm } from '../../../helpers/submitReportForm'
 
 export default {
     name: 'Setup',
+    components: {
+        FormCsrfToken,
+        FormCheck,
+        NavButton,
+        FormSelectize,
+        FormInput,
+    },
     props: {
         cities: {
             /** @type {import('vue').PropType<Array<{ id: number }>>} */
             type: Array,
             required: true,
-        },
-    },
-    components: {
-        FormCsrfToken,
-        FormCheck,
-        NavButton,
-        FormTextarea,
-        FormSelectize,
-        FormInput,
-    },
-    async mounted() {
-        await this.getServices()
-        await this.getLastServiceDays()
-        await this.getAmount()
-    },
-    computed: {
-        currentCity() {
-            if (this.myCity) return this.cities.filter((city) => city.id == this.myCity)[0] || null
         },
     },
     data() {
@@ -160,6 +141,15 @@ export default {
             excludeRegularWeekly: true,
         }
     },
+    computed: {
+        currentCity() {
+            if (this.myCity)
+                return (
+                    this.cities.filter((city) => String(city.id) === String(this.myCity))[0] || null
+                )
+            return null
+        },
+    },
     watch: {
         async myCity() {
             await this.getServices()
@@ -171,6 +161,11 @@ export default {
             await this.getAmount()
         },
     },
+    async mounted() {
+        await this.getServices()
+        await this.getLastServiceDays()
+        await this.getAmount()
+    },
     methods: {
         /**
          * Normalisiert ein Datum auf das ISO-Format.
@@ -179,7 +174,7 @@ export default {
          * @returns {string} Datum im Format YYYY-MM-DD.
          */
         queryDate(d) {
-            return typeof d == 'object'
+            return typeof d === 'object'
                 ? d.format('YYYY-MM-DD')
                 : moment(d, 'DD.MM.YYYY').format('YYYY-MM-DD')
         },

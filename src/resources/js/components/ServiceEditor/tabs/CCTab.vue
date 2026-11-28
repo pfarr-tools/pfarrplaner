@@ -29,15 +29,16 @@
 <template>
     <div class="cc-tab">
         <div class="form-group">
-            <form-check
+            <FormCheck
+                v-model="myService.cc"
                 name="cc"
                 label="Parallel findet ein Kindergottesdienst statt."
-                v-model="service.cc"
             />
         </div>
         <div class="row">
             <div class="col-md-6">
-                <form-input
+                <FormInput
+                    v-model="myService.cc_alt_time"
                     name="cc_alt_time"
                     label="Vom Gottesdienst abweichende Uhrzeit"
                     :help="
@@ -46,12 +47,12 @@
                         ') beginnt.'
                     "
                     placeholder="HH:MM"
-                    v-model="myService.cc_alt_time"
                     :disabled="disabled"
                 />
             </div>
             <div class="col-md-6">
-                <form-input
+                <FormInput
+                    v-model="myService.cc_location"
                     name="cc_location"
                     label="Ort der Kinderkirche"
                     :help="
@@ -59,26 +60,25 @@
                             ? 'Leer lassen für: ' + service.location?.cc_default_location
                             : ''
                     "
-                    v-model="myService.cc_location"
                     :disabled="disabled"
                 />
             </div>
         </div>
         <hr />
         <div class="form-group">
-            <form-textarea
+            <FormTextarea
+                v-model="myService.cc_lesson"
                 name="cc_lesson"
                 label="Thema des Kindergottesdiensts"
-                v-model="myService.cc_lesson"
                 :disabled="disabled"
             />
         </div>
         <hr />
         <div class="form-group">
-            <form-input
+            <FormInput
+                v-model="myService.cc_staff"
                 name="cc_staff"
                 label="Mitarbeitende"
-                v-model="myService.cc_staff"
                 :disabled="disabled"
             />
         </div>
@@ -88,32 +88,30 @@
 <script>
 import FormInput from '../../Ui/forms/FormInput.vue'
 import FormTextarea from '../../Ui/forms/FormTextarea.vue'
-import FormRadioGroup from '../../Ui/forms/FormRadioGroup.vue'
 import FormCheck from '../../Ui/forms/FormCheck.vue'
 
 export default {
     name: 'CCTab',
     components: {
         FormCheck,
-        FormRadioGroup,
         FormTextarea,
         FormInput,
     },
     props: {
         service: { type: Object, required: true },
     },
-    computed: {
-        disabled() {
-            return this.myService.cc == false || this.myService.cc == 0
-        },
-    },
     data() {
-        var myService = this.service
+        const myService = { ...this.service }
         myService.cc_alt_time = myService.cc_alt_time ? myService.cc_alt_time.substr(0, 5) : null
 
         return {
             myService: myService,
         }
+    },
+    computed: {
+        disabled() {
+            return this.myService.cc === false || this.myService.cc === 0
+        },
     },
     methods: {},
 }

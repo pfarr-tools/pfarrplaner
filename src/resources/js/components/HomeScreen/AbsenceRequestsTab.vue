@@ -47,14 +47,15 @@
         <div v-else>
             <div v-if="check.length > 0">
                 <h3>Zur Überprüfung</h3>
-                <fake-table
+                <FakeTable
                     :columns="[3, 3, 3, 3]"
                     :headers="['Benutzer', 'Beschreibung', '', '']"
                     collapsed-header="Abwesenheiten"
                 >
                     <div
-                        class="row mb-3 p-1"
                         v-for="absence in myCheckableAbsences"
+                        :key="absence.id"
+                        class="row mb-3 p-1"
                     >
                         <div class="col-md-3">
                             <b>{{ absence.user.name }}</b
@@ -67,9 +68,9 @@
                             {{ moment(absence.from).locale('de').format('DD.MM.YYYY') }} -
                             {{ moment(absence.to).locale('de').format('DD.MM.YYYY') }}
                         </div>
-                        <div class="col-md-3"></div>
+                        <div class="col-md-3" />
                         <div class="col-md-3 text-end">
-                            <nav-button
+                            <NavButton
                                 v-if="!absence.checking"
                                 type="success"
                                 icon="mdi mdi-check"
@@ -81,15 +82,15 @@
                                 v-else
                                 class="mdi mdi-spin mdi-loading"
                                 title="Wird als überprüft markiert..."
-                            ></span>
-                            <nav-button
+                            />
+                            <NavButton
                                 type="primary"
                                 icon="mdi mdi-pencil"
                                 title="Zur Überprüfung des Antrags"
                                 force-icon
                                 @click="editAbsence(absence)"
                             />
-                            <nav-button
+                            <NavButton
                                 type="danger"
                                 icon="mdi mdi-delete"
                                 title="Antrag kommentarlos löschen"
@@ -98,19 +99,20 @@
                             />
                         </div>
                     </div>
-                </fake-table>
+                </FakeTable>
             </div>
             <div v-if="approve.length > 0">
                 <hr v-if="check.length > 0" />
                 <h3>Zur Genehmigung</h3>
-                <fake-table
+                <FakeTable
                     :columns="[3, 3, 3, 3]"
                     :headers="['Benutzer', 'Beschreibung', 'Status', '']"
                     collapsed-header="Abwesenheiten"
                 >
                     <div
-                        class="row mb-3 p-1"
                         v-for="absence in myApprovableAbsences"
+                        :key="absence.id"
+                        class="row mb-3 p-1"
                     >
                         <div class="col-md-3">
                             <b>{{ absence.user.name }}</b
@@ -124,7 +126,7 @@
                             {{ moment(absence.to).locale('de').format('DD.MM.YYYY') }}
                         </div>
                         <div class="col-md-3">
-                            <checked-process-item check="1">
+                            <CheckedProcessItem check="1">
                                 <template #positive>
                                     Überprüft
                                     <span v-if="absence.checked_at">
@@ -144,10 +146,10 @@
                                         >von {{ absence.checked_by.name }}</span
                                     >
                                 </template>
-                            </checked-process-item>
+                            </CheckedProcessItem>
                         </div>
                         <div class="col-md-3 text-end">
-                            <nav-button
+                            <NavButton
                                 v-if="!absence.approving"
                                 type="success"
                                 icon="mdi mdi-check"
@@ -159,8 +161,8 @@
                                 v-else
                                 class="mdi mdi-spin mdi-loading"
                                 title="Wird als genehmigt markiert..."
-                            ></span>
-                            <nav-button
+                            />
+                            <NavButton
                                 type="primary"
                                 icon="mdi mdi-pencil"
                                 title="Zur Genehmigung des Antrags"
@@ -169,7 +171,7 @@
                             />
                         </div>
                     </div>
-                </fake-table>
+                </FakeTable>
             </div>
         </div>
     </div>
@@ -191,24 +193,26 @@ export default {
         check: {
             /** @type {import('vue').PropType<import('./homeScreenTypes').AbsenceRequest[]>} */
             type: Array,
+
             default: () => [],
         },
         approve: {
             /** @type {import('vue').PropType<import('./homeScreenTypes').AbsenceRequest[]>} */
             type: Array,
+
             default: () => [],
         },
         count: Number,
         config: Object,
     },
     data() {
-        let myCheckableAbsences = this.check
-        let myApprovableAbsences = this.approve
+        const myCheckableAbsences = this.check
+        const myApprovableAbsences = this.approve
 
-        for (let id in myCheckableAbsences) {
+        for (const id in myCheckableAbsences) {
             myCheckableAbsences[id].checking = false
         }
-        for (let id in myApprovableAbsences) {
+        for (const id in myApprovableAbsences) {
             myApprovableAbsences[id].approving = false
         }
 
@@ -276,12 +280,12 @@ export default {
                         absence: absence.id,
                     }),
                 )
-                .then((response) => {
+                .then((_response) => {
                     this.myCheckableAbsences = this.myCheckableAbsences.filter(
-                        (item) => item.id != absence.id,
+                        (item) => String(item.id) !== String(absence.id),
                     )
                     this.myApprovableAbsences = this.myApprovableAbsences.filter(
-                        (item) => item.id != absence.id,
+                        (item) => String(item.id) !== String(absence.id),
                     )
                 })
         },
@@ -298,9 +302,9 @@ export default {
                         absence: absence.id,
                     }),
                 )
-                .then((response) => {
+                .then((_response) => {
                     this.myCheckableAbsences = this.myCheckableAbsences.filter(
-                        (item) => item.id != absence.id,
+                        (item) => String(item.id) !== String(absence.id),
                     )
                 })
         },
@@ -317,9 +321,9 @@ export default {
                         absence: absence.id,
                     }),
                 )
-                .then((response) => {
+                .then((_response) => {
                     this.myApprovableAbsences = this.myApprovableAbsences.filter(
-                        (item) => item.id != absence.id,
+                        (item) => String(item.id) !== String(absence.id),
                     )
                 })
         },

@@ -28,25 +28,25 @@
 
 <template>
     <admin-layout title="HTML-Code für Ansprechpartnerformular erstellen">
-        <template v-slot:navbar-left>
-            <save-button
+        <template #navbar-left>
+            <SaveButton
                 label="Erstellen"
                 title="HTML-Code für Ansprechpartnerformular erstellen"
                 @click="renderReport"
             />
         </template>
-        <form-selectize
+        <FormSelectize
+            v-model="myForm.includeCities"
             name="includeCities[]"
             label="Folgende Kirchengemeinden mit einbeziehen"
-            v-model="myForm.includeCities"
             :options="cities"
             multiple
         />
-        <form-input
+        <FormInput
+            v-model="myForm['cors-origin']"
             name="cors-origin"
             label="Aufrufende Website"
             placeholder="z.B. https://www.tailfingen-evangelisch.de"
-            v-model="myForm['cors-origin']"
         />
     </admin-layout>
 </template>
@@ -54,19 +54,13 @@
 <script>
 import SaveButton from '../../../components/Ui/buttons/SaveButton.vue'
 import FormSelectize from '../../../components/Ui/forms/FormSelectize.vue'
-import FormCsrfToken from '../../../components/Ui/forms/FormCsrfToken.vue'
 import FormInput from '../../../components/Ui/forms/FormInput.vue'
-import FormDatePicker from '../../../components/Ui/forms/FormDatePicker.vue'
-import FormCheck from '../../../components/Ui/forms/FormCheck.vue'
 
 export default {
     name: 'Setup',
+    components: { FormInput, FormSelectize, SaveButton },
     props: ['cities'],
-    components: { FormCheck, FormDatePicker, FormInput, FormCsrfToken, FormSelectize, SaveButton },
     data() {
-        let myStart = moment()
-        let myEnd = moment().add(7, 'days')
-
         return {
             myForm: {
                 includeCities: this.cities.length ? [this.cities[0].id] : null,

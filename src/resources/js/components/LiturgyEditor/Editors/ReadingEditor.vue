@@ -28,39 +28,39 @@
 
 <template>
     <div class="liturgy-item-reading-editor">
-        <form-input
+        <FormInput
             id="readingEditorTitle"
             v-model="editedElement.title"
             label="Titel im Ablaufplan"
         />
-        <form-textarea
+        <FormTextarea
             v-model="editedElement.data.intro"
             label="Hinführung zur Lesung"
             class="mb-1"
         />
-        <form-bible-reference-input
+        <FormBibleReferenceInput
             v-model="editedElement.data.reference"
             :sources="textSources"
             :allow-own-version="true"
         />
         <div
-            :key="editedElement.data.reference"
             v-if="
                 editedElement.data.reference
                     ? editedElement.data.reference.includes('[Eigener Text]')
                     : false
             "
+            :key="editedElement.data.reference"
         >
-            <form-textarea
+            <FormTextarea
                 v-model="editedElement.data.customText"
                 label="Eigener Text"
             />
-            <form-input
+            <FormInput
                 v-model="editedElement.data.customSource"
                 label="Eigene Quellenangabe"
             />
         </div>
-        <form-check
+        <FormCheck
             v-model="editedElement.data.showInHandouts"
             label="Diese Lesung in Liedzetteln usw. mit ausgeben."
         />
@@ -68,7 +68,6 @@
 </template>
 
 <script>
-import TimeFields from './Elements/TimeFields.vue'
 import FormBibleReferenceInput from '../../Ui/forms/FormBibleReferenceInput.vue'
 import FormTextarea from '../../Ui/forms/FormTextarea.vue'
 import FormCheck from '../../Ui/forms/FormCheck.vue'
@@ -78,7 +77,7 @@ import axios from 'axios'
 
 export default {
     name: 'ReadingEditor',
-    components: { FormInput, FormCheck, FormTextarea, FormBibleReferenceInput, TimeFields },
+    components: { FormInput, FormCheck, FormTextarea, FormBibleReferenceInput },
     props: {
         element: {
             /** @type {import('vue').PropType<import('../Types/LiturgyEditorTypes').LiturgyItem>} */
@@ -96,7 +95,7 @@ export default {
         },
     },
     data() {
-        var e = this.element
+        const e = this.element
 
         // initialize missing fields
         e.data = {
@@ -109,15 +108,12 @@ export default {
             ...e.data,
         }
 
-        let textSources = getTextSources(this.service)
+        const textSources = getTextSources(this.service)
 
         return {
             editedElement: e,
             textSources,
         }
-    },
-    mounted() {
-        if (this.editedElement.data.reference) this.updateFullText()
     },
     watch: {
         'editedElement.data.reference'() {
@@ -131,6 +127,9 @@ export default {
                 this.editedElement.data.fullText = val || ''
             }
         },
+    },
+    mounted() {
+        if (this.editedElement.data.reference) this.updateFullText()
     },
     methods: {
         /**

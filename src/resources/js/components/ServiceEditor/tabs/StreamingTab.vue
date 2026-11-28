@@ -41,53 +41,53 @@
                     class="btn btn-light"
                     @click.prevent="createLivestream"
                 >
-                    <span class="mdi mdi-youtube"></span> Jetzt auf YouTube anlegen
+                    <span class="mdi mdi-youtube" /> Jetzt auf YouTube anlegen
                 </button>
             </div>
             <hr />
-            <form-input
+            <FormInput
+                v-model="myService.youtube_url"
                 label="YouTube-Adresse"
                 help="Möglichkeit zur manuellen Eingabe eines YouTube-Links"
                 name="youtube_url"
-                v-model="myService.youtube_url"
             />
         </div>
         <div v-if="creatingStream">
             <div class="alert alert-info">
-                <span class="mdi mdi-spin mdi-loading"></span> Ein Livestream wird angelegt. Bitte
+                <span class="mdi mdi-spin mdi-loading" /> Ein Livestream wird angelegt. Bitte
                 warten...
             </div>
         </div>
         <div v-if="myService.youtube_url">
             <div class="row">
                 <div class="col-md-6">
-                    <form-input
+                    <FormInput
+                        v-model="myService.youtube_url"
                         name="youtube_url"
                         label="YouTube-URL"
-                        v-model="myService.youtube_url"
                     />
                     <div v-if="myService.city.google_access_token">
-                        <form-input
+                        <FormInput
+                            v-model="myService.cc_streaming_url"
                             name="cc_streaming_url"
                             label="URL zu einem parallel gestreamten Kindergottesdienst"
-                            v-model="myService.cc_streaming_url"
                         />
-                        <form-input
+                        <FormInput
+                            v-model="myService.offering_url"
                             name="offering_url"
                             label="URL zu einer Seite für Onlinespenden"
-                            v-model="myService.offering_url"
                         />
-                        <form-input
+                        <FormInput
+                            v-model="myService.meeting_url"
                             name="meeting_url"
                             label="URL zu einer Seite für ein 'virtuelles Kirchencafé'"
-                            v-model="myService.meeting_url"
                         />
                     </div>
                 </div>
                 <div class="col-md-6">
                     <div
-                        class="form-group"
                         v-if="service.youtube_url"
+                        class="form-group"
                     >
                         <iframe
                             width="560"
@@ -104,16 +104,15 @@
                                 picture-in-picture;
                             "
                             allowfullscreen
-                        ></iframe
-                        ><br />
-                        <form-group>
+                        /><br />
+                        <FormGroup>
                             <a
                                 class="btn btn-light"
                                 :href="myService.youtube_url"
                                 title="Öffnet das YouTube-Video in einem neuen Fenster"
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                ><span class="mdi mdi-youtube"></span> Zum Video</a
+                                ><span class="mdi mdi-youtube" /> Zum Video</a
                             >
                             <a
                                 v-if="myService.city.google_access_token"
@@ -122,28 +121,28 @@
                                 title="Öffnet das  Live-Dashboard zum Stream in einem neuen Fenster"
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                ><span class="mdi mdi-video"></span> Zum Live-Dashboard</a
+                                ><span class="mdi mdi-video" /> Zum Live-Dashboard</a
                             >
-                        </form-group>
+                        </FormGroup>
                     </div>
                 </div>
             </div>
             <div
-                class="row"
                 v-if="myService.city.google_access_token"
+                class="row"
             >
                 <div class="col-md-6">
-                    <form-textarea
+                    <FormTextarea
+                        v-model="myService.youtube_prefix_description"
                         name="youtube_prefix_description"
                         label="Einleitender Text für die Beschreibung auf YouTube"
-                        v-model="myService.youtube_prefix_description"
                     />
                 </div>
                 <div class="col-md-6">
-                    <form-textarea
+                    <FormTextarea
+                        v-model="myService.youtube_postfix_description"
                         name="youtube_postfix_description"
                         label="Ergänzender Text für die Beschreibung auf YouTube"
-                        v-model="myService.youtube_postfix_description"
                     />
                 </div>
             </div>
@@ -151,10 +150,10 @@
         <hr />
         <div class="row">
             <div class="col-md-6">
-                <form-input
+                <FormInput
+                    v-model="myService.recording_url"
                     name="recording_url"
                     label="URL zu einer Audioaufzeichnung des Gottesdiensts"
-                    v-model="myService.recording_url"
                 />
             </div>
             <div class="col-md-6">
@@ -171,8 +170,6 @@
 <script>
 import FormInput from '../../Ui/forms/FormInput.vue'
 import FormTextarea from '../../Ui/forms/FormTextarea.vue'
-import FormRadioGroup from '../../Ui/forms/FormRadioGroup.vue'
-import FormCheck from '../../Ui/forms/FormCheck.vue'
 import FormGroup from '../../Ui/forms/FormGroup.vue'
 import axios from 'axios'
 
@@ -180,20 +177,26 @@ export default {
     name: 'StreamingTab',
     components: {
         FormGroup,
-        FormCheck,
-        FormRadioGroup,
         FormTextarea,
         FormInput,
     },
     props: {
         service: { type: Object, required: true },
     },
+    data() {
+        const myService = this.service
+        if (!myService.offering_url) myService.offering_url = this.service.city.default_offering_url
+        return {
+            myService: myService,
+            creatingStream: false,
+        }
+    },
     computed: {
         videoId() {
-            var url = this.myService.youtube_url
+            let url = this.myService.youtube_url
             if (!url) return ''
-            if (url.substr(-1) == '/') url = url.substr(0, -1)
-            var tmp = url.split('/')
+            if (url.substr(-1) === '/') url = url.substr(0, -1)
+            const tmp = url.split('/')
             return tmp[tmp.length - 1]
         },
         embedUrl() {
@@ -204,14 +207,6 @@ export default {
             if (!this.videoId) return ''
             return 'https://studio.youtube.com/video/' + this.videoId + '/livestreaming'
         },
-    },
-    data() {
-        var myService = this.service
-        if (!myService.offering_url) myService.offering_url = this.service.city.default_offering_url
-        return {
-            myService: myService,
-            creatingStream: false,
-        }
     },
     methods: {
         createLivestream() {

@@ -49,11 +49,11 @@
             Ist das der falsche Stream?
         </button>
         <hr />
-        <checked-process-item
+        <CheckedProcessItem
             :check="true"
             positive="Korrekter Streamingschlüssel"
         />
-        <checked-process-item
+        <CheckedProcessItem
             :check="
                 Math.abs(moment().diff(moment(broadcast.snippet.scheduledStartTime), 'minutes')) <=
                 15
@@ -82,9 +82,9 @@
                     Ist das vielleicht der falsche Stream?
                 </button>
             </template>
-        </checked-process-item>
+        </CheckedProcessItem>
         <div v-if="broadcast.service">
-            <checked-process-item
+            <CheckedProcessItem
                 :check="
                     moment(broadcast.snippet.scheduledStartTime).locale('de').format('LL') ==
                     moment(broadcast.service.date).locale('de').format('LL')
@@ -110,8 +110,8 @@
                         Problem beheben
                     </button>
                 </template>
-            </checked-process-item>
-            <checked-process-item
+            </CheckedProcessItem>
+            <CheckedProcessItem
                 v-if="broadcast.service.city.youtube_auto_startstop"
                 :check="broadcast.contentDetails.enableAutoStart"
                 positive="Auto-Start aktiviert"
@@ -125,8 +125,8 @@
                         Problem beheben
                     </button>
                 </template>
-            </checked-process-item>
-            <checked-process-item
+            </CheckedProcessItem>
+            <CheckedProcessItem
                 v-if="broadcast.service.city.youtube_auto_startstop"
                 :check="broadcast.contentDetails.enableAutoStop"
                 positive="Auto-Stop aktiviert"
@@ -140,10 +140,10 @@
                         Problem beheben
                     </button>
                 </template>
-            </checked-process-item>
+            </CheckedProcessItem>
         </div>
         <div v-else>
-            <checked-process-item
+            <CheckedProcessItem
                 :check="false"
                 color-negative="#f5d403"
                 icon-negative="mdi mdi-alert"
@@ -160,7 +160,7 @@
                         Ist das vielleicht der falsche Stream?
                     </button>
                 </template>
-            </checked-process-item>
+            </CheckedProcessItem>
         </div>
         <hr />
         <div>
@@ -222,7 +222,7 @@
             target="_blank"
             :href="'https://youtu.be/' + broadcast.id"
         >
-            <span class="mdi mdi-youtube"></span> YouTube
+            <span class="mdi mdi-youtube" /> YouTube
         </a>
         <a
             class="btn btn-secondary"
@@ -230,7 +230,7 @@
             target="_blank"
             :href="'https://studio.youtube.com/video/' + broadcast.id + '/livestreaming'"
         >
-            <span class="mdi mdi-video"></span> Live Control Room
+            <span class="mdi mdi-video" /> Live Control Room
         </a>
         <div style="font-size: 0.8em">
             Der Zugang zum Live Control Room ist nur mit entsprechenden Zugangsdaten (Benutzername,
@@ -338,12 +338,10 @@ export default {
                 case 'testStarting':
                 case 'testing':
                     return true
-                    break
                 case 'livestarting':
                 case 'ready':
                 case 'live':
                     return false
-                    break
             }
             return true
         },
@@ -351,22 +349,18 @@ export default {
             switch (this.broadcast.status.lifeCycleStatus) {
                 case 'complete':
                     return 'Der Stream ist bereits beendet. Wenn das nicht so sein sollte, kannst du hier versuchen, das Problem zu lösen:'
-                    break
                 case 'created':
                     return (
                         'Der Stream ist angelegt, hat aber unvollständige Einstellungen und ist nicht bereit, live zu gehen. Klicke auf "Problem lösen" oder überprüfe die Einstellungen direkt im ' +
                         this.ccLink('Live Control Room') +
                         '.'
                     )
-                    break
                 case 'live':
                     return 'Der Stream ist auf Sendung.'
-                    break
                 case 'livestarting':
                     return 'Der Stream geht gerade auf Sendung.'
-                    break
-                case 'ready':
-                    var text = 'Der Stream ist bereit, auf Sendung zu gehen. '
+                case 'ready': {
+                    let text = 'Der Stream ist bereit, auf Sendung zu gehen. '
                     if (this.broadcast.contentDetails.enableAutoStart) {
                         text += 'Sende deine Daten, um automatisch live zu gehen.'
                     } else {
@@ -376,16 +370,13 @@ export default {
                             ' auf live.'
                     }
                     return text
-                    break
+                }
                 case 'revoked':
                     return 'Der Stream ist wurde durch einen Admin entfernt. Da gibt es vermutlich nichts, was du jetzt selbst machen kannst, um das Problem zu lösen.'
-                    break
                 case 'testStarting':
                     return 'Der Stream wechselt gerade in den Teststatus.'
-                    break
                 case 'testing':
                     return 'Der Stream ist im Testmodus und nur für den Kanalinhaber sichtbar.'
-                    break
             }
             return 'Unbekannter Status'
         },
@@ -393,28 +384,20 @@ export default {
             switch (this.broadcast.status.lifeCycleStatus) {
                 case 'complete':
                     return 'danger'
-                    break
                 case 'created':
                     return 'warning'
-                    break
                 case 'live':
                     return 'success'
-                    break
                 case 'livestarting':
                     return 'info'
-                    break
                 case 'ready':
                     return 'info'
-                    break
                 case 'revoked':
                     return 'danger'
-                    break
                 case 'testStarting':
                     return 'warning'
-                    break
                 case 'testing':
                     return 'warning'
-                    break
             }
             return 'warning'
         },

@@ -30,25 +30,26 @@
     <div class="homescreen-configuration-tab">
         <div class="mb-3 p-1">
             <div v-if="thirdParty">
-                <form-group
+                <FormGroup
                     id="homeScreen"
+                    v-slot="field"
                     name="homeScreen"
                     input-id="homeScreenInput"
                     label="Startseite für diese Person"
-                    v-slot="field"
                 >
                     <select
                         :id="field.fieldId"
+                        v-model="mySettings.homeScreen"
                         name="homeScreen"
                         class="form-control"
-                        v-model="settings.homeScreen"
                         :aria-describedby="field.describedBy || undefined"
                     >
                         <option value="homescreen:configurable">
                             Konfigurierbare Startseite (Standard)
                         </option>
                         <optgroup
-                            v-for="(group, groupKey, groupIndex) in moduleGroups"
+                            v-for="(group, groupKey) in moduleGroups"
+                            :key="groupKey"
                             :label="
                                 groupKey == 'default'
                                     ? 'Oberste Menügruppe'
@@ -68,30 +69,30 @@
                             </template>
                         </optgroup>
                     </select>
-                </form-group>
+                </FormGroup>
             </div>
         </div>
         <div
+            v-if="mySettings.homeScreen == 'homescreen:configurable'"
             class="mb-3 p-1"
-            v-if="settings.homeScreen == 'homescreen:configurable'"
         >
             <hr />
-            <form-check
+            <FormCheck
+                v-model="mySettings.homeScreenConfig.wizardButtons"
                 label="Schaltflächen für das schnelle Erstellen von Kasualien anzeigen"
-                v-model="settings.homeScreenConfig.wizardButtons"
             />
-            <form-check
+            <FormCheck
+                v-model="mySettings.homeScreenConfig.showReplacements"
                 :label="
                     thirdParty
                         ? 'Aktuell von dieser Person vertretene Kolleg:innen anzeigen'
                         : 'Aktuell von mir vertretene Kolleg:innen anzeigen'
                 "
-                v-model="settings.homeScreenConfig.showReplacements"
             />
         </div>
         <div
+            v-if="mySettings.homeScreen == 'homescreen:configurable'"
             class="row"
-            v-if="settings.homeScreen == 'homescreen:configurable'"
         >
             <div class="col-md-9 pl-3">
                 <h3>Angezeigte Reiter</h3>
@@ -104,7 +105,7 @@
                         <div class="tab-block p-1 m-1 rounded-sm">
                             <div class="row">
                                 <div class="col-1">
-                                    <span class="mdi mdi-drag-horizontal"></span>
+                                    <span class="mdi mdi-drag-horizontal" />
                                 </div>
                                 <div class="col-9">
                                     <div class="text-bold">
@@ -126,12 +127,12 @@
                                     <button
                                         v-if="hasConfiguration(tab)"
                                         class="btn btn-light btn-sm"
-                                        @click="toggleConfig(tabIndex)"
                                         :title="
                                             tab.configVisible
                                                 ? 'Konfiguration einklappen'
                                                 : 'Dieser Reiter kann weiter konfiguriert werden'
                                         "
+                                        @click="toggleConfig(tabIndex)"
                                     >
                                         <span
                                             :class="
@@ -139,14 +140,14 @@
                                                     ? 'mdi mdi-chevron-down'
                                                     : 'mdi mdi-chevron-right'
                                             "
-                                        ></span>
+                                        />
                                     </button>
                                     <button
                                         class="btn btn-sm btn-danger"
-                                        @click="deleteTab(tabIndex)"
                                         title="Reiter entfernen"
+                                        @click="deleteTab(tabIndex)"
                                     >
-                                        <span class="mdi mdi-delete"></span>
+                                        <span class="mdi mdi-delete" />
                                     </button>
                                 </div>
                             </div>
@@ -157,13 +158,12 @@
             <div class="col-md-3">
                 <h3>Hinzufügen</h3>
                 <div
+                    v-for="tab in availableTabs"
+                    :key="tab.type"
                     class="available-tab btn btn-light mb-1 text-start"
-                    v-for="(tab, tabIndex) in availableTabs"
                     @click="addTab(tab.type)"
                 >
-                    <div class="text-bold">
-                        <span class="mdi mdi-toy-brick"></span> {{ tab.title }}
-                    </div>
+                    <div class="text-bold"><span class="mdi mdi-toy-brick" /> {{ tab.title }}</div>
                     <div>{{ tab.description }}</div>
                 </div>
             </div>
@@ -241,7 +241,7 @@ function normalizeHomeScreenTabsConfig(config) {
 }
 
 export default {
-    name: 'homeScreenConfigurationTab',
+    name: 'HomeScreenConfigurationTab',
     components: {
         FormGroup,
         FormCheck,
@@ -259,6 +259,7 @@ export default {
         availableTabs: {
             /** @type {import('vue').PropType<Record<string, HomeScreenTab>>} */
             type: Object,
+
             default: () => ({}),
         },
         homeScreenTabsConfig: {
@@ -273,22 +274,25 @@ export default {
         thirdParty: { type: [Boolean, String], default: false },
         moduleGroups: { type: Object, default: () => ({}) },
     },
-    created() {
-        if (undefined === this.settings.homeScreen)
-            this.settings.homeScreen = 'homescreen:configurable'
-        if (undefined === this.settings.homeScreenConfig) this.settings.homeScreenConfig = {}
-        if (undefined === this.settings.homeScreenConfig.wizardButtons)
-            this.settings.homeScreenConfig.wizardButtons = false
-        if (undefined === this.settings.homeScreenConfig.showReplacements)
-            this.settings.homeScreenConfig.showReplacements = false
-    },
     data() {
         const tabsConfig = normalizeHomeScreenTabsConfig(this.homeScreenTabsConfig)
         tabsConfig.tabs = tabsConfig.tabs.map((tab) =>
             this.normalizeTab(/** @type {HomeScreenTab} */ (tab)),
         )
 
+        const mySettings =
+            /** @type {{ homeScreen?: string, homeScreenConfig: Record<string, any> }} */ ({
+                ...this.settings,
+                homeScreenConfig: { ...(this.settings.homeScreenConfig || {}) },
+            })
+        if (mySettings.homeScreen === undefined) mySettings.homeScreen = 'homescreen:configurable'
+        if (mySettings.homeScreenConfig.wizardButtons === undefined)
+            mySettings.homeScreenConfig.wizardButtons = false
+        if (mySettings.homeScreenConfig.showReplacements === undefined)
+            mySettings.homeScreenConfig.showReplacements = false
+
         return {
+            mySettings,
             myTabs: tabsConfig.tabs,
         }
     },

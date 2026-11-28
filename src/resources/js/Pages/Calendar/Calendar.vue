@@ -28,18 +28,18 @@
 
 <template>
     <admin-layout
+        :key="calendarState"
         :enable-control-sidebar="false"
         :title="pageTitle"
         no-padding
         no-content-header
         no-outer-padding
-        :key="calendarState"
     >
         <template #navbar-left>
-            <calendar-nav-top
+            <CalendarNavTop
                 :date="new Date(myDate)"
                 :years="years"
-                :targetMode="targetMode"
+                :target-mode="targetMode"
                 :target="target"
                 :calendar-mode="calendarMode"
                 :writable-cities="writableCities"
@@ -56,10 +56,10 @@
                     aria-label="Kalenderansicht umschalten"
                 >
                     <input
+                        id="calendarModeTopbarServices"
                         type="radio"
                         class="btn-check"
                         name="calendarModeTopbar"
-                        id="calendarModeTopbarServices"
                         autocomplete="off"
                         :checked="calendarMode === 'services'"
                         value="services"
@@ -70,15 +70,15 @@
                         for="calendarModeTopbarServices"
                         title="Gottesdienstkalender anzeigen"
                     >
-                        <span class="mdi mdi-church"></span>
+                        <span class="mdi mdi-church" />
                         <span class="d-none d-xl-inline">Gottesdienste</span>
                     </label>
 
                     <input
+                        id="calendarModeTopbarEvents"
                         type="radio"
                         class="btn-check"
                         name="calendarModeTopbar"
-                        id="calendarModeTopbarEvents"
                         autocomplete="off"
                         :checked="calendarMode === 'events'"
                         value="events"
@@ -89,20 +89,20 @@
                         for="calendarModeTopbarEvents"
                         title="Veranstaltungskalender anzeigen"
                     >
-                        <span class="mdi mdi-calendar"></span>
+                        <span class="mdi mdi-calendar" />
                         <span class="d-none d-xl-inline">Veranstaltungen</span>
                     </label>
                 </div>
 
-                <calendar-city-select
+                <CalendarCitySelect
                     v-if="calendarMode == 'services'"
                     :cities="cities"
                 />
-                <calendar-select
+                <CalendarSelect
                     v-if="calendarMode == 'events'"
                     :calendars="calendars"
                     :model-value="selectedCalendar"
-                    @update:modelValue="selectCalendar"
+                    @update:model-value="selectCalendar"
                 />
             </div>
         </template>
@@ -111,12 +111,12 @@
             class="calendar-mode-container"
         >
             <div class="calendar-full-container">
-                <calendar-pane-vertical
+                <CalendarPaneVertical
+                    :key="calendarState"
                     :date="myDate"
                     :cities="cityList"
                     :initial-data="calendarData"
-                    :key="calendarState"
-                    :targetMode="targetMode"
+                    :target-mode="targetMode"
                     :target="target"
                     :can-create="canCreate"
                 />
@@ -127,64 +127,64 @@
             class="calendar-mode-container"
         >
             <div class="calendar-full-container">
-                <events-calendar
+                <EventsCalendar
+                    :key="selectedCalendar.join(',') + myDate"
                     :date="myDate"
                     :calendar="selectedCalendar"
                     :writable-cities="writableCities"
-                    :key="selectedCalendar.join(',') + myDate"
                 />
             </div>
         </div>
-        <modal
+        <Modal
             v-if="showTargetModeModal"
-            title="Person(en) schnell eintragen"
-            @close="setTarget"
             :key="peopleLoaded"
+            title="Person(en) schnell eintragen"
             close-button-label="Aktivieren"
+            @close="setTarget"
             @cancel="cancelTargetMode"
         >
             <div
                 v-if="!peopleLoaded"
                 class="text-small text-muted"
             >
-                <span class="mdi mdi-spin mdi-loading"></span>
+                <span class="mdi mdi-spin mdi-loading" />
                 Personenliste wird geladen...
             </div>
             <div
                 v-if="peopleLoaded"
                 :key="myPeople.length"
             >
-                <people-select
+                <PeopleSelect
+                    :key="myPeople.length"
+                    v-model="target.people"
                     :people="myPeople"
                     :teams="myTeams"
-                    v-model="target.people"
                     label="Folgende Person(en) eintragen"
-                    :key="myPeople.length"
                 />
             </div>
             <div
                 v-if="!ministriesLoaded"
                 class="text-small text-muted"
             >
-                <span class="mdi mdi-spin mdi-loading"></span>
+                <span class="mdi mdi-spin mdi-loading" />
                 Dienste werden geladen...
             </div>
             <div
                 v-if="ministriesLoaded"
                 :key="myMinistries.length"
             >
-                <form-selectize
-                    label="Für folgenden Dienst eintragen"
-                    v-model="target.ministry"
-                    :options="myMinistries"
+                <FormSelectize
                     :key="myMinistries.length"
+                    v-model="target.ministry"
+                    label="Für folgenden Dienst eintragen"
+                    :options="myMinistries"
                 />
             </div>
-            <form-check
-                label="Bestehende Einträge überschreiben"
+            <FormCheck
                 v-model="target.exclusive"
+                label="Bestehende Einträge überschreiben"
             />
-        </modal>
+        </Modal>
     </admin-layout>
 </template>
 
@@ -192,9 +192,7 @@
 import dayjs from 'dayjs'
 import EventBus from '../../plugins/EventBus'
 import { CalendarNewSortOrderEvent } from '../../events/CalendarNewSortOrderEvent'
-import CalendarPaneHorizontal from '../../components/Calendar/Pane/Horizontal.vue'
 import CalendarPaneVertical from '../../components/Calendar/Pane/Vertical.vue'
-import CalendarPaneMobile from '../../components/Calendar/Pane/Mobile.vue'
 import Modal from '../../components/Ui/modals/Modal.vue'
 import PeopleSelect from '../../components/Ui/elements/PeopleSelect.vue'
 import FormSelectize from '../../components/Ui/forms/FormSelectize.vue'
@@ -222,9 +220,12 @@ export default {
         FormSelectize,
         PeopleSelect,
         Modal,
-        CalendarPaneMobile,
-        CalendarPaneHorizontal,
         CalendarPaneVertical,
+    },
+    provide() {
+        return {
+            settings: this.$page.props.settings || {},
+        }
     },
     props: [
         'date',
@@ -236,11 +237,6 @@ export default {
         'calendars',
         'initialCalendarData',
     ],
-    provide() {
-        return {
-            settings: this.$page.props.settings || {},
-        }
-    },
     data() {
         const pageProps = /** @type {CalendarPageProps} */ (
             /** @type {unknown} */ (this.$page.props)
@@ -271,6 +267,11 @@ export default {
                 pageProps.settings.calendar_select || this.calendars[0]?.id || null,
             ),
         }
+    },
+    computed: {
+        pageTitle() {
+            return dayjs(this.myDate).format('MMMM YYYY')
+        },
     },
     created() {
         if (undefined === this.settings.show_cc_details) this.settings.show_cc_details = 0
@@ -370,7 +371,7 @@ export default {
                         this.myPeople = response.data.users
                         this.myTeams = response.data.teams
                         this.target.people = this.myPeople.filter(
-                            (person) => person.id == pageProps.currentUser.data.id,
+                            (person) => String(person.id) === String(pageProps.currentUser.data.id),
                         )
                         this.peopleLoaded = 1
                     })
@@ -394,11 +395,6 @@ export default {
                         this.ministriesLoaded = true
                     })
             }
-        },
-    },
-    computed: {
-        pageTitle() {
-            return dayjs(this.myDate).format('MMMM YYYY')
         },
     },
 }

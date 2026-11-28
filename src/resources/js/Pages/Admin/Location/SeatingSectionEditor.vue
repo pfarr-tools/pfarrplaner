@@ -31,37 +31,38 @@
         :title="'Bereich' + (mySection.title ? ' ' + mySection.title : '') + ' bearbeiten'"
     >
         <template #navbar-left>
-            <save-button @click="saveRow" />
-            <nav-button
-                @click="deleteRow"
+            <SaveButton @click="saveRow" />
+            <NavButton
                 title="Bereich löschen"
                 class="ms-1"
                 type="danger"
                 icon="mdi mdi-delete"
-                >Löschen</nav-button
+                @click="deleteRow"
             >
+                Löschen
+            </NavButton>
         </template>
-        <form-input
+        <FormInput
+            v-model="mySection.title"
             name="title"
             label="Bezeichnung"
-            v-model="mySection.title"
         />
-        <form-input
+        <FormInput
+            v-model="mySection.priority"
             name="priority"
             label="Prioriät"
             type="number"
-            v-model="mySection.priority"
         />
-        <form-group
+        <FormGroup
             name="color"
             label="Farbe"
         >
             <input
-                type="color"
                 v-model="mySection.color"
+                type="color"
                 class="form-control form-control-color"
             />
-        </form-group>
+        </FormGroup>
     </admin-layout>
 </template>
 
@@ -71,16 +72,10 @@ import { fromString } from 'css-color-converter'
 import FormGroup from '../../../components/Ui/forms/FormGroup.vue'
 import NavButton from '../../../components/Ui/buttons/NavButton.vue'
 import SaveButton from '../../../components/Ui/buttons/SaveButton.vue'
-import SeatingLabel from '../../../components/LocationEditor/SeatingLabel.vue'
-import SeatingSplit from '../../../components/LocationEditor/SeatingSplit.vue'
-import SectionSelect from '../../../components/Ui/elements/SectionSelect.vue'
 
 export default {
     name: 'SeatingRowEditor',
     components: {
-        SectionSelect,
-        SeatingSplit,
-        SeatingLabel,
         SaveButton,
         NavButton,
         FormGroup,
@@ -88,7 +83,7 @@ export default {
     },
     props: ['seatingSection'],
     data() {
-        let mySection = this.seatingSection
+        const mySection = this.seatingSection
         mySection.color = mySection.color ? fromString(mySection.color).toHexString() : '#000000'
         if (mySection.modelClass) mySection.seating_model = mySection.modelClass
 

@@ -30,22 +30,22 @@
     <div class="people-tab">
         <div class="row">
             <div class="col-md-6">
-                <people-select
+                <PeopleSelect
+                    v-model="myService.ministriesByCategory['Vorsitz']"
                     label="Vorsitz"
                     :people="people"
                     :teams="teams"
-                    v-model="myService.ministriesByCategory['Vorsitz']"
                     :include-teams-from-city="myService.city"
                     :city="myService.city"
                     @count="updatePeopleCounter"
                 />
             </div>
             <div class="col-md-6">
-                <people-select
+                <PeopleSelect
+                    v-model="myService.ministriesByCategory['Protokoll']"
                     label="Schriftführung"
                     :people="people"
                     :teams="teams"
-                    v-model="myService.ministriesByCategory['Protokoll']"
                     :include-teams-from-city="myService.city"
                     :city="myService.city"
                     @count="updatePeopleCounter"
@@ -53,11 +53,15 @@
             </div>
         </div>
         <div>
-            <label><span class="mdi mdi-account-multiple"></span> Weitere Rollen</label>
+            <label><span class="mdi mdi-account-multiple" /> Weitere Rollen</label>
         </div>
         <div class="row">
-            <div class="col-md-6"><label>Rolle</label></div>
-            <div class="col-md-6"><label>Eingeteilte Personen</label></div>
+            <div class="col-md-6">
+                <label>Rolle</label>
+            </div>
+            <div class="col-md-6">
+                <label>Eingeteilte Personen</label>
+            </div>
         </div>
         <template
             v-for="(members, title, index) in myService.ministriesByCategory"
@@ -68,18 +72,18 @@
                 index
             "
         >
-            <ministry-row
+            <MinistryRow
                 v-if="!['Protokoll', 'Vorsitz'].includes(String(title))"
+                v-model="myService.ministriesByCategory"
                 :title="String(title)"
                 :members="members"
                 :index="Number(index)"
                 :people="people"
                 :teams="teams"
                 :ministries="ministries"
-                v-model="myService.ministriesByCategory"
-                @delete="deleteRow"
                 :include-teams-from-city="myService.city"
                 :city="myService.city"
+                @delete="deleteRow"
                 @count="updatePeopleCounter"
             />
         </template>
@@ -93,24 +97,14 @@
 </template>
 
 <script>
-import FormInput from '../../Ui/forms/FormInput.vue'
-import LocationSelect from '../../Ui/elements/LocationSelect.vue'
-import DaySelect from '../../Ui/elements/DaySelect.vue'
 import PeopleSelect from '../../Ui/elements/PeopleSelect.vue'
-import FormCheck from '../../Ui/forms/FormCheck.vue'
 import MinistryRow from '../../Ui/elements/MinistryRow.vue'
-import FormRadioGroup from '../../Ui/forms/FormRadioGroup.vue'
 
 export default {
     name: 'AttendanceTab',
     components: {
-        FormRadioGroup,
         MinistryRow,
         PeopleSelect,
-        DaySelect,
-        LocationSelect,
-        FormInput,
-        FormCheck,
     },
     props: {
         service: { type: Object, required: true },
@@ -121,14 +115,15 @@ export default {
         teams: { type: Array, default: () => [] },
     },
     data() {
-        if (!this.service.ministriesByCategory) this.service.ministriesByCategory = {}
-        if (this.service.ministriesByCategory.length == 0) this.service.ministriesByCategory = {}
-        if (undefined === this.service.ministriesByCategory['Vorsitz'])
-            this.service.ministriesByCategory['Vorsitz'] = []
-        if (undefined === this.service.ministriesByCategory['Protokoll'])
-            this.service.ministriesByCategory['Protokoll'] = []
-
-        let myService = this.service
+        const myService = /** @type {any} */ ({
+            ...this.service,
+            ministriesByCategory: { ...(this.service.ministriesByCategory || {}) },
+        })
+        if (myService.ministriesByCategory.length === 0) myService.ministriesByCategory = {}
+        if (undefined === myService.ministriesByCategory['Vorsitz'])
+            myService.ministriesByCategory['Vorsitz'] = []
+        if (undefined === myService.ministriesByCategory['Protokoll'])
+            myService.ministriesByCategory['Protokoll'] = []
 
         return {
             myService,

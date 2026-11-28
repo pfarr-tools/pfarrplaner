@@ -27,46 +27,34 @@
   -->
 
 <template>
-    <liturgy-sheet-configuration-form
+    <LiturgySheetConfigurationForm
         :service="service"
         :sheet="sheet"
     >
-        <form-check
-            label="Platzhalter für Jingle, Intro, ..."
+        <FormCheck
             v-model="myConfig.includeJingleAndIntro"
+            label="Platzhalter für Jingle, Intro, ..."
             name="config[includeJingleAndIntro]"
         />
-        <form-check
-            label="Mitwirkende anzeigen"
+        <FormCheck
             v-model="myConfig.includeCredits"
+            label="Mitwirkende anzeigen"
             name="config[includeCredits]"
         />
-        <form-check
-            label="Liederliste am Anfang"
+        <FormCheck
             v-model="myConfig.includeSongList"
+            label="Liederliste am Anfang"
             name="config[includeSongList]"
         />
-    </liturgy-sheet-configuration-form>
+    </LiturgySheetConfigurationForm>
 </template>
 
 <script>
 import LiturgySheetConfigurationForm from './LiturgySheetConfigurationForm.vue'
 import FormCheck from '../../Ui/forms/FormCheck.vue'
-import FormSelectize from '../../Ui/forms/FormSelectize.vue'
-import FormInput from '../../Ui/forms/FormInput.vue'
-import Tabs from '../../Ui/tabs/tabs.vue'
-import Tab from '../../Ui/tabs/tab.vue'
-import TabHeaders from '../../Ui/tabs/tabHeaders.vue'
-import TabHeader from '../../Ui/tabs/tabHeader.vue'
 export default {
     name: 'SBLiturgySheetConfiguration',
     components: {
-        TabHeader,
-        TabHeaders,
-        Tab,
-        Tabs,
-        FormInput,
-        FormSelectize,
         FormCheck,
         LiturgySheetConfigurationForm,
     },

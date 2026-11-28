@@ -28,8 +28,8 @@
 
 <template>
     <admin-layout title="HTML-Code für Veranstaltungswerbung erstellen">
-        <template v-slot:navbar-left>
-            <save-button
+        <template #navbar-left>
+            <SaveButton
                 label="Erstellen"
                 title="HTML-Code für Veranstaltungswerbung erstellen"
                 @click="renderReport"
@@ -38,16 +38,17 @@
         <div class="row">
             <div class="col-md-6">
                 <h3>Veranstaltungen</h3>
-                <form-selectize
+                <FormSelectize
+                    v-model="myForm.cities"
                     name="cities"
                     label="Kirchengemeinden"
                     required
                     aria-required="true"
-                    v-model="myForm.cities"
                     :options="cities"
                     multiple
                 />
-                <form-selectize
+                <FormSelectize
+                    v-model="myForm.eventClass"
                     name="eventClass"
                     label="Veranstaltungarten"
                     :options="[
@@ -60,27 +61,26 @@
                         { id: 'funerals', name: 'Nur Beerdigungen' },
                         { id: 'event', name: 'Nur andere Veranstaltungen' },
                     ]"
-                    v-model="myForm.eventClass"
                 />
-                <form-input
+                <FormInput
+                    v-model="myForm.adChannelCode"
                     name="adChannelCode"
                     label="Nur aktiv auf folgendem Werbekanal beworbene Veranstaltungen anzeigen"
-                    v-model="myForm.adChannelCode"
                 />
-                <location-select
+                <LocationSelect
+                    v-model="myForm.locations"
                     name="locations"
                     label="Auf folgende Veranstaltungsorte begrenzen"
                     placeholder="Leer lassen für alle Veranstaltungsorte"
                     :locations="locations"
-                    v-model="myForm.locations"
                     multiple
                     use-input
                 />
-                <tag-select
+                <TagSelect
+                    v-model="myForm.tags"
                     name="tags"
                     label="Auf folgende Stichworte begrenzen"
                     return="id"
-                    v-model="myForm.tags"
                     :tags="tags"
                 />
 
@@ -88,42 +88,42 @@
                 <h3>Weitere Filter</h3>
                 <div class="row">
                     <div class="col-md-6">
-                        <form-input
+                        <FormInput
+                            v-model="myForm.maxDays"
                             name="maxDays"
                             label="Anzahl der angezeigten Tage"
                             type="number"
                             placeholder="Leer lassen für unbegrenzte Anzahl"
-                            v-model="myForm.maxDays"
                         />
                     </div>
                     <div class="col-md-6">
-                        <form-input
+                        <FormInput
+                            v-model="myForm.limit"
                             name="limit"
                             label="Maximale Anzahl der angezeigten Veranstaltungen"
                             type="number"
                             placeholder="Leer lassen für unbegrenzte Anzahl"
-                            v-model="myForm.limit"
                         />
                     </div>
                 </div>
 
                 <hr class="my-3" />
                 <h3>Ausgabe</h3>
-                <form-selectize
+                <FormSelectize
+                    v-model="myForm.template"
                     name="template"
                     label="Vorlage"
                     required
                     aria-required="true"
-                    v-model="myForm.template"
                     :settings="myTemplateSelectSettings"
                 />
-                <form-input
+                <FormInput
+                    v-model="myForm['cors-origin']"
                     name="cors-origin"
                     label="Aufrufende Website"
                     required
                     aria-required="true"
                     placeholder="z.B. https://www.tailfingen-evangelisch.de"
-                    v-model="myForm['cors-origin']"
                 />
 
                 <div
@@ -136,12 +136,12 @@
                         v-for="(field, fieldKey) in selectedTemplate.fields"
                         :key="fieldKey"
                     >
-                        <form-input
+                        <FormInput
                             v-if="['text', 'number', 'password'].includes(field.type)"
+                            v-model="myForm.options[fieldKey]"
                             :name="'options[' + fieldKey + ']'"
                             :label="field.label"
                             :type="field.type"
-                            v-model="myForm.options[fieldKey]"
                         />
                     </div>
                 </div>
@@ -151,19 +151,20 @@
                     v-if="myRenderedCode.url && myForm['cors-origin']"
                     :key="myRenderedCode.url"
                 >
-                    <form-textarea
-                        label="HTML-Code zum Kopieren"
+                    <FormTextarea
                         v-model="myRenderedCode.html"
+                        label="HTML-Code zum Kopieren"
                         :rows="20"
                     />
-                    <nav-button
+                    <NavButton
                         type="light"
                         icon="mdi mdi-content-copy"
                         force-icon
-                        @click="copyToClipboard"
                         title="In die Zwischenablage kopieren"
-                        >Kopieren
-                    </nav-button>
+                        @click="copyToClipboard"
+                    >
+                        Kopieren
+                    </NavButton>
                 </div>
                 <div
                     v-else
@@ -182,10 +183,7 @@
 <script>
 import SaveButton from '../../../components/Ui/buttons/SaveButton.vue'
 import FormSelectize from '../../../components/Ui/forms/FormSelectize.vue'
-import FormCsrfToken from '../../../components/Ui/forms/FormCsrfToken.vue'
 import FormInput from '../../../components/Ui/forms/FormInput.vue'
-import FormDatePicker from '../../../components/Ui/forms/FormDatePicker.vue'
-import FormCheck from '../../../components/Ui/forms/FormCheck.vue'
 import LocationSelect from '../../../components/Ui/elements/LocationSelect.vue'
 import TagSelect from '../../../components/Ui/elements/TagSelect.vue'
 import FormTextarea from '../../../components/Ui/forms/FormTextarea.vue'
@@ -194,6 +192,15 @@ import __ from 'lodash'
 
 export default {
     name: 'Setup',
+    components: {
+        NavButton,
+        FormTextarea,
+        TagSelect,
+        LocationSelect,
+        FormInput,
+        FormSelectize,
+        SaveButton,
+    },
     props: {
         cities: {
             /** @type {import('vue').PropType<Array<{ id: number; homepage?: string }>>} */
@@ -212,29 +219,9 @@ export default {
         },
         tags: {},
     },
-    components: {
-        NavButton,
-        FormTextarea,
-        TagSelect,
-        LocationSelect,
-        FormCheck,
-        FormDatePicker,
-        FormInput,
-        FormCsrfToken,
-        FormSelectize,
-        SaveButton,
-    },
-    computed: {
-        selectedTemplate() {
-            if (!this.myForm.template) return null
-            return this.myTemplates.filter((item) => item.id === this.myForm.template)[0] || null
-        },
-    },
     data() {
-        let myStart = moment()
-        let myEnd = moment().add(7, 'days')
-        let myTemplates = []
-        let myLayouts = []
+        const myTemplates = []
+        const myLayouts = []
 
         for (const layoutKey in this.layouts) {
             myLayouts.push({ id: this.layouts[layoutKey].id, name: this.layouts[layoutKey].name })
@@ -279,10 +266,16 @@ export default {
             },
         }
     },
+    computed: {
+        selectedTemplate() {
+            if (!this.myForm.template) return null
+            return this.myTemplates.filter((item) => item.id === this.myForm.template)[0] || null
+        },
+    },
     watch: {
         myForm: {
             deep: true,
-            handler: function (newVal) {
+            handler: function (_newVal) {
                 if (this.myForm['cors-origin']) this.doRender(this)
             },
         },
@@ -317,7 +310,7 @@ export default {
                 },
             )
         },
-        setCORSUrl(newVal = null) {
+        setCORSUrl(_newVal = null) {
             if (!this.myForm['cors-origin']) this.myForm['cors-origin'] = this.findFirstUrl()
             this.$forceUpdate()
         },
@@ -338,7 +331,7 @@ export default {
         },
         copyToClipboard() {
             const cb = navigator.clipboard
-            cb.writeText(this.myRenderedCode.html).then((result) => {})
+            cb.writeText(this.myRenderedCode.html).then((_result) => {})
         },
     },
 }

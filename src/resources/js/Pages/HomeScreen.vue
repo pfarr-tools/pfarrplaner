@@ -33,9 +33,10 @@
                 <inertia-link
                     class="btn btn-primary"
                     :href="route('calendar')"
-                    ><span class="mdi mdi-calendar"></span>
-                    <span class="d-none d-md-inline">Zum Kalender</span></inertia-link
                 >
+                    <span class="mdi mdi-calendar" />
+                    <span class="d-none d-md-inline">Zum Kalender</span>
+                </inertia-link>
                 <button
                     type="button"
                     class="btn btn-primary dropdown-toggle dropdown-toggle-split"
@@ -51,26 +52,27 @@
                         inline
                         auto-apply
                         :time-config="{ enableTimePicker: false }"
-                        @update:modelValue="quickPickerUpdated"
+                        @update:model-value="quickPickerUpdated"
                     />
                     <hr />
                     <div class="px-2 mb-2 text-sm">
-                        <nav-button
+                        <NavButton
+                            :key="myQuickPickViewDate.toISOString()"
                             type="secondary btn-sm"
                             icon="mdi mdi-calendar"
                             force-icon
-                            :key="myQuickPickViewDate.toISOString()"
                             :title="quickPickerMonthText + ' im Kalender öffnen'"
                             @click="openCalendar"
-                            >{{ quickPickerMonthText }} öffnen
-                        </nav-button>
+                        >
+                            {{ quickPickerMonthText }} öffnen
+                        </NavButton>
                     </div>
                     <div
                         v-if="myQuickPickerLoading"
                         class="text-center text-muted"
                         style="font-size: 4em"
                     >
-                        <span class="mdi mdi-spin mdi-loading"></span>
+                        <span class="mdi mdi-spin mdi-loading" />
                     </div>
                     <div
                         v-if="!myQuickPickerLoading && myQuickPickerServices.length > 0"
@@ -79,29 +81,32 @@
                     >
                         <div
                             v-for="service in myQuickPickerServices"
+                            :key="service.id"
                             class="mb-2"
                             style="font-size: 0.8em"
                         >
                             <div class="text-bold">
                                 {{ service.timeText }} {{ service.titleText }}
                             </div>
-                            <div class="text-sm text-muted">{{ service.locationText }}</div>
+                            <div class="text-sm text-muted">
+                                {{ service.locationText }}
+                            </div>
                             <div class="text-end">
-                                <nav-button
+                                <NavButton
                                     type="primary btn-sm"
                                     icon="mdi mdi-pencil"
                                     force-icon
                                     title="Gottesdienst bearbeiten"
                                     @click="editService(service)"
                                 />
-                                <nav-button
+                                <NavButton
                                     type="light  btn-sm"
                                     icon="mdi mdi-view-list"
                                     force-icon
                                     title="Liturgie bearbeiten"
                                     @click="editLiturgy(service)"
                                 />
-                                <nav-button
+                                <NavButton
                                     type="light btn-sm"
                                     icon="mdi mdi-microphone"
                                     force-icon
@@ -121,7 +126,7 @@
                 </div>
             </div>
 
-            <create-service-wizard-button
+            <CreateServiceWizardButton
                 type="success"
                 :cities="cities"
             />
@@ -131,43 +136,46 @@
                 class="btn btn-light"
                 :href="route('baptisms.create')"
             >
-                <span class="mdi mdi-water"></span>
-                <span class="d-none d-md-inline">Taufe anlegen...</span></inertia-link
+                <span class="mdi mdi-water" />
+                <span class="d-none d-md-inline">Taufe anlegen...</span> </inertia-link
             >&nbsp;
             <inertia-link
                 v-if="config.wizardButtons == '1'"
                 class="btn btn-light"
                 :href="route('funerals.wizard')"
             >
-                <span class="mdi mdi-grave-stone"></span>
-                <span class="d-none d-md-inline">Beerdigung anlegen...</span></inertia-link
+                <span class="mdi mdi-grave-stone" />
+                <span class="d-none d-md-inline">Beerdigung anlegen...</span> </inertia-link
             >&nbsp;
             <a
                 v-if="config.wizardButtons == '1'"
                 class="btn btn-light"
                 :href="route('weddings.wizard')"
-                ><span class="mdi mdi-ring"></span>
+                ><span class="mdi mdi-ring" />
                 <span class="d-none d-md-inline">Trauung anlegen...</span></a
             >&nbsp;
         </template>
-        <template v-slot:navbar-right>
+        <template #navbar-right>
             <button
                 class="btn btn-outline-secondary"
                 title="Anzeigeeinstellung"
                 @click="$inertia.get(route('user.profile'))"
             >
-                <span class="mdi mdi-cog"></span> <span class="d-none d-md-inline">Anzeige</span>
+                <span class="mdi mdi-cog" /> <span class="d-none d-md-inline">Anzeige</span>
             </button>
         </template>
 
         <template #before-flash>
             <div
-                v-if="settings.homeScreenConfig.showReplacements && replacements.length > 0"
+                v-if="mySettings.homeScreenConfig.showReplacements && replacements.length > 0"
                 class="alert alert-info"
             >
                 <div class="text-bold">Du vertrittst aktuell:</div>
                 <ul>
-                    <li v-for="(replacement, replacementIndex) in replacements">
+                    <li
+                        v-for="replacement in replacements"
+                        :key="replacement.id"
+                    >
                         {{ replacement.absence.user.name }} ({{ replacement.absence.reason }},
                         {{ moment(replacement.from).format('DD.MM.YYYY') }} -
                         {{ moment(replacement.to).format('DD.MM.YYYY') }})
@@ -185,7 +193,7 @@
             </div>
             <div
                 v-if="
-                    settings.homeScreenConfig.showReplacements &&
+                    mySettings.homeScreenConfig.showReplacements &&
                     masteredPools &&
                     masteredPools.length > 0
                 "
@@ -193,7 +201,10 @@
             >
                 <div class="text-bold">Du bist aktuell Poolmaster:in für folgende Pools:</div>
                 <ul>
-                    <li v-for="masteredPool in masteredPools">
+                    <li
+                        v-for="masteredPool in masteredPools"
+                        :key="masteredPool.pool.id"
+                    >
                         <b>{{ masteredPool.pool.name }}</b> ({{
                             moment(masteredPool.start + ' 0:00:00').format('DD.MM.YYYY')
                         }}
@@ -207,9 +218,8 @@
                             Dort vertrittst du aktuell:
                             <ul>
                                 <li
-                                    v-for="(
-                                        replacement, replacementIndex
-                                    ) in masteredPool.current_replacements"
+                                    v-for="replacement in masteredPool.current_replacements"
+                                    :key="replacement.id"
                                 >
                                     {{ replacement.absence.user.name }} ({{
                                         replacement.absence.reason
@@ -229,15 +239,16 @@
                                 </li>
                             </ul>
                         </template>
-                        <template v-else>Dort musst du aktuell niemanden vertreten.</template>
+                        <template v-else> Dort musst du aktuell niemanden vertreten. </template>
                     </li>
                 </ul>
             </div>
         </template>
         <template #tab-headers>
-            <tab-headers>
+            <TabHeaders>
                 <li
                     v-for="tab in myTabs"
+                    :key="tab.key"
                     :id="tab.key + 'Tab'"
                     class="nav-item"
                     @click.prevent.stop="loadTab(tab)"
@@ -253,14 +264,14 @@
                         {{ tab.title }}
                         <span
                             v-if="tab.count > 0"
-                            class="badge"
                             :key="'__' + (tab.count || '')"
+                            class="badge"
                             :class="tab.badgeType ? 'bg-' + tab.badgeType : 'bg-primary'"
                             >{{ tab.count }}</span
                         >
                     </a>
                 </li>
-            </tab-headers>
+            </TabHeaders>
         </template>
         <div
             v-if="myTabsConfig.tabs.length == 0"
@@ -276,29 +287,29 @@
                 >
             </div>
         </div>
-        <tabs>
-            <tab
+        <Tabs>
+            <Tab
                 v-for="tab in myTabs"
                 :id="tab.key"
                 :key="tab.key"
                 :active-tab="myActiveTab"
             >
                 <component
-                    v-if="tab.loaded"
                     :is="tabComponent(tab)"
+                    v-if="tab.loaded"
                     v-bind="tab"
                     :user="user"
-                    :settings="settings"
-                    :config="settings.homeScreenTabsConfig.tabs[tab.index].config"
+                    :settings="mySettings"
+                    :config="mySettings.homeScreenTabsConfig.tabs[tab.index].config"
                 />
                 <div
                     v-else
                     class="tab-loader"
                 >
-                    <span class="mdi mdi-spin mdi-loading"></span>
+                    <span class="mdi mdi-spin mdi-loading" />
                 </div>
-            </tab>
-        </tabs>
+            </Tab>
+        </Tabs>
     </admin-layout>
 </template>
 
@@ -459,43 +470,12 @@ export default {
         'cities',
         'masteredPools',
     ],
-    created() {
-        this.settings.homeScreenConfig = normalizeHomeScreenConfig(this.settings.homeScreenConfig)
-        this.settings.homeScreenTabsConfig = normalizeHomeScreenTabsConfig(
-            this.settings.homeScreenTabsConfig,
-        )
-
-        this.myTabsConfig.tabs.forEach((tab, tabIndex) => {
-            this.myTabs[tab.type + tabIndex] = {
-                title:
-                    typeof this.tabTitles[tabIndex] === 'string'
-                        ? this.tabTitles[tabIndex]
-                        : tab.type,
-                key: tab.type + tabIndex,
-                type: tab.type,
-                index: tabIndex,
-                description: '',
-                count: 0,
-                tabObject: tab,
-                loaded: false,
-            }
-        })
-    },
-    computed: {
-        /**
-         * Monat des aktuell gewählten Schnellauswahl-Datums.
-         *
-         * @returns {string} Lokalisierter Monat mit Jahr.
-         */
-        quickPickerMonthText() {
-            return this.myQuickPickViewDate.locale('de').format('MMMM YYYY')
-        },
-    },
     /**
      * Initialer Zustand des Startbildschirms.
      *
      * @returns {{
      *   myUser: unknown,
+     *   mySettings: Record<string, any>,
      *   config: HomeScreenConfig,
      *   myTabNames: string[],
      *   myTabsConfig: HomeScreenTabsConfig,
@@ -518,6 +498,11 @@ export default {
 
         return {
             myUser: this.user,
+            mySettings: {
+                ...this.settings,
+                homeScreenConfig,
+                homeScreenTabsConfig: tabsConfig,
+            },
             config: homeScreenConfig,
             myTabNames: myTabNames,
             myTabsConfig: tabsConfig,
@@ -534,6 +519,33 @@ export default {
             myQuickPickerChanges: 0,
             myQuickPickerLoading: true,
         }
+    },
+    computed: {
+        /**
+         * Monat des aktuell gewählten Schnellauswahl-Datums.
+         *
+         * @returns {string} Lokalisierter Monat mit Jahr.
+         */
+        quickPickerMonthText() {
+            return this.myQuickPickViewDate.locale('de').format('MMMM YYYY')
+        },
+    },
+    created() {
+        this.myTabsConfig.tabs.forEach((tab, tabIndex) => {
+            this.myTabs[tab.type + tabIndex] = {
+                title:
+                    typeof this.tabTitles[tabIndex] === 'string'
+                        ? this.tabTitles[tabIndex]
+                        : tab.type,
+                key: tab.type + tabIndex,
+                type: tab.type,
+                index: tabIndex,
+                description: '',
+                count: 0,
+                tabObject: tab,
+                loaded: false,
+            }
+        })
     },
     async mounted() {
         window.addEventListener(SERVICE_REALTIME_CHANGED_EVENT, this.serviceRealtimeHandler)

@@ -40,21 +40,21 @@
                     Speichern</button
                 >&nbsp;
                 <a
-                    class="btn btn-light"
                     v-if="editedSermon.id"
+                    class="btn btn-light"
                     :href="route('sermon.reader', { sermon: editedSermon.id })"
                     target="_blank"
                     title="Zur Leseansicht"
                 >
-                    <span class="mdi mdi-text-box-outline"></span> Zur Leseansicht
+                    <span class="mdi mdi-text-box-outline" /> Zur Leseansicht
                 </a>
             </template>
             <template #navbar-right>
                 <div
+                    v-if="currentService?.isEditable"
                     class="btn-group calendar-mode-toggle"
                     role="group"
                     aria-label="Ansicht umschalten"
-                    v-if="currentService?.isEditable"
                 >
                     <div
                         class="btn-group"
@@ -67,11 +67,11 @@
                             aria-expanded="false"
                             title="Gottesdienst bearbeiten"
                         >
-                            <span class="mdi mdi-pencil me-1"></span>
+                            <span class="mdi mdi-pencil me-1" />
                             <span class="d-none d-xl-inline">Bearbeiten</span>
                             <span
-                                class="ms-1 badge badge-primary"
                                 v-if="services.length"
+                                class="ms-1 badge badge-primary"
                                 >{{ services.length }}</span
                             >
                         </button>
@@ -102,11 +102,11 @@
                             aria-expanded="false"
                             title="Liturgie bearbeiten"
                         >
-                            <span class="mdi mdi-view-list me-1"></span>
+                            <span class="mdi mdi-view-list me-1" />
                             <span class="d-none d-xl-inline">Liturgie</span>
                             <span
-                                class="ms-1 badge badge-primary"
                                 v-if="services.length"
+                                class="ms-1 badge badge-primary"
                                 >{{ services.length }}</span
                             >
                         </button>
@@ -130,7 +130,7 @@
                         class="btn btn-secondary"
                         href="#"
                     >
-                        <span class="mdi mdi-microphone me-1"></span>
+                        <span class="mdi mdi-microphone me-1" />
                         <span class="d-none d-xl-inline">Predigt</span>
                     </button>
                     <inertia-link
@@ -139,105 +139,109 @@
                         :href="route('service.ads', [currentService.slug])"
                         title="Werbung bearbeiten"
                     >
-                        <span class="mdi mdi-bullhorn me-1"></span>
+                        <span class="mdi mdi-bullhorn me-1" />
                         <span class="d-none d-xl-inline">Werbung</span>
                     </inertia-link>
                 </div>
             </template>
             <form
-                @submit.prevent="saveSermon"
                 id="formSermon"
                 class="sermon-editor__form"
+                @submit.prevent="saveSermon"
             >
                 <div class="row g-3 sermon-editor__layout">
                     <div class="col-md-4 d-flex flex-column min-h-0 sermon-editor__column">
                         <div class="overflow-auto min-h-0 h-100">
-                            <card class="shadow-sm sermon-editor__card">
+                            <Card class="shadow-sm sermon-editor__card">
                                 <div class="card-header bg-white border-bottom">
                                     Predigtinformationen
                                 </div>
-                                <card-body class="sermon-editor__sidebar">
-                                    <form-input
+                                <CardBody class="sermon-editor__sidebar">
+                                    <FormInput
                                         id="sermonTitle"
-                                        label="Titel"
                                         v-model="editedSermon.title"
+                                        label="Titel"
                                     />
-                                    <form-input
+                                    <FormInput
                                         id="sermonSubtitle"
-                                        label="Untertitel"
                                         v-model="editedSermon.subtitle"
+                                        label="Untertitel"
                                     />
-                                    <form-input
+                                    <FormInput
                                         id="sermonSeries"
-                                        label="Reihe"
                                         v-model="editedSermon.series"
+                                        label="Reihe"
                                     />
-                                    <form-textarea
+                                    <FormTextarea
                                         id="sermonSummary"
-                                        label="Zusammenfassung"
                                         v-model="editedSermon.summary"
+                                        label="Zusammenfassung"
                                         class="mb-2"
                                     />
-                                    <form-bible-reference-input
-                                        name="reference"
+                                    <FormBibleReferenceInput
                                         :key="referenceCopied"
-                                        label="Predigttext"
                                         v-model="editedSermon.reference"
+                                        name="reference"
+                                        label="Predigttext"
                                         :sources="textSources"
                                     />
-                                </card-body>
-                            </card>
+                                </CardBody>
+                            </Card>
                         </div>
                     </div>
                     <div
                         class="col-md-8 d-flex flex-column min-h-0 overflow-hidden sermon-editor__column"
                     >
-                        <card class="h-100 shadow-sm sermon-editor__card overflow-hidden">
+                        <Card class="h-100 shadow-sm sermon-editor__card overflow-hidden">
                             <div class="card-header bg-white border-bottom">
                                 <div
-                                    class="d-flex flex-wrap align-items-center gap-2"
                                     v-if="editorText"
+                                    class="d-flex flex-wrap align-items-center gap-2"
                                 >
                                     <strong class="me-2">Predigttext</strong>
                                 </div>
                             </div>
-                            <card-body class="d-flex flex-column min-h-0 p-0">
+                            <CardBody class="d-flex flex-column min-h-0 p-0">
                                 <div
-                                    class="tiptap-toolbar btn-toolbar flex-wrap"
                                     v-if="editorText"
+                                    class="tiptap-toolbar btn-toolbar flex-wrap"
                                 >
                                     <button
                                         class="btn btn-sm btn-outline-secondary me-1"
+                                        :class="{ active: editorText.isActive('bold') }"
+                                        title="Fett"
                                         @click.prevent="
                                             editorText.chain().focus().toggleBold().run()
                                         "
-                                        :class="{ active: editorText.isActive('bold') }"
-                                        title="Fett"
                                     >
                                         <b>B</b>
                                     </button>
                                     <button
                                         class="btn btn-sm btn-outline-secondary me-1"
+                                        :class="{ active: editorText.isActive('italic') }"
+                                        title="Kursiv"
                                         @click.prevent="
                                             editorText.chain().focus().toggleItalic().run()
                                         "
-                                        :class="{ active: editorText.isActive('italic') }"
-                                        title="Kursiv"
                                     >
                                         <i>I</i>
                                     </button>
                                     <button
                                         class="btn btn-sm btn-outline-secondary me-2"
+                                        :class="{ active: editorText.isActive('underline') }"
+                                        title="Unterstrichen"
                                         @click.prevent="
                                             editorText.chain().focus().toggleUnderline().run()
                                         "
-                                        :class="{ active: editorText.isActive('underline') }"
-                                        title="Unterstrichen"
                                     >
                                         <u>U</u>
                                     </button>
                                     <button
                                         class="btn btn-sm btn-outline-secondary me-1"
+                                        :class="{
+                                            active: editorText.isActive('heading', { level: 1 }),
+                                        }"
+                                        title="Überschrift"
                                         @click.prevent="
                                             editorText
                                                 .chain()
@@ -245,45 +249,42 @@
                                                 .toggleHeading({ level: 1 })
                                                 .run()
                                         "
-                                        :class="{
-                                            active: editorText.isActive('heading', { level: 1 }),
-                                        }"
-                                        title="Überschrift"
                                     >
                                         H1
                                     </button>
                                     <button
                                         class="btn btn-sm btn-outline-secondary me-2"
+                                        :class="{ active: editorText.isActive('blockquote') }"
+                                        title="Zitat"
                                         @click.prevent="
                                             editorText.chain().focus().toggleBlockquote().run()
                                         "
-                                        :class="{ active: editorText.isActive('blockquote') }"
-                                        title="Zitat"
                                     >
                                         &ldquo;
                                     </button>
                                     <button
                                         class="btn btn-sm btn-outline-secondary me-1"
+                                        :class="{ active: editorText.isActive('orderedList') }"
+                                        title="Nummerierte Liste"
                                         @click.prevent="
                                             editorText.chain().focus().toggleOrderedList().run()
                                         "
-                                        :class="{ active: editorText.isActive('orderedList') }"
-                                        title="Nummerierte Liste"
                                     >
                                         1.
                                     </button>
                                     <button
                                         class="btn btn-sm btn-outline-secondary me-2"
+                                        :class="{ active: editorText.isActive('bulletList') }"
+                                        title="Aufzählung"
                                         @click.prevent="
                                             editorText.chain().focus().toggleBulletList().run()
                                         "
-                                        :class="{ active: editorText.isActive('bulletList') }"
-                                        title="Aufzählung"
                                     >
                                         &bull;
                                     </button>
                                     <button
                                         class="btn btn-sm btn-outline-secondary me-2"
+                                        title="Formatierung entfernen"
                                         @click.prevent="
                                             editorText
                                                 .chain()
@@ -292,23 +293,22 @@
                                                 .clearNodes()
                                                 .run()
                                         "
-                                        title="Formatierung entfernen"
                                     >
                                         &#10005;
                                     </button>
                                     <button
                                         class="btn btn-sm btn-outline-secondary me-2"
-                                        @click.prevent="insertBible()"
                                         title="Bibeltext hinzufügen"
+                                        @click.prevent="insertBible()"
                                     >
-                                        <span class="mdi mdi-book-open-variant"></span>
+                                        <span class="mdi mdi-book-open-variant" />
                                     </button>
                                     <template v-if="funerals.length">
                                         <button
                                             v-for="(funeral, funeralIndex) in funerals"
+                                            :key="funeralIndex"
                                             type="button"
                                             class="btn btn-sm btn-outline-secondary me-2"
-                                            :key="funeralIndex"
                                             :title="
                                                 'Lebenslauf von ' +
                                                 funeral.buried_name +
@@ -316,26 +316,26 @@
                                             "
                                             @click="insertFuneralStory(funeral)"
                                         >
-                                            <span class="mdi mdi-text me-1"></span>
+                                            <span class="mdi mdi-text me-1" />
                                             {{ funeral.buried_name }}
                                         </button>
                                     </template>
                                     <div class="ms-auto d-flex align-items-center">
-                                        <text-stats
-                                            :text="editedSermon.text"
+                                        <TextStats
                                             :key="textUpdated"
+                                            :text="editedSermon.text"
                                             speech-time-label="ca. "
                                         />
                                     </div>
                                 </div>
                                 <div class="editor-scroll-area">
-                                    <editor-content
+                                    <EditorContent
                                         :editor="editorText"
                                         class="form-control tiptap-editor border-0 rounded-0"
                                     />
                                 </div>
-                            </card-body>
-                        </card>
+                            </CardBody>
+                        </Card>
                     </div>
                 </div>
             </form>
@@ -355,7 +355,6 @@ import TextStats from '../components/LiturgyEditor/Elements/TextStats.vue'
 import Card from '../components/Ui/cards/card.vue'
 import CardBody from '../components/Ui/cards/cardBody.vue'
 import FormBibleReferenceInput from '../components/Ui/forms/FormBibleReferenceInput.vue'
-import NavButton from '../components/Ui/buttons/NavButton.vue'
 import { getTextSources } from '../libraries/TextSources'
 import FormTextarea from '../components/Ui/forms/FormTextarea.vue'
 import FormInput from '../components/Ui/forms/FormInput.vue'
@@ -397,11 +396,10 @@ import FormInput from '../components/Ui/forms/FormInput.vue'
  */
 
 export default {
-    name: 'sermonEditor',
+    name: 'SermonEditor',
     components: {
         FormInput,
         FormTextarea,
-        NavButton,
         FormBibleReferenceInput,
         CardBody,
         Card,
@@ -417,38 +415,13 @@ export default {
         services: {
             /** @type {import('vue').PropType<SermonService[]>} */
             type: Array,
+
             default: () => [],
         },
         service: {
             /** @type {import('vue').PropType<SermonService | null>} */
             type: Object,
             default: null,
-        },
-    },
-    computed: {
-        /**
-         * Ermittelt den Gottesdienst, zu dem die Predigt aktuell gehört.
-         *
-         * @returns {SermonService | null} Aktueller Gottesdienst.
-         */
-        currentService() {
-            return this.service || this.services?.[0] || null
-        },
-        /**
-         * Sammelt alle Beerdigungen der mit der Predigt verknüpften Gottesdienste.
-         *
-         * @returns {RiteEvent[]} Beerdigungen mit Lebensläufen.
-         */
-        funerals() {
-            const f = /** @type {RiteEvent[]} */ ([])
-            this.services.forEach((s) => {
-                if (s.funerals.length > 0) {
-                    s.funerals.forEach((funeral) => {
-                        f.push(funeral)
-                    })
-                }
-            })
-            return f
         },
     },
     data() {
@@ -473,8 +446,9 @@ export default {
         const editedSermon = /** @type {EditedSermon} */ (this.sermon || emptySermon)
         if (null === editedSermon.text) editedSermon.text = ''
 
+        const currentService = this.service || this.services?.[0] || null
         const allServices = /** @type {SermonService[]} */ (
-            this.services?.length ? this.services : [this.currentService].filter(Boolean)
+            this.services?.length ? this.services : [currentService].filter(Boolean)
         )
         let textSources = /** @type {Record<string, string>} */ ({})
         allServices.forEach((thisService) => {
@@ -504,6 +478,7 @@ export default {
                             placeholder: 'Schreibe hier den Text deiner Predigt hin...',
                         }),
                     ],
+
                     onUpdate: ({ editor }) => {
                         editedSermon.text = editor.getHTML()
                         component.textUpdated++
@@ -519,12 +494,39 @@ export default {
                             placeholder: 'Hier gibt es Platz z.B. für eine Literaturliste...',
                         }),
                     ],
+
                     onUpdate: ({ editor }) => {
                         editedSermon.literature = editor.getHTML()
                     },
                 }),
             ),
         }
+    },
+    computed: {
+        /**
+         * Ermittelt den Gottesdienst, zu dem die Predigt aktuell gehört.
+         *
+         * @returns {SermonService | null} Aktueller Gottesdienst.
+         */
+        currentService() {
+            return this.service || this.services?.[0] || null
+        },
+        /**
+         * Sammelt alle Beerdigungen der mit der Predigt verknüpften Gottesdienste.
+         *
+         * @returns {RiteEvent[]} Beerdigungen mit Lebensläufen.
+         */
+        funerals() {
+            const f = /** @type {RiteEvent[]} */ ([])
+            this.services.forEach((s) => {
+                if (s.funerals.length > 0) {
+                    s.funerals.forEach((funeral) => {
+                        f.push(funeral)
+                    })
+                }
+            })
+            return f
+        },
     },
     beforeUnmount() {
         this.editorText.destroy()
@@ -615,7 +617,7 @@ export default {
          * @returns {void}
          */
         insertBible() {
-            var reference = window.prompt('Welche Bibelstelle möchtest du einfügen?')
+            const reference = window.prompt('Welche Bibelstelle möchtest du einfügen?')
             axios
                 .get(
                     route('bible.text', {

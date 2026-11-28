@@ -31,21 +31,21 @@
         <template #navbar-left>
             <button
                 class="btn btn-primary"
-                @click.prevent="createFuneral"
                 :disabled="!(funeral.city && funeral.location && funeral.date && funeral.name)"
+                @click.prevent="createFuneral"
             >
                 Erstellen
             </button>
         </template>
-        <form-group label="Datum">
+        <FormGroup label="Datum">
             <date-picker
-                :config="myDatePickerConfig"
                 v-model="funeral.date"
+                :config="myDatePickerConfig"
                 iso-date
                 @input="checkPools"
             />
-        </form-group>
-        <form-selectize
+        </FormGroup>
+        <FormSelectize
             v-model="funeral.city"
             :options="cities"
             name="city"
@@ -53,40 +53,43 @@
             title-key="name"
             label="Kirchengemeinde"
         />
-        <location-select
+        <LocationSelect
             v-model="funeral.location"
             :locations="locations"
             name="location"
             label="Ort"
             @set-location="setLocation"
         />
-        <form-input
+        <FormInput
+            v-model="funeral.name"
             label="Verstorbene:r"
             placeholder="Nachname, Vorname"
             name="name"
-            v-model="funeral.name"
         />
-        <form-group
-            :label="labels.pastor"
+        <FormGroup
             :key="pastorUpdated"
+            :label="labels.pastor"
         >
-            <people-select
-                :people="people"
+            <PeopleSelect
                 v-model="funeral.pastor"
+                :people="people"
                 :city="{ id: funeral.city }"
             />
-        </form-group>
+        </FormGroup>
         <div v-if="mastered.length">
             <hr />
-            <div v-for="masteredPool in mastered">
-                <h3><span class="mdi mdi-pool"></span> Pool "{{ masteredPool.pool.name }}"</h3>
+            <div
+                v-for="masteredPool in mastered"
+                :key="masteredPool.pool.name"
+            >
+                <h3><span class="mdi mdi-pool" /> Pool "{{ masteredPool.pool.name }}"</h3>
                 <div class="text-sm text-muted">
                     (Du bist Poolmaster:in von
                     {{ moment(masteredPool.start).format('DD.MM.YYYY') }}
                     bis {{ moment(masteredPool.end).format('DD.MM.YYYY') }})
                 </div>
 
-                <fake-table
+                <FakeTable
                     v-if="Object.keys(poolUsers).length > 0"
                     :key="'pools_' + poolsUpdated"
                     :columns="[3, 4, 4, 1]"
@@ -98,21 +101,21 @@
                         :key="'pool_user_' + userIndex"
                     >
                         <div
+                            v-if="!poolUsers[user.id].absent"
                             class="row mb-3 p-1"
                             :class="{ 'stripe-odd': userIndex % 2 == 0 }"
-                            v-if="!poolUsers[user.id].absent"
                         >
                             <div class="col-md-3 font-bold">
                                 {{ user.name }}
                                 <div
-                                    class="text-sm"
                                     v-if="user.phone"
+                                    class="text-sm"
                                 >
                                     {{ user.phone }}
                                 </div>
                                 <div
-                                    class="text-sm"
                                     v-if="user.email"
+                                    class="text-sm"
                                 >
                                     <a :href="'mailto:' + user.email">{{ user.email }}</a>
                                 </div>
@@ -123,7 +126,12 @@
                                     v-else
                                     class="text-sm"
                                 >
-                                    <li v-for="service in poolUsers[user.id].services">
+                                    <li
+                                        v-for="service in poolUsers[user.id].services"
+                                        :key="
+                                            service.date + service.titleText + service.locationText
+                                        "
+                                    >
                                         {{ moment(service.date).format('DD.MM.YYYY, HH:mm') }} Uhr,
                                         {{ service.locationText }}<br />
                                         <b>{{ service.titleText }}</b>
@@ -136,7 +144,10 @@
                                     v-else
                                     class="text-sm"
                                 >
-                                    <li v-for="absence in poolUsers[user.id].absences">
+                                    <li
+                                        v-for="absence in poolUsers[user.id].absences"
+                                        :key="absence.from + absence.to + absence.reason"
+                                    >
                                         {{ moment(absence.from).format('DD.MM.YYYY') }}-{{
                                             moment(absence.to).format('DD.MM.YYYY')
                                         }}<br />
@@ -154,7 +165,7 @@
                             </div>
                         </div>
                     </div>
-                </fake-table>
+                </FakeTable>
             </div>
         </div>
     </admin-layout>
@@ -221,7 +232,7 @@ export default {
             pastorUpdated: 0,
             poolUsers: /** @type {import('./Types/RiteTypes').PoolUserInfo[]} */ ([]),
             myCities: this.cities,
-            originalCities: Object.assign(this.cities),
+            originalCities: [...this.cities],
         }
     },
     computed: {

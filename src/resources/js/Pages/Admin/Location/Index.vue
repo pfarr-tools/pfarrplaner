@@ -33,12 +33,11 @@
                 class="btn btn-success"
                 :href="route('location.create')"
             >
-                <span class="d-inline d-md-none mdi mdi-plus"></span>
+                <span class="d-inline d-md-none mdi mdi-plus" />
                 <span class="d-none d-md-inline">Neuen Ort hinzufügen</span>
             </a>
         </template>
-        <dataset
-            v-slot="{ ds }"
+        <Dataset
             :ds-data="locations"
             ds-sort-by="name"
             :ds-search-in="['name', 'city']"
@@ -46,9 +45,9 @@
                 city: searchAsCity,
             }"
         >
-            <dataset-search
-                ds-search-placeholder="Suchen..."
+            <DatasetSearch
                 ref="search"
+                ds-search-placeholder="Suchen..."
                 autofocus
             />
             <div class="row">
@@ -60,11 +59,11 @@
                                     <th>Kirche / Gottesdienstort</th>
                                     <th>Kirchengemeinde</th>
                                     <th>Gottesdienst um</th>
-                                    <th></th>
+                                    <th />
                                 </tr>
                             </thead>
-                            <dataset-item tag="tbody">
-                                <template #default="{ row, rowIndex }">
+                            <DatasetItem tag="tbody">
+                                <template #default="{ row }">
                                     <tr>
                                         <td>{{ row.name }}</td>
                                         <td>{{ row.city.name }}</td>
@@ -76,26 +75,26 @@
                                             }}
                                         </td>
                                         <td class="text-end">
-                                            <nav-button
+                                            <NavButton
                                                 type="light"
                                                 icon="mdi mdi-pencil"
                                                 title="Ort bearbeiten"
-                                                @click="editLocation(row)"
                                                 force-icon
                                                 force-no-text
+                                                @click="editLocation(row)"
                                             />
-                                            <nav-button
+                                            <NavButton
                                                 type="danger"
                                                 icon="mdi mdi-delete"
                                                 title="Ort löschen"
-                                                @click="deleteLocation(row)"
                                                 force-icon
                                                 force-no-text
+                                                @click="deleteLocation(row)"
                                             />
                                         </td>
                                     </tr>
                                 </template>
-                            </dataset-item>
+                            </DatasetItem>
                         </table>
                     </div>
                 </div>
@@ -103,10 +102,10 @@
             <div
                 class="d-flex flex-md-row flex-column justify-content-between align-items-center border-top pt-2"
             >
-                <dataset-info class="mb-2 mb-md-0" />
-                <dataset-pager />
+                <DatasetInfo class="mb-2 mb-md-0" />
+                <DatasetPager />
             </div>
-        </dataset>
+        </Dataset>
     </admin-layout>
 </template>
 
@@ -114,12 +113,10 @@
 import { Dataset, DatasetItem, DatasetSearch } from 'vue-dataset'
 import DatasetInfo from '../../../components/Ui/dataset/DatasetInfo.vue'
 import DatasetPager from '../../../components/Ui/dataset/DatasetPager.vue'
-import DatasetShow from '../../../components/Ui/dataset/DatasetShow.vue'
 import NavButton from '../../../components/Ui/buttons/NavButton.vue'
 
 export default {
     name: 'Index',
-    props: ['locations'],
     components: {
         NavButton,
         Dataset,
@@ -127,8 +124,8 @@ export default {
         DatasetInfo,
         DatasetPager,
         DatasetSearch,
-        DatasetShow,
     },
+    props: ['locations'],
     methods: {
         /**
          * Sucht Orte anhand des Namens ihrer Kirchengemeinde.
