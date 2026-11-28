@@ -46,7 +46,7 @@
         </div>
         <div v-else>
             <h3>Urlaub / Abwesenheit</h3>
-            <fake-table
+            <FakeTable
                 :columns="[2, 3, 4, 3]"
                 :headers="['Zeitraum', 'Beschreibung', 'Vertretung', '']"
                 collapsed-header="Abwesenheiten"
@@ -121,7 +121,7 @@
                         </div>
                     </div>
                 </div>
-            </fake-table>
+            </FakeTable>
         </div>
         <hr />
         <div
@@ -132,7 +132,7 @@
         </div>
         <div v-else>
             <h3>Vertretungen</h3>
-            <fake-table
+            <FakeTable
                 :columns="[3, 3, 6]"
                 :headers="['Zeitraum', 'Vertretung für', 'Vertretungsregelung']"
                 collapsed-header="Vertretungen"
@@ -156,7 +156,7 @@
                         </div>
                     </div>
                 </div>
-            </fake-table>
+            </FakeTable>
         </div>
         <hr />
         <div v-if="user.pools.length > 0">
@@ -168,7 +168,7 @@
             </div>
             <div v-else>
                 <h3>Poolmaster:in</h3>
-                <fake-table
+                <FakeTable
                     :columns="[4, 8]"
                     :headers="['Zeitraum', 'Pool']"
                     collapsed-header="Poolmaster:in"
@@ -185,7 +185,7 @@
                         </div>
                         <div class="col-md-8">{{ pool.pool.name }}</div>
                     </div>
-                </fake-table>
+                </FakeTable>
             </div>
         </div>
     </div>

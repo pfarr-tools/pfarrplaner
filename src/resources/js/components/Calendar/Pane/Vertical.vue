@@ -62,11 +62,11 @@
                         v-for="(day, dayDate) in monthDays"
                         :key="dayDate"
                     >
-                        <calendar-day-header
+                        <CalendarDayHeader
                             :day="day"
                             :key="dayDate"
                         />
-                        <calendar-cell
+                        <CalendarCell
                             v-for="city in cities"
                             :key="'cell_' + city.id + '_' + dayDate"
                             :day="day"
@@ -85,13 +85,12 @@
 </template>
 
 <script>
-import NavButton from '../../Ui/buttons/NavButton.vue'
 import CalendarDayHeader from '../Day/Header.vue'
 import CalendarCell from '../Cell.vue'
 import { SERVICE_REALTIME_CHANGED_EVENT } from '../../../services/ServiceRealtime.js'
 export default {
     name: 'CalendarPaneVertical',
-    components: { CalendarCell, CalendarDayHeader, NavButton },
+    components: { CalendarCell, CalendarDayHeader },
     props: {
         date: {
             type: String,

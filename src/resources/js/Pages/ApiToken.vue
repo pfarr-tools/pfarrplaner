@@ -32,14 +32,14 @@
         <div>
             <code>{{ token }}</code>
         </div>
-        <nav-button
+        <NavButton
             type="light"
             icon="mdi mdi-clipboard"
             title="In die Zwischenablage kopieren"
             @click="copyToClipboard"
         >
             In die Zwischenablage kopieren
-        </nav-button>
+        </NavButton>
     </admin-layout>
 </template>
 
@@ -53,7 +53,7 @@ export default {
     methods: {
         copyToClipboard() {
             const cb = navigator.clipboard
-            cb.writeText(this.token).then((result) => {})
+            cb.writeText(this.token).then(() => {})
         },
     },
 }

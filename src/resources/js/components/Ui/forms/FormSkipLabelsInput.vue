@@ -66,7 +66,7 @@ export default {
 </script>
 
 <template>
-    <form-group :label="label">
+    <FormGroup :label="label">
         <div class="row">
             <div class="col-12 col-md-4">
                 <div
@@ -101,7 +101,7 @@ export default {
                 </div>
             </div>
         </div>
-    </form-group>
+    </FormGroup>
 </template>
 
 <style scoped>

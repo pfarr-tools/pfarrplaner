@@ -29,15 +29,15 @@
 <template>
     <admin-layout title="KI-Prompt">
         <template v-slot:navbar-left>
-            <nav-button
+            <NavButton
                 type="primary"
                 icon="mdi mdi-copy"
                 @click="copyToClipboard"
                 title="In die Zwischenablage kopieren"
-                >Prompt kopieren</nav-button
+                >Prompt kopieren</NavButton
             >
         </template>
-        <form-textarea
+        <FormTextarea
             label="Vorgeschlagener Prompt"
             v-model="myBody"
             :rows="20"
@@ -61,7 +61,7 @@ export default {
     methods: {
         copyToClipboard() {
             const cb = navigator.clipboard
-            cb.writeText(this.myBody).then((result) => {})
+            cb.writeText(this.myBody).then(() => {})
         },
     },
 }

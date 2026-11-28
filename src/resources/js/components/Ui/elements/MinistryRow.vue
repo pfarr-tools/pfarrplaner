@@ -42,7 +42,7 @@
             />
         </div>
         <div class="col-md-5">
-            <people-select
+            <PeopleSelect
                 :name="'ministries[' + index + ']' + '[people][]'"
                 v-model="myMembers"
                 :teams="teams"
@@ -93,7 +93,7 @@ export default {
     },
     data() {
         /** @type {Ministry[]} */
-        var myMinistries = []
+        const myMinistries = []
         const defaults = ['P', 'O', 'M', 'A']
         const ministries = /** @type {Ministry[]} */ (this.ministries || [])
         ministries.forEach(function (ministry) {

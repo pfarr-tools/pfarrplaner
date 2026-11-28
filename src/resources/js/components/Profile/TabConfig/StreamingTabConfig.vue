@@ -28,12 +28,13 @@
 
 <template>
     <div class="cases-tab-config">
-        <form-selectize
+        <FormSelectize
             label="Folgende Kirchen/GD-Orte als Streamingstandorte anzeigen"
             multiple
             :options="locations"
             :settings="{ searchField: ['name'] }"
-            v-model="tab.config.locations"
+            :model-value="myConfig.locations"
+            @update:model-value="updateConfig('locations', $event)"
         />
     </div>
 </template>
@@ -44,6 +45,35 @@ export default {
     name: 'StreamingTabConfig',
     components: { FormSelectize },
     props: ['tab', 'locations'],
+    emits: ['update:config'],
+    data() {
+        // Die Konfiguration wird lokal vorgehalten und über update:config nach oben
+        // gemeldet; die Objektreferenz bleibt zur Wahrung des übergeordneten Zustands erhalten.
+        return {
+            myConfig: this.tab.config || {},
+        }
+    },
+    watch: {
+        'tab.config': {
+            deep: true,
+            handler(config) {
+                this.myConfig = config || {}
+            },
+        },
+    },
+    methods: {
+        /**
+         * Übernimmt eine Einstellung lokal und meldet die geänderte Konfiguration nach oben.
+         *
+         * @param {string} key Name der Einstellung.
+         * @param {unknown} value Neuer Wert der Einstellung.
+         * @returns {void}
+         */
+        updateConfig(key, value) {
+            this.myConfig[key] = value
+            this.$emit('update:config', { ...this.myConfig })
+        },
+    },
 }
 </script>
 

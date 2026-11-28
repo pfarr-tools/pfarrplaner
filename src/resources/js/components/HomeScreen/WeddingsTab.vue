@@ -37,7 +37,7 @@
             <span v-else>Zur Zeit sind keine Trauungen geplant.</span>
         </div>
         <div v-else>
-            <fake-table
+            <FakeTable
                 :columns="[2, 2, 4, 3, 1]"
                 collapsed-header="Trauungen"
                 :headers="[
@@ -48,7 +48,7 @@
                     '',
                 ]"
             >
-                <wedding
+                <Wedding
                     v-for="(wedding, weddingIndex) in weddings"
                     :wedding="wedding"
                     :key="wedding.id"
@@ -57,7 +57,7 @@
                     class="mb-3 p-1"
                     :class="{ 'stripe-odd': weddingIndex % 2 == 0 }"
                 />
-            </fake-table>
+            </FakeTable>
         </div>
     </div>
 </template>

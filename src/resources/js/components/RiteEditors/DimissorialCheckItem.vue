@@ -28,7 +28,7 @@
 
 <template>
     <div v-if="parent.needs_dimissorial">
-        <checked-process-item
+        <CheckedProcessItem
             v-if="parent.dimissorial_requested || parent.dimissorial_received"
             :check="parent.dimissorial_received"
             :positive="'Dimissoriale  erhalten'"
@@ -37,8 +37,8 @@
                 Dimissoriale steht noch aus (beantragt am
                 {{ moment(parent.dimissorial_requested).format('DD.MM.YYYY') }})
             </template>
-        </checked-process-item>
-        <checked-process-item
+        </CheckedProcessItem>
+        <CheckedProcessItem
             v-else
             :check="parent.dimissorial_requested"
             :negative="'Dimissoriale noch nicht beantragt'"

@@ -27,7 +27,7 @@
   -->
 
 <template>
-    <form-group
+    <FormGroup
         :id="myId"
         :input-id="`${myId}Input`"
         :label="label"
@@ -54,7 +54,7 @@
             @input="handleInputEvent"
             @dp-update="$emit('dp-update', $event)"
         />
-    </form-group>
+    </FormGroup>
 </template>
 
 <script>
@@ -166,7 +166,7 @@ export default {
                 }
             }
 
-            if (!dateTime && this.myDatePickerConfig.format == 'DD.MM.YYYY') {
+            if (!dateTime && this.myDatePickerConfig.format === 'DD.MM.YYYY') {
                 dateTime = DateTime.fromFormat(String(value), luxonFormat, {
                     zone: 'Europe/Berlin',
                     locale: this.myDatePickerConfig.locale || 'de',

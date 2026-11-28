@@ -27,7 +27,7 @@
   -->
 
 <template>
-    <model-index-page
+    <ModelIndexPage
         title="Pools"
         :records="pools"
         :can-create="canCreate"
@@ -42,20 +42,22 @@
         <template v-slot:table-row-additional-columns="data">
             <td>
                 <span
-                    class="badge bg-light me-1"
                     v-for="city in data.row.cities"
+                    :key="city.id"
+                    class="badge bg-light me-1"
                     >{{ city.name }}</span
                 >
             </td>
             <td>
                 <span
-                    class="badge bg-light me-1"
                     v-for="user in data.row.users"
+                    :key="user.id"
+                    class="badge bg-light me-1"
                     >{{ user.name }}</span
                 >
             </td>
         </template>
-    </model-index-page>
+    </ModelIndexPage>
 </template>
 
 <script>

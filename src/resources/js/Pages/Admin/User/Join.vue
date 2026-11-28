@@ -29,12 +29,12 @@
 <template>
     <admin-layout title="Benutzer zusammenführen'">
         <template v-slot:navbar-left>
-            <save-button
+            <SaveButton
                 label="Zusammenführen"
                 @click="doJoin"
             />
         </template>
-        <form-selectize
+        <FormSelectize
             :options="people"
             v-model="record.user2"
             name="user2"
@@ -44,12 +44,11 @@
 </template>
 
 <script>
-import PeopleSelect from '../../../components/Ui/elements/PeopleSelect.vue'
 import FormSelectize from '../../../components/Ui/forms/FormSelectize.vue'
 import SaveButton from '../../../components/Ui/buttons/SaveButton.vue'
 export default {
     name: 'Join',
-    components: { SaveButton, FormSelectize, PeopleSelect },
+    components: { SaveButton, FormSelectize },
     props: ['user', 'people'],
     data() {
         return {

@@ -63,12 +63,12 @@
         </div>
         <hr />
         <h3>Neuen Kommentar hinzufügen</h3>
-        <form-check
+        <FormCheck
             name="private"
             v-model="newComment.private"
             label="Dieser Kommentar soll nur für mich sichtbar sein"
         />
-        <form-textarea
+        <FormTextarea
             name="body"
             v-model="newComment.body"
             label="Kommentar"

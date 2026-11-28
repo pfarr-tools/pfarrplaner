@@ -49,7 +49,7 @@
                     v-for="sheet in downloadableSheets"
                     :key="sheet.key"
                 >
-                    <liturgy-sheet-link
+                    <LiturgySheetLink
                         :service="service"
                         :sheet="sheet"
                         @open="openDialog(sheet.key)"
@@ -62,7 +62,7 @@
             v-for="sheet in downloadableSheets"
             :key="'dlg' + sheet.key"
         >
-            <modal
+            <Modal
                 v-if="dialogs[sheet.key]"
                 :title="dialogTitle(sheet)"
                 :allow-cancel="!sheet.configurationCloseOnly"
@@ -76,7 +76,7 @@
                     :service="service"
                     :sheet="sheet"
                 />
-            </modal>
+            </Modal>
         </template>
     </div>
 </template>

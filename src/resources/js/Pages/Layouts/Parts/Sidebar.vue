@@ -44,7 +44,8 @@
 
         <ul class="nav flex-column">
             <li
-                v-for="item in menu"
+                v-for="(item, index) in menu"
+                :key="item.url || item.header || index"
                 :class="{
                     'nav-header': item.text == undefined,
                     'nav-item': item.text != undefined,
@@ -148,7 +149,8 @@
 
         <ul class="nav flex-column p-0 flex-grow-1 overflow-auto text-center">
             <li
-                v-for="item in menu"
+                v-for="(item, index) in menu"
+                :key="item.url || item.header || index"
                 :class="{
                     'nav-header': item.text == undefined,
                     'nav-item': item.text != undefined,
