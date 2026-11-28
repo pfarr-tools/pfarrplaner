@@ -35,14 +35,14 @@
                     v-model="editedElement.title"
                     label="Titel im Ablaufplan"
                 />
-                <div v-if="!lists.songs || !lists.songs.length">
+                <div v-if="!injectedLists.songs || !injectedLists.songs.length">
                     <span class="mdi mdi-spin mdi-loading"></span> Bitte warten, Liederliste wird
                     geladen...
                 </div>
                 <div v-else>
                     <form-selectize
                         label="Lied"
-                        :options="lists.songs"
+                        :options="injectedLists.songs"
                         @input="selectSong"
                         :key="songListState"
                         v-model="selectedSong"
@@ -80,7 +80,7 @@
                             "
                             class="btn btn-sm btn-light"
                             title="Lied bearbeiten"
-                            :href="route('admin.song.edit', editedElement.data.song.song.id)"
+                            :href="route('admin.song.edit', [editedElement.data.song.song.id])"
                             >Lied bearbeiten
                         </inertia-link>
                         <button
@@ -102,15 +102,15 @@
                 <div
                     class="liturgical-text-quote"
                     v-html="quote"
-                    :key="editedElement.data.song.song.id"
+                    :key="editedElement.data.song.song?.id"
                 />
                 <text-stats :text="quote" />
             </div>
         </div>
         <modal
-            :title="modalSong.song.id == -1 ? 'Neues Lied' : 'Lied bearbeiten'"
+            :title="modalSong.song?.id == -1 ? 'Neues Lied' : 'Lied bearbeiten'"
             v-if="modalOpen"
-            @close="modalSong.song.id == -1 ? saveText() : updateText()"
+            @close="modalOpen = false"
             @cancel="modalOpen = false"
             close-button-label="Lied speichern"
             cancel-button-label="Abbrechen"
@@ -128,6 +128,8 @@ import TimeFields from './Elements/TimeFields.vue'
 import SongEditPane from './Elements/SongEditPane.vue'
 import FormSelectize from '../../Ui/forms/FormSelectize.vue'
 import FormInput from '../../Ui/forms/FormInput.vue'
+import axios from 'axios'
+import { typedApi } from '../Types/ApiClient.js'
 
 export default {
     name: 'SongEditor',
@@ -140,25 +142,49 @@ export default {
         Modal,
     },
     props: {
-        element: Object,
-        service: Object,
+        element: {
+            /** @type {import('vue').PropType<import('../Types/LiturgyEditorTypes').SongItem>} */
+            type: Object,
+            required: true,
+        },
+        service: {
+            /** @type {import('vue').PropType<import('../Types/LiturgyEditorTypes').Service>} */
+            type: Object,
+            required: true,
+        },
         agendaMode: {
             type: Boolean,
             default: false,
         },
     },
     inject: ['lists'],
+    computed: {
+        /**
+         * Gibt die vom übergeordneten Editor bereitgestellten Auswahllisten zurück.
+         *
+         * @returns {import('../Types/LiturgyEditorTypes').InjectedLists} Die Auswahllisten.
+         */
+        injectedLists() {
+            const ctx =
+                /** @type {{ lists: import('../Types/LiturgyEditorTypes').InjectedLists }} */ (
+                    /** @type {unknown} */ (this)
+                )
+            return ctx.lists
+        },
+    },
     /**
-     * Load existing songs
+     * Lädt die verfügbaren Gesangbücher.
+     *
      * @returns {Promise<void>}
      */
     async created() {
-        const songbooks = await axios.get(route('liturgy.song.songbooks'))
-        if (songbooks.data) {
-            var mySongbooks = []
-            var e = this.editedElement.data
-            Object.entries(songbooks.data).forEach(function (book) {
-                book = book[1]
+        const response = await axios.get(route('liturgy.song.songbooks'))
+        /** @type {Record<string, { title: string, abbreviation: string }>} */
+        const songbooks = response.data
+        if (songbooks) {
+            /** @type {string[]} */
+            const mySongbooks = []
+            Object.values(songbooks).forEach((book) => {
                 mySongbooks.push(book.title + '||' + book.abbreviation)
             })
             this.songbooks = mySongbooks
@@ -169,20 +195,27 @@ export default {
         this.selectSong(this.editedElement.data.song.id)
     },
     data() {
-        var e = this.element
+        const e = /** @type {import('../Types/LiturgyEditorTypes').SongItem} */ (
+            /** @type {unknown} */ (this.element)
+        )
+        const ctx = /** @type {{ lists: import('../Types/LiturgyEditorTypes').InjectedLists }} */ (
+            /** @type {unknown} */ (this)
+        )
 
-        const emptySong = {
-            id: -1,
-            title: '',
-            verses: [
-                { id: -1, number: '1', text: '', refrain_before: false, refrain_after: false },
-            ],
-            refrain: '',
-            copyrights: '',
-            songbook: '',
-            songbook_abbreviation: '',
-            reference: '',
-        }
+        const emptySong = /** @type {import('../Types/LiturgyEditorTypes').SongReference} */ (
+            /** @type {unknown} */ ({
+                id: -1,
+                title: '',
+                verses: [
+                    { id: -1, number: '1', text: '', refrain_before: false, refrain_after: false },
+                ],
+                refrain: '',
+                copyrights: '',
+                songbook: '',
+                songbook_abbreviation: '',
+                reference: '',
+            })
+        )
 
         let responsible = e.data.responsible || []
         if (e.data.length == 0) e.data = { song: emptySong, verses: '', responsible: responsible }
@@ -197,18 +230,23 @@ export default {
         if (undefined == e.data.verses) e.data.verses = ''
 
         return {
-            apiToken: this.$page.props.currentUser.data.api_token,
+            apiToken: /** @type {import('../Types/LiturgyEditorTypes').LiturgyPageProps} */ (
+                /** @type {unknown} */ (this.$page.props)
+            ).currentUser.data.api_token,
             editedElement: e,
             emptySong: emptySong,
-            songs: this.lists.songs,
-            songList: [],
+            songs: ctx.lists.songs,
+            songList: /** @type {import('../Types/LiturgyEditorTypes').SongReference[]} */ ([]),
             songListState: 0,
-            songbook: e.data.song.songbook + '||' + e.data.song.songbook_abbreviation,
-            songbooks: null,
+            songbook: String(e.data.song.songbook) + '||' + e.data.song.songbook_abbreviation,
+            songbooks: /** @type {string[] | null} */ (null),
             songIsDirty: false,
-            selectedSong: e.data.song.id,
+            selectedSong: /** @type {number | string | null} */ (e.data.song.id),
             component: this,
-            modalSong: {},
+            modalSong: /** @type {import('../Types/LiturgyEditorTypes').SongReference} */ ({
+                id: -1,
+                song: { id: -1, verses: [] },
+            }),
             modalOpen: false,
             quote: '',
         }
@@ -221,7 +259,7 @@ export default {
         },
         'editedElement.data.song': {
             handler: function (oldVal, newVal) {
-                this.songIsDirty = this.editSong
+                this.songIsDirty = true
                 this.quote = this.quotableText()
             },
             deep: true,
@@ -233,7 +271,7 @@ export default {
                 this.editedElement.data.song.songbook_abbreviation = tmp[1]
             },
         },
-        'lists.songs': {
+        'injectedLists.songs': {
             handler: function (newVal, oldVal) {
                 this.selectSong(this.editedElement.data.song.id)
                 this.songListState++
@@ -245,6 +283,7 @@ export default {
          * Select a song reference or clear the song assignment.
          *
          * @param {number|null|string} e Song reference ID or an empty value.
+         * @returns {void}
          */
         selectSong(e) {
             if (e === null || e === undefined || e === '') {
@@ -257,29 +296,43 @@ export default {
                 this.$forceUpdate()
                 return
             }
-            if (e < 0) return
-            if (undefined == this.songList[e]) {
-                this.$api()
+            const songId = Number(e)
+            if (songId < 0) return
+            if (undefined == this.songList[songId]) {
+                typedApi(this.$api)()
                     .get(
                         route('api.liturgy.song.single', {
-                            songReferenceId: e,
+                            songReferenceId: songId,
                         }),
                     )
                     .then((response) => {
-                        this.songList[e] = response.data
-                        this.editedElement.data.song = this.songList[e]
+                        this.songList[songId] =
+                            /** @type {import('../Types/LiturgyEditorTypes').SongReference} */ (
+                                response.data
+                            )
+                        this.editedElement.data.song = this.songList[songId]
                         this.quote = this.quotableText()
                         this.$forceUpdate()
                     })
             } else {
-                this.editedElement.data.song = this.songList[e]
+                this.editedElement.data.song = this.songList[songId]
                 this.quote = this.quotableText()
                 this.$forceUpdate()
             }
         },
+        /**
+         * Öffnet den Noteneditor für das ausgewählte Lied.
+         *
+         * @returns {void}
+         */
         editMusic() {
-            window.open(route('liturgy.song.musiceditor', this.editedElement.data.song.id))
+            window.open(route('liturgy.song.musiceditor', [this.editedElement.data.song.id]))
         },
+        /**
+         * Speichert die Änderungen am Ablaufelement.
+         *
+         * @returns {void}
+         */
         save: function () {
             var data = {
                 ...this.editedElement,
@@ -295,14 +348,22 @@ export default {
                     block: this.element.liturgy_block_id,
                     item: this.element.id,
                 }),
-                data,
+                /** @type {import('@inertiajs/core').RequestPayload} */ (
+                    /** @type {unknown} */ (data)
+                ),
                 { preserveState: false },
             )
             this.quote = this.quotableText()
         },
+        /**
+         * Erzeugt die Anzeigebezeichnung einer Liedreferenz.
+         *
+         * @param {import('../Types/LiturgyEditorTypes').SongReference} song Die Liedreferenz.
+         * @returns {string} Die Anzeigebezeichnung.
+         */
         displayTitle(song) {
             if (!song || !song.song) return ''
-            var title = song.song.title
+            var title = song.song.title || ''
             if (song.reference) {
                 title = song.reference + ' ' + title
             }
@@ -313,13 +374,20 @@ export default {
             }
             return title
         },
+        /**
+         * Ermittelt die Nummern der anzuzeigenden Strophen.
+         *
+         * @param {string | null | undefined} range Strophenauswahl.
+         * @returns {string[]} Nummern der anzuzeigenden Strophen.
+         */
         getVersesToDisplay(range) {
+            /** @type {string[]} */
             var verses = []
             if (null === range || undefined === range) return []
             if (!this.editedElement.data.song || !this.editedElement.data.song.song) return []
             if (range == '') {
                 this.editedElement.data.song.song.verses.forEach(function (verse) {
-                    verses.push(verse.number)
+                    verses.push(String(verse.number))
                 })
                 return verses
             }
@@ -327,7 +395,7 @@ export default {
                 if (subRange.indexOf('-') >= 0) {
                     var tmp = subRange.split('-')
                     if (tmp[0] != '' && tmp[1] != '') {
-                        if (!isNaN(tmp[0]) && !isNaN(tmp[1])) {
+                        if (!Number.isNaN(Number(tmp[0])) && !Number.isNaN(Number(tmp[1]))) {
                             for (var i = parseInt(tmp[0]); i <= parseInt(tmp[1]); i++) {
                                 verses.push(i.toString())
                             }
@@ -341,20 +409,27 @@ export default {
             })
             return verses
         },
+        /**
+         * Erzeugt den zitierfähigen Text des ausgewählten Liedes.
+         *
+         * @returns {string} Der formatierte Text.
+         */
         quotableText() {
             var e = this.editedElement
+            const song = e.data.song.song
+            if (!song) return ''
 
             var text = ''
-            var title = this.displayTitle(this.editedElement.data.song.song)
+            var title = this.displayTitle(e.data.song)
             if (title.trim().length > 0) {
                 text = '<b>' + title + '</b>\n\n'
             }
 
             this.getVersesToDisplay(e.data.verses).forEach(function (verseNumber) {
-                e.data.song.song.verses.forEach(function (verse) {
+                song.verses.forEach(function (verse) {
                     if (verse.number == verseNumber) {
                         if (verse.refrain_before) {
-                            text = text + '<p>' + e.data.song.song.refrain + '</p>'
+                            text = text + '<p>' + song.refrain + '</p>'
                         }
                         text =
                             text +
@@ -363,7 +438,7 @@ export default {
                             verse.text +
                             '</p>'
                         if (verse.refrain_after) {
-                            text = text + '<p>' + e.data.song.song.refrain + '</p>'
+                            text = text + '<p>' + song.refrain + '</p>'
                         }
                     }
                 })
@@ -371,12 +446,25 @@ export default {
 
             return text
         },
+        /**
+         * Formatiert die Bezeichnung eines Gesangbuchs.
+         *
+         * @param {string} songbook Gesangbuch in der Form „Titel||Abkürzung“.
+         * @returns {string} Anzeigebezeichnung des Gesangbuchs.
+         */
         songbookTitle(songbook) {
             var tmp = songbook.split('||')
             return tmp[0] + ' (' + tmp[1] + ')'
         },
+        /**
+         * Übernimmt die geänderte Strophenauswahl.
+         *
+         * @param {Event} event Eingabeereignis des Textfelds.
+         * @returns {void}
+         */
         updateQuote(event) {
-            this.editedElement.data.verses = event.target.value
+            const target = /** @type {HTMLInputElement | null} */ (event.target)
+            this.editedElement.data.verses = target?.value || ''
             this.quote = this.quotableText()
         },
     },

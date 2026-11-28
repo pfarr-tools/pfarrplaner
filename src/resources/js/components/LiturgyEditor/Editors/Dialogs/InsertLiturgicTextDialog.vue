@@ -36,14 +36,14 @@
     >
         <div class="row">
             <div class="col-sm-6">
-                <div v-if="lists.texts.length > 0">
+                <div v-if="injectedLists.texts.length > 0">
                     <form-selectize
                         label="Textbaustein"
-                        :options="lists.texts"
+                        :options="injectedLists.texts"
                         title-key="title"
                         :settings="selectizeSettings"
                         v-model="selectedText"
-                        :key="lists.texts.length"
+                        :key="injectedLists.texts.length"
                     />
                 </div>
 
@@ -133,17 +133,45 @@ import { NameService } from '../../../../libraries/NameService'
 export default {
     name: 'InsertLiturgicTextDialog',
     emits: ['input'],
-    props: ['service'],
+    props: {
+        service: {
+            /** @type {import('vue').PropType<import('../../Types/LiturgyEditorTypes').Service>} */
+            type: Object,
+            required: true,
+        },
+    },
     components: { FormGroup, FormSelectize, NavButton, Modal },
     inject: ['lists'],
     computed: {
+        /**
+         * Gibt die vom übergeordneten Editor bereitgestellten Auswahllisten zurück.
+         *
+         * @returns {import('../../Types/LiturgyEditorTypes').InjectedLists} Die Auswahllisten.
+         */
+        injectedLists() {
+            const ctx =
+                /** @type {{ lists: import('../../Types/LiturgyEditorTypes').InjectedLists }} */ (
+                    /** @type {unknown} */ (this)
+                )
+            return ctx.lists
+        },
+        /**
+         * Gibt den ausgewählten Text ohne Platzhalterersetzung zurück.
+         *
+         * @returns {string} Der ausgewählte Text.
+         */
         myUnfilteredText() {
-            if (isNaN(this.selectedText)) return ''
-            let t = this.lists.texts.filter((item) => item.id == this.selectedText)
+            if (isNaN(Number(this.selectedText))) return ''
+            let t = this.injectedLists.texts.filter((item) => item.id == Number(this.selectedText))
             if (!t) return ''
             if (!t[0]) return ''
-            return t[0].text
+            return t[0].text || ''
         },
+        /**
+         * Gibt den ausgewählten Text mit ersetzten Platzhaltern zurück.
+         *
+         * @returns {string} Der aufbereitete Text.
+         */
         myText() {
             return this.replaceMarkers(this.myUnfilteredText)
         },
@@ -157,7 +185,10 @@ export default {
             selectizeSettings: {
                 searchField: ['title', 'source', 'data'],
                 render: {
-                    option: function (item, escape) {
+                    option: function (
+                        /** @type {import('../../Types/LiturgyEditorTypes').LiturgicalText} */ item,
+                        /** @type {(value: string | undefined) => string} */ escape,
+                    ) {
                         let t = '<div>' + escape(item.title)
                         if (item.source)
                             t +=
@@ -172,9 +203,15 @@ export default {
         }
     },
     methods: {
+        /**
+         * Ersetzt die Platzhalter des Textes durch die Daten der ausgewählten Personen.
+         *
+         * @param {string} text Text mit Platzhaltern.
+         * @returns {string} Text mit ersetzten Platzhaltern.
+         */
         replaceMarkers(text) {
             if (!text) return ''
-            let dataset = {}
+            let dataset = /** @type {Record<string, string | null>} */ ({})
 
             // wedding
             if (this.replacementWedding && text.includes('[trauung:')) {
@@ -206,7 +243,10 @@ export default {
                 let funeral = this.service.funerals.filter(
                     (item) => item.id == this.replacementFuneral,
                 )[0]
-                let nameSet = new NameService(funeral.buried_name, funeral.spoken_name || null)
+                let nameSet = new NameService(
+                    funeral.buried_name,
+                    /** @type {null} */ (/** @type {unknown} */ (funeral.spoken_name || null)),
+                )
 
                 let pronounset1 = PronounSetFactory.get(funeral.pronoun_set)
 

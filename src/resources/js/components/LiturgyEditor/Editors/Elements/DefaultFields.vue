@@ -57,16 +57,26 @@ export default {
     name: 'DefaultFields',
     components: { FormTextarea, FormInput },
     props: {
-        element: Object,
-        service: Object,
+        element: {
+            /** @type {import('vue').PropType<import('../../Types/LiturgyEditorTypes').LiturgyElement>} */
+            type: Object,
+            required: true,
+        },
+        service: {
+            /** @type {import('vue').PropType<import('../../Types/LiturgyEditorTypes').Service>} */
+            type: Object,
+            required: true,
+        },
         agendaMode: {
             type: Boolean,
             default: false,
         },
     },
     data() {
-        var e = this.element
-        if (undefined == e.data) e.data = {}
+        const e = /** @type {import('../../Types/LiturgyEditorTypes').LiturgyItem} */ (
+            /** @type {unknown} */ (this.element)
+        )
+        if (undefined == e.data) e.data = { responsible: [] }
         if (undefined == e.data.agenda_instructions) e.data.agenda_instructions = ''
         return {
             editedElement: e,

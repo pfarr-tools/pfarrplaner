@@ -121,7 +121,7 @@
                         >
                             <button
                                 class="btn btn-sm btn-danger"
-                                @click.prevent="deleteVerse(verseKey)"
+                                @click.prevent="deleteVerse(Number(verseKey))"
                             >
                                 <span class="mdi mdi-delete"></span>
                             </button>
@@ -175,6 +175,12 @@ export default {
                 refrain_after: false,
             })
         },
+        /**
+         * Löscht die Strophe am angegebenen Index.
+         *
+         * @param {number} verseIndex Index der zu löschenden Strophe.
+         * @returns {void}
+         */
         deleteVerse(verseIndex) {
             this.song.song.verses.splice(verseIndex, 1)
         },

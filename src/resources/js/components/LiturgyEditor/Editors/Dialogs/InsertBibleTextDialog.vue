@@ -52,11 +52,17 @@ import RelativeDate from '@pfarr.tools/relative-date'
 export default {
     name: 'InsertBibleTextDialog',
     emits: ['input'],
-    props: ['service'],
+    props: {
+        service: {
+            /** @type {import('vue').PropType<import('../../Types/LiturgyEditorTypes').Service>} */
+            type: Object,
+            required: true,
+        },
+    },
     components: { FormBibleReferenceInput, Modal },
     data() {
-        let textSources = {}
-        if (undefined !== this.service.liturgicalInfo.title) {
+        let textSources = /** @type {Record<string, string | undefined>} */ ({})
+        if (undefined !== this.service.liturgicalInfo?.title) {
             textSources['Perikope für ' + this.service.liturgicalInfo.title] =
                 this.service.liturgicalInfo.currentPerikope
             for (let i = 1; i <= 6; i++) {

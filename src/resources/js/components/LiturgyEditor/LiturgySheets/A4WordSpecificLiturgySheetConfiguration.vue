@@ -98,19 +98,39 @@
 import LiturgySheetConfigurationForm from './LiturgySheetConfigurationForm.vue'
 import FormCheck from '../../Ui/forms/FormCheck.vue'
 import FormSelectize from '../../Ui/forms/FormSelectize.vue'
+import axios from 'axios'
 export default {
     name: 'A4WordSpecificLiturgySheetConfiguration',
     components: { FormSelectize, FormCheck, LiturgySheetConfigurationForm },
-    props: ['service', 'sheet'],
+    props: {
+        service: {
+            /** @type {import('vue').PropType<import('../Types/LiturgyEditorTypes').Service>} */
+            type: Object,
+            required: true,
+        },
+        sheet: {
+            /** @type {import('vue').PropType<import('../Types/LiturgyEditorTypes').LiturgySheet>} */
+            type: Object,
+            required: true,
+        },
+    },
+    /**
+     * Lädt die möglichen Empfänger der Predigthilfen.
+     *
+     * @returns {Promise<void>}
+     */
     async created() {
         this.recipients = (
-            await axios.get(route('liturgy.recipients', this.service.slug))
+            await axios.get(route('liturgy.recipients', [this.service.slug]))
         ).data.recipients
     },
     data() {
         return {
-            myConfig: this.sheet.config,
-            recipients: [],
+            myConfig:
+                /** @type {{ recipients: number[], includeTable?: boolean, includeTexts?: boolean, includeSongTexts?: boolean, includeAllTexts?: boolean, includeAdditionalHeaders?: boolean, includeFullReadings?: boolean }} */ (
+                    /** @type {unknown} */ (this.sheet.config || { recipients: [] })
+                ),
+            recipients: /** @type {Array<{ id: number, name?: string }>} */ ([]),
         }
     },
 }

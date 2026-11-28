@@ -73,9 +73,20 @@ export default {
         }
     },
     methods: {
+        /**
+         * Schaltet das Dropdown um.
+         *
+         * @returns {void}
+         */
         toggle() {
             this.t = !this.t
         },
+        /**
+         * Übernimmt den ausgewählten Textbaustein.
+         *
+         * @param {string} e Ausgewählter Textbaustein.
+         * @returns {void}
+         */
         set(e) {
             this.$emit('input', e)
             if (this.remember) this.myLabel = e

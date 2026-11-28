@@ -36,7 +36,7 @@
             v-for="(item, itemKey) in myItems"
             :key="itemKey"
             class="dropdown-item"
-            :title="item.title || ''"
+            :title="String(item || '')"
             href="#"
             @click.prevent.stop="submit(item)"
         >
@@ -49,9 +49,15 @@
 export default {
     name: 'ReplacementMenu',
     emits: ['input'],
-    props: ['menu'],
+    props: {
+        menu: {
+            /** @type {import('vue').PropType<import('../../Types/LiturgyEditorTypes').ReplacementMenu>} */
+            type: Object,
+            required: true,
+        },
+    },
     data() {
-        let myItems = {}
+        let myItems = /** @type {Record<string, string | number | undefined>} */ ({})
         // filter empty items
         for (let itemKey in this.menu.items) {
             if (this.menu.items[itemKey]) myItems[itemKey] = this.menu.items[itemKey]
@@ -59,6 +65,12 @@ export default {
         return { myItems }
     },
     methods: {
+        /**
+         * Gibt den ausgewählten Ersetzungstext an die Elternkomponente weiter.
+         *
+         * @param {string | number | undefined} text Ausgewählter Text.
+         * @returns {void}
+         */
         submit(text) {
             this.$emit('input', text)
         },

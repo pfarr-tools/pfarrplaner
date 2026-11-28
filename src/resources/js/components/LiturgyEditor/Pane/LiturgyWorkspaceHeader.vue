@@ -64,7 +64,11 @@ import dayjs from 'dayjs'
 export default {
     name: 'LiturgyWorkspaceHeader',
     props: {
-        service: Object,
+        service: {
+            /** @type {import('vue').PropType<import('../Types/LiturgyEditorTypes').Service>} */
+            type: Object,
+            required: true,
+        },
         templateMode: Boolean,
         editable: Boolean,
         blockCount: {
@@ -73,24 +77,40 @@ export default {
         },
     },
     computed: {
+        /**
+         * Gibt den Titel der Arbeitsfläche zurück.
+         *
+         * @returns {string} Seitentitel.
+         */
         pageTitle() {
             if (this.templateMode) return 'Vorlage bearbeiten'
             return 'Liturgie für ' + dayjs(this.service.date).locale('de').format('DD.MM.YYYY')
         },
+        /**
+         * Gibt die liturgische Bezeichnung des Tages zurück.
+         *
+         * @returns {string} Liturgische Bezeichnung.
+         */
         liturgicalLabel() {
             return this.service.liturgicalInfo?.Bezeichnung || ''
         },
+        /**
+         * Erzeugt die Aufstellung der mitwirkenden Personen.
+         *
+         * @returns {string} Formatierte Aufstellung.
+         */
         credits() {
-            let ministries = {
-                P: this.service.pastors,
-                O: this.service.organists,
-                M: this.service.sacristans,
-                ...this.service.ministriesByCategory,
-            }
-            let c = []
+            const ministries =
+                /** @type {Record<string, import('../Types/LiturgyEditorTypes').Person[]>} */ ({
+                    P: this.service.pastors,
+                    O: this.service.organists,
+                    M: this.service.sacristans,
+                    ...this.service.ministriesByCategory,
+                })
+            let c = /** @type {string[]} */ ([])
             for (const category in ministries) {
-                let names = []
-                ministries[category].forEach((person) => names.push(person.name))
+                let names = /** @type {string[]} */ ([])
+                ministries[category]?.forEach((person) => names.push(person.name))
                 if (names.length) c.push(category + ': ' + names.join(', '))
             }
             return c.join(' &middot; ')

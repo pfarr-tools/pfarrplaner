@@ -77,11 +77,23 @@ export default {
         }
     },
     methods: {
+        /**
+         * Schaltet das Dropdown um und verhindert das Standardverhalten.
+         *
+         * @param {MouseEvent} e Klickereignis.
+         * @returns {void}
+         */
         toggle(e) {
             e.preventDefault()
             e.stopPropagation()
             this.t = !this.t
         },
+        /**
+         * Übernimmt die ausgewählte Formatierung.
+         *
+         * @param {string} e Ausgewählter Wert.
+         * @returns {void}
+         */
         set(e) {
             this.$emit('input', e)
             if (this.remember) this.myLabel = e

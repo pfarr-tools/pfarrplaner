@@ -54,29 +54,51 @@
             v-else
             label="Vorgeschlagener Prompt"
             v-model="prompt"
-            rows="20"
+            :rows="20"
         />
     </div>
 </template>
 
 <script>
 import FormTextarea from '../../Ui/forms/FormTextarea.vue'
+import axios from 'axios'
 
 export default {
     name: 'AIPromptLiturgySheetDialog',
     components: { FormTextarea },
-    props: ['service', 'sheet'],
+    props: {
+        service: {
+            /** @type {import('vue').PropType<import('../Types/LiturgyEditorTypes').Service>} */
+            type: Object,
+            required: true,
+        },
+        sheet: {
+            /** @type {import('vue').PropType<import('../Types/LiturgyEditorTypes').LiturgySheet>} */
+            type: Object,
+            required: true,
+        },
+    },
     data() {
         return {
             loading: true,
-            error: null,
+            error: /** @type {string | null} */ (null),
             prompt: '',
         }
     },
+    /**
+     * Lädt den zu bearbeitenden Text beim Einbinden der Komponente.
+     *
+     * @returns {void}
+     */
     mounted() {
         this.loadData()
     },
     methods: {
+        /**
+         * Lädt den vorgeschlagenen Prompt vom Server.
+         *
+         * @returns {void}
+         */
         loadData() {
             this.loading = true
             this.error = null
@@ -92,6 +114,11 @@ export default {
                     this.loading = false
                 })
         },
+        /**
+         * Kopiert den Prompt in die Zwischenablage.
+         *
+         * @returns {void}
+         */
         copyToClipboard() {
             navigator.clipboard.writeText(this.prompt)
         },

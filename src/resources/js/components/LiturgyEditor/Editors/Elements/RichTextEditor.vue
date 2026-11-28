@@ -166,6 +166,13 @@ export default {
         this.editor.destroy()
     },
     methods: {
+        /**
+         * Fügt Text am aktuellen Cursor ein.
+         *
+         * @param {string} value Einzufügender Text.
+         * @param {boolean} withHtml Ob der Text als HTML eingefügt wird.
+         * @returns {void}
+         */
         insertText(value, withHtml = false) {
             if (!value) return
             if (withHtml) {

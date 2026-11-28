@@ -58,7 +58,7 @@
                 <form-textarea
                     id="psalmText"
                     label="Text"
-                    rows="10"
+                    :rows="10"
                     v-model="editedElement.data.psalm.text"
                 />
                 <form-textarea
@@ -145,6 +145,7 @@ import FormSelectize from '../../Ui/forms/FormSelectize.vue'
 import FormTextarea from '../../Ui/forms/FormTextarea.vue'
 import TextStats from '../Elements/TextStats.vue'
 import TimeFields from './Elements/TimeFields.vue'
+import { typedApi } from '../Types/ApiClient.js'
 
 export default {
     name: 'PsalmEditor',
@@ -157,8 +158,16 @@ export default {
         FormSelectize,
     },
     props: {
-        element: Object,
-        service: Object,
+        element: {
+            /** @type {import('vue').PropType<import('../Types/LiturgyEditorTypes').PsalmItem>} */
+            type: Object,
+            required: true,
+        },
+        service: {
+            /** @type {import('vue').PropType<import('../Types/LiturgyEditorTypes').Service>} */
+            type: Object,
+            required: true,
+        },
         agendaMode: {
             type: Boolean,
             default: false,
@@ -169,12 +178,13 @@ export default {
      * @returns {Promise<void>}
      */
     async created() {
-        const psalms = await this.$api().get(route('api.psalms.index'))
-        if (psalms.data) {
-            psalms.data.forEach((psalm) => {
+        const response = await typedApi(this.$api)().get(route('api.psalms.index'))
+        const psalms = /** @type {import('../Types/LiturgyEditorTypes').Psalm[]} */ (response.data)
+        if (psalms) {
+            psalms.forEach((psalm) => {
                 psalm['name'] = this.displayTitle(psalm)
             })
-            this.psalms = psalms.data
+            this.psalms = psalms
         }
     },
     data() {
@@ -190,21 +200,24 @@ export default {
         }
 
         if (undefined == this.element.data.psalm) {
-            this.element.data = {}
-            this.element.data['psalm'] = {}
-            this.element.data['psalm'] = emptyPsalm
+            this.element.data.psalm = emptyPsalm
         }
         var editedElement = this.element
         return {
             editedElement: editedElement,
             emptyPsalm: emptyPsalm,
             editPsalm: false,
-            psalms: null,
+            psalms: /** @type {import('../Types/LiturgyEditorTypes').Psalm[] | null} */ (null),
             psalmIsDirty: false,
             selectedPsalm: editedElement.data.psalm.id,
         }
     },
     methods: {
+        /**
+         * Speichert die Änderungen am Ablaufelement.
+         *
+         * @returns {void}
+         */
         save: function () {
             this.$inertia.patch(
                 route('liturgy.item.update', {
@@ -212,12 +225,19 @@ export default {
                     block: this.element.liturgy_block_id,
                     item: this.element.id,
                 }),
-                this.editedElement,
+                /** @type {import('@inertiajs/core').RequestPayload} */ (
+                    /** @type {unknown} */ (this.editedElement)
+                ),
                 { preserveState: false },
             )
         },
+        /**
+         * Speichert den Psalm als neuen Eintrag in der Bibliothek.
+         *
+         * @returns {void}
+         */
         saveText() {
-            this.$api()
+            typedApi(this.$api)()
                 .post(route('api.psalms.store'), this.editedElement.data.psalm)
                 .then((response) => {
                     return response.data
@@ -230,8 +250,13 @@ export default {
                 })
             this.psalmIsDirty = false
         },
+        /**
+         * Aktualisiert den Psalm in der Bibliothek.
+         *
+         * @returns {void}
+         */
         updateText() {
-            this.$api()
+            typedApi(this.$api)()
                 .patch(
                     route('api.psalm.update', {
                         psalm: this.editedElement.data.psalm.id,
@@ -249,8 +274,14 @@ export default {
                 })
             this.psalmIsDirty = false
         },
+        /**
+         * Erzeugt die Anzeigebezeichnung eines Psalms.
+         *
+         * @param {import('../Types/LiturgyEditorTypes').Psalm} psalm Der Psalm.
+         * @returns {string} Die Anzeigebezeichnung.
+         */
         displayTitle(psalm) {
-            var title = psalm.title
+            var title = psalm.title || ''
             if (psalm.reference) {
                 title = psalm.reference + ' ' + title
             }
@@ -261,6 +292,11 @@ export default {
             }
             return title
         },
+        /**
+         * Erzeugt den zitierfähigen Text des ausgewählten Psalms.
+         *
+         * @returns {string} Der formatierte Text.
+         */
         quotableText() {
             var text = ''
             var title = this.displayTitle(this.editedElement.data.psalm)
@@ -271,11 +307,17 @@ export default {
 
             return text
         },
+        /**
+         * Übernimmt den ausgewählten Psalm in das bearbeitete Element.
+         *
+         * @param {number | string} e ID des ausgewählten Psalms.
+         * @returns {void}
+         */
         handlePsalmSelection(e) {
             this.selectedPsalm = e
 
-            var found = false
-            this.psalms.forEach(function (psalm) {
+            let found = /** @type {import('../Types/LiturgyEditorTypes').Psalm | false} */ (false)
+            this.psalms?.forEach(function (psalm) {
                 if (psalm.id == e) found = psalm
             })
             if (found) this.editedElement.data.psalm = found

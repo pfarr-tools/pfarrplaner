@@ -49,6 +49,7 @@
 import Modal from '../../../Ui/modals/Modal.vue'
 import { romanize } from '@pfarr.tools/romanize'
 import FormFileUpload from '../../../Ui/forms/FormFileUpload.vue'
+import { typedApi } from '../../Types/ApiClient.js'
 
 export default {
     name: 'InsertWordDocumentDialog',
@@ -57,15 +58,22 @@ export default {
     data() {
         return {
             insertBibleReference: '',
+            uploading: false,
         }
     },
     methods: {
+        /**
+         * Lädt ein Worddokument hoch und übernimmt den importierten Text.
+         *
+         * @param {File} file Hochgeladene Datei.
+         * @returns {void}
+         */
         upload(file) {
             let fd = new FormData()
             fd.append('import', file)
 
             this.uploading = true
-            this.$api()
+            typedApi(this.$api)()
                 .post(route('api.liturgy.text.import'), fd, {
                     headers: {
                         'Content-Type': 'multipart/form-data',

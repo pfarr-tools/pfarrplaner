@@ -38,21 +38,37 @@
 <script>
 import TextStats from './TextStats.vue'
 
+/**
+ * Berechnet die Redezeit eines Ablaufelements in Sekunden.
+ *
+ * @param {import('../Types/LiturgyEditorTypes').LiturgyItem} item Ablaufelement.
+ * @param {import('../Types/LiturgyEditorTypes').Service} service Gottesdienst.
+ * @param {boolean} rounded Ob auf 30 Sekunden gerundet wird.
+ * @param {number} wpm Standardlesegeschwindigkeit in Wörtern pro Minute.
+ * @returns {number} Redezeit in Sekunden.
+ */
 export function speechTimeInSeconds(item, service, rounded, wpm) {
+    /**
+     * Ermittelt die Nummern der zu singenden Strophen.
+     *
+     * @param {import('../Types/LiturgyEditorTypes').LiturgyItem} song Liedelement.
+     * @returns {string[]} Nummern der zu singenden Strophen.
+     */
     function getVersesToDisplay(song) {
         const range = song.data.verses
+        /** @type {string[]} */
         var verses = []
         if (undefined == song.data.song) return []
         if (undefined == song.data.song.song) return []
         if (null === range || undefined === range || range == '') {
-            song.data.song.song.verses.forEach((v) => verses.push(v.number))
+            song.data.song.song.verses.forEach((v) => verses.push(String(v.number)))
             return verses
         }
         range.split('+').forEach(function (subRange) {
             if (subRange.indexOf('-') >= 0) {
                 var tmp = subRange.split('-')
                 if (tmp[0] != '' && tmp[1] != '') {
-                    if (!isNaN(tmp[0]) && !isNaN(tmp[1])) {
+                    if (!Number.isNaN(Number(tmp[0])) && !Number.isNaN(Number(tmp[1]))) {
                         for (var i = parseInt(tmp[0]); i <= parseInt(tmp[1]); i++)
                             verses.push(i.toString())
                     }
@@ -65,23 +81,36 @@ export function speechTimeInSeconds(item, service, rounded, wpm) {
         })
         return verses
     }
+    /**
+     * Erzeugt den zitierfähigen Text eines Liedelements.
+     *
+     * @param {import('../Types/LiturgyEditorTypes').LiturgyItem} song Liedelement.
+     * @returns {string} Zitierfähiger Text.
+     */
     function quotableSongText(song) {
+        const songDetail = song.data.song?.song
+        if (!songDetail) return ''
         var text = ''
         getVersesToDisplay(song).forEach(function (verseNumber) {
-            song.data.song.song.verses.forEach(function (verse) {
+            songDetail.verses.forEach(function (verse) {
                 if (verse.number == verseNumber) {
-                    if (verse.refrain_before) text += '<p>' + song.data.song.song.refrain + '</p>'
+                    if (verse.refrain_before) text += '<p>' + String(songDetail.refrain) + '</p>'
                     text +=
                         '<p>' +
                         (verse.number != '' ? verse.number + '. ' : '') +
                         verse.text +
                         '</p>'
-                    if (verse.refrain_after) text += '<p>' + song.data.song.song.refrain + '</p>'
+                    if (verse.refrain_after) text += '<p>' + String(songDetail.refrain) + '</p>'
                 }
             })
         })
         return text
     }
+    /**
+     * Ermittelt den Text des Ablaufelements.
+     *
+     * @returns {string} Text des Elements.
+     */
     function getItemText() {
         switch (item.data_type) {
             case 'freetext':
@@ -113,28 +142,52 @@ export function speechTimeInSeconds(item, service, rounded, wpm) {
               : item.data_type === 'freetext' && item.title === 'Ehr sei dem Vater'
                 ? 40
                 : wpm || 140
-    const effectiveWpm = item.data.wpm || typeWpm
+    const effectiveWpm = Number(item.data.wpm || typeWpm)
     const words = getItemText().trim().split(/\s+/).length
-    const seconds = parseInt((words / effectiveWpm) * 60, 10)
+    const seconds = Math.floor((words / effectiveWpm) * 60)
     return rounded ? Math.ceil(seconds / 30) * 30 : seconds
 }
 
 export default {
     name: 'ItemTextStats',
     components: { TextStats },
-    props: ['item', 'service'],
+    props: {
+        item: {
+            /** @type {import('vue').PropType<import('../Types/LiturgyEditorTypes').LiturgyItem>} */
+            type: Object,
+            required: true,
+        },
+        service: {
+            /** @type {import('vue').PropType<import('../Types/LiturgyEditorTypes').Service>} */
+            type: Object,
+            required: true,
+        },
+    },
     data() {
+        const pageProps = /** @type {import('../Types/LiturgyEditorTypes').LiturgyPageProps} */ (
+            /** @type {unknown} */ (this.$page.props)
+        )
         return {
-            rounded: this.$page.props.settings.liturgy_times_rounded ? true : false,
-            wpm: this.$page.props.settings.wpm || 110,
+            rounded: pageProps.settings.liturgy_times_rounded ? true : false,
+            wpm: pageProps.settings.wpm || 110,
         }
     },
     computed: {
+        /**
+         * Gibt die Anzeige der voraussichtlichen Redezeit zurück.
+         *
+         * @returns {string} Formatierte Redezeit.
+         */
         speechTime() {
             return this.item.data.time || this.calculatedSpeechTime()
         },
     },
     methods: {
+        /**
+         * Ermittelt den Text des bearbeiteten Elements.
+         *
+         * @returns {string} Text des Elements.
+         */
         getItemText() {
             switch (this.item.data_type) {
                 case 'freetext':
@@ -162,6 +215,11 @@ export default {
             }
             return ''
         },
+        /**
+         * Ermittelt die für das Element gültige Lesegeschwindigkeit.
+         *
+         * @returns {number} Wörter pro Minute.
+         */
         getItemWPM() {
             const typeWpm =
                 this.item.data_type === 'song'
@@ -172,16 +230,23 @@ export default {
                           this.item.title === 'Ehr sei dem Vater'
                         ? 40
                         : this.wpm || 140
-            return this.item.data.wpm || typeWpm
+            return Number(this.item.data.wpm || typeWpm)
         },
+        /**
+         * Ermittelt die Nummern der zu singenden Strophen.
+         *
+         * @param {import('../Types/LiturgyEditorTypes').LiturgyItem} song Liedelement.
+         * @returns {string[]} Nummern der zu singenden Strophen.
+         */
         getVersesToDisplay(song) {
             const range = song.data.verses
+            /** @type {string[]} */
             var verses = []
             if (undefined == song.data.song) return []
             if (undefined == song.data.song.song) return []
             if (null === range || undefined === range || range == '') {
                 song.data.song.song.verses.forEach(function (verse) {
-                    verses.push(verse.number)
+                    verses.push(String(verse.number))
                 })
                 return verses
             }
@@ -189,7 +254,7 @@ export default {
                 if (subRange.indexOf('-') >= 0) {
                     var tmp = subRange.split('-')
                     if (tmp[0] != '' && tmp[1] != '') {
-                        if (!isNaN(tmp[0]) && !isNaN(tmp[1])) {
+                        if (!Number.isNaN(Number(tmp[0])) && !Number.isNaN(Number(tmp[1]))) {
                             for (var i = parseInt(tmp[0]); i <= parseInt(tmp[1]); i++) {
                                 verses.push(i.toString())
                             }
@@ -203,13 +268,21 @@ export default {
             })
             return verses
         },
+        /**
+         * Erzeugt den zitierfähigen Text eines Liedelements.
+         *
+         * @param {import('../Types/LiturgyEditorTypes').LiturgyItem} song Liedelement.
+         * @returns {string} Zitierfähiger Text.
+         */
         quotableSongText(song) {
+            const songDetail = song.data.song?.song
+            if (!songDetail) return ''
             var text = ''
             this.getVersesToDisplay(song).forEach(function (verseNumber) {
-                song.data.song.song.verses.forEach(function (verse) {
+                songDetail.verses.forEach(function (verse) {
                     if (verse.number == verseNumber) {
                         if (verse.refrain_before) {
-                            text = text + '<p>' + song.data.song.song.refrain + '</p>'
+                            text = text + '<p>' + String(songDetail.refrain) + '</p>'
                         }
                         text =
                             text +
@@ -218,37 +291,51 @@ export default {
                             verse.text +
                             '</p>'
                         if (verse.refrain_after) {
-                            text = text + '<p>' + song.data.song.song.refrain + '</p>'
+                            text = text + '<p>' + String(songDetail.refrain) + '</p>'
                         }
                     }
                 })
             })
             return text
         },
+        /**
+         * Zählt die Wörter des Elements.
+         *
+         * @returns {number} Anzahl der Wörter.
+         */
         wordCount() {
             return this.getItemText().trim().split(/\s+/).length
         },
+        /**
+         * Formatiert eine Zeitangabe im Format H:MM:SS.
+         *
+         * @param {number} sec_num Zeit in Sekunden.
+         * @returns {string} Formatierte Zeitangabe.
+         */
         formatTime(sec_num) {
-            var hours = Math.floor(sec_num / 3600)
-            var minutes = Math.floor((sec_num - hours * 3600) / 60)
-            var seconds = sec_num - hours * 3600 - minutes * 60
+            const hours = Math.floor(sec_num / 3600)
+            const minutes = Math.floor((sec_num - hours * 3600) / 60)
+            const seconds = sec_num - hours * 3600 - minutes * 60
 
-            var hoursText = ''
-            if (hours) {
-                hoursText = hours + ':'
-            }
-            if (minutes < 10) {
-                minutes = '0' + minutes
-            }
-            if (seconds < 10) {
-                seconds = '0' + seconds
-            }
-            return hoursText + minutes + ':' + seconds
+            const hoursText = hours ? hours + ':' : ''
+            const minutesText = String(minutes).padStart(2, '0')
+            const secondsText = String(seconds).padStart(2, '0')
+            return hoursText + minutesText + ':' + secondsText
         },
+        /**
+         * Berechnet die Redezeit des Elements in Sekunden.
+         *
+         * @returns {number} Redezeit in Sekunden.
+         */
         speechTimeInSeconds() {
-            let seconds = parseInt((this.wordCount() / this.getItemWPM()) * 60, 10)
+            let seconds = Math.floor((this.wordCount() / this.getItemWPM()) * 60)
             return this.rounded ? Math.ceil(seconds / 30) * 30 : seconds
         },
+        /**
+         * Formatiert die voraussichtliche Redezeit.
+         *
+         * @returns {string} Formatierte Redezeit.
+         */
         calculatedSpeechTime() {
             return this.formatTime(this.speechTimeInSeconds())
         },

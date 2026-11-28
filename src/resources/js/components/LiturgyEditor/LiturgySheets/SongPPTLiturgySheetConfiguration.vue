@@ -138,7 +138,7 @@
                         v-if="!titleSlideAttachments.length"
                         title="Titelfolie"
                         :single="true"
-                        :upload-route="route('service.attach', service.slug)"
+                        :upload-route="route('service.attach', [service.slug])"
                         chunk-upload-route="/api/attachment-uploads"
                         :chunk-target="{
                             target_type: 'App\\Models\\Service',
@@ -211,7 +211,7 @@
                 <hr />
                 <FormSelectize
                     label="Veranstaltungen aus folgenden Kirchengemeinden einschließen"
-                    :key="this.myCities.length"
+                    :key="myCities.length"
                     multiple
                     v-model="myConfig.showAdsFromCities"
                     name="config[showAdsFromCities][]"
@@ -254,6 +254,7 @@ import Tabs from '../../Ui/tabs/tabs.vue'
 import Tab from '../../Ui/tabs/tab.vue'
 import TabHeaders from '../../Ui/tabs/tabHeaders.vue'
 import TabHeader from '../../Ui/tabs/tabHeader.vue'
+import { typedApi } from '../Types/ApiClient.js'
 /* global route */
 export default {
     name: 'SongPPTLiturgySheetConfiguration',
@@ -270,25 +271,46 @@ export default {
         FormCheck,
         LiturgySheetConfigurationForm,
     },
-    props: ['service', 'sheet'],
+    props: {
+        service: {
+            /** @type {import('vue').PropType<import('../Types/LiturgyEditorTypes').Service>} */
+            type: Object,
+            required: true,
+        },
+        sheet: {
+            /** @type {import('vue').PropType<import('../Types/LiturgyEditorTypes').LiturgySheet>} */
+            type: Object,
+            required: true,
+        },
+    },
+    /**
+     * Lädt die verfügbaren Kirchengemeinden.
+     *
+     * @returns {void}
+     */
     created() {
-        this.$api()
+        typedApi(this.$api)()
             .get(route('api.cities.index'))
             .then((response) => {
-                this.myCities = response.data
+                this.myCities = /** @type {Array<{ id: number, name?: string }>} */ (response.data)
             })
     },
     data() {
         /** Keep attachment selection reactive without mutating the service prop. */
-        const myAttachments = [...(this.service.attachments || [])]
-        const myConfig = this.sheet.config
+        const myAttachments = /** @type {import('../Types/LiturgyEditorTypes').Attachment[]} */ ([
+            ...(this.service.attachments || []),
+        ])
+        const myConfig =
+            /** @type {{ showAdsFromCities?: number[], adLoopDelay?: number | string, outputFormat?: string, slideBetweenElements?: string, includeAdLoopElements?: number[], includeAdsLoopElements?: number[], titleSlideAttachmentId?: number | null, backgroundColor?: string, backgroundColorEmpty?: string, textColor?: string, fontSize?: number | string, verticalAlignment?: string, titleSlideTitle?: string, titleSlideSubtitle?: string, includeJingleAndIntro?: boolean, includeCredits?: boolean, includeSongList?: boolean, includeSongbookReference?: boolean, renderMusic?: boolean, includeVirtualSongsheetQR?: boolean, includeAdLoopStart?: boolean, includeAdLoopEnd?: boolean }} */ (
+                /** @type {unknown} */ (this.sheet.config || {})
+            )
         if (!(myConfig.showAdsFromCities || []).length)
-            myConfig.showAdsFromCities = [this.service.city_id]
-        myConfig.adLoopDelay = parseInt(myConfig.adLoopDelay || '7')
+            myConfig.showAdsFromCities = [this.service.city_id || 0]
+        myConfig.adLoopDelay = Math.floor(Number(myConfig.adLoopDelay || 7))
         if (!myConfig.outputFormat) myConfig.outputFormat = 'ppt'
         if (!myConfig.slideBetweenElements) myConfig.slideBetweenElements = 'empty'
 
-        const myItems = []
+        const myItems = /** @type {Array<{ id: number, name?: string }>} */ ([])
         if (!(myConfig.includeAdsLoopElements || []).length) myConfig.includeAdLoopElements = []
         this.service.liturgy_blocks.forEach((block) => {
             block.items.forEach((item) => {
@@ -297,7 +319,7 @@ export default {
         })
 
         return {
-            myCities: [],
+            myCities: /** @type {Array<{ id: number, name?: string }>} */ ([]),
             myAttachments,
             myConfig,
             myItems,
@@ -328,7 +350,12 @@ export default {
         },
     },
     methods: {
-        /** Store the uploaded title-slide attachment in the export configuration. */
+        /**
+         * Store the uploaded title-slide attachment in the export configuration.
+         *
+         * @param {import('../Types/LiturgyEditorTypes').Attachment[] | null | undefined} attachments Hochgeladene Anhänge.
+         * @returns {void}
+         */
         setTitleSlideAttachment(attachments) {
             /** The selected title-slide attachment, when one is present. */
             const attachment = (attachments || []).find((item) => item.cut === 'ppt-title-slide')

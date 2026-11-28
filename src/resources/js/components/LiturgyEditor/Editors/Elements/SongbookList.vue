@@ -134,29 +134,52 @@ import NavButton from '../../../Ui/buttons/NavButton.vue'
 import FormInput from '../../../Ui/forms/FormInput.vue'
 import SongbookSelect from './SongbookSelect.vue'
 import FormSelectize from '../../../Ui/forms/FormSelectize.vue'
+import { typedApi } from '../../Types/ApiClient.js'
 export default {
     name: 'SongbookList',
     emits: ['update:modelValue'],
     components: { FormSelectize, SongbookSelect, FormInput, NavButton },
-    props: ['modelValue', 'allowSplit'],
+    props: {
+        modelValue: {
+            /** @type {import('vue').PropType<import('../../Types/LiturgyEditorTypes').EditableSongbook[]>} */
+            type: Array,
+            default: () => [],
+        },
+        allowSplit: {
+            type: Boolean,
+            default: false,
+        },
+    },
+    /**
+     * Lädt die verfügbaren Gesangbücher und Farben.
+     *
+     * @returns {void}
+     */
     created() {
-        this.$api()
+        typedApi(this.$api)()
             .get(route('api.songbooks.index'))
             .then((result) => {
-                this.allSongbooks = result.data
+                this.allSongbooks =
+                    /** @type {import('../../Types/LiturgyEditorTypes').EditableSongbook[]} */ (
+                        result.data
+                    )
             })
-        this.$api()
+        typedApi(this.$api)()
             .get(route('api.songbooks.colors'))
             .then((result) => {
-                this.colors = result.data
+                this.colors = /** @type {string[]} */ (result.data)
             })
     },
     data() {
         return {
             editing: -1,
-            mySongbooks: [...(this.modelValue || [])],
-            allSongbooks: [],
-            colors: [],
+            mySongbooks:
+                /** @type {import('../../Types/LiturgyEditorTypes').EditableSongbook[]} */ ([
+                    ...(this.modelValue || []),
+                ]),
+            allSongbooks:
+                /** @type {import('../../Types/LiturgyEditorTypes').EditableSongbook[]} */ ([]),
+            colors: /** @type {string[]} */ ([]),
         }
     },
     watch: {
@@ -170,9 +193,22 @@ export default {
         },
     },
     methods: {
+        /**
+         * Schaltet den Bearbeitungsmodus für einen Eintrag um.
+         *
+         * @param {number} songbookIndex Index des Eintrags.
+         * @returns {void}
+         */
         editEntry(songbookIndex) {
             this.editing = songbookIndex
         },
+        /**
+         * Ersetzt einen Eintrag durch die bearbeitete Zuordnung.
+         *
+         * @param {number} songbookIndex Index des Eintrags.
+         * @param {import('../../Types/LiturgyEditorTypes').EditableSongbook} songbook Neue Zuordnung.
+         * @returns {void}
+         */
         updateSongbook(songbookIndex, songbook) {
             this.mySongbooks.splice(songbookIndex, 1, songbook)
             this.$emit('update:modelValue', [...this.mySongbooks])
@@ -181,6 +217,12 @@ export default {
             this.editing = -1
             this.$emit('update:modelValue', [...this.mySongbooks])
         },
+        /**
+         * Löscht einen Eintrag aus der Liste.
+         *
+         * @param {number} songbookIndex Index des Eintrags.
+         * @returns {void}
+         */
         deleteEntry(songbookIndex) {
             this.mySongbooks.splice(songbookIndex, 1)
             this.$emit('update:modelValue', [...this.mySongbooks])
@@ -203,6 +245,12 @@ export default {
             this.editing = this.mySongbooks.length - 1
             this.$emit('update:modelValue', [...this.mySongbooks])
         },
+        /**
+         * Erstellt aus der Zuordnung ein separates Lied.
+         *
+         * @param {import('../../Types/LiturgyEditorTypes').EditableSongbook} songbook Zuordnung.
+         * @returns {void}
+         */
         splitOffEntry(songbook) {
             if (!confirm('Willst du wirklich ein separates Lied aus diesem Eintrag erstellen?'))
                 return

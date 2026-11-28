@@ -43,35 +43,46 @@ export default {
     name: 'TextStats',
     props: ['text', 'timeOnly', 'hideHours', 'wpm', 'speechTimeLabel'],
     methods: {
+        /**
+         * Zählt die Wörter des Textes.
+         *
+         * @returns {number} Anzahl der Wörter.
+         */
         wordCount() {
             return this.text.trim().split(/\s+/).length
         },
+        /**
+         * Formatiert eine Zeitangabe im Format HH:MM:SS.
+         *
+         * @param {number} sec_num Zeit in Sekunden.
+         * @returns {string} Formatierte Zeitangabe.
+         */
         formatTime(sec_num) {
-            var hours = Math.floor(sec_num / 3600)
-            var minutes = Math.floor((sec_num - hours * 3600) / 60)
-            var seconds = sec_num - hours * 3600 - minutes * 60
+            const hours = Math.floor(sec_num / 3600)
+            const minutes = Math.floor((sec_num - hours * 3600) / 60)
+            const seconds = sec_num - hours * 3600 - minutes * 60
 
-            if (hours < 10) {
-                var hoursText = '0' + hours
-            }
-            if (minutes < 10) {
-                minutes = '0' + minutes
-            }
-            if (seconds < 10) {
-                seconds = '0' + seconds
-            }
+            const hoursText = String(hours).padStart(2, '0')
+            const minutesText = String(minutes).padStart(2, '0')
+            const secondsText = String(seconds).padStart(2, '0')
             return (
                 (this.hideHours ? (hours > 0 ? hoursText + ':' : '') : hoursText + ':') +
-                minutes +
+                minutesText +
                 ':' +
-                seconds
+                secondsText
             )
         },
+        /**
+         * Berechnet die voraussichtliche Redezeit.
+         *
+         * @returns {string} Formatierte Redezeit.
+         */
         calculatedSpeechTime() {
             const defaultWPM = 110
             const wpm = this.wpm || defaultWPM
+            /** Geschätzte Redezeit in Sekunden. */
             const speechTime = (this.wordCount() / wpm) * 60
-            return this.formatTime(parseInt(speechTime, 10))
+            return this.formatTime(Math.floor(speechTime))
         },
     },
 }

@@ -106,8 +106,16 @@ export default {
         AIPromptLiturgySheetDialog,
     },
     props: {
-        service: Object,
-        sheets: Object,
+        service: {
+            /** @type {import('vue').PropType<import('../Types/LiturgyEditorTypes').Service>} */
+            type: Object,
+            required: true,
+        },
+        sheets: {
+            /** @type {import('vue').PropType<Record<string, import('../Types/LiturgyEditorTypes').LiturgySheet>>} */
+            type: Object,
+            required: true,
+        },
         blockCount: {
             type: Number,
             default: 0,
@@ -119,15 +127,25 @@ export default {
     },
     data() {
         return {
-            dialogs: this.createDialogs(this.sheets),
+            dialogs: /** @type {Record<string, boolean>} */ (this.createDialogs(this.sheets)),
         }
     },
     computed: {
+        /**
+         * Gibt die herunterladbaren Blätter zurück.
+         *
+         * @returns {import('../Types/LiturgyEditorTypes').LiturgySheet[]} Verfügbare Blätter.
+         */
         downloadableSheets() {
             return Object.values(this.sheets).filter(
                 (sheet) => this.showPrivileged || !sheet.privileged,
             )
         },
+        /**
+         * Gibt an, ob der Download-Button angezeigt wird.
+         *
+         * @returns {boolean} Ob Downloads verfügbar sind.
+         */
         hasDownload() {
             return this.blockCount > 0 && this.downloadableSheets.length > 0
         },
@@ -143,22 +161,50 @@ export default {
         },
     },
     methods: {
+        /**
+         * Erzeugt die Dialogzustände für alle konfigurierbaren Blätter.
+         *
+         * @param {Record<string, import('../Types/LiturgyEditorTypes').LiturgySheet>} sheets Verfügbare Blätter.
+         * @returns {Record<string, boolean>} Initiale Dialogzustände.
+         */
         createDialogs(sheets) {
+            /** @type {Record<string, boolean>} */
             const dialogs = {}
             Object.values(sheets).forEach((sheet) => {
                 if (sheet.configurationComponent) dialogs[sheet.key] = false
             })
             return dialogs
         },
+        /**
+         * Öffnet den Konfigurationsdialog eines Blatts.
+         *
+         * @param {string} key Schlüssel des Blatts.
+         * @returns {void}
+         */
         openDialog(key) {
             this.$nextTick(() => {
                 this.dialogs[key] = true
             })
         },
+        /**
+         * Löst den Download des konfigurierten Blatts aus.
+         *
+         * @param {import('../Types/LiturgyEditorTypes').LiturgySheet} sheet Herunterzuladendes Blatt.
+         * @returns {void}
+         */
         downloadConfiguredSheet(sheet) {
-            document.getElementById('frm' + sheet.key).submit()
+            const form = /** @type {HTMLFormElement | null} */ (
+                document.getElementById('frm' + sheet.key)
+            )
+            form?.submit()
             this.dialogs[sheet.key] = false
         },
+        /**
+         * Verarbeitet das Schließen eines Konfigurationsdialogs.
+         *
+         * @param {import('../Types/LiturgyEditorTypes').LiturgySheet} sheet Blatt des Dialogs.
+         * @returns {void}
+         */
         handleDialogClose(sheet) {
             if (sheet.configurationCloseOnly) {
                 this.dialogs[sheet.key] = false
@@ -167,10 +213,22 @@ export default {
 
             this.downloadConfiguredSheet(sheet)
         },
+        /**
+         * Ermittelt den Titel eines Konfigurationsdialogs.
+         *
+         * @param {import('../Types/LiturgyEditorTypes').LiturgySheet} sheet Blatt des Dialogs.
+         * @returns {string} Dialogtitel.
+         */
         dialogTitle(sheet) {
-            if (sheet.configurationCloseOnly) return sheet.title
-            return sheet.title + ' herunterladen'
+            if (sheet.configurationCloseOnly) return sheet.title || ''
+            return (sheet.title || '') + ' herunterladen'
         },
+        /**
+         * Ermittelt die Beschriftung des Dialogbuttons.
+         *
+         * @param {import('../Types/LiturgyEditorTypes').LiturgySheet} sheet Blatt des Dialogs.
+         * @returns {string} Beschriftung.
+         */
         dialogCloseButtonLabel(sheet) {
             if (sheet.configurationCloseOnly) return 'Schließen'
             return 'Herunterladen'

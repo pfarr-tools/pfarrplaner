@@ -36,7 +36,7 @@
 
         <liturgy-text-editor
             v-model="editedElement.data.description"
-            settings="myEditorSettings"
+            :settings="myEditorSettings"
             label="Notizen"
             :service="service"
         />
@@ -95,8 +95,16 @@ export default {
     },
     inject: ['lists'],
     props: {
-        element: Object,
-        service: Object,
+        element: {
+            /** @type {import('vue').PropType<import('../Types/LiturgyEditorTypes').LiturgyItem>} */
+            type: Object,
+            required: true,
+        },
+        service: {
+            /** @type {import('vue').PropType<import('../Types/LiturgyEditorTypes').Service>} */
+            type: Object,
+            required: true,
+        },
         agendaMode: {
             type: Boolean,
             default: false,
@@ -117,7 +125,8 @@ export default {
             ...e.data,
         }
 
-        let replacementMenus = []
+        /** @type {import('../Types/LiturgyEditorTypes').ReplacementMenu[]} */
+        const replacementMenus = []
 
         this.service.baptisms.forEach((baptism) => {})
         this.service.funerals.forEach((funeral) => {
@@ -147,7 +156,9 @@ export default {
         this.service.weddings.forEach((wedding) => {})
 
         return {
-            apiToken: this.$page.props.currentUser.data.api_token,
+            apiToken: /** @type {import('../Types/LiturgyEditorTypes').LiturgyPageProps} */ (
+                /** @type {unknown} */ (this.$page.props)
+            ).currentUser.data.api_token,
             editedElement: e,
             selectedText: '',
             showTextDropdown: false,
@@ -159,12 +170,29 @@ export default {
         }
     },
     methods: {
+        /**
+         * Gibt das Textfeld des Editors zurück.
+         *
+         * @returns {HTMLTextAreaElement | undefined} Das Textfeld, sofern es gemountet ist.
+         */
+        textEditor() {
+            return /** @type {HTMLTextAreaElement | undefined} */ (
+                /** @type {unknown} */ (this.$refs['textEditor'])
+            )
+        },
+        /**
+         * Fügt Text an der aktuellen Cursorposition in das Textfeld ein.
+         *
+         * @param {string} text Einzufügender Text.
+         * @returns {void}
+         */
         insertText(text) {
-            var myField = this.$refs['textEditor']
+            const myField = this.textEditor()
+            if (!myField) return
 
-            if (myField.selectionStart || myField.selectionStart == '0') {
-                var startPos = myField.selectionStart
-                var endPos = myField.selectionEnd
+            if (myField.selectionStart || myField.selectionStart === 0) {
+                const startPos = myField.selectionStart
+                const endPos = myField.selectionEnd
                 this.editedElement.data.description =
                     myField.value.substring(0, startPos) +
                     text +
@@ -176,23 +204,43 @@ export default {
                 myField.focus()
             }
         },
+        /**
+         * Schaltet das Text-Dropdown um.
+         *
+         * @returns {void}
+         */
         toggleTextDropdown() {
             this.showTextDropdown = !this.showTextDropdown
-            if (!this.showTextDropdown) this.$refs['textEditor'].focus()
+            if (!this.showTextDropdown) this.textEditor()?.focus()
         },
+        /**
+         * Schaltet das Bibeltext-Dropdown um.
+         *
+         * @returns {void}
+         */
         toggleBibleImportDropdown() {
             this.showBibleImportDropdown = !this.showBibleImportDropdown
-            if (!this.showBibleImportDropdown) this.$refs['textEditor'].focus()
+            if (!this.showBibleImportDropdown) this.textEditor()?.focus()
         },
+        /**
+         * Schaltet das Word-Dokument-Dropdown um.
+         *
+         * @returns {void}
+         */
         toggleWordImportDropdown() {
             this.showWordImportDropdown = !this.showWordImportDropdown
-            if (!this.showWordImportDropdown) this.$refs['textEditor'].focus()
+            if (!this.showWordImportDropdown) this.textEditor()?.focus()
         },
+        /**
+         * Übernimmt die ausgewählte Bibelstelle in den Text.
+         *
+         * @returns {void}
+         */
         insertBibleText() {
             this.insertText(this.insertBibleReference)
             this.showBibleImportDropdown = false
             this.insertBibleReference = ''
-            this.$refs['textEditor'].focus()
+            this.textEditor()?.focus()
         },
     },
 }

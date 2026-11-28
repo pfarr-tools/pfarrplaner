@@ -420,6 +420,8 @@ import ItemTextStats from '../Elements/ItemTextStats.vue'
 import ItemStartingTime from '../Elements/ItemStartingTime.vue'
 import NavButton from '../../Ui/buttons/NavButton.vue'
 import LiturgyInsertMenu from '../Elements/LiturgyInsertMenu.vue'
+import axios from 'axios'
+import { typedApi } from '../Types/ApiClient.js'
 
 export default {
     name: 'LiturgyTree',
@@ -435,8 +437,16 @@ export default {
         LiturgyInsertMenu,
     },
     props: {
-        service: Object,
-        sheets: Object,
+        service: {
+            /** @type {import('vue').PropType<import('../Types/LiturgyEditorTypes').Service>} */
+            type: Object,
+            required: true,
+        },
+        sheets: {
+            /** @type {import('vue').PropType<Record<string, import('../Types/LiturgyEditorTypes').LiturgySheet>>} */
+            type: Object,
+            default: () => ({}),
+        },
         agendaMode: {
             type: Boolean,
             default: false,
@@ -450,8 +460,9 @@ export default {
             default: null,
         },
         ministries: {
-            type: Object,
-            default: [],
+            /** @type {import('vue').PropType<import('../Types/LiturgyEditorTypes').Person[]>} */
+            type: Array,
+            default: () => [],
         },
         markers: {
             type: Object,
@@ -463,7 +474,7 @@ export default {
      * @returns {Promise<void>}
      */
     async created() {
-        this.$api()
+        typedApi(this.$api)()
             .get(
                 route('api.liturgy.sources', {
                     serviceId: this.service.id,
@@ -478,39 +489,44 @@ export default {
             })
 
         axios
-            .get(route('liturgy.sermons', this.myService.slug))
+            .get(route('liturgy.sermons', [this.myService.slug]))
             .then((response) => (this.sermons = response.data))
-        this.$api()
+        typedApi(this.$api)()
             .get(route('api.liturgy.text.list'))
             .then((response) => (this.texts = response.data))
-        this.$api()
+        typedApi(this.$api)()
             .get(route('api.liturgy.song.select'))
             .then((response) => {
                 this.songList = response.data
             })
     },
+    /**
+     * Fokussiert die per URL vorgegebenen Elemente nach dem Aufbau der Ansicht.
+     *
+     * @returns {void}
+     */
     mounted() {
         if (this.autoFocusItem && this.autoFocusBlock) {
             var autoFocusBlock = parseInt(this.autoFocusBlock)
             var autoFocusItem = parseInt(this.autoFocusItem)
-            var foundBlock = false
-            var foundItem = false
-            this.blocks.forEach(function (block, blockIndex) {
-                block.items.forEach(function (item, itemIndex) {
+            var foundBlock = /** @type {number | false} */ (false)
+            var foundItem = /** @type {number | false} */ (false)
+            this.blocks.forEach((block, blockIndex) => {
+                block.items.forEach((item, itemIndex) => {
                     if (block.id == autoFocusBlock && item.id == autoFocusItem) {
                         foundBlock = blockIndex
                         foundItem = itemIndex
                     }
-                }, this)
-            }, this)
+                })
+            })
             if (foundBlock !== false && foundItem !== false) this.focusItem(foundBlock, foundItem)
         } else {
             if (this.autoFocusBlock) {
                 var autoFocusBlock = parseInt(this.autoFocusBlock)
-                var foundBlock = false
-                this.blocks.forEach(function (block, blockIndex) {
+                var foundBlock = /** @type {number | false} */ (false)
+                this.blocks.forEach((block, blockIndex) => {
                     if (block.id == autoFocusBlock) foundBlock = blockIndex
-                }, this)
+                })
                 if (foundBlock !== false) this.focusBlock(foundBlock)
             }
         }
@@ -519,18 +535,21 @@ export default {
         // here we need to do some dirty checking and saving!
     },
     computed: {
+        /**
+         * Gibt die ausgewählte Importquelle zurück.
+         *
+         * @returns {{ id: number, group?: string, description?: string, source?: string } | null} Die Importquelle.
+         */
         selectedSource() {
             if (!this.importFrom || !this.sources.length) return null
             return this.sources.find((s) => s.id == this.importFrom) || null
         },
     },
     data() {
-        let myService = this.service
-        if (undefined != myService.liturgy_blocks) {
-            var myBlocks = myService.liturgy_blocks
-        } else {
-            var myBlocks = []
-        }
+        const myService = this.service
+        const myBlocks = /** @type {import('../Types/LiturgyEditorTypes').LiturgyBlock[]} */ ([
+            ...(myService.liturgy_blocks || []),
+        ])
         myBlocks.forEach(function (val, idx) {
             myBlocks[idx].data_type = 'block'
             myBlocks[idx].typeDescription = 'Abschnitt'
@@ -544,26 +563,29 @@ export default {
 
         return {
             myService,
-            apiToken: this.$page.props.currentUser.data.api_token,
+            apiToken: /** @type {import('../Types/LiturgyEditorTypes').LiturgyPageProps} */ (
+                /** @type {unknown} */ (this.$page.props)
+            ).currentUser.data.api_token,
             reloadingTree: false,
             treeState: Math.random().toString(36).substr(2, 9),
-            icons: {
+            icons: /** @type {Record<string, string>} */ ({
                 freetext: 'mdi mdi-text',
                 psalm: 'mdi mdi-hands-pray',
                 reading: 'mdi mdi-book-open-variant',
                 sermon: 'mdi mdi-microphone',
                 song: 'mdi mdi-music',
-            },
+            }),
             blocks: myBlocks,
-            focusedBlock: null,
-            focusedItem: null,
+            focusedBlock: /** @type {number | null} */ (null),
+            focusedItem: /** @type {number | null} */ (null),
             editable: true,
-            importFrom: null,
+            importFrom: /** @type {number | null} */ (null),
             modalOpen: false,
-            sermons: [],
-            songList: [],
-            texts: [],
-            sources: [],
+            sermons: /** @type {import('../Types/LiturgyEditorTypes').Sermon[]} */ ([]),
+            songList: /** @type {import('../Types/LiturgyEditorTypes').SongReference[]} */ ([]),
+            texts: /** @type {import('../Types/LiturgyEditorTypes').LiturgicalText[]} */ ([]),
+            sources:
+                /** @type {Array<{ id: number, group?: string, description?: string, source?: string }>} */ ([]),
             sourceSelectizeSettings: {
                 placeholder: 'Bitte warten, Quellen werden geladen...',
                 valueField: 'id',
@@ -577,11 +599,22 @@ export default {
         }
     },
     methods: {
+        /**
+         * Öffnet den Dialog für den Import vorhandener Abläufe.
+         *
+         * @returns {void}
+         */
         openImportModal() {
             this.modalOpen = true
         },
+        /**
+         * Legt einen neuen Abschnitt an.
+         *
+         * @param {number | null} insertIndex Einfügeposition, oder null am Ende.
+         * @returns {void}
+         */
         addBlock(insertIndex = null) {
-            this.$api()
+            typedApi(this.$api)()
                 .post(
                     route('api.liturgy.block.store', {
                         service: this.service.id,
@@ -607,8 +640,14 @@ export default {
                     this.saveState(false)
                 })
         },
+        /**
+         * Löscht einen Abschnitt.
+         *
+         * @param {number} index Index des Abschnitts.
+         * @returns {void}
+         */
         deleteBlock(index) {
-            this.$api()
+            typedApi(this.$api)()
                 .delete(
                     route('api.liturgy.block.destroy', {
                         block: this.blocks[index].id,
@@ -618,6 +657,12 @@ export default {
                     this.blocks.splice(index, 1)
                 })
         },
+        /**
+         * Speichert die Sortierung der Abschnitte und Elemente.
+         *
+         * @param {boolean} reload Ob die Ansicht danach neu geladen wird.
+         * @returns {void}
+         */
         saveState(reload = true) {
             var i = 0
             this.blocks.forEach(function (block) {
@@ -628,7 +673,7 @@ export default {
                 })
             })
 
-            this.$api()
+            typedApi(this.$api)()
                 .post(route('api.liturgy.tree.save', { service: this.service.id }), {
                     blocks: this.blocks,
                 })
@@ -636,6 +681,14 @@ export default {
                     if (reload) this.reloadTree(response.data)
                 })
         },
+        /**
+         * Fügt ein neues Element in einen Abschnitt ein.
+         *
+         * @param {number} blockIndex Index des Abschnitts.
+         * @param {'Freetext' | 'Psalm' | 'Reading' | 'Sermon' | 'Song'} type Elementtyp.
+         * @param {number | null} insertIndex Einfügeposition, oder null am Ende.
+         * @returns {void | boolean}
+         */
         addItem(blockIndex, type, insertIndex = null) {
             if (!this.editable) return false
             var obj
@@ -673,7 +726,7 @@ export default {
                     }
                     break
             }
-            this.$api()
+            typedApi(this.$api)()
                 .post(
                     route('api.liturgy.item.store', {
                         block: this.blocks[blockIndex].id,
@@ -698,8 +751,15 @@ export default {
                     this.saveState(false)
                 })
         },
+        /**
+         * Löscht ein Element aus einem Abschnitt.
+         *
+         * @param {number} blockIndex Index des Abschnitts.
+         * @param {number} itemIndex Index des Elements.
+         * @returns {void}
+         */
         deleteItem(blockIndex, itemIndex) {
-            this.$api()
+            typedApi(this.$api)()
                 .delete(
                     route('api.liturgy.item.destroy', {
                         item: this.blocks[blockIndex].items[itemIndex].id,
@@ -709,6 +769,12 @@ export default {
                     this.blocks[blockIndex].items.splice(itemIndex, 1)
                 })
         },
+        /**
+         * Fokussiert einen Abschnitt zur Bearbeitung.
+         *
+         * @param {number} blockIndex Index des Abschnitts.
+         * @returns {void | boolean}
+         */
         focusBlock(blockIndex) {
             if (!this.editable) return false
             if (this.focusedBlock == blockIndex) {
@@ -723,6 +789,13 @@ export default {
                 this.scrollToRef('block' + blockIndex)
             }
         },
+        /**
+         * Fokussiert ein Element zur Bearbeitung.
+         *
+         * @param {number} blockIndex Index des Abschnitts.
+         * @param {number} itemIndex Index des Elements.
+         * @returns {void | boolean}
+         */
         focusItem(blockIndex, itemIndex) {
             if (!this.editable) return false
             if (this.focusedBlock == blockIndex && this.focusedItem == itemIndex) {
@@ -736,10 +809,21 @@ export default {
                 this.updateFocus(this.blocks[blockIndex].items[itemIndex])
             }
         },
+        /**
+         * Beendet die Bearbeitung.
+         *
+         * @returns {void}
+         */
         focusOff() {
             this.focusedBlock = this.focusedItem = null
             this.updateFocus(null)
         },
+        /**
+         * Erzeugt die Kurzbeschreibung eines Ablaufelements.
+         *
+         * @param {import('../Types/LiturgyEditorTypes').LiturgyItem} item Ablaufelement.
+         * @returns {string} Kurzbeschreibung.
+         */
         itemDescription(item) {
             switch (item.data_type) {
                 case 'freetext':
@@ -754,7 +838,7 @@ export default {
                     return s.length > 40 ? s.substr(0, 40) + '...' : s
                 case 'psalm':
                     if (undefined == item.data.psalm) return ''
-                    var title = item.data.psalm.title
+                    var title = item.data.psalm.title || ''
                     if (item.data.psalm.reference) {
                         title = item.data.psalm.reference + ' ' + title
                     }
@@ -765,13 +849,13 @@ export default {
                     }
                     return title
                 case 'sermon':
-                    return
+                    return ''
                 case 'reading':
-                    return item.data.reference
+                    return item.data.reference || ''
                 case 'song':
                     if (undefined == item.data.song) return ''
                     if (undefined == item.data.song.song) return ''
-                    var title = item.data.song.song.title
+                    var title = item.data.song.song.title || ''
                     if (item.data.song.altEG) {
                         title = '(EG ' + item.data.song.altEG + ') ' + title
                     }
@@ -790,10 +874,22 @@ export default {
             }
             return ''
         },
+        /**
+         * Gibt den Fokuswechsel an die Elternkomponente weiter.
+         *
+         * @param {import('../Types/LiturgyEditorTypes').LiturgyItem | import('../Types/LiturgyEditorTypes').LiturgyBlock | null} object Fokussiertes Objekt.
+         * @returns {void}
+         */
         updateFocus(object) {
             this.editable = object === null
             this.$emit('update-focus', this.focusedBlock, this.focusedItem, object)
         },
+        /**
+         * Übernimmt die vom Server zurückgegebenen Daten in die Ansicht.
+         *
+         * @param {{ service?: import('../Types/LiturgyEditorTypes').Service, tree?: import('../Types/LiturgyEditorTypes').LiturgyBlock[] } | null} data Antwort des Servers.
+         * @returns {void}
+         */
         reloadTree(data = null) {
             if (!data) return
             if (data.service) this.myService = data.service
@@ -816,9 +912,14 @@ export default {
             this.reloadingTree = false
             this.treeState = Math.random().toString(36).substr(2, 9)
         },
+        /**
+         * Speichert den aktuellen Ablaufplan.
+         *
+         * @returns {void}
+         */
         save() {
             this.reloadingTree = true
-            this.$api()
+            typedApi(this.$api)()
                 .post(
                     route('api.liturgy.tree.save', {
                         service: this.service.id,
@@ -827,10 +928,16 @@ export default {
                 )
                 .then((response) => this.reloadTree(response.data))
         },
+        /**
+         * Erzeugt die Anzeige für eine verantwortliche Person oder Gruppe.
+         *
+         * @param {string | import('../Types/LiturgyEditorTypes').Person} record Verantwortlicher.
+         * @returns {string} HTML für die Anzeige.
+         */
         displayResponsible(record) {
             let title = ''
             let tmp = []
-            if (typeof record != 'string') return
+            if (typeof record != 'string') return ''
             if (record.includes(':')) {
                 tmp = record.split(':')
             } else {
@@ -838,26 +945,30 @@ export default {
             }
             if (tmp[0] == 'user') {
                 this.myService.participants.forEach(function (person) {
-                    if (person.id == tmp[1])
+                    if (String(person.id) == tmp[1])
                         title = '<span class="mdi mdi-account-check"></span> ' + person.name
                 })
                 return title
             } else if (tmp[0] == 'ministry') {
+                const pageProps =
+                    /** @type {import('../Types/LiturgyEditorTypes').LiturgyPageProps} */ (
+                        /** @type {unknown} */ (this.$page.props)
+                    )
                 switch (tmp[1]) {
                     case 'pastors':
                         return (
                             '<span class="mdi mdi-account-multiple"></span> ' +
-                            this.$page.props.labels.pastor
+                            pageProps.labels.pastor
                         )
                     case 'organists':
                         return (
                             '<span class="mdi mdi-account-multiple"></span> ' +
-                            this.$page.props.labels.organist
+                            pageProps.labels.organist
                         )
                     case 'sacristans':
                         return (
                             '<span class="mdi mdi-account-multiple"></span> ' +
-                            this.$page.props.labels.sacristan
+                            pageProps.labels.sacristan
                         )
                 }
                 return '<span class="mdi mdi-account-multiple"></span> ' + tmp[1]
@@ -865,11 +976,16 @@ export default {
                 return '<span class="mdi mdi-account-question"></span> ' + tmp[1]
             }
         },
+        /**
+         * Importiert Elemente aus einem ausgewählten Gottesdienst.
+         *
+         * @returns {void}
+         */
         importElements() {
             this.modalOpen = false
             if (this.importFrom == -1) return
             this.reloadingTree = true
-            this.$api()
+            typedApi(this.$api)()
                 .post(
                     route('api.liturgy.tree.import', {
                         service: this.service.id,
@@ -880,12 +996,24 @@ export default {
                     this.reloadTree(response.data)
                 })
         },
+        /**
+         * Erzeugt den Tooltip für einen Platzhalter-Ersetzer.
+         *
+         * @param {import('../Types/LiturgyEditorTypes').LiturgyItem} item Ablaufelement.
+         * @returns {string} Tooltip-Text.
+         */
         dataReplacerTitle(item) {
             if (!item.data.needs_replacement) return ''
             var t = 'Dieses Element wird mit Hilfe von persönlichen Daten '
             var error = ''
-            var replacerObject = null
-            this.service[item.data.needs_replacement + 's'].forEach((obj) => {
+            let replacerObject =
+                /** @type {import('../Types/LiturgyEditorTypes').RiteEvent | null} */ (null)
+            const serviceByType =
+                /** @type {Record<string, import('../Types/LiturgyEditorTypes').RiteEvent[]>} */ (
+                    /** @type {unknown} */ (this.service)
+                )
+            const relevantEvents = serviceByType[String(item.data.needs_replacement) + 's'] || []
+            relevantEvents.forEach((obj) => {
                 if (obj.id == item.data.replacement) replacerObject = obj
             })
             if (null === replacerObject) item.data.replacement = null
@@ -897,7 +1025,7 @@ export default {
                         if (this.myService.funerals.length == 0)
                             error += ' Dem Gottesdienst sind keine Bestattungen zugeordnet!'
                     } else {
-                        t += ' (' + replacerObject.buried_name + ')'
+                        t += ' (' + replacerObject?.buried_name + ')'
                     }
                     break
                 case 'baptism':
@@ -908,7 +1036,7 @@ export default {
                         if (this.myService.baptisms.length == 0)
                             error += ' Dem Gottesdienst sind keine Taufen zugeordnet!'
                     } else {
-                        t += ' (' + replacerObject.candidate_name + ')'
+                        t += ' (' + replacerObject?.candidate_name + ')'
                     }
                     break
                 case 'wedding':
@@ -920,9 +1048,9 @@ export default {
                     } else {
                         t +=
                             ' (' +
-                            replacerObject.spouse1_name +
+                            replacerObject?.spouse1_name +
                             ' / ' +
-                            replacerObject.spouse2_name +
+                            replacerObject?.spouse2_name +
                             ')'
                     }
                     break
@@ -930,25 +1058,56 @@ export default {
             t += ' angepasst.' + (error ? ' ' + error : '')
             return t
         },
+        /**
+         * Ermittelt die CSS-Klasse für den Platzhalter-Ersetzer.
+         *
+         * @param {import('../Types/LiturgyEditorTypes').LiturgyItem} item Ablaufelement.
+         * @returns {string} CSS-Klasse.
+         */
         dataReplacerClass(item) {
             if (!item.data.needs_replacement) return ''
             if (!item.data.replacement) return 'badge-danger'
             return 'badge-success'
         },
+        /**
+         * Scrollt zu einem Referenz-element in der Ansicht.
+         *
+         * @param {string} refId Name der Referenz.
+         * @returns {void}
+         */
         scrollToRef(refId) {
             this.$nextTick(function () {
-                let el = this.$refs[refId].$el
-                if (undefined == el) return
+                const ref = /** @type {{ $el?: HTMLElement } | undefined} */ (
+                    /** @type {unknown} */ (this.$refs[refId])
+                )
+                const el = ref?.$el
+                if (!el) return
                 window.scrollTo(el.offsetLeft, el.offsetTop)
             })
         },
+        /**
+         * Verwirft die Bearbeitung eines Elements oder Abschnitts.
+         *
+         * @param {import('../Types/LiturgyEditorTypes').LiturgyItem | import('../Types/LiturgyEditorTypes').LiturgyBlock} item Element oder Abschnitt.
+         * @param {number} blockIndex Index des Abschnitts.
+         * @param {number | null} itemIndex Index des Elements, oder null für Abschnitte.
+         * @returns {void}
+         */
         cancelEditing(item, blockIndex, itemIndex = null) {
-            if (item.data && undefined == item.data.responsible) item.data.responsible = []
             if (null !== itemIndex) {
-                this.blocks[blockIndex].items[itemIndex] = item
+                const editedItem =
+                    /** @type {import('../Types/LiturgyEditorTypes').LiturgyItem} */ (
+                        /** @type {unknown} */ (item)
+                    )
+                if (undefined == editedItem.data.responsible) editedItem.data.responsible = []
+                this.blocks[blockIndex].items[itemIndex] = editedItem
                 this.blocks[blockIndex].items[itemIndex].editing = false
             } else {
-                this.blocks[blockIndex] = item
+                const editedBlock =
+                    /** @type {import('../Types/LiturgyEditorTypes').LiturgyBlock} */ (
+                        /** @type {unknown} */ (item)
+                    )
+                this.blocks[blockIndex] = editedBlock
                 this.blocks[blockIndex].editing = false
             }
             this.treeState = Math.random().toString(36).substr(2, 9)

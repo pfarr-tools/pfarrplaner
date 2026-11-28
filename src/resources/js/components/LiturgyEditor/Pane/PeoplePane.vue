@@ -39,7 +39,7 @@
                 value-prop="id"
                 label="name"
                 :searchable="true"
-                :create-option="createFreeOption"
+                :create-option="createOptionFlag"
                 locale="de"
                 :no-results-text="{ de: 'Keine Ergebnisse gefunden', en: 'No results found' }"
                 :no-options-text="{ de: 'Die Liste ist leer', en: 'The list is empty' }"
@@ -116,33 +116,54 @@ import Underline from '@tiptap/extension-underline'
 export default {
     name: 'PeoplePane',
     props: {
-        element: Object,
-        service: Object,
+        element: {
+            /** @type {import('vue').PropType<import('../Types/LiturgyEditorTypes').LiturgyItem>} */
+            type: Object,
+            required: true,
+        },
+        service: {
+            /** @type {import('vue').PropType<import('../Types/LiturgyEditorTypes').Service>} */
+            type: Object,
+            required: true,
+        },
         agendaMode: {
             type: Boolean,
             default: false,
         },
         ministries: {
+            /** @type {import('vue').PropType<Record<string, unknown>>} */
             type: Object,
-            default() {
-                return {}
-            },
+            default: () => ({}),
         },
     },
     components: { Multiselect, EditorContent },
+    emits: ['save'],
     data() {
-        var e = this.element
-        var emptyOption = { name: '', type: '' }
+        const e = /** @type {import('../Types/LiturgyEditorTypes').PeopleEditorItem} */ (
+            /** @type {unknown} */ (this.element)
+        )
+        var emptyOption = /** @type {import('../Types/LiturgyEditorTypes').ResponsibleOption} */ ({
+            name: '',
+            type: '',
+        })
         if (undefined == e.data.responsible) e.data.responsible = [emptyOption]
         if (e.data.responsible.length == 0) e.data.responsible = [emptyOption]
         if (undefined == e.data.agenda_description) e.data.agenda_description = ''
 
-        var options = []
-        const basicMinistries = {
-            pastors: this.$page.props.labels.pastor,
-            organists: this.$page.props.labels.organist,
-            sacristans: this.$page.props.labels.sacristan,
-        }
+        const options =
+            /** @type {import('../Types/LiturgyEditorTypes').ResponsibleOption[]} */ ([])
+        const pageProps = /** @type {import('../Types/LiturgyEditorTypes').LiturgyPageProps} */ (
+            /** @type {unknown} */ (this.$page.props)
+        )
+        const basicMinistries = /** @type {Record<string, string>} */ ({
+            pastors: pageProps.labels.pastor,
+            organists: pageProps.labels.organist,
+            sacristans: pageProps.labels.sacristan,
+        })
+        const serviceByMinistry =
+            /** @type {Record<string, import('../Types/LiturgyEditorTypes').Person[]>} */ (
+                /** @type {unknown} */ (this.service)
+            )
         for (var ministryIndex in basicMinistries) {
             options.push({
                 id: 'ministry:' + ministryIndex,
@@ -150,7 +171,7 @@ export default {
                 category: basicMinistries[ministryIndex],
                 type: 'users',
             })
-            this.service[ministryIndex].forEach((person) => {
+            serviceByMinistry[ministryIndex].forEach((person) => {
                 options.push({
                     id: 'user:' + person.id,
                     name: person.name,
@@ -159,7 +180,10 @@ export default {
                 })
             })
         }
-        var knownMinistries = this.service.ministriesByCategory
+        const knownMinistries =
+            /** @type {Record<string, import('../Types/LiturgyEditorTypes').Person[]>} */ (
+                this.service.ministriesByCategory || {}
+            )
         Object.keys(this.ministries).forEach((ministry) => {
             if (knownMinistries[ministry]) {
                 options.push({
@@ -201,15 +225,21 @@ export default {
                     content: e.data.agenda_description || '',
                     extensions: [StarterKit, Underline],
                     onUpdate: ({ editor }) => {
-                        this.editedElement.data.agenda_description = editor.getHTML()
+                        e.data.agenda_description = editor.getHTML()
                     },
                 }),
             ),
         }
     },
     computed: {
+        /**
+         * Gibt die Verantwortlichen nach Kategorien gruppiert zurück.
+         *
+         * @returns {Array<{ label: string, options: import('../Types/LiturgyEditorTypes').ResponsibleOption[] }>} Gruppierte Optionen.
+         */
         groupedOptions() {
-            const groups = {}
+            const groups =
+                /** @type {Record<string, import('../Types/LiturgyEditorTypes').ResponsibleOption[]>} */ ({})
             this.options.forEach((opt) => {
                 const cat = opt.category || 'Sonstige'
                 if (!groups[cat]) groups[cat] = []
@@ -217,11 +247,30 @@ export default {
             })
             return Object.entries(groups).map(([label, opts]) => ({ label, options: opts }))
         },
+        /**
+         * Stellt die Callback-Funktion für das Multiselect-Feld bereit.
+         *
+         * @returns {boolean} Die Callback-Function in der vom Plugin erwarteten Form.
+         */
+        createOptionFlag() {
+            return /** @type {boolean} */ (/** @type {unknown} */ (this.createFreeOption))
+        },
     },
+    /**
+     * Zerstört den Editor beim Verlassen der Komponente.
+     *
+     * @returns {void}
+     */
     beforeUnmount() {
         this.editor.destroy()
     },
     methods: {
+        /**
+         * Erzeugt eine freie Option für eine noch unbekannte verantwortliche Person.
+         *
+         * @param {string} query Eingegebener Name.
+         * @returns {import('../Types/LiturgyEditorTypes').ResponsibleOption} Neue Option.
+         */
         createFreeOption(query) {
             const newOpt = {
                 id: 'free:' + query,
@@ -231,6 +280,14 @@ export default {
             }
             this.options.push(newOpt)
             return newOpt
+        },
+        /**
+         * Gibt das Absenden des Formulars an die Elternkomponente weiter.
+         *
+         * @returns {void}
+         */
+        save() {
+            this.$emit('save')
         },
     },
 }

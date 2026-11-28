@@ -66,31 +66,53 @@
             v-else
             label="E-Mailtext"
             v-model="body"
-            rows="18"
+            :rows="18"
         />
     </div>
 </template>
 
 <script>
 import FormTextarea from '../../Ui/forms/FormTextarea.vue'
+import axios from 'axios'
 
 export default {
     name: 'SongMailLiturgySheetDialog',
     components: { FormTextarea },
-    props: ['service', 'sheet'],
+    props: {
+        service: {
+            /** @type {import('vue').PropType<import('../Types/LiturgyEditorTypes').Service>} */
+            type: Object,
+            required: true,
+        },
+        sheet: {
+            /** @type {import('vue').PropType<import('../Types/LiturgyEditorTypes').LiturgySheet>} */
+            type: Object,
+            required: true,
+        },
+    },
     data() {
         return {
             loading: true,
-            error: null,
+            error: /** @type {string | null} */ (null),
             body: '',
             subject: '',
-            recipients: [],
+            recipients: /** @type {string[]} */ ([]),
         }
     },
+    /**
+     * Lädt den E-Mailtext beim Einbinden der Komponente.
+     *
+     * @returns {void}
+     */
     mounted() {
         this.loadData()
     },
     methods: {
+        /**
+         * Lädt den E-Mailtext vom Server.
+         *
+         * @returns {void}
+         */
         loadData() {
             this.loading = true
             this.error = null
@@ -99,7 +121,7 @@ export default {
                 .then((response) => {
                     this.body = response.data.body || ''
                     this.subject = response.data.subject || ''
-                    this.recipients = response.data.recipients || []
+                    this.recipients = /** @type {string[]} */ (response.data.recipients || [])
                 })
                 .catch(() => {
                     this.error = 'Der E-Mailtext konnte nicht geladen werden.'
@@ -108,9 +130,19 @@ export default {
                     this.loading = false
                 })
         },
+        /**
+         * Kopiert den E-Mailtext in die Zwischenablage.
+         *
+         * @returns {void}
+         */
         copyToClipboard() {
             navigator.clipboard.writeText(this.body)
         },
+        /**
+         * Öffnet ein neues E-Mail-Fenster mit dem vorbereiteten Text.
+         *
+         * @returns {void}
+         */
         sendMail() {
             this.copyToClipboard()
             window.location.href =

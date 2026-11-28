@@ -213,10 +213,20 @@ export default {
         EditorContent,
     },
     emits: ['update:modelValue'],
-    props: ['service', 'modelValue', 'settings', 'label'],
+    props: {
+        service: {
+            /** @type {import('vue').PropType<import('../../Types/LiturgyEditorTypes').Service>} */
+            type: Object,
+            required: true,
+        },
+        modelValue: String,
+        settings: Object,
+        label: String,
+    },
     inject: ['lists'],
     data() {
-        let funeralDataSets = []
+        let funeralDataSets =
+            /** @type {Array<{ funeral: import('../../Types/LiturgyEditorTypes').RiteEvent, data: Record<string, string | number | undefined> }>} */ ([])
         this.service.funerals.forEach((funeral) => {
             funeralDataSets.push({
                 funeral: funeral,
@@ -239,7 +249,8 @@ export default {
             })
         })
 
-        let baptismDataSets = []
+        let baptismDataSets =
+            /** @type {Array<{ baptism: import('../../Types/LiturgyEditorTypes').RiteEvent, data: Record<string, string> }>} */ ([])
         this.service.baptisms.forEach((baptism) => {
             let nameSet = new NameService(baptism.candidate_name)
             baptismDataSets.push({
@@ -252,18 +263,22 @@ export default {
             })
         })
 
-        let weddingDataSets = []
+        let weddingDataSets =
+            /** @type {Array<{ wedding: import('../../Types/LiturgyEditorTypes').RiteEvent, data: Record<string, string> }>} */ ([])
         this.service.weddings.forEach((wedding) => {
-            let nameSet = [wedding.spouse1_name.split(','), wedding.spouse2_name.split(',')]
+            let nameSet = [
+                String(wedding.spouse1_name || '').split(','),
+                String(wedding.spouse2_name || '').split(','),
+            ]
             weddingDataSets.push({
                 wedding: wedding,
                 data: {
-                    'Name 1': nameSet[0][1].trim() + ' ' + nameSet[0][0].trim(),
-                    'Vorname 1': nameSet[0][1].trim(),
-                    'Nachname 1': nameSet[0][0].trim(),
-                    'Name 2': nameSet[1][1].trim() + ' ' + nameSet[1][0].trim(),
-                    'Vorname 2': nameSet[1][1].trim(),
-                    'Nachname 2': nameSet[1][0].trim(),
+                    'Name 1': (nameSet[0][1] || '').trim() + ' ' + (nameSet[0][0] || '').trim(),
+                    'Vorname 1': (nameSet[0][1] || '').trim(),
+                    'Nachname 1': (nameSet[0][0] || '').trim(),
+                    'Name 2': (nameSet[1][1] || '').trim() + ' ' + (nameSet[1][0] || '').trim(),
+                    'Vorname 2': (nameSet[1][1] || '').trim(),
+                    'Nachname 2': (nameSet[1][0] || '').trim(),
                 },
             })
         })
@@ -278,7 +293,10 @@ export default {
                 formats: {},
             },
         }
-        let mySettings = { ...defaultSettings, ...this.settings }
+        const mySettings =
+            /** @type {{ toolbar: { formats: string[], clean?: boolean, bold?: boolean, italic?: boolean, underline?: boolean, header?: boolean, blockquote?: boolean } }} */ (
+                /** @type {unknown} */ ({ ...defaultSettings, ...this.settings })
+            )
 
         return {
             myLabel: this.label || 'Inhalt',
@@ -318,7 +336,7 @@ export default {
         /**
          * Insert liturgical text and close its dialog.
          *
-         * @param {unknown} value Text emitted by the dialog.
+         * @param {string | number | undefined} value Text emitted by the dialog.
          */
         insertLiturgicText(value) {
             this.dialogs.insertLiturgic = false
@@ -327,7 +345,7 @@ export default {
         /**
          * Insert Bible text and close its dialog.
          *
-         * @param {unknown} value Text emitted by the dialog.
+         * @param {string | number | undefined} value Text emitted by the dialog.
          */
         insertBibleText(value) {
             this.dialogs.insertBible = false
@@ -336,12 +354,19 @@ export default {
         /**
          * Insert document text and close its dialog.
          *
-         * @param {unknown} value Text emitted by the dialog.
+         * @param {string | number | undefined} value Text emitted by the dialog.
          */
         insertWordText(value) {
             this.dialogs.insertWord = false
             this.insertText(value)
         },
+        /**
+         * Fügt Text am aktuellen Cursor ein.
+         *
+         * @param {string | number | undefined} value Einzufügender Text.
+         * @param {boolean} withHtml Ob der Text als HTML eingefügt wird.
+         * @returns {void}
+         */
         insertText(value, withHtml = false) {
             if (!value) return
             this.editor.chain().focus().insertContent(String(value)).run()

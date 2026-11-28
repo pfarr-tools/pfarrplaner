@@ -93,6 +93,12 @@ export default {
     },
     emits: ['insert'],
     methods: {
+        /**
+         * Gibt den gewählten Elementtyp an die Elternkomponente weiter.
+         *
+         * @param {'Freetext' | 'Psalm' | 'Reading' | 'Sermon' | 'Song'} type Elementtyp.
+         * @returns {void}
+         */
         insert(type) {
             this.$emit('insert', type)
         },

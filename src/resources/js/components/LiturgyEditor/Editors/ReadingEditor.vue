@@ -74,13 +74,22 @@ import FormTextarea from '../../Ui/forms/FormTextarea.vue'
 import FormCheck from '../../Ui/forms/FormCheck.vue'
 import FormInput from '../../Ui/forms/FormInput.vue'
 import { getTextSources } from '../../../libraries/TextSources'
+import axios from 'axios'
 
 export default {
     name: 'ReadingEditor',
     components: { FormInput, FormCheck, FormTextarea, FormBibleReferenceInput, TimeFields },
     props: {
-        element: Object,
-        service: Object,
+        element: {
+            /** @type {import('vue').PropType<import('../Types/LiturgyEditorTypes').LiturgyItem>} */
+            type: Object,
+            required: true,
+        },
+        service: {
+            /** @type {import('vue').PropType<import('../Types/LiturgyEditorTypes').Service>} */
+            type: Object,
+            required: true,
+        },
         agendaMode: {
             type: Boolean,
             default: false,
@@ -124,6 +133,11 @@ export default {
         },
     },
     methods: {
+        /**
+         * Lädt den Fulltext der ausgewählten Bibelstelle.
+         *
+         * @returns {void}
+         */
         updateFullText() {
             const ref = this.editedElement.data.reference
             if (!ref) return
@@ -140,6 +154,11 @@ export default {
                     this.editedElement.data.fullText = result.data.text
                 })
         },
+        /**
+         * Speichert die Änderungen am Ablaufelement.
+         *
+         * @returns {void}
+         */
         save: function () {
             this.$inertia.patch(
                 route('liturgy.item.update', {
@@ -147,7 +166,9 @@ export default {
                     block: this.element.liturgy_block_id,
                     item: this.element.id,
                 }),
-                this.element,
+                /** @type {import('@inertiajs/core').RequestPayload} */ (
+                    /** @type {unknown} */ (this.element)
+                ),
                 { preserveState: false },
             )
         },

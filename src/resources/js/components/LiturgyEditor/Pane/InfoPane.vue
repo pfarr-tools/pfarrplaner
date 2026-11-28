@@ -45,15 +45,16 @@
                                 v-if="liturgy['Festkreis']"
                                 class="badge bg-info"
                                 :class="'bg-circle-' + liturgy['CSS-Farbe']"
-                                >{{ liturgy['Festkreis'] }} ({{ romanize(liturgy['Lesejahr']) }})
+                                >{{ liturgy['Festkreis'] }} ({{
+                                    romanize(liturgy['Lesejahr'] || 0)
+                                }})
                             </span>
                         </div>
                     </div>
                     <div class="col-12 col-md-2 text-md-end">
                         <div
                             v-if="
-                                showMaterialsButton &&
-                                Object.keys(myService.liturgicalInfo.Links).length > 0
+                                showMaterialsButton && Object.keys(liturgy.Links || {}).length > 0
                             "
                             class="dropdown"
                         >
@@ -77,16 +78,16 @@
                                 class="dropdown-menu"
                             >
                                 <a
-                                    v-if="myService.liturgicalInfo.DKJ"
+                                    v-if="liturgy.DKJ"
                                     target="_blank"
-                                    :href="myService.liturgicalInfo.DKJ.URL"
+                                    :href="liturgy.DKJ.URL"
                                     class="dropdown-item"
                                 >
                                     <div class="fw-bold">Das Kirchenjahr</div>
-                                    <div>{{ myService.liturgicalInfo.Bezeichnung }}</div>
+                                    <div>{{ liturgy.Bezeichnung }}</div>
                                 </a>
                                 <a
-                                    v-for="(link, linkTitle) in myService.liturgicalInfo.Links"
+                                    v-for="(link, linkTitle) in liturgy.Links"
                                     target="_blank"
                                     :href="link"
                                     class="dropdown-item"
@@ -123,22 +124,22 @@
                     </div>
                     <div class="col-12 col-md-2">
                         <bible-reference
-                            :perikope="liturgy.Perikopen['Altes Testament']"
+                            :perikope="liturgy.Perikopen?.['Altes Testament']"
                             title="AT"
                         />
                         <bible-reference
-                            :perikope="liturgy.Perikopen['Evangelium']"
+                            :perikope="liturgy.Perikopen?.['Evangelium']"
                             title="Ev"
                         />
                         <bible-reference
-                            :perikope="liturgy.Perikopen['Epistel']"
+                            :perikope="liturgy.Perikopen?.['Epistel']"
                             title="Ep"
                         />
                     </div>
                     <div class="col-12 col-md-2">
                         <bible-reference
                             v-for="n in 3"
-                            :perikope="liturgy.Perikopen[n]"
+                            :perikope="liturgy.Perikopen?.[n]"
                             :key="'litTextsPerikope' + n"
                             :title="romanize(n)"
                             :style="{ fontWeight: n == liturgy['Lesejahr'] ? 'bold' : 'normal' }"
@@ -147,7 +148,7 @@
                     <div class="col-12 col-md-2">
                         <bible-reference
                             v-for="n in 3"
-                            :perikope="liturgy.Perikopen[n + 3]"
+                            :perikope="liturgy.Perikopen?.[n + 3]"
                             :key="'litTextsPerikope' + (n + 3)"
                             :title="romanize(n + 3)"
                             :style="{
@@ -158,7 +159,7 @@
                     <div class="col-12 col-md-2">
                         <bible-reference
                             v-for="pKey in morePericopes"
-                            :perikope="liturgy.Perikopen[pKey]"
+                            :perikope="liturgy.Perikopen?.[pKey]"
                             :key="'litTextsPerikope' + pKey"
                             :title="pKey"
                         />
@@ -207,48 +208,66 @@ import BibleReference from '../Elements/BibleReference.vue'
 import FuneralInfoPane from './FuneralInfoPane.vue'
 import FormDatePicker from '../../Ui/forms/FormDatePicker.vue'
 import PropriumSelect from '../../ServiceEditor/PropriumSelect.vue'
+import axios from 'axios'
 
 export default {
     name: 'InfoPane',
     components: { PropriumSelect, FormDatePicker, FuneralInfoPane, BibleReference },
-    data() {
-        let pKeys = []
-        for (const key in this.service.liturgicalInfo.Perikopen || []) {
-            if (isNaN(key) && !['Altes Testament', 'Evangelium', 'Epistel'].includes(key))
-                pKeys.push(key)
-        }
-
-        let myService = this.service
-        if (undefined === myService.liturgicalInfo.Links) myService.liturgicalInfo.Links = []
-
-        return {
-            myService,
-            liturgy: this.service.liturgicalInfo,
-            morePericopes: pKeys,
-            originalAltDate: this.service.alt_liturgy_date,
-        }
-    },
-    computed: {
-        showable() {
-            if (!this.liturgy['title'] && this.myService.funerals.length > 0) return false
-            return true
-        },
-    },
     props: {
-        service: Object,
+        service: {
+            /** @type {import('vue').PropType<import('../Types/LiturgyEditorTypes').Service>} */
+            type: Object,
+            required: true,
+        },
         showMaterialsButton: {
             type: Boolean,
             default: true,
         },
     },
+    data() {
+        const liturgy = /** @type {import('../Types/LiturgyEditorTypes').LiturgyInfoPanel} */ (
+            /** @type {unknown} */ (this.service.liturgicalInfo)
+        )
+        const pKeys = /** @type {string[]} */ ([])
+        for (const key in liturgy.Perikopen || {}) {
+            if (
+                Number.isNaN(Number(key)) &&
+                !['Altes Testament', 'Evangelium', 'Epistel'].includes(key)
+            )
+                pKeys.push(key)
+        }
+
+        const myService = this.service
+        if (undefined === liturgy.Links) liturgy.Links = {}
+
+        return {
+            myService,
+            liturgy,
+            morePericopes: pKeys,
+            originalAltDate: this.service.alt_liturgy_date,
+        }
+    },
+    computed: {
+        /**
+         * Gibt an, ob liturgische Informationen angezeigt werden können.
+         *
+         * @returns {boolean} Ob die Informationen sichtbar sind.
+         */
+        showable() {
+            if (!this.liturgy['title'] && this.myService.funerals.length > 0) return false
+            return true
+        },
+    },
     methods: {
         /**
+         * Wandelt eine Zahl in römische Ziffern um.
+         *
          * @source http://blog.stevenlevithan.com/archives/javascript-roman-numeral-converter
-         * @param num
-         * @returns {string|number}
+         * @param {string | number} num Zahl, die umgewandelt wird.
+         * @returns {string} Römische Darstellung der Zahl.
          */
         romanize(num) {
-            if (isNaN(num)) return NaN
+            if (isNaN(Number(num))) return ''
             var digits = String(+num).split(''),
                 key = [
                     '',
@@ -284,11 +303,20 @@ export default {
                 ],
                 roman = '',
                 i = 3
-            while (i--) roman = (key[+digits.pop() + i * 10] || '') + roman
+            while (i--) roman = (key[+(digits.pop() || '') + i * 10] || '') + roman
             return Array(+digits.join('') + 1).join('M') + roman
         },
+        /**
+         * Speichert ein abweichendes Proprium für den Gottesdienst.
+         *
+         * @param {string | number | null} e Gewähltes Proprium.
+         * @returns {void}
+         */
         setAlternativeProprium(e) {
-            let record = this.myService
+            let record =
+                /** @type {Omit<import('../Types/LiturgyEditorTypes').Service, 'participants'> & { participants?: import('../Types/LiturgyEditorTypes').Person[] }} */ (
+                    /** @type {unknown} */ (this.myService)
+                )
             delete record.participants
             axios
                 .patch(
@@ -299,15 +327,27 @@ export default {
                     window.location.reload()
                 })
         },
+        /**
+         * Entfernt Autor und Kategorie aus der Bezeichnung eines Materialslinks.
+         *
+         * @param {string} link Linkbezeichnung.
+         * @returns {string} Bereinigter Titel.
+         */
         getLinkTitle(link) {
             if (link.includes(']')) link = link.substring(link.indexOf(']') + 1).trim()
             if (link.includes('(')) link = link.substring(0, link.indexOf('(')).trim()
             return link
         },
+        /**
+         * Ermittelt den Autor eines Materialslinks.
+         *
+         * @param {string} link Linkbezeichnung.
+         * @returns {string} Autor des Materials.
+         */
         getLinkAuthor(link) {
             if (!link.includes('(')) return ''
             link = link.substring(link.indexOf('(') + 1, link.indexOf(')'))
-            if (isNaN(link.substring(0, 1))) return link
+            if (Number.isNaN(Number(link.substring(0, 1)))) return link
             return ''
         },
     },
