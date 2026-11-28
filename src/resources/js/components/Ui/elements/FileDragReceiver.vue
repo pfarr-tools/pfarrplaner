@@ -88,20 +88,20 @@ export default {
          */
         upload(file) {
             let title = /** @type {string|null} */ (this.title || null)
-            let fileName = file.name
+            const fileName = file.name
             if (!title) {
                 title = file.name
                 title = title.substr(0, title.lastIndexOf('.'))
                 title = title.charAt(0).toUpperCase() + title.slice(1)
-                if (title == 'Brief ans Pfarramt') title = 'Datenblatt'
+                if (title === 'Brief ans Pfarramt') title = 'Datenblatt'
                 title = window.prompt(
                     'Bitte gib eine Beschreibung für die Datei "' + fileName + '" an.',
                     title,
                 )
             }
-            if (null == title) return
+            if (title === null || title === undefined) return
 
-            let fd = new FormData()
+            const fd = new FormData()
             fd.append('attachment_text[0]', title)
             fd.append('attachments[0]', file)
 

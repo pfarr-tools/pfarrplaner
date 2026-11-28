@@ -29,7 +29,7 @@
 <template>
     <admin-layout title="Themenplan der Gottesdienste erstellen">
         <template v-slot:navbar-left>
-            <save-button
+            <SaveButton
                 label="Erstellen"
                 title="Themenplan der Gottesdienste erstellen"
                 @click="renderReport"
@@ -40,8 +40,8 @@
             :action="route('reports.render', { report: 'serviceThemes' })"
             @submit.prevent="renderReport"
         >
-            <form-csrf-token />
-            <city-location-filter
+            <FormCsrfToken />
+            <CityLocationFilter
                 :cities="cities"
                 :locations="locations"
                 city-label="Themenplan für folgende Kirchengemeinden erstellen"
@@ -50,7 +50,7 @@
                 v-model:city-model-value="myCities"
                 v-model:location-model-value="myLocations"
             />
-            <form-input
+            <FormInput
                 name="year"
                 label="Jahr"
                 v-model="myYear"

@@ -29,7 +29,7 @@
 <template>
     <admin-layout title="Freud & Leid für den Gemeindebrief erstellen">
         <template v-slot:navbar-left>
-            <save-button
+            <SaveButton
                 label="Erstellen"
                 title="Freud & Leid für den Gemeindebrief erstellen"
                 @click="renderReport"
@@ -40,8 +40,8 @@
             :action="route('reports.render', { report: 'rites' })"
             @submit.prevent="renderReport"
         >
-            <form-csrf-token />
-            <form-selectize
+            <FormCsrfToken />
+            <FormSelectize
                 name="includeCities[]"
                 label="Folgende Kirchengemeinden mit einbeziehen"
                 v-model="myCities"
@@ -49,7 +49,7 @@
                 multiple
             />
             <h4>Kausalien</h4>
-            <form-date-range-picker
+            <FormDateRangePicker
                 label="Auflisten von"
                 v-model:from="myStart"
                 v-model:to="myEnd"
@@ -57,7 +57,7 @@
             />
             <hr />
             <h4>Nächste Tauftermine</h4>
-            <form-date-range-picker
+            <FormDateRangePicker
                 label="Auflisten von"
                 v-model:from="myBaptismDatesStart"
                 v-model:to="myBaptismDatesEnd"
@@ -73,13 +73,12 @@
 import SaveButton from '../../../components/Ui/buttons/SaveButton.vue'
 import FormSelectize from '../../../components/Ui/forms/FormSelectize.vue'
 import FormCsrfToken from '../../../components/Ui/forms/FormCsrfToken.vue'
-import FormInput from '../../../components/Ui/forms/FormInput.vue'
 import FormDateRangePicker from '../../../components/Ui/forms/FormDateRangePicker.vue'
 import { submitReportForm } from '../../../helpers/submitReportForm'
 export default {
     name: 'Setup',
     props: ['cities'],
-    components: { FormDateRangePicker, FormInput, FormCsrfToken, FormSelectize, SaveButton },
+    components: { FormDateRangePicker, FormCsrfToken, FormSelectize, SaveButton },
     data() {
         return {
             myCities: this.cities.length ? [this.cities[0].id] : null,

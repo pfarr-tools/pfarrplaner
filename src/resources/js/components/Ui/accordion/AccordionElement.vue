@@ -27,8 +27,8 @@
   -->
 
 <template>
-    <card>
-        <card-header :id="'heading' + uid">
+    <Card>
+        <CardHeader :id="'heading' + uid">
             <h2 class="mb-0">
                 <button
                     class="btn btn-block text-left pl-0 accordion-button"
@@ -53,7 +53,7 @@
                     {{ title }}
                 </button>
             </h2>
-        </card-header>
+        </CardHeader>
         <div
             :id="'collapse' + uid"
             class="collapse"
@@ -61,11 +61,11 @@
             :aria-labelledby="'heading' + uid"
             :data-parent="'#' + accordionId"
         >
-            <card-body>
+            <CardBody>
                 <slot />
-            </card-body>
+            </CardBody>
         </div>
-    </card>
+    </Card>
 </template>
 
 <script>

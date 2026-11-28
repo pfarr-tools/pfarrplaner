@@ -37,12 +37,12 @@
             <span v-else>Zur Zeit sind keine Taufen geplant.</span>
         </div>
         <div v-else>
-            <fake-table
+            <FakeTable
                 :columns="[2, 2, 4, 3, 1]"
                 collapsed-header="Taufen"
                 :headers="['Gottesdienst', 'Täufling', 'Informationen zur Taufe', 'Dokumente', '']"
             >
-                <baptism
+                <Baptism
                     v-for="(baptism, baptismIndex) in baptisms"
                     :baptism="baptism"
                     :key="baptism.id"
@@ -51,7 +51,7 @@
                     class="mb-3 p-1"
                     :class="{ 'stripe-odd': baptismIndex % 2 == 0 }"
                 />
-            </fake-table>
+            </FakeTable>
         </div>
 
         <hr />
@@ -64,19 +64,19 @@
             Zur Zeit gibt es keine offenen Taufanfragen.
         </div>
         <div v-else>
-            <fake-table
+            <FakeTable
                 :columns="[2, 4, 3, 1]"
                 collapsed-header="Taufanfragen"
                 :headers="['Täufling', 'Informationen zur Taufe', 'Dokumente', '']"
             >
-                <baptism
+                <Baptism
                     v-for="(baptism, baptismIndex) in baptismRequests"
                     :baptism="baptism"
                     :key="baptism.id"
                     class="mb-3 p-1"
                     :class="{ 'stripe-odd': baptismIndex % 2 == 0 }"
                 />
-            </fake-table>
+            </FakeTable>
         </div>
     </div>
 </template>

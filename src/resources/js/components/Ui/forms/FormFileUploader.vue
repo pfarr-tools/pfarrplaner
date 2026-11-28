@@ -47,7 +47,7 @@
             @dragleave.prevent="dragLeave"
             @drop.prevent="drop"
         >
-            <form-file-upload
+            <FormFileUpload
                 @input="addFile"
                 @upload-url="uploadUrl"
                 @upload-inbox="uploadInbox"
@@ -181,7 +181,7 @@
                 <span class="text-muted">{{ readyItems.length }} bereit</span>
             </div>
         </div>
-        <modal
+        <Modal
             :title="isEditingImage ? 'Bild bearbeiten' : 'Datei bearbeiten'"
             v-if="editingItem"
             min-height="50vh"
@@ -203,7 +203,7 @@
                 />
                 <small class="text-muted">{{ editingItem.file.name }}</small>
             </div>
-            <attachment-image-editor
+            <AttachmentImageEditor
                 v-if="isEditingImage"
                 :file="editingItem.sourceFile || editingItem.file"
                 :width="editingItem.preset?.width || width"
@@ -243,7 +243,7 @@
                     </button>
                 </div>
             </div>
-        </modal>
+        </Modal>
     </div>
 </template>
 
@@ -291,8 +291,8 @@ export default {
         'single',
     ],
     data() {
-        let canvasSettings = this.cropperCanvas || {}
-        let stencilSettings = this.cropperStencil || {}
+        const canvasSettings = this.cropperCanvas || {}
+        const stencilSettings = this.cropperStencil || {}
         if (this.width) {
             canvasSettings['width'] = this.width
         }

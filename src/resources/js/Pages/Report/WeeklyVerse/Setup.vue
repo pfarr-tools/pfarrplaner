@@ -29,7 +29,7 @@
 <template>
     <admin-layout title="Liste der Wochensprüche erstellen">
         <template v-slot:navbar-left>
-            <save-button
+            <SaveButton
                 label="Erstellen"
                 title="Liste der Wochensprüche erstellen"
                 @click="renderReport"
@@ -40,8 +40,8 @@
             :action="route('reports.render', { report: 'weeklyVerse' })"
             @submit.prevent="renderReport"
         >
-            <form-csrf-token />
-            <form-date-range-picker
+            <FormCsrfToken />
+            <FormDateRangePicker
                 label="Von"
                 v-model:from="myStart"
                 v-model:to="myEnd"
@@ -53,25 +53,19 @@
 
 <script>
 import SaveButton from '../../../components/Ui/buttons/SaveButton.vue'
-import FormSelectize from '../../../components/Ui/forms/FormSelectize.vue'
 import FormCsrfToken from '../../../components/Ui/forms/FormCsrfToken.vue'
-import FormInput from '../../../components/Ui/forms/FormInput.vue'
 import FormDateRangePicker from '../../../components/Ui/forms/FormDateRangePicker.vue'
-import FormCheck from '../../../components/Ui/forms/FormCheck.vue'
 import { submitReportForm } from '../../../helpers/submitReportForm'
 export default {
     name: 'Setup',
     components: {
-        FormCheck,
         FormDateRangePicker,
-        FormInput,
         FormCsrfToken,
-        FormSelectize,
         SaveButton,
     },
     data() {
-        let myStart = moment().startOf('month').add(1, 'month')
-        let myEnd = moment().endOf('year')
+        const myStart = moment().startOf('month').add(1, 'month')
+        const myEnd = moment().endOf('year')
 
         return {
             myStart,

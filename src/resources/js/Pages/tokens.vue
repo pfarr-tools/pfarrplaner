@@ -28,9 +28,9 @@
 
 <template>
     <admin-layout title="Tokens verwalten">
-        <card>
-            <card-header>API-Tokens verwalten</card-header>
-            <card-body>
+        <Card>
+            <CardHeader>API-Tokens verwalten</CardHeader>
+            <CardBody>
                 <table
                     v-if="tokens"
                     class="table table-striped"
@@ -44,7 +44,7 @@
                     </thead>
                     <tbody>
                         <tr
-                            v-for="(token, key, index) in tokens"
+                            v-for="(token, key) in tokens"
                             :key="key"
                         >
                             <td>{{ token.name }}</td>
@@ -72,11 +72,11 @@
                 </div>
                 <hr />
                 <h3>Neues Token hinzufügen</h3>
-                <form-input
+                <FormInput
                     v-model="newTokenTitle"
                     label="Bezeichnung"
                     name="newTokenTitle"
-                ></form-input>
+                ></FormInput>
                 <button
                     class="btn btn-success"
                     title="Token hinzufügen"
@@ -84,8 +84,8 @@
                 >
                     Neues Token anlegen
                 </button>
-            </card-body>
-        </card>
+            </CardBody>
+        </Card>
     </admin-layout>
 </template>
 

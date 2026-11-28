@@ -38,24 +38,24 @@
                 <span class="d-none d-md-inline">Speichern</span>
             </button>
         </template>
-        <form-input
+        <FormInput
             label="Bezeichnung des Pools"
             v-model="myPool.name"
             autofocus
         />
-        <form-check
+        <FormCheck
             class="mt-2"
             name="groupable"
             label="Gruppierbar im Urlaubsplaner"
             v-model="myPool.groupable"
         />
-        <form-selectize
+        <FormSelectize
             label="Zugehörige Kirchengemeinden"
             v-model="myPool.cities"
             :options="cities"
             multiple
         />
-        <people-select
+        <PeopleSelect
             label="Zugehörige Personen"
             v-model="myPool.users"
             :people="people"
@@ -66,19 +66,19 @@
             In besonderen Fällen können für einen Pool feste Kontaktinformationen (z.B. Dekanatamt)
             hinterlegt werden. Diese sind dann nicht mit einem Benutzer verknüpft.
         </p>
-        <form-input
+        <FormInput
             label="Ansprechperson"
             v-model="myPool.contact"
         />
-        <form-input
+        <FormInput
             label="Institution/Amt"
             v-model="myPool.office"
         />
-        <form-input
+        <FormInput
             label="Telefon"
             v-model="myPool.phone"
         />
-        <form-input
+        <FormInput
             label="E-Mailadresse"
             v-model="myPool.email"
         />

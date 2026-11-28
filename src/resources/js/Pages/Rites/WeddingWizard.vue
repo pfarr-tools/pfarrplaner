@@ -45,13 +45,13 @@
                 Erstellen
             </button>
         </template>
-        <form-group label="Datum">
+        <FormGroup label="Datum">
             <date-picker
                 :config="myDatePickerConfig"
                 v-model="wedding.date"
             />
-        </form-group>
-        <form-selectize
+        </FormGroup>
+        <FormSelectize
             v-model="wedding.city"
             :options="cities"
             name="city"
@@ -59,32 +59,32 @@
             title-key="name"
             label="Kirchengemeinde"
         />
-        <location-select
+        <LocationSelect
             v-model="wedding.location"
             :locations="locations"
             name="location"
             label="Ort"
             @set-location="setLocation"
         />
-        <form-input
+        <FormInput
             label="1. Ehepartner:in"
             placeholder="Nachname, Vorname"
             name="spouse1_name"
             v-model="wedding.spouse1_name"
         />
-        <form-input
+        <FormInput
             label="2. Ehepartner:in"
             placeholder="Nachname, Vorname"
             name="spouse2_name"
             v-model="wedding.spouse2_name"
         />
-        <form-group :label="labels.pastor">
-            <people-select
+        <FormGroup :label="labels.pastor">
+            <PeopleSelect
                 :people="people"
                 v-model="wedding.pastor"
                 :city="{ id: wedding.city }"
             />
-        </form-group>
+        </FormGroup>
     </admin-layout>
 </template>
 

@@ -29,7 +29,7 @@
 <template>
     <admin-layout title="Gottesdienstliste für eine Person erstellen">
         <template v-slot:navbar-left>
-            <save-button
+            <SaveButton
                 label="Erstellen"
                 title="Gottesdienstliste für eine Person erstellen"
                 @click="renderReport"
@@ -40,14 +40,14 @@
             :action="route('reports.render', { report: 'person' })"
             @submit.prevent="renderReport"
         >
-            <form-csrf-token />
-            <form-selectize
+            <FormCsrfToken />
+            <FormSelectize
                 name="person"
                 label="Nach folgender Person suchen"
                 :options="users"
                 v-model="myUser"
             />
-            <form-date-range-picker
+            <FormDateRangePicker
                 label="Gottesdienste von"
                 v-model:from="myStart"
                 v-model:to="myEnd"
@@ -61,13 +61,12 @@
 import SaveButton from '../../../components/Ui/buttons/SaveButton.vue'
 import FormSelectize from '../../../components/Ui/forms/FormSelectize.vue'
 import FormCsrfToken from '../../../components/Ui/forms/FormCsrfToken.vue'
-import FormInput from '../../../components/Ui/forms/FormInput.vue'
 import FormDateRangePicker from '../../../components/Ui/forms/FormDateRangePicker.vue'
 import { submitReportForm } from '../../../helpers/submitReportForm'
 export default {
     name: 'Setup',
     props: ['users'],
-    components: { FormDateRangePicker, FormInput, FormCsrfToken, FormSelectize, SaveButton },
+    components: { FormDateRangePicker, FormCsrfToken, FormSelectize, SaveButton },
     data() {
         const pageProps = /** @type {import('../../Inputs/Types/PageTypes').PageProps} */ (
             /** @type {unknown} */ (this.$page.props)

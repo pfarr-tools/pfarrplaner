@@ -30,14 +30,14 @@
     <div class="home-tab">
         <div class="row">
             <div class="col-md-6">
-                <form-input
+                <FormInput
                     name="offerings_counter1"
                     label="Opferzähler*in 1"
                     v-model="myService.offerings_counter1"
                 />
             </div>
             <div class="col-md-6">
-                <form-input
+                <FormInput
                     name="offerings_counter2"
                     label="Opferzähler*in 2"
                     v-model="myService.offerings_counter2"
@@ -56,18 +56,18 @@
         </div>
         <div class="row">
             <div class="col-md-6">
-                <form-input
+                <FormInput
                     name="offering_goal"
                     label="Opferzweck"
                     v-model="myService.offering_goal"
                 />
-                <form-input
+                <FormInput
                     name="offering_description"
                     label="Anmerkungen zum Opfer"
                     v-model="myService.offering_description"
                     help="Anmerkungen für den Opferplan"
                 />
-                <form-radio-group
+                <FormRadioGroup
                     name="offering_type"
                     label="Opfertyp"
                     v-model="myService.offering_type"
@@ -79,7 +79,7 @@
                 />
             </div>
             <div class="col-md-6">
-                <form-textarea
+                <FormTextarea
                     name="offering_text"
                     label="Text zum Opfer"
                     placeholder="z.B. Brief des Landesbischofs"
@@ -88,7 +88,7 @@
             </div>
         </div>
         <hr />
-        <form-input
+        <FormInput
             name="offering_amount"
             label="Eingegangene Summe"
             v-model="myService.offering_amount"
@@ -117,7 +117,7 @@ export default {
             /** @type {import('../types').ServiceAttachment[]} */
             const attachments = this.service.attachments || []
             attachments.forEach((attachment) => {
-                found = found || attachment.title == 'Bekanntgaben'
+                found = found || attachment.title === 'Bekanntgaben'
             })
             return found
         },

@@ -29,29 +29,29 @@
 <template>
     <admin-layout title="Opferplan bearbeiten">
         <template #navbar-left>
-            <nav-button
+            <NavButton
                 type="primary"
                 title="Opferplan anzeigen"
                 icon="mdi mdi-table"
                 @click="showTable"
-                >Plan anzeigen</nav-button
+                >Plan anzeigen</NavButton
             >
         </template>
-        <form-selectize
+        <FormSelectize
             label="Opferplan für folgende Kirchengemeinden bearbeiten"
             :options="cities"
             v-model="setup.cities"
             name="cities"
             multiple
         />
-        <form-selectize
+        <FormSelectize
             label="Auf folgende Orte beschränken"
             placeholder="Leer lassen für alle Orte"
             v-model="setup.locations"
             :options="locations"
             multiple
         />
-        <date-range-input
+        <DateRangeInput
             label="Zeitraum"
             :model-value="dateRange"
             @update:modelValue="onDateRangeChange"
@@ -62,11 +62,10 @@
 <script>
 import FormSelectize from '../../../components/Ui/forms/FormSelectize.vue'
 import NavButton from '../../../components/Ui/buttons/NavButton.vue'
-import LocationSelect from '../../../components/Ui/elements/LocationSelect.vue'
 import DateRangeInput from '../../../components/Ui/elements/DateRangeInput.vue'
 export default {
     name: 'Setup',
-    components: { DateRangeInput, LocationSelect, NavButton, FormSelectize },
+    components: { DateRangeInput, NavButton, FormSelectize },
     props: ['cities', 'locations'],
     data() {
         return {

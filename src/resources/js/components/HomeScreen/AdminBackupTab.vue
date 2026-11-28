@@ -34,7 +34,7 @@
             <code>targets</code>, <code>list</code> und <code>verify</code> für Status und
             Prüfungen.
         </p>
-        <fake-table
+        <FakeTable
             :headers="[
                 'Ziel',
                 'Erreichbar',
@@ -48,25 +48,26 @@
             collapsed-header="Backups"
         >
             <div
-                class="row"
                 v-for="backup in backups"
+                :key="backup.disk"
+                class="row"
             >
                 <div class="col-md-2">
-                    <checked-process-item
+                    <CheckedProcessItem
                         :check="backup.diskCheck"
                         :positive="backup.disk"
                         :negative="backup.disk"
                     />
                 </div>
                 <div class="col-md-2">
-                    <checked-process-item
+                    <CheckedProcessItem
                         :check="backup.reachable"
                         positive="online"
                         negative="offline"
                     />
                 </div>
                 <div class="col-md-2">
-                    <checked-process-item
+                    <CheckedProcessItem
                         :check="backup.healthy"
                         positive="gesund"
                         negative="ungesund"
@@ -76,7 +77,7 @@
                 <div class="col-md-2">{{ backup.newest }}</div>
                 <div class="col-md-2">{{ backup.usedStorage }}</div>
             </div>
-        </fake-table>
+        </FakeTable>
     </div>
 </template>
 

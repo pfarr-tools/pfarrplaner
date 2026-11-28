@@ -28,7 +28,7 @@
 
 <template>
     <div class="subscriptions-tab">
-        <fake-table
+        <FakeTable
             :columns="[4, 8]"
             collapsed-header="Kirchengemeinde"
             :headers="['Kirchengemeinde', 'Benachrichtigungseinstellungen']"
@@ -40,14 +40,15 @@
             >
                 <div class="col-md-4 text-bold">{{ city.name }}</div>
                 <div class="col-md-8">
-                    <form-selectize
+                    <FormSelectize
                         :options="mySubScriptionOptions"
-                        v-model="subscriptions[city.id]"
+                        :model-value="mySubscriptions[city.id]"
                         :settings="{ searchField: ['name'], valueField: 'id' }"
+                        @update:model-value="updateSubscription(city.id, $event)"
                     />
                 </div>
             </div>
-        </fake-table>
+        </FakeTable>
     </div>
 </template>
 
@@ -58,8 +59,12 @@ export default {
     name: 'SubscriptionsTab',
     components: { FormSelectize, FakeTable },
     props: ['subscriptions', 'cities'],
+    emits: ['update:subscriptions'],
     data() {
         return {
+            // Die Zuordnungen werden lokal vorgehalten und über update:subscriptions
+            // nach oben gemeldet; die Objektreferenz bleibt zum Erhalt des Zustands erhalten.
+            mySubscriptions: this.subscriptions || {},
             mySubScriptionOptions: [
                 { id: 0, name: 'keine Benachrichtigungen' },
                 { id: 1, name: 'nur eigene Gottesdienste' },
@@ -67,6 +72,27 @@ export default {
                 { id: 4, name: 'nur bei Zeit-/Datumsänderungen' },
             ],
         }
+    },
+    watch: {
+        subscriptions: {
+            deep: true,
+            handler(subscriptions) {
+                this.mySubscriptions = subscriptions || {}
+            },
+        },
+    },
+    methods: {
+        /**
+         * Übernimmt die Benachrichtigungseinstellung einer Gemeinde lokal und meldet sie nach oben.
+         *
+         * @param {number | string} cityId Kennung der Kirchengemeinde.
+         * @param {unknown} value Neuer Benachrichtigungswert.
+         * @returns {void}
+         */
+        updateSubscription(cityId, value) {
+            this.mySubscriptions[cityId] = value
+            this.$emit('update:subscriptions', { ...this.mySubscriptions })
+        },
     },
 }
 </script>

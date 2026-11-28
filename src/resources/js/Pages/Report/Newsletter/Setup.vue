@@ -29,7 +29,7 @@
 <template>
     <admin-layout title="Gottesdienstliste für den Newsletter erstellen">
         <template v-slot:navbar-left>
-            <save-button
+            <SaveButton
                 label="Erstellen"
                 title="Newsletter erstellen"
                 @click="renderReport"
@@ -40,8 +40,8 @@
             :action="route('reports.render', { report: 'newsletter' })"
             ref="myForm"
         >
-            <form-csrf-token />
-            <city-location-filter
+            <FormCsrfToken />
+            <CityLocationFilter
                 :cities="cities"
                 :locations="locations"
                 city-label="Newsletter für folgende Kirchengemeinden erstellen"
@@ -50,12 +50,12 @@
                 v-model:city-model-value="myForm.cities"
                 v-model:location-model-value="myForm.locations"
             />
-            <form-check
+            <FormCheck
                 name="includeWeeklyVerse"
                 label="Wochenspruch mit aufnehmen."
                 v-model="myForm.includeWeeklyVerse"
             />
-            <form-date-range-picker
+            <FormDateRangePicker
                 label="Gottesdienste von"
                 v-model:from="myForm.start"
                 v-model:to="myForm.end"
@@ -76,8 +76,8 @@ export default {
     props: ['cities', 'locations'],
     components: { CityLocationFilter, FormCheck, FormDateRangePicker, FormCsrfToken, SaveButton },
     data() {
-        let myStart = moment()
-        let myEnd = moment().add(7, 'days')
+        const myStart = moment()
+        const myEnd = moment().add(7, 'days')
 
         return {
             myForm: {

@@ -36,7 +36,7 @@
         </div>
         <div v-else>
             <div v-if="Object.values(streams).length">
-                <fake-table
+                <FakeTable
                     :columns="[2, 4, 6]"
                     :headers="['Ort', 'Aktiver Stream', 'Links']"
                     collapsed-header="Aktive Streams"
@@ -44,12 +44,13 @@
                 >
                     <div
                         v-for="(localStreams, streamIndex) in streams"
+                        :key="localStreams.city || streamIndex"
                         class="row mt-3 py-1"
                         :class="{ 'stripe-odd': streamIndex % 2 == 0 }"
                     >
                         <div class="col-md-2">{{ localStreams.city }}</div>
                         <div class="col-md-4">
-                            <checked-process-item
+                            <CheckedProcessItem
                                 :check="localStreams.streams.length == 1"
                                 positive="1 aktiver Stream"
                                 :negative="
@@ -57,10 +58,10 @@
                                         ? 'Kein aktiver Stream'
                                         : 'Mehrere aktive Streams'
                                 "
-                            >
-                            </checked-process-item>
+                            />
                             <div
                                 v-for="stream in localStreams.streams"
+                                :key="stream.service.id"
                                 class="my-1"
                             >
                                 <div>{{ stream.service.titleText || '' }}</div>
@@ -102,19 +103,19 @@
                                     ><span class="mdi mdi-sync"></span>
                                 </a>
                             </div>
-                            <nav-button
+                            <NavButton
                                 type="light"
                                 icon="mdi mdi-movie-open-check-outline"
                                 force-icon
                                 @click="openTroubleShooter(localStreams.troubleShooter)"
                                 title="Streaming-Troubleshooter öffnen"
-                                >Streaming-Troubleshooter</nav-button
+                                >Streaming-Troubleshooter</NavButton
                             >
                         </div>
                     </div>
-                </fake-table>
+                </FakeTable>
             </div>
-            <fake-table
+            <FakeTable
                 :columns="[2, 4, 6]"
                 :headers="['Gottesdienst', 'Informationen zum Gottesdienst', '']"
                 collapsed-header="Gottesdienste"
@@ -131,7 +132,7 @@
                         <div>{{ service.locationText }}</div>
                     </div>
                     <div class="col-md-4">
-                        <details-info :service="service" />
+                        <DetailsInfo :service="service" />
                     </div>
                     <div
                         class="col-md-6"
@@ -196,7 +197,7 @@
                         </div>
                     </div>
                 </div>
-            </fake-table>
+            </FakeTable>
         </div>
     </div>
 </template>

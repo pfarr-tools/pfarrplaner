@@ -33,7 +33,7 @@
     >
         Zur Zeit gibt es keine Gottesdienste mit Anmeldungen.
     </div>
-    <fake-table
+    <FakeTable
         v-else
         :columns="[2, 4, 2, 4]"
         :headers="['Gottesdienst', 'Informationen zum Gottesdienst', 'Plätze', '']"
@@ -51,18 +51,18 @@
                 <div>{{ service.locationText }}</div>
             </div>
             <div class="col-md-4">
-                <details-info :service="service" />
+                <DetailsInfo :service="service" />
             </div>
             <div class="col-md-2">{{ service.freeSeatsText }}</div>
             <div class="col-md-4 text-end">
-                <nav-button
+                <NavButton
                     :href="route('seatfinder', { service: service.slug })"
                     title="Anmeldung hinzufügen"
                     type="success"
                     icon="mdi mdi-ticket"
-                    >Neue Anmeldung</nav-button
+                    >Neue Anmeldung</NavButton
                 >
-                <nav-button
+                <NavButton
                     type="light"
                     icon="mdi mdi-ticket"
                     title="Anmeldungen anzeigen"
@@ -74,7 +74,7 @@
                         class="badge bg-info"
                         >{{ (service.bookings || []).length }}</span
                     >
-                </nav-button>
+                </NavButton>
                 <a
                     :href="route('booking.finalize', [service.id])"
                     title="Anmeldeliste ausgeben"
@@ -84,7 +84,7 @@
                 </a>
             </div>
         </div>
-    </fake-table>
+    </FakeTable>
 </template>
 
 <script>

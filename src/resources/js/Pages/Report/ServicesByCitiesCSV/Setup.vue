@@ -29,7 +29,7 @@
 <template>
     <admin-layout title="Liste der Gottesdienste für bestimmte Kirchengemeinden erstellen">
         <template v-slot:navbar-left>
-            <save-button
+            <SaveButton
                 label="Erstellen"
                 title="Liste der Gottesdienste für bestimmte Kirchengemeinden erstellen"
                 @click="renderReport"
@@ -40,20 +40,20 @@
             :action="route('reports.render', { report: 'servicesByCitiesCSV' })"
             @submit.prevent="renderReport"
         >
-            <form-csrf-token />
-            <form-selectize
+            <FormCsrfToken />
+            <FormSelectize
                 name="cities[]"
                 label="Kirchengemeinden"
                 v-model="myCities"
                 :options="cities"
                 multiple
             />
-            <form-check
+            <FormCheck
                 name="full_location"
                 label="Komplette Ortsangabe bei der Bezeichung des Gottesdienstortes"
                 v-model="myFullLocation"
             />
-            <form-date-range-picker
+            <FormDateRangePicker
                 label="Von"
                 v-model:from="myStart"
                 v-model:to="myEnd"
@@ -67,7 +67,6 @@
 import SaveButton from '../../../components/Ui/buttons/SaveButton.vue'
 import FormSelectize from '../../../components/Ui/forms/FormSelectize.vue'
 import FormCsrfToken from '../../../components/Ui/forms/FormCsrfToken.vue'
-import FormInput from '../../../components/Ui/forms/FormInput.vue'
 import FormDateRangePicker from '../../../components/Ui/forms/FormDateRangePicker.vue'
 import FormCheck from '../../../components/Ui/forms/FormCheck.vue'
 import { submitReportForm } from '../../../helpers/submitReportForm'
@@ -77,14 +76,13 @@ export default {
     components: {
         FormCheck,
         FormDateRangePicker,
-        FormInput,
         FormCsrfToken,
         FormSelectize,
         SaveButton,
     },
     data() {
-        let myStart = moment().startOf('month').add(1, 'month')
-        let myEnd = moment().endOf('year')
+        const myStart = moment().startOf('month').add(1, 'month')
+        const myEnd = moment().endOf('year')
 
         return {
             myStart,

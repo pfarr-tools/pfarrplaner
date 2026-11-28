@@ -29,19 +29,19 @@
 <template>
     <admin-layout title="HTML-Code für Gottesdienststreams erstellen">
         <template v-slot:navbar-left>
-            <save-button
+            <SaveButton
                 label="Erstellen"
                 title="HTML-Code für Gottesdienststreams erstellen"
                 @click="renderReport"
             />
         </template>
-        <form-selectize
+        <FormSelectize
             name="city"
             label="Code für folgende Kirchengemeinde erstellen"
             v-model="myForm.city"
             :options="cities"
         />
-        <form-input
+        <FormInput
             name="cors-origin"
             label="Aufrufende Website"
             placeholder="z.B. https://www.tailfingen-evangelisch.de"
@@ -53,15 +53,12 @@
 <script>
 import SaveButton from '../../../components/Ui/buttons/SaveButton.vue'
 import FormSelectize from '../../../components/Ui/forms/FormSelectize.vue'
-import FormCsrfToken from '../../../components/Ui/forms/FormCsrfToken.vue'
 import FormInput from '../../../components/Ui/forms/FormInput.vue'
-import FormDatePicker from '../../../components/Ui/forms/FormDatePicker.vue'
-import FormCheck from '../../../components/Ui/forms/FormCheck.vue'
 
 export default {
     name: 'Setup',
     props: ['cities'],
-    components: { FormCheck, FormDatePicker, FormInput, FormCsrfToken, FormSelectize, SaveButton },
+    components: { FormInput, FormSelectize, SaveButton },
     data() {
         return {
             myForm: {

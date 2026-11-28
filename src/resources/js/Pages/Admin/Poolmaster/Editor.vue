@@ -46,12 +46,12 @@
                 <span class="d-none d-md-inline">Löschen</span>
             </button>
         </template>
-        <form-selectize
+        <FormSelectize
             label="Pool"
             :options="pools"
             v-model="myPoolmaster.pool_id"
         />
-        <date-range-input
+        <DateRangeInput
             label="Zeitraum"
             :from="myPoolmaster.start"
             :to="myPoolmaster.end"
@@ -61,15 +61,13 @@
 </template>
 
 <script>
-import FormInput from '../../../components/Ui/forms/FormInput.vue'
 import FormSelectize from '../../../components/Ui/forms/FormSelectize.vue'
-import PeopleSelect from '../../../components/Ui/elements/PeopleSelect.vue'
 import DateRangeInput from '../../../components/Ui/elements/DateRangeInput.vue'
 import { serializePlannerDateToBerlinDateString } from '../../../helpers/plannerDates'
 
 export default {
     name: 'Editor',
-    components: { DateRangeInput, PeopleSelect, FormSelectize, FormInput },
+    components: { DateRangeInput, FormSelectize },
     props: ['poolmaster', 'pools', 'date', 'user'],
     data() {
         return {

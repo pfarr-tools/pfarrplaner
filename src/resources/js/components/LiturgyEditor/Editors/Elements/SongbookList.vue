@@ -42,7 +42,7 @@
                         colspan="2"
                         v-if="editing == songbookIndex"
                     >
-                        <songbook-select
+                        <SongbookSelect
                             :songbooks="allSongbooks"
                             :model-value="mySongbooks[songbookIndex]"
                             :pivot="songbook.pivot"
@@ -65,18 +65,18 @@
                     </td>
                     <td>
                         <div v-if="editing == songbookIndex">
-                            <form-input v-model="songbook.pivot.reference" />
+                            <FormInput v-model="songbook.pivot.reference" />
                         </div>
                         <div v-else>{{ songbook.pivot.reference || '' }}</div>
                     </td>
                     <td v-if="editing == songbookIndex">
-                        <form-selectize
+                        <FormSelectize
                             :options="colors"
                             v-model="songbook.pivot.color"
                         />
                     </td>
                     <td class="text-end">
-                        <nav-button
+                        <NavButton
                             icon="mdi mdi-pencil"
                             title="Eintrag bearbeiten"
                             v-if="editing != songbookIndex"
@@ -85,7 +85,7 @@
                             force-icon
                             @click="editEntry(songbookIndex)"
                         />
-                        <nav-button
+                        <NavButton
                             icon="mdi mdi-delete"
                             title="Eintrag löschen"
                             v-if="editing != songbookIndex"
@@ -95,7 +95,7 @@
                             force-icon
                             @click="deleteEntry(songbookIndex)"
                         />
-                        <nav-button
+                        <NavButton
                             icon="mdi mdi-call-split"
                             title="Eintrag zu neuem Lied umwandeln"
                             v-if="allowSplit && editing != songbookIndex && mySongbooks.length > 1"
@@ -104,7 +104,7 @@
                             force-icon
                             @click="splitOffEntry(songbook)"
                         />
-                        <nav-button
+                        <NavButton
                             icon="mdi mdi-check"
                             v-if="editing == songbookIndex"
                             class="btn-sm"
@@ -119,12 +119,12 @@
             </tbody>
         </table>
         <hr />
-        <nav-button
+        <NavButton
             icon="mdi mdi-plus"
             title="Eintrag hinzufügen"
             class="btn-sm"
             @click="addEntry"
-            >Eintrag hinzufügen</nav-button
+            >Eintrag hinzufügen</NavButton
         >
     </div>
 </template>

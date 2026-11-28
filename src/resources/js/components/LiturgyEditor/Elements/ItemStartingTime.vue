@@ -70,7 +70,7 @@ export default {
             let seconds = this.countStarter()
             this.service.liturgy_blocks.forEach((block) => {
                 block.items.forEach((item) => {
-                    found = found || this.item.id == item.id
+                    found = found || this.item.id === item.id
                     if (!found) {
                         seconds += this.itemTime(item)
                     }
@@ -85,7 +85,7 @@ export default {
          */
         countStarter() {
             let t = this.start || moment(this.service.date).locale('de').format('HH:mm')
-            if (t.length == 5) t += ':00'
+            if (t.length === 5) t += ':00'
             return this.parseTimeString(t)
         },
         /**
@@ -119,7 +119,7 @@ export default {
          * @returns {number} Uhrzeit in Sekunden.
          */
         parseTimeString(s) {
-            let t = s.split(':')
+            const t = s.split(':')
             switch (t.length) {
                 case 3:
                     return 3600 * parseInt(t[0], 10) + 60 * parseInt(t[1], 10) + parseInt(t[2], 10)

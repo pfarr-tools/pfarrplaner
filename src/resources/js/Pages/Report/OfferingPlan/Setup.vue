@@ -29,7 +29,7 @@
 <template>
     <admin-layout title="Opferplan ausgeben">
         <template v-slot:navbar-left>
-            <save-button
+            <SaveButton
                 label="Erstellen"
                 title="Opferplan ausgeben"
                 @click="renderReport"
@@ -40,8 +40,8 @@
             :action="route('reports.render', { report: 'offeringPlan' })"
             @submit.prevent="renderReport"
         >
-            <form-csrf-token />
-            <city-location-filter
+            <FormCsrfToken />
+            <CityLocationFilter
                 :cities="cities"
                 :locations="locations"
                 city-label="Opferplan für folgende Kirchengemeinden erstellen"
@@ -50,19 +50,19 @@
                 v-model:city-model-value="myCities"
                 v-model:location-model-value="myLocations"
             />
-            <form-date-range-picker
+            <FormDateRangePicker
                 label="Zeitraum"
                 v-model:from="myStart"
                 v-model:to="myEnd"
                 iso-date
             />
             <br />
-            <form-check
+            <FormCheck
                 name="includeOfferingCounters"
                 v-model="myIncludeOfferingCounters"
                 label="Opferzähler mit ausgeben"
             />
-            <form-check
+            <FormCheck
                 name="highlightEmpty"
                 v-model="myHighlightEmpty"
                 label="Fehlende Einträge hervorheben"

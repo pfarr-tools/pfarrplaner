@@ -28,7 +28,7 @@
 
 <template>
     <div class="liturgy-item-sermon-editor">
-        <form-input
+        <FormInput
             id="sermonEditorTitle"
             v-model="editedElement.title"
             label="Titel im Ablaufplan"
@@ -38,7 +38,7 @@
                 Für diesen Gottesdienst ist noch keine Predigt angelegt. Hier kannst du eine
                 bestehende Predigt auswählen oder eine neue anlegen.
             </p>
-            <form-selectize
+            <FormSelectize
                 v-if="injectedLists.sermons.length > 0"
                 :options="injectedLists.sermons"
                 id-key="id"
@@ -88,14 +88,13 @@
 </template>
 
 <script>
-import TimeFields from './Elements/TimeFields.vue'
 import FormInput from '../../Ui/forms/FormInput.vue'
 import FormSelectize from '../../Ui/forms/FormSelectize.vue'
 import axios from 'axios'
 
 export default {
     name: 'SermonEditor',
-    components: { FormInput, FormSelectize, TimeFields },
+    components: { FormInput, FormSelectize },
     props: {
         element: {
             /** @type {import('vue').PropType<import('../Types/LiturgyEditorTypes').LiturgyItem>} */
@@ -128,7 +127,7 @@ export default {
         },
     },
     data() {
-        var e = this.element
+        const e = this.element
         return {
             editedElement: e,
             myService: this.service,
@@ -139,7 +138,7 @@ export default {
                         /** @type {import('../Types/LiturgyEditorTypes').Sermon} */ item,
                         /** @type {(value: string | number | undefined) => string} */ escape,
                     ) {
-                        var t =
+                        let t =
                             '<div>' +
                             escape(item.title) +
                             (item.subtitle ? ': ' + escape(item.subtitle) : '')
@@ -187,7 +186,7 @@ export default {
             })
             if (e) {
                 this.injectedLists.sermons.forEach((sermon) => {
-                    if (sermon.id == e) this.myService.sermon = sermon
+                    if (sermon.id === e) this.myService.sermon = sermon
                 })
             } else {
                 this.myService.sermon = null

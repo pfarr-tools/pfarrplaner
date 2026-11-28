@@ -28,17 +28,20 @@
 
 <template>
     <div class="funerals-tab-config">
-        <form-check
+        <FormCheck
             label="Nur meine eigenen Beerdigungen anzeigen"
-            v-model="tab.config.mine"
+            :model-value="myConfig.mine"
+            @update:model-value="updateConfig('mine', $event)"
         />
-        <form-check
+        <FormCheck
             label="Späteste Beerdigungstermine zuerst anzeigen"
-            v-model="tab.config.newestFirst"
+            :model-value="myConfig.newestFirst"
+            @update:model-value="updateConfig('newestFirst', $event)"
         />
-        <form-check
+        <FormCheck
             label="Ins Kirchenbuch eingetragene Beerdigungen ausblenden"
-            v-model="tab.config.excludeProcessed"
+            :model-value="myConfig.excludeProcessed"
+            @update:model-value="updateConfig('excludeProcessed', $event)"
         />
     </div>
 </template>
@@ -49,6 +52,35 @@ export default {
     name: 'FuneralsTabConfig',
     components: { FormCheck },
     props: ['tab'],
+    emits: ['update:config'],
+    data() {
+        // Die Konfiguration wird lokal vorgehalten und über update:config nach oben
+        // gemeldet; die Objektreferenz bleibt zur Wahrung des übergeordneten Zustands erhalten.
+        return {
+            myConfig: this.tab.config || {},
+        }
+    },
+    watch: {
+        'tab.config': {
+            deep: true,
+            handler(config) {
+                this.myConfig = config || {}
+            },
+        },
+    },
+    methods: {
+        /**
+         * Übernimmt eine Einstellung lokal und meldet die geänderte Konfiguration nach oben.
+         *
+         * @param {string} key Name der Einstellung.
+         * @param {unknown} value Neuer Wert der Einstellung.
+         * @returns {void}
+         */
+        updateConfig(key, value) {
+            this.myConfig[key] = value
+            this.$emit('update:config', { ...this.myConfig })
+        },
+    },
 }
 </script>
 
