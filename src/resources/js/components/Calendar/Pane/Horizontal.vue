@@ -43,8 +43,9 @@
             <tbody>
                 <tr v-for="city in cities">
                     <th class="city-title">
-                        <span class="pt-2">{{ city.name }}</span
-                        ><span class="mdi mdi-arrow-down-circle pt-2"></span>
+                        <span class="pt-2">{{ city.name }}</span><span
+                            class="mdi mdi-arrow-down-circle pt-2"
+                        ></span>
                     </th>
                     <calendar-cell
                         v-for="(day, index) in myDays"
@@ -70,19 +71,39 @@ import CalendarCell from '../Cell.vue'
 export default {
     name: 'CalendarNavHorizontal',
     components: { CalendarCell, CalendarDayHeader, NavButton },
-    props: [
-        'date',
-        'days',
-        'cities',
-        'services',
-        'years',
-        'canCreate',
-        'collapseState',
-        'targetMode',
-        'target',
-    ],
+    props: {
+        date: String,
+        days: {
+            /** @type {import('vue').PropType<import('../calendarTypes').CalendarDayData[]>} */
+            type: Array,
+            default: () => [],
+        },
+        cities: {
+            /** @type {import('vue').PropType<import('../calendarTypes').CalendarCity[]>} */
+            type: Array,
+            default: () => [],
+        },
+        services: {
+            /** @type {import('vue').PropType<Record<import('../calendarTypes').CalendarId, Record<string, import('../calendarTypes').CalendarService[]>>>} */
+            type: Object,
+            default: () => ({}),
+        },
+        years: {
+            /** @type {import('vue').PropType<number[]>} */
+            type: Array,
+            default: () => [],
+        },
+        canCreate: Boolean,
+        collapseState: Object,
+        targetMode: Boolean,
+        target: {
+            /** @type {import('vue').PropType<import('../calendarTypes').CalendarTarget>} */
+            type: Object,
+            default: null,
+        },
+    },
     data() {
-        var myDays = this.days
+        const myDays = this.days
 
         for (let dayId in myDays) {
             myDays[dayId].index = dayId
@@ -92,18 +113,32 @@ export default {
         }
     },
     methods: {
+        /**
+         * Formatiert einen Monat als Titel.
+         *
+         * @param {string | Date} d Datum des Monats.
+         * @returns {string} Formatierter Titel.
+         */
         title: function (d) {
             return moment(d).locale('de').format('MMMM YYYY')
         },
+        /**
+         * Gibt die Gottesdienste einer Gemeinde an einem Tag zurück.
+         *
+         * @param {import('../calendarTypes').CalendarCity} city Gemeinde.
+         * @param {import('../calendarTypes').CalendarDayData} day Tag.
+         * @returns {import('../calendarTypes').CalendarService[]} Gottesdienste des Tages.
+         */
         getServices(city, day) {
+            const dayId = day.id ?? day.date
             if (this.services[city.id] == undefined) return []
-            if (this.services[city.id][day.id] == undefined) return []
-            return this.services[city.id][day.id]
+            if (this.services[city.id][dayId] == undefined) return []
+            return this.services[city.id][dayId]
         },
     },
     computed: {
         serviceCount() {
-            return this.services.length
+            return Object.keys(this.services).length
         },
     },
 }

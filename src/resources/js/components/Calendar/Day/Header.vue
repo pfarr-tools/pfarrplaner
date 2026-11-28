@@ -32,11 +32,11 @@
         v-bind:class="{
             now: false, // TODO: next day
             limited: day.day_type == 1, // DAY_TYPE_LIMITED
-            collapsed: this.day.collapsed,
+            collapsed: day.collapsed,
             'scroll-to-me': scrollToMe,
-            sunday: today.format('E') == 7,
+            sunday: today.isoWeekday() === 7,
         }"
-        :ref="scrollToMe ? 'scrollToMe' : null"
+        :ref="scrollToMe ? 'scrollToMe' : undefined"
         @click="clickHandler()"
         :title="headerTitle"
         :data-day="day.id"
@@ -87,9 +87,9 @@
         >
             <div
                 class="vacation"
-                v-for="(absence, absenceIndex, absenceKey) in day.absences"
+                v-for="(absence, absenceIndex) in day.absences"
                 :absence="absence"
-                :key="absenceKey"
+                :key="absenceIndex"
                 :title="absence.label"
             >
                 <span class="mdi mdi-earth"></span> {{ absence.name }}
@@ -105,16 +105,35 @@ import BibleReference from '../../LiturgyEditor/Elements/BibleReference.vue'
 export default {
     name: 'CalendarDayHeader',
     components: { BibleReference },
-    props: ['day', 'index', 'scrollToDate'],
+    props: {
+        day: {
+            /** @type {import('vue').PropType<import('../calendarTypes').CalendarDayData>} */
+            type: Object,
+            required: true,
+        },
+        index: {
+            type: Number,
+            default: 0,
+        },
+        scrollToDate: {
+            type: String,
+            default: null,
+        },
+    },
     computed: {
         today() {
             return dayjs(this.day.date).locale('de')
         },
+        /**
+         * Normalisiert die liturgischen Angaben, die als Liste oder als Objekt geliefert werden.
+         *
+         * @returns {import('../calendarTypes').CalendarLiturgy} Liturgische Angaben des Tages.
+         */
         normalizedLiturgy() {
-            if (Array.isArray(this.day?.liturgy)) {
+            if (Array.isArray(this.day.liturgy)) {
                 return this.day.liturgy[0] || {}
             }
-            return this.day?.liturgy || {}
+            return this.day.liturgy || {}
         },
         weekNumber() {
             return moment(this.day.date).isoWeek()
@@ -144,13 +163,21 @@ export default {
             }
         }
 
+        const pageProps = /** @type {import('../calendarTypes').CalendarPageProps} */ (
+            /** @type {unknown} */ (this.$page.props)
+        )
         return {
             limited: this.day.day_type == 1,
             scrollToMe,
-            currentUser: this.$page.props.currentUser.data.id,
+            currentUser: pageProps.currentUser.data.id,
         }
     },
     methods: {
+        /**
+         * Löst das Einklappen des Tages aus.
+         *
+         * @returns {void}
+         */
         clickHandler: function () {
             this.$emit('collapse', { day: this.day, state: !this.day.collapsed })
             this.$forceUpdate()

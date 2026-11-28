@@ -146,12 +146,27 @@ export default {
         DatasetSearch,
         DatasetShow,
     },
-    props: ['modules', 'people'],
+    props: {
+        modules: {
+            /** @type {import('vue').PropType<Array<{ url: string, icon: string, text: string }>>} */
+            type: Array,
+            default: () => [],
+        },
+        people: {
+            /** @type {import('vue').PropType<import('./homeScreenTypes').HomeScreenUser[]>} */
+            type: Array,
+            default: () => [],
+        },
+    },
     data() {
+        const pageProps =
+            /** @type {{ currentUser: { data: import('./homeScreenTypes').HomeScreenUser } }} */ (
+                /** @type {unknown} */ (this.$page.props)
+            )
         return {
-            isAdmin: this.$page.props.currentUser.data.isAdmin,
-            currentUser: this.$page.props.currentUser.data,
-            selectedPerson: null,
+            isAdmin: pageProps.currentUser.data.isAdmin,
+            currentUser: pageProps.currentUser.data,
+            selectedPerson: /** @type {import('./homeScreenTypes').HomeScreenId | null} */ (null),
         }
     },
     computed: {
@@ -161,13 +176,19 @@ export default {
         },
     },
     methods: {
+        /**
+         * Prüft, ob ein Benutzer bearbeitet werden darf.
+         *
+         * @param {import('./homeScreenTypes').HomeScreenUser} user Zu prüfender Benutzer.
+         * @returns {boolean} Bearbeitungsberechtigung.
+         */
         canEdit(user) {
             if (user.isAdmin) {
                 if (user.name == 'Admin') return this.currentUser.name == 'Admin'
-                return this.currentUser.isAdmin
+                return !!this.currentUser.isAdmin
             }
             return (
-                this.currentUser.isAdmin ||
+                !!this.currentUser.isAdmin ||
                 this.currentUser.isLocalAdmin ||
                 this.hasPermission('benutzer-bearbeiten')
             )

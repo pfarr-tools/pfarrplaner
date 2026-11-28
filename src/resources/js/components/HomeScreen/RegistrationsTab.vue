@@ -56,7 +56,7 @@
             <div class="col-md-2">{{ service.freeSeatsText }}</div>
             <div class="col-md-4 text-end">
                 <nav-button
-                    :href="route('seatfinder', service.slug)"
+                    :href="route('seatfinder', { service: service.slug })"
                     title="Anmeldung hinzufügen"
                     type="success"
                     icon="mdi mdi-ticket"
@@ -70,13 +70,13 @@
                 >
                     <span class="d-none d-md-inline">Anmeldungen</span>
                     <span
-                        v-if="service.bookings.length > 0"
+                        v-if="(service.bookings || []).length > 0"
                         class="badge bg-info"
-                        >{{ service.bookings.length }}</span
+                        >{{ (service.bookings || []).length }}</span
                     >
                 </nav-button>
                 <a
-                    :href="route('booking.finalize', service.id)"
+                    :href="route('booking.finalize', [service.id])"
                     title="Anmeldeliste ausgeben"
                     class="btn btn-light"
                     ><span class="mdi mdi-clipboard-check"></span>
@@ -99,7 +99,11 @@ export default {
         description: String,
         user: Object,
         settings: Object,
-        services: Array,
+        services: {
+            /** @type {import('vue').PropType<import('./homeScreenTypes').HomeScreenService[]>} */
+            type: Array,
+            default: () => [],
+        },
         count: Number,
     },
 }

@@ -92,14 +92,43 @@ import { SERVICE_REALTIME_CHANGED_EVENT } from '../../../services/ServiceRealtim
 export default {
     name: 'CalendarPaneVertical',
     components: { CalendarCell, CalendarDayHeader, NavButton },
-    props: ['date', 'cities', 'canCreate', 'collapseState', 'targetMode', 'target', 'initialData'],
+    props: {
+        date: {
+            type: String,
+            required: true,
+        },
+        cities: {
+            /** @type {import('vue').PropType<import('../calendarTypes').CalendarCity[]>} */
+            type: Array,
+            default: () => [],
+        },
+        canCreate: Boolean,
+        collapseState: Object,
+        targetMode: Boolean,
+        target: {
+            /** @type {import('vue').PropType<import('../calendarTypes').CalendarTarget>} */
+            type: Object,
+            default: null,
+        },
+        initialData: {
+            /** @type {import('vue').PropType<{
+             *   data?: Record<string, import('../calendarTypes').CalendarDayData>,
+             *   loadedDate?: string
+             * }>} */
+            type: Object,
+            default: null,
+        },
+    },
     data() {
+        /** @type {Record<string, import('../calendarTypes').CalendarDayData>} */
+        const data =
+            this.initialData?.data ||
+            this.createMonthShell(this.initialData?.loadedDate || this.date)
         return {
             loading: false,
-            data:
-                this.initialData?.data ||
-                this.createMonthShell(this.initialData?.loadedDate || this.date),
-            loadedDate: this.initialData?.loadedDate || null,
+            data,
+            loadedDate: /** @type {string | null} */ (this.initialData?.loadedDate || null),
+            /** @type {string | null} */
             loadingRequestDate: null,
         }
     },
@@ -120,8 +149,15 @@ export default {
         },
     },
     methods: {
+        /**
+         * Erzeugt ein leeres Monatsraster für ein Datum.
+         *
+         * @param {string} targetDate Datum im Format YYYY-MM.
+         * @returns {Record<string, import('../calendarTypes').CalendarDayData>} Leeres Monatsraster.
+         */
         createMonthShell(targetDate) {
             const monthStart = moment(targetDate + '-01')
+            /** @type {Record<string, import('../calendarTypes').CalendarDayData>} */
             const result = {}
             const dayCount = monthStart.daysInMonth()
 
@@ -138,21 +174,36 @@ export default {
             return result
         },
         /**
-         * Load the complete month dataset.
+         * Stellt den cookie-authentifizierten HTTP-Client des API-Mixins bereit.
          *
-         * @param {boolean} preserveScroll Restore the current scroll position after a refresh.
+         * @returns {import('axios').AxiosInstance} Authentifizierter HTTP-Client.
+         */
+        apiClient() {
+            return /** @type {import('../calendarTypes').CalendarApiClient} */ (
+                /** @type {unknown} */ (this.$api)
+            )()
+        },
+        /**
+         * Lädt den vollständigen Monatsdatensatz.
+         *
+         * @param {boolean} preserveScroll Scroll-Position nach dem Neuladen wiederherstellen.
+         * @returns {void}
          */
         loadServices(preserveScroll = false) {
             if (this.loading && this.loadingRequestDate === this.date) return
 
             const requestDate = this.date
-            const scrollContainer = preserveScroll ? this.$refs.calendarGridWrapper : null
+            const scrollContainer = preserveScroll
+                ? /** @type {HTMLElement | null} */ (
+                      /** @type {unknown} */ (this.$refs.calendarGridWrapper)
+                  )
+                : null
             const scrollTop = scrollContainer?.scrollTop || 0
             const scrollLeft = scrollContainer?.scrollLeft || 0
             this.loading = true
             this.loadingRequestDate = requestDate
             this.data = this.createMonthShell(requestDate)
-            this.$api()
+            this.apiClient()
                 .get(
                     route('api.calendar.month', {
                         date: requestDate,
@@ -171,55 +222,78 @@ export default {
                         })
                     }
                 })
-                .catch((error) => {
-                    if (this.loadingRequestDate !== requestDate) return
-                    this.loading = false
-                    console.error('[Pfarrplaner] Calendar month refresh failed', {
-                        date: requestDate,
-                        error,
-                        status: error.response?.status,
-                        url: error.config?.url,
-                        responseData: error.response?.data,
-                    })
-                })
+                .catch(
+                    /**
+                     * Protokolliert einen fehlgeschlagenen Monatsabruf.
+                     *
+                     * @param {import('axios').AxiosError} error Aufgetretener Fehler.
+                     */
+                    (error) => {
+                        if (this.loadingRequestDate !== requestDate) return
+                        this.loading = false
+                        console.error('[Pfarrplaner] Calendar month refresh failed', {
+                            date: requestDate,
+                            error,
+                            status: error.response?.status,
+                            url: error.config?.url,
+                            responseData: error.response?.data,
+                        })
+                    },
+                )
         },
+        /**
+         * Gibt die Gottesdienste einer Gemeinde an einem Tag zurück.
+         *
+         * @param {import('../calendarTypes').CalendarCity} city Gemeinde.
+         * @param {string | number} day Datum im Format YYYY-MM-DD.
+         * @returns {import('../calendarTypes').CalendarService[]} Gottesdienste des Tages.
+         */
         getServices(city, day) {
-            if (this.data?.[day] == undefined) return []
-            if (this.data[day].services == undefined) return []
-            if (!city.is_org) return this.data[day].services[city.id] || []
+            const dayKey = String(day)
+            const services = this.data[dayKey]?.services
+            if (!services) return []
+            if (!city.is_org) return services[city.id] || []
 
             // org results: include all child ids
             // "unpack" the lists by ids to avoid duplicates
-            let result = {}
-            ;(this.data[day].services[city.id] || []).forEach((item) => {
+            /** @type {Record<import('../calendarTypes').CalendarId, import('../calendarTypes').CalendarService>} */
+            const result = {}
+            ;(services[city.id] || []).forEach((item) => {
                 result[item.id] = item
             })
-            city.childIds.forEach((childId) => {
-                ;(this.data[day].services[childId] || []).forEach((item) => {
+            ;(city.childIds || []).forEach((childId) => {
+                ;(services[childId] || []).forEach((item) => {
                     result[item.id] = item
                 })
             })
             return Object.values(result)
         },
+        /**
+         * Entfernt einen gelöschten Gottesdienst aus den lokalen Monatsdaten.
+         *
+         * @param {import('../calendarTypes').CalendarService} service Gelöschter Gottesdienst.
+         * @returns {void}
+         */
         removeService(service) {
             const serviceDate = service?.date
             const serviceId = service?.id
-            if (!serviceDate || !serviceId || !this.data?.[serviceDate]?.services) return
+            const services = serviceDate ? this.data[serviceDate]?.services : undefined
+            if (!serviceDate || !serviceId || !services) return
 
-            Object.keys(this.data[serviceDate].services).forEach((cityId) => {
-                this.data[serviceDate].services[cityId] = (
-                    this.data[serviceDate].services[cityId] || []
-                ).filter((item) => item.id !== serviceId)
+            Object.keys(services).forEach((cityId) => {
+                services[cityId] = (services[cityId] || []).filter((item) => item.id !== serviceId)
             })
         },
         /**
          * Check whether a realtime change can affect the displayed month.
          *
-         * @param {CustomEvent} event Browser event with the broadcast payload.
-         * @returns {boolean} Whether the current or previous service date is visible.
+         * @param {Event} event Browser-Ereignis mit der übertragenen Nutzlast.
+         * @returns {boolean} Ob das aktuelle oder vorherige Datum sichtbar ist.
          */
         serviceEventAffectsDisplayedMonth(event) {
-            const payload = event?.detail || {}
+            const payload = /** @type {{ date?: unknown, oldDate?: unknown }} */ (
+                /** @type {CustomEvent} */ (event).detail || {}
+            )
             return [payload.date, payload.oldDate].some(
                 (date) => typeof date === 'string' && date.slice(0, 7) === this.date,
             )
@@ -227,7 +301,8 @@ export default {
         /**
          * Refresh the displayed month after a relevant realtime event.
          *
-         * @param {CustomEvent} event Browser event with the broadcast payload.
+         * @param {Event} event Browser-Ereignis mit der übertragenen Nutzlast.
+         * @returns {void}
          */
         serviceRealtimeHandler(event) {
             if (!this.serviceEventAffectsDisplayedMonth(event)) return

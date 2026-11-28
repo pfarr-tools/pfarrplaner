@@ -48,7 +48,7 @@
                     <details-info :service="service" />
                 </div>
                 <div class="col-md-4">
-                    <div v-if="$can('gd-opfer-lesen') || $can('gd-opfer-bearbeiten')">
+                    <div v-if="can('gd-opfer-lesen') || can('gd-opfer-bearbeiten')">
                         <div>{{ service.offering_goal }}</div>
                         <div
                             v-if="service.offerings_counter1 || service.offerings_counter2"
@@ -70,7 +70,7 @@
                     <inertia-link
                         class="btn btn-primary"
                         title="Gottesdienst bearbeiten"
-                        :href="route('service.edit', service.slug)"
+                        :href="route('service.edit', { service: service.slug })"
                     >
                         <span class="mdi mdi-pencil"></span>
                     </inertia-link>
@@ -89,7 +89,31 @@ import LiturgicalInfo from '../Service/LiturgicalInfo.vue'
 export default {
     name: 'NextOfferingsTab',
     components: { BasicInfo, FakeTable, DetailsInfo, LiturgicalInfo },
-    props: ['title', 'description', 'user', 'settings', 'services'],
+    props: {
+        title: String,
+        description: String,
+        user: Object,
+        settings: Object,
+        services: {
+            /** @type {import('vue').PropType<import('./homeScreenTypes').HomeScreenService[]>} */
+            type: Array,
+            default: () => [],
+        },
+    },
+    methods: {
+        /**
+         * Prüft eine Berechtigung über das global registrierte LaravelPermission-Plugin.
+         *
+         * @param {string} permission Zu prüfende Berechtigung.
+         * @returns {boolean} Ob die Berechtigung erteilt ist.
+         */
+        can(permission) {
+            const plugin = /** @type {{ $can: (permission: string) => boolean }} */ (
+                /** @type {unknown} */ (this)
+            )
+            return plugin.$can(permission)
+        },
+    },
 }
 </script>
 

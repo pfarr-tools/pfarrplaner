@@ -241,43 +241,89 @@ export default {
         }
     },
     props: {
-        date: Date,
-        writableCities: Array,
-        years: Array,
+        date: {
+            type: Date,
+            required: true,
+        },
+        writableCities: {
+            /** @type {import('vue').PropType<import('../calendarTypes').CalendarCity[]>} */
+            type: Array,
+            default: () => [],
+        },
+        years: {
+            /** @type {import('vue').PropType<number[]>} */
+            type: Array,
+            default: () => [],
+        },
         targetMode: Boolean,
-        target: Object,
+        target: {
+            /** @type {import('vue').PropType<import('../calendarTypes').CalendarTarget>} */
+            type: Object,
+            default: () => ({ people: [], ministry: null }),
+        },
         canCreate: Boolean,
         calendarMode: String,
-        calendars: Array,
+        calendars: {
+            /** @type {import('vue').PropType<import('../calendarTypes').CalendarOption[]>} */
+            type: Array,
+            default: () => [],
+        },
     },
     methods: {
+        /**
+         * Erzeugt die URL für einen Monat.
+         *
+         * @param {number} month Nummer des Monats.
+         * @returns {string} Ziel-URL.
+         */
         monthLink: function (month) {
             return route('calendar', {
                 date: this.date.getFullYear() + '-' + month,
             })
         },
+        /**
+         * Erzeugt die URL für ein Jahr.
+         *
+         * @param {number} year Jahr, zu dem navigiert werden soll.
+         * @returns {string} Ziel-URL.
+         */
         yearLink: function (year) {
             return route('calendar', {
                 date: year + '-' + (this.date.getUTCMonth() + 1),
             })
         },
+        /**
+         * Springt zum aktuellen Monat bzw. zum markierten Tag.
+         *
+         * @returns {void}
+         */
         today() {
             if (moment(this.date).format('YYYYMM') == moment().format('YYYYMM')) {
-                var el = document.getElementsByClassName('scroll-to-me')
-                if (el) {
-                    el[0].parentElement.scrollIntoView()
-                    window.scroll(0, window.scrollY - 84)
-                }
+                const el = document.getElementsByClassName('scroll-to-me')[0]
+                el?.parentElement?.scrollIntoView()
+                if (el) window.scroll(0, window.scrollY - 84)
             } else {
                 this.navigate(moment().format('YYYY-MM'))
             }
         },
+        /**
+         * Beschreibt das aktuelle Ziel der schnellen Personen-Zuordnung.
+         *
+         * @returns {string} Beschreibung des Ziels.
+         */
         targetTitle() {
-            if (!this.targetMode) return ''
-            let people = []
+            if (!this.targetMode || !this.target?.people) return ''
+            /** @type {string[]} */
+            const people = []
             this.target.people.forEach((person) => people.push(person.name))
             return this.target.ministry + ': ' + people.join(', ')
         },
+        /**
+         * Navigiert zu einem Datum.
+         *
+         * @param {string} targetDate Ziel-Datum im Format YYYY-MM.
+         * @returns {void}
+         */
         navigate(targetDate) {
             this.$inertia.get(route('calendar', { date: targetDate }))
         },

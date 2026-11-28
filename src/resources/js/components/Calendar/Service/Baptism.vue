@@ -27,13 +27,19 @@
   -->
 
 <template>
-    <span>{{ candidate_name }}</span>
+    <span>{{ baptism?.candidate_name }}</span>
 </template>
 
 <script>
 export default {
     name: 'CalendarServiceBaptism',
-    props: ['baptism'],
+    props: {
+        baptism: {
+            /** @type {import('vue').PropType<import('../calendarTypes').CalendarRite>} */
+            type: Object,
+            default: null,
+        },
+    },
 }
 </script>
 

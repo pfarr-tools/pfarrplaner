@@ -72,8 +72,16 @@ export default {
         title: String,
         description: String,
         user: Object,
-        config: Object,
-        weddings: Array,
+        config: {
+            /** @type {import('vue').PropType<import('./homeScreenTypes').HomeScreenTabConfig>} */
+            type: Object,
+            default: () => ({}),
+        },
+        weddings: {
+            /** @type {import('vue').PropType<import('./homeScreenTypes').HomeScreenRite[]>} */
+            type: Array,
+            default: () => [],
+        },
         count: null,
     },
 }

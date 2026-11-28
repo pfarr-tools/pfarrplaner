@@ -63,7 +63,7 @@
                 <div class="col-md-2 text-end">
                     <inertia-link
                         class="btn btn-primary"
-                        :href="route('service.edit', service.slug)"
+                        :href="route('service.edit', { service: service.slug })"
                         title="Eintrag bearbeiten"
                         ><span class="mdi mdi-pencil"></span
                     ></inertia-link>
@@ -79,22 +79,33 @@ import DetailsInfo from '../Service/DetailsInfo.vue'
 import BasicInfo from '../Service/BasicInfo.vue'
 export default {
     methods: {
+        /**
+         * Ermittelt die Dienste, bei denen Einträge fehlen.
+         *
+         * @param {import('./homeScreenTypes').HomeScreenService} service Gottesdienst.
+         * @returns {string[]} Namen der fehlenden Dienste.
+         */
         missingMinistries(service) {
-            let missingMinistryItems = []
-            this.config.ministries.forEach((ministry) => {
+            /** @type {string[]} */
+            const missingMinistryItems = []
+            const labels = /** @type {Record<string, string>} */ (
+                /** @type {unknown} */ (this.$page.props.labels)
+            )
+            const ministries = this.config?.ministries || []
+            ministries.forEach((ministry) => {
                 let examine = null
                 switch (ministry) {
-                    case this.$page.props.labels.pastor:
+                    case labels.pastor:
                         examine = service.pastors
                         break
-                    case this.$page.props.labels.organist:
+                    case labels.organist:
                         examine = service.organists
                         break
-                    case this.$page.props.labels.sacristan:
+                    case labels.sacristan:
                         examine = service.sacristans
                         break
                     default:
-                        examine = service.ministriesByCategory[ministry]
+                        examine = service.ministriesByCategory?.[ministry]
                 }
                 if (!examine) missingMinistryItems.push(ministry)
             })
@@ -103,7 +114,23 @@ export default {
     },
     name: 'MissingEntriesTab',
     components: { BasicInfo, DetailsInfo, FakeTable },
-    props: ['title', 'description', 'user', 'settings', 'missing', 'count', 'config'],
+    props: {
+        title: String,
+        description: String,
+        user: Object,
+        settings: Object,
+        missing: {
+            /** @type {import('vue').PropType<import('./homeScreenTypes').HomeScreenService[]>} */
+            type: Array,
+            default: () => [],
+        },
+        count: Number,
+        config: {
+            /** @type {import('vue').PropType<import('./homeScreenTypes').HomeScreenTabConfig>} */
+            type: Object,
+            default: () => ({}),
+        },
+    },
 }
 </script>
 

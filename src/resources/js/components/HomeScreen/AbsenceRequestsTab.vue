@@ -57,13 +57,11 @@
                         v-for="absence in myCheckableAbsences"
                     >
                         <div class="col-md-3">
-                            <b>{{ absence.user.name }}</b
-                            ><br />
+                            <b>{{ absence.user.name }}</b><br />
                             vom {{ moment(absence.updated_at).locale('de').format('DD.MM.YYYY') }}
                         </div>
                         <div class="col-md-3">
-                            <b>{{ absence.reason }}</b
-                            ><br />
+                            <b>{{ absence.reason }}</b><br />
                             {{ moment(absence.from).locale('de').format('DD.MM.YYYY') }} -
                             {{ moment(absence.to).locale('de').format('DD.MM.YYYY') }}
                         </div>
@@ -113,13 +111,11 @@
                         v-for="absence in myApprovableAbsences"
                     >
                         <div class="col-md-3">
-                            <b>{{ absence.user.name }}</b
-                            ><br />
+                            <b>{{ absence.user.name }}</b><br />
                             vom {{ moment(absence.updated_at).locale('de').format('DD.MM.YYYY') }}
                         </div>
                         <div class="col-md-3">
-                            <b>{{ absence.reason }}</b
-                            ><br />
+                            <b>{{ absence.reason }}</b><br />
                             {{ moment(absence.from).locale('de').format('DD.MM.YYYY') }} -
                             {{ moment(absence.to).locale('de').format('DD.MM.YYYY') }}
                         </div>
@@ -183,7 +179,24 @@ import CheckedProcessItem from '../Ui/elements/CheckedProcessItem.vue'
 export default {
     name: 'AbsenceRequestsTab',
     components: { CheckedProcessItem, NavButton, FakeTable },
-    props: ['title', 'description', 'user', 'settings', 'check', 'approve', 'count', 'config'],
+    props: {
+        title: String,
+        description: String,
+        user: Object,
+        settings: Object,
+        check: {
+            /** @type {import('vue').PropType<import('./homeScreenTypes').AbsenceRequest[]>} */
+            type: Array,
+            default: () => [],
+        },
+        approve: {
+            /** @type {import('vue').PropType<import('./homeScreenTypes').AbsenceRequest[]>} */
+            type: Array,
+            default: () => [],
+        },
+        count: Number,
+        config: Object,
+    },
     data() {
         let myCheckableAbsences = this.check
         let myApprovableAbsences = this.approve
@@ -202,26 +215,50 @@ export default {
     },
     methods: {
         /**
-         * Mark an absence as being checked and persist that state.
+         * Stellt den cookie-authentifizierten HTTP-Client des API-Mixins bereit.
          *
-         * @param {object} absence Absence request to check.
+         * @returns {import('axios').AxiosInstance} Authentifizierter HTTP-Client.
+         */
+        apiClient() {
+            return /** @type {import('../Calendar/calendarTypes').CalendarApiClient} */ (
+                /** @type {unknown} */ (this.$api)
+            )()
+        },
+        /**
+         * Markiert einen Urlaubsantrag als in Prüfung.
+         *
+         * @param {import('./homeScreenTypes').AbsenceRequest} absence Zu prüfender Antrag.
+         * @returns {void}
          */
         checkAbsence(absence) {
             absence.checking = true
             this.forceChecked(absence)
         },
         /**
-         * Mark an absence as being approved and persist that state.
+         * Markiert einen Urlaubsantrag als in Genehmigung.
          *
-         * @param {object} absence Absence request to approve.
+         * @param {import('./homeScreenTypes').AbsenceRequest} absence Zu genehmigender Antrag.
+         * @returns {void}
          */
         approveAbsence(absence) {
             absence.approving = true
             this.forceApproved(absence)
         },
+        /**
+         * Öffnet die Bearbeitung eines Urlaubsantrags.
+         *
+         * @param {import('./homeScreenTypes').AbsenceRequest} absence Antrag.
+         * @returns {void}
+         */
         editAbsence(absence) {
-            this.$inertia.get(route('absence.edit', absence.id))
+            this.$inertia.get(route('absence.edit', [absence.id]))
         },
+        /**
+         * Löscht einen Urlaubsantrag nach Rückfrage.
+         *
+         * @param {import('./homeScreenTypes').AbsenceRequest} absence Antrag.
+         * @returns {void}
+         */
         deleteAbsence(absence) {
             if (
                 !confirm(
@@ -229,7 +266,7 @@ export default {
                 )
             )
                 return
-            this.$api()
+            this.apiClient()
                 .delete(
                     route('api.absence.destroy', {
                         absence: absence.id,
@@ -244,8 +281,14 @@ export default {
                     )
                 })
         },
+        /**
+         * Setzt den Prüfstatus eines Antrags serverseitig.
+         *
+         * @param {import('./homeScreenTypes').AbsenceRequest} absence Antrag.
+         * @returns {void}
+         */
         forceChecked(absence) {
-            this.$api()
+            this.apiClient()
                 .post(
                     route('api.absence.set-checked', {
                         absence: absence.id,
@@ -257,8 +300,14 @@ export default {
                     )
                 })
         },
+        /**
+         * Setzt den Genehmigungsstatus eines Antrags serverseitig.
+         *
+         * @param {import('./homeScreenTypes').AbsenceRequest} absence Antrag.
+         * @returns {void}
+         */
         forceApproved(absence) {
-            this.$api()
+            this.apiClient()
                 .post(
                     route('api.absence.set-approved', {
                         absence: absence.id,

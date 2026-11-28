@@ -35,7 +35,13 @@
 <script>
 export default {
     name: 'CalendarServiceFuneral',
-    props: ['funeral'],
+    props: {
+        funeral: {
+            /** @type {import('vue').PropType<import('../calendarTypes').CalendarRite>} */
+            type: Object,
+            default: null,
+        },
+    },
 }
 </script>
 

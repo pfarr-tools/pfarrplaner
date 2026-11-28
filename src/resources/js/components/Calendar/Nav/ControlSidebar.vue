@@ -70,6 +70,7 @@
 </template>
 
 <script>
+import axios from 'axios'
 import CalendarControlCitySort from '../Control/CitySort.vue'
 
 export default {
@@ -77,15 +78,40 @@ export default {
     components: {
         CalendarControlCitySort,
     },
-    props: ['date', 'cities'],
-    inject: ['settings'],
+    props: {
+        date: String,
+        cities: {
+            /** @type {import('vue').PropType<import('../calendarTypes').CalendarCity[]>} */
+            type: Array,
+            default: () => [],
+        },
+    },
+    emits: ['setSetting'],
+    inject: {
+        injectedSettings: {
+            from: 'settings',
+            default: () => ({}),
+        },
+    },
     data() {
+        const pageProps = /** @type {import('../calendarTypes').CalendarPageProps} */ (
+            /** @type {unknown} */ (this.$page.props)
+        )
         return {
-            user: this.$page.props.currentUser.data,
-            mySettings: this.settings,
+            user: pageProps.currentUser.data,
+            mySettings: /** @type {{ show_cc_details?: boolean | number }} */ (
+                /** @type {unknown} */ (this.injectedSettings)
+            ),
         }
     },
     methods: {
+        /**
+         * Emeritt und speichert eine Kalender-Einstellung.
+         *
+         * @param {string} key Schlüssel der Einstellung.
+         * @param {unknown} value Neuer Wert der Einstellung.
+         * @returns {void}
+         */
         setSetting(key, value) {
             this.$emit('setSetting', { key, value })
             axios.post(route('setting.set', { user: this.user.id, key: key }), {

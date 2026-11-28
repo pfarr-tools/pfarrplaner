@@ -125,18 +125,30 @@ import Wedding from '../ServiceEditor/rites/Wedding.vue'
 export default {
     name: 'CasesTab',
     components: { Baptism, Funeral, Wedding, FakeTable },
-    props: [
-        'title',
-        'description',
-        'user',
-        'settings',
-        'funerals',
-        'funeralsCount',
-        'weddings',
-        'weddingsCount',
-        'baptisms',
-        'baptismsCount',
-    ],
+    props: {
+        title: String,
+        description: String,
+        user: Object,
+        settings: Object,
+        funerals: {
+            /** @type {import('vue').PropType<import('./homeScreenTypes').HomeScreenRite[]>} */
+            type: Array,
+            default: () => [],
+        },
+        funeralsCount: Number,
+        weddings: {
+            /** @type {import('vue').PropType<import('./homeScreenTypes').HomeScreenRite[]>} */
+            type: Array,
+            default: () => [],
+        },
+        weddingsCount: Number,
+        baptisms: {
+            /** @type {import('vue').PropType<import('./homeScreenTypes').HomeScreenRite[]>} */
+            type: Array,
+            default: () => [],
+        },
+        baptismsCount: Number,
+    },
 }
 </script>
 

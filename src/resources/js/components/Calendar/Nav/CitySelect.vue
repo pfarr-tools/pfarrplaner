@@ -27,6 +27,7 @@
   -->
 
 <script>
+import axios from 'axios'
 import draggable from 'vuedraggable'
 import EventBus from '../../../plugins/EventBus'
 import { CalendarNewSortOrderEvent } from '../../../events/CalendarNewSortOrderEvent'
@@ -36,9 +37,15 @@ export default {
     components: {
         draggable,
     },
-    inject: ['settings'],
+    inject: {
+        injectedSettings: {
+            from: 'settings',
+            default: () => ({}),
+        },
+    },
     props: {
         cities: {
+            /** @type {import('vue').PropType<import('../calendarTypes').CalendarCity[]>} */
             type: Array,
             default: () => [],
         },
@@ -49,34 +56,65 @@ export default {
         },
     },
     data() {
-        const hiddenCities = Object.values(this.$page.props.currentUser.data.hiddenCities)
+        const pageProps = /** @type {import('../calendarTypes').CalendarPageProps} */ (
+            /** @type {unknown} */ (this.$page.props)
+        )
+        const hiddenCities = Object.values(pageProps.currentUser.data.hiddenCities || {})
+        /** @type {{ show_cc_details?: boolean | number }} */
+        const settings = /** @type {{ show_cc_details?: boolean | number }} */ (
+            /** @type {unknown} */ (this.injectedSettings)
+        )
         return {
+            settings,
             cityItems: [
-                ...Object.values(this.cities).map((city) => ({ ...city, visible: true })),
+                ...this.cities.map((city) => ({ ...city, visible: true })),
                 ...hiddenCities.map((city) => ({ ...city, visible: false })),
             ],
-            user: this.$page.props.currentUser.data,
+            user: pageProps.currentUser.data,
         }
     },
     methods: {
+        /**
+         * Schaltet die Sichtbarkeit einer Gemeinde um.
+         *
+         * @param {import('../calendarTypes').CalendarId} cityId Kennung der Gemeinde.
+         * @returns {void}
+         */
         toggleCity(cityId) {
-            const city = this.cityItems.find((city) => city.id === cityId)
+            const city = this.cityItems.find((item) => item.id === cityId)
             if (!city) return
             city.visible = !city.visible
             this.persistState()
         },
+        /**
+         * Gibt die Sichtbarkeit einer Gemeinde zurück.
+         *
+         * @param {import('../calendarTypes').CalendarId} cityId Kennung der Gemeinde.
+         * @returns {boolean} Sichtbarkeit.
+         */
         isVisible(cityId) {
-            return !!this.cityItems.find((city) => city.id === cityId)?.visible
+            return !!this.cityItems.find((item) => item.id === cityId)?.visible
         },
+        /**
+         * Speichert Reihenfolge und Sichtbarkeit der Gemeinden.
+         *
+         * @returns {void}
+         */
         persistState() {
             const visibleCities = this.cityItems.filter((city) => city.visible)
             EventBus.publish(new CalendarNewSortOrderEvent(visibleCities))
 
+            /** @type {import('../calendarTypes').CalendarId[]} */
             const ids = visibleCities.map((city) => city.id)
             axios.post(route('setting.set', { user: this.user.id, key: 'sorted_cities' }), {
                 value: ids.join(','),
             })
         },
+        /**
+         * Schaltet die Darstellung der Kinderkirche-Details um.
+         *
+         * @returns {void}
+         */
         toggleChildChurchDetails() {
             const nextValue = !this.settings.show_cc_details
             this.settings.show_cc_details = nextValue

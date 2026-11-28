@@ -72,7 +72,7 @@
                     <div class="col-md-3 text-end">
                         <a
                             class="btn btn-primary"
-                            :href="route('absence.edit', absence.id)"
+                            :href="route('absence.edit', [absence.id])"
                             title="Eintrag bearbeiten"
                         >
                             <span class="mdi mdi-pencil"></span>
@@ -197,17 +197,33 @@ import FakeTable from '../Ui/FakeTable.vue'
 export default {
     name: 'AbsencesTab',
     components: { FakeTable },
-    props: [
-        'title',
-        'description',
-        'user',
-        'settings',
-        'absences',
-        'replacements',
-        'count',
-        'config',
-        'masteredPools',
-    ],
+    props: {
+        title: String,
+        description: String,
+        user: {
+            /** @type {import('vue').PropType<import('./homeScreenTypes').AbsenceOverviewUser>} */
+            type: Object,
+            required: true,
+        },
+        settings: Object,
+        absences: {
+            /** @type {import('vue').PropType<import('./homeScreenTypes').HomeScreenAbsence[]>} */
+            type: Array,
+            default: () => [],
+        },
+        replacements: {
+            /** @type {import('vue').PropType<import('./homeScreenTypes').HomeScreenReplacement[]>} */
+            type: Array,
+            default: () => [],
+        },
+        count: Number,
+        config: Object,
+        masteredPools: {
+            /** @type {import('vue').PropType<import('./homeScreenTypes').MasteredPool[]>} */
+            type: Array,
+            default: () => [],
+        },
+    },
 }
 </script>
 

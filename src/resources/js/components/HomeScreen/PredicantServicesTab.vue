@@ -60,34 +60,88 @@ import FormSelectize from '../Ui/forms/FormSelectize.vue'
 export default {
     name: 'PredicantServicesTab',
     components: { BasicInfo, DetailsInfo, FakeTable, FormSelectize },
-    props: ['title', 'description', 'user', 'settings', 'services', 'cities', 'config'],
+    props: {
+        title: String,
+        description: String,
+        user: {
+            /** @type {import('vue').PropType<import('./homeScreenTypes').HomeScreenUser>} */
+            type: Object,
+            required: true,
+        },
+        settings: {
+            /** @type {import('vue').PropType<import('./homeScreenTypes').HomeScreenSettings>} */
+            type: Object,
+            default: () => ({}),
+        },
+        services: {
+            /** @type {import('vue').PropType<import('./homeScreenTypes').HomeScreenService[]>} */
+            type: Array,
+            default: () => [],
+        },
+        cities: {
+            /** @type {import('vue').PropType<import('../Calendar/calendarTypes').CalendarCity[]>} */
+            type: Array,
+            default: () => [],
+        },
+        config: Object,
+    },
     data() {
         return {
+            /** @type {number[]} */
             selectedCities: (this.settings?.predicantServicesCities || []).map(Number),
+            /** @type {import('./homeScreenTypes').HomeScreenId | null} */
             claiming: null,
         }
     },
     computed: {
         filteredServices() {
             if (!this.selectedCities.length) return this.services
-            return this.services.filter((service) => this.selectedCities.includes(service.city_id))
+            return this.services.filter(
+                (service) =>
+                    service.city_id !== undefined &&
+                    this.selectedCities.includes(Number(service.city_id)),
+            )
         },
     },
     methods: {
+        /**
+         * Stellt den cookie-authentifizierten HTTP-Client des API-Mixins bereit.
+         *
+         * @returns {import('axios').AxiosInstance} Authentifizierter HTTP-Client.
+         */
+        apiClient() {
+            return /** @type {import('../Calendar/calendarTypes').CalendarApiClient} */ (
+                /** @type {unknown} */ (this.$api)
+            )()
+        },
+        /**
+         * Speichert die ausgewählten Gemeinden des Predigt-Dienstes.
+         *
+         * @param {import('./homeScreenTypes').HomeScreenId[]} cities Gewählte Gemeinden.
+         * @returns {Promise<void>} Abschluss der Speicherung.
+         */
         async updateCities(cities) {
             this.selectedCities = (cities || []).map(Number)
             this.settings.predicantServicesCities = this.selectedCities
-            await this.$api().post(
+            await this.apiClient().post(
                 route('setting.set', { user: this.user.id, key: 'predicantServicesCities' }),
                 {
                     value: this.selectedCities,
                 },
             )
         },
+        /**
+         * Übernimmt einen Gottesdienst als Prediger.
+         *
+         * @param {import('./homeScreenTypes').HomeScreenService} service Gottesdienst.
+         * @returns {Promise<void>} Abschluss der Übernahme.
+         */
         async claim(service) {
             this.claiming = service.id
             try {
-                await this.$api().post(route('api.service.claimPredicant', { service: service.id }))
+                await this.apiClient().post(
+                    route('api.service.claimPredicant', { service: service.id }),
+                )
                 const index = this.services.findIndex((item) => item.id === service.id)
                 if (index !== -1) this.services.splice(index, 1)
             } finally {

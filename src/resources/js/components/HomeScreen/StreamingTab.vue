@@ -77,7 +77,7 @@
                             >
                                 <a
                                     class="btn btn-light"
-                                    :href="localStreams.streams[0].service.youtube_url"
+                                    :href="localStreams.streams[0].service.youtube_url || undefined"
                                     target="_blank"
                                     title="Gehe zum Livestream auf YouTube"
                                     ><span class="mdi mdi-youtube"></span>
@@ -94,10 +94,9 @@
                                 <a
                                     class="btn btn-light"
                                     :href="
-                                        route(
-                                            'broadcast.refresh',
+                                        route('broadcast.refresh', [
                                             localStreams.streams[0].service.id,
-                                        )
+                                        ])
                                     "
                                     title="Beschreibung auf YouTube erneuern"
                                     ><span class="mdi mdi-sync"></span>
@@ -136,11 +135,15 @@
                     </div>
                     <div
                         class="col-md-6"
-                        :key="service.youtube_url + service.creatingStream + service.id"
+                        :key="
+                            String(service.youtube_url ?? '') +
+                            String(service.creatingStream ?? false) +
+                            service.id
+                        "
                     >
                         <div v-if="!service.youtube_url">
                             <div
-                                v-if="service.city.google_access_token && !service.creatingStream"
+                                v-if="service.city?.google_access_token && !service.creatingStream"
                                 class="form-class"
                             >
                                 <button
@@ -152,7 +155,7 @@
                             </div>
                             <div
                                 v-if="service.creatingStream"
-                                :key="service.creatingStream"
+                                :key="service.creatingStream ? 'creating' : 'idle'"
                             >
                                 <div class="alert alert-info">
                                     <span class="mdi mdi-spin mdi-loading"></span> Ein Livestream
@@ -179,7 +182,7 @@
                             </a>
                             <a
                                 class="btn btn-light"
-                                :href="route('broadcast.refresh', service.id)"
+                                :href="route('broadcast.refresh', [service.id])"
                                 title="Beschreibung auf YouTube erneuern"
                                 ><span class="mdi mdi-sync"></span>
                             </a>
@@ -199,6 +202,7 @@
 </template>
 
 <script>
+import axios from 'axios'
 import FakeTable from '../Ui/FakeTable.vue'
 import DetailsInfo from '../Service/DetailsInfo.vue'
 import CheckedProcessItem from '../Ui/elements/CheckedProcessItem.vue'
@@ -212,9 +216,17 @@ export default {
         description: String,
         user: Object,
         settings: Object,
-        services: Array,
+        services: {
+            /** @type {import('vue').PropType<import('./homeScreenTypes').HomeScreenService[]>} */
+            type: Array,
+            default: () => [],
+        },
         count: Number,
-        streams: Array,
+        streams: {
+            /** @type {import('vue').PropType<import('./homeScreenTypes').StreamGroup[]>} */
+            type: Array,
+            default: () => [],
+        },
     },
     data() {
         this.services.forEach((service) => {
@@ -223,34 +235,65 @@ export default {
         return {}
     },
     methods: {
+        /**
+         * Löscht einen Livestream nach Rückfrage.
+         *
+         * @param {import('./homeScreenTypes').HomeScreenService} service Gottesdienst mit Stream.
+         * @returns {void}
+         */
         deleteBroadcast(service) {
             if (!confirm('Willst du diesen Livestream wirklich löschen?')) return
-            this.$inertia.delete(route('broadcast.delete', service.id), { preserveState: false })
+            this.$inertia.delete(route('broadcast.delete', [service.id]), {
+                preserveState: false,
+            })
         },
+        /**
+         * Erzeugt die URL zum YouTube-Live-Dashboard, sofern ein Stream existiert.
+         *
+         * @param {import('./homeScreenTypes').HomeScreenService} service Gottesdienst mit Stream.
+         * @returns {string | undefined} URL des Dashboards.
+         */
         dashboardUrl(service) {
-            if (!service.city.youtube_channel_url) return null
-            if (!service.youtube_url) return null
-            var videoId = service.youtube_url
+            if (!service.city?.youtube_channel_url) return undefined
+            if (!service.youtube_url) return undefined
+            const videoId = service.youtube_url
                 .replace('https://youtu.be/', '')
                 .replace('https://www.youtube.com/watch?v=', '')
             return 'https://studio.youtube.com/video/' + videoId + '/livestreaming'
         },
+        /**
+         * Legt einen Livestream für einen Gottesdienst an.
+         *
+         * @param {number} serviceIndex Index des Gottesdienstes in der Liste.
+         * @returns {void}
+         */
         createLivestream(serviceIndex) {
-            let service = this.services[serviceIndex]
-            let myServiceIndex = serviceIndex
-            this.services[myServiceIndex].creatingStream = true
+            const service = this.services[serviceIndex]
+            if (!service) return
+            service.creatingStream = true
             this.$forceUpdate()
             axios
                 .get(route('broadcast.create', { service: service.id, json: 1 }))
-                .then((response) => {
-                    return response.data
-                })
-                .then((data) => {
-                    this.services[myServiceIndex].creatingStream = false
-                    this.services[myServiceIndex].youtube_url = data.url
-                    this.$forceUpdate()
-                })
+                .then((response) => response.data)
+                .then(
+                    /**
+                     * Übernimmt die URL des neu angelegten Livestreams.
+                     *
+                     * @param {{ url: string }} data Antwort der Broadcast-API.
+                     */
+                    (data) => {
+                        service.creatingStream = false
+                        service.youtube_url = data.url
+                        this.$forceUpdate()
+                    },
+                )
         },
+        /**
+         * Öffnet den Streaming-Troubleshooter.
+         *
+         * @param {string} url Signierte URL des Troubleshooters.
+         * @returns {void}
+         */
         openTroubleShooter(url) {
             window.open(url)
         },

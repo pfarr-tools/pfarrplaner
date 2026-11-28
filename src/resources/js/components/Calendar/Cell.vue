@@ -76,6 +76,12 @@ export default {
         },
     },
     methods: {
+        /**
+         * Leitet das Löschen eines Gottesdienstes an die Elternkomponente weiter.
+         *
+         * @param {import('./calendarTypes').CalendarService} payload Gelöschter Gottesdienst.
+         * @returns {void}
+         */
         forwardDeletedService(payload) {
             this.$emit('deleted', payload)
         },

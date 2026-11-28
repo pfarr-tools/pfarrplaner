@@ -50,7 +50,7 @@
                 foreign: foreign,
                 hidden: myService.hidden,
             }"
-            :title="myService.isEditable ? clickTitle(myService) : null"
+            :title="myService.isEditable ? clickTitle(myService) : undefined"
             @click="myService.isEditable ? edit(myService, $event) : null"
         >
             <div
@@ -84,8 +84,8 @@
                     ><span class="mdi mdi-youtube"></span
                 ></a>
                 <a
-                    v-if="myService.city.youtube_channel_url"
-                    :href="myService.liveDashboardUrl"
+                    v-if="myService.city?.youtube_channel_url"
+                    :href="myService.liveDashboardUrl || undefined"
                     target="_blank"
                     class="youtube-livedashboard-link"
                     title="Zum LiveDashboard"
@@ -100,12 +100,12 @@
                     <div
                         :style="
                             'background-color: ' +
-                            (myService.liturgicalInfo.litColor ||
-                                myService.liturgicalInfo['CSS-Farbe'])
+                            (myService.liturgicalInfo?.litColor ||
+                                myService.liturgicalInfo?.['CSS-Farbe'])
                         "
                         class="liturgy-color"
                     ></div>
-                    {{ myService.liturgicalInfo.title || myService.liturgicalInfo.Bezeichnung }}
+                    {{ myService.liturgicalInfo?.title || myService.liturgicalInfo?.Bezeichnung }}
                 </div>
             </div>
             <controlled-access
@@ -148,19 +148,19 @@
             <calendar-service-participants
                 :participants="myService.pastors"
                 :text="participantText('P')"
-                :category="$page.props.labels.code_pastor"
+                :category="labels.code_pastor"
                 :predicant="myService.need_predicant"
             />
             <calendar-service-participants
                 :participants="myService.organists"
                 :text="participantText('O')"
-                :category="$page.props.labels.code_organist"
+                :category="labels.code_organist"
                 :predicant="0"
             />
             <calendar-service-participants
                 :participants="myService.sacristans"
                 :text="participantText('M')"
-                :category="$page.props.labels.code_sacristan"
+                :category="labels.code_sacristan"
                 :predicant="0"
             />
             <calendar-service-participants
@@ -321,9 +321,28 @@ export default {
         CalendarServiceParticipants,
         ControlledAccess,
     },
-    props: ['serviceId', 'service', 'targetMode', 'target', 'city'],
+    props: {
+        serviceId: [String, Number],
+        service: {
+            /** @type {import('vue').PropType<import('./calendarTypes').CalendarService>} */
+            type: Object,
+            default: null,
+        },
+        targetMode: Boolean,
+        target: {
+            /** @type {import('vue').PropType<import('./calendarTypes').CalendarTarget>} */
+            type: Object,
+            default: () => ({ people: [], ministry: null }),
+        },
+        city: {
+            /** @type {import('vue').PropType<import('./calendarTypes').CalendarCity>} */
+            type: Object,
+            default: null,
+        },
+    },
     inject: {
-        settings: {
+        injectedSettings: {
+            from: 'settings',
             default: () => ({}),
         },
     },
@@ -332,7 +351,7 @@ export default {
             if (this.loading) return false
             if (!this.city) return false
             if (!this.city.is_org) return this.city.id != this.myService.city_id
-            return !this.city.childIds.includes(this.myService.city_id)
+            return !(this.city.childIds || []).includes(this.myService.city_id ?? '')
         },
         isFuneral() {
             return !!(this.myService?.funeral || (this.myService?.funerals || []).length > 0)
@@ -341,6 +360,7 @@ export default {
             return this.myService?.baptismCount ?? (this.myService?.baptisms || []).length ?? 0
         },
         otherParticipantText() {
+            /** @type {Record<string, string>} */
             const result = { ...(this.myService?.participantText || {}) }
             delete result.P
             delete result.O
@@ -355,18 +375,31 @@ export default {
         this.$bus.off('selfentry-ministries-changed', this.onSelfEntryMinistriesChanged)
     },
     data() {
-        let availableMinistries = [
+        const pageProps = /** @type {import('./calendarTypes').CalendarPageProps} */ (
+            /** @type {unknown} */ (this.$page.props)
+        )
+        /** @type {{ id: string, name: string }[]} */
+        const availableMinistries = [
             { id: 'P', name: 'Pfarrer:in' },
             { id: 'O', name: 'Organist:in' },
             { id: 'M', name: 'Mesner:in' },
         ]
         return {
-            myService: this.service ? this.normalizeService(this.service) : null,
+            myService: /** @type {import('./calendarTypes').CalendarService} */ (
+                /** @type {unknown} */ (this.service ? this.normalizeService(this.service) : null)
+            ),
             loading: !this.service,
             availableMinistries,
             selfEntryModalVisible: false,
-            selfEntryMinistries: this.$page.props.settings.selfentry_ministries || [],
+            selfEntryMinistries: /** @type {string[]} */ (
+                pageProps.settings.selfentry_ministries || []
+            ),
             ministryListUpdated: 0,
+            labels: pageProps.labels,
+            currentUserId: pageProps.currentUser.data.id,
+            settings: /** @type {{ show_cc_details?: boolean | number }} */ (
+                /** @type {unknown} */ (this.injectedSettings)
+            ),
         }
     },
     mounted() {
@@ -388,9 +421,24 @@ export default {
         },
     },
     methods: {
+        /**
+         * Stellt den cookie-authentifizierten HTTP-Client des API-Mixins bereit.
+         *
+         * @returns {import('axios').AxiosInstance} Authentifizierter HTTP-Client.
+         */
+        apiClient() {
+            return /** @type {import('./calendarTypes').CalendarApiClient} */ (
+                /** @type {unknown} */ (this.$api)
+            )()
+        },
+        /**
+         * Lädt die Gottesdienst-Daten nach, wenn sie nicht als Prop geliefert wurden.
+         *
+         * @returns {void}
+         */
         loadData() {
             this.loading = true
-            this.$api()
+            this.apiClient()
                 .get(route('api.calendar.service', { service: this.serviceId }))
                 .then((response) => {
                     this.myService = this.normalizeService(response.data.data)
@@ -400,6 +448,12 @@ export default {
                     this.$forceUpdate()
                 })
         },
+        /**
+         * Beschreibt die parallele Kinderkirche eines Gottesdienstes.
+         *
+         * @param {import('./calendarTypes').CalendarService} service Gottesdienst.
+         * @returns {string} Beschreibung der Kinderkirche.
+         */
         ccTitle(service) {
             return (
                 'Parallel Kinderkirche (' +
@@ -410,25 +464,46 @@ export default {
                 service.cc_staff
             )
         },
+        /**
+         * Beschreibt das Ziel der schnellen Zuordnung beim Hover über einen Gottesdienst.
+         *
+         * @param {import('./calendarTypes').CalendarService} service Gottesdienst.
+         * @returns {string} Beschreibung des Klickziels.
+         */
         clickTitle(service) {
-            if (this.targetMode && service.isEditable) {
-                let people = []
+            if (this.targetMode && service.isEditable && this.target) {
+                /** @type {string[]} */
+                const people = []
                 this.target.people.forEach((person) => people.push(person.name))
                 return 'Klicken für ' + this.target.ministry + ': ' + people.join(', ')
             }
             return ''
         },
+        /**
+         * Navigiert zu einer URL.
+         *
+         * @param {string} url Ziel-URL.
+         * @returns {void}
+         */
         redirect(url) {
             window.location.href = url
         },
+        /**
+         * Bearbeitet einen Gottesdienst oder ordnet Personen im Zielmodus zu.
+         *
+         * @param {import('./calendarTypes').CalendarService} service Gottesdienst.
+         * @param {MouseEvent} clickEvent Ausgelöstes Klickereignis.
+         * @returns {void}
+         */
         edit(service, clickEvent) {
             if (this.targetMode) {
-                let peopleIds = []
+                /** @type {import('./calendarTypes').CalendarId[]} */
+                const peopleIds = []
                 this.target.people.forEach((person) => peopleIds.push(person.id))
                 this.loading = true
 
-                this.$api()
-                    .post(route('api.service.assign', this.myService.id), {
+                this.apiClient()
+                    .post(route('api.service.assign', [this.myService.id]), {
                         ministry: this.target.ministry,
                         users: peopleIds,
                         exclusive: this.target.exclusive,
@@ -438,18 +513,33 @@ export default {
                         this.refreshAvailableMinistries()
                         this.loading = false
                     })
-                return
                 clickEvent.preventDefault()
                 clickEvent.stopPropagation()
+                return
             }
         },
+        /**
+         * Öffnet einen Gottesdienst in einer neuen Registerkarte oder navgiert dorthin.
+         *
+         * @param {import('./calendarTypes').CalendarService} service Gottesdienst.
+         * @param {string} myRoute Name der Zielroute.
+         * @param {MouseEvent} clickEvent Ausgelöstes Klickereignis.
+         * @returns {void}
+         */
         editFromButton(service, myRoute, clickEvent) {
+            const slug = service.slug
+            if (!slug) return
             if (clickEvent.ctrlKey) {
-                window.open(route(myRoute, service.slug), '_blank')
+                window.open(route(myRoute, { service: slug }), '_blank')
             } else {
-                this.$inertia.visit(route(myRoute, service.slug))
+                this.$inertia.visit(route(myRoute, { service: slug }))
             }
         },
+        /**
+         * Öffnet die Selbsteintragung oder übernimmt einen Gottesdienst als Prediger.
+         *
+         * @returns {void}
+         */
         selfEntry() {
             if (this.myService.selfAssignViaPredicantClaim) {
                 this.claimPredicant()
@@ -458,9 +548,14 @@ export default {
             this.selfEntryModalVisible = true
             this.$forceUpdate()
         },
+        /**
+         * Übernimmt einen Gottesdienst als Prediger.
+         *
+         * @returns {void}
+         */
         claimPredicant() {
             this.loading = true
-            this.$api()
+            this.apiClient()
                 .post(route('api.service.claimPredicant', { service: this.myService.id }))
                 .then(() => {
                     this.myService.need_predicant = false
@@ -471,14 +566,19 @@ export default {
                     this.$forceUpdate()
                 })
         },
+        /**
+         * Trägt den aktuellen Benutzer für die ausgewählten Dienste ein.
+         *
+         * @returns {void}
+         */
         doSelfEntry() {
             console.log('self-entry', this.selfEntryMinistries)
             this.selfEntryModalVisible = false
             this.loading = true
-            this.$api()
-                .post(route('api.service.assign', this.myService.id), {
+            this.apiClient()
+                .post(route('api.service.assign', [this.myService.id]), {
                     ministry: this.selfEntryMinistries,
-                    users: [this.$page.props.currentUser.data.id],
+                    users: [this.currentUserId],
                     exclusive: false,
                 })
                 .then((response) => {
@@ -489,18 +589,41 @@ export default {
                 })
             this.$forceUpdate()
         },
+        /**
+         * Veröffentlicht die geänderten Dienste für die Selbsteintragung.
+         *
+         * @returns {void}
+         */
         changeSelfEntryMinistries() {
             this.$bus.emit('selfentry-ministries-changed', this.selfEntryMinistries)
             this.setUserSetting('selfentry_ministries', this.selfEntryMinistries)
         },
+        /**
+         * Übernimmt eine von außen geänderte Liste von Diensten.
+         *
+         * @param {string[]} e Neue Liste der Dienste.
+         * @returns {void}
+         */
         onSelfEntryMinistriesChanged(e) {
             this.selfEntryMinistries = e
         },
+        /**
+         * Gibt den vorbereiteten Text für eine Dienste-Kategorie zurück.
+         *
+         * @param {string} category Kennung der Kategorie.
+         * @returns {string} Text der Kategorie.
+         */
         participantText(category) {
             return this.myService?.participantText?.[category] || ''
         },
+        /**
+         * Ergänzt einen Gottesdienst um die für die Kalenderansicht berechneten Felder.
+         *
+         * @param {import('./calendarTypes').CalendarService} service Rohdaten des Gottesdienstes.
+         * @returns {import('./calendarTypes').CalendarService} Aufbereiteter Gottesdienst.
+         */
         normalizeService(service) {
-            return {
+            return /** @type {import('./calendarTypes').CalendarService} */ ({
                 ...service,
                 participantText:
                     service.participantText || this.buildParticipantTextFromCollections(service),
@@ -511,10 +634,18 @@ export default {
                 isSpecialTime: service.isSpecialTime ?? this.detectSpecialTime(service),
                 isSpecialLocation: service.isSpecialLocation ?? service.location == null,
                 liturgicalInfo: service.liturgicalInfo || {},
-            }
+            })
         },
+        /**
+         * Baut die Mitwirkenden-Texte aus den Personen-Sammlungen des Gottesdienstes.
+         *
+         * @param {import('./calendarTypes').CalendarService} service Gottesdienst.
+         * @returns {Record<string, string>} Texte je Dienste-Kategorie.
+         */
         buildParticipantTextFromCollections(service) {
+            /** @type {Record<string, string>} */
             const lines = {}
+            /** @type {Record<string, import('./calendarTypes').CalendarPerson[]>} */
             const knownCategories = {
                 P: service.pastors || [],
                 O: service.organists || [],
@@ -536,6 +667,7 @@ export default {
 
             Object.entries(service.ministriesByCategory || {}).forEach(
                 ([category, participants]) => {
+                    /** @type {string} */
                     const text = (participants || [])
                         .map(
                             (person) =>
@@ -551,12 +683,23 @@ export default {
 
             return lines
         },
+        /**
+         * Erkennt eine von der Standardzeit abweichende Gottesdienstzeit.
+         *
+         * @param {import('./calendarTypes').CalendarService} service Gottesdienst.
+         * @returns {boolean} Ob die Zeit besonders ist.
+         */
         detectSpecialTime(service) {
             if (service.location == null) return true
             if (service.location.default_time == null) return true
             if (service.location.default_time === '') return true
             return service.time != service.location.default_time.substr(0, 5)
         },
+        /**
+         * Aktualisiert die auswählbaren Dienste aus den Gemeinde-Einstellungen.
+         *
+         * @returns {void}
+         */
         refreshAvailableMinistries() {
             this.availableMinistries = [
                 { id: 'P', name: 'Pfarrer:in' },

@@ -92,9 +92,21 @@ export default {
         title: String,
         description: String,
         user: Object,
-        config: Object,
-        baptisms: Array,
-        baptismRequests: Array,
+        config: {
+            /** @type {import('vue').PropType<import('./homeScreenTypes').HomeScreenTabConfig>} */
+            type: Object,
+            default: () => ({}),
+        },
+        baptisms: {
+            /** @type {import('vue').PropType<import('./homeScreenTypes').HomeScreenRite[]>} */
+            type: Array,
+            default: () => [],
+        },
+        baptismRequests: {
+            /** @type {import('vue').PropType<import('./homeScreenTypes').HomeScreenRite[]>} */
+            type: Array,
+            default: () => [],
+        },
     },
 }
 </script>

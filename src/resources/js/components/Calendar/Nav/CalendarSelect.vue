@@ -31,10 +31,12 @@ export default {
     name: 'CalendarSelect',
     props: {
         modelValue: {
+            /** @type {import('vue').PropType<import('../calendarTypes').CalendarId[]>} */
             type: Array,
             default: () => [],
         },
         calendars: {
+            /** @type {import('vue').PropType<import('../calendarTypes').CalendarOption[]>} */
             type: Array,
             default: () => [],
         },
@@ -48,6 +50,7 @@ export default {
             return this.normalizedValue.length
         },
         groupedCalendars() {
+            /** @type {Record<string, import('../calendarTypes').CalendarOption[]>} */
             const groups = {}
             this.calendars.filter(Boolean).forEach((item) => {
                 const groupName = item.group || 'Kalender'
@@ -62,9 +65,21 @@ export default {
         },
     },
     methods: {
+        /**
+         * Prüft, ob ein Kalender aktuell ausgewählt ist.
+         *
+         * @param {import('../calendarTypes').CalendarId} calendarId Kennung des Kalenders.
+         * @returns {boolean} Auswahlzustand.
+         */
         isSelected(calendarId) {
             return this.normalizedValue.includes(calendarId)
         },
+        /**
+         * Schaltet die Auswahl eines Kalenders um und emitiert das neue Modell.
+         *
+         * @param {import('../calendarTypes').CalendarId} calendarId Kennung des Kalenders.
+         * @returns {void}
+         */
         toggleCalendar(calendarId) {
             const current = [...this.normalizedValue]
             const index = current.indexOf(calendarId)
