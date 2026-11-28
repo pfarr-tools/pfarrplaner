@@ -91,8 +91,9 @@
                             class="my-1"
                         >
                             <div
+                                v-for="(absence, absenceIndex) in absences"
+                                :key="absenceIndex"
                                 class="vacation me-1"
-                                v-for="absence in absences"
                                 :absence="absence"
                                 :title="
                                     absence.user.name +
@@ -112,7 +113,7 @@
             </thead>
             <tbody>
                 <tr>
-                    <calendar-cell
+                    <CalendarCell
                         :day="day"
                         :services="services"
                         :city="city"

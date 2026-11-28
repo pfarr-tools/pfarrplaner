@@ -42,7 +42,9 @@
             <span>{{ text }}</span>
         </template>
         <template v-else>
-            <span v-for="(person, index) in participants"
+            <span
+                v-for="(person, index) in participants"
+                :key="index"
                 ><span :class="{ me: person.id == user.id }">{{ formatName(person) }}</span
                 ><span v-if="index < participants.length - 1"> | </span></span
             >
@@ -51,9 +53,6 @@
 </template>
 
 <script>
-import EventBus from '../../../plugins/EventBus'
-import { CalendarNewNameFormatEvent } from '../../../events/CalendarNewNameFormatEvent'
-
 export default {
     name: 'CalendarServiceParticipants',
     props: {

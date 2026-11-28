@@ -29,7 +29,7 @@
 <template>
     <form @submit.prevent.stop="save">
         <div class="liturgy-item-block-editor">
-            <default-fields
+            <DefaultFields
                 :service="service"
                 :element="editedElement"
                 :agenda-mode="agendaMode"
@@ -40,13 +40,11 @@
 
 <script>
 import DefaultFields from './Elements/DefaultFields.vue'
-import TimeFields from './Elements/TimeFields.vue'
 import __ from 'lodash'
 
 export default {
     name: 'BlockEditor',
     components: {
-        TimeFields,
         DefaultFields,
     },
     props: {

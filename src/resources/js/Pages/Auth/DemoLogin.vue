@@ -51,9 +51,9 @@
                         @submit.prevent.stop="submit"
                         novalidate
                     >
-                        <form-csrf-token />
+                        <FormCsrfToken />
                         <!-- Email input -->
-                        <form-group label="E-Mailadresse">
+                        <FormGroup label="E-Mailadresse">
                             <select
                                 id="demoUsers"
                                 name="email"
@@ -76,7 +76,7 @@
                                 class="form-text text-muted"
                                 >Wähle den gewünschten Demo-Benutzer aus.</small
                             >
-                        </form-group>
+                        </FormGroup>
                         <div
                             class="text-end text-lg-start mt-4 pt-2"
                             :key="attempts"
@@ -91,7 +91,7 @@
                             </button>
                         </div>
                     </form>
-                    <donation-notice class="mt-4 pt-3 border-top" />
+                    <DonationNotice class="mt-4 pt-3 border-top" />
                 </div>
             </div>
         </div>

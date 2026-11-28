@@ -28,7 +28,7 @@
 
 <template>
     <div class="section-select">
-        <form-selectize
+        <FormSelectize
             :value="myValue"
             :label="label"
             :help="help"
@@ -52,8 +52,7 @@ export default {
     components: { FormSelectize },
     computed: {
         myItems() {
-            if (!this.myLocation.seating_sections) this.myLocation.seating_sections = []
-            return this.myLocation.seating_sections
+            return this.myLocation.seating_sections || []
         },
     },
     data() {

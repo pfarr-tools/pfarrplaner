@@ -65,7 +65,7 @@
                 ><span class="d-none d-md-inline">Neue Verbindung anlegen</span>
             </button>
         </div>
-        <fake-table
+        <FakeTable
             v-if="calendarConnections.length > 0"
             :columns="[5, 5, 2]"
             collapsed-header="Kalender"
@@ -77,7 +77,7 @@
                 :key="key"
             >
                 <div class="col-md-5">{{ calendarConnection.title }}</div>
-                <div class="col-md-5"><copyable-code :content="calendarConnection.uri" /></div>
+                <div class="col-md-5"><CopyableCode :content="calendarConnection.uri" /></div>
                 <div class="col-md-2 text-end">
                     <button
                         class="btn btn-primary btn-sm"
@@ -95,7 +95,7 @@
                     </button>
                 </div>
             </div>
-        </fake-table>
+        </FakeTable>
     </div>
 </template>
 

@@ -27,7 +27,7 @@
   -->
 
 <template>
-    <form-group
+    <FormGroup
         :id="myId"
         :input-id="`${myId}Input`"
         :label="label"
@@ -52,7 +52,7 @@
             :aria-describedby="field.describedBy || undefined"
             @input="onInput"
         />
-    </form-group>
+    </FormGroup>
 </template>
 
 <script>

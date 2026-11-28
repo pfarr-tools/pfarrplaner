@@ -107,9 +107,9 @@ export default {
                     M: this.service.sacristans,
                     ...this.service.ministriesByCategory,
                 })
-            let c = /** @type {string[]} */ ([])
+            const c = /** @type {string[]} */ ([])
             for (const category in ministries) {
-                let names = /** @type {string[]} */ ([])
+                const names = /** @type {string[]} */ ([])
                 ministries[category]?.forEach((person) => names.push(person.name))
                 if (names.length) c.push(category + ': ' + names.join(', '))
             }

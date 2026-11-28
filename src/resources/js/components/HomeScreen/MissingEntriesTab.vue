@@ -34,7 +34,7 @@
         >
             Zur Zeit gibt es keine fehlenden Einträge.
         </div>
-        <fake-table
+        <FakeTable
             v-else
             :columns="[2, 4, 4, 2]"
             :headers="['Gottesdienst', 'Details', 'Fehlende Daten', '']"
@@ -47,10 +47,10 @@
                 :key="serviceIndex"
             >
                 <div class="col-md-2">
-                    <basic-info :service="service" />
+                    <BasicInfo :service="service" />
                 </div>
                 <div class="col-md-4">
-                    <details-info :service="service" />
+                    <DetailsInfo :service="service" />
                 </div>
                 <div class="col-md-4">
                     <span
@@ -69,7 +69,7 @@
                     ></inertia-link>
                 </div>
             </div>
-        </fake-table>
+        </FakeTable>
     </div>
 </template>
 

@@ -29,11 +29,11 @@
 <template>
     <div v-if="loading"><span class="mdi mdi-spin mdi-loading"></span></div>
     <div v-else>
-        <calendar-service
+        <CalendarService
             v-for="service in services"
             v-bind:key="service"
             :serviceId="service"
-        ></calendar-service>
+        ></CalendarService>
         <a
             class="btn btn-success btn-sm btn-add-day"
             title="Neuen Gottesdiensteintrag hinzufügen"
@@ -44,7 +44,6 @@
 </template>
 
 <script>
-import CalendarDayEventsByCity from './CalendarDayEventsByCity.vue'
 import CalendarService from './CalendarService.vue'
 import { typedApi } from './LiturgyEditor/Types/ApiClient.js'
 

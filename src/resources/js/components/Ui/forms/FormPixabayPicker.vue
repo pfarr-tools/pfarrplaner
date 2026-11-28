@@ -53,7 +53,7 @@
         <small class="form-text text-muted"
             >Die Suchergebnisse werden in einem Auswahlfenster angezeigt.</small
         >
-        <modal
+        <Modal
             v-if="dialogOpen"
             title="Bild von Pixabay auswählen"
             max-width="1100px"
@@ -152,12 +152,11 @@
                     Keine Bilder gefunden.
                 </div>
             </template>
-        </modal>
+        </Modal>
     </div>
 </template>
 
 <script>
-import FormGroup from './FormGroup.vue'
 import Modal from '../modals/Modal.vue'
 import { resolveApiClient } from '../apiClient.js'
 
@@ -173,7 +172,7 @@ import { resolveApiClient } from '../apiClient.js'
 export default {
     name: 'FormPixabayPicker',
     emits: ['input'],
-    components: { Modal, FormGroup },
+    components: { Modal },
     data() {
         return {
             page: 1,

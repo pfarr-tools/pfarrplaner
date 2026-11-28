@@ -26,8 +26,6 @@
   - along with this program.  If not, see <http://www.gnu.org/licenses/>.
   -->
 
-<template></template>
-
 <script>
 /** @typedef {{ element?: Element | null, setContent: (value: string) => void, on: (event: string, callback: (payload: { getHTML: () => string }) => void) => void, setParentComponent: (component: unknown) => void }} EditorApi */
 
@@ -46,6 +44,17 @@ export default {
         },
     },
 
+    /**
+     * Hält die Editor-Instanz lokal, damit sie ohne Mutation des Props verwaltet werden kann.
+     *
+     * @returns {{ localEditor: EditorApi | null }} Lokaler Komponentenzustand.
+     */
+    data() {
+        return {
+            localEditor: /** @type {EditorApi | null} */ (null),
+        }
+    },
+
     watch: {
         editor: {
             immediate: true,
@@ -58,6 +67,7 @@ export default {
             handler(editor) {
                 if (!editor || !editor.element) return
 
+                this.localEditor = editor
                 editor.setContent(this.value)
                 editor.on('update', (/** @type {{ getHTML: () => string }} */ payload) => {
                     this.$emit('input', payload.getHTML())
@@ -95,7 +105,7 @@ export default {
     },
 
     beforeUnmount() {
-        if (this.editor) this.editor.element = this.$el
+        if (this.localEditor) this.localEditor.element = this.$el
     },
 }
 </script>

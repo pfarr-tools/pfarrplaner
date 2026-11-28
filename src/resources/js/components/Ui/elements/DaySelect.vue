@@ -27,7 +27,7 @@
   -->
 
 <template>
-    <form-group
+    <FormGroup
         :id="myId"
         :input-id="`${myId}Input`"
         :name="name"
@@ -48,12 +48,13 @@
         >
             <option
                 v-for="day in days"
+                :key="day.id"
                 :value="day.id"
             >
                 {{ moment(day.date).format('DD.MM.YYYY') }}
             </option>
         </select>
-    </form-group>
+    </FormGroup>
 </template>
 
 <script>
