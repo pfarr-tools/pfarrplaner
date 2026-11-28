@@ -43,9 +43,8 @@
             <tbody>
                 <tr v-for="city in cities">
                     <th class="city-title">
-                        <span class="pt-2">{{ city.name }}</span><span
-                            class="mdi mdi-arrow-down-circle pt-2"
-                        ></span>
+                        <span class="pt-2">{{ city.name }}</span
+                        ><span class="mdi mdi-arrow-down-circle pt-2"></span>
                     </th>
                     <calendar-cell
                         v-for="(day, index) in myDays"

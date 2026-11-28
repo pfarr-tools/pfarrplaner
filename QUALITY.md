@@ -17,6 +17,7 @@ Merge nach `main` frisch und erfolgreich auszuführen:
 | Psalm-Taint-Analyse | `./planer dev taint:check` | 0 Taint-Befunde |
 | Architekturregeln | `./planer dev architecture:check` | 0 neue Verstöße gegen Modulgrenzen |
 | PHPDoc/JSDoc | `./planer dev docs:check` | 0 fehlende Blöcke |
+| TypeScript/Vue | `./planer dev typecheck` | 0 Typfehler |
 | ESLint | `./planer dev lint` | 0 Fehler |
 | Kombinierte Prüfung | `./planer dev quality` | erfolgreich |
 | PHP-Tests | `./planer dev test --no-browser --no-js` | 0 Fehler |
@@ -35,6 +36,7 @@ verwenden ausschließlich Docker und eine isolierte SQLite-Testumgebung.
 | PHPStan-Baseline-Einträge | 0 |
 | Psalm-Taint-Befunde | 0 |
 | Formatierungsverstöße | 0 |
+| TypeScript-Typfehler | 0 |
 | ESLint-Fehler | 0 |
 | PHP-Tests | 1224 bestanden, 5 übersprungen |
 | JavaScript-Tests | 549 bestanden |
@@ -88,7 +90,6 @@ Merges nach `main` werden nach Möglichkeit als Squash-Commit ausgeführt.
 ## Weiterentwicklung
 
 Issue #168 ist das übergeordnete Tracking-Issue für weitere Maßnahmen wie
-zusätzliche PHPStan-Regeln, Architekturtests, TypeScript-Typprüfung,
-Mutation Testing, Sicherheitsprüfungen, Dokumentenvalidierung und
-Performance-Tests. Diese Maßnahmen werden in eigenständigen Issues umgesetzt
+zusätzliche PHPStan-Regeln, Architekturtests, Mutation Testing,
+Sicherheitsprüfungen, Dokumentenvalidierung und Performance-Tests. Diese Maßnahmen werden in eigenständigen Issues umgesetzt
 und hier nach Fertigstellung ergänzt.

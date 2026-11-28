@@ -327,10 +327,12 @@ export default {
         imageStyle() {
             const state = this.currentState
             const stage = this.$el?.querySelector('.editor-stage')
-            const stageWidth = stage?.clientWidth || 640
-            const stageHeight =
-                (stageWidth * (this.currentTarget.preset?.height || this.height || 9)) /
-                (this.currentTarget.preset?.width || this.width || 16)
+            const stageElement = stage
+            const stageWidth = stageElement?.clientWidth || 640
+            const presetHeight = this.currentTarget.preset?.height || this.height || 9
+            const presetWidth = this.currentTarget.preset?.width || this.width || 16
+            const aspectRatio = presetHeight / presetWidth
+            const stageHeight = stageWidth * aspectRatio
             const imageWidth = this.sourceImage?.naturalWidth || this.width || 1200
             const imageHeight = this.sourceImage?.naturalHeight || this.height || 800
             const scale = this.coverScale(
@@ -530,7 +532,9 @@ export default {
          * @returns {number} Scale factor covering the stage.
          */
         coverScale(imageWidth, imageHeight, stageWidth, stageHeight, rotation) {
-            const radians = (Math.abs(rotation) * Math.PI) / 180
+            const rotationValue = rotation
+            const degrees = Math.abs(rotationValue)
+            const radians = degrees * (Math.PI / 180)
             const rotatedWidth =
                 Math.abs(imageWidth * Math.cos(radians)) + Math.abs(imageHeight * Math.sin(radians))
             const rotatedHeight =
@@ -552,7 +556,8 @@ export default {
             const width = target.preset?.width || image.naturalWidth || this.width || 1200
             const height = target.preset?.height || image.naturalHeight || this.height || 800
             const stageWidth = this.$el.querySelector('.editor-stage')?.clientWidth || 640
-            const stageHeight = (stageWidth * height) / width
+            const aspectRatio = height / width
+            const stageHeight = stageWidth * aspectRatio
             const imageWidth = image.naturalWidth || width
             const imageHeight = image.naturalHeight || height
             const state = this.stateFor(target.key)

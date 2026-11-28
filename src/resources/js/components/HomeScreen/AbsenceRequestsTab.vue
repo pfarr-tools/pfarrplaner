@@ -57,11 +57,13 @@
                         v-for="absence in myCheckableAbsences"
                     >
                         <div class="col-md-3">
-                            <b>{{ absence.user.name }}</b><br />
+                            <b>{{ absence.user.name }}</b
+                            ><br />
                             vom {{ moment(absence.updated_at).locale('de').format('DD.MM.YYYY') }}
                         </div>
                         <div class="col-md-3">
-                            <b>{{ absence.reason }}</b><br />
+                            <b>{{ absence.reason }}</b
+                            ><br />
                             {{ moment(absence.from).locale('de').format('DD.MM.YYYY') }} -
                             {{ moment(absence.to).locale('de').format('DD.MM.YYYY') }}
                         </div>
@@ -111,11 +113,13 @@
                         v-for="absence in myApprovableAbsences"
                     >
                         <div class="col-md-3">
-                            <b>{{ absence.user.name }}</b><br />
+                            <b>{{ absence.user.name }}</b
+                            ><br />
                             vom {{ moment(absence.updated_at).locale('de').format('DD.MM.YYYY') }}
                         </div>
                         <div class="col-md-3">
-                            <b>{{ absence.reason }}</b><br />
+                            <b>{{ absence.reason }}</b
+                            ><br />
                             {{ moment(absence.from).locale('de').format('DD.MM.YYYY') }} -
                             {{ moment(absence.to).locale('de').format('DD.MM.YYYY') }}
                         </div>

@@ -1,11 +1,7 @@
 {
     "compilerOptions": {
         "target": "ES2022",
-        "lib": [
-            "ES2022",
-            "DOM",
-            "DOM.Iterable"
-        ],
+        "lib": ["ES2022", "DOM", "DOM.Iterable"],
         "module": "ESNext",
         "moduleResolution": "Bundler",
         "strict": true,
@@ -18,25 +14,12 @@
         "resolveJsonModule": true,
         "forceConsistentCasingInFileNames": true,
         "paths": {
-            "@/*": [
-                "resources/js/*"
-            ]
+            "@/*": ["resources/js/*"]
         },
-        "types": [
-            "node"
-        ],
+        "types": ["node"],
         "ignoreDeprecations": "6.0",
         "baseUrl": "."
     },
-    "include": [
-        "resources/js/**/*.vue",
-        "resources/js/**/*.d.ts"
-    ],
-    "exclude": [
-        "node_modules",
-        "tests",
-        "scripts",
-        "vite.config.js",
-        "resources/js/**/*.test.js"
-    ]
+    "include": ["resources/js/**/*.vue", "resources/js/**/*.d.ts"],
+    "exclude": ["node_modules", "tests", "scripts", "vite.config.js", "resources/js/**/*.test.js"]
 }

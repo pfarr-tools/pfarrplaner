@@ -51,8 +51,10 @@ export function getRiteDraft(rite, id) {
  */
 export function saveRiteDraft(rite, id, data) {
     const storage = readStorage()
-    const autosaves = (storage.autosaves ||= {})
-    const draftsByRite = (autosaves[rite] ||= {})
+    const autosaves = storage.autosaves ?? {}
+    storage.autosaves = autosaves
+    const draftsByRite = autosaves[rite] ?? {}
+    autosaves[rite] = draftsByRite
     draftsByRite[id] = { data, updatedAt: new Date().toISOString() }
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(storage))
 

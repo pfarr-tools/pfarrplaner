@@ -36,7 +36,8 @@ export default {
         text: { type: String, default: '' },
     },
     render() {
-        const lines = (this.text ?? '').split('\n')
+        const text = this.text ?? ''
+        const lines = text.split('\n')
         /** @type {Array<import('vue').VNode | string>} */
         const children = []
         lines.forEach((line, i) => {
