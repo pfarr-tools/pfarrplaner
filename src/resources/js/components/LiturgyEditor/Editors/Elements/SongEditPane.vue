@@ -169,7 +169,9 @@ export default {
                 ...song,
                 song: {
                     ...song.song,
-                    verses: (song.song.verses || []).map((/** @type {Record<string, unknown>} */ verse) => ({ ...verse })),
+                    verses: (song.song.verses || []).map(
+                        (/** @type {Record<string, unknown>} */ verse) => ({ ...verse }),
+                    ),
                 },
             },
         }

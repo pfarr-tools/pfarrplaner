@@ -687,7 +687,11 @@ export default {
          */
         detectSpecialTime(service) {
             if (service.location === null || service.location === undefined) return true
-            if (service.location.default_time === null || service.location.default_time === undefined) return true
+            if (
+                service.location.default_time === null ||
+                service.location.default_time === undefined
+            )
+                return true
             if (service.location.default_time === '') return true
             return service.time !== service.location.default_time.substr(0, 5)
         },

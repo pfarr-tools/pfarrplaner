@@ -134,7 +134,11 @@ export default {
          */
         getServices(city, day) {
             if (this.services[city.id] === undefined || this.services[city.id] === null) return []
-            if (this.services[city.id][day.date] === undefined || this.services[city.id][day.date] === null) return []
+            if (
+                this.services[city.id][day.date] === undefined ||
+                this.services[city.id][day.date] === null
+            )
+                return []
             return this.services[city.id][day.date]
         },
         /**

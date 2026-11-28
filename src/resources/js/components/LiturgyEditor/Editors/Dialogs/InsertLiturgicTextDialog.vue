@@ -164,7 +164,9 @@ export default {
          */
         myUnfilteredText() {
             if (isNaN(Number(this.selectedText))) return ''
-            const t = this.injectedLists.texts.filter((item) => Number(item.id) === Number(this.selectedText))
+            const t = this.injectedLists.texts.filter(
+                (item) => Number(item.id) === Number(this.selectedText),
+            )
             if (!t) return ''
             if (!t[0]) return ''
             return t[0].text || ''
@@ -288,7 +290,8 @@ export default {
 
             // do replace
             for (const key in dataset) {
-                if (dataset[key] !== null && dataset[key] !== undefined) text = text.replaceAll('[' + key + ']', dataset[key])
+                if (dataset[key] !== null && dataset[key] !== undefined)
+                    text = text.replaceAll('[' + key + ']', dataset[key])
             }
 
             return text

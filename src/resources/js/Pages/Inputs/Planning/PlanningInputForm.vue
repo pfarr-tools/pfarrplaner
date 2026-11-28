@@ -62,10 +62,8 @@
                                     <tr>
                                         <th>Gottesdienst</th>
                                         <th
-                                            v-for="(
-                                                ministry, ministryKey
-                                            ) in ministries"
-                                        :key="ministryKey"
+                                            v-for="(ministry, ministryKey) in ministries"
+                                            :key="ministryKey"
                                         >
                                             {{ ministry }}
                                         </th>
@@ -96,9 +94,7 @@
                                                 </div>
                                             </td>
                                             <td
-                                                v-for="(
-                                                    ministry, ministryKey
-                                                ) in ministries"
+                                                v-for="(ministry, ministryKey) in ministries"
                                                 :key="ministryKey + rowIndex"
                                             >
                                                 <PeopleSelect
