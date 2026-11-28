@@ -191,7 +191,7 @@ export default {
          * @param {string} category Dienst-Schlüssel.
          * @returns {string} Beschriftung des Dienstes.
          */
-        ministryText(category) {
+        ministryText(/** @type {string} */ category) {
             return this.ministries[category] || category
         },
         /**
@@ -223,10 +223,10 @@ export default {
          * Speichert die geänderten Dienste eines Gottesdienstes.
          *
          * @param {Record<string, unknown>} service Zu speichernder Gottesdienst.
-         * @param {string} category Dienst-Schlüssel.
+         * @param {string} _category Dienst-Schlüssel.
          * @returns {void}
          */
-        updateService(service, _category) {
+        updateService(service, /** @type {string} */ _category) {
             axios.post(route('inputs.save', { input: 'planning' }), service).then(() => {
                 this.saving = false
                 this.saved = true

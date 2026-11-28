@@ -255,7 +255,6 @@ import Tab from '../../Ui/tabs/tab.vue'
 import TabHeaders from '../../Ui/tabs/tabHeaders.vue'
 import TabHeader from '../../Ui/tabs/tabHeader.vue'
 import { typedApi } from '../Types/ApiClient.js'
-/* global route */
 export default {
     name: 'SongPPTLiturgySheetConfiguration',
     components: {

@@ -368,7 +368,7 @@
                 </div>
             </div>
         </div>
-        <modal
+        <Modal
             v-if="createModalVisible"
             title="Veranstaltung anlegen"
             @cancel="closeCreateModal"
@@ -389,7 +389,7 @@
                     {{ city.name }}
                 </button>
             </div>
-        </modal>
+        </Modal>
     </div>
 </template>
 

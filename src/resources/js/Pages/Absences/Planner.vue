@@ -476,7 +476,9 @@ export default {
             return 'Urlaubsplaner ' + this.formatPlannerDate(this.start, 'LLLL yyyy')
         },
         /**
-         * @returns {Array<import('./PlannerTypes').PlannerDay & { key: string, weekdayShort: string, dayOfMonth: string }>} Eindeutige Kalendertage der Kopfzeile.
+         * Eindeutige Kalendertage der Kopfzeile.
+         *
+         * @returns {Array<import('./PlannerTypes').PlannerDay & { key: string, weekdayShort: string, dayOfMonth: string }>} Kalendertage.
          */
         calendarDays() {
             return Object.values(this.days || {})

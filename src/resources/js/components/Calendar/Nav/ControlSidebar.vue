@@ -34,7 +34,7 @@
                 Ziehen Sie Gemeinden zwischen den Listen, um Spalten ein- oder auszublenden und ihre
                 Reihenfolge festzulegen.
             </p>
-            <calendar-control-city-sort :cities="cities" />
+            <CalendarControlCitySort :cities="cities" />
         </div>
 
         <div class="calendar-settings-section">

@@ -37,10 +37,10 @@
                 v-for="day in days"
                 v-bind:key="day.id"
             >
-                <calendar-day-events-by-city
+                <CalendarDayEventsByCity
                     :day="day"
                     :city="city"
-                ></calendar-day-events-by-city>
+                ></CalendarDayEventsByCity>
             </td>
         </tr>
     </tbody>

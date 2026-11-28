@@ -1,7 +1,7 @@
 <template>
     <admin-layout title="Opferurkunde">
         <template v-slot:navbar-left>
-            <save-button
+            <SaveButton
                 label="Erstellen"
                 title="Opferurkunde erstellen"
                 @click="renderReport"

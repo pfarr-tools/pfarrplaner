@@ -28,7 +28,7 @@
 
 <template>
     <div>
-        <form-selectize
+        <FormSelectize
             :name="name"
             :items="items"
             v-model="myValue"

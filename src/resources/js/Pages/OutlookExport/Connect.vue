@@ -105,7 +105,6 @@
 </template>
 
 <script>
-/* global route */
 
 import FormSelectize from '../../components/Ui/forms/FormSelectize.vue'
 import FormCheck from '../../components/Ui/forms/FormCheck.vue'

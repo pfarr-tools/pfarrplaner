@@ -62,7 +62,7 @@
         >
             {{ error }}
         </div>
-        <form-textarea
+        <FormTextarea
             v-else
             label="E-Mailtext"
             v-model="body"

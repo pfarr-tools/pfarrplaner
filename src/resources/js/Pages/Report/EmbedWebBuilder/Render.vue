@@ -27,7 +27,7 @@
   -->
 
 <template>
-    <embed-code
+    <EmbedCode
         :html="html"
         :title="title"
     />

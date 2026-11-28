@@ -50,7 +50,7 @@
         >
             {{ error }}
         </div>
-        <form-textarea
+        <FormTextarea
             v-else
             label="Vorgeschlagener Prompt"
             v-model="prompt"

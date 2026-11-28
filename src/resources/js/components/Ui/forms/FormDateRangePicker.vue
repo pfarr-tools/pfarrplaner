@@ -29,7 +29,7 @@
 -->
 
 <template>
-    <form-group
+    <FormGroup
         :id="myId"
         :input-id="`${myId}Input`"
         :label="label"
@@ -61,7 +61,7 @@
             :name="nameTo"
             :value="hiddenTo"
         />
-    </form-group>
+    </FormGroup>
 </template>
 
 <script>

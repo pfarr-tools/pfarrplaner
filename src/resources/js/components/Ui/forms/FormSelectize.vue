@@ -27,7 +27,7 @@
   -->
 
 <template>
-    <form-group
+    <FormGroup
         :id="myId"
         :input-id="`${myId}Input`"
         :label="label"
@@ -91,7 +91,7 @@
                 />
             </template>
         </Multiselect>
-    </form-group>
+    </FormGroup>
 </template>
 
 <script>

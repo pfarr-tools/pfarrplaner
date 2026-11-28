@@ -27,7 +27,7 @@
   -->
 
 <template>
-    <form-group
+    <FormGroup
         :label="label"
         :help="help"
         :is-checked-item="isCheckedItem"
@@ -48,7 +48,7 @@
             :disabled="disabled"
             @update:model-value="onRangeChange"
         />
-    </form-group>
+    </FormGroup>
 </template>
 
 <script>

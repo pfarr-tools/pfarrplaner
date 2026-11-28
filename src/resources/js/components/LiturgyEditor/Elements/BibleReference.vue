@@ -26,7 +26,7 @@
   - along with this program.  If not, see <http://www.gnu.org/licenses/>.
   -->
 
-<template xmlns="http://www.w3.org/1999/html">
+<template>
     <div
         class="bible-reference"
         :class="{ 'bible-reference-inline': inline }"

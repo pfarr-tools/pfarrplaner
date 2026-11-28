@@ -169,7 +169,7 @@
                         <template v-if="liturgy['Lieder']">
                             <div
                                 v-for="song in liturgy['Lieder']"
-                                :key="song.Buch + song.Nummer"
+                                :key="`${song.Buch ?? ''}-${song.Nummer ?? ''}`"
                             >
                                 {{ song.Buch }} {{ song.Nummer }} {{ song.Titel }}
                             </div>

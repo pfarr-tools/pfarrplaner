@@ -30,6 +30,7 @@
     <div>
         <span
             v-for="city in allCities"
+            :key="city.id"
             class="badge me-1"
             :class="city.badge"
             >{{ city.name }}</span

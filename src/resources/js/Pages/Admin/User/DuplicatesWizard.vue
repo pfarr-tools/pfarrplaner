@@ -228,10 +228,10 @@ export default {
         /**
          * Liefert die für eine Person noch verfügbaren Duplikate.
          *
-         * @param {import('./UserTypes').WizardPerson} person Person, für die Duplikate gesucht werden.
+         * @param {import('./UserTypes').WizardPerson} _person Person, für die Duplikate gesucht werden.
          * @returns {import('./UserTypes').DuplicateUser[]} Verfügbare Benutzerkonten.
          */
-        availableFor(_person) {
+        availableFor(/** @type {import('./UserTypes').WizardPerson} */ _person) {
             return this.availableUsers
         },
         /**

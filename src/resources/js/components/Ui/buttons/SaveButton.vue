@@ -27,12 +27,12 @@
   -->
 
 <template>
-    <nav-button
+    <NavButton
         type="primary"
         icon="mdi mdi-content-save"
         title="Änderungen speichern"
         @click="$emit('click')"
-        >{{ label || 'Speichern' }}</nav-button
+        >{{ label || 'Speichern' }}</NavButton
     >
 </template>
 

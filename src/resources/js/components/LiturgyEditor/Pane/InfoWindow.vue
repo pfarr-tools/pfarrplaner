@@ -27,7 +27,7 @@
   -->
 
 <template>
-    <modal
+    <Modal
         title="Liturgische Informationen"
         :allow-cancel="false"
         close-button-label="Schließen"
@@ -59,7 +59,7 @@
                 >, Bild: {{ liturgy['litDetailsImageCopyright'] }}</span
             >
         </small>
-    </modal>
+    </Modal>
 </template>
 
 <script>

@@ -560,6 +560,8 @@ export default {
         VueJsonPretty,
     },
     /**
+     * Lokale Arbeitsdaten des Benutzer editors.
+     *
      * @returns {{
      *   myUser: import('./UserTypes').EditorUser,
      *   cityPermission: Record<string | number, import('./UserTypes').CityPermissionValue>,

@@ -31,7 +31,7 @@
         class="form-group form-field"
         :class="groupClasses"
     >
-        <value-check
+        <ValueCheck
             v-if="isCheckedItem"
             :value="value"
         />

@@ -185,7 +185,7 @@ export default {
     },
     mounted() {
         this.$forceUpdate()
-        this.setParishes(this.myCities)
+        this.setParishes()
     },
     methods: {
         renderReport() {
@@ -206,7 +206,7 @@ export default {
         setParishes() {
             this.myParishes = this.availableParishes.map(({ id }) => id)
             this.cityUpdated++
-            this.setPastors(this.myParishes)
+            this.setPastors()
         },
         /**
          * Aktualisiert die Pfarrer:innen nach einer Änderung der Pfarrämter.

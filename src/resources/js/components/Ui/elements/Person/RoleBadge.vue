@@ -62,7 +62,7 @@ export default {
          */
         permissionString() {
             /** @type {string[]} */
-            let p = []
+            const p = []
             this.role.permissions.forEach((permission) => {
                 p.push(permission.name)
             })
