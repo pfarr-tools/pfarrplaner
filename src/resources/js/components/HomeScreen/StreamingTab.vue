@@ -199,10 +199,10 @@
 </template>
 
 <script>
-import FakeTable from '../Ui/FakeTable'
-import DetailsInfo from '../Service/DetailsInfo'
-import CheckedProcessItem from '../Ui/elements/CheckedProcessItem'
-import NavButton from '../Ui/buttons/NavButton'
+import FakeTable from '../Ui/FakeTable.vue'
+import DetailsInfo from '../Service/DetailsInfo.vue'
+import CheckedProcessItem from '../Ui/elements/CheckedProcessItem.vue'
+import NavButton from '../Ui/buttons/NavButton.vue'
 
 export default {
     name: 'StreamingTab',

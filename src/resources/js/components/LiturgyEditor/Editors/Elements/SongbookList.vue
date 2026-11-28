@@ -130,9 +130,9 @@
 </template>
 
 <script>
-import NavButton from '../../../Ui/buttons/NavButton'
-import FormInput from '../../../Ui/forms/FormInput'
-import SongbookSelect from './SongbookSelect'
+import NavButton from '../../../Ui/buttons/NavButton.vue'
+import FormInput from '../../../Ui/forms/FormInput.vue'
+import SongbookSelect from './SongbookSelect.vue'
 import FormSelectize from '../../../Ui/forms/FormSelectize.vue'
 export default {
     name: 'SongbookList',

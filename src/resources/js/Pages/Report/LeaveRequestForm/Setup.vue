@@ -57,9 +57,9 @@
 </template>
 
 <script>
-import SaveButton from '../../../components/Ui/buttons/SaveButton'
-import FormSelectize from '../../../components/Ui/forms/FormSelectize'
-import FormCsrfToken from '../../../components/Ui/forms/FormCsrfToken'
+import SaveButton from '../../../components/Ui/buttons/SaveButton.vue'
+import FormSelectize from '../../../components/Ui/forms/FormSelectize.vue'
+import FormCsrfToken from '../../../components/Ui/forms/FormCsrfToken.vue'
 import { submitReportForm } from '../../../helpers/submitReportForm'
 export default {
     name: 'Setup',

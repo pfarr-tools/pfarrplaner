@@ -173,16 +173,16 @@
 
 <script>
 import draggable from 'vuedraggable'
-import NextServicesTabConfig from '../TabConfig/NextServicesTabConfig'
-import PredicantServicesTabConfig from '../TabConfig/PredicantServicesTabConfig'
-import BaptismsTabConfig from '../TabConfig/BaptismsTabConfig'
-import CasesTabConfig from '../TabConfig/CasesTabConfig'
-import FuneralsTabConfig from '../TabConfig/FuneralsTabConfig'
-import MissingEntriesTabConfig from '../TabConfig/MissingEntriesTabConfig'
-import StreamingTabConfig from '../TabConfig/StreamingTabConfig'
-import WeddingsTabConfig from '../TabConfig/WeddingsTabConfig'
-import FormCheck from '../../Ui/forms/FormCheck'
-import FormGroup from '../../Ui/forms/FormGroup'
+import NextServicesTabConfig from '../TabConfig/NextServicesTabConfig.vue'
+import PredicantServicesTabConfig from '../TabConfig/PredicantServicesTabConfig.vue'
+import BaptismsTabConfig from '../TabConfig/BaptismsTabConfig.vue'
+import CasesTabConfig from '../TabConfig/CasesTabConfig.vue'
+import FuneralsTabConfig from '../TabConfig/FuneralsTabConfig.vue'
+import MissingEntriesTabConfig from '../TabConfig/MissingEntriesTabConfig.vue'
+import StreamingTabConfig from '../TabConfig/StreamingTabConfig.vue'
+import WeddingsTabConfig from '../TabConfig/WeddingsTabConfig.vue'
+import FormCheck from '../../Ui/forms/FormCheck.vue'
+import FormGroup from '../../Ui/forms/FormGroup.vue'
 
 const TAB_CONFIGURATION_COMPONENTS = {
     nextServices: NextServicesTabConfig,

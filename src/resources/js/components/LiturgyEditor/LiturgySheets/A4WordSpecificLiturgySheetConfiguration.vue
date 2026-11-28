@@ -95,9 +95,9 @@
 </template>
 
 <script>
-import LiturgySheetConfigurationForm from './LiturgySheetConfigurationForm'
-import FormCheck from '../../Ui/forms/FormCheck'
-import FormSelectize from '../../Ui/forms/FormSelectize'
+import LiturgySheetConfigurationForm from './LiturgySheetConfigurationForm.vue'
+import FormCheck from '../../Ui/forms/FormCheck.vue'
+import FormSelectize from '../../Ui/forms/FormSelectize.vue'
 export default {
     name: 'A4WordSpecificLiturgySheetConfiguration',
     components: { FormSelectize, FormCheck, LiturgySheetConfigurationForm },

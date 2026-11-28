@@ -161,10 +161,10 @@
 </template>
 
 <script>
-import NavButton from '../../../components/Ui/buttons/NavButton'
-import FormInput from '../../../components/Ui/forms/FormInput'
+import NavButton from '../../../components/Ui/buttons/NavButton.vue'
+import FormInput from '../../../components/Ui/forms/FormInput.vue'
 import __ from 'lodash'
-import FormRadioGroup from '../../../components/Ui/forms/FormRadioGroup'
+import FormRadioGroup from '../../../components/Ui/forms/FormRadioGroup.vue'
 
 export default {
     name: 'Form',

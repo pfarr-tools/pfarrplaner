@@ -149,13 +149,13 @@
 </template>
 
 <script>
-import SongbookList from './SongbookList'
-import TabHeaders from '../../../Ui/tabs/tabHeaders'
-import TabHeader from '../../../Ui/tabs/tabHeader'
-import Tabs from '../../../Ui/tabs/tabs'
-import Tab from '../../../Ui/tabs/tab'
-import FormInput from '../../../Ui/forms/FormInput'
-import FormTextarea from '../../../Ui/forms/FormTextarea'
+import SongbookList from './SongbookList.vue'
+import TabHeaders from '../../../Ui/tabs/tabHeaders.vue'
+import TabHeader from '../../../Ui/tabs/tabHeader.vue'
+import Tabs from '../../../Ui/tabs/tabs.vue'
+import Tab from '../../../Ui/tabs/tab.vue'
+import FormInput from '../../../Ui/forms/FormInput.vue'
+import FormTextarea from '../../../Ui/forms/FormTextarea.vue'
 export default {
     name: 'SongEditPane',
     props: ['song'],

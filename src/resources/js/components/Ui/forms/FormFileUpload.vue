@@ -184,10 +184,10 @@
 </template>
 
 <script>
-import FormGroup from './FormGroup'
-import NavButton from '../buttons/NavButton'
-import FormInput from './FormInput'
-import FormPixabayPicker from './FormPixabayPicker'
+import FormGroup from './FormGroup.vue'
+import NavButton from '../buttons/NavButton.vue'
+import FormInput from './FormInput.vue'
+import FormPixabayPicker from './FormPixabayPicker.vue'
 import __ from 'lodash'
 
 export default {

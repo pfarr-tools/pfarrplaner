@@ -203,9 +203,9 @@
 </template>
 
 <script>
-import BibleReference from '../Elements/BibleReference'
-import FuneralInfoPane from './FuneralInfoPane'
-import FormDatePicker from '../../Ui/forms/FormDatePicker'
+import BibleReference from '../Elements/BibleReference.vue'
+import FuneralInfoPane from './FuneralInfoPane.vue'
+import FormDatePicker from '../../Ui/forms/FormDatePicker.vue'
 import PropriumSelect from '../../ServiceEditor/PropriumSelect.vue'
 
 export default {

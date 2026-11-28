@@ -82,8 +82,8 @@
 </template>
 
 <script>
-import Baptism from '../ServiceEditor/rites/Baptism'
-import FakeTable from '../Ui/FakeTable'
+import Baptism from '../ServiceEditor/rites/Baptism.vue'
+import FakeTable from '../Ui/FakeTable.vue'
 
 export default {
     name: 'BaptismsTab',

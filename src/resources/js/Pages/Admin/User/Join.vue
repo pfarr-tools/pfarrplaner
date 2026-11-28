@@ -44,9 +44,9 @@
 </template>
 
 <script>
-import PeopleSelect from '../../../components/Ui/elements/PeopleSelect'
-import FormSelectize from '../../../components/Ui/forms/FormSelectize'
-import SaveButton from '../../../components/Ui/buttons/SaveButton'
+import PeopleSelect from '../../../components/Ui/elements/PeopleSelect.vue'
+import FormSelectize from '../../../components/Ui/forms/FormSelectize.vue'
+import SaveButton from '../../../components/Ui/buttons/SaveButton.vue'
 export default {
     name: 'Join',
     components: { SaveButton, FormSelectize, PeopleSelect },

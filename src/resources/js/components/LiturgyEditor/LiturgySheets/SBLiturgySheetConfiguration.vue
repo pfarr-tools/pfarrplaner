@@ -50,14 +50,14 @@
 </template>
 
 <script>
-import LiturgySheetConfigurationForm from './LiturgySheetConfigurationForm'
-import FormCheck from '../../Ui/forms/FormCheck'
-import FormSelectize from '../../Ui/forms/FormSelectize'
-import FormInput from '../../Ui/forms/FormInput'
-import Tabs from '../../Ui/tabs/tabs'
-import Tab from '../../Ui/tabs/tab'
-import TabHeaders from '../../Ui/tabs/tabHeaders'
-import TabHeader from '../../Ui/tabs/tabHeader'
+import LiturgySheetConfigurationForm from './LiturgySheetConfigurationForm.vue'
+import FormCheck from '../../Ui/forms/FormCheck.vue'
+import FormSelectize from '../../Ui/forms/FormSelectize.vue'
+import FormInput from '../../Ui/forms/FormInput.vue'
+import Tabs from '../../Ui/tabs/tabs.vue'
+import Tab from '../../Ui/tabs/tab.vue'
+import TabHeaders from '../../Ui/tabs/tabHeaders.vue'
+import TabHeader from '../../Ui/tabs/tabHeader.vue'
 export default {
     name: 'SBLiturgySheetConfiguration',
     components: {

@@ -83,8 +83,8 @@
 </template>
 
 <script>
-import FormCheck from '../../Ui/forms/FormCheck'
-import FormTextarea from '../../Ui/forms/FormTextarea'
+import FormCheck from '../../Ui/forms/FormCheck.vue'
+import FormTextarea from '../../Ui/forms/FormTextarea.vue'
 export default {
     name: 'CommentsTab',
     components: { FormTextarea, FormCheck },

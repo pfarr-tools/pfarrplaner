@@ -36,7 +36,7 @@
 </template>
 
 <script>
-import TextStats from './TextStats'
+import TextStats from './TextStats.vue'
 
 export function speechTimeInSeconds(item, service, rounded, wpm) {
     function getVersesToDisplay(song) {

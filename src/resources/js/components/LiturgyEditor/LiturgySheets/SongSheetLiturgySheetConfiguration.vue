@@ -48,8 +48,8 @@
 </template>
 
 <script>
-import LiturgySheetConfigurationForm from './LiturgySheetConfigurationForm'
-import FormCheck from '../../Ui/forms/FormCheck'
+import LiturgySheetConfigurationForm from './LiturgySheetConfigurationForm.vue'
+import FormCheck from '../../Ui/forms/FormCheck.vue'
 export default {
     name: 'SongSheetLiturgySheetConfiguration',
     components: { FormCheck, LiturgySheetConfigurationForm },

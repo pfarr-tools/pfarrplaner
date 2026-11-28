@@ -46,7 +46,7 @@
 </template>
 
 <script>
-import FormSelectize from '../../Ui/forms/FormSelectize'
+import FormSelectize from '../../Ui/forms/FormSelectize.vue'
 export default {
     name: 'MissingEntriesTabConfig',
     components: { FormSelectize },

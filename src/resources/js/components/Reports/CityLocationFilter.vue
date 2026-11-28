@@ -49,8 +49,8 @@
 </template>
 
 <script>
-import FormSelectize from '../Ui/forms/FormSelectize'
-import LocationSelect from '../Ui/elements/LocationSelect'
+import FormSelectize from '../Ui/forms/FormSelectize.vue'
+import LocationSelect from '../Ui/elements/LocationSelect.vue'
 
 export default {
     name: 'CityLocationFilter',

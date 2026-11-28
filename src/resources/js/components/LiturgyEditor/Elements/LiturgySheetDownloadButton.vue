@@ -82,12 +82,12 @@
 </template>
 
 <script>
-import Modal from '../../Ui/modals/Modal'
-import LiturgySheetLink from './LiturgySheetLink'
-import FullTextLiturgySheetConfiguration from '../LiturgySheets/FullTextLiturgySheetConfiguration'
-import A4WordSpecificLiturgySheetConfiguration from '../LiturgySheets/A4WordSpecificLiturgySheetConfiguration'
-import SongPPTLiturgySheetConfiguration from '../LiturgySheets/SongPPTLiturgySheetConfiguration'
-import SongSheetLiturgySheetConfiguration from '../LiturgySheets/SongSheetLiturgySheetConfiguration'
+import Modal from '../../Ui/modals/Modal.vue'
+import LiturgySheetLink from './LiturgySheetLink.vue'
+import FullTextLiturgySheetConfiguration from '../LiturgySheets/FullTextLiturgySheetConfiguration.vue'
+import A4WordSpecificLiturgySheetConfiguration from '../LiturgySheets/A4WordSpecificLiturgySheetConfiguration.vue'
+import SongPPTLiturgySheetConfiguration from '../LiturgySheets/SongPPTLiturgySheetConfiguration.vue'
+import SongSheetLiturgySheetConfiguration from '../LiturgySheets/SongSheetLiturgySheetConfiguration.vue'
 import SBLiturgySheetConfiguration from '../LiturgySheets/SBLiturgySheetConfiguration.vue'
 import SongMailLiturgySheetDialog from '../LiturgySheets/SongMailLiturgySheetDialog.vue'
 import AIPromptLiturgySheetDialog from '../LiturgySheets/AIPromptLiturgySheetDialog.vue'

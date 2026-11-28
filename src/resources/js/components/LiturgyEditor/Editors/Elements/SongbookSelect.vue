@@ -65,10 +65,10 @@
 </template>
 
 <script>
-import FormSelectize from '../../../Ui/forms/FormSelectize'
-import Modal from '../../../Ui/modals/Modal'
-import FormInput from '../../../Ui/forms/FormInput'
-import FormTextarea from '../../../Ui/forms/FormTextarea'
+import FormSelectize from '../../../Ui/forms/FormSelectize.vue'
+import Modal from '../../../Ui/modals/Modal.vue'
+import FormInput from '../../../Ui/forms/FormInput.vue'
+import FormTextarea from '../../../Ui/forms/FormTextarea.vue'
 
 export default {
     name: 'SongbookSelect',

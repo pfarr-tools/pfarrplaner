@@ -86,10 +86,10 @@
 </template>
 
 <script>
-import FormInput from '../../Ui/forms/FormInput'
-import FormTextarea from '../../Ui/forms/FormTextarea'
-import FormRadioGroup from '../../Ui/forms/FormRadioGroup'
-import FormCheck from '../../Ui/forms/FormCheck'
+import FormInput from '../../Ui/forms/FormInput.vue'
+import FormTextarea from '../../Ui/forms/FormTextarea.vue'
+import FormRadioGroup from '../../Ui/forms/FormRadioGroup.vue'
+import FormCheck from '../../Ui/forms/FormCheck.vue'
 
 export default {
     name: 'CCTab',

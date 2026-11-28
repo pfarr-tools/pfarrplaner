@@ -68,7 +68,7 @@
 <script>
 import Multiselect from '@vueform/multiselect'
 import '@vueform/multiselect/themes/default.css'
-import PeopleSelect from './PeopleSelect'
+import PeopleSelect from './PeopleSelect.vue'
 export default {
     name: 'MinistryRow',
     emits: ['input', 'update:modelValue', 'count', 'delete'],

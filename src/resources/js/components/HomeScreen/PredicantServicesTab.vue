@@ -52,10 +52,10 @@
 </template>
 
 <script>
-import BasicInfo from '../Service/BasicInfo'
-import DetailsInfo from '../Service/DetailsInfo'
-import FakeTable from '../Ui/FakeTable'
-import FormSelectize from '../Ui/forms/FormSelectize'
+import BasicInfo from '../Service/BasicInfo.vue'
+import DetailsInfo from '../Service/DetailsInfo.vue'
+import FakeTable from '../Ui/FakeTable.vue'
+import FormSelectize from '../Ui/forms/FormSelectize.vue'
 
 export default {
     name: 'PredicantServicesTab',

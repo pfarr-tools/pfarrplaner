@@ -122,11 +122,11 @@
 </template>
 
 <script>
-import Modal from '../../Ui/modals/Modal'
-import TextStats from '../Elements/TextStats'
-import TimeFields from './Elements/TimeFields'
-import SongEditPane from './Elements/SongEditPane'
-import FormSelectize from '../../Ui/forms/FormSelectize'
+import Modal from '../../Ui/modals/Modal.vue'
+import TextStats from '../Elements/TextStats.vue'
+import TimeFields from './Elements/TimeFields.vue'
+import SongEditPane from './Elements/SongEditPane.vue'
+import FormSelectize from '../../Ui/forms/FormSelectize.vue'
 import FormInput from '../../Ui/forms/FormInput.vue'
 
 export default {

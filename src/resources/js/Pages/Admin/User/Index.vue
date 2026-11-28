@@ -203,19 +203,19 @@
 </template>
 
 <script>
-import Card from '../../../components/Ui/cards/card'
-import CardBody from '../../../components/Ui/cards/cardBody'
-import FakeTable from '../../../components/Ui/FakeTable'
-import CardHeader from '../../../components/Ui/cards/cardHeader'
-import FormInput from '../../../components/Ui/forms/FormInput'
-import PersonName from '../../../components/Ui/elements/Person/PersonName'
-import NavButton from '../../../components/Ui/buttons/NavButton'
+import Card from '../../../components/Ui/cards/card.vue'
+import CardBody from '../../../components/Ui/cards/cardBody.vue'
+import FakeTable from '../../../components/Ui/FakeTable.vue'
+import CardHeader from '../../../components/Ui/cards/cardHeader.vue'
+import FormInput from '../../../components/Ui/forms/FormInput.vue'
+import PersonName from '../../../components/Ui/elements/Person/PersonName.vue'
+import NavButton from '../../../components/Ui/buttons/NavButton.vue'
 import { Dataset, DatasetItem, DatasetSearch } from 'vue-dataset'
-import CitiesWithAccess from '../../../components/Ui/elements/Person/CitiesWithAccess'
-import RoleBadge from '../../../components/Ui/elements/Person/RoleBadge'
-import DatasetInfo from '../../../components/Ui/dataset/DatasetInfo'
-import DatasetShow from '../../../components/Ui/dataset/DatasetShow'
-import DatasetPager from '../../../components/Ui/dataset/DatasetPager'
+import CitiesWithAccess from '../../../components/Ui/elements/Person/CitiesWithAccess.vue'
+import RoleBadge from '../../../components/Ui/elements/Person/RoleBadge.vue'
+import DatasetInfo from '../../../components/Ui/dataset/DatasetInfo.vue'
+import DatasetShow from '../../../components/Ui/dataset/DatasetShow.vue'
+import DatasetPager from '../../../components/Ui/dataset/DatasetPager.vue'
 
 export default {
     name: 'Index',

@@ -141,10 +141,10 @@
 <script>
 import Nl2br from '../../Ui/Nl2br.vue'
 import FormInput from '../../Ui/forms/FormInput.vue'
-import FormSelectize from '../../Ui/forms/FormSelectize'
+import FormSelectize from '../../Ui/forms/FormSelectize.vue'
 import FormTextarea from '../../Ui/forms/FormTextarea.vue'
-import TextStats from '../Elements/TextStats'
-import TimeFields from './Elements/TimeFields'
+import TextStats from '../Elements/TextStats.vue'
+import TimeFields from './Elements/TimeFields.vue'
 
 export default {
     name: 'PsalmEditor',

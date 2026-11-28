@@ -43,8 +43,8 @@
 </template>
 
 <script>
-import FormInput from '../../Ui/forms/FormInput'
-import FormSelectize from '../../Ui/forms/FormSelectize'
+import FormInput from '../../Ui/forms/FormInput.vue'
+import FormSelectize from '../../Ui/forms/FormSelectize.vue'
 export default {
     name: 'CasesTabConfig',
     components: { FormSelectize, FormInput },

@@ -63,8 +63,8 @@
 </template>
 
 <script>
-import Funeral from '../ServiceEditor/rites/Funeral'
-import FakeTable from '../Ui/FakeTable'
+import Funeral from '../ServiceEditor/rites/Funeral.vue'
+import FakeTable from '../Ui/FakeTable.vue'
 export default {
     name: 'FuneralsTab',
     components: { FakeTable, Funeral },

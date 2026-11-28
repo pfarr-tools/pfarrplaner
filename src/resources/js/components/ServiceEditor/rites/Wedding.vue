@@ -193,12 +193,12 @@
 </template>
 
 <script>
-import CheckedProcessItem from '../../Ui/elements/CheckedProcessItem'
-import Attachment from '../../Ui/elements/Attachment'
-import DetailsInfo from '../../Service/DetailsInfo'
-import Participants from '../../Calendar/Service/Participants'
-import FileDragReceiver from '../../Ui/elements/FileDragReceiver'
-import BibleReference from '../../LiturgyEditor/Elements/BibleReference'
+import CheckedProcessItem from '../../Ui/elements/CheckedProcessItem.vue'
+import Attachment from '../../Ui/elements/Attachment.vue'
+import DetailsInfo from '../../Service/DetailsInfo.vue'
+import Participants from '../../Calendar/Service/Participants.vue'
+import FileDragReceiver from '../../Ui/elements/FileDragReceiver.vue'
+import BibleReference from '../../LiturgyEditor/Elements/BibleReference.vue'
 
 export default {
     name: 'Wedding',

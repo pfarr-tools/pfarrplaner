@@ -68,12 +68,12 @@
 </template>
 
 <script>
-import SaveButton from '../../../components/Ui/buttons/SaveButton'
-import FormSelectize from '../../../components/Ui/forms/FormSelectize'
-import FormCsrfToken from '../../../components/Ui/forms/FormCsrfToken'
-import FormInput from '../../../components/Ui/forms/FormInput'
-import FormDateRangePicker from '../../../components/Ui/forms/FormDateRangePicker'
-import FormCheck from '../../../components/Ui/forms/FormCheck'
+import SaveButton from '../../../components/Ui/buttons/SaveButton.vue'
+import FormSelectize from '../../../components/Ui/forms/FormSelectize.vue'
+import FormCsrfToken from '../../../components/Ui/forms/FormCsrfToken.vue'
+import FormInput from '../../../components/Ui/forms/FormInput.vue'
+import FormDateRangePicker from '../../../components/Ui/forms/FormDateRangePicker.vue'
+import FormCheck from '../../../components/Ui/forms/FormCheck.vue'
 import { submitReportForm } from '../../../helpers/submitReportForm'
 export default {
     name: 'Setup',

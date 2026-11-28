@@ -53,7 +53,7 @@
 
 <script>
 import { VueDatePicker } from '@vuepic/vue-datepicker'
-import FormGroup from '../forms/FormGroup'
+import FormGroup from '../forms/FormGroup.vue'
 import * as dateFnsLocales from 'date-fns/locale'
 import {
     formatPlannerDateForDisplay,

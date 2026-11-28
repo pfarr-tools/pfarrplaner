@@ -192,7 +192,7 @@
 </template>
 
 <script>
-import FakeTable from '../Ui/FakeTable'
+import FakeTable from '../Ui/FakeTable.vue'
 
 export default {
     name: 'AbsencesTab',

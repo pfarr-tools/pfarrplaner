@@ -84,7 +84,7 @@
 </template>
 
 <script>
-import ValueCheck from '../elements/ValueCheck'
+import ValueCheck from '../elements/ValueCheck.vue'
 
 export default {
     name: 'FormGroup',

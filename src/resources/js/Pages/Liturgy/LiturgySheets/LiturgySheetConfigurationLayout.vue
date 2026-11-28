@@ -69,9 +69,9 @@
 </template>
 
 <script>
-import Card from '../../../components/Ui/cards/card'
-import CardHeader from '../../../components/Ui/cards/cardHeader'
-import CardBody from '../../../components/Ui/cards/cardBody'
+import Card from '../../../components/Ui/cards/card.vue'
+import CardHeader from '../../../components/Ui/cards/cardHeader.vue'
+import CardBody from '../../../components/Ui/cards/cardBody.vue'
 import FormCsrfToken from '../../../components/Ui/forms/FormCsrfToken.vue'
 
 export default {

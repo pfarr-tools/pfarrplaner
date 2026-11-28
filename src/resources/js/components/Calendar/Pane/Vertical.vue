@@ -85,7 +85,7 @@
 </template>
 
 <script>
-import NavButton from '../../Ui/buttons/NavButton'
+import NavButton from '../../Ui/buttons/NavButton.vue'
 import CalendarDayHeader from '../Day/Header.vue'
 import CalendarCell from '../Cell.vue'
 import { SERVICE_REALTIME_CHANGED_EVENT } from '../../../services/ServiceRealtime.js'

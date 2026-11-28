@@ -248,8 +248,8 @@
 </template>
 
 <script>
-import FormFileUpload from './FormFileUpload'
-import Modal from '../modals/Modal'
+import FormFileUpload from './FormFileUpload.vue'
+import Modal from '../modals/Modal.vue'
 import AttachmentImageEditor from './AttachmentImageEditor.vue'
 import { appendFiles, duplicateUploadItem } from './attachmentUploadQueue.js'
 import { uploadFileInChunks } from './resumableUpload.js'

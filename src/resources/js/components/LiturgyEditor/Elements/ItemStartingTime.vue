@@ -39,7 +39,7 @@
 </template>
 
 <script>
-import { speechTimeInSeconds } from './ItemTextStats'
+import { speechTimeInSeconds } from './ItemTextStats.vue'
 
 export default {
     name: 'ItemStartingTime',

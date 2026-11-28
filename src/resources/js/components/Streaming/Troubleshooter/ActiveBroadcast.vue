@@ -281,7 +281,7 @@
 </template>
 
 <script>
-import CheckedProcessItem from '../../Ui/elements/CheckedProcessItem'
+import CheckedProcessItem from '../../Ui/elements/CheckedProcessItem.vue'
 
 export default {
     name: 'ActiveBroadcast',

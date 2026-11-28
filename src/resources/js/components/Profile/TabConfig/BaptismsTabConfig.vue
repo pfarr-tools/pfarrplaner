@@ -48,7 +48,7 @@
 </template>
 
 <script>
-import FormCheck from '../../Ui/forms/FormCheck'
+import FormCheck from '../../Ui/forms/FormCheck.vue'
 export default {
     name: 'BaptismsTabConfig',
     components: { FormCheck },

@@ -64,7 +64,7 @@
 
 <script>
 import RelativeDate from '@pfarr.tools/relative-date'
-import BibleReference from '../Elements/BibleReference'
+import BibleReference from '../Elements/BibleReference.vue'
 
 export default {
     name: 'FuneralInfoPane',

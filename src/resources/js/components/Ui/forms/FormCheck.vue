@@ -72,7 +72,7 @@
 </template>
 
 <script>
-import FormGroup from './FormGroup'
+import FormGroup from './FormGroup.vue'
 import { uid } from '../../../libraries/uid'
 export default {
     name: 'FormCheck',

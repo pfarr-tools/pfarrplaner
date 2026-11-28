@@ -44,7 +44,7 @@
 </template>
 
 <script>
-import NavButton from '../components/Ui/buttons/NavButton'
+import NavButton from '../components/Ui/buttons/NavButton.vue'
 
 export default {
     components: { NavButton },

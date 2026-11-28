@@ -107,9 +107,9 @@
 
 <script>
 import { Dataset, DatasetItem, DatasetSearch } from 'vue-dataset'
-import DatasetInfo from '../../../components/Ui/dataset/DatasetInfo'
-import DatasetPager from '../../../components/Ui/dataset/DatasetPager'
-import DatasetShow from '../../../components/Ui/dataset/DatasetShow'
+import DatasetInfo from '../../../components/Ui/dataset/DatasetInfo.vue'
+import DatasetPager from '../../../components/Ui/dataset/DatasetPager.vue'
+import DatasetShow from '../../../components/Ui/dataset/DatasetShow.vue'
 import NavButton from '../../../components/Ui/buttons/NavButton.vue'
 
 export default {

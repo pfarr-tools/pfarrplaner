@@ -59,7 +59,7 @@
 </template>
 
 <script>
-import FormInput from '../../../Ui/forms/FormInput'
+import FormInput from '../../../Ui/forms/FormInput.vue'
 export default {
     name: 'TimeFields',
     components: { FormInput },

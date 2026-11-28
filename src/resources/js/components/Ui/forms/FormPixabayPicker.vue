@@ -157,8 +157,8 @@
 </template>
 
 <script>
-import FormGroup from './FormGroup'
-import Modal from '../modals/Modal'
+import FormGroup from './FormGroup.vue'
+import Modal from '../modals/Modal.vue'
 export default {
     name: 'FormPixabayPicker',
     emits: ['input'],

@@ -412,13 +412,13 @@
 
 <script>
 import draggable from 'vuedraggable'
-import LiturgyBlock from '../Elements/LiturgyBlock'
-import DetailsPane from './DetailsPane'
-import Modal from '../../Ui/modals/Modal'
-import FormSelectize from '../../Ui/forms/FormSelectize'
-import ItemTextStats from '../Elements/ItemTextStats'
-import ItemStartingTime from '../Elements/ItemStartingTime'
-import NavButton from '../../Ui/buttons/NavButton'
+import LiturgyBlock from '../Elements/LiturgyBlock.vue'
+import DetailsPane from './DetailsPane.vue'
+import Modal from '../../Ui/modals/Modal.vue'
+import FormSelectize from '../../Ui/forms/FormSelectize.vue'
+import ItemTextStats from '../Elements/ItemTextStats.vue'
+import ItemStartingTime from '../Elements/ItemStartingTime.vue'
+import NavButton from '../../Ui/buttons/NavButton.vue'
 import LiturgyInsertMenu from '../Elements/LiturgyInsertMenu.vue'
 
 export default {

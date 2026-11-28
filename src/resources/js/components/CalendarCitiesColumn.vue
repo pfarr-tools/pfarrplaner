@@ -47,7 +47,7 @@
 </template>
 
 <script>
-import CalendarDayEventsByCity from './CalendarDayEventsByCity'
+import CalendarDayEventsByCity from './CalendarDayEventsByCity.vue'
 
 export default {
     name: 'CalendarCitiesColumn',

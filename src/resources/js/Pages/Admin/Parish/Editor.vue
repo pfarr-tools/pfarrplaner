@@ -106,11 +106,11 @@
 </template>
 
 <script>
-import SaveButton from '../../../components/Ui/buttons/SaveButton'
-import NavButton from '../../../components/Ui/buttons/NavButton'
-import FormInput from '../../../components/Ui/forms/FormInput'
-import FormSelectize from '../../../components/Ui/forms/FormSelectize'
-import FormTextarea from '../../../components/Ui/forms/FormTextarea'
+import SaveButton from '../../../components/Ui/buttons/SaveButton.vue'
+import NavButton from '../../../components/Ui/buttons/NavButton.vue'
+import FormInput from '../../../components/Ui/forms/FormInput.vue'
+import FormSelectize from '../../../components/Ui/forms/FormSelectize.vue'
+import FormTextarea from '../../../components/Ui/forms/FormTextarea.vue'
 export default {
     name: 'ParishEditor',
     components: { FormTextarea, FormSelectize, FormInput, NavButton, SaveButton },

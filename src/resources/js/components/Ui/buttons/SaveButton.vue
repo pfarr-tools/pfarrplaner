@@ -37,7 +37,7 @@
 </template>
 
 <script>
-import NavButton from './NavButton'
+import NavButton from './NavButton.vue'
 export default {
     name: 'SaveButton',
     emits: ['click'],

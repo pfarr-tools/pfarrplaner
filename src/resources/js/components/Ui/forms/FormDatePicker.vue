@@ -58,7 +58,7 @@
 </template>
 
 <script>
-import FormGroup from './FormGroup'
+import FormGroup from './FormGroup.vue'
 import { uid } from '../../../libraries/uid'
 import { DateTime } from 'luxon'
 

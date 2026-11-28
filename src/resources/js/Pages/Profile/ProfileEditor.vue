@@ -135,16 +135,16 @@
 </template>
 
 <script>
-import TabHeaders from '../../components/Ui/tabs/tabHeaders'
-import TabHeader from '../../components/Ui/tabs/tabHeader'
-import Tabs from '../../components/Ui/tabs/tabs'
-import Tab from '../../components/Ui/tabs/tab'
-import ProfileTab from '../../components/Profile/Tabs/ProfileTab'
-import SecurityTab from '../../components/Profile/Tabs/SecurityTab'
-import CalendarConnectionsTab from '../../components/Profile/Tabs/CalendarConnectionsTab'
-import SubscriptionsTab from '../../components/Profile/Tabs/SubscriptionsTab'
-import HomeScreenConfigurationTab from '../../components/Profile/Tabs/HomeScreenConfigurationTab'
-import ExternalContentTab from '../../components/Profile/Tabs/ExternalContentTab'
+import TabHeaders from '../../components/Ui/tabs/tabHeaders.vue'
+import TabHeader from '../../components/Ui/tabs/tabHeader.vue'
+import Tabs from '../../components/Ui/tabs/tabs.vue'
+import Tab from '../../components/Ui/tabs/tab.vue'
+import ProfileTab from '../../components/Profile/Tabs/ProfileTab.vue'
+import SecurityTab from '../../components/Profile/Tabs/SecurityTab.vue'
+import CalendarConnectionsTab from '../../components/Profile/Tabs/CalendarConnectionsTab.vue'
+import SubscriptionsTab from '../../components/Profile/Tabs/SubscriptionsTab.vue'
+import HomeScreenConfigurationTab from '../../components/Profile/Tabs/HomeScreenConfigurationTab.vue'
+import ExternalContentTab from '../../components/Profile/Tabs/ExternalContentTab.vue'
 
 /** Normalize the optional home-screen configuration before editor use. */
 function normalizeHomeScreenTabsConfig(config) {

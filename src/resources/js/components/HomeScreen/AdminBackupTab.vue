@@ -81,8 +81,8 @@
 </template>
 
 <script>
-import FakeTable from '../Ui/FakeTable'
-import CheckedProcessItem from '../Ui/elements/CheckedProcessItem'
+import FakeTable from '../Ui/FakeTable.vue'
+import CheckedProcessItem from '../Ui/elements/CheckedProcessItem.vue'
 
 export default {
     name: 'AdminBackupTab',

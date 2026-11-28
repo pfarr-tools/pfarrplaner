@@ -53,7 +53,7 @@
 </template>
 
 <script>
-import FormGroup from '../forms/FormGroup'
+import FormGroup from '../forms/FormGroup.vue'
 import Multiselect from '@vueform/multiselect'
 import '@vueform/multiselect/themes/default.css'
 import { uid } from '../../../libraries/uid'

@@ -177,9 +177,9 @@
 </template>
 
 <script>
-import FormSelectize from '../../../components/Ui/forms/FormSelectize'
+import FormSelectize from '../../../components/Ui/forms/FormSelectize.vue'
 import FormInput from '../../../components/Ui/forms/FormInput.vue'
-import SaveButton from '../../../components/Ui/buttons/SaveButton'
+import SaveButton from '../../../components/Ui/buttons/SaveButton.vue'
 
 export default {
     name: 'DuplicatesWizard',

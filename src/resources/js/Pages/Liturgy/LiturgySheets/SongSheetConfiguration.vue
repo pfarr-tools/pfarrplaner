@@ -49,8 +49,8 @@
 </template>
 
 <script>
-import LiturgySheetConfigurationLayout from './LiturgySheetConfigurationLayout'
-import FormCheck from '../../../components/Ui/forms/FormCheck'
+import LiturgySheetConfigurationLayout from './LiturgySheetConfigurationLayout.vue'
+import FormCheck from '../../../components/Ui/forms/FormCheck.vue'
 
 export default {
     name: 'SongSheetConfiguration',

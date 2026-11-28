@@ -34,7 +34,7 @@
 </template>
 
 <script>
-import EmbedCode from '../../../components/Reports/EmbedCode'
+import EmbedCode from '../../../components/Reports/EmbedCode.vue'
 export default {
     name: 'Render',
     components: { EmbedCode },

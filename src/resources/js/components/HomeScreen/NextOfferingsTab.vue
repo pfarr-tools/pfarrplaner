@@ -81,10 +81,10 @@
 </template>
 
 <script>
-import BasicInfo from '../Service/BasicInfo'
-import FakeTable from '../Ui/FakeTable'
-import DetailsInfo from '../Service/DetailsInfo'
-import LiturgicalInfo from '../Service/LiturgicalInfo'
+import BasicInfo from '../Service/BasicInfo.vue'
+import FakeTable from '../Ui/FakeTable.vue'
+import DetailsInfo from '../Service/DetailsInfo.vue'
+import LiturgicalInfo from '../Service/LiturgicalInfo.vue'
 
 export default {
     name: 'NextOfferingsTab',

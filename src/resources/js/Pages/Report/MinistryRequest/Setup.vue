@@ -138,18 +138,18 @@
 </template>
 
 <script>
-import FormInput from '../../../components/Ui/forms/FormInput'
-import FormSelectize from '../../../components/Ui/forms/FormSelectize'
-import FormDateRangePicker from '../../../components/Ui/forms/FormDateRangePicker'
-import LocationSelect from '../../../components/Ui/elements/LocationSelect'
-import FakeTable from '../../../components/Ui/FakeTable'
-import PeopleSelect from '../../../components/Ui/elements/PeopleSelect'
-import TabHeaders from '../../../components/Ui/tabs/tabHeaders'
-import TabHeader from '../../../components/Ui/tabs/tabHeader'
-import Tabs from '../../../components/Ui/tabs/tabs'
-import Tab from '../../../components/Ui/tabs/tab'
-import FormTextarea from '../../../components/Ui/forms/FormTextarea'
-import NavButton from '../../../components/Ui/buttons/NavButton'
+import FormInput from '../../../components/Ui/forms/FormInput.vue'
+import FormSelectize from '../../../components/Ui/forms/FormSelectize.vue'
+import FormDateRangePicker from '../../../components/Ui/forms/FormDateRangePicker.vue'
+import LocationSelect from '../../../components/Ui/elements/LocationSelect.vue'
+import FakeTable from '../../../components/Ui/FakeTable.vue'
+import PeopleSelect from '../../../components/Ui/elements/PeopleSelect.vue'
+import TabHeaders from '../../../components/Ui/tabs/tabHeaders.vue'
+import TabHeader from '../../../components/Ui/tabs/tabHeader.vue'
+import Tabs from '../../../components/Ui/tabs/tabs.vue'
+import Tab from '../../../components/Ui/tabs/tab.vue'
+import FormTextarea from '../../../components/Ui/forms/FormTextarea.vue'
+import NavButton from '../../../components/Ui/buttons/NavButton.vue'
 
 export default {
     name: 'Setup',

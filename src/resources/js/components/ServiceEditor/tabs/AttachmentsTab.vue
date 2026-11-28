@@ -68,12 +68,12 @@
 
 <script>
 import AttachmentList from '../../Ui/elements/AttachmentList.vue'
-import FormInput from '../../Ui/forms/FormInput'
-import FormGroup from '../../Ui/forms/FormGroup'
-import Modal from '../../Ui/modals/Modal'
-import FullTextLiturgySheetConfiguration from '../../LiturgyEditor/LiturgySheets/FullTextLiturgySheetConfiguration'
-import SongPPTLiturgySheetConfiguration from '../../LiturgyEditor/LiturgySheets/SongPPTLiturgySheetConfiguration'
-import SongSheetLiturgySheetConfiguration from '../../LiturgyEditor/LiturgySheets/SongSheetLiturgySheetConfiguration'
+import FormInput from '../../Ui/forms/FormInput.vue'
+import FormGroup from '../../Ui/forms/FormGroup.vue'
+import Modal from '../../Ui/modals/Modal.vue'
+import FullTextLiturgySheetConfiguration from '../../LiturgyEditor/LiturgySheets/FullTextLiturgySheetConfiguration.vue'
+import SongPPTLiturgySheetConfiguration from '../../LiturgyEditor/LiturgySheets/SongPPTLiturgySheetConfiguration.vue'
+import SongSheetLiturgySheetConfiguration from '../../LiturgyEditor/LiturgySheets/SongSheetLiturgySheetConfiguration.vue'
 import SBLiturgySheetConfiguration from '../../LiturgyEditor/LiturgySheets/SBLiturgySheetConfiguration.vue'
 import A4WordSpecificLiturgySheetConfiguration from '../../LiturgyEditor/LiturgySheets/A4WordSpecificLiturgySheetConfiguration.vue'
 import SongMailLiturgySheetDialog from '../../LiturgyEditor/LiturgySheets/SongMailLiturgySheetDialog.vue'

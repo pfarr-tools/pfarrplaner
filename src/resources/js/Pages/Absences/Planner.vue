@@ -374,9 +374,9 @@
 
 <script>
 import { DateTime } from 'luxon'
-import AbsenceNav from './AbsenceNav'
-import Card from '../../components/Ui/cards/card'
-import CardBody from '../../components/Ui/cards/cardBody'
+import AbsenceNav from './AbsenceNav.vue'
+import Card from '../../components/Ui/cards/card.vue'
+import CardBody from '../../components/Ui/cards/cardBody.vue'
 import DateRangeInput from '../../components/Ui/elements/DateRangeInput.vue'
 import Modal from '../../components/Ui/modals/Modal.vue'
 import {

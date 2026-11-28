@@ -357,7 +357,7 @@
 </template>
 
 <script>
-import DateRangeInput from '../../components/Ui/elements/DateRangeInput'
+import DateRangeInput from '../../components/Ui/elements/DateRangeInput.vue'
 import { clone } from 'lodash'
 import FormTextarea from '../../components/Ui/forms/FormTextarea.vue'
 import CheckedProcessItem from '../../components/Ui/elements/CheckedProcessItem.vue'

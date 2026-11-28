@@ -38,7 +38,7 @@
 </template>
 
 <script>
-import SaveButton from '../../../components/Ui/buttons/SaveButton'
+import SaveButton from '../../../components/Ui/buttons/SaveButton.vue'
 
 /**
  * Select a recorded service for the offering certificate report.

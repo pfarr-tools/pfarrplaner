@@ -39,8 +39,8 @@
 </template>
 
 <script>
-import DefaultFields from './Elements/DefaultFields'
-import TimeFields from './Elements/TimeFields'
+import DefaultFields from './Elements/DefaultFields.vue'
+import TimeFields from './Elements/TimeFields.vue'
 import __ from 'lodash'
 
 export default {

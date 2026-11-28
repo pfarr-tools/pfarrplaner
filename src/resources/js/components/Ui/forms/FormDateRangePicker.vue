@@ -66,7 +66,7 @@
 
 <script>
 import { VueDatePicker } from '@vuepic/vue-datepicker'
-import FormGroup from './FormGroup'
+import FormGroup from './FormGroup.vue'
 import * as dateFnsLocales from 'date-fns/locale'
 import { uid } from '../../../libraries/uid'
 import {

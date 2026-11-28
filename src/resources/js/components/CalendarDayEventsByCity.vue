@@ -44,8 +44,8 @@
 </template>
 
 <script>
-import CalendarDayEventsByCity from './CalendarDayEventsByCity'
-import CalendarService from './CalendarService'
+import CalendarDayEventsByCity from './CalendarDayEventsByCity.vue'
+import CalendarService from './CalendarService.vue'
 export default {
     name: 'CalendarDayEventsByCity',
     components: { CalendarService },

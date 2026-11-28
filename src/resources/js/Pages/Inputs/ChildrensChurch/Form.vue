@@ -159,14 +159,14 @@
 </template>
 
 <script>
-import PeopleSelect from '../../../components/Ui/elements/PeopleSelect'
-import NavButton from '../../../components/Ui/buttons/NavButton'
+import PeopleSelect from '../../../components/Ui/elements/PeopleSelect.vue'
+import NavButton from '../../../components/Ui/buttons/NavButton.vue'
 import { Dataset, DatasetItem, DatasetSearch } from 'vue-dataset'
-import DatasetInfo from '../../../components/Ui/dataset/DatasetInfo'
-import DatasetPager from '../../../components/Ui/dataset/DatasetPager'
-import DatasetShow from '../../../components/Ui/dataset/DatasetShow'
-import FormCheck from '../../../components/Ui/forms/FormCheck'
-import FormInput from '../../../components/Ui/forms/FormInput'
+import DatasetInfo from '../../../components/Ui/dataset/DatasetInfo.vue'
+import DatasetPager from '../../../components/Ui/dataset/DatasetPager.vue'
+import DatasetShow from '../../../components/Ui/dataset/DatasetShow.vue'
+import FormCheck from '../../../components/Ui/forms/FormCheck.vue'
+import FormInput from '../../../components/Ui/forms/FormInput.vue'
 import __ from 'lodash'
 
 export default {

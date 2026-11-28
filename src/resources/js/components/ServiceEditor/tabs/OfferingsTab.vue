@@ -97,9 +97,9 @@
 </template>
 
 <script>
-import FormInput from '../../Ui/forms/FormInput'
-import FormTextarea from '../../Ui/forms/FormTextarea'
-import FormRadioGroup from '../../Ui/forms/FormRadioGroup'
+import FormInput from '../../Ui/forms/FormInput.vue'
+import FormTextarea from '../../Ui/forms/FormTextarea.vue'
+import FormRadioGroup from '../../Ui/forms/FormRadioGroup.vue'
 
 export default {
     name: 'OfferingsTab',

@@ -61,7 +61,7 @@
 <script>
 import EventBus from '../../plugins/EventBus'
 import { CalendarToggleDayColumnEvent } from '../../events/CalendarToggleDayColumnEvent'
-import NavButton from '../Ui/buttons/NavButton'
+import NavButton from '../Ui/buttons/NavButton.vue'
 import CalendarService from './Service.vue'
 import CalendarServiceSkeleton from './Service/Skeleton.vue'
 

@@ -92,12 +92,12 @@
 </template>
 
 <script>
-import Card from '../../components/Ui/cards/card'
-import CardHeader from '../../components/Ui/cards/cardHeader'
-import CardBody from '../../components/Ui/cards/cardBody'
-import FormInput from '../../components/Ui/forms/FormInput'
-import FormSelectize from '../../components/Ui/forms/FormSelectize'
-import FormCheck from '../../components/Ui/forms/FormCheck'
+import Card from '../../components/Ui/cards/card.vue'
+import CardHeader from '../../components/Ui/cards/cardHeader.vue'
+import CardBody from '../../components/Ui/cards/cardBody.vue'
+import FormInput from '../../components/Ui/forms/FormInput.vue'
+import FormSelectize from '../../components/Ui/forms/FormSelectize.vue'
+import FormCheck from '../../components/Ui/forms/FormCheck.vue'
 
 export default {
     name: 'Setup',

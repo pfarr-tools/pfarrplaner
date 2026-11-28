@@ -214,11 +214,11 @@
 </template>
 
 <script>
-import FormInput from '../../../components/Ui/forms/FormInput'
-import FormTextarea from '../../../components/Ui/forms/FormTextarea'
+import FormInput from '../../../components/Ui/forms/FormInput.vue'
+import FormTextarea from '../../../components/Ui/forms/FormTextarea.vue'
 import abcjs from 'abcjs'
 import 'abcjs/abcjs-audio.css'
-import SaveButton from '../../../components/Ui/buttons/SaveButton'
+import SaveButton from '../../../components/Ui/buttons/SaveButton.vue'
 
 export default {
     name: 'MusicEditor',

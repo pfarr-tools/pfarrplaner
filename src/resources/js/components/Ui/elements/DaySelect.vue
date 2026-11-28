@@ -57,7 +57,7 @@
 </template>
 
 <script>
-import FormGroup from '../forms/FormGroup'
+import FormGroup from '../forms/FormGroup.vue'
 import { uid } from '../../../libraries/uid'
 
 export default {

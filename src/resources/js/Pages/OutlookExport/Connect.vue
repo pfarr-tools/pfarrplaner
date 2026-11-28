@@ -107,8 +107,8 @@
 <script>
 /* global route */
 
-import FormSelectize from '../../components/Ui/forms/FormSelectize'
-import FormCheck from '../../components/Ui/forms/FormCheck'
+import FormSelectize from '../../components/Ui/forms/FormSelectize.vue'
+import FormCheck from '../../components/Ui/forms/FormCheck.vue'
 
 export default {
     name: 'Connect',

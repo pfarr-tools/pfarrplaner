@@ -90,9 +90,9 @@
 </template>
 
 <script>
-import CardHeader from '../components/Ui/cards/cardHeader'
-import CardBody from '../components/Ui/cards/cardBody'
-import Card from '../components/Ui/cards/card'
+import CardHeader from '../components/Ui/cards/cardHeader.vue'
+import CardBody from '../components/Ui/cards/cardBody.vue'
+import Card from '../components/Ui/cards/card.vue'
 import DonationNotice from '../components/Ui/DonationNotice.vue'
 import VueMarkdown from 'vue-markdown-render'
 

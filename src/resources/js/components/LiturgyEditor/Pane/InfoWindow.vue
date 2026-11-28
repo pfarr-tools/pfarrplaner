@@ -63,7 +63,7 @@
 </template>
 
 <script>
-import Modal from '../../Ui/modals/Modal'
+import Modal from '../../Ui/modals/Modal.vue'
 export default {
     name: 'InfoWindow',
     components: { Modal },

@@ -228,7 +228,7 @@
 </template>
 
 <script>
-import NavButton from '../../Ui/buttons/NavButton'
+import NavButton from '../../Ui/buttons/NavButton.vue'
 import CreateServiceWizardButton from '../../Ui/wizards/CreateServiceWizardButton.vue'
 
 export default {

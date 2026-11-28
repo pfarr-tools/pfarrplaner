@@ -123,14 +123,14 @@
 </template>
 
 <script>
-import FormSelectize from '../Ui/forms/FormSelectize'
-import FakeTable from '../Ui/FakeTable'
-import CheckedProcessItem from '../Ui/elements/CheckedProcessItem'
-import NavButton from '../Ui/buttons/NavButton'
+import FormSelectize from '../Ui/forms/FormSelectize.vue'
+import FakeTable from '../Ui/FakeTable.vue'
+import CheckedProcessItem from '../Ui/elements/CheckedProcessItem.vue'
+import NavButton from '../Ui/buttons/NavButton.vue'
 import { Dataset, DatasetItem, DatasetSearch } from 'vue-dataset'
-import DatasetInfo from '../../components/Ui/dataset/DatasetInfo'
-import DatasetShow from '../../components/Ui/dataset/DatasetShow'
-import DatasetPager from '../../components/Ui/dataset/DatasetPager'
+import DatasetInfo from '../../components/Ui/dataset/DatasetInfo.vue'
+import DatasetShow from '../../components/Ui/dataset/DatasetShow.vue'
+import DatasetPager from '../../components/Ui/dataset/DatasetPager.vue'
 
 export default {
     name: 'AdminTab',

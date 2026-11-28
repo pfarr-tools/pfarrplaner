@@ -214,16 +214,16 @@
 </template>
 
 <script>
-import FormCheck from '../../Ui/forms/FormCheck'
-import FormInput from '../../Ui/forms/FormInput'
-import FormGroup from '../../Ui/forms/FormGroup'
+import FormCheck from '../../Ui/forms/FormCheck.vue'
+import FormInput from '../../Ui/forms/FormInput.vue'
+import FormGroup from '../../Ui/forms/FormGroup.vue'
 import DatePickerConfig from '../../Ui/config/DatePickerConfig.js'
-import FormSelectize from '../../Ui/forms/FormSelectize'
-import SeatSelect from '../../Ui/elements/SeatSelect'
-import Seat from '../../Ui/elements/seating/Seat'
-import SectionSelect from '../../Ui/elements/SectionSelect'
-import FormDatePicker from '../../Ui/forms/FormDatePicker'
-import NavButton from '../../Ui/buttons/NavButton'
+import FormSelectize from '../../Ui/forms/FormSelectize.vue'
+import SeatSelect from '../../Ui/elements/SeatSelect.vue'
+import Seat from '../../Ui/elements/seating/Seat.vue'
+import SectionSelect from '../../Ui/elements/SectionSelect.vue'
+import FormDatePicker from '../../Ui/forms/FormDatePicker.vue'
+import NavButton from '../../Ui/buttons/NavButton.vue'
 
 export default {
     name: 'RegistrationsTab',

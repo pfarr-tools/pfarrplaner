@@ -127,16 +127,16 @@
     </admin-layout>
 </template>
 
-import FormGroup from "../../../components/Ui/forms/FormGroup"; import FormSelectize from
-"../../../components/Ui/forms/FormSelectize"; import NavButton from
-"../../../components/Ui/buttons/NavButton"; import LocationSelect from
-"../../../components/Ui/elements/LocationSelect"; import FormInput from
-"../../../components/Ui/forms/FormInput"; import {Dataset, DatasetItem, DatasetSearch} from
-"vue-dataset"; import DatasetInfo from "../../../components/Ui/dataset/DatasetInfo"; import
-DatasetPager from "../../../components/Ui/dataset/DatasetPager"; import DatasetShow from
-"../../../components/Ui/dataset/DatasetShow"; import FormBibleReferenceInput from
-"../../../components/Ui/forms/FormBibleReferenceInput"; import FormDatePicker from
-"../../../components/Ui/forms/FormDatePicker";
+import FormGroup from "../../../components/Ui/forms/FormGroup.vue"; import FormSelectize from
+"../../../components/Ui/forms/FormSelectize.vue"; import NavButton from
+"../../../components/Ui/buttons/NavButton.vue"; import LocationSelect from
+"../../../components/Ui/elements/LocationSelect.vue"; import FormInput from
+"../../../components/Ui/forms/FormInput.vue"; import {Dataset, DatasetItem, DatasetSearch} from
+"vue-dataset"; import DatasetInfo from "../../../components/Ui/dataset/DatasetInfo.vue"; import
+DatasetPager from "../../../components/Ui/dataset/DatasetPager.vue"; import DatasetShow from
+"../../../components/Ui/dataset/DatasetShow.vue"; import FormBibleReferenceInput from
+"../../../components/Ui/forms/FormBibleReferenceInput.vue"; import FormDatePicker from
+"../../../components/Ui/forms/FormDatePicker.vue";
 
 <script>
 import FormDatePicker from '../../../components/Ui/forms/FormDatePicker.vue'

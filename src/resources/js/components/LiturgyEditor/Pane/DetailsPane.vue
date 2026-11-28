@@ -82,14 +82,14 @@
 </template>
 
 <script>
-import BlockEditor from '../Editors/BlockEditor'
-import FreetextEditor from '../Editors/FreetextEditor'
-import PsalmEditor from '../Editors/PsalmEditor'
-import ReadingEditor from '../Editors/ReadingEditor'
-import SermonEditor from '../Editors/SermonEditor'
-import SongEditor from '../Editors/SongEditor'
+import BlockEditor from '../Editors/BlockEditor.vue'
+import FreetextEditor from '../Editors/FreetextEditor.vue'
+import PsalmEditor from '../Editors/PsalmEditor.vue'
+import ReadingEditor from '../Editors/ReadingEditor.vue'
+import SermonEditor from '../Editors/SermonEditor.vue'
+import SongEditor from '../Editors/SongEditor.vue'
 import __ from 'lodash'
-import TimeFields from '../Editors/Elements/TimeFields'
+import TimeFields from '../Editors/Elements/TimeFields.vue'
 import PeoplePane from './PeoplePane.vue'
 
 export default {

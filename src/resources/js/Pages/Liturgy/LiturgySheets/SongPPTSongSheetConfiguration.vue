@@ -243,8 +243,8 @@
 </template>
 
 <script>
-import LiturgySheetConfigurationLayout from './LiturgySheetConfigurationLayout'
-import FormCheck from '../../../components/Ui/forms/FormCheck'
+import LiturgySheetConfigurationLayout from './LiturgySheetConfigurationLayout.vue'
+import FormCheck from '../../../components/Ui/forms/FormCheck.vue'
 import Tab from '../../../components/Ui/tabs/tab.vue'
 import Tabs from '../../../components/Ui/tabs/tabs.vue'
 import FormInput from '../../../components/Ui/forms/FormInput.vue'

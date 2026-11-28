@@ -107,7 +107,7 @@
 </template>
 
 <script>
-import Attachment from './Attachment'
+import Attachment from './Attachment.vue'
 import AttachmentLightbox from './AttachmentLightbox.vue'
 import FormFileUploader from '../forms/FormFileUploader.vue'
 

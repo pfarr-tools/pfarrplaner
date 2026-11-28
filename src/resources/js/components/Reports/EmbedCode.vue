@@ -73,8 +73,8 @@
 </template>
 
 <script>
-import FormTextarea from '../Ui/forms/FormTextarea'
-import NavButton from '../Ui/buttons/NavButton'
+import FormTextarea from '../Ui/forms/FormTextarea.vue'
+import NavButton from '../Ui/buttons/NavButton.vue'
 export default {
     name: 'EmbedCode',
     components: { NavButton, FormTextarea },

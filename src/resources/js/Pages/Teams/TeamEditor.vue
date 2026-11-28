@@ -72,11 +72,11 @@
 </template>
 
 <script>
-import Card from '../../components/Ui/cards/card'
-import CardBody from '../../components/Ui/cards/cardBody'
-import FormInput from '../../components/Ui/forms/FormInput'
-import FormSelectize from '../../components/Ui/forms/FormSelectize'
-import PeopleSelect from '../../components/Ui/elements/PeopleSelect'
+import Card from '../../components/Ui/cards/card.vue'
+import CardBody from '../../components/Ui/cards/cardBody.vue'
+import FormInput from '../../components/Ui/forms/FormInput.vue'
+import FormSelectize from '../../components/Ui/forms/FormSelectize.vue'
+import PeopleSelect from '../../components/Ui/elements/PeopleSelect.vue'
 export default {
     name: 'TeamEditor',
     components: { PeopleSelect, FormSelectize, FormInput, CardBody, Card },

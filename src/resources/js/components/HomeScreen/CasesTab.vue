@@ -118,10 +118,10 @@
 </template>
 
 <script>
-import FakeTable from '../Ui/FakeTable'
-import Baptism from '../ServiceEditor/rites/Baptism'
-import Funeral from '../ServiceEditor/rites/Funeral'
-import Wedding from '../ServiceEditor/rites/Wedding'
+import FakeTable from '../Ui/FakeTable.vue'
+import Baptism from '../ServiceEditor/rites/Baptism.vue'
+import Funeral from '../ServiceEditor/rites/Funeral.vue'
+import Wedding from '../ServiceEditor/rites/Wedding.vue'
 export default {
     name: 'CasesTab',
     components: { Baptism, Funeral, Wedding, FakeTable },

@@ -101,10 +101,10 @@
 </template>
 
 <script>
-import FormCheck from '../../Ui/forms/FormCheck'
-import FormInput from '../../Ui/forms/FormInput'
-import FormTextarea from '../../Ui/forms/FormTextarea'
-import FormSelectize from '../../Ui/forms/FormSelectize'
+import FormCheck from '../../Ui/forms/FormCheck.vue'
+import FormInput from '../../Ui/forms/FormInput.vue'
+import FormTextarea from '../../Ui/forms/FormTextarea.vue'
+import FormSelectize from '../../Ui/forms/FormSelectize.vue'
 
 export default {
     name: 'SpecialTab',

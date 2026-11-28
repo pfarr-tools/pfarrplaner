@@ -173,13 +173,13 @@
 </template>
 
 <script>
-import FormGroup from '../../../components/Ui/forms/FormGroup'
-import FormSelectize from '../../../components/Ui/forms/FormSelectize'
-import NavButton from '../../../components/Ui/buttons/NavButton'
-import LocationSelect from '../../../components/Ui/elements/LocationSelect'
-import FormFileUpload from '../../../components/Ui/forms/FormFileUpload'
-import FormInput from '../../../components/Ui/forms/FormInput'
-import FormCheck from '../../../components/Ui/forms/FormCheck'
+import FormGroup from '../../../components/Ui/forms/FormGroup.vue'
+import FormSelectize from '../../../components/Ui/forms/FormSelectize.vue'
+import NavButton from '../../../components/Ui/buttons/NavButton.vue'
+import LocationSelect from '../../../components/Ui/elements/LocationSelect.vue'
+import FormFileUpload from '../../../components/Ui/forms/FormFileUpload.vue'
+import FormInput from '../../../components/Ui/forms/FormInput.vue'
+import FormCheck from '../../../components/Ui/forms/FormCheck.vue'
 
 export default {
     name: 'Setup',

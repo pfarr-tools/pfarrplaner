@@ -49,9 +49,9 @@
 </template>
 
 <script>
-import FormInput from '../../../components/Ui/forms/FormInput'
-import SaveButton from '../../../components/Ui/buttons/SaveButton'
-import NavButton from '../../../components/Ui/buttons/NavButton'
+import FormInput from '../../../components/Ui/forms/FormInput.vue'
+import SaveButton from '../../../components/Ui/buttons/SaveButton.vue'
+import NavButton from '../../../components/Ui/buttons/NavButton.vue'
 export default {
     name: 'Editor',
     components: { NavButton, SaveButton, FormInput },

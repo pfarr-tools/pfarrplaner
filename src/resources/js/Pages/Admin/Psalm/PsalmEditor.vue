@@ -103,19 +103,19 @@
 </template>
 
 <script>
-import SaveButton from '../../../components/Ui/buttons/SaveButton'
-import FormInput from '../../../components/Ui/forms/FormInput'
-import FormTextarea from '../../../components/Ui/forms/FormTextarea'
-import FormImageAttacher from '../../../components/Ui/forms/FormImageAttacher'
-import SongEditPane from '../../../components/LiturgyEditor/Editors/Elements/SongEditPane'
-import TabHeaders from '../../../components/Ui/tabs/tabHeaders'
-import TabHeader from '../../../components/Ui/tabs/tabHeader'
-import Tabs from '../../../components/Ui/tabs/tabs'
-import Tab from '../../../components/Ui/tabs/tab'
-import SongbookList from '../../../components/LiturgyEditor/Editors/Elements/SongbookList'
-import TextStats from '../../../components/LiturgyEditor/Elements/TextStats'
+import SaveButton from '../../../components/Ui/buttons/SaveButton.vue'
+import FormInput from '../../../components/Ui/forms/FormInput.vue'
+import FormTextarea from '../../../components/Ui/forms/FormTextarea.vue'
+import FormImageAttacher from '../../../components/Ui/forms/FormImageAttacher.vue'
+import SongEditPane from '../../../components/LiturgyEditor/Editors/Elements/SongEditPane.vue'
+import TabHeaders from '../../../components/Ui/tabs/tabHeaders.vue'
+import TabHeader from '../../../components/Ui/tabs/tabHeader.vue'
+import Tabs from '../../../components/Ui/tabs/tabs.vue'
+import Tab from '../../../components/Ui/tabs/tab.vue'
+import SongbookList from '../../../components/LiturgyEditor/Editors/Elements/SongbookList.vue'
+import TextStats from '../../../components/LiturgyEditor/Elements/TextStats.vue'
 import Nl2br from '../../../components/Ui/Nl2br.vue'
-import NavButton from '../../../components/Ui/buttons/NavButton'
+import NavButton from '../../../components/Ui/buttons/NavButton.vue'
 
 export default {
     name: 'SongEditor',

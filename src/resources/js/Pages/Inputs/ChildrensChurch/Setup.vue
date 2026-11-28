@@ -60,10 +60,10 @@
 </template>
 
 <script>
-import FormSelectize from '../../../components/Ui/forms/FormSelectize'
-import NavButton from '../../../components/Ui/buttons/NavButton'
-import LocationSelect from '../../../components/Ui/elements/LocationSelect'
-import DateRangeInput from '../../../components/Ui/elements/DateRangeInput'
+import FormSelectize from '../../../components/Ui/forms/FormSelectize.vue'
+import NavButton from '../../../components/Ui/buttons/NavButton.vue'
+import LocationSelect from '../../../components/Ui/elements/LocationSelect.vue'
+import DateRangeInput from '../../../components/Ui/elements/DateRangeInput.vue'
 export default {
     name: 'Setup',
     components: { DateRangeInput, LocationSelect, NavButton, FormSelectize },

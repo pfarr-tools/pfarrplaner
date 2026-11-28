@@ -69,9 +69,9 @@
 </template>
 
 <script>
-import Card from '../cards/card'
-import CardHeader from '../cards/cardHeader'
-import CardBody from '../cards/cardBody'
+import Card from '../cards/card.vue'
+import CardHeader from '../cards/cardHeader.vue'
+import CardBody from '../cards/cardBody.vue'
 import { uid } from '../../../libraries/uid'
 export default {
     name: 'AccordionElement',

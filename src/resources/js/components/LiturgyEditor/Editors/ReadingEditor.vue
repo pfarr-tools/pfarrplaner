@@ -68,8 +68,8 @@
 </template>
 
 <script>
-import TimeFields from './Elements/TimeFields'
-import FormBibleReferenceInput from '../../Ui/forms/FormBibleReferenceInput'
+import TimeFields from './Elements/TimeFields.vue'
+import FormBibleReferenceInput from '../../Ui/forms/FormBibleReferenceInput.vue'
 import FormTextarea from '../../Ui/forms/FormTextarea.vue'
 import FormCheck from '../../Ui/forms/FormCheck.vue'
 import FormInput from '../../Ui/forms/FormInput.vue'

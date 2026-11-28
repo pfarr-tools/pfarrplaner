@@ -88,7 +88,7 @@
 </template>
 
 <script>
-import TimeFields from './Elements/TimeFields'
+import TimeFields from './Elements/TimeFields.vue'
 import FormInput from '../../Ui/forms/FormInput.vue'
 import FormSelectize from '../../Ui/forms/FormSelectize.vue'
 

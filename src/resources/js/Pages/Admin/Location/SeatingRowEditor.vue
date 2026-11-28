@@ -78,14 +78,14 @@
 </template>
 
 <script>
-import FormInput from '../../../components/Ui/forms/FormInput'
+import FormInput from '../../../components/Ui/forms/FormInput.vue'
 import { fromString } from 'css-color-converter'
-import FormGroup from '../../../components/Ui/forms/FormGroup'
-import NavButton from '../../../components/Ui/buttons/NavButton'
-import SaveButton from '../../../components/Ui/buttons/SaveButton'
-import SeatingLabel from '../../../components/LocationEditor/SeatingLabel'
-import SeatingSplit from '../../../components/LocationEditor/SeatingSplit'
-import SectionSelect from '../../../components/Ui/elements/SectionSelect'
+import FormGroup from '../../../components/Ui/forms/FormGroup.vue'
+import NavButton from '../../../components/Ui/buttons/NavButton.vue'
+import SaveButton from '../../../components/Ui/buttons/SaveButton.vue'
+import SeatingLabel from '../../../components/LocationEditor/SeatingLabel.vue'
+import SeatingSplit from '../../../components/LocationEditor/SeatingSplit.vue'
+import SectionSelect from '../../../components/Ui/elements/SectionSelect.vue'
 
 export default {
     name: 'SeatingRowEditor',

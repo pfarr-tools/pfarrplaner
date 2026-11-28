@@ -67,8 +67,8 @@
 </template>
 
 <script>
-import FormInput from '../../Ui/forms/FormInput'
-import FormCheck from '../../Ui/forms/FormCheck'
+import FormInput from '../../Ui/forms/FormInput.vue'
+import FormCheck from '../../Ui/forms/FormCheck.vue'
 export default {
     components: { FormCheck, FormInput },
     props: ['user'],

@@ -243,17 +243,17 @@
 </template>
 
 <script>
-import LiturgySheetConfigurationForm from './LiturgySheetConfigurationForm'
-import FormCheck from '../../Ui/forms/FormCheck'
+import LiturgySheetConfigurationForm from './LiturgySheetConfigurationForm.vue'
+import FormCheck from '../../Ui/forms/FormCheck.vue'
 import FormRadioGroup from '../../Ui/forms/FormRadioGroup.vue'
-import FormSelectize from '../../Ui/forms/FormSelectize'
-import FormInput from '../../Ui/forms/FormInput'
+import FormSelectize from '../../Ui/forms/FormSelectize.vue'
+import FormInput from '../../Ui/forms/FormInput.vue'
 import FormFileUploader from '../../Ui/forms/FormFileUploader.vue'
 import AttachmentList from '../../Ui/elements/AttachmentList.vue'
-import Tabs from '../../Ui/tabs/tabs'
-import Tab from '../../Ui/tabs/tab'
-import TabHeaders from '../../Ui/tabs/tabHeaders'
-import TabHeader from '../../Ui/tabs/tabHeader'
+import Tabs from '../../Ui/tabs/tabs.vue'
+import Tab from '../../Ui/tabs/tab.vue'
+import TabHeaders from '../../Ui/tabs/tabHeaders.vue'
+import TabHeader from '../../Ui/tabs/tabHeader.vue'
 /* global route */
 export default {
     name: 'SongPPTLiturgySheetConfiguration',

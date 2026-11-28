@@ -88,9 +88,9 @@
 </template>
 
 <script>
-import FakeTable from '../Ui/FakeTable'
-import DetailsInfo from '../Service/DetailsInfo'
-import NavButton from '../Ui/buttons/NavButton'
+import FakeTable from '../Ui/FakeTable.vue'
+import DetailsInfo from '../Service/DetailsInfo.vue'
+import NavButton from '../Ui/buttons/NavButton.vue'
 export default {
     name: 'RegistrationsTab',
     components: { NavButton, DetailsInfo, FakeTable },

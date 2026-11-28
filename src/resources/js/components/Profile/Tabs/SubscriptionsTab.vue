@@ -52,8 +52,8 @@
 </template>
 
 <script>
-import FakeTable from '../../Ui/FakeTable'
-import FormSelectize from '../../Ui/forms/FormSelectize'
+import FakeTable from '../../Ui/FakeTable.vue'
+import FormSelectize from '../../Ui/forms/FormSelectize.vue'
 export default {
     name: 'SubscriptionsTab',
     components: { FormSelectize, FakeTable },

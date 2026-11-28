@@ -92,12 +92,12 @@
 </template>
 
 <script>
-import CardHeader from '../../components/Ui/cards/cardHeader'
-import CardBody from '../../components/Ui/cards/cardBody'
-import Card from '../../components/Ui/cards/card'
-import ServiceActivator from '../../components/Streaming/Troubleshooter/ServiceActivator'
-import StreamActivator from '../../components/Streaming/Troubleshooter/StreamActivator'
-import ActiveBroadcast from '../../components/Streaming/Troubleshooter/ActiveBroadcast'
+import CardHeader from '../../components/Ui/cards/cardHeader.vue'
+import CardBody from '../../components/Ui/cards/cardBody.vue'
+import Card from '../../components/Ui/cards/card.vue'
+import ServiceActivator from '../../components/Streaming/Troubleshooter/ServiceActivator.vue'
+import StreamActivator from '../../components/Streaming/Troubleshooter/StreamActivator.vue'
+import ActiveBroadcast from '../../components/Streaming/Troubleshooter/ActiveBroadcast.vue'
 
 export default {
     name: 'troubleshooter',

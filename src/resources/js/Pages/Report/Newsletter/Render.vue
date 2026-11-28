@@ -45,8 +45,8 @@
 </template>
 
 <script>
-import FormTextarea from '../../../components/Ui/forms/FormTextarea'
-import NavButton from '../../../components/Ui/buttons/NavButton'
+import FormTextarea from '../../../components/Ui/forms/FormTextarea.vue'
+import NavButton from '../../../components/Ui/buttons/NavButton.vue'
 export default {
     name: 'Render',
     components: { NavButton, FormTextarea },

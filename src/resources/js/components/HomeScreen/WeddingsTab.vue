@@ -63,8 +63,8 @@
 </template>
 
 <script>
-import Wedding from '../ServiceEditor/rites/Wedding'
-import FakeTable from '../Ui/FakeTable'
+import Wedding from '../ServiceEditor/rites/Wedding.vue'
+import FakeTable from '../Ui/FakeTable.vue'
 export default {
     name: 'WeddingsTab',
     components: { FakeTable, Wedding },

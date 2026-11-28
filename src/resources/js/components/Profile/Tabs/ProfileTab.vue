@@ -78,8 +78,8 @@
 </template>
 
 <script>
-import FormInput from '../../Ui/forms/FormInput'
-import FormTextarea from '../../Ui/forms/FormTextarea'
+import FormInput from '../../Ui/forms/FormInput.vue'
+import FormTextarea from '../../Ui/forms/FormTextarea.vue'
 import FormImageAttacher from '../../Ui/forms/FormImageAttacher.vue'
 export default {
     name: 'ProfileTab',

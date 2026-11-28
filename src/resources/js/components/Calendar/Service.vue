@@ -301,7 +301,7 @@
     </div>
 </template>
 <script>
-import ControlledAccess from './Element/ControlledAccess'
+import ControlledAccess from './Element/ControlledAccess.vue'
 import CalendarServiceParticipants from './Service/Participants.vue'
 import CalendarServiceBaptism from './Service/Baptism.vue'
 import CalendarServiceFuneral from './Service/Funeral.vue'

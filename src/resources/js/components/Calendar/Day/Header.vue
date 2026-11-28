@@ -100,7 +100,7 @@
 
 <script>
 import dayjs from 'dayjs'
-import BibleReference from '../../LiturgyEditor/Elements/BibleReference'
+import BibleReference from '../../LiturgyEditor/Elements/BibleReference.vue'
 
 export default {
     name: 'CalendarDayHeader',

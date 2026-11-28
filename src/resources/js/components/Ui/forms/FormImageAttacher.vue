@@ -108,9 +108,9 @@
 </template>
 
 <script>
-import FormFileUpload from './FormFileUpload'
-import FormGroup from './FormGroup'
-import Modal from '../modals/Modal'
+import FormFileUpload from './FormFileUpload.vue'
+import FormGroup from './FormGroup.vue'
+import Modal from '../modals/Modal.vue'
 import { Cropper } from 'vue-advanced-cropper'
 import 'vue-advanced-cropper/dist/style.css'
 

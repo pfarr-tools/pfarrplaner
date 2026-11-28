@@ -70,10 +70,10 @@
 </template>
 
 <script>
-import SaveButton from '../../../components/Ui/buttons/SaveButton'
-import FormInput from '../../../components/Ui/forms/FormInput'
-import FormTextarea from '../../../components/Ui/forms/FormTextarea'
-import FormImageAttacher from '../../../components/Ui/forms/FormImageAttacher'
+import SaveButton from '../../../components/Ui/buttons/SaveButton.vue'
+import FormInput from '../../../components/Ui/forms/FormInput.vue'
+import FormTextarea from '../../../components/Ui/forms/FormTextarea.vue'
+import FormImageAttacher from '../../../components/Ui/forms/FormImageAttacher.vue'
 export default {
     name: 'SongbookEditor',
     components: { FormImageAttacher, FormTextarea, FormInput, SaveButton },

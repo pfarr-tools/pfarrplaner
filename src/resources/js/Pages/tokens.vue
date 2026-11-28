@@ -90,10 +90,10 @@
 </template>
 
 <script>
-import Card from '../components/Ui/cards/card'
-import CardBody from '../components/Ui/cards/cardBody'
-import CardHeader from '../components/Ui/cards/cardHeader'
-import FormInput from '../components/Ui/forms/FormInput'
+import Card from '../components/Ui/cards/card.vue'
+import CardBody from '../components/Ui/cards/cardBody.vue'
+import CardHeader from '../components/Ui/cards/cardHeader.vue'
+import FormInput from '../components/Ui/forms/FormInput.vue'
 export default {
     name: 'tokens',
     components: { FormInput, CardHeader, CardBody, Card },

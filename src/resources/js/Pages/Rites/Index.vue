@@ -175,12 +175,12 @@
 </template>
 
 <script>
-import FormInput from '../../components/Ui/forms/FormInput'
-import FakeTable from '../../components/Ui/FakeTable'
-import Baptism from '../../components/ServiceEditor/rites/Baptism'
-import Wedding from '../../components/ServiceEditor/rites/Wedding'
-import Funeral from '../../components/ServiceEditor/rites/Funeral'
-import NavButton from '../../components/Ui/buttons/NavButton'
+import FormInput from '../../components/Ui/forms/FormInput.vue'
+import FakeTable from '../../components/Ui/FakeTable.vue'
+import Baptism from '../../components/ServiceEditor/rites/Baptism.vue'
+import Wedding from '../../components/ServiceEditor/rites/Wedding.vue'
+import Funeral from '../../components/ServiceEditor/rites/Funeral.vue'
+import NavButton from '../../components/Ui/buttons/NavButton.vue'
 
 export default {
     name: 'Index',

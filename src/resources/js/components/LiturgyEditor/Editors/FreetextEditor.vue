@@ -62,15 +62,15 @@
 </template>
 
 <script>
-import TextStats from '../Elements/TextStats'
-import FormInput from '../../Ui/forms/FormInput'
-import FormSelectize from '../../Ui/forms/FormSelectize'
-import NavButton from '../../Ui/buttons/NavButton'
-import FormFileUpload from '../../Ui/forms/FormFileUpload'
+import TextStats from '../Elements/TextStats.vue'
+import FormInput from '../../Ui/forms/FormInput.vue'
+import FormSelectize from '../../Ui/forms/FormSelectize.vue'
+import NavButton from '../../Ui/buttons/NavButton.vue'
+import FormFileUpload from '../../Ui/forms/FormFileUpload.vue'
 import { romanize } from '@pfarr.tools/romanize'
-import FormBibleReferenceInput from '../../Ui/forms/FormBibleReferenceInput'
-import ReplacementMenu from './Elements/ReplacementMenu'
-import ReplacementMenuButton from './Elements/ReplacementMenuButton'
+import FormBibleReferenceInput from '../../Ui/forms/FormBibleReferenceInput.vue'
+import ReplacementMenu from './Elements/ReplacementMenu.vue'
+import ReplacementMenuButton from './Elements/ReplacementMenuButton.vue'
 import RelativeDate from '@pfarr.tools/relative-date'
 import LiturgyTextEditor from './Elements/LiturgyTextEditor.vue'
 import FormTextarea from '../../Ui/forms/FormTextarea.vue'

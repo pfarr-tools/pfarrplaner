@@ -268,11 +268,11 @@
 </template>
 
 <script>
-import FormGroup from '../forms/FormGroup'
+import FormGroup from '../forms/FormGroup.vue'
 import Multiselect from '@vueform/multiselect'
 import '@vueform/multiselect/themes/default.css'
-import FormInput from '../forms/FormInput'
-import Modal from '../modals/Modal'
+import FormInput from '../forms/FormInput.vue'
+import Modal from '../modals/Modal.vue'
 import NavButton from '../buttons/NavButton.vue'
 import { Avatar } from 'vue3-avatar'
 import EventBus from '../../../plugins/EventBus'

@@ -78,10 +78,10 @@
 </template>
 
 <script>
-import FormCheck from '../Ui/forms/FormCheck'
-import FormInput from '../Ui/forms/FormInput'
-import FormDatePicker from '../Ui/forms/FormDatePicker'
-import DimissorialUrl from './DimissorialUrl'
+import FormCheck from '../Ui/forms/FormCheck.vue'
+import FormInput from '../Ui/forms/FormInput.vue'
+import FormDatePicker from '../Ui/forms/FormDatePicker.vue'
+import DimissorialUrl from './DimissorialUrl.vue'
 
 function normalizeDateValue(value) {
     if (!value) return value

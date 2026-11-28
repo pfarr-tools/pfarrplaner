@@ -36,7 +36,8 @@
         "manual:all": "npm run manual:all:server",
         "manual:all:server": "node scripts/build-manual-with-server.js",
         "manual:all:skip-dusk": "SKIP_DUSK=1 npm run manual:all:server",
-        "manual:release": "npm run manual:all:server && npm run manual:site && npm run manual:deploy && git add ../docs/manual/benutzerhandbuch/versionsangaben.md ../docs/manual/benutzerhandbuch/lizenzen.md ../docs/manual/media/images ../docs/manual/media/site"
+        "manual:release": "npm run manual:all:server && npm run manual:site && npm run manual:deploy && git add ../docs/manual/benutzerhandbuch/versionsangaben.md ../docs/manual/benutzerhandbuch/lizenzen.md ../docs/manual/media/images ../docs/manual/media/site",
+        "typecheck": "vue-tsc --noEmit --project tsconfig.json"
     },
     "standard-version": {},
     "overrides": {
@@ -70,9 +71,11 @@
         "prettier": "^3.9.10",
         "sass": "^1.22.10",
         "standard-version": "^9.3.0",
+        "typescript": "^6.0.3",
         "vite": "^8.0.10",
         "vitest": "^3.2.4",
-        "vue": "^3.5.33"
+        "vue": "^3.5.33",
+        "vue-tsc": "^3.3.14"
     },
     "dependencies": {
         "@inertiajs/core": "^3.0.3",

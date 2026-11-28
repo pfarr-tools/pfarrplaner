@@ -104,8 +104,8 @@
 </template>
 
 <script>
-import Accordion from '../../../components/Ui/accordion/Accordion'
-import AccordionElement from '../../../components/Ui/accordion/AccordionElement'
+import Accordion from '../../../components/Ui/accordion/Accordion.vue'
+import AccordionElement from '../../../components/Ui/accordion/AccordionElement.vue'
 import FormSelectize from '../../../components/Ui/forms/FormSelectize.vue'
 
 export default {

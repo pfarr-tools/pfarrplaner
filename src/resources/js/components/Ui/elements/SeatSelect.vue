@@ -45,7 +45,7 @@
 </template>
 
 <script>
-import FormSelectize from '../forms/FormSelectize'
+import FormSelectize from '../forms/FormSelectize.vue'
 export default {
     name: 'SeatSelect',
     emits: ['update:modelValue'],

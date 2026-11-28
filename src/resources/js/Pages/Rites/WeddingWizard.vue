@@ -89,11 +89,11 @@
 </template>
 
 <script>
-import FormSelectize from '../../components/Ui/forms/FormSelectize'
-import FormGroup from '../../components/Ui/forms/FormGroup'
-import LocationSelect from '../../components/Ui/elements/LocationSelect'
-import FormInput from '../../components/Ui/forms/FormInput'
-import PeopleSelect from '../../components/Ui/elements/PeopleSelect'
+import FormSelectize from '../../components/Ui/forms/FormSelectize.vue'
+import FormGroup from '../../components/Ui/forms/FormGroup.vue'
+import LocationSelect from '../../components/Ui/elements/LocationSelect.vue'
+import FormInput from '../../components/Ui/forms/FormInput.vue'
+import PeopleSelect from '../../components/Ui/elements/PeopleSelect.vue'
 
 export default {
     name: 'WeddingWizard',

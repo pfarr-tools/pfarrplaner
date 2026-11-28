@@ -149,13 +149,13 @@
 </template>
 
 <script>
-import FormInput from '../../Ui/forms/FormInput'
-import LocationSelect from '../../Ui/elements/LocationSelect'
-import DaySelect from '../../Ui/elements/DaySelect'
-import PeopleSelect from '../../Ui/elements/PeopleSelect'
-import FormCheck from '../../Ui/forms/FormCheck'
-import MinistryRow from '../../Ui/elements/MinistryRow'
-import FormRadioGroup from '../../Ui/forms/FormRadioGroup'
+import FormInput from '../../Ui/forms/FormInput.vue'
+import LocationSelect from '../../Ui/elements/LocationSelect.vue'
+import DaySelect from '../../Ui/elements/DaySelect.vue'
+import PeopleSelect from '../../Ui/elements/PeopleSelect.vue'
+import FormCheck from '../../Ui/forms/FormCheck.vue'
+import MinistryRow from '../../Ui/elements/MinistryRow.vue'
+import FormRadioGroup from '../../Ui/forms/FormRadioGroup.vue'
 
 export default {
     name: 'PeopleTab',

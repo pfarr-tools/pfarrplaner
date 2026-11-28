@@ -176,9 +176,9 @@
 </template>
 
 <script>
-import FakeTable from '../Ui/FakeTable'
-import NavButton from '../Ui/buttons/NavButton'
-import CheckedProcessItem from '../Ui/elements/CheckedProcessItem'
+import FakeTable from '../Ui/FakeTable.vue'
+import NavButton from '../Ui/buttons/NavButton.vue'
+import CheckedProcessItem from '../Ui/elements/CheckedProcessItem.vue'
 
 export default {
     name: 'AbsenceRequestsTab',

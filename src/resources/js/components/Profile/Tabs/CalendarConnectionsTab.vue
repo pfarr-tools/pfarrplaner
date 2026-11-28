@@ -100,7 +100,7 @@
 </template>
 
 <script>
-import FakeTable from '../../Ui/FakeTable'
+import FakeTable from '../../Ui/FakeTable.vue'
 import CopyableCode from '../../Ui/CopyableCode.vue'
 export default {
     name: 'CalendarConnectionsTab',

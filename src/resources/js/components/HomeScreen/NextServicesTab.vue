@@ -96,10 +96,10 @@
 </template>
 
 <script>
-import LiturgicalInfo from '../Service/LiturgicalInfo'
-import DetailsInfo from '../Service/DetailsInfo'
-import FakeTable from '../Ui/FakeTable'
-import BasicInfo from '../Service/BasicInfo'
+import LiturgicalInfo from '../Service/LiturgicalInfo.vue'
+import DetailsInfo from '../Service/DetailsInfo.vue'
+import FakeTable from '../Ui/FakeTable.vue'
+import BasicInfo from '../Service/BasicInfo.vue'
 export default {
     name: 'NextServicesTab',
     components: { BasicInfo, FakeTable, DetailsInfo, LiturgicalInfo },
