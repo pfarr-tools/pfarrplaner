@@ -28,7 +28,7 @@
 
 <template>
     <div class="form-image-attacher">
-        <form-group
+        <FormGroup
             :label="label"
             :help="help"
             :is-checked-item="isCheckedItem"
@@ -65,7 +65,7 @@
                     </div>
                 </div>
                 <div v-else>
-                    <form-file-upload
+                    <FormFileUpload
                         @input="upload"
                         @upload-url="uploadUrl"
                         :no-description="true"
@@ -80,8 +80,8 @@
                     />
                 </div>
             </div>
-        </form-group>
-        <modal
+        </FormGroup>
+        <Modal
             title="Bild zuschneiden"
             v-if="modalCropperOpen"
             min-height="50vh"
@@ -94,7 +94,7 @@
             max-width="800"
         >
             <div style="height: 40vh; !important">
-                <cropper
+                <Cropper
                     class="cropper"
                     ref="cropper"
                     :src="cropableImage"
@@ -102,7 +102,7 @@
                     :stencil-props="stencilSettings"
                 />
             </div>
-        </modal>
+        </Modal>
     </div>
 </template>
 
@@ -144,8 +144,8 @@ export default {
         if (this.handlePaste) window.removeEventListener('paste', this.attachFromClipboard)
     },
     data() {
-        let canvasSettings = this.cropperCanvas || {}
-        let stencilSettings = this.cropperStencil || {}
+        const canvasSettings = this.cropperCanvas || {}
+        const stencilSettings = this.cropperStencil || {}
         if (this.width) {
             canvasSettings['width'] = this.width
         }
@@ -164,7 +164,10 @@ export default {
             canvasSettings,
             stencilSettings,
             info: /** @type {{user?: string}|null} */ ({}),
-            allowNoCropping: undefined == this.allowUncropped ? true : this.allowUncropped,
+            allowNoCropping:
+                this.allowUncropped === undefined || this.allowUncropped === null
+                    ? true
+                    : this.allowUncropped,
         }
     },
     methods: {
@@ -175,7 +178,7 @@ export default {
          * @returns {void}
          */
         upload(file) {
-            let fd = new FormData()
+            const fd = new FormData()
             fd.append('attachments[0]', file)
 
             this.uploading = true
@@ -241,7 +244,7 @@ export default {
          */
         detachImage() {
             if (!confirm('Willst du dieses Bild wirklich löschen?')) return
-            axios.delete(this.detachRoute).then((response) => {
+            axios.delete(this.detachRoute).then(() => {
                 this.myValue = ''
                 this.$emit('update:modelValue', '')
             })
@@ -280,7 +283,7 @@ export default {
             const { canvas } = cropper.getResult()
             if (canvas) {
                 if (!this.noSource && this.info?.user) {
-                    let context = canvas.getContext('2d')
+                    const context = canvas.getContext('2d')
                     if (!context) return
                     context.save()
                     context.translate(10, canvas.height - 10)

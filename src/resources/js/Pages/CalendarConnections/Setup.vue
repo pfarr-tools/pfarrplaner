@@ -44,7 +44,7 @@
                 ><span class="d-none d-md-inline">Löschen</span>
             </button>
         </template>
-        <form-input
+        <FormInput
             name="title"
             label="Bezeichnung der Verbindung"
             v-model="myConnection.title"
@@ -55,35 +55,35 @@
         </fieldset>
         <div
             class="row"
-            v-for="(city, key, index) in cities"
+            v-for="(city, key) in cities"
             :key="key"
         >
             <div class="col-md-4 text-bold">{{ city.name }}</div>
             <div class="col-md-8">
-                <form-selectize
+                <FormSelectize
                     :options="myContentOptions"
                     v-model="myCitiesSync[city.id]['connection_type']"
                 />
             </div>
         </div>
-        <form-selectize
+        <FormSelectize
             name="include_vacations"
             label="Urlaub eintragen"
             :options="myVacationOptions"
             v-model="myConnection.include_vacations"
         />
-        <form-check
+        <FormCheck
             name="include_hidden"
             label="Versteckte Gottesdienste mit einbeziehen"
             v-model="myConnection.include_hidden"
         />
-        <form-check
+        <FormCheck
             name="include_hidden"
             label="Vorbereitungstermine mit einbeziehen"
             help="z.B. Taufgespräche, Trauergespräche, Traugespräche"
             v-model="myConnection.include_alternate"
         />
-        <form-check
+        <FormCheck
             name="include_rite_anniversaries"
             label="Erinnerung an den Jahrestag von Beerdigungen, Trauungen"
             v-model="myConnection.include_rite_anniversaries"
@@ -92,9 +92,6 @@
 </template>
 
 <script>
-import Card from '../../components/Ui/cards/card.vue'
-import CardHeader from '../../components/Ui/cards/cardHeader.vue'
-import CardBody from '../../components/Ui/cards/cardBody.vue'
 import FormInput from '../../components/Ui/forms/FormInput.vue'
 import FormSelectize from '../../components/Ui/forms/FormSelectize.vue'
 import FormCheck from '../../components/Ui/forms/FormCheck.vue'
@@ -109,7 +106,7 @@ export default {
     data() {
         // get cities / pivot data
         /** @type {CitySyncMap} */
-        var myCitiesSync = {}
+        const myCitiesSync = {}
         this.cities.forEach((/** @type {CityConnectionItem} */ city) => {
             myCitiesSync[city.id] = { connection_type: 0 }
         })

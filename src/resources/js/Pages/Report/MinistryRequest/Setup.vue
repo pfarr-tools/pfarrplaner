@@ -29,18 +29,18 @@
 <template>
     <admin-layout title="Dienstanfrage senden">
         <template v-slot:navbar-left>
-            <nav-button
+            <NavButton
                 type="primary"
                 icon="mdi mdi-email-fast"
                 title="Anfrage absenden"
                 :disabled="selectedServices.length == 0 && recipients.length == 0"
                 @click="sendMessage"
                 >Senden
-            </nav-button>
+            </NavButton>
         </template>
         <div class="row">
             <div class="col-md-6">
-                <form-selectize
+                <FormSelectize
                     label="Kirchengemeinde"
                     name="cities"
                     v-model="myCities"
@@ -49,7 +49,7 @@
                 />
             </div>
             <div class="col-md-6">
-                <location-select
+                <LocationSelect
                     name="locations"
                     :locations="locations"
                     label="Auf folgende Orte beschränken"
@@ -59,12 +59,12 @@
                 />
             </div>
         </div>
-        <form-date-range-picker
+        <FormDateRangePicker
             label="Gottesdienste von"
             v-model:from="from"
             v-model:to="to"
         />
-        <form-selectize
+        <FormSelectize
             label="Anfrage für folgenden Dienst senden"
             v-model="myMinistry"
             name="ministry"
@@ -96,7 +96,7 @@
             <span class="mdi mdi-spin mdi-loading"></span> Mitarbeiterliste wird geladen...
         </div>
         <div v-if="!usersLoading">
-            <people-select
+            <PeopleSelect
                 label="Empfänger"
                 :people="users"
                 :teams="myTeams"
@@ -109,7 +109,7 @@
         <div v-if="servicesLoading">
             <span class="mdi mdi-spin mdi-loading"></span> Gottesdienstliste wird geladen...
         </div>
-        <fake-table
+        <FakeTable
             v-if="services.length > 0"
             collapsed-header="Folgende Gottesdienste anfragen"
             :columns="[1, 6, 5]"
@@ -117,6 +117,7 @@
         >
             <div
                 v-for="service in services"
+                :key="service.id"
                 class="row py-1"
             >
                 <div class="col-md-1">
@@ -133,22 +134,16 @@
                     {{ service.locationText }}
                 </div>
             </div>
-        </fake-table>
+        </FakeTable>
     </admin-layout>
 </template>
 
 <script>
-import FormInput from '../../../components/Ui/forms/FormInput.vue'
 import FormSelectize from '../../../components/Ui/forms/FormSelectize.vue'
 import FormDateRangePicker from '../../../components/Ui/forms/FormDateRangePicker.vue'
 import LocationSelect from '../../../components/Ui/elements/LocationSelect.vue'
 import FakeTable from '../../../components/Ui/FakeTable.vue'
 import PeopleSelect from '../../../components/Ui/elements/PeopleSelect.vue'
-import TabHeaders from '../../../components/Ui/tabs/tabHeaders.vue'
-import TabHeader from '../../../components/Ui/tabs/tabHeader.vue'
-import Tabs from '../../../components/Ui/tabs/tabs.vue'
-import Tab from '../../../components/Ui/tabs/tab.vue'
-import FormTextarea from '../../../components/Ui/forms/FormTextarea.vue'
 import NavButton from '../../../components/Ui/buttons/NavButton.vue'
 
 export default {
@@ -182,23 +177,17 @@ export default {
     },
     components: {
         NavButton,
-        FormTextarea,
-        Tab,
-        Tabs,
-        TabHeader,
-        TabHeaders,
         PeopleSelect,
         FakeTable,
         LocationSelect,
         FormDateRangePicker,
         FormSelectize,
-        FormInput,
     },
     computed: {
         selectedServices() {
             /** @type {number[]} */
-            let s = []
-            for (let key in this.services) {
+            const s = []
+            for (const key in this.services) {
                 if (this.services[key].checked) s.push(this.services[key].id)
             }
             return s
@@ -211,7 +200,7 @@ export default {
             )
         },
         myCityObject() {
-            return this.cities.find((city) => city.id == this.myCities[0])
+            return this.cities.find((city) => String(city.id) === String(this.myCities[0]))
         },
     },
     mounted() {
@@ -222,8 +211,8 @@ export default {
         const pageProps = /** @type {import('../../Inputs/Types/PageTypes').PageProps} */ (
             /** @type {unknown} */ (this.$page.props)
         )
-        let myMinistries = []
-        for (let id in this.ministries) {
+        const myMinistries = []
+        for (const id in this.ministries) {
             myMinistries.push({ id: id, name: this.ministries[id] })
         }
 
@@ -277,7 +266,7 @@ export default {
          * @returns {string} Datum im Format YYYY-MM-DD.
          */
         queryDate(d) {
-            return typeof d == 'object'
+            return typeof d === 'object'
                 ? d.format('YYYY-MM-DD')
                 : moment(d, 'DD.MM.YYYY').format('YYYY-MM-DD')
         },
@@ -302,7 +291,7 @@ export default {
                     }),
                 )
                 .then((response) => {
-                    for (let key in response.data) {
+                    for (const key in response.data) {
                         response.data[key]['checked'] = true
                     }
                     this.servicesLoading = false
@@ -325,10 +314,10 @@ export default {
         /**
          * Resolve recipient email addresses and send the ministry request.
          *
-         * @return {Promise<void>} Resolves after the request has been submitted or cancelled.
+         * @returns {Promise<void>} Resolves after the request has been submitted or cancelled.
          */
         async sendMessage() {
-            let record = {
+            const record = {
                 services: /** @type {number[]} */ ([]),
                 recipients: /** @type {number[]} */ ([]),
                 address: /** @type {Record<number, string>} */ ({}),
@@ -341,7 +330,7 @@ export default {
             let missingAddress = false
             for (const recipient of this.recipients) {
                 const recipientId = typeof recipient === 'object' ? recipient.id : recipient
-                let user = this.users.filter((u) => {
+                const user = this.users.filter((u) => {
                     return u.id === recipientId
                 })[0]
                 if (user) {
@@ -361,7 +350,7 @@ export default {
          * Ask for a missing address and resolve an already registered person.
          *
          * @param {import('../../Inputs/Types/PageTypes').UserRecord} user Empfänger ohne E-Mail-Adresse.
-         * @return {Promise<{id: number, address: string}|null>} Recipient data or cancellation.
+         * @returns {Promise<{id: number, address: string}|null>} Recipient data or cancellation.
          */
         async getRecipientEmail(user) {
             if (user.email) return { id: user.id, address: user.email }

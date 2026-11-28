@@ -29,39 +29,39 @@
 <template>
     <admin-layout title="Geburtstagsbesuche eintragen">
         <template #navbar-left>
-            <nav-button
+            <NavButton
                 type="primary"
                 title="Eintragen"
                 icon="mdi mdi-calendar"
                 @click="execute"
                 :disabled="!!(file && mySetup.calendar)"
                 >Eintragen
-            </nav-button>
+            </NavButton>
         </template>
-        <form-selectize
+        <FormSelectize
             label="In den folgenden Kalender eintragen"
             :options="calendarConnections"
             title-key="title"
             v-model="mySetup.calendar"
             name="calendarConnections"
         />
-        <form-input
+        <FormInput
             v-model="mySetup.password"
             type="password"
             label="Technisches Passwort"
         />
         <div v-if="file">
             <i>Datei ausgewählt.</i>
-            <nav-button
+            <NavButton
                 type="danger"
                 icon="mdi mdi-delete"
                 force-icon
                 @click="file = null"
-                >Zurücksetzen</nav-button
+                >Zurücksetzen</NavButton
             >
         </div>
         <div v-else>
-            <form-file-upload
+            <FormFileUpload
                 @input="upload"
                 no-camera="1"
                 no-description="1"
@@ -70,105 +70,105 @@
             />
         </div>
         <hr />
-        <form-group label="Besuchstermine nur an folgenden Tagen gestatten">
+        <FormGroup label="Besuchstermine nur an folgenden Tagen gestatten">
             <div>
-                <form-check
+                <FormCheck
                     label="Montag"
                     class="form-check-inline"
                     v-model="mySetup.permitted[1]"
                 />
-                <form-check
+                <FormCheck
                     label="Dienstag"
                     class="form-check-inline"
                     v-model="mySetup.permitted[2]"
                 />
-                <form-check
+                <FormCheck
                     label="Mittwoch"
                     class="form-check-inline"
                     v-model="mySetup.permitted[3]"
                 />
-                <form-check
+                <FormCheck
                     label="Donnerstag"
                     class="form-check-inline"
                     v-model="mySetup.permitted[4]"
                 />
-                <form-check
+                <FormCheck
                     label="Freitag"
                     class="form-check-inline"
                     v-model="mySetup.permitted[5]"
                 />
-                <form-check
+                <FormCheck
                     label="Samstag"
                     class="form-check-inline"
                     v-model="mySetup.permitted[6]"
                 />
-                <form-check
+                <FormCheck
                     label="Sonntag"
                     class="form-check-inline"
                     v-model="mySetup.permitted[7]"
                 />
             </div>
-        </form-group>
-        <form-check
+        </FormGroup>
+        <FormCheck
             label="Besuche frühestens am Folgetag einplanen"
             class="form-check-inline"
             v-model="mySetup.forceNext"
         />
-        <form-input
+        <FormInput
             label="Geplante Besuchsdauer (Minuten)"
             v-model="mySetup.duration"
             type="number"
         />
-        <form-group label="Beginn">
+        <FormGroup label="Beginn">
             <div class="row">
                 <div class="col-md-6">
-                    <form-input
+                    <FormInput
                         label="Frühestens"
                         v-model="mySetup.earliest"
                     />
                 </div>
                 <div class="col-md-6">
-                    <form-input
+                    <FormInput
                         label="Spätestens"
                         v-model="mySetup.latest"
                     />
                 </div>
             </div>
-        </form-group>
-        <form-group label="Mittagspause">
+        </FormGroup>
+        <FormGroup label="Mittagspause">
             <div class="row">
                 <div class="col-md-6">
-                    <form-input
+                    <FormInput
                         label="Von"
                         v-model="mySetup.pauseFrom"
                     />
                 </div>
                 <div class="col-md-6">
-                    <form-input
+                    <FormInput
                         label="Bis"
                         v-model="mySetup.pauseTo"
                     />
                 </div>
             </div>
-        </form-group>
-        <form-group label="Abstand zu anderen Terminen (Minuten)">
+        </FormGroup>
+        <FormGroup label="Abstand zu anderen Terminen (Minuten)">
             <div class="row">
                 <div class="col-md-6">
-                    <form-input
+                    <FormInput
                         label="Vorher"
                         v-model="mySetup.preceding"
                         type="number"
                     />
                 </div>
                 <div class="col-md-6">
-                    <form-input
+                    <FormInput
                         label="Hinterher"
                         v-model="mySetup.trailing"
                         type="number"
                     />
                 </div>
             </div>
-        </form-group>
+        </FormGroup>
     </admin-layout>
 </template>
 
@@ -176,7 +176,6 @@
 import FormGroup from '../../../components/Ui/forms/FormGroup.vue'
 import FormSelectize from '../../../components/Ui/forms/FormSelectize.vue'
 import NavButton from '../../../components/Ui/buttons/NavButton.vue'
-import LocationSelect from '../../../components/Ui/elements/LocationSelect.vue'
 import FormFileUpload from '../../../components/Ui/forms/FormFileUpload.vue'
 import FormInput from '../../../components/Ui/forms/FormInput.vue'
 import FormCheck from '../../../components/Ui/forms/FormCheck.vue'
@@ -185,7 +184,6 @@ export default {
     name: 'Setup',
     components: {
         FormCheck,
-        LocationSelect,
         NavButton,
         FormSelectize,
         FormGroup,
@@ -236,7 +234,7 @@ export default {
          * @returns {void}
          */
         execute() {
-            let fd = new FormData()
+            const fd = new FormData()
             fd.append('setup[calendar]', this.mySetup.calendar)
             fd.append('setup[password]', this.mySetup.password)
             fd.append('setup[duration]', this.mySetup.duration)

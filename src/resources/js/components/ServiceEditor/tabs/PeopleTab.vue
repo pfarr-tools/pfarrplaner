@@ -30,7 +30,7 @@
     <div class="people-tab">
         <div class="row">
             <div class="col-md-4">
-                <people-select
+                <PeopleSelect
                     name="participants[P][]"
                     :label="labels.pastor"
                     :people="people"
@@ -40,14 +40,14 @@
                     :city="myService.city"
                     @count="updatePeopleCounter"
                 />
-                <form-check
+                <FormCheck
                     name="need_predicant"
                     :label="'Für diesen Gottesdienst wird ein:e ' + labels.predicant + ' benötigt.'"
                     v-model="myService.need_predicant"
                 />
             </div>
             <div class="col-md-4">
-                <people-select
+                <PeopleSelect
                     name="participants[O][]"
                     :label="labels.organist"
                     :people="people"
@@ -59,7 +59,7 @@
                 />
             </div>
             <div class="col-md-4">
-                <people-select
+                <PeopleSelect
                     name="participants[M][]"
                     :label="labels.sacristan"
                     :people="people"
@@ -72,7 +72,7 @@
             </div>
         </div>
         <hr />
-        <form-radio-group
+        <FormRadioGroup
             name="wtc_category"
             label="Einstufung für Hauptamtliche mit AZE"
             v-model="myService.wtc_category"
@@ -90,7 +90,7 @@
             <div class="col-md-6"><label>Dienstbeschreibung</label></div>
             <div class="col-md-6"><label>Eingeteilte Personen</label></div>
         </div>
-        <ministry-row
+        <MinistryRow
             v-for="(members, title, index) in myService.ministriesByCategory"
             :title="String(title)"
             :members="members"
@@ -145,9 +145,6 @@
 </template>
 
 <script>
-import FormInput from '../../Ui/forms/FormInput.vue'
-import LocationSelect from '../../Ui/elements/LocationSelect.vue'
-import DaySelect from '../../Ui/elements/DaySelect.vue'
 import PeopleSelect from '../../Ui/elements/PeopleSelect.vue'
 import FormCheck from '../../Ui/forms/FormCheck.vue'
 import MinistryRow from '../../Ui/elements/MinistryRow.vue'
@@ -159,9 +156,6 @@ export default {
         FormRadioGroup,
         MinistryRow,
         PeopleSelect,
-        DaySelect,
-        LocationSelect,
-        FormInput,
         FormCheck,
     },
     props: {
@@ -183,16 +177,18 @@ export default {
         },
     },
     data() {
-        if (!this.service.ministriesByCategory) this.service.ministriesByCategory = {}
-        if (this.service.ministriesByCategory.length == 0) this.service.ministriesByCategory = {}
-
-        let myService = this.service
+        const myService = this.service
+        if (!myService.ministriesByCategory || myService.ministriesByCategory.length === 0)
+            myService.ministriesByCategory = {}
         if (Array.isArray(myService.ministriesByCategory)) myService.ministriesByCategory = {}
         if (!myService.ministriesByCategory) myService.ministriesByCategory = {}
         /** @type {string[]} */
         const defaultMinistries = this.service.city.default_ministries || []
         defaultMinistries.forEach((ministry) => {
-            if (undefined == myService.ministriesByCategory[ministry])
+            if (
+                myService.ministriesByCategory[ministry] === undefined ||
+                myService.ministriesByCategory[ministry] === null
+            )
                 myService.ministriesByCategory[ministry] = []
         })
 

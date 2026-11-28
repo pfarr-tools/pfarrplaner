@@ -42,8 +42,7 @@
                 <span class="mdi mdi-check"></span> Änderungen wurden automatisch gespeichert.
             </div>
         </template>
-        <dataset
-            v-slot="{ ds }"
+        <Dataset
             ref="ds"
             :ds-data="myServices"
             ds-sort-by="date"
@@ -58,7 +57,7 @@
                                     <th></th>
                                 </tr>
                             </thead>
-                            <dataset-item tag="tbody">
+                            <DatasetItem tag="tbody">
                                 <template #default="{ row, rowIndex }">
                                     <tr>
                                         <td>
@@ -71,7 +70,7 @@
                                             }}
                                         </td>
                                         <td>
-                                            <people-select
+                                            <PeopleSelect
                                                 :label="ministryText(row.category)"
                                                 :people="people"
                                                 v-model="row.service.ministries[row.category]"
@@ -82,7 +81,7 @@
                                             />
                                         </td>
                                         <td>
-                                            <nav-button
+                                            <NavButton
                                                 class="btn-sm"
                                                 type="primary"
                                                 icon="mdi mdi-pencil"
@@ -90,8 +89,8 @@
                                                 force-icon
                                                 title="Gottesdienst bearbeiten"
                                                 :href="route('service.edit', row.service)"
-                                            ></nav-button>
-                                            <nav-button
+                                            ></NavButton>
+                                            <NavButton
                                                 class="btn-sm"
                                                 type="danger"
                                                 icon="mdi mdi-delete"
@@ -99,7 +98,7 @@
                                                 force-icon
                                                 title="Gottesdienst löschen"
                                                 @click="deleteService(row, rowIndex)"
-                                            ></nav-button>
+                                            ></NavButton>
                                         </td>
                                     </tr>
                                 </template>
@@ -108,7 +107,7 @@
                                         <p class="text-center">No results found</p>
                                     </div>
                                 </template>
-                            </dataset-item>
+                            </DatasetItem>
                         </table>
                     </div>
                 </div>
@@ -116,14 +115,14 @@
             <div
                 class="d-flex flex-md-row flex-column justify-content-between align-items-center border-top pt-2"
             >
-                <dataset-info class="mb-2 mb-md-0" />
-                <dataset-show
+                <DatasetInfo class="mb-2 mb-md-0" />
+                <DatasetShow
                     class="mb-2 mb-md-0"
                     :ds-show-entries="showEntries"
                 />
-                <dataset-pager />
+                <DatasetPager />
             </div>
-        </dataset>
+        </Dataset>
     </admin-layout>
 </template>
 
@@ -139,14 +138,8 @@ DatasetPager from "../../../components/Ui/dataset/DatasetPager.vue"; import Data
 "../../../components/Ui/forms/FormDatePicker.vue";
 
 <script>
-import FormDatePicker from '../../../components/Ui/forms/FormDatePicker.vue'
-import FormBibleReferenceInput from '../../../components/Ui/forms/FormBibleReferenceInput.vue'
-import FormInput from '../../../components/Ui/forms/FormInput.vue'
-import LocationSelect from '../../../components/Ui/elements/LocationSelect.vue'
 import NavButton from '../../../components/Ui/buttons/NavButton.vue'
-import FormSelectize from '../../../components/Ui/forms/FormSelectize.vue'
-import FormGroup from '../../../components/Ui/forms/FormGroup.vue'
-import { Dataset, DatasetItem, DatasetSearch } from 'vue-dataset'
+import { Dataset, DatasetItem } from 'vue-dataset'
 import DatasetInfo from '../../../components/Ui/dataset/DatasetInfo.vue'
 import DatasetPager from '../../../components/Ui/dataset/DatasetPager.vue'
 import DatasetShow from '../../../components/Ui/dataset/DatasetShow.vue'
@@ -158,27 +151,19 @@ export default {
     props: ['user', 'services', 'ministries', 'people', 'teams'],
     components: {
         PeopleSelect,
-        FormDatePicker,
-        FormBibleReferenceInput,
-        FormInput,
-        LocationSelect,
         NavButton,
-        FormSelectize,
-        FormGroup,
         Dataset,
         DatasetItem,
         DatasetInfo,
         DatasetPager,
-        DatasetSearch,
         DatasetShow,
     },
     data() {
         const pageProps = /** @type {import('../../Inputs/Types/PageTypes').PageProps} */ (
             /** @type {unknown} */ (this.$page.props)
         )
-        let myMembers = {}
-        let myServices = this.services
-        let basicMinistryKeys = {
+        const myServices = this.services
+        const basicMinistryKeys = {
             P: 'pastors',
             O: 'organists',
             M: 'sacristans',
@@ -241,8 +226,8 @@ export default {
          * @param {string} category Dienst-Schlüssel.
          * @returns {void}
          */
-        updateService(service, category) {
-            axios.post(route('inputs.save', { input: 'planning' }), service).then((response) => {
+        updateService(service, _category) {
+            axios.post(route('inputs.save', { input: 'planning' }), service).then(() => {
                 this.saving = false
                 this.saved = true
                 this.$forceUpdate()
@@ -270,7 +255,7 @@ export default {
                 route('api.service.destroy', {
                     service: row.service.slug,
                 }),
-            ).then((response) => {
+            ).then(() => {
                 console.log('rowIndex', rowIndex)
                 this.myServices.splice(rowIndex, 1)
                 this.$forceUpdate()

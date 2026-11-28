@@ -47,7 +47,7 @@
             </inertia-link>
         </div>
         <hr class="my-3" />
-        <dataset
+        <Dataset
             v-slot="{ ds }"
             :ds-data="people"
             ds-sort-by="text"
@@ -58,14 +58,14 @@
                 :data-page-count="ds.dsPagecount"
             >
                 <div class="col-md-6 mb-2 mb-md-0">
-                    <dataset-search
+                    <DatasetSearch
                         ds-search-placeholder="Suchen..."
                         ref="search"
                         autofocus
                     />
                 </div>
                 <div class="col-md-5 text-end">
-                    <dataset-show class="float-right" />
+                    <DatasetShow class="float-right" />
                 </div>
             </div>
             <div class="row">
@@ -78,8 +78,8 @@
                                     <th></th>
                                 </tr>
                             </thead>
-                            <dataset-item tag="tbody">
-                                <template #default="{ row, rowIndex }">
+                            <DatasetItem tag="tbody">
+                                <template #default="{ row }">
                                     <tr v-if="row.isOfficialUser">
                                         <td>
                                             <span class="mdi mdi-account me-1"></span>
@@ -107,7 +107,7 @@
                                         </td>
                                     </tr>
                                 </template>
-                            </dataset-item>
+                            </DatasetItem>
                         </table>
                     </div>
                 </div>
@@ -115,18 +115,14 @@
             <div
                 class="d-flex flex-md-row flex-column justify-content-between align-items-center border-top pt-2"
             >
-                <dataset-info class="mb-2 mb-md-0" />
-                <dataset-pager />
+                <DatasetInfo class="mb-2 mb-md-0" />
+                <DatasetPager />
             </div>
-        </dataset>
+        </Dataset>
     </div>
 </template>
 
 <script>
-import FormSelectize from '../Ui/forms/FormSelectize.vue'
-import FakeTable from '../Ui/FakeTable.vue'
-import CheckedProcessItem from '../Ui/elements/CheckedProcessItem.vue'
-import NavButton from '../Ui/buttons/NavButton.vue'
 import { Dataset, DatasetItem, DatasetSearch } from 'vue-dataset'
 import DatasetInfo from '../../components/Ui/dataset/DatasetInfo.vue'
 import DatasetShow from '../../components/Ui/dataset/DatasetShow.vue'
@@ -135,10 +131,6 @@ import DatasetPager from '../../components/Ui/dataset/DatasetPager.vue'
 export default {
     name: 'AdminTab',
     components: {
-        CheckedProcessItem,
-        FakeTable,
-        FormSelectize,
-        NavButton,
         Dataset,
         DatasetItem,
         DatasetInfo,
@@ -172,7 +164,9 @@ export default {
     computed: {
         selectedUser() {
             if (!this.selectedPerson) return null
-            return this.people.filter((person) => person.id == this.selectedPerson)[0]
+            return this.people.filter(
+                (person) => String(person.id) === String(this.selectedPerson),
+            )[0]
         },
     },
     methods: {
@@ -184,7 +178,7 @@ export default {
          */
         canEdit(user) {
             if (user.isAdmin) {
-                if (user.name == 'Admin') return this.currentUser.name == 'Admin'
+                if (user.name === 'Admin') return this.currentUser.name === 'Admin'
                 return !!this.currentUser.isAdmin
             }
             return (

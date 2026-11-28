@@ -29,54 +29,54 @@
 <template>
     <admin-layout title="Psalm bearbeiten">
         <template v-slot:navbar-left>
-            <save-button @click="savePsalm" />
-            <nav-button
+            <SaveButton @click="savePsalm" />
+            <NavButton
                 @click="saveAsCopy"
                 class="ms-1"
                 title="Kopie als neuen Psalm speichern"
                 type="light"
                 icon="mdi mdi-content-save-move-outline"
-                >Kopie speichern</nav-button
+                >Kopie speichern</NavButton
             >
         </template>
         <div class="row">
             <div class="col-md-8">
-                <form-input
+                <FormInput
                     label="Titel des Psalms"
                     v-model="myPsalm.title"
                 />
-                <form-textarea
+                <FormTextarea
                     name="intro"
                     label="Einleitende Worte"
                     v-model="myPsalm.intro"
                 />
-                <form-textarea
+                <FormTextarea
                     name="text"
                     label="Text"
                     v-model="myPsalm.text"
                 />
-                <form-textarea
+                <FormTextarea
                     name="copyrights"
                     label="Copyrights"
                     v-model="myPsalm.copyrights"
                 />
                 <div class="row">
                     <div class="col-10">
-                        <form-input
+                        <FormInput
                             name="songbook"
                             label="Liederbuch"
                             v-model="myPsalm.songbook"
                         />
                     </div>
                     <div class="col-2 form-group">
-                        <form-input
+                        <FormInput
                             name="songbook_abbreviation"
                             label="Abkürzung"
                             v-model="myPsalm.songbook_abbreviation"
                         />
                     </div>
                 </div>
-                <form-input
+                <FormInput
                     name="reference"
                     label="Liednummer"
                     v-model="myPsalm.reference"
@@ -90,13 +90,13 @@
                     <p v-if="myPsalm.intro">
                         <i>{{ myPsalm.intro }}</i>
                     </p>
-                    <nl2br
+                    <Nl2br
                         v-if="myPsalm.text"
                         tag="p"
                         :text="myPsalm.text"
                     />
                 </div>
-                <text-stats :text="myPsalm.text" />
+                <TextStats :text="myPsalm.text" />
             </div>
         </div>
     </admin-layout>
@@ -106,13 +106,6 @@
 import SaveButton from '../../../components/Ui/buttons/SaveButton.vue'
 import FormInput from '../../../components/Ui/forms/FormInput.vue'
 import FormTextarea from '../../../components/Ui/forms/FormTextarea.vue'
-import FormImageAttacher from '../../../components/Ui/forms/FormImageAttacher.vue'
-import SongEditPane from '../../../components/LiturgyEditor/Editors/Elements/SongEditPane.vue'
-import TabHeaders from '../../../components/Ui/tabs/tabHeaders.vue'
-import TabHeader from '../../../components/Ui/tabs/tabHeader.vue'
-import Tabs from '../../../components/Ui/tabs/tabs.vue'
-import Tab from '../../../components/Ui/tabs/tab.vue'
-import SongbookList from '../../../components/LiturgyEditor/Editors/Elements/SongbookList.vue'
 import TextStats from '../../../components/LiturgyEditor/Elements/TextStats.vue'
 import Nl2br from '../../../components/Ui/Nl2br.vue'
 import NavButton from '../../../components/Ui/buttons/NavButton.vue'

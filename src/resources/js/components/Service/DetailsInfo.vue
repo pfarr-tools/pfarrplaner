@@ -36,11 +36,13 @@
         </div>
         <div
             class="service-description"
-            v-if="service.weddings.length > 0"
+            v-if="
+                service.weddings.length > 0 &&
+                (can('gd-kasualien-lesen') || can('gd-kasualien-barbeiten'))
+            "
         >
             <span class="mdi mdi-ring"></span>
-            <calendar-service-wedding
-                v-if="can('gd-kasualien-lesen') || can('gd-kasualien-barbeiten')"
+            <CalendarServiceWedding
                 v-for="(wedding, index) in service.weddings"
                 :key="wedding.id"
                 :wedding="wedding"
@@ -50,11 +52,13 @@
         </div>
         <div
             class="service-description"
-            v-if="service.funerals.length > 0"
+            v-if="
+                service.funerals.length > 0 &&
+                (can('gd-kasualien-lesen') || can('gd-kasualien-barbeiten'))
+            "
         >
             <span class="mdi mdi-grave-stone"></span>
-            <calendar-service-funeral
-                v-if="can('gd-kasualien-lesen') || can('gd-kasualien-barbeiten')"
+            <CalendarServiceFuneral
                 v-for="(wedding, index) in service.weddings"
                 :key="wedding.id"
                 :wedding="wedding"
@@ -77,22 +81,22 @@
             {{ service.internal_remarks }}
         </div>
 
-        <calendar-service-participants
+        <CalendarServiceParticipants
             :participants="service.pastors"
             :category="labels.code_pastor"
             :predicant="service.need_predicant"
         />
-        <calendar-service-participants
+        <CalendarServiceParticipants
             :participants="service.organists"
             :category="labels.code_organist"
             :predicant="0"
         />
-        <calendar-service-participants
+        <CalendarServiceParticipants
             :participants="service.sacristans"
             :category="labels.code_sacristan"
             :predicant="0"
         />
-        <calendar-service-participants
+        <CalendarServiceParticipants
             v-for="(participants, ministry) in myService.ministriesByCategory"
             :key="ministry"
             :participants="participants"
@@ -126,7 +130,7 @@ export default {
     components: { CalendarServiceParticipants, CalendarServiceFuneral, CalendarServiceWedding },
     props: ['service'],
     data() {
-        let myService = this.service
+        const myService = this.service
         if (Array.isArray(myService.ministriesByCategory)) myService.ministriesByCategory = {}
         if (!myService.ministriesByCategory) myService.ministriesByCategory = {}
         this.service.city.default_ministries.forEach((/** @type {string} */ ministry) => {

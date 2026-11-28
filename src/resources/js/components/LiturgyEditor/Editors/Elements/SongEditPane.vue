@@ -28,50 +28,50 @@
 
 <template>
     <div class="song-edit-pane">
-        <tab-headers>
-            <tab-header
+        <TabHeaders>
+            <TabHeader
                 id="home"
                 :active-tab="activeTab"
                 title="Allgemeines"
                 :switch-handler="true"
                 @tab="activeTab = $event"
             />
-            <tab-header
+            <TabHeader
                 id="text"
                 :active-tab="activeTab"
                 title="Text"
                 :switch-handler="true"
                 @tab="activeTab = $event"
             />
-            <tab-header
+            <TabHeader
                 id="songbooks"
                 :active-tab="activeTab"
                 title="Liederbücher"
                 :switch-handler="true"
                 @tab="activeTab = $event"
             />
-        </tab-headers>
-        <tabs>
-            <tab
+        </TabHeaders>
+        <Tabs>
+            <Tab
                 id="home"
                 :active-tab="activeTab"
             >
-                <form-input
+                <FormInput
                     label="Titel des Lieds"
-                    v-model="song.song.title"
+                    v-model="mySong.song.title"
                 />
-                <form-textarea
+                <FormTextarea
                     label="Copyrights"
-                    v-model="song.song.copyrights"
+                    v-model="mySong.song.copyrights"
                 />
-            </tab>
-            <tab
+            </Tab>
+            <Tab
                 id="text"
                 :active-tab="activeTab"
             >
-                <form-textarea
+                <FormTextarea
                     label="Kehrvers"
-                    v-model="song.song.refrain"
+                    v-model="mySong.song.refrain"
                     placeholder="Leer lassen, wenn es keinen Kehrvers gibt"
                 />
                 <div class="row">
@@ -83,19 +83,20 @@
                     </div>
                 </div>
                 <div
-                    v-for="(verse, verseKey, verseIndex) in song.song.verses"
+                    v-for="(verse, verseKey, verseIndex) in mySong.song.verses"
+                    :key="verseKey"
                     class="mb-2"
                 >
                     <div class="row">
                         <div class="col-1">
-                            <form-input
+                            <FormInput
                                 :id="`songPaneVerseNumber${verseIndex}`"
                                 label=""
                                 v-model="verse.number"
                             />
                         </div>
                         <div class="col-10">
-                            <form-textarea
+                            <FormTextarea
                                 :id="`songPaneVerseText${verseIndex}`"
                                 label=""
                                 v-model="verse.text"
@@ -137,14 +138,14 @@
                         Strophe hinzufügen
                     </button>
                 </div>
-            </tab>
-            <tab
+            </Tab>
+            <Tab
                 id="songbooks"
                 :active-tab="activeTab"
             >
-                <songbook-list v-model="song.song.songbooks" />
-            </tab>
-        </tabs>
+                <SongbookList v-model="mySong.song.songbooks" />
+            </Tab>
+        </Tabs>
     </div>
 </template>
 
@@ -161,15 +162,23 @@ export default {
     props: ['song'],
     components: { FormTextarea, FormInput, Tab, Tabs, TabHeader, TabHeaders, SongbookList },
     data() {
+        const song = this.song
         return {
             activeTab: 'home',
+            mySong: {
+                ...song,
+                song: {
+                    ...song.song,
+                    verses: (song.song.verses || []).map((verse) => ({ ...verse })),
+                },
+            },
         }
     },
     methods: {
         addVerse() {
-            this.song.song.verses.push({
+            this.mySong.song.verses.push({
                 id: -1,
-                number: this.song.song.verses.length + 1,
+                number: this.mySong.song.verses.length + 1,
                 text: '',
                 refrain_before: false,
                 refrain_after: false,
@@ -182,7 +191,7 @@ export default {
          * @returns {void}
          */
         deleteVerse(verseIndex) {
-            this.song.song.verses.splice(verseIndex, 1)
+            this.mySong.song.verses.splice(verseIndex, 1)
         },
     },
 }

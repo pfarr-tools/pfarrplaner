@@ -28,14 +28,14 @@
 
 <template>
     <div class="liturgy-item-psalm-editor">
-        <form-input
+        <FormInput
             id="psalmEditorTitle"
             v-model="editedElement.title"
             label="Titel im Ablaufplan"
         />
         <div v-if="psalms === null">Bitte warten, Liste der Psalmen wird geladen...</div>
         <div v-else>
-            <form-selectize
+            <FormSelectize
                 name="psalm"
                 label="Psalm"
                 :value="selectedPsalm"
@@ -44,45 +44,45 @@
                 @input="handlePsalmSelection"
             />
             <div v-if="editedElement.data.psalm.id == -1 || editPsalm">
-                <form-input
+                <FormInput
                     id="psalmTitle"
                     label="Titel des Psalms"
                     v-model="editedElement.data.psalm.title"
                 />
-                <form-textarea
+                <FormTextarea
                     id="psalmIntro"
                     label="Einleitende Worte"
                     v-model="editedElement.data.psalm.intro"
                     placeholder="Leer lassen, wenn es keinen spezielle Einleitungstext gibt"
                 />
-                <form-textarea
+                <FormTextarea
                     id="psalmText"
                     label="Text"
                     :rows="10"
                     v-model="editedElement.data.psalm.text"
                 />
-                <form-textarea
+                <FormTextarea
                     id="psalmCopyrights"
                     label="Copyrights"
                     v-model="editedElement.data.psalm.copyrights"
                 />
                 <div class="row">
                     <div class="col-11">
-                        <form-textarea
+                        <FormTextarea
                             id="psalmSongbook"
                             label="Liederbuch"
                             v-model="editedElement.data.psalm.songbook"
                         />
                     </div>
                     <div class="col-1">
-                        <form-input
+                        <FormInput
                             id="psalmSongbookAbbreviation"
                             label="Abkürzung"
                             v-model="editedElement.data.psalm.songbook_abbreviation"
                         />
                     </div>
                 </div>
-                <form-input
+                <FormInput
                     id="psalmReference"
                     label="Liednummer"
                     v-model="editedElement.data.psalm.reference"
@@ -126,13 +126,13 @@
                     <p v-if="editedElement.data.psalm.intro">
                         <i>{{ editedElement.data.psalm.intro }}</i>
                     </p>
-                    <nl2br
+                    <Nl2br
                         v-if="editedElement.data.psalm.text"
                         tag="p"
                         :text="editedElement.data.psalm.text"
                     />
                 </div>
-                <text-stats :text="editedElement.data.psalm.text" />
+                <TextStats :text="editedElement.data.psalm.text" />
             </div>
         </div>
     </div>
@@ -144,7 +144,6 @@ import FormInput from '../../Ui/forms/FormInput.vue'
 import FormSelectize from '../../Ui/forms/FormSelectize.vue'
 import FormTextarea from '../../Ui/forms/FormTextarea.vue'
 import TextStats from '../Elements/TextStats.vue'
-import TimeFields from './Elements/TimeFields.vue'
 import { typedApi } from '../Types/ApiClient.js'
 
 export default {
@@ -152,7 +151,6 @@ export default {
     components: {
         FormTextarea,
         FormInput,
-        TimeFields,
         TextStats,
         Nl2br,
         FormSelectize,
@@ -188,7 +186,7 @@ export default {
         }
     },
     data() {
-        var emptyPsalm = {
+        const emptyPsalm = {
             id: -1,
             title: '',
             intro: '',
@@ -199,10 +197,13 @@ export default {
             reference: '',
         }
 
-        if (undefined == this.element.data.psalm) {
-            this.element.data.psalm = emptyPsalm
+        const editedElement = {
+            ...this.element,
+            data: { ...this.element.data },
         }
-        var editedElement = this.element
+        if (editedElement.data.psalm === undefined || editedElement.data.psalm === null) {
+            editedElement.data.psalm = emptyPsalm
+        }
         return {
             editedElement: editedElement,
             emptyPsalm: emptyPsalm,
@@ -281,7 +282,7 @@ export default {
          * @returns {string} Die Anzeigebezeichnung.
          */
         displayTitle(psalm) {
-            var title = psalm.title || ''
+            let title = psalm.title || ''
             if (psalm.reference) {
                 title = psalm.reference + ' ' + title
             }
@@ -298,8 +299,8 @@ export default {
          * @returns {string} Der formatierte Text.
          */
         quotableText() {
-            var text = ''
-            var title = this.displayTitle(this.editedElement.data.psalm)
+            let text = ''
+            const title = this.displayTitle(this.editedElement.data.psalm)
             if (title.trim().length > 0) {
                 text = '<b>' + title + '</b>\n\n'
             }
@@ -318,7 +319,7 @@ export default {
 
             let found = /** @type {import('../Types/LiturgyEditorTypes').Psalm | false} */ (false)
             this.psalms?.forEach(function (psalm) {
-                if (psalm.id == e) found = psalm
+                if (String(psalm.id) === String(e)) found = psalm
             })
             if (found) this.editedElement.data.psalm = found
             this.psalmIsDirty = this.editPsalm

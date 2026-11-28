@@ -29,7 +29,7 @@
 <template>
     <admin-layout title="Abwesenheit bearbeiten">
         <template #navbar-left>
-            <nav-button
+            <NavButton
                 v-if="role == 'editor'"
                 @click="saveAbsence"
                 type="primary"
@@ -39,9 +39,9 @@
                 title="Abwesenheitseintrag speichern und zur Überprüfung absenden"
             >
                 Zur Überprüfung absenden
-            </nav-button>
+            </NavButton>
 
-            <save-button
+            <SaveButton
                 v-if="role == 'self-editor'"
                 @click="saveAbsence"
                 :disabled="form.processing"
@@ -49,7 +49,7 @@
                 title="Abwesenheitseintrag speichern"
             />
 
-            <nav-button
+            <NavButton
                 v-if="role == 'admin'"
                 @click="checkAndSave()"
                 type="success"
@@ -57,9 +57,9 @@
                 force-icon
             >
                 Zur Genehmigung weiterleiten
-            </nav-button>
+            </NavButton>
 
-            <nav-button
+            <NavButton
                 v-if="role == 'approver'"
                 @click="approveAndSave()"
                 type="success"
@@ -67,9 +67,9 @@
                 force-icon
             >
                 Genehmigen
-            </nav-button>
+            </NavButton>
 
-            <nav-button
+            <NavButton
                 v-if="role == 'approver'"
                 @click="returnAndSave()"
                 class="ms-1"
@@ -78,9 +78,9 @@
                 force-icon
             >
                 Erneut überprüfen lassen
-            </nav-button>
+            </NavButton>
 
-            <nav-button
+            <NavButton
                 v-if="role == 'admin' || role == 'approver'"
                 @click="rejectAbsence"
                 class="ms-1"
@@ -89,7 +89,7 @@
                 force-icon
             >
                 Ablehnen
-            </nav-button>
+            </NavButton>
 
             <button
                 v-if="mayDelete"
@@ -109,7 +109,7 @@
                 class="alert"
                 :class="setApproved ? 'alert-success' : 'alert-danger'"
             >
-                <checked-process-item
+                <CheckedProcessItem
                     :check="form.workflow_status > 0"
                     :negative="needsCheckText(form.user.vacation_admins, 'überprüft')"
                 >
@@ -122,7 +122,7 @@
                         <span v-if="form.checked_by">von {{ form.checked_by.name }}</span>
                         überprüft und zur Genehmigung weitergeleitet.
                     </template>
-                </checked-process-item>
+                </CheckedProcessItem>
 
                 <div v-if="form.admin_notes && role == 'approver'">
                     <div class="text-bold">Bemerkungen zur Überprüfung:</div>
@@ -132,14 +132,14 @@
                     />
                 </div>
 
-                <form-textarea
+                <FormTextarea
                     v-if="form.workflow_status == 0 && role == 'admin'"
                     name="admin_notes"
                     label="Bemerkungen zur Überprüfung"
                     v-model="form.admin_notes"
                 />
 
-                <checked-process-item
+                <CheckedProcessItem
                     :check="form.workflow_status > 1"
                     :negative="needsCheckText(form.user.vacation_approvers, 'genehmigt')"
                 >
@@ -152,7 +152,7 @@
                         <span v-if="form.approved_by">von {{ form.approved_by.name }}</span>
                         genehmigt.
                     </template>
-                </checked-process-item>
+                </CheckedProcessItem>
 
                 <div v-if="role != 'approver' && form.approver_notes">
                     <div class="text-bold">Bemerkungen zur Genehmigung:</div>
@@ -162,7 +162,7 @@
                     />
                 </div>
 
-                <form-textarea
+                <FormTextarea
                     v-if="role == 'approver'"
                     label="Bemerkungen zur Genehmigung"
                     v-model="form.approver_notes"
@@ -172,15 +172,15 @@
         </template>
 
         <template #tab-headers>
-            <tab-headers>
-                <tab-header
+            <TabHeaders>
+                <TabHeader
                     id="home"
                     :active-tab="myActiveTab"
                     title="Abwesenheit"
                     :switch-handler="true"
                     @tab="switchTab"
                 />
-                <tab-header
+                <TabHeader
                     v-if="form.user.needs_replacement"
                     id="replacement"
                     :active-tab="myActiveTab"
@@ -188,7 +188,7 @@
                     :switch-handler="true"
                     @tab="switchTab"
                 />
-                <tab-header
+                <TabHeader
                     id="attachments"
                     :active-tab="myActiveTab"
                     title="Dateien"
@@ -196,22 +196,22 @@
                     :switch-handler="true"
                     @tab="switchTab"
                 />
-            </tab-headers>
+            </TabHeaders>
         </template>
 
-        <tabs>
-            <tab
+        <Tabs>
+            <Tab
                 id="home"
                 :active-tab="myActiveTab"
             >
                 <!-- ✅ NEW: v-model DateRangeInput -->
-                <date-range-input
+                <DateRangeInput
                     label="Zeitraum"
                     v-model="dateRange"
                     :disabled="!mayEdit"
                 />
 
-                <form-input
+                <FormInput
                     label="Beschreibung"
                     help="Grund der Abwesenheit"
                     name="reason"
@@ -220,7 +220,7 @@
                     :disabled="!mayEdit"
                 />
 
-                <form-check
+                <FormCheck
                     label="Es handelt sich um eine Krankmeldung"
                     name="sick_days"
                     v-model="form.sick_days"
@@ -229,7 +229,7 @@
 
                 <hr />
 
-                <form-textarea
+                <FormTextarea
                     label="Interne Anmerkungen"
                     v-model="form.internal_notes"
                     name="internal_notes"
@@ -241,7 +241,7 @@
                     v-if="role == 'self-editor'"
                 >
                     <div class="col-md-6">
-                        <form-check
+                        <FormCheck
                             label="Von der zuständigen Stelle genehmigt"
                             v-model="setApproved"
                             :is-checked-item="true"
@@ -252,21 +252,21 @@
                         class="col-md-6"
                         v-if="setApproved"
                     >
-                        <form-date-picker
+                        <FormDatePicker
                             label="Datum der Genehmigung"
                             v-model="form.approved_at"
                             :is-checked-item="true"
                         />
                     </div>
                 </div>
-            </tab>
+            </Tab>
 
-            <tab
+            <Tab
                 v-if="form.user.needs_replacement"
                 id="replacement"
                 :active-tab="myActiveTab"
             >
-                <fake-table
+                <FakeTable
                     :columns="[3, 2, 4, 1]"
                     :headers="['Vertreter:in', 'oder: Pool', 'Zeitraum', '']"
                     collapsed-header="Vertreten durch"
@@ -279,7 +279,7 @@
                         :key="index"
                     >
                         <div class="col-md-3">
-                            <people-select
+                            <PeopleSelect
                                 :people="users"
                                 v-model="replacement.users"
                                 :city="form.user.cities[0]"
@@ -288,7 +288,7 @@
                         </div>
 
                         <div class="col-md-2">
-                            <form-selectize
+                            <FormSelectize
                                 :options="form.user.pools"
                                 v-model="replacement.pool_id"
                             />
@@ -296,7 +296,7 @@
 
                         <div class="col-md-4">
                             <!-- ✅ NEW: replacement uses v-model too -->
-                            <date-range-input
+                            <DateRangeInput
                                 v-model="replacement.range"
                                 :disabled="!mayEdit"
                             />
@@ -312,7 +312,7 @@
                             </button>
                         </div>
                     </div>
-                </fake-table>
+                </FakeTable>
 
                 <button
                     class="btn btn-light"
@@ -324,21 +324,21 @@
 
                 <hr />
 
-                <form-textarea
+                <FormTextarea
                     label="Notizen für die Vertretung"
                     v-model="form.replacement_notes"
                     name="replacement_notes"
                     :disabled="!mayEdit"
                 />
-            </tab>
+            </Tab>
 
-            <tab
+            <Tab
                 id="attachments"
                 :active-tab="myActiveTab"
             >
                 <h3>Angehängte Dateien</h3>
 
-                <attachment-list
+                <AttachmentList
                     v-model="form.attachments"
                     delete-route-name="absence.detach"
                     :parent-object="form"
@@ -351,8 +351,8 @@
                     }"
                     :key="form.attachments.length"
                 />
-            </tab>
-        </tabs>
+            </Tab>
+        </Tabs>
     </admin-layout>
 </template>
 
@@ -401,7 +401,7 @@ export default {
     props: ['absence', 'users', 'mayCheck', 'mayApprove', 'maySelfAdminister', 'activeTab'],
 
     data() {
-        let form = this.$inertia.form({
+        const form = this.$inertia.form({
             ...this.absence,
             replacements: this.absence.replacements ?? [],
             attachments: this.absence.attachments ?? [],
@@ -478,6 +478,8 @@ export default {
                 return [this.form.from, this.form.to]
             },
             /**
+             * Setzt den gewählten Zeitraum im Formular.
+             *
              * @param {[string | Date | null, string | Date | null]} value Gewählter Zeitraum.
              */
             set([from, to]) {
@@ -536,7 +538,7 @@ export default {
         },
 
         prepareForm() {
-            let record = clone(this.form)
+            const record = clone(this.form)
 
             record.from = this.serializePlannerDate(record.from)
             record.to = this.serializePlannerDate(record.to, true)
@@ -575,9 +577,8 @@ export default {
             const routeName = this.isPersisted ? 'absence.update' : 'absence.store'
             const parameters = this.isPersisted ? { absence: this.form.id } : {}
 
-            this.form
-                .transform(() => this.prepareForm())
-                [this.isPersisted ? 'patch' : 'post'](route(routeName, parameters))
+            const request = this.form.transform(() => this.prepareForm())
+            request[this.isPersisted ? 'patch' : 'post'](route(routeName, parameters))
         },
         checkAndSave() {
             this.form.workflow_status = 1

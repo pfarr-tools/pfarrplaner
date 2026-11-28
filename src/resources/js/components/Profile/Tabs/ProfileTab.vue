@@ -30,41 +30,41 @@
     <div class="profile-tab">
         <div class="row">
             <div class="col-md-8">
-                <form-input
+                <FormInput
                     name="first_name"
                     label="Vorname"
-                    v-model="user.first_name"
+                    v-model="myUser.first_name"
                 />
-                <form-input
+                <FormInput
                     name="last_name"
                     label="Nachname"
-                    v-model="user.last_name"
+                    v-model="myUser.last_name"
                 />
-                <form-input
+                <FormInput
                     name="email"
                     label="E-Mailadresse"
-                    v-model="user.email"
+                    v-model="myUser.email"
                 />
-                <form-input
+                <FormInput
                     name="office"
                     label="Pfarramt/Büro"
-                    v-model="user.office"
+                    v-model="myUser.office"
                 />
-                <form-textarea
+                <FormTextarea
                     name="address"
                     label="Adresse"
-                    v-model="user.address"
+                    v-model="myUser.address"
                 />
-                <form-input
+                <FormInput
                     name="phone"
                     label="Telefon"
-                    v-model="user.phone"
+                    v-model="myUser.phone"
                 />
             </div>
             <div class="col-md-4">
-                <form-image-attacher
+                <FormImageAttacher
                     name="image"
-                    v-model="user.image"
+                    v-model="myUser.image"
                     :no-pixabay="true"
                     label="Benutzerbild"
                     :allow-uncropped="false"
@@ -85,6 +85,11 @@ export default {
     name: 'ProfileTab',
     props: ['user'],
     components: { FormImageAttacher, FormTextarea, FormInput },
+    data() {
+        return {
+            myUser: this.user,
+        }
+    },
 }
 </script>
 

@@ -28,7 +28,7 @@
 
 <template>
     <div>
-        <form-group
+        <FormGroup
             :name="name"
             :label="label"
             :help="help"
@@ -120,15 +120,15 @@
                 </div>
             </div>
             <div v-if="showTab == 1">
-                <form-input
+                <FormInput
                     label="Url der Datei"
                     v-model="uploadUrl"
                 />
-                <nav-button
+                <NavButton
                     icon="mdi-upload"
                     @click="uploadFromUrl"
                     :disabled="!uploadUrl"
-                    >Von URL laden</nav-button
+                    >Von URL laden</NavButton
                 >
             </div>
             <div
@@ -154,6 +154,7 @@
                 <div
                     class="row inbox-row"
                     v-for="inboxFile in inboxFiles"
+                    :key="inboxFile.name"
                     @click="uploadFromInbox(inboxFile)"
                 >
                     <div class="col-md-8">
@@ -170,16 +171,16 @@
                     </div>
                 </div>
                 <hr />
-                <nav-button
+                <NavButton
                     icon="mdi-refresh"
                     @click="refreshInboxIndex"
-                    >Ablage neu einlesen</nav-button
+                    >Ablage neu einlesen</NavButton
                 >
             </div>
             <div v-if="showTab == 4">
-                <form-pixabay-picker @input="uploadFromPixabay" />
+                <FormPixabayPicker @input="uploadFromPixabay" />
             </div>
-        </form-group>
+        </FormGroup>
     </div>
 </template>
 
@@ -188,7 +189,6 @@ import FormGroup from './FormGroup.vue'
 import NavButton from '../buttons/NavButton.vue'
 import FormInput from './FormInput.vue'
 import FormPixabayPicker from './FormPixabayPicker.vue'
-import __ from 'lodash'
 import { resolveApiClient } from '../apiClient.js'
 
 export default {
@@ -252,19 +252,19 @@ export default {
         /**
          * Mark the drop target as active.
          *
-         * @param {DragEvent} e Drag event.
+         * @param {DragEvent} _e Drag event.
          * @returns {void}
          */
-        dragEnter(e) {
+        dragEnter(_e) {
             this.dragging = true
         },
         /**
          * Remove the active marker from the drop target.
          *
-         * @param {DragEvent} e Drag event.
+         * @param {DragEvent} _e Drag event.
          * @returns {void}
          */
-        dragLeave(e) {
+        dragLeave(_e) {
             this.dragging = false
         },
         /**
@@ -296,10 +296,10 @@ export default {
          * Get human-readable file size
          * @param {number} size File size in bytes.
          * @returns {string}
-         * @source https://programanddesign.com/js/human-readable-file-size-in-javascript/
+         * @see https://programanddesign.com/js/human-readable-file-size-in-javascript/
          */
         fileSize(size) {
-            var i = Math.floor(Math.log(size) / Math.log(1024))
+            const i = Math.floor(Math.log(size) / Math.log(1024))
             return (
                 parseFloat((size / Math.pow(1024, i)).toFixed(2)) +
                 ' ' +

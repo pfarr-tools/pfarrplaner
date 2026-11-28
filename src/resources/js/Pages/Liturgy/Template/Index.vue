@@ -32,20 +32,19 @@
         title="Gottesdienstvorlagen bearbeiten"
     >
         <template v-slot:navbar-left>
-            <nav-button
+            <NavButton
                 type="success"
                 @click="createTemplate"
                 icon="mdi mdi-plus"
-                >Neue Vorlage anlegen</nav-button
+                >Neue Vorlage anlegen</NavButton
             >
         </template>
-        <dataset
-            v-slot="{ ds }"
+        <Dataset
             :ds-data="templates"
             ds-sort-by="title"
             :ds-search-in="['title', 'special_location', 'internal_remarks', 'description']"
         >
-            <dataset-search
+            <DatasetSearch
                 ds-search-placeholder="Suchen..."
                 ref="search"
                 autofocus
@@ -60,8 +59,8 @@
                                     <th></th>
                                 </tr>
                             </thead>
-                            <dataset-item tag="tbody">
-                                <template #default="{ row, rowIndex }">
+                            <DatasetItem tag="tbody">
+                                <template #default="{ row }">
                                     <tr>
                                         <td style="width: 80%">
                                             <div class="fw-bold">{{ row.title }}</div>
@@ -77,7 +76,7 @@
                                             style="width: 20%"
                                             class="text-end"
                                         >
-                                            <nav-button
+                                            <NavButton
                                                 type="light"
                                                 icon="mdi mdi-pencil"
                                                 title="Vorlage bearbeiten"
@@ -85,7 +84,7 @@
                                                 force-icon
                                                 force-no-text
                                             />
-                                            <nav-button
+                                            <NavButton
                                                 type="light"
                                                 icon="mdi mdi-content-copy"
                                                 title="Vorlage duplizieren"
@@ -93,7 +92,7 @@
                                                 force-icon
                                                 force-no-text
                                             />
-                                            <nav-button
+                                            <NavButton
                                                 type="danger"
                                                 icon="mdi mdi-delete"
                                                 title="Vorlage löschen"
@@ -104,7 +103,7 @@
                                         </td>
                                     </tr>
                                 </template>
-                            </dataset-item>
+                            </DatasetItem>
                         </table>
                     </div>
                 </div>
@@ -112,19 +111,17 @@
             <div
                 class="d-flex flex-md-row flex-column justify-content-between align-items-center border-top pt-2"
             >
-                <dataset-info class="mb-2 mb-md-0" />
-                <dataset-pager />
+                <DatasetInfo class="mb-2 mb-md-0" />
+                <DatasetPager />
             </div>
-        </dataset>
+        </Dataset>
     </admin-layout>
 </template>
 
 <script>
-import dayjs from 'dayjs'
 import { Dataset, DatasetItem, DatasetSearch } from 'vue-dataset'
 import DatasetInfo from '../../../components/Ui/dataset/DatasetInfo.vue'
 import DatasetPager from '../../../components/Ui/dataset/DatasetPager.vue'
-import DatasetShow from '../../../components/Ui/dataset/DatasetShow.vue'
 import NavButton from '../../../components/Ui/buttons/NavButton.vue'
 
 /**
@@ -143,7 +140,6 @@ export default {
         DatasetInfo,
         DatasetPager,
         DatasetSearch,
-        DatasetShow,
     },
     data() {
         return {

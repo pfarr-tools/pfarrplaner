@@ -31,7 +31,7 @@
         <legend>Dimissoriale</legend>
         <div class="row">
             <div class="col-md-3">
-                <form-check
+                <FormCheck
                     name="needs_dimissorial"
                     label="Dimissoriale benötigt"
                     v-model="needed"
@@ -41,20 +41,20 @@
                 class="col-md-3"
                 v-if="needed"
             >
-                <form-input
+                <FormInput
                     name="dimissorial_issuer"
                     label="Zuständiges Pfarramt"
-                    v-model="parent.dimissorial_issuer"
+                    v-model="myParent.dimissorial_issuer"
                 />
             </div>
             <div
                 class="col-md-3"
                 v-if="needed"
             >
-                <form-date-picker
+                <FormDatePicker
                     name="dimissorial_requested"
                     label="Beantragt"
-                    v-model="parent.dimissorial_requested"
+                    v-model="myParent.dimissorial_requested"
                     :is-checked-item="true"
                 />
             </div>
@@ -62,17 +62,17 @@
                 class="col-md-3"
                 v-if="needed"
             >
-                <form-date-picker
+                <FormDatePicker
                     name="dimissorial_received"
                     label="Erhalten"
-                    v-model="parent.dimissorial_received"
+                    v-model="myParent.dimissorial_received"
                     :is-checked-item="true"
                 />
             </div>
         </div>
-        <dimissorial-url
+        <DimissorialUrl
             v-if="needed"
-            :url="parent.dimissorialUrl"
+            :url="myParent.dimissorialUrl"
         />
     </fieldset>
 </template>
@@ -105,12 +105,12 @@ export default {
     components: { DimissorialUrl, FormDatePicker, FormInput, FormCheck },
     props: ['parent'],
     watch: {
-        needed: function (newV, oldV) {
+        needed: function (newV, _oldV) {
             this.myParent.needs_dimissorial = newV
         },
     },
     data() {
-        var myParent = this.parent
+        const myParent = this.parent
         myParent.dimissorial_requested = normalizeDateValue(myParent.dimissorial_requested)
         myParent.dimissorial_received = normalizeDateValue(myParent.dimissorial_received)
 

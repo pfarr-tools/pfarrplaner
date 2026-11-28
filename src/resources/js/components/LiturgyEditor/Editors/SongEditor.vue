@@ -30,7 +30,7 @@
     <div class="liturgy-item-song-editor">
         <div class="row">
             <div class="col-md-6">
-                <form-input
+                <FormInput
                     id="liturgySongEditorTitle"
                     v-model="editedElement.title"
                     label="Titel im Ablaufplan"
@@ -40,7 +40,7 @@
                     geladen...
                 </div>
                 <div v-else>
-                    <form-selectize
+                    <FormSelectize
                         label="Lied"
                         :options="injectedLists.songs"
                         @input="selectSong"
@@ -104,10 +104,10 @@
                     v-html="quote"
                     :key="editedElement.data.song.song?.id"
                 />
-                <text-stats :text="quote" />
+                <TextStats :text="quote" />
             </div>
         </div>
-        <modal
+        <Modal
             :title="modalSong.song?.id == -1 ? 'Neues Lied' : 'Lied bearbeiten'"
             v-if="modalOpen"
             @close="modalOpen = false"
@@ -116,15 +116,14 @@
             cancel-button-label="Abbrechen"
             max-width="800"
         >
-            <song-edit-pane :song="modalSong" />
-        </modal>
+            <SongEditPane :song="modalSong" />
+        </Modal>
     </div>
 </template>
 
 <script>
 import Modal from '../../Ui/modals/Modal.vue'
 import TextStats from '../Elements/TextStats.vue'
-import TimeFields from './Elements/TimeFields.vue'
 import SongEditPane from './Elements/SongEditPane.vue'
 import FormSelectize from '../../Ui/forms/FormSelectize.vue'
 import FormInput from '../../Ui/forms/FormInput.vue'
@@ -137,7 +136,6 @@ export default {
         FormSelectize,
         FormInput,
         SongEditPane,
-        TimeFields,
         TextStats,
         Modal,
     },
@@ -217,17 +215,21 @@ export default {
             })
         )
 
-        let responsible = e.data.responsible || []
-        if (e.data.length == 0) e.data = { song: emptySong, verses: '', responsible: responsible }
-        if (undefined == e.data) e.data = { song: emptySong, verses: '', responsible: responsible }
-        if (typeof e.data != 'object')
+        const responsible = e.data.responsible || []
+        if (e.data.length === 0) e.data = { song: emptySong, verses: '', responsible: responsible }
+        if (e.data === undefined || e.data === null)
             e.data = { song: emptySong, verses: '', responsible: responsible }
-        if (undefined == e.data.song) e.data.song = emptySong
-        if (undefined == e.data.song.song) e.data.song.song = { verses: [], id: -1 }
-        if (undefined == e.data.song.song.verses) e.data.song.song.verses = []
-        if (undefined == e.data.song.song.id) e.data.song.song.id = -1
+        if (typeof e.data !== 'object')
+            e.data = { song: emptySong, verses: '', responsible: responsible }
+        if (e.data.song === undefined || e.data.song === null) e.data.song = emptySong
+        if (e.data.song.song === undefined || e.data.song.song === null)
+            e.data.song.song = { verses: [], id: -1 }
+        if (e.data.song.song.verses === undefined || e.data.song.song.verses === null)
+            e.data.song.song.verses = []
+        if (e.data.song.song.id === undefined || e.data.song.song.id === null)
+            e.data.song.song.id = -1
 
-        if (undefined == e.data.verses) e.data.verses = ''
+        if (e.data.verses === undefined || e.data.verses === null) e.data.verses = ''
 
         return {
             apiToken: /** @type {import('../Types/LiturgyEditorTypes').LiturgyPageProps} */ (
@@ -253,26 +255,26 @@ export default {
     },
     watch: {
         'editedElement.data.verses': {
-            handler: function (newVal) {
+            handler: function (_newVal) {
                 this.quote = this.quotableText()
             },
         },
         'editedElement.data.song': {
-            handler: function (oldVal, newVal) {
+            handler: function (_oldVal, _newVal) {
                 this.songIsDirty = true
                 this.quote = this.quotableText()
             },
             deep: true,
         },
         songbook: {
-            handler: function (newVal, oldVal) {
-                var tmp = newVal.split('||')
+            handler: function (newVal, _oldVal) {
+                const tmp = newVal.split('||')
                 this.editedElement.data.song.songbook = tmp[0]
                 this.editedElement.data.song.songbook_abbreviation = tmp[1]
             },
         },
         'injectedLists.songs': {
-            handler: function (newVal, oldVal) {
+            handler: function (_newVal, _oldVal) {
                 this.selectSong(this.editedElement.data.song.id)
                 this.songListState++
             },
@@ -298,7 +300,7 @@ export default {
             }
             const songId = Number(e)
             if (songId < 0) return
-            if (undefined == this.songList[songId]) {
+            if (this.songList[songId] === undefined || this.songList[songId] === null) {
                 typedApi(this.$api)()
                     .get(
                         route('api.liturgy.song.single', {
@@ -334,7 +336,7 @@ export default {
          * @returns {void}
          */
         save: function () {
-            var data = {
+            const data = {
                 ...this.editedElement,
                 data: {
                     responsible: this.editedElement.data.responsible,
@@ -363,7 +365,7 @@ export default {
          */
         displayTitle(song) {
             if (!song || !song.song) return ''
-            var title = song.song.title || ''
+            let title = song.song.title || ''
             if (song.reference) {
                 title = song.reference + ' ' + title
             }
@@ -382,10 +384,10 @@ export default {
          */
         getVersesToDisplay(range) {
             /** @type {string[]} */
-            var verses = []
+            const verses = []
             if (null === range || undefined === range) return []
             if (!this.editedElement.data.song || !this.editedElement.data.song.song) return []
-            if (range == '') {
+            if (range === '') {
                 this.editedElement.data.song.song.verses.forEach(function (verse) {
                     verses.push(String(verse.number))
                 })
@@ -393,18 +395,18 @@ export default {
             }
             range.split('+').forEach(function (subRange) {
                 if (subRange.indexOf('-') >= 0) {
-                    var tmp = subRange.split('-')
-                    if (tmp[0] != '' && tmp[1] != '') {
+                    const tmp = subRange.split('-')
+                    if (tmp[0] !== '' && tmp[1] !== '') {
                         if (!Number.isNaN(Number(tmp[0])) && !Number.isNaN(Number(tmp[1]))) {
-                            for (var i = parseInt(tmp[0]); i <= parseInt(tmp[1]); i++) {
+                            for (let i = parseInt(tmp[0]); i <= parseInt(tmp[1]); i++) {
                                 verses.push(i.toString())
                             }
                         }
-                    } else if (tmp[0] != '') {
+                    } else if (tmp[0] !== '') {
                         verses.push(tmp[0])
                     }
                 } else {
-                    if (subRange != '') verses.push(subRange)
+                    if (subRange !== '') verses.push(subRange)
                 }
             })
             return verses
@@ -415,26 +417,26 @@ export default {
          * @returns {string} Der formatierte Text.
          */
         quotableText() {
-            var e = this.editedElement
+            const e = this.editedElement
             const song = e.data.song.song
             if (!song) return ''
 
-            var text = ''
-            var title = this.displayTitle(e.data.song)
+            let text = ''
+            const title = this.displayTitle(e.data.song)
             if (title.trim().length > 0) {
                 text = '<b>' + title + '</b>\n\n'
             }
 
             this.getVersesToDisplay(e.data.verses).forEach(function (verseNumber) {
                 song.verses.forEach(function (verse) {
-                    if (verse.number == verseNumber) {
+                    if (String(verse.number) === verseNumber) {
                         if (verse.refrain_before) {
                             text = text + '<p>' + song.refrain + '</p>'
                         }
                         text =
                             text +
                             '<p>' +
-                            (verse.number != '' ? verse.number + '. ' : '') +
+                            (String(verse.number) !== '' ? verse.number + '. ' : '') +
                             verse.text +
                             '</p>'
                         if (verse.refrain_after) {
@@ -453,7 +455,7 @@ export default {
          * @returns {string} Anzeigebezeichnung des Gesangbuchs.
          */
         songbookTitle(songbook) {
-            var tmp = songbook.split('||')
+            const tmp = songbook.split('||')
             return tmp[0] + ' (' + tmp[1] + ')'
         },
         /**

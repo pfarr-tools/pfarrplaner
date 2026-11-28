@@ -39,35 +39,35 @@
         "
     >
         <template v-slot:navbar-left>
-            <save-button @click="register" />
+            <SaveButton @click="register" />
         </template>
         <form
             class="booking-editor-form"
             @submit.prevent="register"
         >
-            <form-input
+            <FormInput
                 name="name"
                 label="Nachname"
                 v-model="record.name"
                 required
             />
-            <form-input
+            <FormInput
                 name="first_name"
                 label="Vorname"
                 v-model="record.first_name"
             />
-            <form-textarea
+            <FormTextarea
                 name="contact"
                 label="Kontaktdaten"
                 v-model="record.contact"
                 required
             />
-            <form-input
+            <FormInput
                 name="email"
                 label="E-Mailadresse"
                 v-model="record.email"
             />
-            <form-input
+            <FormInput
                 name="number"
                 label="Anzahl Personen"
                 v-model="record.number"
@@ -81,19 +81,19 @@
                 oder die automatische Aufteilung einer Reihe überschrieben werden. Lasse diese
                 Felder einfach leer, um automatisch eine Position für diese Anmeldung zu finden.
             </p>
-            <form-input
+            <FormInput
                 name="fixed_seat"
                 label="Fester Sitzplatz"
                 v-model="record.fixed_seat"
                 placeholder="z.B. 1 für ganze Reihe 1, 1A für Platz 1A"
             />
-            <form-input
+            <FormInput
                 name="override_seats"
                 label="Abweichende Platzzahl an diesem Platz"
                 v-model="record.override_seats"
                 type="number"
             />
-            <form-input
+            <FormInput
                 name="override_split"
                 label="Abweichende Aufteilung der betroffenen Reihe"
                 v-model="record.override_split"

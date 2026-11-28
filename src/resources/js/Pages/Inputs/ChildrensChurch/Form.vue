@@ -49,8 +49,7 @@
             </div>
         </template>
         <div v-if="serviceSlugs.length - serviceLoaded == 0">
-            <dataset
-                v-slot="{ ds }"
+            <Dataset
                 :ds-data="services"
                 ds-sort-by="date"
             >
@@ -68,11 +67,11 @@
                                         <th>Mitarbeiter</th>
                                     </tr>
                                 </thead>
-                                <dataset-item tag="tbody">
+                                <DatasetItem tag="tbody">
                                     <template #default="{ row, rowIndex }">
                                         <tr :key="rowIndex">
                                             <td>
-                                                <form-check
+                                                <FormCheck
                                                     v-model="row.cc"
                                                     title="Kinderkirche findet statt "
                                                     @input="saveService(row.slug, row)"
@@ -88,7 +87,7 @@
                                                     }}</span>
                                                 </div>
                                                 <div>
-                                                    <nav-button
+                                                    <NavButton
                                                         type="primary"
                                                         icon="mdi mdi-pencil"
                                                         force-icon
@@ -96,7 +95,7 @@
                                                         force-no-text
                                                         title="Gottesdienst bearbeiten (in neuem Tab)"
                                                         @click="editService(row)"
-                                                        >Bearbeiten</nav-button
+                                                        >Bearbeiten</NavButton
                                                     >
                                                 </div>
                                             </td>
@@ -108,25 +107,25 @@
                                                 Es findet keine Kinderkirche statt.
                                             </td>
                                             <td v-if="row.cc">
-                                                <form-input
+                                                <FormInput
                                                     v-model="row.cc_location"
                                                     @input="serviceChanged(component, row)"
                                                 />
                                             </td>
                                             <td v-if="row.cc">
-                                                <form-input
+                                                <FormInput
                                                     v-model="row.cc_alt_time"
                                                     @input="serviceChanged(component, row)"
                                                 />
                                             </td>
                                             <td v-if="row.cc">
-                                                <form-input
+                                                <FormInput
                                                     v-model="row.cc_lesson"
                                                     @input="serviceChanged(component, row)"
                                                 />
                                             </td>
                                             <td v-if="row.cc">
-                                                <form-input
+                                                <FormInput
                                                     v-model="row.cc_staff"
                                                     @input="serviceChanged(component, row)"
                                                 />
@@ -138,7 +137,7 @@
                                             <p class="text-center">No results found</p>
                                         </div>
                                     </template>
-                                </dataset-item>
+                                </DatasetItem>
                             </table>
                         </div>
                     </div>
@@ -146,23 +145,22 @@
                 <div
                     class="d-flex flex-md-row flex-column justify-content-between align-items-center border-top pt-2"
                 >
-                    <dataset-info class="mb-2 mb-md-0" />
-                    <dataset-show
+                    <DatasetInfo class="mb-2 mb-md-0" />
+                    <DatasetShow
                         class="mb-2 mb-md-0"
                         :ds-show-entries="showEntries"
                     />
-                    <dataset-pager />
+                    <DatasetPager />
                 </div>
-            </dataset>
+            </Dataset>
         </div>
     </admin-layout>
 </template>
 
 <script>
 import axios from 'axios'
-import PeopleSelect from '../../../components/Ui/elements/PeopleSelect.vue'
 import NavButton from '../../../components/Ui/buttons/NavButton.vue'
-import { Dataset, DatasetItem, DatasetSearch } from 'vue-dataset'
+import { Dataset, DatasetItem } from 'vue-dataset'
 import DatasetInfo from '../../../components/Ui/dataset/DatasetInfo.vue'
 import DatasetPager from '../../../components/Ui/dataset/DatasetPager.vue'
 import DatasetShow from '../../../components/Ui/dataset/DatasetShow.vue'
@@ -171,17 +169,15 @@ import FormInput from '../../../components/Ui/forms/FormInput.vue'
 import __ from 'lodash'
 
 export default {
-    name: 'Form',
+    name: 'ChildrensChurchForm',
     components: {
         FormInput,
         FormCheck,
         NavButton,
-        PeopleSelect,
         Dataset,
         DatasetItem,
         DatasetInfo,
         DatasetPager,
-        DatasetSearch,
         DatasetShow,
     },
     props: {
@@ -233,13 +229,11 @@ export default {
             this.saving = true
             this.$forceUpdate()
 
-            axios
-                .post(route('inputs.save', { input: 'childrensChurch' }), service)
-                .then((response) => {
-                    this.saving = false
-                    this.saved = true
-                    this.$forceUpdate()
-                })
+            axios.post(route('inputs.save', { input: 'childrensChurch' }), service).then(() => {
+                this.saving = false
+                this.saved = true
+                this.$forceUpdate()
+            })
         },
         /**
          * Öffnet den Gottesdienst im Editor.

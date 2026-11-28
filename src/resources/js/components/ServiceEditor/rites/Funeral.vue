@@ -36,7 +36,7 @@
             {{ funeral.service.timeText }}<br />
             {{ funeral.service.locationText }}
             <div v-if="showPastor">
-                <participants :participants="funeral.service.pastors" />
+                <Participants :participants="funeral.service.pastors" />
             </div>
         </div>
         <div class="col-md-2">
@@ -55,7 +55,7 @@
         </div>
         <div class="col-md-4">
             <div>
-                <checked-process-item
+                <CheckedProcessItem
                     :check="funeral.appointment"
                     negative="Trauergespräch noch nicht vereinbart"
                 >
@@ -74,21 +74,21 @@
                             Uhr
                         </a>
                     </template>
-                </checked-process-item>
-                <dimissorial-check-item :parent="funeral" />
-                <checked-process-item
+                </CheckedProcessItem>
+                <DimissorialCheckItem :parent="funeral" />
+                <CheckedProcessItem
                     :check="funeral.text"
                     negative="Predigttext noch nicht eingetragen"
                 >
                     <template #positive>
-                        <bible-reference
+                        <BibleReference
                             title="Predigttext:"
                             :perikope="{ Bibelstelle: funeral.text }"
                             inline="1"
                         />
                     </template>
-                </checked-process-item>
-                <checked-process-item
+                </CheckedProcessItem>
+                <CheckedProcessItem
                     :check="funeral.announcement"
                     negative="Abkündigungstermin noch nicht festgelegt"
                 >
@@ -96,10 +96,10 @@
                         Abkündigung im GD am
                         {{ moment(funeral.announcement).locale('de').format('LL') }}
                     </template>
-                </checked-process-item>
+                </CheckedProcessItem>
             </div>
             <div>
-                <checked-process-item
+                <CheckedProcessItem
                     :check="funeral.processed"
                     positive="Ins Kirchenbuch eingetragen"
                     negative="Noch nicht ins Kirchenbuch eingetragen"
@@ -107,25 +107,25 @@
             </div>
         </div>
         <div class="col-md-3">
-            <file-drag-receiver
+            <FileDragReceiver
                 multi
                 v-model="myFuneral.attachments"
                 :upload-route="route('funeral.attach', funeral.id)"
                 :key="Object.keys(myFuneral.attachments).length"
             >
-                <attachment
-                    v-for="(attachment, key, index) in funeral.attachments"
+                <Attachment
+                    v-for="(attachment, key) in funeral.attachments"
                     :key="'attachment_' + key"
                     :attachment="attachment"
                 />
-                <fake-attachment
+                <FakeAttachment
                     :href="route('funeral.form', { funeral: funeral.id })"
                     title="Formular für Kirchenregisteramt"
                     extension="pdf"
                     icon="mdi mdi-file-pdf-box"
                     size="ca. 135 kB"
                 />
-            </file-drag-receiver>
+            </FileDragReceiver>
         </div>
         <div class="col-md-1 text-end">
             <a
@@ -148,11 +148,9 @@
 <script>
 import CheckedProcessItem from '../../Ui/elements/CheckedProcessItem.vue'
 import Attachment from '../../Ui/elements/Attachment.vue'
-import DetailsInfo from '../../Service/DetailsInfo.vue'
 import Participants from '../../Calendar/Service/Participants.vue'
 import FakeAttachment from '../../Ui/elements/FakeAttachment.vue'
 import FileDragReceiver from '../../Ui/elements/FileDragReceiver.vue'
-import AttachmentList from '../../Ui/elements/AttachmentList.vue'
 import BibleReference from '../../LiturgyEditor/Elements/BibleReference.vue'
 import DimissorialCheckItem from '../../RiteEditors/DimissorialCheckItem.vue'
 import { DateTime } from 'luxon'
@@ -162,11 +160,9 @@ export default {
     components: {
         DimissorialCheckItem,
         BibleReference,
-        AttachmentList,
         FileDragReceiver,
         FakeAttachment,
         Participants,
-        DetailsInfo,
         Attachment,
         CheckedProcessItem,
     },

@@ -28,15 +28,15 @@
 
 <template>
     <div class="songbook-select">
-        <div :key="songbooks.length">
-            <form-selectize
-                :options="songbooks"
+        <div :key="mySongbooks.length">
+            <FormSelectize
+                :options="mySongbooks"
                 v-model="myValue"
                 :settings="settings"
                 @update:modelValue="handleSelect"
             />
         </div>
-        <modal
+        <Modal
             title="Neues Liederbuch anlegen"
             v-if="showModal"
             @close="closeModal"
@@ -44,23 +44,23 @@
             @shown="modalShown"
             close-button-label="Speichern"
         >
-            <form-input
+            <FormInput
                 label="Titel"
                 v-model="modalSongbook.name"
             />
-            <form-input
+            <FormInput
                 label="Kürzel"
                 v-model="modalSongbook.code"
             />
-            <form-input
+            <FormInput
                 label="ISBN"
                 v-model="modalSongbook.isbn"
             />
-            <form-textarea
+            <FormTextarea
                 label="Beschreibung"
                 v-model="modalSongbook.description"
             />
-        </modal>
+        </Modal>
     </div>
 </template>
 
@@ -94,6 +94,7 @@ export default {
     },
     data() {
         return {
+            mySongbooks: [...this.songbooks],
             myValue:
                 /** @type {number | import('../../Types/LiturgyEditorTypes').EditableSongbook | null} */ (
                     this.modelValue
@@ -193,7 +194,7 @@ export default {
                         /** @type {import('../../Types/LiturgyEditorTypes').EditableSongbook} */ (
                             response.data
                         )
-                    this.songbooks.push(this.modalSongbook)
+                    this.mySongbooks.push(this.modalSongbook)
                     this.myValue = this.modalSongbook.id
                     this.$forceUpdate()
                     this.handleSelect(this.myValue)
@@ -221,11 +222,11 @@ export default {
                 typeof selected === 'object' && selected !== null
                     ? selected.id || 0
                     : Number(selected || 0)
-            let filtered = this.songbooks.filter((item) => {
-                return item.id == selectedId
+            const filtered = this.songbooks.filter((item) => {
+                return Number(item.id) === selectedId
             })
             if (filtered.length) {
-                let chosen = filtered[0]
+                const chosen = filtered[0]
                 chosen.pivot = this.pivot
                 chosen.pivot.songbook_id = selectedId
                 this.$emit('update:modelValue', chosen)

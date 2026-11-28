@@ -28,7 +28,7 @@
 
 <template>
     <div class="peopleselect">
-        <form-group
+        <FormGroup
             :id="myId"
             :name="name"
             :label="label"
@@ -101,8 +101,8 @@
                     >Eine oder mehrere Personen (keine Anmerkungen, Notizen, usw.)</small
                 >
             </div>
-        </form-group>
-        <modal
+        </FormGroup>
+        <Modal
             v-if="showNewPersonModal"
             @close="closeNewPersonModal"
             :title="
@@ -141,7 +141,7 @@
                                 :key="personIndex"
                             >
                                 <td>
-                                    <avatar
+                                    <Avatar
                                         :name="displayName(person)"
                                         :image-src="person.image"
                                     />
@@ -162,10 +162,10 @@
                                     </div>
                                 </td>
                                 <td class="text-end">
-                                    <nav-button
+                                    <NavButton
                                         type="primary"
                                         @click="extendPersonScopeAndCloseModal(person)"
-                                        >Diese Person übernehmen</nav-button
+                                        >Diese Person übernehmen</NavButton
                                     >
                                 </td>
                             </tr>
@@ -212,7 +212,7 @@
                             </button>
                         </div>
                     </div>
-                    <form-input
+                    <FormInput
                         name="name"
                         label="Name"
                         v-model="newPerson.name"
@@ -223,7 +223,7 @@
                     <hr />
                     <div class="row">
                         <div class="col-md-2">
-                            <form-input
+                            <FormInput
                                 name="title"
                                 label="Titel"
                                 v-model="newPerson.title"
@@ -231,21 +231,21 @@
                             />
                         </div>
                         <div class="col-md-5">
-                            <form-input
+                            <FormInput
                                 name="first_name"
                                 label="Vorname"
                                 v-model="newPerson.first_name"
                             />
                         </div>
                         <div class="col-md-5">
-                            <form-input
+                            <FormInput
                                 name="last_name"
                                 label="Nachname"
                                 v-model="newPerson.last_name"
                             />
                         </div>
                     </div>
-                    <form-input
+                    <FormInput
                         name="email"
                         label="E-Mailadresse"
                         v-model="newPerson.email"
@@ -264,7 +264,7 @@
                     &lt; Zurück zu den Suchergebnissen
                 </button>
             </template>
-        </modal>
+        </Modal>
     </div>
 </template>
 
@@ -351,7 +351,7 @@ export default {
         },
     },
     mounted() {
-        if (this.myId == '') this.myId = uid()
+        if (this.myId === '') this.myId = uid()
         EventBus.listen(NewPersonAddedEvent, this.handleGlobalAddNewPersonEvent)
     },
     beforeUnmount() {
@@ -361,16 +361,16 @@ export default {
         const instanceUuid = String(uuid)
         uuid += 1
         /** @type {(number|string)[]} */
-        var myValue = []
+        const myValue = []
         /** @type {Record<string, SelectPerson|SelectTeam>} */
-        var myPeopleReference = {}
+        const myPeopleReference = {}
         /** @type {Record<string, SelectTeam>} */
-        var myTeamReference = {}
+        const myTeamReference = {}
         const pageProps = /** @type {Record<string, {data: SelectPerson}>} */ (this.$page.props)
         const currentUser = pageProps.currentUser.data
         /** @type {SelectPerson[]} */
-        var myPeople = /** @type {SelectPerson[]} */ (this.people || []).filter(
-            (person) => person.id != currentUser.id,
+        const myPeople = /** @type {SelectPerson[]} */ (this.people || []).filter(
+            (person) => String(person.id) !== String(currentUser.id),
         )
         myPeople.unshift(currentUser)
 
@@ -395,7 +395,7 @@ export default {
         myPeople.forEach((person) => {
             myPeopleReference[person.id] = person
             person.type = person.type || 'mdi mdi-account'
-            if (person.id == currentUser.id) {
+            if (String(person.id) === String(currentUser.id)) {
                 person.category = 'Ich'
             } else {
                 person.category = person.category || 'Andere Personen'
@@ -407,7 +407,7 @@ export default {
         teams.forEach((team) => {
             myTeamReference[team.id] = team
             /** @type {SelectPerson} */
-            let tempTeam = {
+            const tempTeam = {
                 name: team.name,
                 id: 'team:' + team.id,
                 type: 'mdi mdi-account-multiple',
@@ -476,13 +476,13 @@ export default {
         changed(newVal) {
             if (!newVal) newVal = []
             /** @type {SelectPerson[]} */
-            var externalValue = []
+            const externalValue = []
             /** @type {(number|string)[]} */
-            var newVal2 = []
+            const newVal2 = []
 
             newVal.forEach((item) => {
                 const key = String(item)
-                if (isNaN(Number(item)) && key.substr(0, 5) == 'team:') {
+                if (isNaN(Number(item)) && key.substr(0, 5) === 'team:') {
                     const users = this.myTeamReference[key.substr(5)]?.users || []
                     users.forEach((user) => {
                         newVal2.push(user.id)
@@ -507,7 +507,7 @@ export default {
         /**
          * Check the entered email before creating a new person.
          *
-         * @return {Promise<void>} Resolves after the person was created or a duplicate was shown.
+         * @returns {Promise<void>} Resolves after the person was created or a duplicate was shown.
          */
         async closeNewPersonModal() {
             if (this.newPerson.email) {
@@ -526,10 +526,10 @@ export default {
         /**
          * Create the person after the duplicate email check has completed.
          *
-         * @return {void}
+         * @returns {void}
          */
         createNewPerson() {
-            var component = this
+            const component = this
             this.showNewPersonModal = false
             axios
                 .post(route('users.add'), { ...this.newPerson, city_id: this.city?.id })
@@ -552,7 +552,7 @@ export default {
         /**
          * Select the existing person found by the email check.
          *
-         * @return {void}
+         * @returns {void}
          */
         useDuplicatePerson() {
             if (!this.duplicatePerson) return
@@ -562,7 +562,7 @@ export default {
         /**
          * Dismiss the duplicate warning and keep editing the email field.
          *
-         * @return {void}
+         * @returns {void}
          */
         useAnotherEmail() {
             this.duplicatePerson = null
@@ -613,7 +613,7 @@ export default {
          * @returns {string} Display name.
          */
         displayName(person, showTitle = false) {
-            let n = showTitle ? (person.title ? person.title + ' ' : '') : ''
+            const n = showTitle ? (person.title ? person.title + ' ' : '') : ''
             return (
                 n +
                 (person.first_name && person.last_name
@@ -628,10 +628,9 @@ export default {
          * @returns {void}
          */
         addPerson(item) {
-            var tmp, firstName, lastName
-            tmp = item.split(' ')
-            firstName = tmp[0]
-            lastName = tmp[1]
+            const tmp = item.split(' ')
+            const firstName = tmp[0]
+            const lastName = tmp[1]
             this.newPerson = {
                 name: item,
                 first_name: lastName ? firstName.trim() : '',
@@ -670,7 +669,7 @@ export default {
          * @returns {void}
          */
         handleGlobalAddNewPersonEvent(e) {
-            if (e.origin == this.uuid) return
+            if (e.origin === this.uuid) return
             const person = {
                 ...e.person,
                 category:

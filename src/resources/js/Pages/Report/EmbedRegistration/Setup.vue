@@ -29,33 +29,33 @@
 <template>
     <admin-layout title="HTML-Code für eine Veranstaltungstabelle erstellen">
         <template v-slot:navbar-left>
-            <save-button
+            <SaveButton
                 label="Erstellen"
                 title="HTML-Code für eine Veranstaltungstabelle erstellen"
                 @click="renderReport"
             />
         </template>
-        <form-selectize
+        <FormSelectize
             name="includeCities[]"
             label="Folgende Kirchengemeinden mit einbeziehen"
             v-model="myForm.includeCities"
             :options="cities"
             multiple
         />
-        <form-date-picker
+        <FormDatePicker
             name="singleDay"
             label="Begrenzen auf einen Tag?"
             v-model="myForm.singleDay"
             placeholder="Leer lassen, um alle Tage anzuzeigen"
             iso-date
         />
-        <form-input
+        <FormInput
             name="singleService"
             label="Nur einen bestimmten Gottesdienst anzeigen?"
             placeholder="ID des Gottesdienstes; leer lassen, um alle Gottesdienste zu zeigen"
             v-model="myForm.singleService"
         />
-        <form-input
+        <FormInput
             name="cors-origin"
             label="Aufrufende Website"
             placeholder="z.B. https://www.tailfingen-evangelisch.de"
@@ -67,19 +67,14 @@
 <script>
 import SaveButton from '../../../components/Ui/buttons/SaveButton.vue'
 import FormSelectize from '../../../components/Ui/forms/FormSelectize.vue'
-import FormCsrfToken from '../../../components/Ui/forms/FormCsrfToken.vue'
 import FormInput from '../../../components/Ui/forms/FormInput.vue'
 import FormDatePicker from '../../../components/Ui/forms/FormDatePicker.vue'
-import FormCheck from '../../../components/Ui/forms/FormCheck.vue'
 
 export default {
     name: 'Setup',
     props: ['cities'],
-    components: { FormCheck, FormDatePicker, FormInput, FormCsrfToken, FormSelectize, SaveButton },
+    components: { FormDatePicker, FormInput, FormSelectize, SaveButton },
     data() {
-        let myStart = moment()
-        let myEnd = moment().add(7, 'days')
-
         return {
             myForm: {
                 includeCities: this.cities.length ? [this.cities[0].id] : null,

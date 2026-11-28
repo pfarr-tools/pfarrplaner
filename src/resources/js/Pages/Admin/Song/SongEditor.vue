@@ -29,52 +29,52 @@
 <template>
     <admin-layout title="Lied bearbeiten">
         <template v-slot:navbar-left>
-            <save-button @click="saveSong" />
+            <SaveButton @click="saveSong" />
         </template>
         <template v-slot:tab-headers>
-            <tab-headers>
-                <tab-header
+            <TabHeaders>
+                <TabHeader
                     id="home"
                     :active-tab="activeTab"
                     title="Allgemeines"
                     :switch-handler="true"
                     @tab="activeTab = $event"
                 />
-                <tab-header
+                <TabHeader
                     id="text"
                     :active-tab="activeTab"
                     title="Text"
                     :switch-handler="true"
                     @tab="activeTab = $event"
                 />
-                <tab-header
+                <TabHeader
                     id="songbooks"
                     :active-tab="activeTab"
                     title="Liederbücher"
                     :switch-handler="true"
                     @tab="activeTab = $event"
                 />
-            </tab-headers>
+            </TabHeaders>
         </template>
-        <tabs>
-            <tab
+        <Tabs>
+            <Tab
                 id="home"
                 :active-tab="activeTab"
             >
-                <form-input
+                <FormInput
                     label="Titel des Lieds"
                     v-model="mySong.title"
                 />
-                <form-textarea
+                <FormTextarea
                     label="Copyrights"
                     v-model="mySong.copyrights"
                 />
-            </tab>
-            <tab
+            </Tab>
+            <Tab
                 id="text"
                 :active-tab="activeTab"
             >
-                <form-textarea
+                <FormTextarea
                     label="Kehrvers"
                     v-model="mySong.refrain"
                     placeholder="Leer lassen, wenn es keinen Kehrvers gibt"
@@ -93,14 +93,14 @@
                 >
                     <div class="row">
                         <div class="col-1">
-                            <form-input
+                            <FormInput
                                 :id="`verseNumber${verseIndex}`"
                                 label=""
                                 v-model="verse.number"
                             />
                         </div>
                         <div class="col-10">
-                            <form-textarea
+                            <FormTextarea
                                 :id="`verseText${verseIndex}`"
                                 label=""
                                 v-model="verse.text"
@@ -142,22 +142,22 @@
                         Strophe hinzufügen
                     </button>
                 </div>
-            </tab>
-            <tab
+            </Tab>
+            <Tab
                 id="songbooks"
                 :active-tab="activeTab"
             >
-                <songbook-list
+                <SongbookList
                     v-model="mySong.songbooks"
                     :allow-split="true"
                 />
                 <hr class="mt-3" />
-                <form-input
+                <FormInput
                     label="Alternative EG-Nummer"
                     v-model="mySong.alt_eg"
                 />
-            </tab>
-        </tabs>
+            </Tab>
+        </Tabs>
     </admin-layout>
 </template>
 
@@ -165,14 +165,11 @@
 import SaveButton from '../../../components/Ui/buttons/SaveButton.vue'
 import FormInput from '../../../components/Ui/forms/FormInput.vue'
 import FormTextarea from '../../../components/Ui/forms/FormTextarea.vue'
-import FormImageAttacher from '../../../components/Ui/forms/FormImageAttacher.vue'
-import SongEditPane from '../../../components/LiturgyEditor/Editors/Elements/SongEditPane.vue'
 import TabHeaders from '../../../components/Ui/tabs/tabHeaders.vue'
 import TabHeader from '../../../components/Ui/tabs/tabHeader.vue'
 import Tabs from '../../../components/Ui/tabs/tabs.vue'
 import Tab from '../../../components/Ui/tabs/tab.vue'
 import SongbookList from '../../../components/LiturgyEditor/Editors/Elements/SongbookList.vue'
-import FormGroup from '../../../components/Ui/forms/FormGroup.vue'
 import __ from 'lodash'
 
 export default {
@@ -183,8 +180,6 @@ export default {
         Tabs,
         TabHeader,
         TabHeaders,
-        SongEditPane,
-        FormImageAttacher,
         FormTextarea,
         FormInput,
         SaveButton,

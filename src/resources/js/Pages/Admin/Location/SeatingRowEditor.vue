@@ -29,33 +29,33 @@
 <template>
     <admin-layout :title="'Reihe' + (myRow.title ? ' ' + myRow.title : '') + ' bearbeiten'">
         <template #navbar-left>
-            <save-button @click="saveRow" />
-            <nav-button
+            <SaveButton @click="saveRow" />
+            <NavButton
                 @click="deleteRow"
                 title="Reihe löschen"
                 class="ms-1"
                 type="danger"
                 icon="mdi mdi-delete"
-                >Löschen</nav-button
+                >Löschen</NavButton
             >
         </template>
-        <section-select
+        <SectionSelect
             label="Bereich"
             value-key="id"
             :location="location"
-            v-model="seatingRow.seating_section_id"
+            v-model="myRow.seating_section_id"
         />
-        <form-input
+        <FormInput
             name="title"
             label="Bezeichnung"
             v-model="myRow.title"
         />
-        <form-input
+        <FormInput
             name="seats"
             label="Max. Anzahl Sitzplätze"
             v-model="myRow.seats"
         />
-        <form-input
+        <FormInput
             name="split"
             label="Teilmöglichkeit"
             v-model="myRow.split"
@@ -64,7 +64,7 @@
             v-if="myRow.split"
             v-model="myRow"
         />
-        <form-group
+        <FormGroup
             name="color"
             label="Farbe"
         >
@@ -73,7 +73,7 @@
                 v-model="myRow.color"
                 class="form-control form-control-color"
             />
-        </form-group>
+        </FormGroup>
     </admin-layout>
 </template>
 
@@ -83,7 +83,6 @@ import { fromString } from 'css-color-converter'
 import FormGroup from '../../../components/Ui/forms/FormGroup.vue'
 import NavButton from '../../../components/Ui/buttons/NavButton.vue'
 import SaveButton from '../../../components/Ui/buttons/SaveButton.vue'
-import SeatingLabel from '../../../components/LocationEditor/SeatingLabel.vue'
 import SeatingSplit from '../../../components/LocationEditor/SeatingSplit.vue'
 import SectionSelect from '../../../components/Ui/elements/SectionSelect.vue'
 
@@ -92,7 +91,6 @@ export default {
     components: {
         SectionSelect,
         SeatingSplit,
-        SeatingLabel,
         SaveButton,
         NavButton,
         FormGroup,
@@ -100,7 +98,7 @@ export default {
     },
     props: ['seatingRow', 'location'],
     data() {
-        let myRow = this.seatingRow
+        const myRow = this.seatingRow
         myRow.color = myRow.color ? fromString(myRow.color).toHexString() : '#000000'
 
         return {
