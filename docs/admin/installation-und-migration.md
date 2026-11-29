@@ -262,6 +262,12 @@ führt die Architekturtests mit derselben Isolation aus.
 Für beide Fälle ist `./planer dev test` zu verwenden.
 `./planer dev fresh` benötigt zusätzlich `--force`.
 
+`./planer dev documents:check` validiert generierte Dokumente: DOCX- und
+XLSX-Dateien werden als ZIP-Archive auf ihre Pflichtbestandteile geprüft und
+XLSX-Daten wieder eingelesen; PDF-Reports werden über ihr HTML-Rendering
+geprüft, ohne Chromium zu starten. Auch dieser Lauf benötigt keine externen
+Dienste und keine Produktionsdaten.
+
 `./planer dev migration:test` prüft die Migrationskette zusätzlich in zwei
 isolationen Schritten: Statisch werden Dateinamen, eindeutige Zeitstempel und
 das Vorhandensein von `up()` und `down()` geprüft; fachlich werden die

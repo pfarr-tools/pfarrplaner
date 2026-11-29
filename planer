@@ -42,6 +42,7 @@ Entwicklung:
   ./planer dev artisan <Befehl>
   ./planer dev test [Datei|Verzeichnis] [Testoptionen]
   ./planer dev migration:test
+  ./planer dev documents:check
   ./planer dev composer <Befehl>
   ./planer dev npm <Befehl>
   ./planer dev pint <Optionen>
@@ -151,6 +152,10 @@ EOF
       run_dev test tests/Unit/Database/MigrationConventionsTest.php --no-browser --no-js
       run_dev test tests/Feature/MigrationIntegrityTest.php --no-browser --no-js
       ;;
+    documents:check)
+      run_dev test tests/Unit/Documents/GeneratedDocumentValidationUnitTest.php --no-browser --no-js
+      run_dev test tests/Feature/GeneratedPdfDocumentValidationFeatureTest.php --no-browser --no-js
+      ;;
     security:audit) "$ROOT/scripts/security-audit.sh" ;;
     docs:check)
       compose exec --user www-data app composer docs:check
@@ -246,7 +251,7 @@ run_production() {
       ;;
     install|bootstrap) exec "$ROOT/scripts/bootstrap.sh" "$@" ;;
     help|--help|-h) usage ;;
-  test|composer|npm|pint|format|format:check|analyse|taint:check|architecture:check|migration:test|typecheck|security:audit|docs:check|lint|lint:fix|deadcode:check|coverage:check|mutation:check|quality|complexity:check|fresh)
+  test|composer|npm|pint|format|format:check|analyse|taint:check|architecture:check|migration:test|documents:check|typecheck|security:audit|docs:check|lint|lint:fix|deadcode:check|coverage:check|mutation:check|quality|complexity:check|fresh)
       echo "Fehler: '$command' ist ein Entwicklungsbefehl. Verwende ./planer dev $command ..." >&2
       exit 2
       ;;
