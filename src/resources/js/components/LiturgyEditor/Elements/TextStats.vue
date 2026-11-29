@@ -41,7 +41,33 @@
 <script>
 export default {
     name: 'TextStats',
-    props: ['text', 'timeOnly', 'hideHours', 'wpm', 'speechTimeLabel'],
+    props: {
+        text: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            default: '',
+        },
+        timeOnly: {
+            /** @type { import('vue').PropType<any> } */
+            type: Boolean,
+            default: false,
+        },
+        hideHours: {
+            /** @type { import('vue').PropType<any> } */
+            type: Boolean,
+            default: false,
+        },
+        wpm: {
+            /** @type { import('vue').PropType<any> } */
+            type: Number,
+            default: 0,
+        },
+        speechTimeLabel: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            default: '',
+        },
+    },
     methods: {
         /**
          * Zählt die Wörter des Textes.

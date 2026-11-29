@@ -29,20 +29,20 @@
 <template>
     <div class="baptisms-tab-config">
         <FormCheck
-            label="Nur meine eigenen Taufen anzeigen"
             v-model="myConfig.mine"
+            label="Nur meine eigenen Taufen anzeigen"
         />
         <FormCheck
-            label="Taufanfragen anzeigen"
             v-model="myConfig.showRequests"
+            label="Taufanfragen anzeigen"
         />
         <FormCheck
-            label="Späteste Tauftermine zuerst anzeigen"
             v-model="myConfig.newestFirst"
+            label="Späteste Tauftermine zuerst anzeigen"
         />
         <FormCheck
-            label="Ins Kirchenbuch eingetragene Taufen ausblenden"
             v-model="myConfig.excludeProcessed"
+            label="Ins Kirchenbuch eingetragene Taufen ausblenden"
         />
     </div>
 </template>
@@ -52,7 +52,13 @@ import FormCheck from '../../Ui/forms/FormCheck.vue'
 export default {
     name: 'BaptismsTabConfig',
     components: { FormCheck },
-    props: ['tab'],
+    props: {
+        tab: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            default: null,
+        },
+    },
     /**
      * Stellt die Konfiguration des übergebenen Reiters als bearbeitbaren Zustand bereit.
      *

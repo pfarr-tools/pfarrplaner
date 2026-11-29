@@ -41,21 +41,21 @@
                 <span
                     v-if="icon"
                     :class="icon"
-                ></span>
+                />
                 <span
-                    style="margin-right: 15px"
                     :key="myLabel"
+                    style="margin-right: 15px"
                     >{{ myLabel }}</span
                 >
                 <svg viewBox="0 0 18 18">
                     <polygon
                         class="ql-stroke"
                         points="7 11 9 13 11 11 7 11"
-                    ></polygon>
+                    />
                     <polygon
                         class="ql-stroke"
                         points="7 7 9 5 11 7 7 7"
-                    ></polygon>
+                    />
                 </svg>
             </span>
             <span class="ql-picker-options">
@@ -68,8 +68,34 @@
 <script>
 export default {
     name: 'QuillDropdownForm',
+    props: {
+        title: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            default: '',
+        },
+        label: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            default: '',
+        },
+        icon: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            default: '',
+        },
+        items: {
+            /** @type { import('vue').PropType<any> } */
+            type: [Array, Object],
+            default: null,
+        },
+        remember: {
+            /** @type { import('vue').PropType<any> } */
+            type: Boolean,
+            default: false,
+        },
+    },
     emits: ['input'],
-    props: ['title', 'label', 'icon', 'items', 'remember'],
     data() {
         return {
             t: false,

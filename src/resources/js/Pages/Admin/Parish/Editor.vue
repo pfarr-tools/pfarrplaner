@@ -124,6 +124,9 @@ export default {
             /** @type {import('vue').PropType<Array<{ id: number | string, name: string }>>} */
             type: Array,
 
+            /**
+             * Standardwert für die Liste der Gemeinden.
+             */
             default: () => [],
         },
     },

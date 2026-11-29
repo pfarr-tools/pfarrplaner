@@ -29,18 +29,18 @@
 <template>
     <FormGroup
         :id="myId"
+        v-slot="field"
         :input-id="`${myId}Input`"
         :label="label"
         :help="help"
         :name="name"
         :pre-label="preLabel"
         :is-checked-item="isCheckedItem"
-        v-slot="field"
     >
         <Multiselect
             :id="field.fieldId"
-            :class="{ 'is-invalid': field.error }"
             v-model="myValue"
+            :class="{ 'is-invalid': field.error }"
             :options="resolvedOptions"
             :value-prop="resolvedIdKey"
             :label="resolvedTitleKey"
@@ -117,35 +117,125 @@ import { uid } from '../../../libraries/uid'
  * }} SelectizeSettings
  */
 
+/**
+ * Liefert ein leeres Array als Standardwert für Options-Properties.
+ *
+ * @returns {Array<unknown>} Ein neues, leeres Array.
+ */
+const emptyArrayDefault = () => []
+
 export default {
     name: 'FormSelectize',
     components: { FormGroup, Multiselect },
     props: {
-        label: String,
-        id: { type: null },
-        type: { type: String, default: 'text' },
-        name: String,
-        value: { type: null },
-        modelValue: { type: null },
-        items: Array,
-        idKey: { type: String, default: 'id' },
-        titleKey: { type: String, default: 'name' },
-        help: String,
-        placeholder: String,
-        error: String,
+        label: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            default: null,
+        },
+        id: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            default: null,
+        },
+        type: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            default: '',
+        },
+        name: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            default: null,
+        },
+        value: {
+            type: null,
+            default: null,
+        },
+        modelValue: {
+            type: null,
+            default: null,
+        },
+        items: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            default: emptyArrayDefault,
+        },
+        idKey: {
+            /** @type {import('vue').PropType<any>} */
+            type: String,
+            default: 'id',
+        },
+        titleKey: {
+            /** @type {import('vue').PropType<any>} */
+            type: String,
+            default: 'name',
+        },
+        help: {
+            /** @type {import('vue').PropType<any>} */
+            type: String,
+            default: null,
+        },
+        placeholder: {
+            /** @type {import('vue').PropType<any>} */
+            type: String,
+            default: null,
+        },
+        error: {
+            /** @type {import('vue').PropType<any>} */
+            type: String,
+            default: null,
+        },
         settings: {
             /** @type {import('vue').PropType<SelectizeSettings>} */
             type: Object,
+            /**
+             * Liefert die Standardeinstellungen als leeres Objekt.
+             */
             default: () => ({}),
         },
-        preLabel: String,
-        multiple: { type: Boolean, default: false },
-        canClear: { type: Boolean, default: true },
-        canDeselect: { type: Boolean, default: true },
-        disabled: { type: Boolean, default: false },
-        options: { type: Array, default: () => [] },
-        itemRenderer: { type: null },
-        optionRenderer: { type: null },
+        preLabel: {
+            /** @type {import('vue').PropType<any>} */
+            type: String,
+            default: null,
+        },
+        multiple: {
+            /** @type {import('vue').PropType<any>} */
+            type: Boolean,
+            default: false,
+        },
+        canClear: {
+            /** @type {import('vue').PropType<any>} */
+            type: Boolean,
+            default: true,
+        },
+        canDeselect: {
+            /** @type {import('vue').PropType<any>} */
+            type: Boolean,
+            default: true,
+        },
+        disabled: {
+            /** @type {import('vue').PropType<any>} */
+            type: Boolean,
+            default: false,
+        },
+        options: {
+            type: Array,
+            /**
+             * Liefert die Standardauswahl als leeres Array.
+             */
+            default: () => [],
+        },
+        itemRenderer: {
+            /** @type {import('vue').PropType<any>} */
+            type: Function,
+            default: null,
+        },
+        optionRenderer: {
+            /** @type {import('vue').PropType<any>} */
+            type: Function,
+            default: null,
+        },
         isCheckedItem: { type: Boolean },
     },
     emits: ['input', 'update:modelValue'],

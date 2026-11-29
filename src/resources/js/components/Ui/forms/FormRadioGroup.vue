@@ -39,15 +39,15 @@
                 ><span
                     :class="preLabel"
                     aria-hidden="true"
-                ></span> </span
+                /> </span
             >{{ label }}
         </legend>
         <div>
             <div
-                class="form-check"
-                :class="{ 'form-check-inline': inline }"
                 v-for="(subLabel, subValue, index) in items"
                 :key="subValue"
+                class="form-check"
+                :class="{ 'form-check-inline': inline }"
             >
                 <input
                     :id="`radio${myId}${index}`"
@@ -88,16 +88,43 @@
 import { uid } from '../../../libraries/uid'
 export default {
     name: 'FormRadioGroup',
-    emits: ['input', 'update:modelValue'],
     props: {
-        id: String,
-        label: String,
-        name: String,
-        modelValue: { type: null },
-        value: String,
-        help: String,
-        items: Object,
-        preLabel: String,
+        id: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            default: '',
+        },
+        label: {
+            type: String,
+            default: '',
+        },
+        name: {
+            type: String,
+            default: '',
+        },
+        modelValue: {
+            type: null,
+            default: null,
+        },
+        value: {
+            type: String,
+            default: '',
+        },
+        help: {
+            type: String,
+            default: '',
+        },
+        items: {
+            type: Object,
+            /**
+             * Liefert als Standardwert ein leeres Objekt.
+             */
+            default: () => ({}),
+        },
+        preLabel: {
+            type: String,
+            default: '',
+        },
         disabled: {
             type: Boolean,
             default: false,
@@ -106,6 +133,13 @@ export default {
             type: Boolean,
             default: true,
         },
+    },
+    emits: ['input', 'update:modelValue'],
+    data() {
+        return {
+            myId: this.id || uid(),
+            myValue: (this.modelValue !== undefined ? this.modelValue : this.value) || '',
+        }
     },
     computed: {
         pageError() {
@@ -140,12 +174,6 @@ export default {
                 .filter(Boolean)
                 .join(' ')
         },
-    },
-    data() {
-        return {
-            myId: this.id || uid(),
-            myValue: (this.modelValue !== undefined ? this.modelValue : this.value) || '',
-        }
     },
     watch: {
         modelValue(v) {

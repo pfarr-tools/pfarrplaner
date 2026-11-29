@@ -152,7 +152,13 @@ export default {
         DatasetSearch,
         DatasetShow,
     },
-    props: ['songbooks'],
+    props: {
+        songbooks: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            default: null,
+        },
+    },
     methods: {
         /**
          * Löscht das gewählte Liederbuch nach Rückfrage.

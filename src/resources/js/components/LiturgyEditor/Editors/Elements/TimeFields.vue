@@ -33,7 +33,7 @@
             <span
                 class="text-bold"
                 :class="open ? 'mdi mdi-chevron-down-circle' : 'mdi mdi-chevron-right-circle'"
-            ></span>
+            />
             Zusätzliche Zeitangaben</small
         >
         <div
@@ -42,16 +42,16 @@
         >
             <div class="col-sm-6">
                 <FormInput
-                    label="Benötigte Zeit"
                     v-model="editedElement.data.time"
+                    label="Benötigte Zeit"
                     placeholder="MM:SS"
                 />
             </div>
             <div class="col-sm-6">
                 <FormInput
+                    v-model="editedElement.data.wpm"
                     label="Abweichende Geschwindigkeit"
                     help="Worte pro Minute"
-                    v-model="editedElement.data.wpm"
                 />
             </div>
         </div>
@@ -63,7 +63,24 @@ import FormInput from '../../../Ui/forms/FormInput.vue'
 export default {
     name: 'TimeFields',
     components: { FormInput },
-    props: ['service', 'element', 'agendaMode'],
+    props: {
+        service: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            /** Liefert ein leeres Objekt als Standardwert. */
+            default: () => ({}),
+        },
+        element: {
+            type: Object,
+            /** Liefert ein leeres Objekt als Standardwert. */
+            default: () => ({}),
+        },
+        agendaMode: {
+            /** @type {import('vue').PropType<any>} */
+            type: Boolean,
+            default: false,
+        },
+    },
     data() {
         const editedElement = this.element
         editedElement.data.time = editedElement.data.time || ''

@@ -39,23 +39,25 @@
                         <tr>
                             <th>Bezeichnung</th>
                             <th>Angelegt</th>
-                            <th></th>
+                            <th />
                         </tr>
                     </thead>
                     <tbody>
                         <tr
-                            v-for="(token, key) in tokens"
+                            v-for="(listedToken, key) in tokens"
                             :key="key"
                         >
-                            <td>{{ token.name }}</td>
-                            <td>{{ moment(token.created_at).locale('de').format('LLLL') }}</td>
+                            <td>{{ listedToken.name }}</td>
+                            <td>
+                                {{ moment(listedToken.created_at).locale('de').format('LLLL') }}
+                            </td>
                             <td class="text-end">
                                 <button
                                     class="btn btn-sm btn-danger"
                                     title="Token löschen"
-                                    @click.prevent="deleteToken(token)"
+                                    @click.prevent="deleteToken(listedToken)"
                                 >
-                                    <span class="mdi mdi-delete"></span>
+                                    <span class="mdi mdi-delete" />
                                 </button>
                             </td>
                         </tr>
@@ -76,7 +78,7 @@
                     v-model="newTokenTitle"
                     label="Bezeichnung"
                     name="newTokenTitle"
-                ></FormInput>
+                />
                 <button
                     class="btn btn-success"
                     title="Token hinzufügen"
@@ -102,9 +104,21 @@ import FormInput from '../components/Ui/forms/FormInput.vue'
  */
 
 export default {
-    name: 'tokens',
+    name: 'Tokens',
     components: { FormInput, CardHeader, CardBody, Card },
-    props: ['tokens', 'token'],
+    props: {
+        tokens: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            /** Liefert eine leere Liste als Standardwert. */
+            default: () => [],
+        },
+        token: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            default: null,
+        },
+    },
     data() {
         return {
             newTokenTitle: '',

@@ -38,7 +38,18 @@ import EmbedCode from '../../../components/Reports/EmbedCode.vue'
 export default {
     name: 'Render',
     components: { EmbedCode },
-    props: ['html', 'title'],
+    props: {
+        html: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            required: true,
+        },
+        title: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            default: '',
+        },
+    },
 }
 </script>
 

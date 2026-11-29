@@ -35,7 +35,7 @@
             <span
                 v-if="icon"
                 :class="icon"
-            ></span>
+            />
             {{ description }}
         </span>
     </div>
@@ -44,7 +44,13 @@
 <script>
 export default {
     name: 'ControlledAccess',
-    props: ['service'],
+    props: {
+        service: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            required: true,
+        },
+    },
     data() {
         return {
             color: ['', 'yellow', 'green', 'greenyellow', 'dodgerblue', 'lightskyblue', 'red'][

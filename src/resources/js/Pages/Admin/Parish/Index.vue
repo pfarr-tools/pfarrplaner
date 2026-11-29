@@ -122,7 +122,13 @@ export default {
         DatasetPager,
         DatasetSearch,
     },
-    props: ['parishes'],
+    props: {
+        parishes: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            required: true,
+        },
+    },
     data() {
         return {}
     },

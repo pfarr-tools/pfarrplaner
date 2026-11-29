@@ -30,34 +30,34 @@
     <Modal
         title="Liturgischen Text einfügen"
         close-button-label="Einfügen"
-        @cancel="$emit('input', '')"
         min-height="50vh"
+        @cancel="$emit('input', '')"
         @close="$emit('input', myText)"
     >
         <div class="row">
             <div class="col-sm-6">
                 <div v-if="injectedLists.texts.length > 0">
                     <FormSelectize
+                        :key="injectedLists.texts.length"
+                        v-model="selectedText"
                         label="Textbaustein"
                         :options="injectedLists.texts"
                         title-key="title"
                         :settings="selectizeSettings"
-                        v-model="selectedText"
-                        :key="injectedLists.texts.length"
                     />
                 </div>
 
                 <FormGroup
                     v-if="myUnfilteredText.includes('[bestattung:')"
                     id="replacementFuneral"
+                    v-slot="field"
                     input-id="replacementFuneralInput"
                     label="Platzhalter ersetzen für Beerdigung"
-                    v-slot="field"
                 >
                     <select
                         :id="field.fieldId"
-                        class="form-control"
                         v-model="replacementFuneral"
+                        class="form-control"
                         :aria-describedby="field.describedBy || undefined"
                     >
                         <option
@@ -72,14 +72,14 @@
                 <FormGroup
                     v-if="myUnfilteredText.includes('[taufe:')"
                     id="replacementBaptism"
+                    v-slot="field"
                     input-id="replacementBaptismInput"
                     label="Platzhalter ersetzen für Taufe"
-                    v-slot="field"
                 >
                     <select
                         :id="field.fieldId"
-                        class="form-control"
                         v-model="replacementBaptism"
+                        class="form-control"
                         :aria-describedby="field.describedBy || undefined"
                     >
                         <option
@@ -94,14 +94,14 @@
                 <FormGroup
                     v-if="myUnfilteredText.includes('[trauung:')"
                     id="replacementWedding"
+                    v-slot="field"
                     input-id="replacementWeddingInput"
                     label="Platzhalter ersetzen für Trauung"
-                    v-slot="field"
                 >
                     <select
                         :id="field.fieldId"
-                        class="form-control"
                         v-model="replacementWedding"
+                        class="form-control"
                         :aria-describedby="field.describedBy || undefined"
                     >
                         <option
@@ -115,10 +115,9 @@
                 </FormGroup>
             </div>
             <div class="col-sm-6">
-                <div
-                    v-if="selectedText"
-                    v-html="myText"
-                />
+                <div v-if="selectedText">
+                    <RichText :html="myText" />
+                </div>
             </div>
         </div>
     </Modal>
@@ -126,6 +125,7 @@
 
 <script>
 import Modal from '../../../Ui/modals/Modal.vue'
+import RichText from '@/components/Ui/elements/RichText.vue'
 import FormSelectize from '../../../Ui/forms/FormSelectize.vue'
 import FormGroup from '../../../Ui/forms/FormGroup.vue'
 import { PronounSetFactory } from '../../../../libraries/PronounSets/PronounSetFactory'
@@ -134,7 +134,8 @@ import { NameService } from '../../../../libraries/NameService'
 
 export default {
     name: 'InsertLiturgicTextDialog',
-    emits: ['input'],
+    components: { FormGroup, FormSelectize, Modal, RichText },
+    inject: ['lists'],
     props: {
         service: {
             /** @type {import('vue').PropType<import('../../Types/LiturgyEditorTypes').Service>} */
@@ -142,8 +143,33 @@ export default {
             required: true,
         },
     },
-    components: { FormGroup, FormSelectize, Modal },
-    inject: ['lists'],
+    emits: ['input'],
+    data() {
+        return {
+            selectedText: '',
+            replacementBaptism: this.service.baptisms.length ? this.service.baptisms[0].id : null,
+            replacementFuneral: this.service.funerals.length ? this.service.funerals[0].id : null,
+            replacementWedding: this.service.weddings.length ? this.service.weddings[0].id : null,
+            selectizeSettings: {
+                searchField: ['title', 'source', 'data'],
+                render: {
+                    option: function (
+                        /** @type {import('../../Types/LiturgyEditorTypes').LiturgicalText} */ item,
+                        /** @type {(value: string | undefined) => string} */ escape,
+                    ) {
+                        let t = '<div>' + escape(item.title)
+                        if (item.source)
+                            t +=
+                                '<div class="text-sm text-muted">' +
+                                '<span class="mdi mdi-book"></span> ' +
+                                escape(item.source).replaceAll('\n', '<br />') +
+                                '</div>'
+                        return t + '</div>'
+                    },
+                },
+            },
+        }
+    },
     computed: {
         /**
          * Gibt die vom übergeordneten Editor bereitgestellten Auswahllisten zurück.
@@ -179,32 +205,6 @@ export default {
         myText() {
             return this.replaceMarkers(this.myUnfilteredText)
         },
-    },
-    data() {
-        return {
-            selectedText: '',
-            replacementBaptism: this.service.baptisms.length ? this.service.baptisms[0].id : null,
-            replacementFuneral: this.service.funerals.length ? this.service.funerals[0].id : null,
-            replacementWedding: this.service.weddings.length ? this.service.weddings[0].id : null,
-            selectizeSettings: {
-                searchField: ['title', 'source', 'data'],
-                render: {
-                    option: function (
-                        /** @type {import('../../Types/LiturgyEditorTypes').LiturgicalText} */ item,
-                        /** @type {(value: string | undefined) => string} */ escape,
-                    ) {
-                        let t = '<div>' + escape(item.title)
-                        if (item.source)
-                            t +=
-                                '<div class="text-sm text-muted">' +
-                                '<span class="mdi mdi-book"></span> ' +
-                                escape(item.source).replaceAll('\n', '<br />') +
-                                '</div>'
-                        return t + '</div>'
-                    },
-                },
-            },
-        }
     },
     methods: {
         /**

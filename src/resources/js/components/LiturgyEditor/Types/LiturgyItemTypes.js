@@ -26,6 +26,9 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+/**
+ * Erzeugt einen Abschnitt als Gruppierungselement für Liturgieeinträge.
+ */
 export function BlockType() {
     this.title = 'Abschnitt'
     this.typeDescription = 'Abschnitt'
@@ -33,6 +36,9 @@ export function BlockType() {
     this.items = []
 }
 
+/**
+ * Erzeugt einen Liturgieeintrag für freien Text.
+ */
 export function FreetextType() {
     this.title = 'Freier Text'
     this.typeDescription = 'Freitext'
@@ -40,24 +46,36 @@ export function FreetextType() {
     this.description = ''
 }
 
+/**
+ * Erzeugt einen Liturgieeintrag für ein Psalmgebet.
+ */
 export function PsalmType() {
     this.title = 'Psalmgebet'
     this.typeDescription = 'Psalmgebet'
     this.type = 'psalm'
 }
 
+/**
+ * Erzeugt einen Liturgieeintrag für eine Schriftlesung.
+ */
 export function ReadingType() {
     this.title = 'Schriftlesung'
     this.typeDescription = 'Schriftlesung'
     this.type = 'reading'
 }
 
+/**
+ * Erzeugt einen Liturgieeintrag für ein Lied.
+ */
 export function SongType() {
     this.title = 'Lied'
     this.typeDescription = 'Lied'
     this.type = 'song'
 }
 
+/**
+ * Erzeugt einen Liturgieeintrag für eine Predigt.
+ */
 export function SermonType() {
     this.title = 'Predigt'
     this.typeDescription = 'Predigt'

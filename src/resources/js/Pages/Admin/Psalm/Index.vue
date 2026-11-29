@@ -28,14 +28,15 @@
 
 <template>
     <admin-layout title="Psalmen">
-        <template v-slot:navbar-left>
+        <template #navbar-left>
             <NavButton
                 type="success"
                 icon="mdi mdi-plus"
                 title="Psalm hinzufügen"
                 :href="route('admin.psalms.create')"
-                >Neuer Psalm</NavButton
             >
+                Neuer Psalm
+            </NavButton>
         </template>
         <Dataset
             v-slot="{ ds }"
@@ -52,8 +53,8 @@
             >
                 <div class="col-md-6 mb-2 mb-md-0">
                     <DatasetSearch
-                        ds-search-placeholder="Suchen..."
                         ref="search"
+                        ds-search-placeholder="Suchen..."
                         autofocus
                     />
                 </div>
@@ -69,7 +70,7 @@
                                 <tr>
                                     <th>Referenz</th>
                                     <th>Titel</th>
-                                    <th></th>
+                                    <th />
                                 </tr>
                             </thead>
                             <DatasetItem tag="tbody">
@@ -133,12 +134,6 @@ import NavButton from '../../../components/Ui/buttons/NavButton.vue'
 
 export default {
     name: 'Index',
-    props: ['psalms'],
-    data() {
-        return {
-            myPsalms: this.psalms,
-        }
-    },
     components: {
         NavButton,
         Dataset,
@@ -147,6 +142,18 @@ export default {
         DatasetPager,
         DatasetSearch,
         DatasetShow,
+    },
+    props: {
+        psalms: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            default: null,
+        },
+    },
+    data() {
+        return {
+            myPsalms: this.psalms,
+        }
     },
     methods: {
         /**

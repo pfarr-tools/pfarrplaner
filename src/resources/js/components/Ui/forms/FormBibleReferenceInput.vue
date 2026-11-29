@@ -29,8 +29,9 @@
 <template>
     <div class="form-bible-reference-input">
         <FormGroup
-            :name="name"
             :id="myId"
+            v-slot="field"
+            :name="name"
             :input-id="`${myId}Input`"
             :label="label"
             :help="help"
@@ -38,7 +39,6 @@
             :required="required"
             :is-checked-item="isCheckedItem"
             :value="currentValue"
-            v-slot="field"
         >
             <div class="input-group">
                 <div
@@ -57,7 +57,7 @@
                         <span
                             class="mdi mdi-book-open-variant"
                             aria-hidden="true"
-                        ></span>
+                        />
                         <span class="visually-hidden">Vorschlag übernehmen</span>
                     </button>
                     <div class="dropdown-menu">
@@ -116,27 +116,27 @@
         </FormGroup>
         <div :key="myVersion">
             <small
+                v-if="myVersion != 'Eigener Text'"
                 class="form-text text-muted mt-0 p-0"
                 :title="myBibleText"
-                v-if="myVersion != 'Eigener Text'"
             >
                 <span
                     v-if="myBibleTextLoading"
                     class="mdi mdi-spin mdi-loading"
                     title="Bibeltext wird geladen..."
-                ></span>
+                />
                 <span v-else>{{ myBibleText }}</span>
                 <button
                     v-if="!myBibleTextLoading && myBibleText && clipboard"
                     type="button"
                     class="btn btn-link btn-sm p-0 ms-2 align-baseline"
-                    @click.prevent.stop="copyToClipboard"
                     title="Klicken, um den Text in die Zwischenablage zu kopieren"
+                    @click.prevent.stop="copyToClipboard"
                 >
                     <span
                         class="mdi mdi-content-copy"
                         aria-hidden="true"
-                    ></span>
+                    />
                     <span class="visually-hidden">Text in die Zwischenablage kopieren</span>
                 </button>
             </small>
@@ -153,11 +153,19 @@ import { uid } from '../../../libraries/uid'
 export default {
     name: 'FormBibleReferenceInput',
     components: { FormGroup },
-    emits: ['input', 'update:modelValue'],
     props: {
-        label: String,
-        id: String,
+        label: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            default: '',
+        },
+        id: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            default: '',
+        },
         type: {
+            /** @type { import('vue').PropType<any> } */
             type: String,
             default: 'text',
         },
@@ -165,11 +173,31 @@ export default {
             type: Boolean,
             default: false,
         },
-        name: String,
-        modelValue: { type: null },
-        value: { type: null },
-        help: String,
-        placeholder: String,
+        name: {
+            /** @type {import('vue').PropType<any>} */
+            type: String,
+            default: '',
+        },
+        modelValue: {
+            /** @type {import('vue').PropType<any>} */
+            type: [String, Number],
+            default: undefined,
+        },
+        value: {
+            /** @type {import('vue').PropType<any>} */
+            type: [String, Number],
+            default: undefined,
+        },
+        help: {
+            /** @type {import('vue').PropType<any>} */
+            type: String,
+            default: '',
+        },
+        placeholder: {
+            /** @type {import('vue').PropType<any>} */
+            type: String,
+            default: '',
+        },
         autofocus: Boolean,
         disabled: {
             type: Boolean,
@@ -180,6 +208,7 @@ export default {
             default: false,
         },
         sources: {
+            /** @type { import('vue').PropType<any> } */
             type: Object,
             default() {
                 return {}
@@ -206,11 +235,7 @@ export default {
             default: false,
         },
     },
-    computed: {
-        currentValue() {
-            return this.modelValue !== undefined ? this.modelValue : this.value
-        },
-    },
+    emits: ['input', 'update:modelValue'],
     data() {
         const sources = /** @type {Record<string, string>} */ (this.sources || {})
         const pageProps = /** @type {Record<string, {versions: string[]}>} */ (this.$page.props)
@@ -244,8 +269,10 @@ export default {
             myOptions,
         }
     },
-    mounted() {
-        if (this.currentValue) this.bibleText(this)
+    computed: {
+        currentValue() {
+            return this.modelValue !== undefined ? this.modelValue : this.value
+        },
     },
     watch: {
         currentValue(newVal) {
@@ -263,6 +290,9 @@ export default {
             this.myVersion = parts[1].replace(']', '').trim()
             this.myReference = parts[0].replace(/ $/, '')
         },
+    },
+    mounted() {
+        if (this.currentValue) this.bibleText(this)
     },
     methods: {
         bibleText: __.debounce((component) => {

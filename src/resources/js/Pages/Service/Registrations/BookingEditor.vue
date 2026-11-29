@@ -38,7 +38,7 @@
             ' Uhr'
         "
     >
-        <template v-slot:navbar-left>
+        <template #navbar-left>
             <SaveButton @click="register" />
         </template>
         <form
@@ -46,31 +46,31 @@
             @submit.prevent="register"
         >
             <FormInput
+                v-model="record.name"
                 name="name"
                 label="Nachname"
-                v-model="record.name"
                 required
             />
             <FormInput
+                v-model="record.first_name"
                 name="first_name"
                 label="Vorname"
-                v-model="record.first_name"
             />
             <FormTextarea
+                v-model="record.contact"
                 name="contact"
                 label="Kontaktdaten"
-                v-model="record.contact"
                 required
             />
             <FormInput
+                v-model="record.email"
                 name="email"
                 label="E-Mailadresse"
-                v-model="record.email"
             />
             <FormInput
+                v-model="record.number"
                 name="number"
                 label="Anzahl Personen"
-                v-model="record.number"
                 type="number"
             />
             <hr />
@@ -82,21 +82,21 @@
                 Felder einfach leer, um automatisch eine Position für diese Anmeldung zu finden.
             </p>
             <FormInput
+                v-model="record.fixed_seat"
                 name="fixed_seat"
                 label="Fester Sitzplatz"
-                v-model="record.fixed_seat"
                 placeholder="z.B. 1 für ganze Reihe 1, 1A für Platz 1A"
             />
             <FormInput
+                v-model="record.override_seats"
                 name="override_seats"
                 label="Abweichende Platzzahl an diesem Platz"
-                v-model="record.override_seats"
                 type="number"
             />
             <FormInput
+                v-model="record.override_split"
                 name="override_split"
                 label="Abweichende Aufteilung der betroffenen Reihe"
-                v-model="record.override_split"
             />
         </form>
     </admin-layout>
@@ -106,10 +106,22 @@
 import SaveButton from '../../../components/Ui/buttons/SaveButton.vue'
 import FormInput from '../../../components/Ui/forms/FormInput.vue'
 import FormTextarea from '../../../components/Ui/forms/FormTextarea.vue'
+
 export default {
     name: 'BookingEditor',
     components: { FormTextarea, FormInput, SaveButton },
-    props: ['service', 'booking'],
+    props: {
+        service: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            default: undefined,
+        },
+        booking: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            default: undefined,
+        },
+    },
     data() {
         return {
             record: this.booking,

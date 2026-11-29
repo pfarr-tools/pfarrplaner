@@ -38,15 +38,17 @@
             :src="'https://www.kirchenjahr-evangelisch.de/' + liturgy['litDetailsImage']"
         />
         <h3>{{ liturgy['title'] }}</h3>
-        <h4 v-if="liturgy['litProfileTitle']">{{ liturgy['litProfileTitle'] }}</h4>
+        <h4 v-if="liturgy['litProfileTitle']">
+            {{ liturgy['litProfileTitle'] }}
+        </h4>
         <h5>Kernaussage</h5>
-        <p v-html="liturgy['litProfileGist']" />
+        <p><RichText :html="liturgy['litProfileGist']" /></p>
         <h5>{{ liturgy['litDetailsHeadline'] }}</h5>
-        <p v-html="liturgy['litDetailsTeaser']" />
-        <p v-html="liturgy['litDetailsText']" />
+        <p><RichText :html="liturgy['litDetailsTeaser']" /></p>
+        <p><RichText :html="liturgy['litDetailsText']" /></p>
         <h5>{{ liturgy['litRitesTitle'] }}</h5>
-        <p v-html="liturgy['litRitesTeaser']" />
-        <div v-html="liturgy['litRitesText']" />
+        <p><RichText :html="liturgy['litRitesTeaser']" /></p>
+        <div><RichText :html="liturgy['litRitesText']" /></div>
         <hr />
         <small
             >Quelle:
@@ -64,10 +66,19 @@
 
 <script>
 import Modal from '../../Ui/modals/Modal.vue'
+import RichText from '@/components/Ui/elements/RichText.vue'
 export default {
     name: 'InfoWindow',
-    components: { Modal },
-    props: ['service'],
+    components: { Modal, RichText },
+    props: {
+        service: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            /** Liefert ein leeres Objekt als Standardwert. */
+            default: () => ({}),
+        },
+    },
+    emits: ['close'],
     data() {
         return {
             liturgy: this.service.liturgicalInfo,

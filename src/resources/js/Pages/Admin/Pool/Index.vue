@@ -35,11 +35,11 @@
         create-route-name="admin.pools.create"
         model-label="Pool"
     >
-        <template v-slot:table-header-additional-columns>
+        <template #table-header-additional-columns>
             <th>Kirchengemeinden</th>
             <th>Teilnehmer</th>
         </template>
-        <template v-slot:table-row-additional-columns="data">
+        <template #table-row-additional-columns="data">
             <td>
                 <span
                     v-for="city in data.row.cities"
@@ -68,7 +68,19 @@ export default {
     components: {
         ModelIndexPage,
     },
-    props: ['pools', 'canCreate'],
+    props: {
+        pools: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            /** Liefert eine leere Liste als Standardwert. */
+            default: () => [],
+        },
+        canCreate: {
+            /** @type {import('vue').PropType<any>} */
+            type: Boolean,
+            default: false,
+        },
+    },
     methods: {
         /**
          * Gibt die von der Tabelle gelieferten Daten zu Diagnosezwecken aus.

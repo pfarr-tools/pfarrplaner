@@ -28,7 +28,7 @@
 
 <template>
     <admin-layout title="Urlaubsantrag erstellen">
-        <template v-slot:navbar-left>
+        <template #navbar-left>
             <SaveButton
                 label="Erstellen"
                 title="Urlaubsantrag erstellen"
@@ -42,15 +42,15 @@
         >
             <FormCsrfToken />
             <FormSelectize
+                v-model="myAbsence"
                 name="absence"
                 label="Abwesenheitseintrag"
-                v-model="myAbsence"
                 :options="myAbsences"
             />
             <input
+                v-model="myAbsence"
                 type="hidden"
                 name="absence"
-                v-model="myAbsence"
             />
         </form>
     </admin-layout>
@@ -61,10 +61,23 @@ import SaveButton from '../../../components/Ui/buttons/SaveButton.vue'
 import FormSelectize from '../../../components/Ui/forms/FormSelectize.vue'
 import FormCsrfToken from '../../../components/Ui/forms/FormCsrfToken.vue'
 import { submitReportForm } from '../../../helpers/submitReportForm'
+/**
+ * Liefert ein leeres Array als Standardwert für Options-Properties.
+ *
+ * @returns {Array<unknown>} Ein neues, leeres Array.
+ */
+const emptyArrayDefault = () => []
+
 export default {
     name: 'Setup',
-    props: ['absences'],
     components: { FormCsrfToken, FormSelectize, SaveButton },
+    props: {
+        absences: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            default: emptyArrayDefault,
+        },
+    },
     data() {
         const myAbsences = this.absences
 

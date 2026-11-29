@@ -3,6 +3,9 @@ import HomeTab from '@/components/ServiceEditor/tabs/HomeTab.vue'
 
 const location = { id: 5, name: 'Stadtkirche', city: { name: 'Musterstadt' } }
 
+/**
+ * Erzeugt einen vollständigen Beispiel-Gottesdienst für Tests.
+ */
 const baseService = () => ({
     id: 1,
     city_id: 1,
@@ -48,6 +51,9 @@ const stubs = {
     FormRadioGroup: true,
 }
 
+/**
+ * Mountet den Home-Tab mit überschreibbaren Gottesdiensten.
+ */
 function mountIt(serviceOverrides = {}) {
     return mount(HomeTab, {
         props: {
@@ -114,7 +120,9 @@ describe('HomeTab event date range bridge', () => {
 
         w.vm.setEventDateRange([new Date(2025, 1, 10), new Date(2025, 1, 12)])
 
-        expect(moment(w.vm.myService.date).format('YYYY-MM-DD HH:mm:ss')).toBe('2025-02-10 00:00:00')
+        expect(moment(w.vm.myService.date).format('YYYY-MM-DD HH:mm:ss')).toBe(
+            '2025-02-10 00:00:00',
+        )
         expect(moment(w.vm.myService.end).format('YYYY-MM-DD HH:mm:ss')).toBe('2025-02-12 23:59:59')
     })
 
@@ -127,7 +135,9 @@ describe('HomeTab event date range bridge', () => {
 
         w.vm.setEventDateRange([new Date(2025, 1, 10, 9, 30), new Date(2025, 1, 12, 18, 15)])
 
-        expect(moment(w.vm.myService.date).format('YYYY-MM-DD HH:mm:ss')).toBe('2025-02-10 09:30:00')
+        expect(moment(w.vm.myService.date).format('YYYY-MM-DD HH:mm:ss')).toBe(
+            '2025-02-10 09:30:00',
+        )
         expect(moment(w.vm.myService.end).format('YYYY-MM-DD HH:mm:ss')).toBe('2025-02-12 18:15:00')
     })
 })

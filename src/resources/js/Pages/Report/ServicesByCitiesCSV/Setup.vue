@@ -28,7 +28,7 @@
 
 <template>
     <admin-layout title="Liste der Gottesdienste für bestimmte Kirchengemeinden erstellen">
-        <template v-slot:navbar-left>
+        <template #navbar-left>
             <SaveButton
                 label="Erstellen"
                 title="Liste der Gottesdienste für bestimmte Kirchengemeinden erstellen"
@@ -42,21 +42,21 @@
         >
             <FormCsrfToken />
             <FormSelectize
+                v-model="myCities"
                 name="cities[]"
                 label="Kirchengemeinden"
-                v-model="myCities"
                 :options="cities"
                 multiple
             />
             <FormCheck
+                v-model="myFullLocation"
                 name="full_location"
                 label="Komplette Ortsangabe bei der Bezeichung des Gottesdienstortes"
-                v-model="myFullLocation"
             />
             <FormDateRangePicker
-                label="Von"
                 v-model:from="myStart"
                 v-model:to="myEnd"
+                label="Von"
                 iso-date
             />
         </form>
@@ -72,13 +72,22 @@ import FormCheck from '../../../components/Ui/forms/FormCheck.vue'
 import { submitReportForm } from '../../../helpers/submitReportForm'
 export default {
     name: 'Setup',
-    props: ['cities'],
     components: {
         FormCheck,
         FormDateRangePicker,
         FormCsrfToken,
         FormSelectize,
         SaveButton,
+    },
+    props: {
+        cities: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            /**
+             * Liefert als Standardwert eine leere Liste.
+             */
+            default: () => [],
+        },
     },
     data() {
         const myStart = moment().startOf('month').add(1, 'month')

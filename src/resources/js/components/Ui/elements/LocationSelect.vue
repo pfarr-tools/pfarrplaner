@@ -69,25 +69,57 @@ import { uid } from '../../../libraries/uid'
 
 export default {
     name: 'LocationSelect',
-    emits: ['input', 'update:modelValue', 'set-location'],
     components: { FormGroup, Multiselect },
     props: {
-        label: String,
-        id: String,
-        name: String,
-        modelValue: { type: null },
-        value: { type: null },
-        help: String,
-        placeholder: String,
-        locations: Array,
-        error: String,
+        label: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            default: '',
+        },
+        id: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            default: '',
+        },
+        name: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            default: '',
+        },
+        modelValue: {
+            type: null,
+            default: undefined,
+        },
+        value: {
+            type: null,
+            default: null,
+        },
+        help: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            default: '',
+        },
+        placeholder: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            default: '',
+        },
+        locations: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            /** Ohne übergebene Orte steht keine Auswahl zur Verfügung. */
+            default: () => [],
+        },
+        error: {
+            /** @type {import('vue').PropType<any>} */
+            type: String,
+            default: '',
+        },
         useInput: Boolean,
         returnObject: Boolean,
         multiple: Boolean,
     },
-    mounted() {
-        if (this.myId === '') this.myId = uid()
-    },
+    emits: ['input', 'update:modelValue', 'set-location'],
     data() {
         const initVal = this.modelValue !== undefined ? this.modelValue : this.value
         /** @type {LocationValue} */
@@ -155,6 +187,9 @@ export default {
         modelValue(newVal) {
             this.myValue = this.normalizeValue(newVal)
         },
+    },
+    mounted() {
+        if (this.myId === '') this.myId = uid()
     },
     methods: {
         /**

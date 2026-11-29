@@ -28,7 +28,7 @@
 
 <template>
     <admin-layout title="Dienstplan für einzelne Dienste erstellen">
-        <template v-slot:navbar-left>
+        <template #navbar-left>
             <SaveButton
                 label="Erstellen"
                 title="Dienstplan für einzelne Dienste erstellen"
@@ -42,40 +42,40 @@
         >
             <FormCsrfToken />
             <CityLocationFilter
+                v-model:city-model-value="myCities"
+                v-model:location-model-value="myLocations"
                 :cities="cities"
                 :locations="locations"
                 city-label="Plan für folgende Kirchengemeinden erstellen"
                 location-label="Auf folgende Orte beschränken"
                 location-placeholder="Leer lassen für alle Orte"
-                v-model:city-model-value="myCities"
-                v-model:location-model-value="myLocations"
             />
             <FormSelectize
+                v-model="mySelectedMinistries"
                 name="ministries[]"
                 label="Dienste"
                 :options="myMinistries"
-                v-model="mySelectedMinistries"
                 multiple
             />
             <FormDateRangePicker
-                label="Gottesdienste von"
                 v-model:from="myStart"
                 v-model:to="myEnd"
+                label="Gottesdienste von"
                 iso-date
             />
             <FormRadioGroup
+                v-model="myFileFormat"
                 name="file_format"
                 label="Dateiformat"
-                v-model="myFileFormat"
                 :items="{
                     pdf: 'PDF-Datei',
                     xlsx: 'Microsoft Excel-Tabelle',
                 }"
             />
             <FormCheck
+                v-model="includeHeader"
                 name="includeHeader"
                 label="Überschriftenblock mit ausgeben"
-                v-model="includeHeader"
             />
         </form>
     </admin-layout>
@@ -90,9 +90,22 @@ import FormRadioGroup from '../../../components/Ui/forms/FormRadioGroup.vue'
 import FormCheck from '../../../components/Ui/forms/FormCheck.vue'
 import CityLocationFilter from '../../../components/Reports/CityLocationFilter.vue'
 import { submitReportForm } from '../../../helpers/submitReportForm'
+/**
+ * Liefert ein leeres Array als Standardwert für Options-Properties.
+ *
+ * @returns {Array<unknown>} Ein neues, leeres Array.
+ */
+const emptyArrayDefault = () => []
+
+/**
+ * Liefert ein leeres Objekt als Standardwert für Options-Properties.
+ *
+ * @returns {Object} Ein neues, leeres Objekt.
+ */
+const emptyObjectDefault = () => ({})
+
 export default {
     name: 'Setup',
-    props: ['cities', 'locations', 'ministries'],
     components: {
         CityLocationFilter,
         FormCheck,
@@ -101,6 +114,23 @@ export default {
         FormCsrfToken,
         FormSelectize,
         SaveButton,
+    },
+    props: {
+        cities: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            default: emptyArrayDefault,
+        },
+        locations: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            default: emptyArrayDefault,
+        },
+        ministries: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            default: emptyObjectDefault,
+        },
     },
     data() {
         const myMinistries = []

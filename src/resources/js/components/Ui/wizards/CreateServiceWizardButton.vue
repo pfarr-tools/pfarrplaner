@@ -33,9 +33,42 @@
  * @property {string} name Displayed name of the city.
  */
 
+/**
+ * Liefert ein leeres Array als Standardwert für Options-Properties.
+ *
+ * @returns {Array<unknown>} Ein neues, leeres Array.
+ */
+const emptyArrayDefault = () => []
+
 export default {
     name: 'CreateServiceWizardButton',
-    props: ['cities', 'type', 'date', 'events', 'title'],
+    props: {
+        cities: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            default: emptyArrayDefault,
+        },
+        type: {
+            /** @type {import('vue').PropType<any>} */
+            type: String,
+            default: null,
+        },
+        date: {
+            /** @type {import('vue').PropType<any>} */
+            type: String,
+            default: null,
+        },
+        events: {
+            /** @type {import('vue').PropType<any>} */
+            type: Boolean,
+            default: false,
+        },
+        title: {
+            /** @type {import('vue').PropType<any>} */
+            type: String,
+            default: null,
+        },
+    },
     data() {
         return {
             myClass: this.type ? 'btn-' + this.type : 'btn-light',
@@ -75,12 +108,12 @@ export default {
             :title="myTitle"
             :href="route('service.create', { city: cities[0].id, date: myDate })"
         >
-            <span class="mdi mdi-church"></span>
+            <span class="mdi mdi-church" />
             <span class="d-none d-md-inline">{{ myTitle }}</span>
         </inertia-link>
         <div
-            class="dropdown"
             v-if="cities.length > 1"
+            class="dropdown"
         >
             <button
                 v-if="cities.length > 1"
@@ -92,28 +125,28 @@ export default {
                 aria-haspopup="true"
                 aria-expanded="false"
             >
-                <span class="mdi mdi-church"></span>
+                <span class="mdi mdi-church" />
                 <span class="d-none d-md-inline">{{ myTitle }}</span>
                 <span class="visually-hidden">Weitere Optionen aufklappen</span>
             </button>
             <div class="dropdown-menu p-1">
                 <button
                     v-for="city in cities"
+                    :key="city.name + city.id"
                     type="button"
                     class="dropdown-item"
-                    :key="city.name + city.id"
                     @click="createNewEntry(city)"
                 >
                     {{ city.name }}
                 </button>
                 <hr
-                    class="dropdown-divider"
                     v-if="!events"
+                    class="dropdown-divider"
                 />
                 <inertia-link
+                    v-if="!events"
                     class="dropdown-item"
                     :href="route('inputs.setup', { input: 'multipleServices' })"
-                    v-if="!events"
                 >
                     Mehrere Gottesdienste auf einmal anlegen...
                 </inertia-link>

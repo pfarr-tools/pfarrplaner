@@ -29,18 +29,18 @@
 <template>
     <admin-layout title="Mit Outlook verbinden">
         <FormSelectize
+            v-model="myType"
             label="Welche Art von Kalender möchtest du mit Outlook verbinden?"
             :options="calendarLinks"
-            v-model="myType"
         />
         <div
             v-if="link && link.needs.includes('cities')"
             :key="link.id"
         >
             <FormSelectize
+                v-model="myForm.cities"
                 label="Daten für folgende Kirchengemeinden mit einschließen"
                 :options="cities"
-                v-model="myForm.cities"
                 multiple
             />
         </div>
@@ -49,8 +49,8 @@
             :key="link.id"
         >
             <FormCheck
-                label="Versteckte Gottesdienste mit einbeziehen"
                 v-model="myForm.includeHidden"
+                label="Versteckte Gottesdienste mit einbeziehen"
             />
         </div>
         <hr />
@@ -74,10 +74,10 @@
                             class="btn btn-outline-secondary"
                             type="button"
                             :disabled="!url"
-                            @click="copyToClipboard"
                             title="In die Zwischenablage kopieren"
+                            @click="copyToClipboard"
                         >
-                            <span class="fa fa-clipboard"></span>
+                            <span class="fa fa-clipboard" />
                         </button>
                     </div>
                 </div>
@@ -115,8 +115,32 @@ import FormCheck from '../../components/Ui/forms/FormCheck.vue'
 
 export default {
     name: 'Connect',
-    props: ['calendarLinks', 'cities'],
     components: { FormCheck, FormSelectize },
+    props: {
+        calendarLinks: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            required: true,
+        },
+        cities: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            required: true,
+        },
+    },
+    data() {
+        const calendarLinks = /** @type {CalendarLink[]} */ (this.calendarLinks || [])
+        const cities = /** @type {CityOption[]} */ (this.cities || [])
+        return {
+            myType: calendarLinks.length ? calendarLinks[0].id : null,
+            feedToken: /** @type {string | null} */ (null),
+            creatingToken: false,
+            myForm: /** @type {CalendarLinkForm} */ ({
+                cities: cities.length ? [cities[0].id] : [],
+                includeHidden: false,
+            }),
+        }
+    },
     computed: {
         /**
          * Ermittelt den gewählten Kalenderlink anhand seiner Kennung.
@@ -151,19 +175,6 @@ export default {
             }
             return route('ical.export', data)
         },
-    },
-    data() {
-        const calendarLinks = /** @type {CalendarLink[]} */ (this.calendarLinks || [])
-        const cities = /** @type {CityOption[]} */ (this.cities || [])
-        return {
-            myType: calendarLinks.length ? calendarLinks[0].id : null,
-            feedToken: /** @type {string | null} */ (null),
-            creatingToken: false,
-            myForm: /** @type {CalendarLinkForm} */ ({
-                cities: cities.length ? [cities[0].id] : [],
-                includeHidden: false,
-            }),
-        }
     },
     methods: {
         /** Generate a one-time Sanctum token for the selected calendar URL. */

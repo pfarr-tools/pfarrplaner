@@ -106,9 +106,17 @@ import { initializeServiceRealtime } from './services/ServiceRealtime.js'
 const pages = import.meta.glob('./Pages/**/*.vue')
 
 createInertiaApp({
+    /**
+     * Lädt die passende Inertia-Seite anhand des Namens.
+     */
     resolve: (name) => pages[`./Pages/${name}.vue`](),
     setup({ el, App, props, plugin }) {
-        const app = createApp({ render: () => h(App, props) })
+        const app = createApp({
+            /**
+             * Rendert die Inertia-Anwendung mit den übergebenen Props.
+             */
+            render: () => h(App, props),
+        })
         const settings = reactive(props.initialPage.props.settings ?? {})
         app.config.globalProperties.$settings = settings
 
@@ -123,9 +131,9 @@ createInertiaApp({
         app.mixin(AssetMixin)
         app.mixin(PfarrplanerAPIMixin)
 
-        app.component('admin-layout', AdminLayout)
-        app.component('inertia-link', Link) // backward-compat alias
-        app.component('date-picker', DatePickerShim)
+        app.component('AdminLayout', AdminLayout)
+        app.component('InertiaLink', Link) // backward-compat alias
+        app.component('DatePicker', DatePickerShim)
 
         app.directive('focus', {
             mounted(el) {

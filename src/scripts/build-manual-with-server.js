@@ -18,10 +18,16 @@ const START_TIMEOUT = Number(process.env.MANUAL_BUILD_START_TIMEOUT || 30_000)
 const SKIP_DUSK = ['1', 'true', 'yes'].includes(String(process.env.SKIP_DUSK || '').toLowerCase())
 const SERVER_LOG = path.resolve('storage/logs/manual-build-server.log')
 
+/**
+ * Gibt einen Build-Schritt mit Präfix auf der Konsole aus.
+ */
 function logStep(message) {
     console.log(`\n==> ${message}`)
 }
 
+/**
+ * Liest die Variablen einer .env-Datei in ein Objekt ein.
+ */
 function parseEnvFile(file) {
     if (!fs.existsSync(file)) {
         return {}
@@ -58,6 +64,9 @@ function parseEnvFile(file) {
         }, {})
 }
 
+/**
+ * Ermittelt die erste vorhandene Dusk-.env-Datei.
+ */
 function resolveDuskEnvFile() {
     const appEnv = process.env.APP_ENV || 'local'
     const candidates = [
@@ -69,6 +78,9 @@ function resolveDuskEnvFile() {
     return candidates.find((file) => fs.existsSync(file))
 }
 
+/**
+ * Baut die Umgebungsvariablen für den Handbuch-Build zusammen.
+ */
 function buildManualEnv() {
     const duskEnvFile = resolveDuskEnvFile()
     const duskEnv = duskEnvFile ? parseEnvFile(duskEnvFile) : {}
@@ -80,6 +92,9 @@ function buildManualEnv() {
     }
 }
 
+/**
+ * Führt einen externen Befehl aus und wartet auf seinen Abschluss.
+ */
 function run(command, args, options = {}) {
     return new Promise((resolve, reject) => {
         const child = spawn(command, args, {
@@ -100,10 +115,16 @@ function run(command, args, options = {}) {
     })
 }
 
+/**
+ * Wartet, bis ein TCP-Port erreichbar ist oder ein Timeout eintritt.
+ */
 function waitForPort(host, port, timeoutMs) {
     const startedAt = Date.now()
 
     return new Promise((resolve, reject) => {
+        /**
+         * Versucht wiederholt, eine Verbindung zum Zielport herzustellen.
+         */
         const tryConnect = () => {
             const socket = net.createConnection({ host, port })
 
@@ -128,6 +149,9 @@ function waitForPort(host, port, timeoutMs) {
     })
 }
 
+/**
+ * Beendet den temporären Server und wartet auf seinen Exit.
+ */
 function stopServer(server) {
     if (!server || server.killed) return Promise.resolve()
 

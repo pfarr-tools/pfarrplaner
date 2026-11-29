@@ -31,28 +31,28 @@
         <div class="row">
             <div class="col-md-4">
                 <PeopleSelect
+                    v-model="myService.pastors"
                     name="participants[P][]"
                     :label="labels.pastor"
                     :people="people"
                     :teams="teams"
-                    v-model="myService.pastors"
                     :include-teams-from-city="myService.city"
                     :city="myService.city"
                     @count="updatePeopleCounter"
                 />
                 <FormCheck
+                    v-model="myService.need_predicant"
                     name="need_predicant"
                     :label="'Für diesen Gottesdienst wird ein:e ' + labels.predicant + ' benötigt.'"
-                    v-model="myService.need_predicant"
                 />
             </div>
             <div class="col-md-4">
                 <PeopleSelect
+                    v-model="myService.organists"
                     name="participants[O][]"
                     :label="labels.organist"
                     :people="people"
                     :teams="teams"
-                    v-model="myService.organists"
                     :include-teams-from-city="myService.city"
                     :city="myService.city"
                     @count="updatePeopleCounter"
@@ -60,11 +60,11 @@
             </div>
             <div class="col-md-4">
                 <PeopleSelect
+                    v-model="myService.sacristans"
                     name="participants[M][]"
                     :label="labels.sacristan"
                     :people="people"
                     :teams="teams"
-                    v-model="myService.sacristans"
                     :include-teams-from-city="myService.city"
                     :city="myService.city"
                     @count="updatePeopleCounter"
@@ -73,9 +73,9 @@
         </div>
         <hr />
         <FormRadioGroup
+            v-model="myService.wtc_category"
             name="wtc_category"
             label="Einstufung für Hauptamtliche mit AZE"
-            v-model="myService.wtc_category"
             :items="{
                 '': 'ohne Kategorie',
                 HG: 'Hauptgottesdienst',
@@ -84,30 +84,34 @@
         />
         <hr />
         <div>
-            <label><span class="mdi mdi-account-multiple"></span> Weitere Dienste</label>
+            <label><span class="mdi mdi-account-multiple" /> Weitere Dienste</label>
         </div>
         <div class="row">
-            <div class="col-md-6"><label>Dienstbeschreibung</label></div>
-            <div class="col-md-6"><label>Eingeteilte Personen</label></div>
+            <div class="col-md-6">
+                <label>Dienstbeschreibung</label>
+            </div>
+            <div class="col-md-6">
+                <label>Eingeteilte Personen</label>
+            </div>
         </div>
         <MinistryRow
             v-for="(members, title, index) in myService.ministriesByCategory"
-            :title="String(title)"
-            :members="members"
-            :index="Number(index)"
-            :people="people"
-            :teams="teams"
             :key="
                 'ministry_rows' +
                 Object.entries(myService.ministriesByCategory).length +
                 '_' +
                 index
             "
-            :ministries="ministries"
             v-model="myService.ministriesByCategory"
-            @delete="deleteRow"
+            :title="String(title)"
+            :members="members"
+            :index="Number(index)"
+            :people="people"
+            :teams="teams"
+            :ministries="ministries"
             :include-teams-from-city="myService.city"
             :city="myService.city"
+            @delete="deleteRow"
             @count="updatePeopleCounter"
         />
         <button
@@ -123,7 +127,7 @@
                 title="Liste der Beteiligten ('Credits') kopieren"
                 @click.prevent="copyCredits"
             >
-                <span class="mdi mdi-content-copy"></span>
+                <span class="mdi mdi-content-copy" />
                 <span class="d-none d-md-inline">Liste der Beteiligten ("Credits") kopieren</span>
             </button>
             <div
@@ -159,23 +163,48 @@ export default {
         FormCheck,
     },
     props: {
-        service: { type: Object, required: true },
-        locations: { type: Array, default: () => [] },
-        days: { type: Array, default: () => [] },
-        people: { type: Array, default: () => [] },
-        ministries: { type: Array, default: () => [] },
-        teams: { type: Array, default: () => [] },
-    },
-    computed: {
-        /**
-         * Localized role labels provided by Inertia.
-         *
-         * @returns {import('../types').ServiceLabels} Role labels.
-         */
-        labels() {
-            return /** @type {import('../types').ServiceLabels} */ (this.$page.props.labels)
+        service: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            required: true,
+        },
+        locations: {
+            type: Array,
+            /**
+             * Liefert als Standardwert eine leere Liste.
+             */
+            default: () => [],
+        },
+        days: {
+            type: Array,
+            /**
+             * Liefert als Standardwert eine leere Liste.
+             */
+            default: () => [],
+        },
+        people: {
+            type: Array,
+            /**
+             * Liefert als Standardwert eine leere Liste.
+             */
+            default: () => [],
+        },
+        ministries: {
+            type: Array,
+            /**
+             * Liefert als Standardwert eine leere Liste.
+             */
+            default: () => [],
+        },
+        teams: {
+            type: Array,
+            /**
+             * Liefert als Standardwert eine leere Liste.
+             */
+            default: () => [],
         },
     },
+    emits: ['count'],
     data() {
         const myService = this.service
         if (!myService.ministriesByCategory || myService.ministriesByCategory.length === 0)
@@ -198,6 +227,16 @@ export default {
             locationUpdating: false,
             creditsCopied: false,
         }
+    },
+    computed: {
+        /**
+         * Localized role labels provided by Inertia.
+         *
+         * @returns {import('../types').ServiceLabels} Role labels.
+         */
+        labels() {
+            return /** @type {import('../types').ServiceLabels} */ (this.$page.props.labels)
+        },
     },
     methods: {
         addRow() {

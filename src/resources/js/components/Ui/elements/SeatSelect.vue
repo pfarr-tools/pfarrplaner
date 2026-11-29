@@ -68,11 +68,83 @@ import FormSelectize from '../forms/FormSelectize.vue'
  * @property {string} color Colour of the seat.
  */
 
+/**
+ * Liefert ein leeres Array als Standardwert für Options-Properties.
+ *
+ * @returns {Array<unknown>} Ein neues, leeres Array.
+ */
+const emptyArrayDefault = () => []
+
+/**
+ * Liefert ein leeres Objekt als Standardwert für Options-Properties.
+ *
+ * @returns {Object} Ein neues, leeres Objekt.
+ */
+const emptyObjectDefault = () => ({})
+
 export default {
     name: 'SeatSelect',
-    emits: ['update:modelValue'],
     components: { FormSelectize },
-    props: ['location', 'label', 'help', 'multiple', 'name', 'excludeSections', 'modelValue'],
+    props: {
+        location: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            default: emptyObjectDefault,
+        },
+        label: {
+            /** @type {import('vue').PropType<any>} */
+            type: String,
+            default: null,
+        },
+        help: {
+            /** @type {import('vue').PropType<any>} */
+            type: String,
+            default: null,
+        },
+        multiple: {
+            /** @type {import('vue').PropType<any>} */
+            type: Boolean,
+            default: false,
+        },
+        name: {
+            /** @type {import('vue').PropType<any>} */
+            type: String,
+            default: null,
+        },
+        excludeSections: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            default: emptyArrayDefault,
+        },
+        modelValue: {
+            /** @type {import('vue').PropType<any>} */
+            type: String,
+            default: null,
+        },
+    },
+    emits: ['update:modelValue'],
+    data() {
+        /** @type {string[]} */
+        const myValue = this.modelValue ? String(this.modelValue).split(',') : []
+        myValue.forEach((value, key) => {
+            if (
+                (isNaN(Number(value)) && value.length === 2) ||
+                (!isNaN(Number(value)) && value.length === 1)
+            ) {
+                myValue[key] = '0' + value
+            }
+        })
+        return {
+            myLocation: this.location,
+            mySelectizeSettings: {
+                labelField: 'title',
+                valueField: 'title',
+                searchField: ['title', 'section'],
+            },
+            excludedSections: this.excludeSections,
+            myValue: myValue,
+        }
+    },
     computed: {
         /**
          * Selectable seats derived from the location seating plan.
@@ -117,28 +189,6 @@ export default {
             })
             return items
         },
-    },
-    data() {
-        /** @type {string[]} */
-        const myValue = this.modelValue ? String(this.modelValue).split(',') : []
-        myValue.forEach((value, key) => {
-            if (
-                (isNaN(Number(value)) && value.length === 2) ||
-                (!isNaN(Number(value)) && value.length === 1)
-            ) {
-                myValue[key] = '0' + value
-            }
-        })
-        return {
-            myLocation: this.location,
-            mySelectizeSettings: {
-                labelField: 'title',
-                valueField: 'title',
-                searchField: ['title', 'section'],
-            },
-            excludedSections: this.excludeSections,
-            myValue: myValue,
-        }
     },
     methods: {
         /**

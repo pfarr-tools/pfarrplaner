@@ -28,22 +28,23 @@
 
 <template>
     <admin-layout :title="myTag.name ? myTag.name + ' bearbeiten' : 'Neue Kennzeichnung'">
-        <template v-slot:navbar-left>
+        <template #navbar-left>
             <SaveButton @click="saveTag" />
             <NavButton
-                class="ms-1"
                 v-if="myTag.id"
-                @click="deleteTag"
+                class="ms-1"
                 type="danger"
                 title="Kennzeichnung löschen"
                 icon="mdi mdi-delete"
-                >Löschen</NavButton
+                @click="deleteTag"
             >
+                Löschen
+            </NavButton>
         </template>
         <FormInput
+            v-model="myTag.name"
             name="name"
             label="Bezeichnung"
-            v-model="myTag.name"
         />
     </admin-layout>
 </template>
@@ -55,7 +56,14 @@ import NavButton from '../../../components/Ui/buttons/NavButton.vue'
 export default {
     name: 'Editor',
     components: { NavButton, SaveButton, FormInput },
-    props: ['tag'],
+    props: {
+        tag: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            /** Liefert ein leeres Objekt als Standardwert. */
+            default: () => ({}),
+        },
+    },
     data() {
         let myTag = this.tag
         if (undefined === myTag) myTag = { id: null, name: '', code: '' }

@@ -34,27 +34,28 @@
                 title="Plan für die Kinderkirche anzeigen"
                 icon="mdi mdi-table"
                 @click="showTable"
-                >Eingabe anzeigen</NavButton
             >
+                Eingabe anzeigen
+            </NavButton>
         </template>
         <FormSelectize
+            v-model="setup.cities"
             label="Planungstabelle für folgende Kirchengemeinden erstellen"
             :options="cities"
-            v-model="setup.cities"
             name="cities"
             multiple
         />
         <FormSelectize
+            v-model="setup.locations"
             label="Auf folgende Orte beschränken"
             placeholder="Leer lassen für alle Orte"
-            v-model="setup.locations"
             :options="locations"
             multiple
         />
         <DateRangeInput
             label="Zeitraum"
             :model-value="dateRange"
-            @update:modelValue="onDateRangeChange"
+            @update:model-value="onDateRangeChange"
         />
     </admin-layout>
 </template>
@@ -66,7 +67,24 @@ import DateRangeInput from '../../../components/Ui/elements/DateRangeInput.vue'
 export default {
     name: 'Setup',
     components: { DateRangeInput, NavButton, FormSelectize },
-    props: ['cities', 'locations'],
+    props: {
+        cities: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            /**
+             * Liefert als Standardwert eine leere Liste.
+             */
+            default: () => [],
+        },
+        locations: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            /**
+             * Liefert als Standardwert eine leere Liste.
+             */
+            default: () => [],
+        },
+    },
     data() {
         return {
             setup: {

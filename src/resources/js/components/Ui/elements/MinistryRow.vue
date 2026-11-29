@@ -43,23 +43,23 @@
         </div>
         <div class="col-md-5">
             <PeopleSelect
-                :name="'ministries[' + index + ']' + '[people][]'"
                 v-model="myMembers"
+                :name="'ministries[' + index + ']' + '[people][]'"
                 :teams="teams"
                 :people="people"
-                @input="changed"
                 :include-teams-from-city="includeTeamsFromCity"
                 :city="city"
+                @input="changed"
                 @count="$emit('count')"
             />
         </div>
         <div class="col-md-1 text-end">
             <button
                 class="btn btn-danger btn-sm"
-                @click.prevent="deleteRow()"
                 title="Reihe entfernen"
+                @click.prevent="deleteRow()"
             >
-                <span class="mdi mdi-delete"></span>
+                <span class="mdi mdi-delete" />
             </button>
         </div>
     </div>
@@ -77,20 +77,63 @@ import PeopleSelect from './PeopleSelect.vue'
 
 export default {
     name: 'MinistryRow',
-    emits: ['input', 'update:modelValue', 'count', 'delete'],
     components: { PeopleSelect, Multiselect },
     props: {
-        title: String,
-        members: Array,
-        people: Array,
-        index: Number,
-        ministries: Array,
-        modelValue: { type: null },
-        value: Object,
-        includeTeamsFromCity: Object,
-        teams: Array,
-        city: Object,
+        title: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            default: '',
+        },
+        members: {
+            type: Array,
+            /**
+             * Liefert als Standardwert eine leere Liste.
+             */
+            default: () => [],
+        },
+        people: {
+            type: Array,
+            /**
+             * Liefert als Standardwert eine leere Liste.
+             */
+            default: () => [],
+        },
+        index: {
+            type: Number,
+            default: null,
+        },
+        ministries: {
+            type: Array,
+            /**
+             * Liefert als Standardwert eine leere Liste.
+             */
+            default: () => [],
+        },
+        modelValue: {
+            type: null,
+            default: null,
+        },
+        value: {
+            type: Object,
+            default: null,
+        },
+        includeTeamsFromCity: {
+            type: Object,
+            default: null,
+        },
+        teams: {
+            type: Array,
+            /**
+             * Liefert als Standardwert eine leere Liste.
+             */
+            default: () => [],
+        },
+        city: {
+            type: Object,
+            default: null,
+        },
     },
+    emits: ['input', 'update:modelValue', 'count', 'delete'],
     data() {
         /** @type {Ministry[]} */
         const myMinistries = []

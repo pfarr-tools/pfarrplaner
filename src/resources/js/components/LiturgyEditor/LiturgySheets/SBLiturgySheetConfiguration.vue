@@ -58,7 +58,18 @@ export default {
         FormCheck,
         LiturgySheetConfigurationForm,
     },
-    props: ['service', 'sheet'],
+    props: {
+        service: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            required: true,
+        },
+        sheet: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            required: true,
+        },
+    },
     data() {
         return {
             myConfig: this.sheet.config,

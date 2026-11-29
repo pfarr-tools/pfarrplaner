@@ -58,6 +58,9 @@ describe('rite editor autosave integration', () => {
         const context = {
             myFuneral: {
                 id: 11,
+                /**
+                 * Liefert die Ausgangsdaten des Formulars für den Auto-Save-Test.
+                 */
                 data: () => ({ id: 11, attachments: [{ id: 2 }], buried_name: 'Old name' }),
             },
             applyFormData,
@@ -66,7 +69,14 @@ describe('rite editor autosave integration', () => {
         }
         const event = {
             target: {
-                files: [{ text: async () => JSON.stringify({ id: 11, buried_name: 'New name' }) }],
+                files: [
+                    {
+                        /**
+                         * Liefert den Inhalt der simulierten Importdatei.
+                         */
+                        text: async () => JSON.stringify({ id: 11, buried_name: 'New name' }),
+                    },
+                ],
                 value: 'selected.json',
             },
         }

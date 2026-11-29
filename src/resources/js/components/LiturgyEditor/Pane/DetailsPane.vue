@@ -31,14 +31,14 @@
         <div class="row">
             <div class="col-sm-9">
                 <div
-                    class="liturgy-editor-details-pane p-1"
-                    v-scroll-to
                     :key="state"
+                    v-scroll-to
+                    class="liturgy-editor-details-pane p-1"
                 >
                     <component
                         :is="editorComponent"
-                        :element="editedElement"
                         v-model="editedElement"
+                        :element="editedElement"
                         :service="service"
                         :agenda-mode="agendaMode"
                         :markers="markers"
@@ -48,11 +48,11 @@
             </div>
             <div class="col-sm-3">
                 <PeoplePane
-                    @save="save"
                     :service="service"
                     :element="editedElement"
                     :agenda-mode="agendaMode"
                     :ministries="ministriesForPeoplePane"
+                    @save="save"
                 />
             </div>
         </div>
@@ -104,6 +104,7 @@ export default {
         SermonEditor,
         SongEditor,
     },
+    inject: ['lists'],
     props: {
         element: {
             /** @type {import('vue').PropType<import('../Types/LiturgyEditorTypes').LiturgyElement>} */
@@ -124,7 +125,20 @@ export default {
             default: null,
         },
     },
-    inject: ['lists'],
+    emits: ['unfocus'],
+    data() {
+        const dataType = String(this.element.data_type || '')
+        return {
+            savedState: /** @type {import('../Types/LiturgyEditorTypes').LiturgyItem} */ (
+                /** @type {unknown} */ (Object.assign({}, this.element))
+            ),
+            editorComponent: dataType.charAt(0).toUpperCase() + dataType.slice(1) + 'Editor',
+            editedElement: /** @type {import('../Types/LiturgyEditorTypes').LiturgyItem} */ (
+                /** @type {unknown} */ (this.element)
+            ),
+            state: 1,
+        }
+    },
     computed: {
         /**
          * Gibt die vom übergeordneten Editor bereitgestellten Auswahllisten zurück.
@@ -148,19 +162,6 @@ export default {
                 /** @type {unknown} */ (this.injectedLists.ministries)
             )
         },
-    },
-    data() {
-        const dataType = String(this.element.data_type || '')
-        return {
-            savedState: /** @type {import('../Types/LiturgyEditorTypes').LiturgyItem} */ (
-                /** @type {unknown} */ (Object.assign({}, this.element))
-            ),
-            editorComponent: dataType.charAt(0).toUpperCase() + dataType.slice(1) + 'Editor',
-            editedElement: /** @type {import('../Types/LiturgyEditorTypes').LiturgyItem} */ (
-                /** @type {unknown} */ (this.element)
-            ),
-            state: 1,
-        }
     },
     methods: {
         /**

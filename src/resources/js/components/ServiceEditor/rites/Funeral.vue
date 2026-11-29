@@ -29,8 +29,8 @@
 <template>
     <div class="funeral row">
         <div
-            class="col-md-2"
             v-if="showService"
+            class="col-md-2"
         >
             {{ moment(funeral.service.date).format('DD.MM.YYYY') }}<br />
             {{ funeral.service.timeText }}<br />
@@ -64,7 +64,7 @@
                             :href="route('funeral.appointment.ical', funeral)"
                             title="In den Kalender übernehmen"
                         >
-                            <span class="mdi mdi-calendar"></span> Trauergespräch am
+                            <span class="mdi mdi-calendar" /> Trauergespräch am
                             {{
                                 DateTime.fromISO(funeral.appointment)
                                     .setZone('Europe/Berlin', { keepLocalTime: true })
@@ -108,10 +108,11 @@
         </div>
         <div class="col-md-3">
             <FileDragReceiver
-                multi
-                v-model="myFuneral.attachments"
-                :upload-route="route('funeral.attach', funeral.id)"
                 :key="Object.keys(myFuneral.attachments).length"
+                :list="myFuneral.attachments"
+                multi
+                :upload-route="route('funeral.attach', funeral.id)"
+                @input="myFuneral.attachments = $event"
             >
                 <Attachment
                     v-for="(attachment, key) in funeral.attachments"
@@ -132,14 +133,14 @@
                 class="btn btn-sm btn-light"
                 title="Bestattung bearbeiten"
                 :href="route('funerals.edit', { modelId: funeral.id })"
-                ><span class="mdi mdi-pencil"></span
-            ></a>
+                ><span class="mdi mdi-pencil"
+            /></a>
             <button
                 class="btn btn-sm btn-danger"
                 title="Bestattung löschen"
                 @click.prevent="deleteFuneral"
             >
-                <span class="mdi mdi-delete"></span>
+                <span class="mdi mdi-delete" />
             </button>
         </div>
     </div>
@@ -166,7 +167,21 @@ export default {
         Attachment,
         CheckedProcessItem,
     },
-    props: ['funeral', 'showService', 'showPastor'],
+    props: {
+        funeral: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            default: null,
+        },
+        showService: {
+            type: Boolean,
+            default: false,
+        },
+        showPastor: {
+            type: Boolean,
+            default: false,
+        },
+    },
     data() {
         return {
             myFuneral: this.funeral,

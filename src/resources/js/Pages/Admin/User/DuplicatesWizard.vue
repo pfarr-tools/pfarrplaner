@@ -49,14 +49,14 @@
                                         : 'mdi mdi-account-question-outline text-secondary'
                                 "
                                 class="me-1"
-                            ></span>
+                            />
                             Behalten
                         </div>
                         <div class="mb-2">
                             <FormInput
-                                class="mb-1"
                                 :id="`duplicateTitle${person.id}`"
                                 v-model="person.editTitle"
+                                class="mb-1"
                                 placeholder="Titel (z.B. Pfarrer, Dr.)"
                             />
                             <div class="row g-2 mb-1">
@@ -115,9 +115,9 @@
                         >
                             <div class="me-2 mt-1">
                                 <input
-                                    type="checkbox"
                                     :id="'dup-' + dup.id"
                                     v-model="dup.selected"
+                                    type="checkbox"
                                 />
                             </div>
                             <label
@@ -132,7 +132,7 @@
                                             : 'mdi mdi-account-question-outline text-secondary'
                                     "
                                     class="me-1"
-                                ></span>
+                                />
                                 <strong>{{ dup.fullNameText }}</strong>
                                 <small class="d-block">
                                     <span
@@ -183,19 +183,25 @@ import SaveButton from '../../../components/Ui/buttons/SaveButton.vue'
 
 export default {
     name: 'DuplicatesWizard',
+    components: { SaveButton, FormSelectize, FormInput },
     props: {
         possibleDuplicates: {
             /** @type {import('vue').PropType<import('./UserTypes').DuplicateUser[]>} */
             type: Array,
+            /**
+             * Liefert als Standardwert eine leere Liste.
+             */
             default: () => [],
         },
         withoutDuplicates: {
             /** @type {import('vue').PropType<import('./UserTypes').DuplicateUser[]>} */
             type: Array,
+            /**
+             * Liefert als Standardwert eine leere Liste.
+             */
             default: () => [],
         },
     },
-    components: { SaveButton, FormSelectize, FormInput },
     /**
      * Erzeugt den bearbeitbaren Zustand der Duplikatliste.
      *

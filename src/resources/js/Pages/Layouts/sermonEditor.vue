@@ -26,15 +26,21 @@
   - along with this program.  If not, see <http://www.gnu.org/licenses/>.
   -->
 
-<template></template>
+<template>
+    <slot />
+</template>
 
 <script>
 export default {
-    name: 'sermonEditor',
+    name: 'SermonEditor',
     props: {
         sermon: {
+            /** @type { import('vue').PropType<any> } */
             type: Object,
-            default: {
+            /**
+             * Liefert ein leeres Predigt-Objekt als Standardwert.
+             */
+            default: () => ({
                 title: '',
                 subtitle: '',
                 reference: '',
@@ -51,7 +57,7 @@ export default {
                 external_url: '',
                 cc_license: false,
                 permit_handouts: false,
-            },
+            }),
         },
     },
 }

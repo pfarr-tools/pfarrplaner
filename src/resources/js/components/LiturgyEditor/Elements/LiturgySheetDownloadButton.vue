@@ -30,15 +30,15 @@
     <div v-if="hasDownload">
         <div class="dropdown">
             <button
+                id="liturgySheetDownloadButton"
                 class="btn btn-secondary dropdown-toggle"
                 type="button"
-                id="liturgySheetDownloadButton"
                 data-bs-toggle="dropdown"
                 aria-haspopup="true"
                 aria-expanded="false"
                 title="Dokumente herunterladen"
             >
-                <span class="mdi mdi-download me-lg-1"></span>
+                <span class="mdi mdi-download me-lg-1" />
                 <span class="d-none d-lg-inline">Herunterladen</span>
             </button>
             <div
@@ -66,10 +66,10 @@
                 v-if="dialogs[sheet.key]"
                 :title="dialogTitle(sheet)"
                 :allow-cancel="!sheet.configurationCloseOnly"
-                @close="handleDialogClose(sheet)"
-                @cancel="dialogs[sheet.key] = false"
                 :close-button-label="dialogCloseButtonLabel(sheet)"
                 cancel-button-label="Abbrechen"
+                @close="handleDialogClose(sheet)"
+                @cancel="dialogs[sheet.key] = false"
             >
                 <component
                     :is="sheet.configurationComponent"

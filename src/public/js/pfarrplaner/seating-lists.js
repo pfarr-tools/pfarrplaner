@@ -26,17 +26,17 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+/**
+ * Zeigt für alle Sitzplatzlisten-Felder einen Ladehinweis an.
+ *
+ * Die nicht mehr verwendete Auswahl-Logik wurde entfernt; das Skript wird von
+ * keiner Seite mehr eingebunden und hatte daher keine Laufzeitwirkung.
+ */
 function loadSeatingLists() {
-    $('.seatingRowList').each(function(){
-        // save value to array
-        var val = $(this).val();
-        var el = el;
-        var items = [];
-        val.split(',').forEach(function (e){
-            items.push(e.trim());
-        });
-        $(this).html('<span class="fa fa-spinner fa-spin"></span> Sitzplatzliste wird geladen...');
-        var sel = '<select name="' + $(el).attr('name') +'">';
-        sel += '</select>';
-    });
+    $('.seatingRowList').each(function () {
+        $(this).html('<span class="fa fa-spinner fa-spin"></span> Sitzplatzliste wird geladen...')
+    })
 }
+
+// Die Funktion bleibt als global aufrufbares API erhalten, wird aber nicht automatisch gestartet.
+window.loadSeatingLists = loadSeatingLists

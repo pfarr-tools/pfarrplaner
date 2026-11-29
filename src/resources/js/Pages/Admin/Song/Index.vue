@@ -28,14 +28,15 @@
 
 <template>
     <admin-layout title="Lieder">
-        <template v-slot:navbar-left>
+        <template #navbar-left>
             <NavButton
                 type="success"
                 icon="mdi mdi-plus"
                 title="Lied hinzufügen"
                 :href="route('admin.songs.create')"
-                >Neues Lied</NavButton
             >
+                Neues Lied
+            </NavButton>
         </template>
         <Dataset
             v-slot="{ ds }"
@@ -49,8 +50,8 @@
             >
                 <div class="col-md-6 mb-2 mb-md-0">
                     <DatasetSearch
-                        ds-search-placeholder="Suchen..."
                         ref="search"
+                        ds-search-placeholder="Suchen..."
                         autofocus
                     />
                 </div>
@@ -66,7 +67,7 @@
                                 <tr>
                                     <th>Referenz</th>
                                     <th>Titel</th>
-                                    <th></th>
+                                    <th />
                                 </tr>
                             </thead>
                             <DatasetItem tag="tbody">
@@ -156,7 +157,6 @@ import NavButton from '../../../components/Ui/buttons/NavButton.vue'
 
 export default {
     name: 'Index',
-    props: ['songs'],
     components: {
         NavButton,
         Dataset,
@@ -165,6 +165,14 @@ export default {
         DatasetPager,
         DatasetSearch,
         DatasetShow,
+    },
+    props: {
+        songs: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            /** Liefert eine leere Liste als Standardwert. */
+            default: () => [],
+        },
     },
     computed: {
         searchableSongs() {

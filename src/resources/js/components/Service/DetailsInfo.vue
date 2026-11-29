@@ -35,13 +35,13 @@
             <b>{{ service.titleText }}</b>
         </div>
         <div
-            class="service-description"
             v-if="
                 service.weddings.length > 0 &&
                 (can('gd-kasualien-lesen') || can('gd-kasualien-barbeiten'))
             "
+            class="service-description"
         >
-            <span class="mdi mdi-ring"></span>
+            <span class="mdi mdi-ring" />
             <CalendarServiceWedding
                 v-for="(wedding, index) in service.weddings"
                 :key="wedding.id"
@@ -51,13 +51,13 @@
             />
         </div>
         <div
-            class="service-description"
             v-if="
                 service.funerals.length > 0 &&
                 (can('gd-kasualien-lesen') || can('gd-kasualien-barbeiten'))
             "
+            class="service-description"
         >
-            <span class="mdi mdi-grave-stone"></span>
+            <span class="mdi mdi-grave-stone" />
             <CalendarServiceFuneral
                 v-for="(wedding, index) in service.weddings"
                 :key="wedding.id"
@@ -66,18 +66,17 @@
                 :trail="Number(index) > 0"
             />
         </div>
+        <div class="service-description">
+            <RichText :html="service.descriptionText" />
+        </div>
         <div
-            class="service-description"
-            v-html="service.descriptionText"
-        ></div>
-        <div
-            class="service-description"
             v-if="service.internal_remarks"
+            class="service-description"
         >
             <span
                 class="mdi mdi-eye-off"
                 title="Anmerkung nur für den internen Gebrauch"
-            ></span>
+            />
             {{ service.internal_remarks }}
         </div>
 
@@ -105,13 +104,13 @@
         />
         <div v-if="can('gd-kasualien-lesen') || can('gd-kasualien-nur-statistik')">
             <div
-                class="service-description"
                 v-if="service.baptisms.length > 0"
+                class="service-description"
             >
                 <span
                     class="mdi mdi-water"
                     :title="can('gd-kasualien-lesen') ? service.baptismsText : ''"
-                ></span>
+                />
                 {{ service.baptisms.length }}
             </div>
         </div>
@@ -122,13 +121,32 @@
 import CalendarServiceWedding from '../Calendar/Service/Wedding.vue'
 import CalendarServiceFuneral from '../Calendar/Service/Funeral.vue'
 import CalendarServiceParticipants from '../Calendar/Service/Participants.vue'
+import RichText from '@/components/Ui/elements/RichText.vue'
 
 /** @typedef {import('../Calendar/calendarTypes').CalendarPageProps} CalendarPageProps */
 
+/**
+ * Liefert ein leeres Objekt als Standardwert für Options-Properties.
+ *
+ * @returns {Object} Ein neues, leeres Objekt.
+ */
+const emptyObjectDefault = () => ({})
+
 export default {
     name: 'DetailsInfo',
-    components: { CalendarServiceParticipants, CalendarServiceFuneral, CalendarServiceWedding },
-    props: ['service'],
+    components: {
+        CalendarServiceParticipants,
+        CalendarServiceFuneral,
+        CalendarServiceWedding,
+        RichText,
+    },
+    props: {
+        service: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            default: emptyObjectDefault,
+        },
+    },
     data() {
         const myService = this.service
         if (Array.isArray(myService.ministriesByCategory)) myService.ministriesByCategory = {}

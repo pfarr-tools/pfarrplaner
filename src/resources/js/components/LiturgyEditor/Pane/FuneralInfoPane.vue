@@ -38,9 +38,9 @@
                     Verstorben: {{ dodString }}
                     <span
                         class="mdi mdi-content-copy"
-                        @click.prevent.stop="copyToClipboard"
                         title="Klicken, um den Text in die Zwischenablage zu kopieren"
-                    ></span>
+                        @click.prevent.stop="copyToClipboard"
+                    />
                 </div>
                 <div class="col-md-2">
                     <BibleReference
@@ -54,8 +54,9 @@
                         class="btn btn-light btn-sm"
                         :href="route('funerals.edit', funeral.id)"
                         title="Beerdigung bearbeiten"
-                        ><span class="mdi mdi-pencil"></span
-                    ></inertia-link>
+                    >
+                        <span class="mdi mdi-pencil" />
+                    </inertia-link>
                 </div>
             </div>
         </div>
@@ -69,7 +70,22 @@ import BibleReference from '../Elements/BibleReference.vue'
 export default {
     name: 'FuneralInfoPane',
     components: { BibleReference },
-    props: ['service', 'funeral'],
+    props: {
+        service: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            default: null,
+        },
+        funeral: {
+            type: Object,
+            default: null,
+        },
+    },
+    data() {
+        return {
+            liturgy: { funeral: this.funeral.text },
+        }
+    },
     computed: {
         age() {
             if (!this.funeral.dod || !this.funeral.dob) return null
@@ -87,11 +103,6 @@ export default {
                 ')'
             )
         },
-    },
-    data() {
-        return {
-            liturgy: { funeral: this.funeral.text },
-        }
     },
     methods: {
         copyToClipboard() {

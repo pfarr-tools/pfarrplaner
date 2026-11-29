@@ -11,7 +11,7 @@
                         class="btn btn-primary"
                         @click.prevent="saveAdvertising"
                     >
-                        <span class="mdi mdi-content-save d-md-none"></span>
+                        <span class="mdi mdi-content-save d-md-none" />
                         <span class="d-none d-md-inline">Speichern</span>
                     </button>
                     <button
@@ -29,14 +29,14 @@
                             class="dropdown-item"
                             @click.prevent="saveAdvertising"
                         >
-                            <span class="mdi mdi-content-save"></span> Speichern, ohne zu schließen
+                            <span class="mdi mdi-content-save" /> Speichern, ohne zu schließen
                         </button>
                         <button
                             type="button"
                             class="dropdown-item"
                             @click.prevent="cancelEdit"
                         >
-                            <span class="mdi mdi-cancel"></span> Schließen, ohne zu speichern
+                            <span class="mdi mdi-cancel" /> Schließen, ohne zu speichern
                         </button>
                     </div>
                 </div>
@@ -45,8 +45,9 @@
                     class="btn btn-danger"
                     @click.prevent="deleteService"
                 >
-                    <span class="mdi mdi-delete d-md-none"></span
-                    ><span class="d-none d-md-inline">Löschen</span>
+                    <span class="mdi mdi-delete d-md-none" /><span class="d-none d-md-inline"
+                        >Löschen</span
+                    >
                 </button>
             </template>
             <template #navbar-right>
@@ -55,33 +56,37 @@
                     role="group"
                     aria-label="Bereich umschalten"
                 >
-                    <inertia-link
+                    <InertiaLink
                         class="btn btn-outline-secondary"
                         :href="route('service.edit', service.slug)"
                     >
-                        <span class="mdi mdi-pencil me-1"></span
-                        ><span class="d-none d-xl-inline">Bearbeiten</span>
-                    </inertia-link>
-                    <inertia-link
+                        <span class="mdi mdi-pencil me-1" /><span class="d-none d-xl-inline"
+                            >Bearbeiten</span
+                        >
+                    </InertiaLink>
+                    <InertiaLink
                         class="btn btn-outline-secondary"
                         :href="route('liturgy.editor', service.slug)"
                     >
-                        <span class="mdi mdi-view-list me-1"></span
-                        ><span class="d-none d-xl-inline">Liturgie</span>
-                    </inertia-link>
-                    <inertia-link
+                        <span class="mdi mdi-view-list me-1" /><span class="d-none d-xl-inline"
+                            >Liturgie</span
+                        >
+                    </InertiaLink>
+                    <InertiaLink
                         class="btn btn-outline-secondary"
                         :href="route('service.sermon.editor', service.slug)"
                     >
-                        <span class="mdi mdi-microphone me-1"></span
-                        ><span class="d-none d-xl-inline">Predigt</span>
-                    </inertia-link>
+                        <span class="mdi mdi-microphone me-1" /><span class="d-none d-xl-inline"
+                            >Predigt</span
+                        >
+                    </InertiaLink>
                     <button
                         type="button"
                         class="btn btn-secondary"
                     >
-                        <span class="mdi mdi-bullhorn me-1"></span
-                        ><span class="d-none d-xl-inline">Werbung</span>
+                        <span class="mdi mdi-bullhorn me-1" /><span class="d-none d-xl-inline"
+                            >Werbung</span
+                        >
                     </button>
                 </div>
             </template>
@@ -97,7 +102,7 @@
                     </div>
                     <span class="badge text-bg-light">{{ service.dateText || '' }}</span>
                 </div>
-                <ads-tab
+                <AdsTab
                     :service="service"
                     :config="adsConfig"
                     :ad-channels="adChannels"
@@ -115,10 +120,26 @@ export default {
     name: 'ServiceAdEditor',
     components: { AdsTab, InertiaLink },
     props: {
-        service: { type: Object, required: true },
-        backRoute: { type: String, default: null },
-        adsConfig: { type: Object, required: true },
-        adChannels: { type: Object, required: true },
+        service: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            required: true,
+        },
+        backRoute: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            default: null,
+        },
+        adsConfig: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            required: true,
+        },
+        adChannels: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            required: true,
+        },
     },
     methods: {
         /** Persist the advertising text and channel schedules. */

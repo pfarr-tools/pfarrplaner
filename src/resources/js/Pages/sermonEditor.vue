@@ -416,6 +416,9 @@ export default {
             /** @type {import('vue').PropType<SermonService[]>} */
             type: Array,
 
+            /**
+             * Liefert als Standardwert eine leere Liste.
+             */
             default: () => [],
         },
         service: {
@@ -479,6 +482,9 @@ export default {
                         }),
                     ],
 
+                    /**
+                     * Wird beim Aktualisieren des Editors aufgerufen und übernimmt den geänderten Text.
+                     */
                     onUpdate: ({ editor }) => {
                         editedSermon.text = editor.getHTML()
                         component.textUpdated++
@@ -495,6 +501,9 @@ export default {
                         }),
                     ],
 
+                    /**
+                     * Wird beim Aktualisieren des Editors aufgerufen und übernimmt den geänderten Text.
+                     */
                     onUpdate: ({ editor }) => {
                         editedSermon.literature = editor.getHTML()
                     },

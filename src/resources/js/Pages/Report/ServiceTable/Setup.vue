@@ -28,7 +28,7 @@
 
 <template>
     <admin-layout title="Jahresplan der Gottesdienste erstellen">
-        <template v-slot:navbar-left>
+        <template #navbar-left>
             <SaveButton
                 label="Erstellen"
                 title="Jahresplan der Gottesdienste erstellen"
@@ -42,32 +42,32 @@
         >
             <FormCsrfToken />
             <CityLocationFilter
+                v-model:city-model-value="myCities"
+                v-model:location-model-value="myLocations"
                 :cities="cities"
                 :locations="locations"
                 city-label="Jahresplan für folgende Kirchengemeinden erstellen"
                 location-label="Auf folgende Orte beschränken"
                 location-placeholder="Leer lassen für alle Orte"
-                v-model:city-model-value="myCities"
-                v-model:location-model-value="myLocations"
             />
             <FormInput
+                v-model="myYear"
                 name="year"
                 label="Jahr"
-                v-model="myYear"
                 type="number"
             />
             <FormSelectize
+                v-model="myMinistries"
                 name="ministries[]"
                 label="Folgende Dienste mit einschließen"
                 :options="ministries"
-                v-model="myMinistries"
                 multiple
             />
             <FormSelectize
+                v-model="myNameFormat"
                 name="name_format"
                 label="Namen ausgeben als"
                 :options="nameFormats"
-                v-model="myNameFormat"
             />
         </form>
     </admin-layout>
@@ -82,8 +82,24 @@ import CityLocationFilter from '../../../components/Reports/CityLocationFilter.v
 import { submitReportForm } from '../../../helpers/submitReportForm'
 export default {
     name: 'Setup',
-    props: ['cities', 'locations', 'ministries'],
     components: { CityLocationFilter, FormInput, FormCsrfToken, FormSelectize, SaveButton },
+    props: {
+        cities: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            required: true,
+        },
+        locations: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            required: true,
+        },
+        ministries: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            required: true,
+        },
+    },
     data() {
         const nameFormats = [
             { id: 1, name: 'Pfr. Müller' },

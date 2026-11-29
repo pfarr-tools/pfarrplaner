@@ -26,27 +26,44 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+/**
+ * Fügt eine weitere Zeile für eine Datei und ihre Beschreibung hinzu.
+ *
+ * Der Zähler liegt als `window.attachments` bereit, damit alle Skripte
+ * denselben Index für neue Formularzeilen verwenden.
+ */
 function addAttachmentRow() {
-    attachments++;
+    const index = window.attachments + 1
+    window.attachments = index
 
-    $('#newAttachments').append('<div class="row form-group">' +
-        '<div class="col-md-6">' +
-        '<input class="form-control" type="text" name="attachment_text[' + attachments + ']" placeholder="Beschreibung der Datei" />' +
-        '</div><div class="col-md-6">' +
-        '<input class="form-control" type="file" name="attachments[' + attachments + ']" placeholder="Datei auswählen" />' +
-        '</div>' +
-        '</div>');
+    $('#newAttachments').append(
+        '<div class="row form-group">' +
+            '<div class="col-md-6">' +
+            '<input class="form-control" type="text" name="attachment_text[' +
+            index +
+            ']" placeholder="Beschreibung der Datei" />' +
+            '</div><div class="col-md-6">' +
+            '<input class="form-control" type="file" name="attachments[' +
+            index +
+            ']" placeholder="Datei auswählen" />' +
+            '</div>' +
+            '</div>',
+    )
 
     $('.attachment-row').click(function () {
-        window.location.href = $(this).data('route');
-    });
+        window.location.href = $(this).data('route')
+    })
 
     $('.btn-remove-attachment').click(function () {
-        $('#newAttachments').append('<input type="hidden" name="remove_attachment[]" value="' + $(this).data('attachment') + '" />');
-        $(this).parent().parent().remove();
-    });
+        $('#newAttachments').append(
+            '<input type="hidden" name="remove_attachment[]" value="' +
+                $(this).data('attachment') +
+                '" />',
+        )
+        $(this).parent().parent().remove()
+    })
 }
 
 $(document).ready(function () {
-    addAttachmentRow();
-});
+    addAttachmentRow()
+})

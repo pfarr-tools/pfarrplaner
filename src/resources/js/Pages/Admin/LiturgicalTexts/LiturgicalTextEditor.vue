@@ -59,6 +59,9 @@ export default {
         codes: {
             /** @type {import('vue').PropType<import('./LiturgicalTextTypes').SelectOption[]>} */
             type: Array,
+            /**
+             * Liefert als Standardwert eine leere Textliste.
+             */
             default: () => [],
         },
     },
@@ -103,6 +106,9 @@ export default {
                 new Editor({
                     content: this.text.text || '',
                     extensions: [StarterKit, Underline],
+                    /**
+                     * Übernimmt den HTML-Inhalt des Editors in den Text.
+                     */
                     onUpdate: ({ editor }) => {
                         myText.text = editor.getHTML()
                     },
@@ -131,7 +137,7 @@ export default {
 
 <template>
     <admin-layout title="Text bearbeiten">
-        <template v-slot:navbar-left>
+        <template #navbar-left>
             <SaveButton
                 label="Speichern"
                 title="Text speichern"
@@ -144,12 +150,13 @@ export default {
                 icon="mdi mdi-delete"
                 type="danger"
                 @click="deleteText"
-                >Löschen</NavButton
             >
+                Löschen
+            </NavButton>
         </template>
         <FormInput
-            label="Titel"
             v-model="myText.title"
+            label="Titel"
         />
         <FormGroup label="Text">
             <EditorContent
@@ -158,22 +165,22 @@ export default {
             />
         </FormGroup>
         <FormTextarea
-            label="Quellenangaben"
             v-model="myText.source"
+            label="Quellenangaben"
         />
         <FormTextarea
-            label="Anmerkungen"
             v-model="myText.notice"
+            label="Anmerkungen"
         />
         <FormSelectize
-            label="Code"
             v-model="myText.agenda_code"
+            label="Code"
             :options="codes"
             :settings="selectizeSettings"
-        ></FormSelectize>
+        />
         <FormSelectize
-            label="Enthält Variablen für"
             v-model="myText.needs_replacement"
+            label="Enthält Variablen für"
             :options="replacementOptions"
         />
     </admin-layout>

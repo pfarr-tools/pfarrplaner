@@ -60,6 +60,7 @@
                         <div class="card-body">
                             <FormFileUploader
                                 ref="uploader"
+                                v-model="myService.attachments"
                                 :parent="myService"
                                 :upload-route="route('service.attach', myService.slug)"
                                 :chunk-upload-route="route('api.attachment-uploads.start')"
@@ -67,7 +68,6 @@
                                     target_type: 'App\\Models\\Service',
                                     target_id: myService.id,
                                 }"
-                                v-model="myService.attachments"
                                 :presets="imagePresets"
                                 help-text="Bilder hierher ziehen oder auswählen"
                             />
@@ -117,8 +117,7 @@
                                             <span
                                                 class="mdi mdi-crop"
                                                 aria-hidden="true"
-                                            ></span
-                                            ><span class="visually-hidden"
+                                            /><span class="visually-hidden"
                                                 >Als Quelle verwenden</span
                                             >
                                         </button>
@@ -169,7 +168,7 @@
                                                 ><span
                                                     class="mdi mdi-image-plus"
                                                     aria-hidden="true"
-                                                ></span>
+                                                />
                                                 Kein Zuschnitt</span
                                             >
                                         </div>
@@ -182,7 +181,7 @@
                                             <span
                                                 class="mdi mdi-delete"
                                                 aria-hidden="true"
-                                            ></span>
+                                            />
                                             Löschen
                                         </button>
                                     </div>
@@ -197,8 +196,8 @@
                 :active-tab="activeSection"
             >
                 <div
-                    class="publication-editor"
                     :key="adConfigsUpdated"
+                    class="publication-editor"
                 >
                     <nav
                         class="publication-tabs nav nav-pills flex-column"
@@ -223,7 +222,7 @@
                                           : 'mdi-close-circle text-muted'
                                 "
                                 aria-hidden="true"
-                            ></span>
+                            />
                             <span class="publication-tab-label">{{ publication.name }}</span>
                         </button>
                     </nav>
@@ -278,13 +277,15 @@
                                     keinen eigenen Text hat.
                                 </p>
                                 <FormTextarea
-                                    label="Kurzbeschreibung für Werbung"
                                     v-model="myService.ad_text"
+                                    label="Kurzbeschreibung für Werbung"
                                 />
                             </div>
                             <template v-else>
                                 <div class="mb-3">
-                                    <h4 class="h6 mb-1">{{ activePublication.name }}</h4>
+                                    <h4 class="h6 mb-1">
+                                        {{ activePublication.name }}
+                                    </h4>
                                     <div
                                         v-if="activePublication.preset"
                                         class="small text-muted"
@@ -312,8 +313,7 @@
                                         <span
                                             class="mdi mdi-image-plus"
                                             aria-hidden="true"
-                                        ></span
-                                        ><span>Noch kein passender Zuschnitt</span>
+                                        /><span>Noch kein passender Zuschnitt</span>
                                     </div>
                                     <div class="publication-preview-overlay">
                                         <strong>{{ myService.title || 'Gottesdienst' }}</strong
@@ -355,9 +355,67 @@ export default {
         Tab,
     },
     props: {
-        service: { type: Object, required: true },
-        config: { type: Object, required: true },
-        adChannels: { type: Object, required: true },
+        service: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            required: true,
+        },
+        config: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            required: true,
+        },
+        adChannels: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            required: true,
+        },
+    },
+    data() {
+        /**
+         * default Ads channels
+         * bekanntgaben - Bekanntgaben: extra erwähnen (Folie / Text)
+         * newsletter - Newsletter: Feature (Bild + Text)
+         * communiapp - CommuniApp: eigene Veranstaltung
+         * web - Homepage: Feature auf der Startseite
+         * blaettle - Blättle: Text
+         */
+
+        const myService = this.service
+        if (undefined === myService.ad_text) myService.ad_text = ''
+        if (undefined === myService.ad_configs) myService.ad_configs = {}
+
+        // reformat ad_configs to be compatible with our ad channels format
+        /** @type {Record<string, import('../types').AdConfig>} */
+        const myAdConfigs = {}
+        for (const adConfigKey in myService.ad_configs) {
+            myAdConfigs[myService.ad_configs[adConfigKey].slug] = {
+                offset: myService.ad_configs[adConfigKey].offset || null,
+                ad_text: myService.ad_configs[adConfigKey].ad_text || '',
+            }
+        }
+        myService.ad_configs = myAdConfigs
+
+        // add missing ad channels to ad_configs
+        for (const adChannelKey in this.adChannels) {
+            if (undefined === myService.ad_configs[adChannelKey]) {
+                myService.ad_configs[adChannelKey] = {
+                    offset: null,
+                    ad_text: '',
+                }
+            }
+        }
+
+        return {
+            myService,
+            slug: slug,
+            adConfigsUpdated: 0,
+            adChannelsUpdated: 0,
+            activeAdChannel: 'general',
+            activeSection: 'images',
+            /** @type {Record<string, string>} */
+            sourceTargets: {},
+        }
     },
     computed: {
         imagePresets() {
@@ -407,52 +465,6 @@ export default {
                 null
             )
         },
-    },
-    data() {
-        /**
-         * default Ads channels
-         * bekanntgaben - Bekanntgaben: extra erwähnen (Folie / Text)
-         * newsletter - Newsletter: Feature (Bild + Text)
-         * communiapp - CommuniApp: eigene Veranstaltung
-         * web - Homepage: Feature auf der Startseite
-         * blaettle - Blättle: Text
-         */
-
-        const myService = this.service
-        if (undefined === myService.ad_text) myService.ad_text = ''
-        if (undefined === myService.ad_configs) myService.ad_configs = {}
-
-        // reformat ad_configs to be compatible with our ad channels format
-        /** @type {Record<string, import('../types').AdConfig>} */
-        const myAdConfigs = {}
-        for (const adConfigKey in myService.ad_configs) {
-            myAdConfigs[myService.ad_configs[adConfigKey].slug] = {
-                offset: myService.ad_configs[adConfigKey].offset || null,
-                ad_text: myService.ad_configs[adConfigKey].ad_text || '',
-            }
-        }
-        myService.ad_configs = myAdConfigs
-
-        // add missing ad channels to ad_configs
-        for (const adChannelKey in this.adChannels) {
-            if (undefined === myService.ad_configs[adChannelKey]) {
-                myService.ad_configs[adChannelKey] = {
-                    offset: null,
-                    ad_text: '',
-                }
-            }
-        }
-
-        return {
-            myService,
-            slug: slug,
-            adConfigsUpdated: 0,
-            adChannelsUpdated: 0,
-            activeAdChannel: 'general',
-            activeSection: 'images',
-            /** @type {Record<string, string>} */
-            sourceTargets: {},
-        }
     },
     methods: {
         /**

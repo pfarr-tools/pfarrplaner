@@ -15,6 +15,12 @@ afterEach(() => {
     }
 })
 
+/**
+ * Mountet die Anmeldeseite mit den übergebenen Inertia-Props.
+ *
+ * @param {object} props - Zusätzliche Inertia-Props für den Test.
+ * @returns {object} Der gemountete Vue-Wrapper.
+ */
 const mountLogin = (props = {}) =>
     mount(Login, {
         global: {

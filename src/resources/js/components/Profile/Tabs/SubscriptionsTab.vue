@@ -34,11 +34,13 @@
             :headers="['Kirchengemeinde', 'Benachrichtigungseinstellungen']"
         >
             <div
-                class="row p-2"
                 v-for="(city, cityKey) in cities"
                 :key="cityKey"
+                class="row p-2"
             >
-                <div class="col-md-4 text-bold">{{ city.name }}</div>
+                <div class="col-md-4 text-bold">
+                    {{ city.name }}
+                </div>
                 <div class="col-md-8">
                     <FormSelectize
                         :options="mySubScriptionOptions"
@@ -58,7 +60,24 @@ import FormSelectize from '../../Ui/forms/FormSelectize.vue'
 export default {
     name: 'SubscriptionsTab',
     components: { FormSelectize, FakeTable },
-    props: ['subscriptions', 'cities'],
+    props: {
+        subscriptions: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            /**
+             * Liefert als Standardwert eine leere Liste.
+             */
+            default: () => [],
+        },
+        cities: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            /**
+             * Liefert als Standardwert eine leere Liste.
+             */
+            default: () => [],
+        },
+    },
     emits: ['update:subscriptions'],
     data() {
         return {

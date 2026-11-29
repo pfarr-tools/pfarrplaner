@@ -44,8 +44,8 @@
             >
                 <Baptism
                     v-for="(baptism, baptismIndex) in baptisms"
-                    :baptism="baptism"
                     :key="baptism.id"
+                    :baptism="baptism"
                     :show-service="true"
                     :show-pastor="true"
                     class="mb-3 p-1"
@@ -71,8 +71,8 @@
             >
                 <Baptism
                     v-for="(baptism, baptismIndex) in baptismRequests"
-                    :baptism="baptism"
                     :key="baptism.id"
+                    :baptism="baptism"
                     class="mb-3 p-1"
                     :class="{ 'stripe-odd': baptismIndex % 2 == 0 }"
                 />
@@ -89,22 +89,41 @@ export default {
     name: 'BaptismsTab',
     components: { FakeTable, Baptism },
     props: {
-        title: String,
-        description: String,
-        user: Object,
+        title: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            default: '',
+        },
+        description: {
+            type: String,
+            default: '',
+        },
+        user: {
+            type: Object,
+            default: null,
+        },
         config: {
             /** @type {import('vue').PropType<import('./homeScreenTypes').HomeScreenTabConfig>} */
             type: Object,
+            /**
+             * Liefert als Standardwert ein leeres Objekt.
+             */
             default: () => ({}),
         },
         baptisms: {
             /** @type {import('vue').PropType<import('./homeScreenTypes').HomeScreenRite[]>} */
             type: Array,
+            /**
+             * Liefert als Standardwert eine leere Liste.
+             */
             default: () => [],
         },
         baptismRequests: {
             /** @type {import('vue').PropType<import('./homeScreenTypes').HomeScreenRite[]>} */
             type: Array,
+            /**
+             * Liefert als Standardwert eine leere Liste.
+             */
             default: () => [],
         },
     },

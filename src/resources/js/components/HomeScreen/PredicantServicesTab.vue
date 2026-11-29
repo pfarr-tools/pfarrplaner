@@ -5,11 +5,11 @@
         >
             <h2>{{ title }}</h2>
             <FormSelectize
+                v-model="selectedCities"
                 label="Gemeinden"
                 :options="cities"
                 :multiple="true"
                 class="predicant-services-tab__city-filter"
-                v-model="selectedCities"
                 @update:model-value="updateCities"
             />
         </div>
@@ -33,9 +33,15 @@
                 class="row mb-3 p-1"
                 :class="{ 'stripe-odd': serviceIndex % 2 === 0 }"
             >
-                <div class="col-md-3"><BasicInfo :service="service" /></div>
-                <div class="col-md-5"><DetailsInfo :service="service" /></div>
-                <div class="col-md-2">{{ service.city?.name }}</div>
+                <div class="col-md-3">
+                    <BasicInfo :service="service" />
+                </div>
+                <div class="col-md-5">
+                    <DetailsInfo :service="service" />
+                </div>
+                <div class="col-md-2">
+                    {{ service.city?.name }}
+                </div>
                 <div class="col-md-2 text-end">
                     <button
                         class="btn btn-primary"
@@ -43,7 +49,7 @@
                         title="Gottesdienst übernehmen"
                         @click="claim(service)"
                     >
-                        <span class="mdi mdi-account-check"></span> Übernehmen
+                        <span class="mdi mdi-account-check" /> Übernehmen
                     </button>
                 </div>
             </div>
@@ -57,12 +63,27 @@ import DetailsInfo from '../Service/DetailsInfo.vue'
 import FakeTable from '../Ui/FakeTable.vue'
 import FormSelectize from '../Ui/forms/FormSelectize.vue'
 
+/**
+ * Liefert ein leeres Objekt als Standardwert für Options-Properties.
+ *
+ * @returns {Object} Ein neues, leeres Objekt.
+ */
+const emptyObjectDefault = () => ({})
+
 export default {
     name: 'PredicantServicesTab',
     components: { BasicInfo, DetailsInfo, FakeTable, FormSelectize },
     props: {
-        title: String,
-        description: String,
+        title: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            default: null,
+        },
+        description: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            default: null,
+        },
         user: {
             /** @type {import('vue').PropType<import('./homeScreenTypes').HomeScreenUser>} */
             type: Object,
@@ -71,19 +92,32 @@ export default {
         settings: {
             /** @type {import('vue').PropType<import('./homeScreenTypes').HomeScreenSettings>} */
             type: Object,
+            /**
+             * Liefert als Standardwert eine leere Konfiguration.
+             */
             default: () => ({}),
         },
         services: {
             /** @type {import('vue').PropType<import('./homeScreenTypes').HomeScreenService[]>} */
             type: Array,
+            /**
+             * Liefert als Standardwert eine leere Gottesdienstliste.
+             */
             default: () => [],
         },
         cities: {
             /** @type {import('vue').PropType<import('../Calendar/calendarTypes').CalendarCity[]>} */
             type: Array,
+            /**
+             * Liefert als Standardwert eine leere Städteliste.
+             */
             default: () => [],
         },
-        config: Object,
+        config: {
+            /** @type {import('vue').PropType<any>} */
+            type: Object,
+            default: emptyObjectDefault,
+        },
     },
     data() {
         return {
@@ -95,6 +129,16 @@ export default {
             myServices: [...this.services],
         }
     },
+    computed: {
+        filteredServices() {
+            if (!this.selectedCities.length) return this.myServices
+            return this.myServices.filter(
+                (service) =>
+                    service.city_id !== undefined &&
+                    this.selectedCities.includes(Number(service.city_id)),
+            )
+        },
+    },
     watch: {
         /**
          * Übernimmt Änderungen der Gottesdienstliste des übergeordneten Reiters.
@@ -104,16 +148,6 @@ export default {
          */
         services(services) {
             this.myServices = [...services]
-        },
-    },
-    computed: {
-        filteredServices() {
-            if (!this.selectedCities.length) return this.myServices
-            return this.myServices.filter(
-                (service) =>
-                    service.city_id !== undefined &&
-                    this.selectedCities.includes(Number(service.city_id)),
-            )
         },
     },
     methods: {

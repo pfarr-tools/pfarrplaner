@@ -34,11 +34,14 @@
                     <button
                         type="button"
                         class="btn btn-primary"
-                        @click.prevent="saveService(true)"
                         title="Speichern und schließen"
+                        @click.prevent="saveService(true)"
                     >
-                        <span class="mdi mdi-content-save d-md-none"></span
-                        ><span class="d-none d-md-inline"> Speichern</span>
+                        <span class="mdi mdi-content-save d-md-none" /><span
+                            class="d-none d-md-inline"
+                        >
+                            Speichern</span
+                        >
                     </button>
                     <button
                         type="button"
@@ -55,14 +58,14 @@
                             class="dropdown-item"
                             @click.prevent="saveService(false)"
                         >
-                            <span class="mdi mdi-content-save"></span> Speichern, ohne zu schließen
+                            <span class="mdi mdi-content-save" /> Speichern, ohne zu schließen
                         </button>
                         <button
                             type="button"
                             class="dropdown-item"
                             @click.prevent="cancelEdit"
                         >
-                            <span class="mdi mdi-cancel"></span> Schließen, ohne zu speichern
+                            <span class="mdi mdi-cancel" /> Schließen, ohne zu speichern
                         </button>
                     </div>
                 </div>
@@ -70,22 +73,23 @@
                     class="btn btn-danger"
                     @click.prevent="deleteService"
                 >
-                    <span class="mdi mdi-delete d-md-none"></span
-                    ><span class="d-none d-md-inline"> Löschen</span></button
+                    <span class="mdi mdi-delete d-md-none" /><span class="d-none d-md-inline">
+                        Löschen</span
+                    ></button
                 >&nbsp;
             </template>
             <template #navbar-right>
                 <div
+                    v-if="editedService.event_class == 'service'"
                     class="btn-group calendar-mode-toggle"
                     role="group"
                     aria-label="Ansicht umschalten"
-                    v-if="editedService.event_class == 'service'"
                 >
                     <InertiaLink
                         class="btn btn-secondary"
                         :href="route('service.edit', service.slug)"
                     >
-                        <span class="mdi mdi-pencil me-1"></span>
+                        <span class="mdi mdi-pencil me-1" />
                         <span class="d-none d-xl-inline">Bearbeiten</span>
                     </InertiaLink>
                     <InertiaLink
@@ -93,7 +97,7 @@
                         :href="route('liturgy.editor', service.slug)"
                         title="Liturgie anzeigen"
                     >
-                        <span class="mdi mdi-view-list me-1"></span>
+                        <span class="mdi mdi-view-list me-1" />
                         <span class="d-none d-xl-inline">Liturgie</span>
                     </InertiaLink>
                     <InertiaLink
@@ -101,7 +105,7 @@
                         :href="route('service.sermon.editor', service.slug)"
                         title="Liturgie anzeigen"
                     >
-                        <span class="mdi mdi-microphone me-1"></span>
+                        <span class="mdi mdi-microphone me-1" />
                         <span class="d-none d-xl-inline">Predigt</span>
                     </InertiaLink>
                 </div>
@@ -110,15 +114,15 @@
                     :href="route('service.ads', service.slug)"
                     title="Werbung bearbeiten"
                 >
-                    <span class="mdi mdi-bullhorn me-1"></span>
+                    <span class="mdi mdi-bullhorn me-1" />
                     <span class="d-none d-xl-inline">Werbung</span>
                 </InertiaLink>
 
                 <div class="ms-1 dropdown show">
                     <button
+                        id="dropdownMenuLink"
                         class="btn btn-outline-secondary dropdown-toggle"
                         type="button"
-                        id="dropdownMenuLink"
                         data-bs-toggle="dropdown"
                         aria-haspopup="true"
                         aria-expanded="false"
@@ -127,9 +131,9 @@
                     </button>
 
                     <div
+                        v-if="service.slug"
                         class="dropdown-menu"
                         aria-labelledby="dropdownMenuLink"
-                        v-if="service.slug"
                     >
                         <a
                             class="dropdown-item"
@@ -217,10 +221,10 @@
                 </TabHeaders>
             </template>
             <form
-                @submit.prevent="saveService(true)"
                 id="serviceEditorForm"
                 class="service-editor-form"
                 aria-label="Veranstaltung bearbeiten"
+                @submit.prevent="saveService(true)"
             >
                 <Tabs>
                     <Tab
@@ -244,8 +248,8 @@
                         <RecurrenceTab :service="editedService" />
                     </Tab>
                     <Tab
-                        id="people"
                         v-if="editedService.event_class == 'service'"
+                        id="people"
                         :active-tab="activeTab"
                     >
                         <PeopleTab
@@ -260,7 +264,7 @@
                             v-else
                             class="tab-loader"
                         >
-                            <span class="mdi mdi-spin mdi-loading"></span>
+                            <span class="mdi mdi-spin mdi-loading" />
                         </div>
                     </Tab>
                     <Tab
@@ -395,7 +399,7 @@ import { resolveApiClient } from '../components/Ui/apiClient.js'
  */
 
 export default {
-    name: 'serviceEditor',
+    name: 'ServiceEditor',
     components: {
         InertiaLink,
         RecurrenceTab,
@@ -413,36 +417,114 @@ export default {
         TabHeader,
         TabHeaders,
     },
+    /**
+     * Reaktivitätsbrücke zu den Mitwirkenden-Listen für die Unterkomponenten.
+     *
+     * @returns {{ lists: { users: ServicePerson[], teams: ServicePerson[], ministries: MinistryOption[] } }}
+     */
+    provide() {
+        /** @type {{ users: ServicePerson[], teams: ServicePerson[], ministries: MinistryOption[] }} */
+        const lists = { users: [], teams: [], ministries: [] }
+
+        Object.defineProperty(lists, 'users', {
+            enumerable: true,
+            /**
+             * Gibt die Liste der Benutzer zurück.
+             */
+            get: () => this.lists.users,
+        })
+        Object.defineProperty(lists, 'teams', {
+            enumerable: true,
+            /**
+             * Gibt die Liste der Teams zurück.
+             */
+            get: () => this.lists.teams,
+        })
+        Object.defineProperty(lists, 'ministries', {
+            enumerable: true,
+            /**
+             * Gibt die Liste der Dienste zurück.
+             */
+            get: () => this.lists.ministries,
+        })
+        return {
+            lists,
+        }
+    },
     props: {
-        service: { type: Object, required: true },
-        tab: { type: String, default: 'home' },
-        locations: { type: Array, default: () => [] },
-        tags: { type: Array, default: () => [] },
-        serviceGroups: { type: Array, default: () => [] },
-        liturgySheets: { type: Object, required: true },
-        backRoute: { type: String, required: true },
-        availableCities: { type: Array, default: () => [] },
-        liturgyInfo: { type: Array, default: () => [] },
-        adsConfig: { type: Object, default: () => ({}) },
-        adChannels: { type: Object, default: () => ({}) },
-        offeringCertificate: { type: Object, default: null },
-    },
-    created() {
-        this.normalizeServiceArrays(/** @type {ServiceEditorRecord} */ (this.service))
-    },
-    computed: {
-        hasStreaming() {
-            return Boolean(this.service?.id && this.service?.city?.google_access_token)
+        service: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            required: true,
         },
-        /**
-         * Ob unter den Anhängen Bekanntgaben vorhanden sind.
-         *
-         * @returns {boolean} Wahr, wenn Bekanntgaben vorhanden sind.
-         */
-        hasAnnouncements() {
-            if (!this.service.id) return false
-            const attachments = /** @type {ServiceAttachment[]} */ (this.service.attachments ?? [])
-            return attachments.some((attachment) => attachment.title === 'Bekanntgaben')
+        tab: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            default: '',
+        },
+        locations: {
+            type: Array,
+            /**
+             * Liefert als Standardwert eine leere Liste.
+             */
+            default: () => [],
+        },
+        tags: {
+            type: Array,
+            /**
+             * Liefert als Standardwert eine leere Liste.
+             */
+            default: () => [],
+        },
+        serviceGroups: {
+            type: Array,
+            /**
+             * Liefert als Standardwert eine leere Liste.
+             */
+            default: () => [],
+        },
+        liturgySheets: {
+            /** @type {import('vue').PropType<any>} */
+            type: Object,
+            required: true,
+        },
+        backRoute: {
+            /** @type {import('vue').PropType<any>} */
+            type: String,
+            required: true,
+        },
+        availableCities: {
+            type: Array,
+            /**
+             * Liefert als Standardwert eine leere Liste.
+             */
+            default: () => [],
+        },
+        liturgyInfo: {
+            type: Array,
+            /**
+             * Liefert als Standardwert eine leere Liste.
+             */
+            default: () => [],
+        },
+        adsConfig: {
+            type: Object,
+            /**
+             * Liefert als Standardwert ein leeres Objekt.
+             */
+            default: () => ({}),
+        },
+        adChannels: {
+            type: Object,
+            /**
+             * Liefert als Standardwert ein leeres Objekt.
+             */
+            default: () => ({}),
+        },
+        offeringCertificate: {
+            /** @type {import('vue').PropType<any>} */
+            type: Object,
+            default: null,
         },
     },
     /**
@@ -492,6 +574,24 @@ export default {
                 ministries: [],
             },
         }
+    },
+    computed: {
+        hasStreaming() {
+            return Boolean(this.service?.id && this.service?.city?.google_access_token)
+        },
+        /**
+         * Ob unter den Anhängen Bekanntgaben vorhanden sind.
+         *
+         * @returns {boolean} Wahr, wenn Bekanntgaben vorhanden sind.
+         */
+        hasAnnouncements() {
+            if (!this.service.id) return false
+            const attachments = /** @type {ServiceAttachment[]} */ (this.service.attachments ?? [])
+            return attachments.some((attachment) => attachment.title === 'Bekanntgaben')
+        },
+    },
+    created() {
+        this.normalizeServiceArrays(/** @type {ServiceEditorRecord} */ (this.service))
     },
     mounted() {
         resolveApiClient(this.$api)
@@ -672,31 +772,6 @@ export default {
                 window.location.href = this.backRoute
             }
         },
-    },
-    /**
-     * Reaktivitätsbrücke zu den Mitwirkenden-Listen für die Unterkomponenten.
-     *
-     * @returns {{ lists: { users: ServicePerson[], teams: ServicePerson[], ministries: MinistryOption[] } }}
-     */
-    provide() {
-        /** @type {{ users: ServicePerson[], teams: ServicePerson[], ministries: MinistryOption[] }} */
-        const lists = { users: [], teams: [], ministries: [] }
-
-        Object.defineProperty(lists, 'users', {
-            enumerable: true,
-            get: () => this.lists.users,
-        })
-        Object.defineProperty(lists, 'teams', {
-            enumerable: true,
-            get: () => this.lists.teams,
-        })
-        Object.defineProperty(lists, 'ministries', {
-            enumerable: true,
-            get: () => this.lists.ministries,
-        })
-        return {
-            lists,
-        }
     },
 }
 </script>

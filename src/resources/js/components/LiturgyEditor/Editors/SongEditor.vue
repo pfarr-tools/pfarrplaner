@@ -36,16 +36,16 @@
                     label="Titel im Ablaufplan"
                 />
                 <div v-if="!injectedLists.songs || !injectedLists.songs.length">
-                    <span class="mdi mdi-spin mdi-loading"></span> Bitte warten, Liederliste wird
+                    <span class="mdi mdi-spin mdi-loading" /> Bitte warten, Liederliste wird
                     geladen...
                 </div>
                 <div v-else>
                     <FormSelectize
+                        :key="songListState"
+                        v-model="selectedSong"
                         label="Lied"
                         :options="injectedLists.songs"
                         @input="selectSong"
-                        :key="songListState"
-                        v-model="selectedSong"
                     />
                     <div class="form-group">
                         <label for="songVersesInput">Zu singende Strophen</label>
@@ -81,7 +81,8 @@
                             class="btn btn-sm btn-light"
                             title="Lied bearbeiten"
                             :href="route('admin.song.edit', [editedElement.data.song.song.id])"
-                            >Lied bearbeiten
+                        >
+                            Lied bearbeiten
                         </inertia-link>
                         <button
                             v-if="
@@ -93,28 +94,29 @@
                             title="Lied im Noteneditor bearbeiten"
                             @click.prevent="editMusic"
                         >
-                            <span class="mdi mdi-music"></span> Lied im Noteneditor bearbeiten
+                            <span class="mdi mdi-music" /> Lied im Noteneditor bearbeiten
                         </button>
                     </div>
                 </div>
             </div>
             <div class="col-md-6">
-                <div
-                    class="liturgical-text-quote"
-                    v-html="quote"
+                <RichText
                     :key="editedElement.data.song.song?.id"
+                    :html="quote"
+                    tag="div"
+                    class="liturgical-text-quote"
                 />
                 <TextStats :text="quote" />
             </div>
         </div>
         <Modal
-            :title="modalSong.song?.id == -1 ? 'Neues Lied' : 'Lied bearbeiten'"
             v-if="modalOpen"
-            @close="modalOpen = false"
-            @cancel="modalOpen = false"
+            :title="modalSong.song?.id == -1 ? 'Neues Lied' : 'Lied bearbeiten'"
             close-button-label="Lied speichern"
             cancel-button-label="Abbrechen"
             max-width="800"
+            @close="modalOpen = false"
+            @cancel="modalOpen = false"
         >
             <SongEditPane :song="modalSong" />
         </Modal>
@@ -124,6 +126,7 @@
 <script>
 import Modal from '../../Ui/modals/Modal.vue'
 import TextStats from '../Elements/TextStats.vue'
+import RichText from '@/components/Ui/elements/RichText.vue'
 import SongEditPane from './Elements/SongEditPane.vue'
 import FormSelectize from '../../Ui/forms/FormSelectize.vue'
 import FormInput from '../../Ui/forms/FormInput.vue'
@@ -138,7 +141,9 @@ export default {
         SongEditPane,
         TextStats,
         Modal,
+        RichText,
     },
+    inject: ['lists'],
     props: {
         element: {
             /** @type {import('vue').PropType<import('../Types/LiturgyEditorTypes').SongItem>} */
@@ -154,43 +159,6 @@ export default {
             type: Boolean,
             default: false,
         },
-    },
-    inject: ['lists'],
-    computed: {
-        /**
-         * Gibt die vom übergeordneten Editor bereitgestellten Auswahllisten zurück.
-         *
-         * @returns {import('../Types/LiturgyEditorTypes').InjectedLists} Die Auswahllisten.
-         */
-        injectedLists() {
-            const ctx =
-                /** @type {{ lists: import('../Types/LiturgyEditorTypes').InjectedLists }} */ (
-                    /** @type {unknown} */ (this)
-                )
-            return ctx.lists
-        },
-    },
-    /**
-     * Lädt die verfügbaren Gesangbücher.
-     *
-     * @returns {Promise<void>}
-     */
-    async created() {
-        const response = await axios.get(route('liturgy.song.songbooks'))
-        /** @type {Record<string, { title: string, abbreviation: string }>} */
-        const songbooks = response.data
-        if (songbooks) {
-            /** @type {string[]} */
-            const mySongbooks = []
-            Object.values(songbooks).forEach((book) => {
-                mySongbooks.push(book.title + '||' + book.abbreviation)
-            })
-            this.songbooks = mySongbooks
-        }
-    },
-    mounted() {
-        this.quote = this.quotableText()
-        this.selectSong(this.editedElement.data.song.id)
     },
     data() {
         const e = /** @type {import('../Types/LiturgyEditorTypes').SongItem} */ (
@@ -253,6 +221,20 @@ export default {
             quote: '',
         }
     },
+    computed: {
+        /**
+         * Gibt die vom übergeordneten Editor bereitgestellten Auswahllisten zurück.
+         *
+         * @returns {import('../Types/LiturgyEditorTypes').InjectedLists} Die Auswahllisten.
+         */
+        injectedLists() {
+            const ctx =
+                /** @type {{ lists: import('../Types/LiturgyEditorTypes').InjectedLists }} */ (
+                    /** @type {unknown} */ (this)
+                )
+            return ctx.lists
+        },
+    },
     watch: {
         'editedElement.data.verses': {
             handler: function (_newVal) {
@@ -279,6 +261,28 @@ export default {
                 this.songListState++
             },
         },
+    },
+    /**
+     * Lädt die verfügbaren Gesangbücher.
+     *
+     * @returns {Promise<void>}
+     */
+    async created() {
+        const response = await axios.get(route('liturgy.song.songbooks'))
+        /** @type {Record<string, { title: string, abbreviation: string }>} */
+        const songbooks = response.data
+        if (songbooks) {
+            /** @type {string[]} */
+            const mySongbooks = []
+            Object.values(songbooks).forEach((book) => {
+                mySongbooks.push(book.title + '||' + book.abbreviation)
+            })
+            this.songbooks = mySongbooks
+        }
+    },
+    mounted() {
+        this.quote = this.quotableText()
+        this.selectSong(this.editedElement.data.song.id)
     },
     methods: {
         /**

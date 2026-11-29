@@ -133,8 +133,9 @@
                                 v-for="record in item.data.responsible"
                                 :key="String(record)"
                                 class="badge bg-light"
-                                v-html="displayResponsible(record)"
-                            />
+                            >
+                                <RichText :html="displayResponsible(record)" />
+                            </span>
                         </div>
                     </div>
                     <div class="col-sm-2">
@@ -191,12 +192,14 @@ import ItemTextStats from '../Elements/ItemTextStats.vue'
 import ItemStartingTime from '../Elements/ItemStartingTime.vue'
 const axios = window.axios
 import { typedApi } from '../Types/ApiClient.js'
+import RichText from '@/components/Ui/elements/RichText.vue'
 
 export default {
     name: 'LiturgyViewer',
     components: {
         ItemStartingTime,
         ItemTextStats,
+        RichText,
     },
     provide() {
         const lists = {}
@@ -204,21 +207,25 @@ export default {
         Object.defineProperty(lists, 'songs', {
             enumerable: true,
 
+            /** Stellt die Liedliste für untergeordnete Komponenten bereit. */
             get: () => this.songList,
         })
         Object.defineProperty(lists, 'texts', {
             enumerable: true,
 
+            /** Stellt die Liste der liturgischen Texte für untergeordnete Komponenten bereit. */
             get: () => this.texts,
         })
         Object.defineProperty(lists, 'sermons', {
             enumerable: true,
 
+            /** Stellt die Liste der Predigten für untergeordnete Komponenten bereit. */
             get: () => this.sermons,
         })
         Object.defineProperty(lists, 'ministries', {
             enumerable: true,
 
+            /** Stellt die Liste der Dienste für untergeordnete Komponenten bereit. */
             get: () => this.ministries,
         })
         return {
@@ -234,7 +241,7 @@ export default {
         sheets: {
             /** @type {import('vue').PropType<Record<string, import('../Types/LiturgyEditorTypes').LiturgySheet>>} */
             type: Object,
-
+            /** Ohne übergebene Liedblätter bleibt die Sammlung leer. */
             default: () => ({}),
         },
         agendaMode: {
@@ -252,14 +259,16 @@ export default {
         ministries: {
             /** @type {import('vue').PropType<import('../Types/LiturgyEditorTypes').Person[]>} */
             type: Array,
-
+            /** Ohne übergebene Dienste bleibt die Liste leer. */
             default: () => [],
         },
         markers: {
+            /** @type { import('vue').PropType<any> } */
             type: Object,
             default: null,
         },
     },
+    emits: ['update-focus'],
     data() {
         const myService = this.service
         const myBlocks = /** @type {import('../Types/LiturgyEditorTypes').LiturgyBlock[]} */ ([

@@ -42,9 +42,9 @@
         >
             <div
                 v-for="(service, serviceIndex) in missing"
+                :key="serviceIndex"
                 class="row mb-3 p-1"
                 :class="{ 'stripe-odd': serviceIndex % 2 == 0 }"
-                :key="serviceIndex"
             >
                 <div class="col-md-2">
                     <BasicInfo :service="service" />
@@ -65,8 +65,9 @@
                         class="btn btn-primary"
                         :href="route('service.edit', { service: service.slug })"
                         title="Eintrag bearbeiten"
-                        ><span class="mdi mdi-pencil"></span
-                    ></inertia-link>
+                    >
+                        <span class="mdi mdi-pencil" />
+                    </inertia-link>
                 </div>
             </div>
         </FakeTable>
@@ -78,6 +79,48 @@ import FakeTable from '../Ui/FakeTable.vue'
 import DetailsInfo from '../Service/DetailsInfo.vue'
 import BasicInfo from '../Service/BasicInfo.vue'
 export default {
+    name: 'MissingEntriesTab',
+    components: { BasicInfo, DetailsInfo, FakeTable },
+    props: {
+        title: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            default: '',
+        },
+        description: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            default: '',
+        },
+        user: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            default: null,
+        },
+        settings: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            /** Ohne übergebene Einstellungen werden die Standardwerte verwendet. */
+            default: () => ({}),
+        },
+        missing: {
+            /** @type {import('vue').PropType<import('./homeScreenTypes').HomeScreenService[]>} */
+            type: Array,
+            /** Ohne übergebene Dienste gibt es keine fehlenden Einträge. */
+            default: () => [],
+        },
+        count: {
+            /** @type {import('vue').PropType<any>} */
+            type: Number,
+            default: 0,
+        },
+        config: {
+            /** @type {import('vue').PropType<import('./homeScreenTypes').HomeScreenTabConfig>} */
+            type: Object,
+            /** Ohne Konfiguration werden die Standardeinstellungen verwendet. */
+            default: () => ({}),
+        },
+    },
     methods: {
         /**
          * Ermittelt die Dienste, bei denen Einträge fehlen.
@@ -110,25 +153,6 @@ export default {
                 if (!examine) missingMinistryItems.push(ministry)
             })
             return missingMinistryItems
-        },
-    },
-    name: 'MissingEntriesTab',
-    components: { BasicInfo, DetailsInfo, FakeTable },
-    props: {
-        title: String,
-        description: String,
-        user: Object,
-        settings: Object,
-        missing: {
-            /** @type {import('vue').PropType<import('./homeScreenTypes').HomeScreenService[]>} */
-            type: Array,
-            default: () => [],
-        },
-        count: Number,
-        config: {
-            /** @type {import('vue').PropType<import('./homeScreenTypes').HomeScreenTabConfig>} */
-            type: Object,
-            default: () => ({}),
         },
     },
 }

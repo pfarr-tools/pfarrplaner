@@ -46,68 +46,68 @@
             <div v-if="editedElement.data.psalm.id == -1 || editPsalm">
                 <FormInput
                     id="psalmTitle"
-                    label="Titel des Psalms"
                     v-model="editedElement.data.psalm.title"
+                    label="Titel des Psalms"
                 />
                 <FormTextarea
                     id="psalmIntro"
-                    label="Einleitende Worte"
                     v-model="editedElement.data.psalm.intro"
+                    label="Einleitende Worte"
                     placeholder="Leer lassen, wenn es keinen spezielle Einleitungstext gibt"
                 />
                 <FormTextarea
                     id="psalmText"
+                    v-model="editedElement.data.psalm.text"
                     label="Text"
                     :rows="10"
-                    v-model="editedElement.data.psalm.text"
                 />
                 <FormTextarea
                     id="psalmCopyrights"
-                    label="Copyrights"
                     v-model="editedElement.data.psalm.copyrights"
+                    label="Copyrights"
                 />
                 <div class="row">
                     <div class="col-11">
                         <FormTextarea
                             id="psalmSongbook"
-                            label="Liederbuch"
                             v-model="editedElement.data.psalm.songbook"
+                            label="Liederbuch"
                         />
                     </div>
                     <div class="col-1">
                         <FormInput
                             id="psalmSongbookAbbreviation"
-                            label="Abkürzung"
                             v-model="editedElement.data.psalm.songbook_abbreviation"
+                            label="Abkürzung"
                         />
                     </div>
                 </div>
                 <FormInput
                     id="psalmReference"
-                    label="Liednummer"
                     v-model="editedElement.data.psalm.reference"
+                    label="Liednummer"
                 />
                 <div class="form-group">
                     <button
+                        v-if="!editPsalm"
                         class="btn btn-sm btn-light"
                         @click.prevent="saveText"
-                        v-if="!editPsalm"
                     >
                         Als neuen Psalm speichern
                     </button>
                     <button
-                        class="btn btn-sm btn-light"
-                        @click.prevent="updateText"
                         v-if="editPsalm"
+                        class="btn btn-sm btn-light"
                         :title="
                             psalmIsDirty ? 'Es existieren ungespeicherte Änderungen am Lied.' : ''
                         "
+                        @click.prevent="updateText"
                     >
                         <span
                             v-if="psalmIsDirty"
                             class="mdi mdi-alert"
                             style="color: red"
-                        ></span>
+                        />
                         Änderungen am Psalm speichern
                     </button>
                 </div>
@@ -171,20 +171,6 @@ export default {
             default: false,
         },
     },
-    /**
-     * Load existing psalms
-     * @returns {Promise<void>}
-     */
-    async created() {
-        const response = await typedApi(this.$api)().get(route('api.psalms.index'))
-        const psalms = /** @type {import('../Types/LiturgyEditorTypes').Psalm[]} */ (response.data)
-        if (psalms) {
-            psalms.forEach((psalm) => {
-                psalm['name'] = this.displayTitle(psalm)
-            })
-            this.psalms = psalms
-        }
-    },
     data() {
         const emptyPsalm = {
             id: -1,
@@ -211,6 +197,20 @@ export default {
             psalms: /** @type {import('../Types/LiturgyEditorTypes').Psalm[] | null} */ (null),
             psalmIsDirty: false,
             selectedPsalm: editedElement.data.psalm.id,
+        }
+    },
+    /**
+     * Load existing psalms
+     * @returns {Promise<void>}
+     */
+    async created() {
+        const response = await typedApi(this.$api)().get(route('api.psalms.index'))
+        const psalms = /** @type {import('../Types/LiturgyEditorTypes').Psalm[]} */ (response.data)
+        if (psalms) {
+            psalms.forEach((psalm) => {
+                psalm['name'] = this.displayTitle(psalm)
+            })
+            this.psalms = psalms
         }
     },
     methods: {

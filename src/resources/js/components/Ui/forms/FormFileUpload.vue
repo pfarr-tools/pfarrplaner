@@ -29,14 +29,14 @@
 <template>
     <div>
         <FormGroup
+            :key="tabUpdate"
             :name="name"
             :label="label"
             :help="help"
-            :key="tabUpdate"
         >
             <ul
-                class="nav nav-pills mb-1"
                 v-if="!noSourceTabs"
+                class="nav nav-pills mb-1"
             >
                 <li class="nav-item">
                     <a
@@ -47,8 +47,8 @@
                     >
                 </li>
                 <li
-                    class="nav-item"
                     v-if="!noUrl"
+                    class="nav-item"
                 >
                     <a
                         class="nav-link"
@@ -58,8 +58,8 @@
                     >
                 </li>
                 <li
-                    class="nav-item"
                     v-if="!noCamera"
+                    class="nav-item"
                 >
                     <a
                         class="nav-link"
@@ -69,8 +69,8 @@
                     >
                 </li>
                 <li
-                    class="nav-item"
                     v-if="showInbox"
+                    class="nav-item"
                 >
                     <a
                         class="nav-link"
@@ -80,8 +80,8 @@
                     >
                 </li>
                 <li
-                    class="nav-item"
                     v-if="!noPixabay && pixabayEnabled"
+                    class="nav-item"
                 >
                     <a
                         class="nav-link"
@@ -92,12 +92,12 @@
                 </li>
             </ul>
             <div
-                class="upload-container"
                 v-if="showTab == 0"
+                class="upload-container"
             >
                 <div
-                    class="drop-target"
                     :key="String(dragging)"
+                    class="drop-target"
                     :class="{ dragging: dragging }"
                     @dragenter.prevent="dragEnter"
                     @dragover.prevent
@@ -109,8 +109,8 @@
                         class="form-control-file"
                         type="file"
                         :name="name"
-                        @change="handleInput"
                         :multiple="multi"
+                        @change="handleInput"
                         @dragenter="dragEnter"
                         @dragleave="dragLeave"
                         @drop="drop"
@@ -121,23 +121,24 @@
             </div>
             <div v-if="showTab == 1">
                 <FormInput
-                    label="Url der Datei"
                     v-model="uploadUrl"
+                    label="Url der Datei"
                 />
                 <NavButton
                     icon="mdi-upload"
-                    @click="uploadFromUrl"
                     :disabled="!uploadUrl"
-                    >Von URL laden</NavButton
+                    @click="uploadFromUrl"
                 >
+                    Von URL laden
+                </NavButton>
             </div>
             <div
-                class="upload-container"
                 v-if="showTab == 2"
+                class="upload-container"
             >
                 <div
-                    class="drop-target"
                     :key="String(dragging)"
+                    class="drop-target"
                     :class="{ dragging: dragging }"
                 >
                     <input
@@ -152,13 +153,13 @@
             </div>
             <div v-if="showTab == 3">
                 <div
-                    class="row inbox-row"
                     v-for="inboxFile in inboxFiles"
                     :key="inboxFile.name"
+                    class="row inbox-row"
                     @click="uploadFromInbox(inboxFile)"
                 >
                     <div class="col-md-8">
-                        <b><span :class="inboxFile.icon"></span> {{ inboxFile.name }}</b>
+                        <b><span :class="inboxFile.icon" /> {{ inboxFile.name }}</b>
                     </div>
                     <div class="col-md-2 text-muted">
                         {{ moment(inboxFile.date).format('DD.MM.YYYY HH:mm') }}
@@ -174,8 +175,9 @@
                 <NavButton
                     icon="mdi-refresh"
                     @click="refreshInboxIndex"
-                    >Ablage neu einlesen</NavButton
                 >
+                    Ablage neu einlesen
+                </NavButton>
             </div>
             <div v-if="showTab == 4">
                 <FormPixabayPicker @input="uploadFromPixabay" />
@@ -193,22 +195,59 @@ import { resolveApiClient } from '../apiClient.js'
 
 export default {
     name: 'FormFileUpload',
-    emits: ['input', 'upload-url', 'upload-inbox'],
-    props: [
-        'name',
-        'label',
-        'help',
-        'multiple',
-        'helpText',
-        'noCamera',
-        'noUrl',
-        'noPixabay',
-        'noDescription',
-        'noInbox',
-        'noSourceTabs',
-        'cut',
-    ],
     components: { FormPixabayPicker, FormInput, NavButton, FormGroup },
+    props: {
+        name: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            default: '',
+        },
+        label: {
+            type: String,
+            default: '',
+        },
+        help: {
+            type: String,
+            default: '',
+        },
+        multiple: {
+            type: Boolean,
+            default: false,
+        },
+        helpText: {
+            type: String,
+            default: '',
+        },
+        noCamera: {
+            type: Boolean,
+            default: false,
+        },
+        noUrl: {
+            type: Boolean,
+            default: false,
+        },
+        noPixabay: {
+            type: Boolean,
+            default: false,
+        },
+        noDescription: {
+            type: Boolean,
+            default: false,
+        },
+        noInbox: {
+            type: Boolean,
+            default: false,
+        },
+        noSourceTabs: {
+            type: Boolean,
+            default: false,
+        },
+        cut: {
+            type: String,
+            default: '',
+        },
+    },
+    emits: ['input', 'upload-url', 'upload-inbox'],
     data() {
         return {
             dragging: false,

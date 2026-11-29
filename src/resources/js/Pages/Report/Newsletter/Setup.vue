@@ -28,7 +28,7 @@
 
 <template>
     <admin-layout title="Gottesdienstliste für den Newsletter erstellen">
-        <template v-slot:navbar-left>
+        <template #navbar-left>
             <SaveButton
                 label="Erstellen"
                 title="Newsletter erstellen"
@@ -36,29 +36,29 @@
             />
         </template>
         <form
+            ref="myForm"
             method="post"
             :action="route('reports.render', { report: 'newsletter' })"
-            ref="myForm"
         >
             <FormCsrfToken />
             <CityLocationFilter
+                v-model:city-model-value="myForm.cities"
+                v-model:location-model-value="myForm.locations"
                 :cities="cities"
                 :locations="locations"
                 city-label="Newsletter für folgende Kirchengemeinden erstellen"
                 location-label="Auf folgende Orte beschränken"
                 location-placeholder="Leer lassen für alle Orte"
-                v-model:city-model-value="myForm.cities"
-                v-model:location-model-value="myForm.locations"
             />
             <FormCheck
+                v-model="myForm.includeWeeklyVerse"
                 name="includeWeeklyVerse"
                 label="Wochenspruch mit aufnehmen."
-                v-model="myForm.includeWeeklyVerse"
             />
             <FormDateRangePicker
-                label="Gottesdienste von"
                 v-model:from="myForm.start"
                 v-model:to="myForm.end"
+                label="Gottesdienste von"
                 iso-date
             />
         </form>
@@ -73,8 +73,21 @@ import FormCheck from '../../../components/Ui/forms/FormCheck.vue'
 import CityLocationFilter from '../../../components/Reports/CityLocationFilter.vue'
 export default {
     name: 'Setup',
-    props: ['cities', 'locations'],
     components: { CityLocationFilter, FormCheck, FormDateRangePicker, FormCsrfToken, SaveButton },
+    props: {
+        cities: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            /** Liefert eine leere Liste als Standardwert. */
+            default: () => [],
+        },
+        locations: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            /** Liefert eine leere Liste als Standardwert. */
+            default: () => [],
+        },
+    },
     data() {
         const myStart = moment()
         const myEnd = moment().add(7, 'days')

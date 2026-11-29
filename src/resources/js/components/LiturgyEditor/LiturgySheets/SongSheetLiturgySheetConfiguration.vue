@@ -34,13 +34,13 @@
         <fieldset>
             <legend>Lieder</legend>
             <FormCheck
-                label="Wo möglich, Noten abdrucken"
                 v-model="myConfig.renderMusic"
+                label="Wo möglich, Noten abdrucken"
                 name="config[renderMusic]"
             />
             <FormCheck
-                label="Verse beim Notendruck kombinieren"
                 v-model="myConfig.renderMusic"
+                label="Verse beim Notendruck kombinieren"
                 name="config[mergeVerses]"
             />
         </fieldset>
@@ -50,10 +50,22 @@
 <script>
 import LiturgySheetConfigurationForm from './LiturgySheetConfigurationForm.vue'
 import FormCheck from '../../Ui/forms/FormCheck.vue'
+
 export default {
     name: 'SongSheetLiturgySheetConfiguration',
     components: { FormCheck, LiturgySheetConfigurationForm },
-    props: ['service', 'sheet'],
+    props: {
+        service: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            default: undefined,
+        },
+        sheet: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            default: undefined,
+        },
+    },
     data() {
         return {
             myConfig: this.sheet.config,

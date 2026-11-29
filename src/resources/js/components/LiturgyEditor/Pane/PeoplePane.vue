@@ -31,8 +31,8 @@
         <form @submit.prevent="save">
             <label>Verantwortlich</label>
             <Multiselect
-                name="data[responsible][]"
                 v-model="editedElement.data.responsible"
+                name="data[responsible][]"
                 mode="tags"
                 :groups="true"
                 :options="groupedOptions"
@@ -45,8 +45,8 @@
                 :no-options-text="{ de: 'Die Liste ist leer', en: 'The list is empty' }"
             />
             <div
-                class="mt-2"
                 v-if="agendaMode"
+                class="mt-2"
             >
                 <label>Beschreibung (Vorlage)</label>
                 <div class="tiptap-toolbar btn-group btn-group-sm mb-1">
@@ -54,8 +54,8 @@
                         type="button"
                         class="btn btn-outline-secondary"
                         :class="{ active: editor.isActive('bold') }"
-                        @click.prevent="editor.chain().focus().toggleBold().run()"
                         title="Fett"
+                        @click.prevent="editor.chain().focus().toggleBold().run()"
                     >
                         <span class="mdi mdi-format-bold" />
                     </button>
@@ -63,8 +63,8 @@
                         type="button"
                         class="btn btn-outline-secondary"
                         :class="{ active: editor.isActive('italic') }"
-                        @click.prevent="editor.chain().focus().toggleItalic().run()"
                         title="Kursiv"
+                        @click.prevent="editor.chain().focus().toggleItalic().run()"
                     >
                         <span class="mdi mdi-format-italic" />
                     </button>
@@ -72,8 +72,8 @@
                         type="button"
                         class="btn btn-outline-secondary"
                         :class="{ active: editor.isActive('underline') }"
-                        @click.prevent="editor.chain().focus().toggleUnderline().run()"
                         title="Unterstrichen"
+                        @click.prevent="editor.chain().focus().toggleUnderline().run()"
                     >
                         <span class="mdi mdi-format-underline" />
                     </button>
@@ -81,8 +81,8 @@
                         type="button"
                         class="btn btn-outline-secondary"
                         :class="{ active: editor.isActive('heading', { level: 1 }) }"
-                        @click.prevent="editor.chain().focus().toggleHeading({ level: 1 }).run()"
                         title="Überschrift"
+                        @click.prevent="editor.chain().focus().toggleHeading({ level: 1 }).run()"
                     >
                         <span class="mdi mdi-format-header-1" />
                     </button>
@@ -93,13 +93,12 @@
                 />
             </div>
             <div
-                class="mt-1"
                 v-else-if="editedElement.data.agenda_description"
+                class="mt-1"
             >
-                <small
-                    class="text-muted"
-                    v-html="editedElement.data.agenda_description"
-                />
+                <small class="text-muted">
+                    <RichText :html="editedElement.data.agenda_description" />
+                </small>
             </div>
         </form>
     </div>
@@ -112,9 +111,11 @@ import { markRaw } from 'vue'
 import { Editor, EditorContent } from '@tiptap/vue-3'
 import StarterKit from '@tiptap/starter-kit'
 import Underline from '@tiptap/extension-underline'
+import RichText from '@/components/Ui/elements/RichText.vue'
 
 export default {
     name: 'PeoplePane',
+    components: { Multiselect, EditorContent, RichText },
     props: {
         element: {
             /** @type {import('vue').PropType<import('../Types/LiturgyEditorTypes').LiturgyItem>} */
@@ -133,10 +134,12 @@ export default {
         ministries: {
             /** @type {import('vue').PropType<Record<string, unknown>>} */
             type: Object,
+            /**
+             * Liefert als Standardwert eine leere Konfiguration.
+             */
             default: () => ({}),
         },
     },
-    components: { Multiselect, EditorContent },
     emits: ['save'],
     data() {
         const e = /** @type {import('../Types/LiturgyEditorTypes').PeopleEditorItem} */ (
@@ -227,6 +230,9 @@ export default {
                 new Editor({
                     content: e.data.agenda_description || '',
                     extensions: [StarterKit, Underline],
+                    /**
+                     * Schreibt den HTML-Inhalt des Editors in die Agendabeschreibung.
+                     */
                     onUpdate: ({ editor }) => {
                         e.data.agenda_description = editor.getHTML()
                     },

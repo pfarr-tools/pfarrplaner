@@ -28,7 +28,7 @@
 
 <template>
     <admin-layout title="EKD-Statistikbericht erstellen">
-        <template v-slot:navbar-left>
+        <template #navbar-left>
             <SaveButton
                 label="Erstellen"
                 title="EKD-Statistikbericht erstellen"
@@ -42,16 +42,16 @@
         >
             <FormCsrfToken />
             <FormSelectize
+                v-model="myCities"
                 name="cities[]"
                 label="Themenplan für folgende Kirchengemeinden erstellen"
                 :options="cities"
-                v-model="myCities"
                 multiple
             />
             <FormInput
+                v-model="myYear"
                 name="year"
                 label="Jahr"
-                v-model="myYear"
                 type="number"
             />
         </form>
@@ -66,8 +66,15 @@ import FormInput from '../../../components/Ui/forms/FormInput.vue'
 import { submitReportForm } from '../../../helpers/submitReportForm'
 export default {
     name: 'Setup',
-    props: ['cities'],
     components: { FormInput, FormCsrfToken, FormSelectize, SaveButton },
+    props: {
+        cities: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            /** Liefert eine leere Liste als Standardwert. */
+            default: () => [],
+        },
+    },
     data() {
         const pageProps = /** @type {import('../../Inputs/Types/PageTypes').PageProps} */ (
             /** @type {unknown} */ (this.$page.props)

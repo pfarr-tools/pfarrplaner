@@ -29,13 +29,35 @@
 <script>
 export default {
     name: 'PoolPlanner',
-    props: ['pools', 'days'],
+    props: {
+        pools: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            /**
+             * Liefert als Standardwert eine leere Liste.
+             */
+            default: () => [],
+        },
+        days: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            /**
+             * Liefert als Standardwert eine leere Liste.
+             */
+            default: () => [],
+        },
+    },
 }
 </script>
 
 <template>
-    <tr v-for="pool in pools">
-        <th class="text-bold">{{ pool.name }}</th>
+    <tr
+        v-for="pool in pools"
+        :key="pool.id"
+    >
+        <th class="text-bold">
+            {{ pool.name }}
+        </th>
     </tr>
 </template>
 

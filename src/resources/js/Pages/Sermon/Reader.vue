@@ -27,6 +27,8 @@
   -->
 
 <script>
+import RichText from '@/components/Ui/elements/RichText.vue'
+
 const WORD_CHARACTER_REGEXP = /[\p{L}\p{M}\p{N}]/u
 const PUNCTUATION_CHARACTER_REGEXP = /[.,;:!?'"“”„‚‘()\-[\]{}…]/u
 
@@ -34,7 +36,14 @@ const PUNCTUATION_CHARACTER_REGEXP = /[.,;:!?'"“”„‚‘()\-[\]{}…]/u
 
 export default {
     name: 'Reader',
-    props: ['sermon'],
+    components: { RichText },
+    props: {
+        sermon: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            required: true,
+        },
+    },
     data() {
         return {
             activeHighlightIndex: -1,
@@ -354,7 +363,7 @@ export default {
                     :disabled="!highlightCount"
                     @click.prevent="goToPreviousHighlight"
                 >
-                    <span class="mdi mdi-chevron-left me-1"></span>
+                    <span class="mdi mdi-chevron-left me-1" />
                     Vorherige
                 </button>
                 <button
@@ -365,7 +374,7 @@ export default {
                     @click.prevent="goToNextHighlight"
                 >
                     Nächste
-                    <span class="mdi mdi-chevron-right ms-1"></span>
+                    <span class="mdi mdi-chevron-right ms-1" />
                 </button>
             </div>
             <span class="reader-highlight-counter ms-2">
@@ -375,9 +384,10 @@ export default {
         <div
             ref="reader"
             class="reader"
-            v-html="sermon.text"
             @click.stop="highlight"
-        />
+        >
+            <RichText :html="sermon.text" />
+        </div>
     </admin-layout>
 </template>
 

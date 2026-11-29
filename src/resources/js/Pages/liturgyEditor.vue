@@ -208,6 +208,13 @@ import LiturgyWorkspaceHeader from '../components/LiturgyEditor/Pane/LiturgyWork
  * @typedef {import('../components/LiturgyEditor/Types/LiturgyEditorTypes').LiturgyPageProps} LiturgyPageProps
  */
 
+/**
+ * Liefert ein leeres Array als Standardwert für Options-Properties.
+ *
+ * @returns {Array<unknown>} Ein neues, leeres Array.
+ */
+const emptyArrayDefault = () => []
+
 export default {
     components: {
         SaveButton,
@@ -231,6 +238,9 @@ export default {
             /** @type {import('vue').PropType<Record<string, LiturgySheet>>} */
             type: Object,
 
+            /**
+             * Liefert als Standardwert eine leere liturgische Information.
+             */
             default: () => ({}),
         },
         autoFocusBlock: {
@@ -245,13 +255,21 @@ export default {
             /** @type {import('vue').PropType<Person[]>} */
             type: Array,
 
+            /**
+             * Liefert als Standardwert eine leere Markierungsliste.
+             */
             default: () => [],
         },
         markers: {
+            /** @type { import('vue').PropType<any> } */
             type: Object,
             default: null,
         },
-        liturgyInfo: Array,
+        liturgyInfo: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            default: emptyArrayDefault,
+        },
     },
     data() {
         if (this.$settings.liturgy_times_rounded === undefined)

@@ -33,6 +33,9 @@ const denominations = {
 
 describe('Public offerings page', () => {
     beforeEach(() => {
+        /**
+         * Stubt die Canvas-Zeichenfläche für Tests.
+         */
         window.HTMLCanvasElement.prototype.getContext = () => ({
             beginPath() {},
             moveTo() {},
@@ -43,9 +46,15 @@ describe('Public offerings page', () => {
             scale() {},
             closePath() {},
         })
+        /**
+         * Stubt den Canvas-Export für Tests.
+         */
         window.HTMLCanvasElement.prototype.toDataURL = () => 'data:image/png;base64,signature'
     })
 
+    /**
+     * Montiert die Seite mit Standard-Props für Tests.
+     */
     const mountPage = (props = {}, inertia = { post: vi.fn() }, flash = {}) =>
         mount(Offerings, {
             props: {

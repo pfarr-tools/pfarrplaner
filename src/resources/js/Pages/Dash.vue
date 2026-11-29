@@ -35,7 +35,7 @@ export default {
 </script>
 
 <template>
-    <admin-layout title="Dashboard"></admin-layout>
+    <AdminLayout title="Dashboard" />
 </template>
 
 <style scoped></style>

@@ -40,6 +40,7 @@ export default {
     inject: {
         injectedSettings: {
             from: 'settings',
+            /** Verwendet leere Einstellungen, wenn kein Provider Werte bereitstellt. */
             default: () => ({}),
         },
     },
@@ -47,12 +48,8 @@ export default {
         cities: {
             /** @type {import('vue').PropType<import('../calendarTypes').CalendarCity[]>} */
             type: Array,
+            /** Ohne übergebene Städte bleibt die Auswahl anfangs leer. */
             default: () => [],
-        },
-    },
-    computed: {
-        visibleCount() {
-            return this.cityItems.filter((city) => city.visible).length
         },
     },
     data() {
@@ -72,6 +69,11 @@ export default {
             ],
             user: pageProps.currentUser.data,
         }
+    },
+    computed: {
+        visibleCount() {
+            return this.cityItems.filter((city) => city.visible).length
+        },
     },
     methods: {
         /**
@@ -138,7 +140,7 @@ export default {
             aria-expanded="false"
             title="Kirchengemeinden auswählen"
         >
-            <span class="mdi mdi-map-marker-outline"></span>
+            <span class="mdi mdi-map-marker-outline" />
             <span class="d-none d-md-inline">Kirchengemeinden</span>
             <span class="badge text-bg-secondary">{{ visibleCount }}</span>
         </button>
@@ -165,7 +167,7 @@ export default {
                             class="calendar-city-toggle"
                             @click="toggleCity(city.id)"
                         >
-                            <span class="calendar-city-drag-handle mdi mdi-drag-vertical"></span>
+                            <span class="calendar-city-drag-handle mdi mdi-drag-vertical" />
                             <span class="calendar-city-toggle-label">{{ city.name }}</span>
                             <span
                                 class="badge rounded-pill"

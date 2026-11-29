@@ -53,6 +53,7 @@ export default {
                 window.route('login.link.confirm'),
                 {},
                 {
+                    /** Setzt den Verarbeitungsstatus nach Abschluss der Anfrage zurück. */
                     onFinish: () => {
                         this.processing = false
                     },

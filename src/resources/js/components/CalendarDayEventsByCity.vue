@@ -27,19 +27,21 @@
   -->
 
 <template>
-    <div v-if="loading"><span class="mdi mdi-spin mdi-loading"></span></div>
+    <div v-if="loading">
+        <span class="mdi mdi-spin mdi-loading" />
+    </div>
     <div v-else>
         <CalendarService
             v-for="service in services"
-            v-bind:key="service"
-            :serviceId="service"
-        ></CalendarService>
+            :key="service"
+            :service-id="service"
+        />
         <a
             class="btn btn-success btn-sm btn-add-day"
             title="Neuen Gottesdiensteintrag hinzufügen"
             :href="serviceAddRoute()"
-            ><span class="mdi mdi-plus"></span
-        ></a>
+            ><span class="mdi mdi-plus"
+        /></a>
     </div>
 </template>
 
@@ -52,7 +54,18 @@ import { typedApi } from './LiturgyEditor/Types/ApiClient.js'
 export default {
     name: 'CalendarDayEventsByCity',
     components: { CalendarService },
-    props: ['day', 'city'],
+    props: {
+        day: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            default: undefined,
+        },
+        city: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            default: undefined,
+        },
+    },
     data() {
         return {
             services: /** @type {CalendarId[]} */ ([]),

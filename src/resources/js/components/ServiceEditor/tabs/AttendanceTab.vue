@@ -107,13 +107,39 @@ export default {
         PeopleSelect,
     },
     props: {
-        service: { type: Object, required: true },
-        locations: { type: Array, default: () => [] },
-        days: { type: Array, default: () => [] },
-        people: { type: Array, default: () => [] },
-        ministries: { type: Array, default: () => [] },
-        teams: { type: Array, default: () => [] },
+        service: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            required: true,
+        },
+        locations: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            /** Ohne übergebene Orte bleibt die Auswahl leer. */
+            default: () => [],
+        },
+        days: {
+            type: Array,
+            /** Ohne übergebene Tage werden keine zusätzlichen Termine angeboten. */
+            default: () => [],
+        },
+        people: {
+            type: Array,
+            /** Ohne übergebene Personen bleibt die Auswahl leer. */
+            default: () => [],
+        },
+        ministries: {
+            type: Array,
+            /** Ohne übergebene Dienste bleibt die Auswahl leer. */
+            default: () => [],
+        },
+        teams: {
+            type: Array,
+            /** Ohne übergebene Teams bleibt die Auswahl leer. */
+            default: () => [],
+        },
     },
+    emits: ['count'],
     data() {
         const myService = /** @type {any} */ ({
             ...this.service,

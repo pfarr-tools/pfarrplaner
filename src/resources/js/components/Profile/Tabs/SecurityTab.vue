@@ -61,9 +61,9 @@
                 anmeldest. Danach kannst du dich direkt und ohne E-Mail-Link anmelden.
             </p>
             <button
+                ref="registerPasskeyTrigger"
                 type="button"
                 class="btn btn-secondary"
-                ref="registerPasskeyTrigger"
                 data-testid="register-passkey"
                 :disabled="passkeyBusy"
                 @click="openPasskeyNameDialog"
@@ -93,7 +93,7 @@
                             <thead>
                                 <tr>
                                     <th>Gerätename</th>
-                                    <th></th>
+                                    <th />
                                 </tr>
                             </thead>
                             <DatasetItem tag="tbody">
@@ -192,10 +192,10 @@
             </p>
             <button
                 v-if="!factorEnabled"
+                ref="setupTrigger"
                 type="button"
                 class="btn btn-secondary"
                 :disabled="twoFactor.busy"
-                ref="setupTrigger"
                 data-testid="open-two-factor-setup"
                 @click="openSetup"
             >
@@ -421,8 +421,8 @@
                     >
                 </div>
                 <form
-                    id="two-factor-confirm-form"
                     v-else-if="setupStep === 3"
+                    id="two-factor-confirm-form"
                     @submit.prevent="confirmTwoFactor"
                 >
                     <p>
@@ -511,10 +511,28 @@ export default {
     name: 'SecurityTab',
     components: { Dataset, DatasetItem, OneTimeCodeInput },
     props: {
-        user: { type: Object, required: true },
-        twoFactorEnabled: { type: Boolean, default: false },
-        twoFactorPending: { type: Boolean, default: false },
-        passkeys: { type: Array, default: () => [] },
+        user: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            required: true,
+        },
+        twoFactorEnabled: {
+            /** @type { import('vue').PropType<any> } */
+            type: Boolean,
+            default: false,
+        },
+        twoFactorPending: {
+            /** @type { import('vue').PropType<any> } */
+            type: Boolean,
+            default: false,
+        },
+        passkeys: {
+            type: Array,
+            /**
+             * Liefert als Standardwert eine leere Liste.
+             */
+            default: () => [],
+        },
     },
     emits: ['two-factor-enabled', 'two-factor-disabled', 'passkey-created'],
     data() {

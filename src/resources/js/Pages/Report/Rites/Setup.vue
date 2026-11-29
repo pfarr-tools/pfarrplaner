@@ -28,7 +28,7 @@
 
 <template>
     <admin-layout title="Freud & Leid für den Gemeindebrief erstellen">
-        <template v-slot:navbar-left>
+        <template #navbar-left>
             <SaveButton
                 label="Erstellen"
                 title="Freud & Leid für den Gemeindebrief erstellen"
@@ -42,25 +42,25 @@
         >
             <FormCsrfToken />
             <FormSelectize
+                v-model="myCities"
                 name="includeCities[]"
                 label="Folgende Kirchengemeinden mit einbeziehen"
-                v-model="myCities"
                 :options="cities"
                 multiple
             />
             <h4>Kausalien</h4>
             <FormDateRangePicker
-                label="Auflisten von"
                 v-model:from="myStart"
                 v-model:to="myEnd"
+                label="Auflisten von"
                 iso-date
             />
             <hr />
             <h4>Nächste Tauftermine</h4>
             <FormDateRangePicker
-                label="Auflisten von"
                 v-model:from="myBaptismDatesStart"
                 v-model:to="myBaptismDatesEnd"
+                label="Auflisten von"
                 name-from="baptismDatesStart"
                 name-to="baptismDatesEnd"
                 iso-date
@@ -75,10 +75,23 @@ import FormSelectize from '../../../components/Ui/forms/FormSelectize.vue'
 import FormCsrfToken from '../../../components/Ui/forms/FormCsrfToken.vue'
 import FormDateRangePicker from '../../../components/Ui/forms/FormDateRangePicker.vue'
 import { submitReportForm } from '../../../helpers/submitReportForm'
+/**
+ * Liefert ein leeres Array als Standardwert für Options-Properties.
+ *
+ * @returns {Array<unknown>} Ein neues, leeres Array.
+ */
+const emptyArrayDefault = () => []
+
 export default {
     name: 'Setup',
-    props: ['cities'],
     components: { FormDateRangePicker, FormCsrfToken, FormSelectize, SaveButton },
+    props: {
+        cities: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            default: emptyArrayDefault,
+        },
+    },
     data() {
         return {
             myCities: this.cities.length ? [this.cities[0].id] : null,

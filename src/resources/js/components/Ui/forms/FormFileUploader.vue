@@ -37,7 +37,7 @@
             <span
                 class="mdi mdi-spin mdi-loading"
                 aria-hidden="true"
-            ></span>
+            />
         </div>
         <div
             class="upload-drop-surface"
@@ -48,20 +48,20 @@
             @drop.prevent="drop"
         >
             <FormFileUpload
+                :key="updateUploader"
+                :multiple="!single"
+                :no-camera="noCamera"
+                :no-description="noDescription"
+                :no-inbox="noInbox"
+                :no-pixabay="noPixabay"
+                :no-source-tabs="noSourceTabs"
+                :no-url="noUrl"
+                :cut="cut"
+                :help-text="helpText"
                 @input="addFile"
                 @upload-url="uploadUrl"
                 @upload-inbox="uploadInbox"
                 @drop.stop
-                :multiple="!single"
-                :key="updateUploader"
-                :no-camera="noCamera"
-                :no-description="noDescription"
-                :no-pixabay="noPixabay"
-                :no-url="noUrl"
-                :no-inbox="noInbox"
-                :no-source-tabs="noSourceTabs"
-                :cut="cut"
-                :help-text="helpText"
             />
         </div>
         <div
@@ -84,7 +84,7 @@
                     v-else
                     class="queue-file-icon mdi mdi-file"
                     aria-hidden="true"
-                ></span>
+                />
                 <div class="queue-details">
                     <strong class="queue-title">{{ item.title }}</strong>
                     <div
@@ -127,7 +127,7 @@
                         class="mdi"
                         :class="isImage(item) ? 'mdi-crop' : 'mdi-pencil'"
                         aria-hidden="true"
-                    ></span>
+                    />
                 </button>
                 <button
                     v-if="item.status !== 'uploading'"
@@ -139,7 +139,7 @@
                     <span
                         class="mdi mdi-content-copy"
                         aria-hidden="true"
-                    ></span>
+                    />
                 </button>
                 <button
                     v-if="item.status === 'error'"
@@ -159,7 +159,7 @@
                     <span
                         class="mdi mdi-delete"
                         aria-hidden="true"
-                    ></span>
+                    />
                 </button>
             </div>
             <div
@@ -175,15 +175,15 @@
                     <span
                         class="mdi mdi-upload"
                         aria-hidden="true"
-                    ></span>
+                    />
                     Alle hochladen
                 </button>
                 <span class="text-muted">{{ readyItems.length }} bereit</span>
             </div>
         </div>
         <Modal
-            :title="isEditingImage ? 'Bild bearbeiten' : 'Datei bearbeiten'"
             v-if="editingItem"
+            :title="isEditingImage ? 'Bild bearbeiten' : 'Datei bearbeiten'"
             min-height="50vh"
             :allow-close="false"
             :allow-cancel="false"
@@ -223,7 +223,7 @@
                     <span
                         class="mdi mdi-file-outline"
                         aria-hidden="true"
-                    ></span>
+                    />
                     <span>{{ editingItem.file.type || 'Datei' }}</span>
                 </div>
                 <div class="d-flex gap-2">
@@ -265,31 +265,105 @@ import { resolveApiClient } from '../apiClient.js'
 export default {
     name: 'FormFileUploader',
     components: { Modal, FormFileUpload, AttachmentImageEditor },
+    props: {
+        parent: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            default: null,
+        },
+        uploadRoute: {
+            type: String,
+            default: '',
+        },
+        title: {
+            type: String,
+            default: '',
+        },
+        cropperCanvas: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            default: null,
+        },
+        cropperStencil: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            default: null,
+        },
+        width: {
+            type: Number,
+            default: null,
+        },
+        height: {
+            type: Number,
+            default: null,
+        },
+        presets: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            /**
+             * Liefert als Standardwert eine leere Liste.
+             */
+            default: () => [],
+        },
+        chunkUploadRoute: {
+            type: String,
+            default: '',
+        },
+        chunkTarget: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            default: null,
+        },
+        chunkThreshold: {
+            type: Number,
+            default: null,
+        },
+        chunkSize: {
+            type: Number,
+            default: null,
+        },
+        noSource: {
+            type: Boolean,
+            default: false,
+        },
+        noCamera: {
+            type: Boolean,
+            default: false,
+        },
+        noUrl: {
+            type: Boolean,
+            default: false,
+        },
+        noPixabay: {
+            type: Boolean,
+            default: false,
+        },
+        noDescription: {
+            type: Boolean,
+            default: false,
+        },
+        noInbox: {
+            type: Boolean,
+            default: false,
+        },
+        noSourceTabs: {
+            type: Boolean,
+            default: false,
+        },
+        cut: {
+            type: String,
+            default: '',
+        },
+        helpText: {
+            type: String,
+            default: '',
+        },
+        single: {
+            type: Boolean,
+            default: false,
+        },
+    },
     emits: ['input', 'update:modelValue', 'queue-change'],
-    props: [
-        'parent',
-        'uploadRoute',
-        'title',
-        'cropperCanvas',
-        'cropperStencil',
-        'width',
-        'height',
-        'presets',
-        'chunkUploadRoute',
-        'chunkTarget',
-        'chunkThreshold',
-        'chunkSize',
-        'noSource',
-        'noCamera',
-        'noUrl',
-        'noPixabay',
-        'noDescription',
-        'noInbox',
-        'noSourceTabs',
-        'cut',
-        'helpText',
-        'single',
-    ],
     data() {
         const canvasSettings = this.cropperCanvas || {}
         const stencilSettings = this.cropperStencil || {}
@@ -604,6 +678,9 @@ export default {
             if (item.cut || this.cut) form.append('cut', item.cut || this.cut)
             const response = await axios.post(this.uploadRoute, form, {
                 headers: { 'Content-Type': 'multipart/form-data' },
+                /**
+                 * Meldet den Fortschritt des Datei-Uploads.
+                 */
                 onUploadProgress: (
                     /** @type {import('axios').AxiosProgressEvent} */ progressEvent,
                 ) => {
@@ -626,6 +703,9 @@ export default {
             return uploadFileInChunks(item.file, {
                 chunkSize: this.chunkSize || 5 * 1024 * 1024,
                 session: item.uploadSession,
+                /**
+                 * Startet den Chunk-Upload mit den übergebenen Metadaten.
+                 */
                 start: (metadata) =>
                     axios
                         .post(this.chunkUploadRoute, {
@@ -635,16 +715,28 @@ export default {
                             cut: item.cut || this.cut || null,
                         })
                         .then((response) => response.data),
+                /**
+                 * Fragt den Status einer Upload-Sitzung ab.
+                 */
                 status: (session) =>
                     axios
                         .get(route('api.attachment-uploads.status', { session }))
                         .then((response) => response.data),
+                /**
+                 * Übernimmt die Kennung der Upload-Sitzung.
+                 */
                 onSession: (session) => {
                     item.uploadSession = session
                 },
+                /**
+                 * Aktualisiert den Empfangsstand des aktuellen Chunks.
+                 */
                 onChunk: (index, received) => {
                     item.uploadReceived = received
                 },
+                /**
+                 * Berechnet die SHA-256-Prüfsumme des übergebenen Blobs.
+                 */
                 checksum: async (blob) => {
                     const buffer = await blob.arrayBuffer()
                     const digest = await crypto.subtle.digest('SHA-256', buffer)
@@ -652,6 +744,9 @@ export default {
                         byte.toString(16).padStart(2, '0'),
                     ).join('')
                 },
+                /**
+                 * Sendet einen einzelnen Chunk an die Upload-API.
+                 */
                 sendChunk: (session, index, blob, checksum) =>
                     axios
                         .put(route('api.attachment-uploads.chunk', { session, index }), blob, {
@@ -661,10 +756,16 @@ export default {
                             },
                         })
                         .then((response) => response.data),
+                /**
+                 * Schließt den Chunk-Upload ab.
+                 */
                 complete: (session) =>
                     axios
                         .post(route('api.attachment-uploads.complete', { session }))
                         .then((response) => response.data),
+                /**
+                 * Aktualisiert den Fortschritt des laufenden Uploads.
+                 */
                 onProgress: (progress) => {
                     item.progress = progress
                 },

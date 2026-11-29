@@ -1,10 +1,17 @@
 import { mount, flushPromises } from '@vue/test-utils'
-import { vi } from 'vitest'
 import AttachmentList from '@/components/Ui/elements/AttachmentList.vue'
 
+/**
+ * Erzeugt einen Anhang für Tests.
+ */
 const makeAtt = (id) => ({
-    id, title: `File ${id}`, extension: 'pdf', size: 1024,
-    icon: 'fa-file', mimeType: 'application/pdf', file: `attachments/file${id}.pdf`,
+    id,
+    title: `File ${id}`,
+    extension: 'pdf',
+    size: 1024,
+    icon: 'fa-file',
+    mimeType: 'application/pdf',
+    file: `attachments/file${id}.pdf`,
 })
 
 describe('AttachmentList', () => {
@@ -23,7 +30,9 @@ describe('AttachmentList', () => {
         expect(w.text()).toContain('Nichts da!')
     })
     it('hides empty message when preventEmptyListMessage is set', () => {
-        const w = mount(AttachmentList, { props: { modelValue: [], preventEmptyListMessage: true } })
+        const w = mount(AttachmentList, {
+            props: { modelValue: [], preventEmptyListMessage: true },
+        })
         expect(w.find('.alert-info').exists()).toBe(false)
     })
     it('calls axios.delete when deleteAttachment is invoked and emits update:modelValue', async () => {
@@ -93,7 +102,19 @@ describe('AttachmentList', () => {
     it('forwards a drop on the complete attachment area to the uploader', () => {
         const w = mount(AttachmentList, {
             props: { modelValue: [], uploadRoute: '/attachments' },
-            global: { mocks: { $api: () => ({ get: () => Promise.resolve({ data: false }) }) } },
+            global: {
+                mocks: {
+                    /**
+                     * Mockt den API-Dienst für den Test.
+                     */
+                    $api: () => ({
+                        /**
+                         * Liefert eine leere API-Antwort zurück.
+                         */
+                        get: () => Promise.resolve({ data: false }),
+                    }),
+                },
+            },
         })
 
         w.vm.handleDrop({ dataTransfer: { files: [new File(['data'], 'drop.pdf')] } })

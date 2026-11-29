@@ -44,7 +44,7 @@
                 v-if="preLabel"
                 :class="preLabel"
                 aria-hidden="true"
-            ></span>
+            />
             {{ label }}
             <span
                 v-if="required"
@@ -90,21 +90,49 @@ export default {
     name: 'FormGroup',
     components: { ValueCheck },
     props: {
-        id: String,
-        name: String,
-        label: String,
-        help: String,
-        preLabel: String,
+        id: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            default: '',
+        },
+        name: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            default: '',
+        },
+        label: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            default: '',
+        },
+        help: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            default: '',
+        },
+        preLabel: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            default: '',
+        },
         required: {
+            /** @type { import('vue').PropType<any> } */
             type: Boolean,
             default: false,
         },
-        value: { type: null },
+        value: {
+            type: null,
+            default: null,
+        },
         isCheckedItem: {
             type: Boolean,
             default: false,
         },
-        inputId: String,
+        inputId: {
+            /** @type {import('vue').PropType<any>} */
+            type: String,
+            default: '',
+        },
         error: {
             type: [String, Array],
             default: null,

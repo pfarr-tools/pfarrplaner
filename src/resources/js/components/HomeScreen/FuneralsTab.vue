@@ -50,8 +50,8 @@
             >
                 <Funeral
                     v-for="(funeral, funeralIndex) in funerals"
-                    :funeral="funeral"
                     :key="funeral.id"
+                    :funeral="funeral"
                     :show-service="true"
                     :show-pastor="true"
                     class="mb-3 p-1"
@@ -69,20 +69,43 @@ export default {
     name: 'FuneralsTab',
     components: { FakeTable, Funeral },
     props: {
-        title: String,
-        description: String,
-        user: Object,
+        title: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            default: '',
+        },
+        description: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            default: '',
+        },
+        user: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            /** Liefert ein leeres Objekt als Standardwert. */
+            default: () => ({}),
+        },
         config: {
             /** @type {import('vue').PropType<import('./homeScreenTypes').HomeScreenTabConfig>} */
             type: Object,
+            /**
+             * Standardwert für die Konfiguration des Tabs.
+             */
             default: () => ({}),
         },
         funerals: {
             /** @type {import('vue').PropType<import('./homeScreenTypes').HomeScreenRite[]>} */
             type: Array,
+            /**
+             * Standardwert für die Liste der Beerdigungen.
+             */
             default: () => [],
         },
-        count: null,
+        count: {
+            /** @type {import('vue').PropType<any>} */
+            type: Number,
+            default: 0,
+        },
     },
 }
 </script>

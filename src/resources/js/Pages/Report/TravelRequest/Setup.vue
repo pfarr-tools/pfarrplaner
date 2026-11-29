@@ -28,7 +28,7 @@
 
 <template>
     <admin-layout title="Dienstreiseantrag erstellen">
-        <template v-slot:navbar-left>
+        <template #navbar-left>
             <SaveButton
                 label="Erstellen"
                 title="Dienstreiseantrag erstellen"
@@ -42,15 +42,15 @@
         >
             <FormCsrfToken />
             <FormSelectize
+                v-model="myAbsence"
                 name="absence"
                 label="Abwesenheitseintrag"
-                v-model="myAbsence"
                 :options="myAbsences"
             />
             <input
+                v-model="myAbsence"
                 type="hidden"
                 name="absence"
-                v-model="myAbsence"
             />
         </form>
     </admin-layout>
@@ -63,8 +63,14 @@ import FormCsrfToken from '../../../components/Ui/forms/FormCsrfToken.vue'
 import { submitReportForm } from '../../../helpers/submitReportForm'
 export default {
     name: 'Setup',
-    props: ['absences'],
     components: { FormCsrfToken, FormSelectize, SaveButton },
+    props: {
+        absences: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            required: true,
+        },
+    },
     data() {
         const myAbsences = this.absences
 

@@ -28,7 +28,7 @@
 
 <template>
     <admin-layout title="Quartalsprogramm erstellen">
-        <template v-slot:navbar-left>
+        <template #navbar-left>
             <SaveButton
                 label="Erstellen"
                 title="Quartalsprogramm erstellen"
@@ -42,32 +42,32 @@
         >
             <FormCsrfToken />
             <FormInput
+                v-model="myTitle"
                 name="title"
                 label="Titel"
-                v-model="myTitle"
             />
             <FormSelectize
+                v-model="myLocation"
                 name="location"
                 label="Liste für folgenden Veranstaltungsort"
                 :options="locations"
-                v-model="myLocation"
             />
             <FormSelectize
+                v-model="myQuarter"
                 name="quarter"
                 label="Quartal"
                 :options="quarters"
-                v-model="myQuarter"
             />
             <div class="form-group">
                 <!-- Radio group !-->
                 <label class="control-label">Folgende Informationen mit einbeziehen:</label>
                 <div class="form-check">
                     <input
+                        v-model="includePastor"
                         class="form-check-input"
                         type="checkbox"
                         name="includePastor"
                         value="1"
-                        v-model="includePastor"
                     />
                     <label
                         class="form-check-label"
@@ -77,11 +77,11 @@
                 </div>
                 <div class="form-check">
                     <input
+                        v-model="includeOrganist"
                         class="form-check-input"
                         type="checkbox"
                         name="includeOrganist"
                         value="1"
-                        v-model="includeOrganist"
                     />
                     <label
                         class="form-check-label"
@@ -91,11 +91,11 @@
                 </div>
                 <div class="form-check">
                     <input
+                        v-model="includeSacristan"
                         class="form-check-input"
                         type="checkbox"
                         name="includeSacristan"
                         value="1"
-                        v-model="includeSacristan"
                     />
                     <label
                         class="form-check-label"
@@ -105,11 +105,11 @@
                 </div>
                 <div class="form-check">
                     <input
+                        v-model="includeDescription"
                         class="form-check-input"
                         type="checkbox"
                         name="includeDescription"
                         value="1"
-                        v-model="includeDescription"
                     />
                     <label
                         class="form-check-label"
@@ -119,18 +119,18 @@
                 </div>
             </div>
             <FormTextarea
+                v-model="myNotes1"
                 name="notes1"
                 label="Hinweise vor der Übersicht der Gottesdienste"
-                v-model="myNotes1"
             />
             <FormTextarea
+                v-model="myNotes2"
                 name="notes2"
                 label="Hinweise nach der Übersicht der Gottesdienste"
-                v-model="myNotes2"
             />
             <FormCheck
-                name="includeContact"
                 v-model="myIncludeContact"
+                name="includeContact"
                 label="Meine Kontaktdaten für weitere Informationen mit aufnehmen"
             />
         </form>
@@ -147,7 +147,6 @@ import FormCheck from '../../../components/Ui/forms/FormCheck.vue'
 import { submitReportForm } from '../../../helpers/submitReportForm'
 export default {
     name: 'Setup',
-    props: ['locations'],
     components: {
         FormCheck,
         FormTextarea,
@@ -155,6 +154,14 @@ export default {
         FormCsrfToken,
         FormSelectize,
         SaveButton,
+    },
+    props: {
+        locations: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            /** Liefert eine leere Liste als Standardwert. */
+            default: () => [],
+        },
     },
     data() {
         const quarters = []

@@ -43,7 +43,7 @@
                     <span
                         v-if="icon"
                         :class="icon"
-                    ></span>
+                    />
                     <img
                         v-if="image"
                         class="mx-2"
@@ -76,8 +76,24 @@ import { inject } from 'vue'
 import { uid } from '../../../libraries/uid'
 export default {
     name: 'AccordionElement',
-    props: ['title', 'icon', 'image'],
     components: { CardBody, CardHeader, Card },
+    props: {
+        title: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            default: null,
+        },
+        icon: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            default: null,
+        },
+        image: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            default: null,
+        },
+    },
     setup() {
         return {
             accordionId: inject('accordionId', ''),

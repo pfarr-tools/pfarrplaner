@@ -28,7 +28,7 @@
 
 <template>
     <admin-layout title="Terminliste erstellen">
-        <template v-slot:navbar-left>
+        <template #navbar-left>
             <SaveButton
                 label="Erstellen"
                 title="Terminliste erstellen"
@@ -42,26 +42,26 @@
         >
             <FormCsrfToken />
             <FormSelectize
+                v-model="myCity"
                 name="city"
                 label="Liste für folgende Kirchengemeinde erstellen"
-                v-model="myCity"
                 :options="cities"
             />
             <FormDateRangePicker
-                label="Von"
                 v-model:from="myStart"
                 v-model:to="myEnd"
+                label="Von"
                 iso-date
             />
             <FormCheck
+                v-model="mixOutlook"
                 name="mixOutlook"
                 label="Veranstaltungen aus dem Outlook-Kalender mit aufnehmen."
-                v-model="mixOutlook"
             />
             <FormCheck
+                v-model="mixOP"
                 name="mixOP"
                 label="Veranstaltungen aus dem Online Planer mit aufnehmen."
-                v-model="mixOP"
             />
         </form>
     </admin-layout>
@@ -76,13 +76,19 @@ import FormCheck from '../../../components/Ui/forms/FormCheck.vue'
 import { submitReportForm } from '../../../helpers/submitReportForm'
 export default {
     name: 'Setup',
-    props: ['cities'],
     components: {
         FormCheck,
         FormDateRangePicker,
         FormCsrfToken,
         FormSelectize,
         SaveButton,
+    },
+    props: {
+        cities: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            required: true,
+        },
     },
     data() {
         const myStart = moment().startOf('month').add(1, 'month')

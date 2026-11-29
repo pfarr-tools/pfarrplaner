@@ -28,6 +28,9 @@
 
 import { AbstractPronounSet } from './AbstractPronounSet'
 
+/**
+ *
+ */
 export class ErPronounSet extends AbstractPronounSet {
     data = {
         er: 'er',

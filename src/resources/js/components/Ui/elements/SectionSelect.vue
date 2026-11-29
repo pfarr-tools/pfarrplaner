@@ -33,12 +33,12 @@
             :label="label"
             :help="help"
             :name="name"
-            @input="handleInput"
             :options="myItems"
             :settings="mySelectizeSettings"
             title-key="title"
             :id-key="myValueKey"
             :multiple="multiple"
+            @input="handleInput"
         />
     </div>
 </template>
@@ -47,14 +47,44 @@
 import FormSelectize from '../forms/FormSelectize.vue'
 export default {
     name: 'SectionSelect',
-    emits: ['update:modelValue', 'input'],
-    props: ['location', 'modelValue', 'label', 'help', 'name', 'multiple', 'valueKey'],
     components: { FormSelectize },
-    computed: {
-        myItems() {
-            return this.myLocation.seating_sections || []
+    props: {
+        location: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            required: true,
+        },
+        modelValue: {
+            type: null,
+            default: null,
+        },
+        label: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            default: '',
+        },
+        help: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            default: '',
+        },
+        name: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            default: '',
+        },
+        multiple: {
+            /** @type { import('vue').PropType<any> } */
+            type: Boolean,
+            default: false,
+        },
+        valueKey: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            default: '',
         },
     },
+    emits: ['update:modelValue', 'input'],
     data() {
         return {
             myLocation: this.location,
@@ -70,6 +100,11 @@ export default {
                 : this.modelValue,
             myValueKey: this.valueKey || 'title',
         }
+    },
+    computed: {
+        myItems() {
+            return this.myLocation.seating_sections || []
+        },
     },
     methods: {
         /**

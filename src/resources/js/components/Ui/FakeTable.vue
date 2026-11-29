@@ -38,6 +38,7 @@
             <div class="row">
                 <div
                     v-for="(header, index) in headers"
+                    :key="index"
                     :class="'col-md-' + columns[index]"
                 >
                     {{ header }}
@@ -53,7 +54,27 @@
 <script>
 export default {
     name: 'FakeTable',
-    props: ['columns', 'headers', 'collapsedHeader'],
+    props: {
+        /** Spaltenbreiten der Kopfzeile als Anzahl der Bootstrap-Spalten. */
+        columns: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            /** Liefert eine leere Liste als Standardwert. */
+            default: () => [],
+        },
+        /** Beschriftungen der Spaltenköpfe. */
+        headers: {
+            type: Array,
+            /** Liefert eine leere Liste als Standardwert. */
+            default: () => [],
+        },
+        /** Zusammengefasste Kopfzeile für schmale Bildschirme. */
+        collapsedHeader: {
+            /** @type {import('vue').PropType<any>} */
+            type: String,
+            default: '',
+        },
+    },
 }
 </script>
 

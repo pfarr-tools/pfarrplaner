@@ -33,18 +33,18 @@
         :sheet-config="sheetConfig"
     >
         <FormCheck
-            label="Platzhalter für Jingle, Intro, ..."
             v-model="myConfig.includeJingleAndIntro"
+            label="Platzhalter für Jingle, Intro, ..."
             name="config[includeJingleAndIntro]"
         />
         <FormCheck
-            label="Mitwirkende anzeigen"
             v-model="myConfig.includeCredits"
+            label="Mitwirkende anzeigen"
             name="config[includeCredits]"
         />
         <FormCheck
-            label="Liederliste am Anfang"
             v-model="myConfig.includeSongList"
+            label="Liederliste am Anfang"
             name="config[includeSongList]"
         />
     </LiturgySheetConfigurationLayout>
@@ -57,7 +57,23 @@ import FormCheck from '../../../components/Ui/forms/FormCheck.vue'
 export default {
     name: 'SongBeamerSongSheetConfiguration',
     components: { FormCheck, LiturgySheetConfigurationLayout },
-    props: ['service', 'sheetConfig', 'config'],
+    props: {
+        service: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            default: null,
+        },
+        sheetConfig: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            default: null,
+        },
+        config: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            default: null,
+        },
+    },
     data() {
         return {
             myConfig: this.config,

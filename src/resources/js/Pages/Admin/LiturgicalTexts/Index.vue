@@ -31,12 +31,13 @@
         enable-control-sidebar="true"
         title="Liturgische Texte"
     >
-        <template v-slot:navbar-left>
+        <template #navbar-left>
             <NavButton
                 :href="route('admin.text.create')"
                 type="success"
-                >Neuen Text anlegen</NavButton
             >
+                Neuen Text anlegen
+            </NavButton>
         </template>
         <Dataset
             v-slot="{}"
@@ -45,8 +46,8 @@
             :ds-search-in="['title', 'code', 'quelle']"
         >
             <DatasetSearch
-                ds-search-placeholder="Suchen..."
                 ref="search"
+                ds-search-placeholder="Suchen..."
                 autofocus
             />
             <div class="row">
@@ -57,7 +58,7 @@
                                 <tr>
                                     <th>Titel</th>
                                     <th>Code</th>
-                                    <th></th>
+                                    <th />
                                 </tr>
                             </thead>
                             <DatasetItem tag="tbody">
@@ -75,17 +76,17 @@
                                                 type="light"
                                                 icon="mdi mdi-pencil"
                                                 title="Text bearbeiten"
-                                                @click="editText(row)"
                                                 force-icon
                                                 force-no-text
+                                                @click="editText(row)"
                                             />
                                             <NavButton
                                                 type="danger"
                                                 icon="mdi mdi-delete"
                                                 title="Text löschen"
-                                                @click="deleteText(row)"
                                                 force-icon
                                                 force-no-text
+                                                @click="deleteText(row)"
                                             />
                                         </td>
                                     </tr>
@@ -120,7 +121,13 @@ export default {
         DatasetPager,
         DatasetSearch,
     },
-    props: ['texts'],
+    props: {
+        texts: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            required: true,
+        },
+    },
     data() {
         return {
             selectedText: null,

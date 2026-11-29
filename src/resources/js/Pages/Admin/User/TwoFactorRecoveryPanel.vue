@@ -113,8 +113,16 @@
 export default {
     name: 'TwoFactorRecoveryPanel',
     props: {
-        canRecover: { type: Boolean, default: false },
-        unavailableReason: { type: String, default: '' },
+        canRecover: {
+            /** @type { import('vue').PropType<any> } */
+            type: Boolean,
+            default: false,
+        },
+        unavailableReason: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            default: '',
+        },
         history: {
             /**
              * @type {import('vue').PropType<Array<{ createdAt: string, actor: { name: string, id: number | string }, supportReference: string }>>}
@@ -124,7 +132,21 @@ export default {
                 return []
             },
         },
-        recoveryRoute: { type: String, required: true },
+        recoveryRoute: {
+            /** @type {import('vue').PropType<any>} */
+            type: String,
+            required: true,
+        },
+    },
+    /** Return local form state without storing credentials in page props. */
+    data() {
+        return {
+            code: '',
+            supportReference: '',
+            formOpen: false,
+            submitting: false,
+            error: '',
+        }
     },
     /** Derivates whether every server-provided recovery prerequisite is met. */
     computed: {
@@ -139,16 +161,6 @@ export default {
                 this.closeForm()
             }
         },
-    },
-    /** Return local form state without storing credentials in page props. */
-    data() {
-        return {
-            code: '',
-            supportReference: '',
-            formOpen: false,
-            submitting: false,
-            error: '',
-        }
     },
     methods: {
         /** Open a fresh form and clear any previous authentication input. */

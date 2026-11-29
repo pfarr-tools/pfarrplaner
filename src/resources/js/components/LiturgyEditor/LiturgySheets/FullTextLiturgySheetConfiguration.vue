@@ -34,32 +34,32 @@
         <fieldset>
             <legend>Folgende Inhalte mit einschließen:</legend>
             <FormCheck
-                label="Komplette Liedtexte"
                 v-model="myConfig.includeSongTexts"
+                label="Komplette Liedtexte"
                 name="config[includeSongTexts]"
             />
             <FormCheck
-                label="Komplette Schriftlesungen"
                 v-model="myConfig.includeFullReadings"
+                label="Komplette Schriftlesungen"
                 name="config[includeFullReadings]"
             />
             <FormCheck
-                label="Ausführende Personen"
                 v-model="myConfig.includeRecipients"
+                label="Ausführende Personen"
                 name="config[includeRecipients]"
             />
             <FormCheck
                 v-if="service.city.konfiapp_apikey"
-                label="QR-Code für KonfiApp"
                 v-model="myConfig.includeFullReadings"
+                label="QR-Code für KonfiApp"
                 name="config[includeQR]"
             />
         </fieldset>
         <fieldset>
             <legend>Layout</legend>
             <FormCheck
-                label="Seitenzahlen"
                 v-model="myConfig.pageNumbers"
+                label="Seitenzahlen"
                 name="config[pageNumbers]"
             />
         </fieldset>
@@ -72,7 +72,17 @@ import FormCheck from '../../Ui/forms/FormCheck.vue'
 export default {
     name: 'FullTextLiturgySheetConfiguration',
     components: { FormCheck, LiturgySheetConfigurationForm },
-    props: ['service', 'sheet'],
+    props: {
+        service: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            default: null,
+        },
+        sheet: {
+            type: Object,
+            default: null,
+        },
+    },
     data() {
         return {
             myConfig: this.sheet.config,

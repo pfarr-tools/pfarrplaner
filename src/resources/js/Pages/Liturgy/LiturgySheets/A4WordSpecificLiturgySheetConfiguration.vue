@@ -35,13 +35,13 @@
         <fieldset>
             <legend>Folgende Inhalte mit einschließen:</legend>
             <FormCheck
-                label="Komplette Liedtexte"
                 v-model="myConfig.includeSongTexts"
+                label="Komplette Liedtexte"
                 name="config[includeSongTexts]"
             />
             <FormCheck
-                label="Komplette Schriftlesungen"
                 v-model="myConfig.includeFullReadings"
+                label="Komplette Schriftlesungen"
                 name="config[includeFullReadings]"
             />
         </fieldset>
@@ -55,7 +55,23 @@ import FormCheck from '../../../components/Ui/forms/FormCheck.vue'
 export default {
     name: 'A4WordSpecificLiturgySheetConfiguration',
     components: { FormCheck, LiturgySheetConfigurationLayout },
-    props: ['service', 'sheetConfig', 'config'],
+    props: {
+        service: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            required: true,
+        },
+        sheetConfig: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            required: true,
+        },
+        config: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            required: true,
+        },
+    },
     data() {
         const recipients = /** @type {Array<{ id: number, name?: string }>} */ ([])
 

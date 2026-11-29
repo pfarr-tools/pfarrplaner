@@ -28,7 +28,7 @@
 
 <template>
     <admin-layout title="HTML-Code für eine Liste von Gottesdiensten erstellen">
-        <template v-slot:navbar-left>
+        <template #navbar-left>
             <SaveButton
                 label="Erstellen"
                 title="HTML-Code für eine Liste von Gottesdiensten erstellen"
@@ -36,47 +36,47 @@
             />
         </template>
         <FormSelectize
+            v-model="myForm.listType"
             name="listType"
             label="Art der Liste"
             :options="myTables"
-            v-model="myForm.listType"
         />
         <div :key="myForm.listType">
             <FormSelectize
                 v-if="myForm.listType != 'table-locations'"
+                v-model="myForm.cities"
                 name="cities[]"
                 label="Liste für folgende Kirchengemeinden erstellen"
-                v-model="myForm.cities"
                 :options="cities"
                 multiple
             />
             <FormSelectize
                 v-if="myForm.listType == 'table-locations'"
+                v-model="myForm.locations"
                 name="locations[]"
                 label="Liste für folgende Orte erstellen"
-                v-model="myForm.locations"
                 :options="locations"
                 multiple
             />
             <FormInput
+                v-if="myForm.listType == 'table-baptismalservices'"
+                v-model="myForm.maxBaptisms"
                 name="maxBaptisms"
                 label="Maximale Anzahl von Taufen pro Gottesdienst"
                 type="number"
-                v-model="myForm.maxBaptisms"
-                v-if="myForm.listType == 'table-baptismalservices'"
             />
         </div>
         <FormInput
+            v-model="myForm.limit"
             name="limit"
             label="Maximale Anzahl der anzuzeigenden Gottesdienste"
             type="number"
-            v-model="myForm.limit"
         />
         <FormInput
+            v-model="myForm['cors-origin']"
             name="cors-origin"
             label="Aufrufende Website"
             placeholder="z.B. https://www.tailfingen-evangelisch.de"
-            v-model="myForm['cors-origin']"
         />
     </admin-layout>
 </template>
@@ -88,11 +88,24 @@ import FormInput from '../../../components/Ui/forms/FormInput.vue'
 
 export default {
     name: 'Setup',
-    props: ['cities', 'locations'],
     components: {
         FormInput,
         FormSelectize,
         SaveButton,
+    },
+    props: {
+        cities: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            /** Liefert eine leere Liste als Standardwert. */
+            default: () => [],
+        },
+        locations: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            /** Liefert eine leere Liste als Standardwert. */
+            default: () => [],
+        },
     },
     data() {
         return {

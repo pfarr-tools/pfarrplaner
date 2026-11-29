@@ -228,6 +228,20 @@ import SaveButton from '../../../components/Ui/buttons/SaveButton.vue'
 import NavButton from '../../../components/Ui/buttons/NavButton.vue'
 import SeatingLabel from '../../../components/LocationEditor/SeatingLabel.vue'
 
+/**
+ * Liefert ein leeres Array als Standardwert für Options-Properties.
+ *
+ * @returns {Array<unknown>} Ein neues, leeres Array.
+ */
+const emptyArrayDefault = () => []
+
+/**
+ * Liefert ein leeres Objekt als Standardwert für Options-Properties.
+ *
+ * @returns {Object} Ein neues, leeres Objekt.
+ */
+const emptyObjectDefault = () => ({})
+
 export default {
     name: 'LocationEditor',
     components: {
@@ -248,7 +262,33 @@ export default {
         DatasetPager,
         DatasetSearch,
     },
-    props: ['cities', 'location', 'alternateLocations', 'activeTab', 'seatingRows'],
+    props: {
+        cities: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            default: emptyArrayDefault,
+        },
+        location: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            default: emptyObjectDefault,
+        },
+        alternateLocations: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            default: emptyArrayDefault,
+        },
+        activeTab: {
+            /** @type {import('vue').PropType<any>} */
+            type: String,
+            default: null,
+        },
+        seatingRows: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            default: emptyArrayDefault,
+        },
+    },
     data() {
         const myLocation = this.location
         if (myLocation.default_time) myLocation.default_time = myLocation.default_time.substr(0, 5)

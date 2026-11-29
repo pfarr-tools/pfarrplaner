@@ -286,7 +286,14 @@ import CheckedProcessItem from '../../Ui/elements/CheckedProcessItem.vue'
 export default {
     name: 'ActiveBroadcast',
     components: { CheckedProcessItem },
-    props: ['broadcast'],
+    props: {
+        broadcast: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            required: true,
+        },
+    },
+    emits: ['wrong'],
     methods: {
         reactivate() {
             if (this.broadcast.service) this.reactivateService()

@@ -28,31 +28,31 @@
 
 <template>
     <admin-layout
-        :title="'Beerdigung von ' + funeral.buried_name"
         :key="formKey"
+        :title="'Beerdigung von ' + funeral.buried_name"
     >
         <template #navbar-left>
             <button
                 class="btn btn-primary"
-                @click.prevent="saveFuneral"
                 title="Speichern"
+                @click.prevent="saveFuneral"
             >
-                <span class="d-inline d-md-none mdi mdi-content-save"></span>
+                <span class="d-inline d-md-none mdi mdi-content-save" />
                 <span class="d-none d-md-inline">Speichern</span></button
             >&nbsp;
             <button
                 class="btn btn-danger"
-                @click.prevent="deleteFuneral"
                 title="Löschen"
+                @click.prevent="deleteFuneral"
             >
-                <span class="d-inline d-md-none mdi mdi-delete"></span>
+                <span class="d-inline d-md-none mdi mdi-delete" />
                 <span class="d-none d-md-inline">Löschen</span>
             </button>
             <div class="dropdown show">
                 <button
+                    id="dropdownMenuLink"
                     type="button"
                     class="btn btn-light dropdown-toggle ms-1"
-                    id="dropdownMenuLink"
                     data-bs-toggle="dropdown"
                     aria-haspopup="true"
                     aria-expanded="false"
@@ -129,34 +129,34 @@
         <template #tab-headers>
             <TabHeaders>
                 <TabHeader
-                    title="Allgemeines"
                     id="home"
+                    title="Allgemeines"
                     :active-tab="activeTab"
                     :is-checked-item="true"
                     :check-value="!myFuneral.needs_dimissorial || myFuneral.dimissorial_received"
                 />
                 <TabHeader
-                    title="Bestattung"
                     id="funeral"
+                    title="Bestattung"
                     :active-tab="activeTab"
                     :is-checked-item="true"
                     :check-value="myFuneral.text && myFuneral.announcement && myFuneral.processed"
                 />
                 <TabHeader
-                    title="Angehörige"
                     id="family"
+                    title="Angehörige"
                     :active-tab="activeTab"
                 />
                 <TabHeader
-                    title="Trauergespräch"
                     id="interview"
+                    title="Trauergespräch"
                     :active-tab="activeTab"
                     :is-checked-item="true"
                     :check-value="myFuneral.appointment"
                 />
                 <TabHeader
-                    title="Dateien"
                     id="attachments"
+                    title="Dateien"
                     :active-tab="activeTab"
                     :count="myFuneral.attachments.length + 1"
                 />
@@ -170,17 +170,17 @@
                 <div class="row">
                     <div class="col-md-6">
                         <FormInput
-                            name="buried_name"
                             v-model="myFuneral.buried_name"
+                            name="buried_name"
                             label="Name"
                             placeholder="Nachname, Vorname"
                         />
                     </div>
                     <div class="col-md-6">
                         <FormRadioGroup
+                            v-model="myFuneral.pronoun_set"
                             label="Zu verwendendes Pronomen"
                             name="pronoun_set"
-                            v-model="myFuneral.pronoun_set"
                             :items="pronounSetOptions"
                         />
                     </div>
@@ -188,16 +188,16 @@
                 <div class="row">
                     <div class="col-md-6">
                         <FormInput
+                            v-model="myFuneral.birth_name"
                             name="birth_name"
                             label="Geburtsname"
                             help="falls abweichend vom Nachnamen"
-                            v-model="myFuneral.birth_name"
                         />
                     </div>
                     <div class="col-md-6">
                         <FormInput
-                            label="Rufname"
                             v-model="myFuneral.spoken_name"
+                            label="Rufname"
                             name="spoken_name"
                             help="falls abweichend vom kompletten Vornamen"
                         />
@@ -206,8 +206,8 @@
                 <div class="row">
                     <div class="col-md-12">
                         <FormInput
-                            label="Beruf"
                             v-model="myFuneral.profession"
+                            label="Beruf"
                             name="profession"
                         />
                     </div>
@@ -215,14 +215,15 @@
                 <div class="row">
                     <div class="col-md-6">
                         <FormDatePicker
+                            v-model="myFuneral.dob"
                             name="dob"
                             label="Geburtsdatum"
                             :config="myDatePickerConfig"
-                            v-model="myFuneral.dob"
                         />
                     </div>
                     <div class="col-md-6">
                         <FormDatePicker
+                            v-model="myFuneral.dod"
                             name="dod"
                             label="Sterbedatum"
                             :help="
@@ -230,46 +231,45 @@
                                 (age ? ' im Alter von ' + age + ' Jahren' : '')
                             "
                             :config="myDatePickerConfig"
-                            v-model="myFuneral.dod"
                         />
                     </div>
                 </div>
                 <div class="row">
                     <div class="col-md-6">
                         <FormInput
-                            label="Geburtsort"
                             v-model="myFuneral.birth_place"
+                            label="Geburtsort"
                             name="birth_place"
                         />
                     </div>
                     <div class="col-md-6">
                         <FormInput
-                            label="Sterbeort"
                             v-model="myFuneral.death_place"
+                            label="Sterbeort"
                             name="death_place"
                         />
                     </div>
                 </div>
                 <hr />
                 <FormInput
-                    name="buried_address"
                     v-model="myFuneral.buried_address"
+                    name="buried_address"
                     label="Adresse"
                     help="Straße und Hausnummer"
                 />
                 <div class="row">
                     <div class="col-md-3">
                         <FormInput
-                            name="buried_zip"
                             v-model="myFuneral.buried_zip"
+                            name="buried_zip"
                             label="Postleitzahl"
                             type="number"
                         />
                     </div>
                     <div class="col-md-9">
                         <FormInput
-                            name="buried_city"
                             v-model="myFuneral.buried_city"
+                            name="buried_city"
                             label="Ort"
                         />
                     </div>
@@ -289,10 +289,14 @@
                         <div class="col-md-2">
                             {{ moment(myFuneral.service.date).format('DD.MM.YYYY') }}
                         </div>
-                        <div class="col-md-2">{{ myFuneral.service.timeText }}</div>
-                        <div class="col-md-2">{{ myFuneral.service.locationText }}</div>
+                        <div class="col-md-2">
+                            {{ myFuneral.service.timeText }}
+                        </div>
+                        <div class="col-md-2">
+                            {{ myFuneral.service.locationText }}
+                        </div>
                         <div class="col-md-3">
-                            <Participants :participants="myFuneral.service.pastors"></Participants>
+                            <Participants :participants="myFuneral.service.pastors" />
                         </div>
                         <div class="col-md-3 text-end">
                             <inertia-link
@@ -300,7 +304,7 @@
                                 title="Gottesdienst bearbeiten"
                                 class="btn btn-light"
                             >
-                                <span class="mdi mdi-pencil"></span>
+                                <span class="mdi mdi-pencil" />
                                 <span class="d-none d-md-inline">Gottesdienst</span>
                             </inertia-link>
                             <inertia-link
@@ -308,7 +312,7 @@
                                 title="Liturgie bearbeiten"
                                 class="btn btn-light"
                             >
-                                <span class="mdi mdi-view-list"></span>
+                                <span class="mdi mdi-view-list" />
                                 <span class="d-none d-md-inline">Liturgie</span>
                             </inertia-link>
                             <inertia-link
@@ -320,7 +324,7 @@
                                 title="Predigt bearbeiten"
                                 class="btn btn-light"
                             >
-                                <span class="mdi mdi-microphone"></span>
+                                <span class="mdi mdi-microphone" />
                                 <span class="d-none d-md-inline">Predigt</span>
                             </inertia-link>
                         </div>
@@ -328,10 +332,10 @@
                 </FakeTable>
                 <hr />
                 <FormBibleReferenceInput
-                    label="Predigttext"
-                    v-model="myFuneral.text"
-                    :is-checked-item="true"
                     :key="referenceCopied"
+                    v-model="myFuneral.text"
+                    label="Predigttext"
+                    :is-checked-item="true"
                     :sources="textSources"
                 />
                 <button
@@ -343,52 +347,52 @@
                     Von Predigt übernehmen
                 </button>
                 <FormRadioGroup
+                    v-model="myFuneral.type"
                     label="Bestattungsart"
                     name="type"
-                    v-model="myFuneral.type"
                     :items="funeralTypeOptions"
                     :inline="false"
                 />
                 <div v-if="myFuneral.type == 'Urnenbeisetzung'">
                     <FormDatePicker
+                        v-model="myFuneral.wake"
                         label="Datum der vorhergehenden Trauerfeier"
                         name="wake"
                         :config="myDatePickerConfig"
-                        v-model="myFuneral.wake"
                     />
                     <FormInput
-                        label="Ort der vorhergehenden Trauerfeier"
                         v-model="myFuneral.wake_location"
+                        label="Ort der vorhergehenden Trauerfeier"
                         name="wake_location"
                     />
                 </div>
                 <FormDatePicker
+                    v-model="myFuneral.announcement"
                     label="Abkündigen am"
                     :is-checked-item="true"
                     name="announcement"
                     :config="myDatePickerConfig"
-                    v-model="myFuneral.announcement"
                 />
                 <hr />
                 <FormTextarea
-                    label="Bestatter"
                     v-model="myFuneral.undertaker"
+                    label="Bestatter"
                     name="undertaker"
                 />
                 <FormTextarea
-                    label="Nachrufe"
                     v-model="myFuneral.eulogies"
+                    label="Nachrufe"
                     name="eulogies"
                 />
                 <FormTextarea
-                    label="Notizen"
                     v-model="myFuneral.notes"
+                    label="Notizen"
                     name="notes"
                 />
                 <FormCheck
+                    v-model="myFuneral.processed"
                     name="processed"
                     label="Kirchenbucheintrag abgeschlossen"
-                    v-model="myFuneral.processed"
                     is-checked-item
                 />
             </Tab>
@@ -397,48 +401,48 @@
                 :active-tab="activeTab"
             >
                 <FormInput
-                    name="relative_name"
                     v-model="myFuneral.relative_name"
+                    name="relative_name"
                     label="Name"
                     placeholder="Nachname, Vorname"
                 />
                 <div class="mb-3">
                     <button
-                        @click.prevent="copyAddress"
                         class="btn btn-light"
+                        @click.prevent="copyAddress"
                     >
-                        <span class="mdi mdi-content-copy"></span> Adresse übernehmen
+                        <span class="mdi mdi-content-copy" /> Adresse übernehmen
                     </button>
                 </div>
                 <FormInput
+                    :key="copied"
                     v-model="myFuneral.relative_address"
                     name="relative_address"
-                    :key="copied"
                     label="Adresse"
                     help="Straße und Hausnummer"
                 />
                 <div class="row">
                     <div class="col-md-3">
                         <FormInput
+                            :key="copied"
                             v-model="myFuneral.relative_zip"
                             name="relative_zip"
-                            :key="copied"
                             label="Postleitzahl"
                             type="number"
                         />
                     </div>
                     <div class="col-md-9">
                         <FormInput
+                            :key="copied"
                             v-model="myFuneral.relative_city"
                             name="relative_city"
-                            :key="copied"
                             label="Ort"
                         />
                     </div>
                 </div>
                 <FormTextarea
-                    label="Weitere Kontaktdaten"
                     v-model="myFuneral.relative_contact_data"
+                    label="Weitere Kontaktdaten"
                     name="relative_contact_data"
                 />
             </Tab>
@@ -449,19 +453,19 @@
                 <div class="row">
                     <div class="col-md-6">
                         <FormDatePicker
+                            v-model="myFuneral.appointment"
                             label="Trauergespräch"
                             :is-checked-item="true"
                             name="appointment"
                             :config="myDateTimePickerConfig"
-                            v-model="myFuneral.appointment"
                         />
                     </div>
                     <div class="col-md-6">
                         <FormInput
-                            label="Ort des Trauergesprächs"
-                            name="appointment_address"
                             :key="appointmentPlaceCopied"
                             v-model="myFuneral.appointment_address"
+                            label="Ort des Trauergesprächs"
+                            name="appointment_address"
                         />
                         <button
                             class="btn btn-sm btn-light"
@@ -478,8 +482,8 @@
                     </div>
                 </div>
                 <FormTextarea
-                    label="Anwesende"
                     v-model="myFuneral.attending"
+                    label="Anwesende"
                     name="attending"
                 />
                 <hr />
@@ -490,9 +494,9 @@
                     <label>Angehängte Bilder</label>
                     <div class="row">
                         <div
-                            class="col-md-3 p-2"
                             v-for="(image, imageIndex) in imageAttachments"
                             :key="imageIndex"
+                            class="col-md-3 p-2"
                         >
                             <Attachment :attachment="image" />
                         </div>
@@ -506,24 +510,22 @@
                             class="btn btn-light"
                             @click="showStoryEditor = true"
                         >
-                            <span class="mdi mdi-chevron-left"></span> Editor für Lebenslauf
-                            einblenden
+                            <span class="mdi mdi-chevron-left" /> Editor für Lebenslauf einblenden
                         </button>
                         <button
                             v-else
                             class="btn btn-light"
                             @click="showStoryEditor = false"
                         >
-                            <span class="mdi mdi-chevron-right"></span> Editor für Lebenslauf
-                            ausblenden
+                            <span class="mdi mdi-chevron-right" /> Editor für Lebenslauf ausblenden
                         </button>
                     </div>
                 </div>
                 <div class="row">
                     <div :class="showStoryEditor ? 'col-lg-4' : 'col-md-6'">
                         <FormTextarea
-                            label="Eltern, Herkunftsfamilie"
                             v-model="myFuneral.parents"
+                            label="Eltern, Herkunftsfamilie"
                             name="parents"
                         />
                         <Accordion id="casesAccordion">
@@ -532,13 +534,13 @@
                                 icon="mdi mdi-water"
                             >
                                 <FormTextarea
-                                    label="Taufe"
                                     v-model="myFuneral.baptism"
+                                    label="Taufe"
                                     name="baptism"
                                 />
                                 <FormDatePicker
-                                    label="Taufdatum"
                                     v-model="myFuneral.baptism_date"
+                                    label="Taufdatum"
                                     name="baptism_date"
                                     :help="
                                         ageText(myFuneral.baptism_date, myFuneral.dob, 'mit ', 'n')
@@ -550,13 +552,13 @@
                                 icon="mdi mdi-cross-outline"
                             >
                                 <FormTextarea
-                                    label="Konfirmation"
                                     v-model="myFuneral.confirmation"
+                                    label="Konfirmation"
                                     name="confirmation"
                                 />
                                 <FormDatePicker
-                                    label="Datum der Konfirmation"
                                     v-model="myFuneral.confirmation_date"
+                                    label="Datum der Konfirmation"
                                     name="confirmation_date"
                                     :help="
                                         ageText(
@@ -568,8 +570,8 @@
                                     "
                                 />
                                 <FormBibleReferenceInput
-                                    label="Denkspruch"
                                     v-model="myFuneral.confirmation_text"
+                                    label="Denkspruch"
                                     name="confirmation_text"
                                 />
                             </AccordionElement>
@@ -578,13 +580,13 @@
                                 icon="mdi mdi-ring"
                             >
                                 <FormTextarea
-                                    label="Ehepartner:in"
                                     v-model="myFuneral.spouse"
+                                    label="Ehepartner:in"
                                     name="spouse"
                                 />
                                 <FormDatePicker
-                                    label="Heiratsdatum"
                                     v-model="myFuneral.wedding_date"
+                                    label="Heiratsdatum"
                                     name="wedding_date"
                                     :help="
                                         myFuneral.wedding_date
@@ -598,13 +600,13 @@
                                     "
                                 />
                                 <FormBibleReferenceInput
-                                    label="Trauspruch"
                                     v-model="myFuneral.wedding_text"
+                                    label="Trauspruch"
                                     name="wedding_text"
                                 />
                                 <FormDatePicker
-                                    label="Sterbedatum Ehepartner:in"
                                     v-model="myFuneral.dod_spouse"
+                                    label="Sterbedatum Ehepartner:in"
                                     name="dod_spouse"
                                     :help="
                                         myFuneral.dod_spouse
@@ -623,13 +625,13 @@
                                 icon="mdi mdi-human-male-female-child"
                             >
                                 <FormTextarea
-                                    label="Kinder"
                                     v-model="myFuneral.children"
+                                    label="Kinder"
                                     name="children"
                                 />
                                 <FormTextarea
-                                    label="Weitere Hinterbliebene"
                                     v-model="myFuneral.further_family"
+                                    label="Weitere Hinterbliebene"
                                     name="further_family"
                                 />
                             </AccordionElement>
@@ -639,56 +641,56 @@
                     </div>
                     <div :class="showStoryEditor ? 'col-lg-4' : 'col-md-6'">
                         <FormTextarea
-                            label="Kindheit, Jugend"
                             v-model="myFuneral.childhood"
+                            label="Kindheit, Jugend"
                             name="childhood"
                         />
                         <FormInput
-                            label="Beruf"
                             v-model="myFuneral.profession"
+                            label="Beruf"
                             name="profession"
                         />
                         <FormTextarea
-                            label="Ausbildung, Beruf"
                             v-model="myFuneral.professional_life"
+                            label="Ausbildung, Beruf"
                             name="professional_life"
                         />
                         <FormTextarea
-                            label="Heirat, Familie"
                             v-model="myFuneral.family"
+                            label="Heirat, Familie"
                             name="family"
                         />
                         <FormTextarea
-                            label="Weiterer Lebenslauf"
                             v-model="myFuneral.further_life"
+                            label="Weiterer Lebenslauf"
                             name="further_life"
                         />
                         <FormTextarea
-                            label="Lebensende"
                             v-model="myFuneral.death"
+                            label="Lebensende"
                             name="death"
                             :help="endOfLifeText"
                         />
                         <hr />
                         <FormTextarea
-                            label="Prägende Erlebnisse, Hobbies, Interessen"
                             v-model="myFuneral.events"
+                            label="Prägende Erlebnisse, Hobbies, Interessen"
                             name="events"
                         />
                         <FormTextarea
-                            label="Charakter"
                             v-model="myFuneral.character"
+                            label="Charakter"
                             name="character"
                         />
                         <FormTextarea
-                            label="Glaube, Frömmigkeit, Kirche"
                             v-model="myFuneral.faith"
+                            label="Glaube, Frömmigkeit, Kirche"
                             name="faith"
                         />
                         <hr />
                         <FormTextarea
-                            label="Zitate"
                             v-model="myFuneral.quotes"
+                            label="Zitate"
                             name="quotes"
                         />
                     </div>
@@ -699,79 +701,80 @@
                         <div class="form-group">
                             <label>Lebenslauf</label>
                             <div
-                                class="tiptap-toolbar btn-toolbar mb-1"
                                 v-if="editorText"
+                                class="tiptap-toolbar btn-toolbar mb-1"
                             >
                                 <button
                                     class="btn btn-sm btn-outline-secondary me-1"
-                                    @click.prevent="editorText.chain().focus().toggleBold().run()"
                                     :class="{ active: editorText.isActive('bold') }"
                                     title="Fett"
+                                    @click.prevent="editorText.chain().focus().toggleBold().run()"
                                 >
                                     <b>B</b>
                                 </button>
                                 <button
                                     class="btn btn-sm btn-outline-secondary me-1"
-                                    @click.prevent="editorText.chain().focus().toggleItalic().run()"
                                     :class="{ active: editorText.isActive('italic') }"
                                     title="Kursiv"
+                                    @click.prevent="editorText.chain().focus().toggleItalic().run()"
                                 >
                                     <i>I</i>
                                 </button>
                                 <button
                                     class="btn btn-sm btn-outline-secondary me-2"
+                                    :class="{ active: editorText.isActive('underline') }"
+                                    title="Unterstrichen"
                                     @click.prevent="
                                         editorText.chain().focus().toggleUnderline().run()
                                     "
-                                    :class="{ active: editorText.isActive('underline') }"
-                                    title="Unterstrichen"
                                 >
                                     <u>U</u>
                                 </button>
                                 <button
                                     class="btn btn-sm btn-outline-secondary me-1"
-                                    @click.prevent="
-                                        editorText.chain().focus().toggleHeading({ level: 1 }).run()
-                                    "
                                     :class="{
                                         active: editorText.isActive('heading', { level: 1 }),
                                     }"
                                     title="Überschrift"
+                                    @click.prevent="
+                                        editorText.chain().focus().toggleHeading({ level: 1 }).run()
+                                    "
                                 >
                                     H1
                                 </button>
                                 <button
                                     class="btn btn-sm btn-outline-secondary me-2"
+                                    :class="{ active: editorText.isActive('blockquote') }"
+                                    title="Zitat"
                                     @click.prevent="
                                         editorText.chain().focus().toggleBlockquote().run()
                                     "
-                                    :class="{ active: editorText.isActive('blockquote') }"
-                                    title="Zitat"
                                 >
                                     &ldquo;
                                 </button>
                                 <button
                                     class="btn btn-sm btn-outline-secondary me-1"
+                                    :class="{ active: editorText.isActive('orderedList') }"
+                                    title="Nummerierte Liste"
                                     @click.prevent="
                                         editorText.chain().focus().toggleOrderedList().run()
                                     "
-                                    :class="{ active: editorText.isActive('orderedList') }"
-                                    title="Nummerierte Liste"
                                 >
                                     1.
                                 </button>
                                 <button
                                     class="btn btn-sm btn-outline-secondary me-2"
+                                    :class="{ active: editorText.isActive('bulletList') }"
+                                    title="Aufzählung"
                                     @click.prevent="
                                         editorText.chain().focus().toggleBulletList().run()
                                     "
-                                    :class="{ active: editorText.isActive('bulletList') }"
-                                    title="Aufzählung"
                                 >
                                     &bull;
                                 </button>
                                 <button
                                     class="btn btn-sm btn-outline-secondary me-2"
+                                    title="Formatierung entfernen"
                                     @click.prevent="
                                         editorText
                                             .chain()
@@ -780,7 +783,6 @@
                                             .clearNodes()
                                             .run()
                                     "
-                                    title="Formatierung entfernen"
                                 >
                                     &#10005;
                                 </button>
@@ -810,6 +812,7 @@
             >
                 <h3>Angehängte Dateien</h3>
                 <AttachmentList
+                    :key="myFuneral.attachments.length"
                     v-model="myFuneral.attachments"
                     delete-route-name="funeral.detach"
                     :parent-object="myFuneral"
@@ -821,7 +824,6 @@
                         target_type: 'App\\Models\\Rites\\Funeral',
                         target_id: myFuneral.id,
                     }"
-                    :key="myFuneral.attachments.length"
                 />
                 <FakeAttachment
                     :href="route('funeral.form', { funeral: myFuneral.id })"
@@ -961,7 +963,81 @@ export default {
             type: Array,
             required: true,
         },
-        activeTab: {},
+        activeTab: {
+            type: String,
+            default: '',
+        },
+    },
+    data() {
+        const myFuneral = useForm(
+            formatFuneralForForm(
+                /** @type {import('./Types/RiteTypes').FuneralFormData} */ (
+                    /** @type {unknown} */ (this.funeral)
+                ),
+            ),
+        )
+
+        const ls = this.getLocalStorage()
+        const inLocalStorage = undefined !== ls.funerals[this.funeral.id]
+        const autoSaveDraft =
+            /** @type {import('./Types/RiteTypes').RiteDraft<import('./Types/RiteTypes').FuneralFormData> | null} */ (
+                getRiteDraft('funerals', this.funeral.id)
+            )
+
+        return {
+            funeralDataset: {
+                Geburtsdatum: 'dob',
+                Sterbedatum: 'dod',
+                Geburtsort: 'birth_place',
+                Sterbeort: 'death_place',
+                Geburtsname: 'birth_name',
+                Rufname: 'spoken_name',
+                Sterbealter: 'age',
+            },
+            formKey: 0,
+            referenceCopied: 0,
+            myDatePickerConfig: {
+                locale: 'de',
+                format: 'DD.MM.YYYY',
+                showClear: true,
+            },
+            myDateTimePickerConfig: {
+                locale: 'de',
+                format: 'DD.MM.YYYY HH:mm',
+                showClear: true,
+            },
+            showStoryEditor: false,
+            myFuneral: myFuneral,
+            copied: 0,
+            appointmentPlaceCopied: 0,
+            editorText: markRaw(
+                new Editor({
+                    content: myFuneral.life || '',
+                    extensions: [
+                        StarterKit,
+                        Underline,
+                        Placeholder.configure({
+                            placeholder:
+                                'Hier kannst du einen Textentwurf für den Lebenslauf schreiben...',
+                        }),
+                    ],
+                    /**
+                     * Wird beim Aktualisieren des Editors aufgerufen und übernimmt den geänderten Text.
+                     */
+                    onUpdate: ({ editor }) => {
+                        myFuneral.life = editor.getHTML()
+                    },
+                }),
+            ),
+            inLocalStorage,
+            autoSaveDraft,
+            autoSaveDraftHandled: !autoSaveDraft,
+            autoSaveTimer: /** @type {number | null} */ (null),
+            autoSavePending: false,
+            autoSaveQueued: false,
+            autoSaveStatus: '',
+            hasUnsavedChanges: false,
+        }
     },
     computed: {
         autoSaveSnapshot() {
@@ -1041,83 +1117,15 @@ export default {
             return sources
         },
     },
-    mounted() {
-        this.formKey++
-        this.$forceUpdate()
-        window.addEventListener('online', this.retryAutoSave)
-    },
     watch: {
         autoSaveSnapshot(snapshot) {
             this.queueAutoSave(snapshot)
         },
     },
-    data() {
-        const myFuneral = useForm(
-            formatFuneralForForm(
-                /** @type {import('./Types/RiteTypes').FuneralFormData} */ (
-                    /** @type {unknown} */ (this.funeral)
-                ),
-            ),
-        )
-
-        const ls = this.getLocalStorage()
-        const inLocalStorage = undefined !== ls.funerals[this.funeral.id]
-        const autoSaveDraft =
-            /** @type {import('./Types/RiteTypes').RiteDraft<import('./Types/RiteTypes').FuneralFormData> | null} */ (
-                getRiteDraft('funerals', this.funeral.id)
-            )
-
-        return {
-            funeralDataset: {
-                Geburtsdatum: 'dob',
-                Sterbedatum: 'dod',
-                Geburtsort: 'birth_place',
-                Sterbeort: 'death_place',
-                Geburtsname: 'birth_name',
-                Rufname: 'spoken_name',
-                Sterbealter: 'age',
-            },
-            formKey: 0,
-            referenceCopied: 0,
-            myDatePickerConfig: {
-                locale: 'de',
-                format: 'DD.MM.YYYY',
-                showClear: true,
-            },
-            myDateTimePickerConfig: {
-                locale: 'de',
-                format: 'DD.MM.YYYY HH:mm',
-                showClear: true,
-            },
-            showStoryEditor: false,
-            myFuneral: myFuneral,
-            copied: 0,
-            appointmentPlaceCopied: 0,
-            editorText: markRaw(
-                new Editor({
-                    content: myFuneral.life || '',
-                    extensions: [
-                        StarterKit,
-                        Underline,
-                        Placeholder.configure({
-                            placeholder:
-                                'Hier kannst du einen Textentwurf für den Lebenslauf schreiben...',
-                        }),
-                    ],
-                    onUpdate: ({ editor }) => {
-                        myFuneral.life = editor.getHTML()
-                    },
-                }),
-            ),
-            inLocalStorage,
-            autoSaveDraft,
-            autoSaveDraftHandled: !autoSaveDraft,
-            autoSaveTimer: /** @type {number | null} */ (null),
-            autoSavePending: false,
-            autoSaveQueued: false,
-            autoSaveStatus: '',
-            hasUnsavedChanges: false,
-        }
+    mounted() {
+        this.formKey++
+        this.$forceUpdate()
+        window.addEventListener('online', this.retryAutoSave)
     },
     beforeUnmount() {
         this.editorText.destroy()

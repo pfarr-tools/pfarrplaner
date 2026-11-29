@@ -217,7 +217,14 @@ export default {
             type: Object,
             required: true,
         },
-        tags: {},
+        tags: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            /**
+             * Liefert als Standardwert eine leere Liste.
+             */
+            default: () => [],
+        },
     },
     data() {
         const myTemplates = []

@@ -28,7 +28,7 @@
 
 <template>
     <admin-layout title="Adressliste der Angehörigen erstellen">
-        <template v-slot:navbar-left>
+        <template #navbar-left>
             <SaveButton
                 label="Erstellen"
                 title="Adressliste der Angehörigen erstellen"
@@ -42,20 +42,20 @@
         >
             <FormCsrfToken />
             <FormSelectize
+                v-model="myCity"
                 name="city"
                 label="Adressliste für Beerdigungen in folgender Kirchengemeinde erstellen:"
-                v-model="myCity"
                 :options="cities"
             />
             <input
+                v-model="myCity"
                 type="hidden"
                 name="city"
-                v-model="myCity"
             />
             <FormDatePicker
+                v-model="myStart"
                 name="start"
                 label="Gottesdienste von"
-                v-model="myStart"
                 iso-date
             />
         </form>
@@ -70,8 +70,20 @@ import FormDatePicker from '../../../components/Ui/forms/FormDatePicker.vue'
 import { submitReportForm } from '../../../helpers/submitReportForm'
 export default {
     name: 'Setup',
-    props: ['cities', 'start'],
     components: { FormDatePicker, FormCsrfToken, FormSelectize, SaveButton },
+    props: {
+        cities: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            /** Liefert eine leere Liste als Standardwert. */
+            default: () => [],
+        },
+        start: {
+            /** @type {import('vue').PropType<any>} */
+            type: String,
+            default: '',
+        },
+    },
     data() {
         return {
             myCity: this.cities.length ? this.cities[0].id : null,

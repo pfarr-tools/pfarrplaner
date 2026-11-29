@@ -227,16 +227,48 @@ export default {
             settings: this.$page.props.settings || {},
         }
     },
-    props: [
-        'date',
-        'cities',
-        'years',
-        'canCreate',
-        'ministries',
-        'writableCities',
-        'calendars',
-        'initialCalendarData',
-    ],
+    props: {
+        date: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            required: true,
+        },
+        cities: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            required: true,
+        },
+        years: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            required: true,
+        },
+        canCreate: {
+            /** @type { import('vue').PropType<any> } */
+            type: Boolean,
+            default: false,
+        },
+        ministries: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            required: true,
+        },
+        writableCities: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            required: true,
+        },
+        calendars: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            required: true,
+        },
+        initialCalendarData: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            required: true,
+        },
+    },
     data() {
         const pageProps = /** @type {CalendarPageProps} */ (
             /** @type {unknown} */ (this.$page.props)

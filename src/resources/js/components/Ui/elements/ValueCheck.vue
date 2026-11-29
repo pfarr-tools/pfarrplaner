@@ -27,13 +27,19 @@
   -->
 
 <template>
-    <span :class="value ? 'mdi mdi-check-circle' : 'mdi mdi-close-circle'"></span>
+    <span :class="value ? 'mdi mdi-check-circle' : 'mdi mdi-close-circle'" />
 </template>
 
 <script>
 export default {
     name: 'ValueCheck',
-    props: ['value'],
+    props: {
+        value: {
+            /** @type { import('vue').PropType<any> } */
+            type: [Boolean, Number, String],
+            default: false,
+        },
+    },
 }
 </script>
 

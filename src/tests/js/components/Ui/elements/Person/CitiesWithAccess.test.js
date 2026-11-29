@@ -8,7 +8,12 @@ const user = {
 }
 
 const adminPage = { props: { currentUser: { data: { cities: [1, 2, 3], isAdmin: true } } } }
-const nonAdminPage = (cityIds) => ({ props: { currentUser: { data: { cities: cityIds, isAdmin: false } } } })
+/**
+ * Erzeugt Seitendaten für einen nicht administrativen Benutzer.
+ */
+const nonAdminPage = (cityIds) => ({
+    props: { currentUser: { data: { cities: cityIds, isAdmin: false } } },
+})
 
 describe('CitiesWithAccess', () => {
     it('shows admin city with bg-admin badge', () => {
@@ -16,7 +21,7 @@ describe('CitiesWithAccess', () => {
             props: { user },
             global: { mocks: { $page: adminPage } },
         })
-        const badge = w.findAll('.badge').find(b => b.text() === 'Albstadt')
+        const badge = w.findAll('.badge').find((b) => b.text() === 'Albstadt')
         expect(badge?.classes()).toContain('bg-admin')
     })
     it('shows writable city with bg-success badge', () => {
@@ -24,7 +29,7 @@ describe('CitiesWithAccess', () => {
             props: { user },
             global: { mocks: { $page: adminPage } },
         })
-        const badge = w.findAll('.badge').find(b => b.text() === 'Balingen')
+        const badge = w.findAll('.badge').find((b) => b.text() === 'Balingen')
         expect(badge?.classes()).toContain('bg-success')
     })
     it('shows read-only city with bg-warning badge', () => {
@@ -32,13 +37,17 @@ describe('CitiesWithAccess', () => {
             props: { user },
             global: { mocks: { $page: adminPage } },
         })
-        const badge = w.findAll('.badge').find(b => b.text() === 'Sigmaringen')
+        const badge = w.findAll('.badge').find((b) => b.text() === 'Sigmaringen')
         expect(badge?.classes()).toContain('bg-warning')
     })
     it('shows all cities when isAdmin=true regardless of visible cities', () => {
         const w = mount(CitiesWithAccess, {
             props: { user },
-            global: { mocks: { $page: { props: { currentUser: { data: { cities: [], isAdmin: true } } } } } },
+            global: {
+                mocks: {
+                    $page: { props: { currentUser: { data: { cities: [], isAdmin: true } } } },
+                },
+            },
         })
         expect(w.findAll('.badge')).toHaveLength(3)
     })

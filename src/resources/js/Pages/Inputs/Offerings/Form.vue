@@ -34,21 +34,22 @@
                 icon="mdi mdi-projector-screen"
                 title="Beameransicht umschalten"
                 @click="beamerView = !beamerView"
-                >{{ beamerView ? 'Normale Ansicht' : 'Beameransicht' }}</NavButton
             >
+                {{ beamerView ? 'Normale Ansicht' : 'Beameransicht' }}
+            </NavButton>
         </template>
         <template #after-flash>
             <div
                 v-if="saving"
                 class="alert alert-warning"
             >
-                Änderungen werden gespeichert ... <span class="mdi mdi-spin mdi-loading"></span>
+                Änderungen werden gespeichert ... <span class="mdi mdi-spin mdi-loading" />
             </div>
             <div
                 v-if="saved"
                 class="alert alert-success"
             >
-                <span class="mdi mdi-check"></span> Änderungen wurden automatisch gespeichert.
+                <span class="mdi mdi-check" /> Änderungen wurden automatisch gespeichert.
             </div>
         </template>
         <div :class="{ 'beamer-view': beamerView }">
@@ -83,24 +84,26 @@
                                         </div>
                                         <div>
                                             <NavButton
+                                                :key="row.slug"
                                                 type="primary"
                                                 icon="mdi mdi-pencil"
                                                 force-icon
                                                 class="btn-sm"
-                                                :key="row.slug"
                                                 force-no-text
                                                 title="Gottesdienst bearbeiten (in neuem Tab)"
                                                 @click="editService(row)"
-                                                >Bearbeiten</NavButton
                                             >
+                                                Bearbeiten
+                                            </NavButton>
                                             <NavButton
                                                 v-if="hasMultipleServicesOnDate(row)"
                                                 type="outline-secondary"
                                                 class="btn-sm ms-1"
                                                 title="Opferangaben für alle Gottesdienste an diesem Tag übernehmen"
                                                 @click="applyOfferingToDate(row)"
-                                                >Für alle an diesem Tag übernehmen</NavButton
                                             >
+                                                Für alle an diesem Tag übernehmen
+                                            </NavButton>
                                         </div>
                                     </td>
                                     <td>
@@ -117,8 +120,8 @@
                                                 eO: 'Empfohlenes Opfer',
                                                 PO: 'Pflichtopfer',
                                             }"
-                                            @input="offeringTypeChanged(row, $event)"
                                             class="mt-1"
+                                            @input="offeringTypeChanged(row, $event)"
                                         />
                                     </td>
                                     <td v-if="!beamerView">
@@ -134,8 +137,8 @@
                                         />
                                         <FormInput
                                             v-model="row.offerings_counter2"
-                                            @input="serviceChanged(component, row)"
                                             class="mt-1"
+                                            @input="serviceChanged(component, row)"
                                         />
                                     </td>
                                     <td v-if="!beamerView">
@@ -169,6 +172,13 @@ import FormInput from '../../../components/Ui/forms/FormInput.vue'
 import __ from 'lodash'
 import FormRadioGroup from '../../../components/Ui/forms/FormRadioGroup.vue'
 
+/**
+ * Liefert ein leeres Array als Standardwert für Options-Properties.
+ *
+ * @returns {Array<unknown>} Ein neues, leeres Array.
+ */
+const emptyArrayDefault = () => []
+
 export default {
     name: 'OfferingForm',
     components: {
@@ -182,9 +192,21 @@ export default {
             type: Array,
             required: true,
         },
-        users: {},
-        ministries: {},
-        teams: {},
+        users: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            default: emptyArrayDefault,
+        },
+        ministries: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            default: emptyArrayDefault,
+        },
+        teams: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            default: emptyArrayDefault,
+        },
     },
     data() {
         return {

@@ -29,6 +29,7 @@
 <template>
     <FormGroup
         :id="myId"
+        v-slot="field"
         :input-id="`${myId}Input`"
         :label="label"
         :help="help"
@@ -37,7 +38,6 @@
         :required="required"
         :value="currentValue"
         :is-checked-item="isCheckedItem"
-        v-slot="field"
     >
         <date-picker
             :id="field.fieldId"
@@ -50,7 +50,7 @@
             :aria-required="required ? 'true' : 'false'"
             :aria-invalid="field.error ? 'true' : 'false'"
             :aria-describedby="field.describedBy || undefined"
-            @update:modelValue="handleModelUpdate"
+            @update:model-value="handleModelUpdate"
             @input="handleInputEvent"
             @dp-update="$emit('dp-update', $event)"
         />
@@ -65,11 +65,19 @@ import { DateTime } from 'luxon'
 export default {
     name: 'FormDatePicker',
     components: { FormGroup },
-    emits: ['input', 'update:modelValue', 'dp-update'],
     props: {
-        label: String,
-        id: String,
+        label: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            default: '',
+        },
+        id: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            default: '',
+        },
         type: {
+            /** @type { import('vue').PropType<any> } */
             type: String,
             default: 'text',
         },
@@ -77,30 +85,58 @@ export default {
             type: Boolean,
             default: false,
         },
-        name: String,
-        modelValue: { type: null },
-        value: { type: null },
-        help: String,
-        placeholder: String,
-        preLabel: String,
+        name: {
+            /** @type {import('vue').PropType<any>} */
+            type: String,
+            default: '',
+        },
+        modelValue: {
+            /** @type {import('vue').PropType<any>} */
+            type: [String, Number],
+            default: undefined,
+        },
+        value: {
+            /** @type {import('vue').PropType<any>} */
+            type: [String, Number],
+            default: undefined,
+        },
+        help: {
+            /** @type {import('vue').PropType<any>} */
+            type: String,
+            default: '',
+        },
+        placeholder: {
+            /** @type {import('vue').PropType<any>} */
+            type: String,
+            default: '',
+        },
+        preLabel: {
+            /** @type {import('vue').PropType<any>} */
+            type: String,
+            default: '',
+        },
         autofocus: Boolean,
         disabled: {
             type: Boolean,
             default: false,
         },
-        handleInput: Object,
+        handleInput: {
+            /** @type {import('vue').PropType<any>} */
+            type: Object,
+            default: null,
+        },
         isCheckedItem: {
             type: null,
             default: false,
         },
-        config: Object,
+        config: {
+            /** @type {import('vue').PropType<any>} */
+            type: Object,
+            default: null,
+        },
         isoDate: Boolean,
     },
-    computed: {
-        currentValue() {
-            return this.modelValue !== undefined ? this.modelValue : this.value
-        },
-    },
+    emits: ['input', 'update:modelValue', 'dp-update'],
     data() {
         return {
             myId: this.id || uid(),
@@ -110,6 +146,11 @@ export default {
                 showClear: true,
             },
         }
+    },
+    computed: {
+        currentValue() {
+            return this.modelValue !== undefined ? this.modelValue : this.value
+        },
     },
     methods: {
         /**

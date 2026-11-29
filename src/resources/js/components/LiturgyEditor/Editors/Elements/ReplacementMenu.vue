@@ -48,7 +48,6 @@
 <script>
 export default {
     name: 'ReplacementMenu',
-    emits: ['input'],
     props: {
         menu: {
             /** @type {import('vue').PropType<import('../../Types/LiturgyEditorTypes').ReplacementMenu>} */
@@ -56,6 +55,7 @@ export default {
             required: true,
         },
     },
+    emits: ['input'],
     data() {
         const myItems = /** @type {Record<string, string | number | undefined>} */ ({})
         // filter empty items

@@ -2,8 +2,14 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import FormFileUploader from '@/components/Ui/forms/FormFileUploader.vue'
 
+/**
+ * Erzeugt eine Testdatei mit dem angegebenen Namen.
+ */
 const makeFile = (name = 'Foto.jpg') => new File(['data'], name, { type: 'image/jpeg' })
 
+/**
+ * Montiert den Datei-Uploader für Tests.
+ */
 const mountUploader = () =>
     mount(FormFileUploader, {
         props: { uploadRoute: '/attachments' },
@@ -13,7 +19,12 @@ const mountUploader = () =>
                 modal: { template: '<div><slot /></div>' },
                 cropper: { template: '<div />' },
             },
-            mocks: { $api: () => window.axios },
+            mocks: {
+                /**
+                 * Mockt den API-Dienst für den Test.
+                 */
+                $api: () => window.axios,
+            },
         },
     })
 
@@ -43,7 +54,12 @@ describe('FormFileUploader', () => {
                     modal: { template: '<div><slot /></div>' },
                     'attachment-image-editor': true,
                 },
-                mocks: { $api: () => window.axios },
+                mocks: {
+                    /**
+                     * Mockt den API-Dienst für den Test.
+                     */
+                    $api: () => window.axios,
+                },
             },
         })
 
@@ -57,7 +73,15 @@ describe('FormFileUploader', () => {
 
     it('downloads URL sources locally before adding them to the queue', async () => {
         const blob = new Blob(['image'], { type: 'image/jpeg' })
-        vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ blob: () => Promise.resolve(blob) }))
+        vi.stubGlobal(
+            'fetch',
+            vi.fn().mockResolvedValue({
+                /**
+                 * Liefert das simulierte Blob als fetch-Antwort.
+                 */
+                blob: () => Promise.resolve(blob),
+            }),
+        )
         const wrapper = mountUploader()
 
         wrapper.vm.uploadUrl({ url: 'https://example.test/photo.jpg' })

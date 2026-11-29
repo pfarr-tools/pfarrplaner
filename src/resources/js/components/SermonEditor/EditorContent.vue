@@ -31,7 +31,6 @@
 
 export default {
     name: 'EditorContent',
-    emits: ['input'],
     props: {
         editor: {
             default: null,
@@ -43,6 +42,7 @@ export default {
             type: String,
         },
     },
+    emits: ['input'],
 
     /**
      * Hält die Editor-Instanz lokal, damit sie ohne Mutation des Props verwaltet werden kann.
@@ -94,6 +94,10 @@ export default {
         },
     },
 
+    beforeUnmount() {
+        if (this.localEditor) this.localEditor.element = this.$el
+    },
+
     /**
      * Erzeugt das leere Wurzelelement für den Editor-Inhalt.
      *
@@ -102,10 +106,6 @@ export default {
      */
     render(createElement) {
         return createElement('div')
-    },
-
-    beforeUnmount() {
-        if (this.localEditor) this.localEditor.element = this.$el
     },
 }
 </script>

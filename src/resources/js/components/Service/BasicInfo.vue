@@ -37,7 +37,13 @@
 <script>
 export default {
     name: 'BasicInfo',
-    props: ['service'],
+    props: {
+        service: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            default: undefined,
+        },
+    },
 }
 </script>
 

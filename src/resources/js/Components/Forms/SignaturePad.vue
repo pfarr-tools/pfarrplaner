@@ -23,7 +23,7 @@
                 @pointerdown="handlePointerDown"
                 @pointermove="handlePointerMove"
                 @pointerup="handlePointerUp"
-            ></canvas>
+            />
         </div>
         <small
             class="text-muted"
@@ -52,9 +52,21 @@ let nextId = 0
 export default {
     name: 'SignaturePadField',
     props: {
-        label: { type: String, required: true },
-        modelValue: { type: String, default: '' },
-        required: { type: Boolean, default: false },
+        label: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            required: true,
+        },
+        modelValue: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            default: '',
+        },
+        required: {
+            /** @type { import('vue').PropType<any> } */
+            type: Boolean,
+            default: false,
+        },
     },
     emits: ['update:modelValue', 'changed'],
     data() {

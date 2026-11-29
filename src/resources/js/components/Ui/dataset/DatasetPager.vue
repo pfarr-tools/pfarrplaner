@@ -37,7 +37,7 @@
                 :aria-disabled="disabledPrevious && 'true'"
                 @click.prevent="setActive(dsPage !== 1 && dsPagecount !== 0 ? dsPage - 1 : dsPage)"
             >
-                <span class="mdi mdi-chevron-left"></span>
+                <span class="mdi mdi-chevron-left" />
             </a>
         </li>
         <template
@@ -78,7 +78,7 @@
                     setActive(dsPage !== dsPagecount && dsPagecount !== 0 ? dsPage + 1 : dsPage)
                 "
             >
-                <span class="mdi mdi-chevron-right"></span>
+                <span class="mdi mdi-chevron-right" />
             </a>
         </li>
     </ul>

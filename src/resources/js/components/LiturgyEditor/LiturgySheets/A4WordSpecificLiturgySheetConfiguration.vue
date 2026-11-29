@@ -38,7 +38,7 @@
         <fieldset>
             <div v-if="recipients.length == 0">
                 Bitte warten, die Liste wird geladen...
-                <span class="mdi mdi-spin mdi-loading"></span>
+                <span class="mdi mdi-spin mdi-loading" />
             </div>
             <input
                 v-for="recipient in myConfig.recipients"
@@ -49,45 +49,45 @@
             />
             <FormSelectize
                 v-if="recipients.length > 0"
+                v-model="myConfig.recipients"
                 multiple
                 name="config[recipients][]"
                 label="Texte für folgende Benutzer ausgeben"
-                v-model="myConfig.recipients"
                 :options="recipients"
             />
         </fieldset>
         <fieldset v-if="myConfig.recipients.length > 0">
             <legend>Folgende Inhalte mit einschließen:</legend>
             <FormCheck
-                label="Übersichtstabelle"
                 v-model="myConfig.includeTable"
+                label="Übersichtstabelle"
                 name="config[includeTable]"
             />
             <FormCheck
-                label="Individuelle Texte für die genannten Personen"
                 v-model="myConfig.includeTexts"
+                label="Individuelle Texte für die genannten Personen"
                 name="config[includeTexts]"
             />
             <div v-if="myConfig.includeTexts">
                 <FormCheck
-                    label="Lieder, Psalmen usw. immer mit einschließen"
                     v-model="myConfig.includeSongTexts"
+                    label="Lieder, Psalmen usw. immer mit einschließen"
                     name="config[includeSongTexts]"
                 />
                 <FormCheck
                     v-if="!myConfig.includeAllTexts"
-                    label="Zwischenüberschriften für alle Elemente im Ablauf"
                     v-model="myConfig.includeAdditionalHeaders"
+                    label="Zwischenüberschriften für alle Elemente im Ablauf"
                     name="config[includeAdditionalHeaders]"
                 />
                 <FormCheck
-                    label="Texte der anderen Mitwirkenden"
                     v-model="myConfig.includeAllTexts"
+                    label="Texte der anderen Mitwirkenden"
                     name="config[includeAllTexts]"
                 />
                 <FormCheck
-                    label="Bei Schriftlesungen Bibeltext mit einschließen"
                     v-model="myConfig.includeFullReadings"
+                    label="Bei Schriftlesungen Bibeltext mit einschließen"
                     name="config[includeFullReadings]"
                 />
             </div>
@@ -115,6 +115,15 @@ export default {
             required: true,
         },
     },
+    data() {
+        return {
+            myConfig:
+                /** @type {{ recipients: number[], includeTable?: boolean, includeTexts?: boolean, includeSongTexts?: boolean, includeAllTexts?: boolean, includeAdditionalHeaders?: boolean, includeFullReadings?: boolean }} */ (
+                    /** @type {unknown} */ (this.sheet.config || { recipients: [] })
+                ),
+            recipients: /** @type {Array<{ id: number, name?: string }>} */ ([]),
+        }
+    },
     /**
      * Lädt die möglichen Empfänger der Predigthilfen.
      *
@@ -124,15 +133,6 @@ export default {
         this.recipients = (
             await axios.get(route('liturgy.recipients', [this.service.slug]))
         ).data.recipients
-    },
-    data() {
-        return {
-            myConfig:
-                /** @type {{ recipients: number[], includeTable?: boolean, includeTexts?: boolean, includeSongTexts?: boolean, includeAllTexts?: boolean, includeAdditionalHeaders?: boolean, includeFullReadings?: boolean }} */ (
-                    /** @type {unknown} */ (this.sheet.config || { recipients: [] })
-                ),
-            recipients: /** @type {Array<{ id: number, name?: string }>} */ ([]),
-        }
     },
 }
 </script>

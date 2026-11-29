@@ -41,7 +41,23 @@
 <script>
 export default {
     name: 'PersonName',
-    props: ['person', 'lastFirst', 'lastBold'],
+    props: {
+        person: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            default: undefined,
+        },
+        lastFirst: {
+            /** @type { import('vue').PropType<any> } */
+            type: Boolean,
+            default: false,
+        },
+        lastBold: {
+            /** @type { import('vue').PropType<any> } */
+            type: Boolean,
+            default: false,
+        },
+    },
     data() {
         return {
             first: this.person.first_name || this.person.name.split(' ')[0],

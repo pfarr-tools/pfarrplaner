@@ -38,7 +38,9 @@
                     />
                 </div>
                 <div class="col-md-8 col-lg-6 col-xl-4 offset-xl-1">
-                    <h1 class="ps-0 pl-0 ms-0 ms-0 mb-4">{{ layout.appName }}</h1>
+                    <h1 class="ps-0 pl-0 ms-0 ms-0 mb-4">
+                        {{ layout.appName }}
+                    </h1>
                     <p>
                         Diese Demoversion wird aus anonymisierten Daten einer realen Installation
                         genutzt und bietet dadurch Einblicke in die Verwendung des Dienstes. Ein
@@ -46,19 +48,19 @@
                         einfach unten aus.
                     </p>
                     <form
-                        method="POST"
                         id="loginForm"
-                        @submit.prevent.stop="submit"
+                        method="POST"
                         novalidate
+                        @submit.prevent.stop="submit"
                     >
                         <FormCsrfToken />
                         <!-- Email input -->
                         <FormGroup label="E-Mailadresse">
                             <select
                                 id="demoUsers"
+                                v-model="form.email"
                                 name="email"
                                 class="form-control"
-                                v-model="form.email"
                                 aria-describedby="demoUsersHelp"
                             >
                                 <option
@@ -78,8 +80,8 @@
                             >
                         </FormGroup>
                         <div
-                            class="text-end text-lg-start mt-4 pt-2"
                             :key="attempts"
+                            class="text-end text-lg-start mt-4 pt-2"
                         >
                             <button
                                 type="submit"
@@ -115,7 +117,7 @@
                     href="https://pfarr.tools"
                     class="text-white"
                 >
-                    <i class="fa fa-wrench"></i> pfarr.tools
+                    <i class="fa fa-wrench" /> pfarr.tools
                 </a>
             </div>
             <!-- Right -->
@@ -131,13 +133,21 @@ import DonationNotice from '../../components/Ui/DonationNotice.vue'
 /** @typedef {{ email: string, name: string, title?: string }} DemoUser */
 /** @typedef {{ email: string, remember: boolean, _token?: string }} DemoLoginForm */
 
+/**
+ * Liefert ein leeres Array als Standardwert für Options-Properties.
+ *
+ * @returns {Array<unknown>} Ein neues, leeres Array.
+ */
+const emptyArrayDefault = () => []
+
 export default {
     name: 'Login',
     components: { DonationNotice, FormCsrfToken, FormGroup },
-    props: ['users'],
-    computed: {
-        layout() {
-            return this.$page.props
+    props: {
+        users: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            default: emptyArrayDefault,
         },
     },
     data() {
@@ -152,6 +162,11 @@ export default {
                 remember: false,
             }),
         }
+    },
+    computed: {
+        layout() {
+            return this.$page.props
+        },
     },
     methods: {
         /**

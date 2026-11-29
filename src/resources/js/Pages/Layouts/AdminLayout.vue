@@ -39,7 +39,7 @@
             :hovered="sidebarHovered"
             @hover="sidebarHovered = $event"
             @pin="togglePin"
-        ></Sidebar>
+        />
 
         <!-- Mobile Overlay Sidebar -->
         <transition name="slide">
@@ -49,26 +49,26 @@
                 :mobile="true"
                 :layout="layout"
                 :package="layout.package"
-                @close="mobileMenuOpen = false"
-                :appName="layout.appName"
+                :app-name="layout.appName"
                 :menu="layout.menu"
-            ></Sidebar>
+                @close="mobileMenuOpen = false"
+            />
         </transition>
 
         <div class="admin-main d-flex flex-column">
             <Topbar
-                @toggleMobileMenu="toggleMobileMenu"
-                :mobileMenuOpen="mobileMenuOpen"
-                :enableControlSidebar="enableControlSidebar"
+                :mobile-menu-open="mobileMenuOpen"
+                :enable-control-sidebar="enableControlSidebar"
+                @toggle-mobile-menu="toggleMobileMenu"
             >
-                <template v-slot:navbar-left>
-                    <slot name="navbar-left"></slot>
+                <template #navbar-left>
+                    <slot name="navbar-left" />
                 </template>
-                <template v-slot:navbar-right>
-                    <slot name="navbar-right"></slot>
+                <template #navbar-right>
+                    <slot name="navbar-right" />
                 </template>
-                <template v-slot:control-sidebar>
-                    <slot name="control-sidebar"></slot>
+                <template #control-sidebar>
+                    <slot name="control-sidebar" />
                 </template>
             </Topbar>
 
@@ -78,8 +78,8 @@
             >
                 <h1
                     v-if="title && !noContentHeader"
-                    class="m-0 mb-4 text-dark"
                     :key="title"
+                    class="m-0 mb-4 text-dark"
                 >
                     {{ title }}
                 </h1>
@@ -89,7 +89,7 @@
                         v-if="flash.message"
                         :type="flash.type"
                         :message="flash.message"
-                    ></FlashMessage>
+                    />
                 </transition>
                 <slot name="after-flash" />
                 <div
@@ -106,7 +106,7 @@
                         noContentScroll ? 'overflow-hidden' : 'overflow-auto',
                     ]"
                 >
-                    <slot></slot>
+                    <slot />
                 </main>
             </div>
         </div>
@@ -125,32 +125,41 @@ export default {
     name: 'AdminLayout',
     components: { Sidebar, Topbar, FlashMessage, InterstitialOverlay },
     props: {
-        flash: { type: Object, default: () => ({}) },
+        flash: {
+            type: Object,
+            /**
+             * Liefert als Standardwert ein leeres Objekt.
+             */
+            default: () => ({}),
+        },
         enableControlSidebar: {
             type: Boolean,
             default: false,
         },
         noNavBar: {
+            type: Boolean,
             default: false,
         },
         title: {
+            type: String,
             default: '',
         },
-        noContentHeader: Boolean,
-        noPadding: Boolean,
-        noContentScroll: Boolean,
-        noOuterPadding: Boolean,
-    },
-    computed: {
-        contentShellClasses() {
-            return [
-                this.noOuterPadding ? 'px-0 pt-0' : 'px-2',
-                !this.noOuterPadding ? (this.noContentHeader ? 'pt-2' : 'pt-4') : '',
-            ]
+        noContentHeader: {
+            type: Boolean,
+            default: false,
         },
-    },
-    mounted() {
-        if (this.title !== '') document.title = this.title + ' :: ' + this.layout.appName
+        noPadding: {
+            type: Boolean,
+            default: false,
+        },
+        noContentScroll: {
+            type: Boolean,
+            default: false,
+        },
+        noOuterPadding: {
+            type: Boolean,
+            default: false,
+        },
     },
     data() {
         const currentUser = /** @type {{ data?: unknown }} */ (this.$page.props.currentUser ?? {})
@@ -165,6 +174,17 @@ export default {
             collapsed: true,
             layout: this.$page.props,
         }
+    },
+    computed: {
+        contentShellClasses() {
+            return [
+                this.noOuterPadding ? 'px-0 pt-0' : 'px-2',
+                !this.noOuterPadding ? (this.noContentHeader ? 'pt-2' : 'pt-4') : '',
+            ]
+        },
+    },
+    mounted() {
+        if (this.title !== '') document.title = this.title + ' :: ' + this.layout.appName
     },
     created() {
         // Pin-Status beim Laden aus localStorage lesen

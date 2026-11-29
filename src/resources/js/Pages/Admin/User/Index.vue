@@ -35,8 +35,9 @@
                 icon="mdi mdi-account-plus"
                 title="Neue Person anlegen"
                 @click="createUser"
-                >Person hinzufügen</NavButton
             >
+                Person hinzufügen
+            </NavButton>
             <NavButton
                 v-if="isSuperAdmin"
                 type="warning"
@@ -44,8 +45,9 @@
                 title="Doppelte Personeneinträge finden"
                 class="ms-1"
                 @click="findDuplicates"
-                >Duplikate finden</NavButton
             >
+                Duplikate finden
+            </NavButton>
         </template>
         <Dataset
             v-slot="{ ds }"
@@ -60,8 +62,8 @@
             >
                 <div class="col-md-6 mb-2 mb-md-0">
                     <DatasetSearch
-                        ds-search-placeholder="Suchen..."
                         ref="search"
+                        ds-search-placeholder="Suchen..."
                         autofocus
                     />
                 </div>
@@ -76,14 +78,14 @@
                             :title="checkbox.title"
                         >
                             <input
-                                type="checkbox"
                                 v-model="checkbox.value"
+                                type="checkbox"
                                 :title="checkbox.title"
                             />
                             <span
                                 v-if="checkbox.icon"
                                 :class="checkbox.icon"
-                            ></span>
+                            />
                             <span v-if="checkbox.label">{{ checkbox.label }}</span>
                         </label>
                     </template>
@@ -101,7 +103,7 @@
                                     <th>Name</th>
                                     <th>Kirchengemeinde(n)</th>
                                     <th>E-Mailadresse</th>
-                                    <th></th>
+                                    <th />
                                 </tr>
                             </thead>
                             <DatasetItem tag="tbody">
@@ -115,7 +117,7 @@
                                                             ? 'mdi mdi-account-check'
                                                             : 'mdi mdi-account-question-outline'
                                                     "
-                                                ></span>
+                                                />
                                                 <span v-if="row.last_name && row.first_name">
                                                     <b>{{ row.last_name }}</b
                                                     >, {{ row.first_name }}
@@ -136,51 +138,51 @@
                                             <div>{{ row.email }}</div>
                                             <RoleBadge
                                                 v-for="role in row.roles"
-                                                :role="role"
                                                 :key="role.name"
+                                                :role="role"
                                             />
                                         </td>
                                         <td class="text-end">
                                             <NavButton
+                                                v-if="canEdit(row)"
                                                 type="primary"
                                                 icon="mdi mdi-account-edit"
                                                 title="Person bearbeiten"
                                                 class="btn-sm"
-                                                v-if="canEdit(row)"
                                                 force-icon
                                                 force-no-text
                                                 @click="editUser(row)"
                                             />
                                             <NavButton
+                                                v-if="canEdit(row)"
                                                 type="light"
                                                 icon="mdi mdi-call-merge"
                                                 title="Personen zusammenführen"
                                                 class="btn-sm"
-                                                v-if="canEdit(row)"
                                                 force-icon
                                                 force-no-text
                                                 @click="mergeUser(row)"
                                             />
                                             <NavButton
-                                                type="light"
-                                                icon="mdi mdi-account-switch"
-                                                title="Als diese Person anmelden"
                                                 v-if="
                                                     isAdmin &&
                                                     currentUser.id != row.id &&
                                                     row.isOfficialUser
                                                 "
+                                                type="light"
+                                                icon="mdi mdi-account-switch"
+                                                title="Als diese Person anmelden"
                                                 class="btn-sm"
                                                 force-icon
                                                 force-no-text
                                                 @click="loginAsUser(row)"
                                             />
                                             <NavButton
+                                                v-if="canEdit(row)"
                                                 type="danger"
                                                 icon="mdi mdi-account-remove"
                                                 title="Person löschen"
                                                 class="btn-sm"
-                                                v-if="canEdit(row)"
                                                 force-icon
                                                 force-no-text
                                                 @click="deleteUser(row)"
@@ -227,7 +229,6 @@ import DatasetPager from '../../../components/Ui/dataset/DatasetPager.vue'
 
 export default {
     name: 'Index',
-    props: ['users', 'canCreate'],
     components: {
         RoleBadge,
         CitiesWithAccess,
@@ -238,6 +239,19 @@ export default {
         DatasetPager,
         DatasetSearch,
         DatasetShow,
+    },
+    props: {
+        users: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            /** Liefert eine leere Liste als Standardwert. */
+            default: () => [],
+        },
+        canCreate: {
+            /** @type {import('vue').PropType<any>} */
+            type: Boolean,
+            default: false,
+        },
     },
     data() {
         const pageProps =

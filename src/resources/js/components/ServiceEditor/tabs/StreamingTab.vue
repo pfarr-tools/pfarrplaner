@@ -181,7 +181,11 @@ export default {
         FormInput,
     },
     props: {
-        service: { type: Object, required: true },
+        service: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            required: true,
+        },
     },
     data() {
         const myService = this.service

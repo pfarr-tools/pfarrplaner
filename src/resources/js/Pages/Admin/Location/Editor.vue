@@ -35,22 +35,24 @@
         <template #navbar-left>
             <SaveButton @click="saveLocation" />
             <NavButton
+                v-if="myLocation.id"
                 title="Bereich hinzufügen"
-                v-if="myLocation.id"
                 class="ms-1"
                 type="success"
                 icon="mdi mdi-plus"
-                >Bereich hinzufügen</NavButton
             >
+                Bereich hinzufügen
+            </NavButton>
             <NavButton
-                @click="addRow"
-                title="Reihe hinzufügen"
                 v-if="myLocation.id"
+                title="Reihe hinzufügen"
                 class="ms-1"
                 type="success"
                 icon="mdi mdi-plus"
-                >Reihe hinzufügen</NavButton
+                @click="addRow"
             >
+                Reihe hinzufügen
+            </NavButton>
         </template>
         <template #tab-headers>
             <TabHeaders>
@@ -72,36 +74,36 @@
                 :active-tab="activeTab"
             >
                 <FormInput
+                    v-model="myLocation.name"
                     name="name"
                     label="Name"
-                    v-model="myLocation.name"
                 />
                 <FormInput
+                    v-model="myLocation.default_time"
                     name="default_time"
                     label="Gottesdienst um"
-                    v-model="myLocation.default_time"
                 />
                 <LocationSelect
+                    v-model="myLocation.alternate_location_id"
                     name="alternate_location_id"
                     label="Wenn parallel Kindergottesdienst stattfindet, dann normalerweise hier"
-                    v-model="myLocation.alternate_location_id"
                     :locations="Object.values(alternateLocations)"
                 />
                 <FormInput
+                    v-model="myLocation.at_text"
                     name="at_text"
                     label="Ortsangabe, wenn ein Gottesdienst hier stattfindet"
-                    v-model="myLocation.at_text"
                 />
                 <FormInput
+                    v-model="myLocation.general_location_name"
                     name="general_location_name"
                     label="Allgemeine Ortsangabe"
-                    v-model="myLocation.general_location_name"
                     placeholder="z.B. in Tailfingen"
                 />
                 <FormTextarea
+                    v-model="myLocation.instructions"
                     name="instructions"
                     label="'Wichtige Informationen für Besucher"
-                    v-model="myLocation.instructions"
                 />
             </Tab>
             <Tab
@@ -116,8 +118,8 @@
                     :ds-search-as="{}"
                 >
                     <DatasetSearch
-                        ds-search-placeholder="Suchen..."
                         ref="search"
+                        ds-search-placeholder="Suchen..."
                         autofocus
                     />
                     <div class="row">
@@ -130,7 +132,7 @@
                                             <th>Bezeichnung</th>
                                             <th>Sitzplätze</th>
                                             <th>Teilung möglich</th>
-                                            <th></th>
+                                            <th />
                                         </tr>
                                     </thead>
                                     <DatasetItem tag="tbody">
@@ -144,22 +146,22 @@
                                                             type="light"
                                                             icon="mdi mdi-pencil"
                                                             title="Bereich bearbeiten"
+                                                            force-icon
+                                                            force-no-text
                                                             @click="
                                                                 editSection(row.seating_section)
                                                             "
-                                                            force-icon
-                                                            force-no-text
                                                         />
                                                         <NavButton
                                                             class="btn-sm"
                                                             type="danger"
                                                             icon="mdi mdi-delete"
                                                             title="Reihe löschen"
+                                                            force-icon
+                                                            force-no-text
                                                             @click="
                                                                 deleteSection(row.seating_section)
                                                             "
-                                                            force-icon
-                                                            force-no-text
                                                         />
                                                     </div>
                                                 </td>
@@ -173,17 +175,17 @@
                                                         type="light"
                                                         icon="mdi mdi-pencil"
                                                         title="Reihe bearbeiten"
-                                                        @click="editRow(row)"
                                                         force-icon
                                                         force-no-text
+                                                        @click="editRow(row)"
                                                     />
                                                     <NavButton
                                                         type="danger"
                                                         icon="mdi mdi-delete"
                                                         title="Reihe löschen"
-                                                        @click="deleteRow(row)"
                                                         force-icon
                                                         force-no-text
+                                                        @click="deleteRow(row)"
                                                     />
                                                 </td>
                                             </tr>
@@ -239,7 +241,37 @@ export default {
         DatasetPager,
         DatasetSearch,
     },
-    props: ['cities', 'location', 'alternateLocations', 'activeTab', 'seatingRows'],
+    props: {
+        cities: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            /** Liefert eine leere Liste als Standardwert. */
+            default: () => [],
+        },
+        location: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            /** Liefert ein leeres Objekt als Standardwert. */
+            default: () => ({}),
+        },
+        alternateLocations: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            /** Liefert eine leere Liste als Standardwert. */
+            default: () => [],
+        },
+        activeTab: {
+            /** @type {import('vue').PropType<any>} */
+            type: String,
+            default: '',
+        },
+        seatingRows: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            /** Liefert eine leere Liste als Standardwert. */
+            default: () => [],
+        },
+    },
     data() {
         const myLocation = this.location
         if (myLocation.default_time) myLocation.default_time = myLocation.default_time.substr(0, 5)

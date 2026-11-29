@@ -36,17 +36,17 @@
         <div class="mb-3 d-flex flex-wrap gap-2">
             <button
                 class="btn btn-primary"
-                @click.prevent="sendMail"
                 :disabled="loading || !body"
+                @click.prevent="sendMail"
             >
-                <span class="mdi mdi-email-arrow-right-outline me-1"></span>Nachricht erstellen
+                <span class="mdi mdi-email-arrow-right-outline me-1" />Nachricht erstellen
             </button>
             <button
                 class="btn btn-outline-secondary"
-                @click.prevent="copyToClipboard"
                 :disabled="loading || !body"
+                @click.prevent="copyToClipboard"
             >
-                <span class="mdi mdi-content-copy me-1"></span>Text kopieren
+                <span class="mdi mdi-content-copy me-1" />Text kopieren
             </button>
         </div>
 
@@ -64,8 +64,8 @@
         </div>
         <FormTextarea
             v-else
-            label="E-Mailtext"
             v-model="body"
+            label="E-Mailtext"
             :rows="18"
         />
     </div>

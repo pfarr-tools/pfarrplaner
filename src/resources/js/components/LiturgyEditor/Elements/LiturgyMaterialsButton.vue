@@ -32,15 +32,15 @@
         class="dropdown"
     >
         <button
-            type="button"
             id="liturgyMaterialsMenuButton"
+            type="button"
             data-bs-toggle="dropdown"
             aria-haspopup="true"
             aria-expanded="false"
             title="Links zu Predigthilfen"
             class="btn btn-outline-secondary dropdown-toggle"
         >
-            <span class="mdi mdi-text-box-search-outline me-lg-1"></span>
+            <span class="mdi mdi-text-box-search-outline me-lg-1" />
             <span class="d-none d-lg-inline">Materialsammlung</span>
         </button>
         <div

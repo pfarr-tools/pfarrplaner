@@ -28,7 +28,7 @@
 
 <template>
     <admin-layout title="HTML-Code für eine Veranstaltungstabelle erstellen">
-        <template v-slot:navbar-left>
+        <template #navbar-left>
             <SaveButton
                 label="Erstellen"
                 title="HTML-Code für eine Veranstaltungstabelle erstellen"
@@ -36,30 +36,30 @@
             />
         </template>
         <FormSelectize
+            v-model="myForm.includeCities"
             name="includeCities[]"
             label="Folgende Kirchengemeinden mit einbeziehen"
-            v-model="myForm.includeCities"
             :options="cities"
             multiple
         />
         <FormDatePicker
+            v-model="myForm.singleDay"
             name="singleDay"
             label="Begrenzen auf einen Tag?"
-            v-model="myForm.singleDay"
             placeholder="Leer lassen, um alle Tage anzuzeigen"
             iso-date
         />
         <FormInput
+            v-model="myForm.singleService"
             name="singleService"
             label="Nur einen bestimmten Gottesdienst anzeigen?"
             placeholder="ID des Gottesdienstes; leer lassen, um alle Gottesdienste zu zeigen"
-            v-model="myForm.singleService"
         />
         <FormInput
+            v-model="myForm['cors-origin']"
             name="cors-origin"
             label="Aufrufende Website"
             placeholder="z.B. https://www.tailfingen-evangelisch.de"
-            v-model="myForm['cors-origin']"
         />
     </admin-layout>
 </template>
@@ -72,8 +72,17 @@ import FormDatePicker from '../../../components/Ui/forms/FormDatePicker.vue'
 
 export default {
     name: 'Setup',
-    props: ['cities'],
     components: { FormDatePicker, FormInput, FormSelectize, SaveButton },
+    props: {
+        cities: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            /**
+             * Liefert als Standardwert eine leere Liste.
+             */
+            default: () => [],
+        },
+    },
     data() {
         return {
             myForm: {

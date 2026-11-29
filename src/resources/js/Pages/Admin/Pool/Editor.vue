@@ -34,30 +34,30 @@
                 title="Speichern"
                 @click="savePool"
             >
-                <span class="d-inline d-md-none mdi mdi-content-save"></span>
+                <span class="d-inline d-md-none mdi mdi-content-save" />
                 <span class="d-none d-md-inline">Speichern</span>
             </button>
         </template>
         <FormInput
-            label="Bezeichnung des Pools"
             v-model="myPool.name"
+            label="Bezeichnung des Pools"
             autofocus
         />
         <FormCheck
+            v-model="myPool.groupable"
             class="mt-2"
             name="groupable"
             label="Gruppierbar im Urlaubsplaner"
-            v-model="myPool.groupable"
         />
         <FormSelectize
-            label="Zugehörige Kirchengemeinden"
             v-model="myPool.cities"
+            label="Zugehörige Kirchengemeinden"
             :options="cities"
             multiple
         />
         <PeopleSelect
-            label="Zugehörige Personen"
             v-model="myPool.users"
+            label="Zugehörige Personen"
             :people="people"
             multiple
         />
@@ -67,20 +67,20 @@
             hinterlegt werden. Diese sind dann nicht mit einem Benutzer verknüpft.
         </p>
         <FormInput
-            label="Ansprechperson"
             v-model="myPool.contact"
+            label="Ansprechperson"
         />
         <FormInput
-            label="Institution/Amt"
             v-model="myPool.office"
+            label="Institution/Amt"
         />
         <FormInput
-            label="Telefon"
             v-model="myPool.phone"
+            label="Telefon"
         />
         <FormInput
-            label="E-Mailadresse"
             v-model="myPool.email"
+            label="E-Mailadresse"
         />
     </admin-layout>
 </template>
@@ -94,7 +94,23 @@ import PeopleSelect from '../../../components/Ui/elements/PeopleSelect.vue'
 export default {
     name: 'Editor',
     components: { PeopleSelect, FormSelectize, FormInput, FormCheck },
-    props: ['pool', 'cities', 'people'],
+    props: {
+        pool: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            required: true,
+        },
+        cities: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            required: true,
+        },
+        people: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            required: true,
+        },
+    },
     data() {
         return {
             myPool: this.pool

@@ -34,43 +34,43 @@
                 title="Profil speichern"
                 @click="saveProfile"
             >
-                <span class="d-inline d-md-none mdi mdi-content-save"></span>
+                <span class="d-inline d-md-none mdi mdi-content-save" />
                 <span class="d-none d-md-inline">Speichern</span>
             </button>
         </template>
         <template #tab-headers>
             <TabHeaders>
                 <TabHeader
-                    title="Profil"
                     id="profile"
+                    title="Profil"
                     :active-tab="activeTab"
                 />
                 <TabHeader
-                    title="Sicherheit"
                     id="security"
+                    title="Sicherheit"
                     :active-tab="activeTab"
                 />
                 <TabHeader
-                    title="E-Mailbenachrichtigungen"
                     id="subscriptions"
+                    title="E-Mailbenachrichtigungen"
                     :active-tab="activeTab"
                 />
                 <TabHeader
-                    title="Startseite"
                     id="homeScreenConfiguration"
+                    title="Startseite"
                     :active-tab="activeTab"
                 />
                 <TabHeader
-                    title="Verbundene Kalender"
                     id="calendars"
+                    title="Verbundene Kalender"
                     :active-tab="activeTab"
                     :count="calendarConnections.length"
                     :disabled="user.email.slice(-8) != '@elkw.de'"
                     disabled-title="Diese Funktion ist nur für Benutzer mit einem ELKW-Konto verfügbar."
                 />
                 <TabHeader
-                    title="Externe Inhalte"
                     id="externalContent"
+                    title="Externe Inhalte"
                     :active-tab="activeTab"
                 />
             </TabHeaders>
@@ -171,23 +171,22 @@ function normalizeHomeScreenTabsConfig(config) {
     return /** @type {HomeScreenTabsConfig} */ (source)
 }
 
+/**
+ * Liefert ein leeres Array als Standardwert für Options-Properties.
+ *
+ * @returns {Array<unknown>} Ein neues, leeres Array.
+ */
+const emptyArrayDefault = () => []
+
+/**
+ * Liefert ein leeres Objekt als Standardwert für Options-Properties.
+ *
+ * @returns {Object} Ein neues, leeres Objekt.
+ */
+const emptyObjectDefault = () => ({})
+
 export default {
     name: 'ProfileEditor',
-    props: [
-        'tab',
-        'user',
-        'calendarConnections',
-        'cities',
-        'subscriptions',
-        'availableTabs',
-        'homeScreenTabsConfig',
-        'locations',
-        'ministries',
-        'settings',
-        'twoFactorEnabled',
-        'twoFactorPending',
-        'passkeys',
-    ],
     components: {
         ExternalContentTab,
         HomeScreenConfigurationTab,
@@ -199,6 +198,73 @@ export default {
         Tabs,
         TabHeader,
         TabHeaders,
+    },
+    props: {
+        tab: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            default: null,
+        },
+        user: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            default: emptyObjectDefault,
+        },
+        calendarConnections: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            default: emptyArrayDefault,
+        },
+        cities: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            default: emptyArrayDefault,
+        },
+        subscriptions: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            default: emptyArrayDefault,
+        },
+        availableTabs: {
+            /** @type {import('vue').PropType<any>} */
+            type: [Array, Object],
+            default: emptyArrayDefault,
+        },
+        homeScreenTabsConfig: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            default: emptyObjectDefault,
+        },
+        locations: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            default: emptyArrayDefault,
+        },
+        ministries: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            default: emptyObjectDefault,
+        },
+        settings: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            default: emptyObjectDefault,
+        },
+        twoFactorEnabled: {
+            /** @type {import('vue').PropType<any>} */
+            type: Boolean,
+            default: false,
+        },
+        twoFactorPending: {
+            /** @type {import('vue').PropType<any>} */
+            type: Boolean,
+            default: false,
+        },
+        passkeys: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            default: emptyArrayDefault,
+        },
     },
     data() {
         return {

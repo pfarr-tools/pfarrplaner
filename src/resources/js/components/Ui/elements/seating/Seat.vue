@@ -39,7 +39,7 @@
         <span
             class="fa"
             :class="[icon]"
-        ></span>
+        />
         {{ seat.title }}
     </div>
 </template>
@@ -47,7 +47,18 @@
 <script>
 export default {
     name: 'Seat',
-    props: ['seat', 'booking'],
+    props: {
+        seat: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            default: undefined,
+        },
+        booking: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            default: undefined,
+        },
+    },
     computed: {
         icon() {
             return !isNaN(this.seat.title) && this.seat.seats > 1

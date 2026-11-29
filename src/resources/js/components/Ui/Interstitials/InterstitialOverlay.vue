@@ -23,7 +23,9 @@
                     {{ badgeLabel }}
                 </div>
 
-                <h2 class="interstitial-title">{{ currentInterstitial.title }}</h2>
+                <h2 class="interstitial-title">
+                    {{ currentInterstitial.title }}
+                </h2>
                 <p
                     v-if="currentInterstitial.text"
                     class="interstitial-text"

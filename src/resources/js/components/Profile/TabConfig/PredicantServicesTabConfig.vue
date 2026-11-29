@@ -5,6 +5,12 @@
 <script>
 export default {
     name: 'PredicantServicesTabConfig',
-    props: ['tab'],
+    props: {
+        tab: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            default: null,
+        },
+    },
 }
 </script>

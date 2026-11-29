@@ -28,7 +28,7 @@
 
 <template>
     <admin-layout title="Opferplan ausgeben">
-        <template v-slot:navbar-left>
+        <template #navbar-left>
             <SaveButton
                 label="Erstellen"
                 title="Opferplan ausgeben"
@@ -42,29 +42,29 @@
         >
             <FormCsrfToken />
             <CityLocationFilter
+                v-model:city-model-value="myCities"
+                v-model:location-model-value="myLocations"
                 :cities="cities"
                 :locations="locations"
                 city-label="Opferplan für folgende Kirchengemeinden erstellen"
                 location-label="Auf folgende Orte beschränken"
                 location-placeholder="Leer lassen für alle Orte"
-                v-model:city-model-value="myCities"
-                v-model:location-model-value="myLocations"
             />
             <FormDateRangePicker
-                label="Zeitraum"
                 v-model:from="myStart"
                 v-model:to="myEnd"
+                label="Zeitraum"
                 iso-date
             />
             <br />
             <FormCheck
-                name="includeOfferingCounters"
                 v-model="myIncludeOfferingCounters"
+                name="includeOfferingCounters"
                 label="Opferzähler mit ausgeben"
             />
             <FormCheck
-                name="highlightEmpty"
                 v-model="myHighlightEmpty"
+                name="highlightEmpty"
                 label="Fehlende Einträge hervorheben"
             />
         </form>
@@ -78,10 +78,28 @@ import FormDateRangePicker from '../../../components/Ui/forms/FormDateRangePicke
 import FormCheck from '../../../components/Ui/forms/FormCheck.vue'
 import CityLocationFilter from '../../../components/Reports/CityLocationFilter.vue'
 import { submitReportForm } from '../../../helpers/submitReportForm'
+/**
+ * Liefert ein leeres Array als Standardwert für Options-Properties.
+ *
+ * @returns {Array<unknown>} Ein neues, leeres Array.
+ */
+const emptyArrayDefault = () => []
+
 export default {
     name: 'Setup',
-    props: ['cities', 'locations'],
     components: { CityLocationFilter, FormCheck, FormDateRangePicker, FormCsrfToken, SaveButton },
+    props: {
+        cities: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            default: emptyArrayDefault,
+        },
+        locations: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            default: emptyArrayDefault,
+        },
+    },
     data() {
         const reportYear = moment().startOf('year')
         if (moment().month() >= 6) reportYear.add(1, 'year')

@@ -57,8 +57,12 @@
                     class="row mb-3 p-1"
                     :class="{ 'stripe-odd': absenceIndex % 2 == 0 }"
                 >
-                    <div class="col-md-2">{{ absence.durationText }}</div>
-                    <div class="col-md-3">{{ absence.reason }}</div>
+                    <div class="col-md-2">
+                        {{ absence.durationText }}
+                    </div>
+                    <div class="col-md-3">
+                        {{ absence.reason }}
+                    </div>
                     <div class="col-md-4">
                         {{ absence.replacementText }}
                         <div
@@ -75,19 +79,19 @@
                             :href="route('absence.edit', [absence.id])"
                             title="Eintrag bearbeiten"
                         >
-                            <span class="mdi mdi-pencil"></span>
+                            <span class="mdi mdi-pencil" />
                         </a>
                         <div class="dropdown">
                             <button
+                                id="dropdownMenuButton"
                                 class="btn btn-light dropdown-toggle m-1"
                                 type="button"
-                                id="dropdownMenuButton"
                                 data-bs-toggle="dropdown"
                                 aria-haspopup="true"
                                 aria-expanded="false"
                                 title="Dokumente herunterladen"
                             >
-                                <span class="mdi mdi-download"></span>
+                                <span class="mdi mdi-download" />
                             </button>
                             <div
                                 class="dropdown-menu"
@@ -143,8 +147,12 @@
                     class="row mb-3 p-1"
                     :class="{ 'stripe-odd': replacementIndex % 2 == 0 }"
                 >
-                    <div class="col-md-3">{{ replacement.absence.durationText }}</div>
-                    <div class="col-md-3">{{ replacement.absence.user.name }}</div>
+                    <div class="col-md-3">
+                        {{ replacement.absence.durationText }}
+                    </div>
+                    <div class="col-md-3">
+                        {{ replacement.absence.user.name }}
+                    </div>
                     <div class="col-md-6">
                         {{ replacement.absence.replacementText }}
                         <div
@@ -183,7 +191,9 @@
                             {{ moment(pool.start + ' 0:00:00').format('DD.MM.YYY') }} -
                             {{ moment(pool.end + ' 23:59:59').format('DD.MM.YYY') }}
                         </div>
-                        <div class="col-md-8">{{ pool.pool.name }}</div>
+                        <div class="col-md-8">
+                            {{ pool.pool.name }}
+                        </div>
                     </div>
                 </FakeTable>
             </div>
@@ -194,33 +204,69 @@
 <script>
 import FakeTable from '../Ui/FakeTable.vue'
 
+/**
+ * Liefert ein leeres Objekt als Standardwert für Options-Properties.
+ *
+ * @returns {Object} Ein neues, leeres Objekt.
+ */
+const emptyObjectDefault = () => ({})
+
 export default {
     name: 'AbsencesTab',
     components: { FakeTable },
     props: {
-        title: String,
-        description: String,
+        title: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            default: null,
+        },
+        description: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            default: null,
+        },
         user: {
             /** @type {import('vue').PropType<import('./homeScreenTypes').AbsenceOverviewUser>} */
             type: Object,
             required: true,
         },
-        settings: Object,
+        settings: {
+            /** @type {import('vue').PropType<any>} */
+            type: Object,
+            default: emptyObjectDefault,
+        },
         absences: {
             /** @type {import('vue').PropType<import('./homeScreenTypes').HomeScreenAbsence[]>} */
             type: Array,
+            /**
+             * Liefert als Standardwert eine leere Liste von Abwesenheiten.
+             */
             default: () => [],
         },
         replacements: {
             /** @type {import('vue').PropType<import('./homeScreenTypes').HomeScreenReplacement[]>} */
             type: Array,
+            /**
+             * Liefert als Standardwert eine leere Liste von Vertretungen.
+             */
             default: () => [],
         },
-        count: Number,
-        config: Object,
+        count: {
+            /** @type {import('vue').PropType<any>} */
+            type: Number,
+            default: null,
+        },
+        config: {
+            /** @type {import('vue').PropType<any>} */
+            type: Object,
+            default: emptyObjectDefault,
+        },
         masteredPools: {
             /** @type {import('vue').PropType<import('./homeScreenTypes').MasteredPool[]>} */
             type: Array,
+            /**
+             * Liefert als Standardwert eine leere Liste gemeisterter Pools.
+             */
             default: () => [],
         },
     },

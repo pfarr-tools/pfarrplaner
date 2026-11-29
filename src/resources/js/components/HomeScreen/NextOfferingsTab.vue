@@ -65,14 +65,14 @@
                         title="Im Kalender ansehen"
                         :href="route('calendar', moment(service.date).format('YYYY-MM'))"
                     >
-                        <span class="mdi mdi-calendar"></span>
+                        <span class="mdi mdi-calendar" />
                     </inertia-link>
                     <inertia-link
                         class="btn btn-primary"
                         title="Gottesdienst bearbeiten"
                         :href="route('service.edit', { service: service.slug })"
                     >
-                        <span class="mdi mdi-pencil"></span>
+                        <span class="mdi mdi-pencil" />
                     </inertia-link>
                 </div>
             </div>
@@ -89,13 +89,33 @@ export default {
     name: 'NextOfferingsTab',
     components: { BasicInfo, FakeTable, DetailsInfo },
     props: {
-        title: String,
-        description: String,
-        user: Object,
-        settings: Object,
+        title: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            default: '',
+        },
+        description: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            default: '',
+        },
+        user: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            /** Liefert ein leeres Objekt als Standardwert. */
+            default: () => ({}),
+        },
+        settings: {
+            type: Object,
+            /** Liefert ein leeres Objekt als Standardwert. */
+            default: () => ({}),
+        },
         services: {
             /** @type {import('vue').PropType<import('./homeScreenTypes').HomeScreenService[]>} */
             type: Array,
+            /**
+             * Standardwert für die Liste der kommenden Gottesdienste.
+             */
             default: () => [],
         },
     },

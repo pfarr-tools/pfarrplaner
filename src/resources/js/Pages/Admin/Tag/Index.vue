@@ -27,26 +27,43 @@
   -->
 
 <template>
-    <model-index-page
+    <ModelIndexPage
         title="Kennzeichnungen"
         :records="tags"
         :can-create="canCreate"
         create-label="Neue Kennzeichnung"
         create-route-name="admin.tags.create"
         model-label="Kennzeichnung"
-    >
-    </model-index-page>
+    />
 </template>
 
 <script>
 import ModelIndexPage from '../../../components/Admin/ModelIndexPage.vue'
+
+/**
+ * Liefert ein leeres Array als Standardwert für Options-Properties.
+ *
+ * @returns {Array<unknown>} Ein neues, leeres Array.
+ */
+const emptyArrayDefault = () => []
 
 export default {
     name: 'Index',
     components: {
         ModelIndexPage,
     },
-    props: ['tags', 'canCreate'],
+    props: {
+        tags: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            default: emptyArrayDefault,
+        },
+        canCreate: {
+            /** @type {import('vue').PropType<any>} */
+            type: Boolean,
+            default: false,
+        },
+    },
 }
 </script>
 

@@ -30,35 +30,35 @@
     <div class="songbook-select">
         <div :key="mySongbooks.length">
             <FormSelectize
-                :options="mySongbooks"
                 v-model="myValue"
+                :options="mySongbooks"
                 :settings="settings"
-                @update:modelValue="handleSelect"
+                @update:model-value="handleSelect"
             />
         </div>
         <Modal
-            title="Neues Liederbuch anlegen"
             v-if="showModal"
+            title="Neues Liederbuch anlegen"
+            close-button-label="Speichern"
             @close="closeModal"
             @cancel="cancelModal"
             @shown="modalShown"
-            close-button-label="Speichern"
         >
             <FormInput
-                label="Titel"
                 v-model="modalSongbook.name"
+                label="Titel"
             />
             <FormInput
-                label="Kürzel"
                 v-model="modalSongbook.code"
+                label="Kürzel"
             />
             <FormInput
-                label="ISBN"
                 v-model="modalSongbook.isbn"
+                label="ISBN"
             />
             <FormTextarea
-                label="Beschreibung"
                 v-model="modalSongbook.description"
+                label="Beschreibung"
             />
         </Modal>
     </div>
@@ -73,7 +73,6 @@ import { typedApi } from '../../Types/ApiClient.js'
 
 export default {
     name: 'SongbookSelect',
-    emits: ['update:modelValue'],
     components: { FormTextarea, FormInput, Modal, FormSelectize },
     props: {
         modelValue: {
@@ -84,14 +83,21 @@ export default {
         songbooks: {
             /** @type {import('vue').PropType<import('../../Types/LiturgyEditorTypes').EditableSongbook[]>} */
             type: Array,
+            /**
+             * Liefert als Standardwert eine leere Gesangbuchliste.
+             */
             default: () => [],
         },
         pivot: {
             /** @type {import('vue').PropType<import('../../Types/LiturgyEditorTypes').EditableSongbook['pivot']>} */
             type: Object,
+            /**
+             * Liefert als Standardwert ein leeres Gesangbuch-Pivot-Objekt.
+             */
             default: () => ({ reference: '', song_id: null, songbook_id: null, color: '' }),
         },
     },
+    emits: ['update:modelValue'],
     data() {
         return {
             mySongbooks: [...this.songbooks],

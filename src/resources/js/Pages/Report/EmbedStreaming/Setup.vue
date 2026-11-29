@@ -28,7 +28,7 @@
 
 <template>
     <admin-layout title="HTML-Code für Gottesdienststreams erstellen">
-        <template v-slot:navbar-left>
+        <template #navbar-left>
             <SaveButton
                 label="Erstellen"
                 title="HTML-Code für Gottesdienststreams erstellen"
@@ -36,16 +36,16 @@
             />
         </template>
         <FormSelectize
+            v-model="myForm.city"
             name="city"
             label="Code für folgende Kirchengemeinde erstellen"
-            v-model="myForm.city"
             :options="cities"
         />
         <FormInput
+            v-model="myForm['cors-origin']"
             name="cors-origin"
             label="Aufrufende Website"
             placeholder="z.B. https://www.tailfingen-evangelisch.de"
-            v-model="myForm['cors-origin']"
         />
     </admin-layout>
 </template>
@@ -57,8 +57,15 @@ import FormInput from '../../../components/Ui/forms/FormInput.vue'
 
 export default {
     name: 'Setup',
-    props: ['cities'],
     components: { FormInput, FormSelectize, SaveButton },
+    props: {
+        cities: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            /** Liefert eine leere Liste als Standardwert. */
+            default: () => [],
+        },
+    },
     data() {
         return {
             myForm: {

@@ -49,13 +49,13 @@
             <span
                 v-if="loading"
                 class="mdi mdi-spin mdi-loading"
-            ></span>
+            />
             <span
                 v-if="!loading"
                 class="mdi mdi-content-copy"
-                @click.prevent.stop="copyToClipboard"
                 title="Klicken, um den Text in die Zwischenablage zu kopieren"
-            ></span>
+                @click.prevent.stop="copyToClipboard"
+            />
         </div>
     </div>
 </template>
@@ -71,7 +71,11 @@ export default {
             type: [String, Object],
             default: '',
         },
-        title: String,
+        title: {
+            /** @type {import('vue').PropType<any>} */
+            type: String,
+            default: '',
+        },
         inline: {
             type: [Boolean, String],
             default: false,

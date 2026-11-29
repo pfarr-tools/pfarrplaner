@@ -16,7 +16,7 @@
             <span
                 class="mdi mdi-close"
                 aria-hidden="true"
-            ></span>
+            />
         </button>
         <button
             v-if="attachments.length > 1"
@@ -28,7 +28,7 @@
             <span
                 class="mdi mdi-chevron-left"
                 aria-hidden="true"
-            ></span>
+            />
         </button>
         <figure class="lightbox-content">
             <div
@@ -81,7 +81,7 @@
                     <span
                         class="mdi mdi-download"
                         aria-hidden="true"
-                    ></span>
+                    />
                     Download
                 </a>
                 <a
@@ -102,7 +102,7 @@
             <span
                 class="mdi mdi-chevron-right"
                 aria-hidden="true"
-            ></span>
+            />
         </button>
     </div>
 </template>
@@ -112,22 +112,24 @@
 
 export default {
     name: 'AttachmentLightbox',
-    emits: ['close', 'previous', 'next', 'download'],
     props: {
         attachments: {
             /** @type {import('vue').PropType<AttachmentRecord[]>} */
             type: Array,
+            /**
+             * Standardwert für die Liste der Anhänge.
+             */
             default: () => [],
         },
-        index: { type: Number, default: 0 },
+        index: {
+            /** @type {import('vue').PropType<any>} */
+            type: Number,
+            default: 0,
+        },
     },
+    emits: ['close', 'previous', 'next', 'download'],
     data() {
         return { zoom: 1 }
-    },
-    watch: {
-        index() {
-            this.zoom = 1
-        },
     },
     computed: {
         /**
@@ -137,6 +139,11 @@ export default {
          */
         current() {
             return this.attachments[this.index] || this.attachments[0] || { title: '', file: '' }
+        },
+    },
+    watch: {
+        index() {
+            this.zoom = 1
         },
     },
     mounted() {

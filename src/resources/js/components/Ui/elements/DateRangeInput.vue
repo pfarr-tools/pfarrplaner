@@ -65,15 +65,38 @@ export default {
     components: { FormGroup, VueDatePicker },
 
     props: {
-        modelValue: { type: Array, default: null },
-        from: { type: null, default: null },
-        to: { type: null, default: null },
-        label: String,
-        preLabel: String,
-        help: String,
+        modelValue: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            default: null,
+        },
+        from: {
+            type: null,
+            default: null,
+        },
+        to: {
+            type: null,
+            default: null,
+        },
+        label: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            default: '',
+        },
+        preLabel: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            default: '',
+        },
+        help: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            default: '',
+        },
         isCheckedItem: Boolean,
         disabled: Boolean,
         inline: {
+            /** @type { import('vue').PropType<any> } */
             type: Boolean,
             default: false,
         },

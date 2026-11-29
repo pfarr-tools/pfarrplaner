@@ -492,7 +492,25 @@ export default {
         TabHeaders,
         Tabs,
     },
-    props: ['wedding', 'tab', 'pronounSets'],
+    props: {
+        wedding: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            /** Liefert ein leeres Objekt als Standardwert. */
+            default: () => ({}),
+        },
+        tab: {
+            /** @type {import('vue').PropType<any>} */
+            type: String,
+            default: '',
+        },
+        pronounSets: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            /** Liefert eine leere Liste als Standardwert. */
+            default: () => [],
+        },
+    },
     data() {
         const myWedding = useForm(formatWeddingForForm(this.wedding))
         const autoSaveDraft =

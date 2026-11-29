@@ -36,7 +36,7 @@
             <span
                 v-if="sheet.icon"
                 :class="sheet.icon"
-            ></span>
+            />
             {{ sheet.title }}
         </a>
     </div>
@@ -45,7 +45,19 @@
 <script>
 export default {
     name: 'LiturgySheetLink',
-    props: ['service', 'sheet'],
+    props: {
+        service: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            required: true,
+        },
+        sheet: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            required: true,
+        },
+    },
+    emits: ['open'],
     methods: {
         downloadSheet() {
             if (this.sheet.configurationComponent) {

@@ -33,11 +33,17 @@ export default {
         modelValue: {
             /** @type {import('vue').PropType<import('../calendarTypes').CalendarId[]>} */
             type: Array,
+            /**
+             * Standardwert für die ausgewählten Kalender.
+             */
             default: () => [],
         },
         calendars: {
             /** @type {import('vue').PropType<import('../calendarTypes').CalendarOption[]>} */
             type: Array,
+            /**
+             * Standardwert für die verfügbaren Kalender.
+             */
             default: () => [],
         },
     },
@@ -108,7 +114,7 @@ export default {
             aria-expanded="false"
             title="Kalenderfilter öffnen"
         >
-            <span class="mdi mdi-calendar-multiple"></span>
+            <span class="mdi mdi-calendar-multiple" />
             <span class="d-none d-md-inline">Kalender</span>
             <span class="badge text-bg-secondary">{{ selectedCount }}</span>
         </button>
@@ -122,7 +128,9 @@ export default {
                     :key="group.name"
                     class="calendar-group"
                 >
-                    <div class="calendar-group-heading">{{ group.name }}</div>
+                    <div class="calendar-group-heading">
+                        {{ group.name }}
+                    </div>
                     <button
                         v-for="calendar in group.items"
                         :key="calendar.id"

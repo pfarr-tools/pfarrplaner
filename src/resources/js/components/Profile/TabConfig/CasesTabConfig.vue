@@ -50,7 +50,19 @@ import FormSelectize from '../../Ui/forms/FormSelectize.vue'
 export default {
     name: 'CasesTabConfig',
     components: { FormSelectize, FormInput },
-    props: ['tab', 'cities'],
+    props: {
+        tab: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            /** Liefert ein leeres Objekt als Standardwert. */
+            default: () => ({}),
+        },
+        cities: {
+            type: Array,
+            /** Liefert eine leere Liste als Standardwert. */
+            default: () => [],
+        },
+    },
     emits: ['update:config'],
     data() {
         // Die Konfiguration wird lokal vorgehalten und über update:config nach oben

@@ -34,7 +34,7 @@
             :is-checked-item="isCheckedItem"
         >
             <div v-if="uploading">
-                Datei wird hochgeladen... <span class="mdi mdi-spin mdi-loading"></span>
+                Datei wird hochgeladen... <span class="mdi mdi-spin mdi-loading" />
             </div>
             <div v-else>
                 <div v-if="myValue">
@@ -53,50 +53,50 @@
                                 })
                             "
                         >
-                            <span class="mdi mdi-download"></span> Herunterladen
+                            <span class="mdi mdi-download" /> Herunterladen
                         </a>
                         <button
                             class="btn btn-danger btn-sm"
                             title="Bild entfernen"
                             @click="detachImage"
                         >
-                            <span class="mdi mdi-delete"></span> Bild entfernen
+                            <span class="mdi mdi-delete" /> Bild entfernen
                         </button>
                     </div>
                 </div>
                 <div v-else>
                     <FormFileUpload
-                        @input="upload"
-                        @upload-url="uploadUrl"
                         :no-description="true"
                         :no-camera="noCamera"
                         :no-pixabay="noPixabay"
                         :no-url="noUrl"
-                        :helpText="
+                        :help-text="
                             handlePaste
                                 ? 'Du kannst das Bild auch einfach mit Strg+V aus der Zwischenablage einfügen.'
                                 : ''
                         "
+                        @input="upload"
+                        @upload-url="uploadUrl"
                     />
                 </div>
             </div>
         </FormGroup>
         <Modal
-            title="Bild zuschneiden"
             v-if="modalCropperOpen"
+            title="Bild zuschneiden"
             min-height="50vh"
             max-height="80vh"
-            @close="cropImage"
-            @cancel="modalCropperOpen = false"
             :allow-cancel="allowNoCropping"
             close-button-label="Zuschneiden"
             cancel-button-label="Original verwenden"
             max-width="800"
+            @close="cropImage"
+            @cancel="modalCropperOpen = false"
         >
             <div style="height: 40vh; !important">
                 <Cropper
-                    class="cropper"
                     ref="cropper"
+                    class="cropper"
                     :src="cropableImage"
                     :canvas="canvasSettings"
                     :stencil-props="stencilSettings"
@@ -117,32 +117,66 @@ import 'vue-advanced-cropper/dist/style.css'
 export default {
     name: 'FormImageAttacher',
     components: { FormGroup, Modal, FormFileUpload, Cropper },
+    props: {
+        attachRoute: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            default: '',
+        },
+        detachRoute: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            default: '',
+        },
+        modelValue: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            default: '',
+        },
+        label: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            default: '',
+        },
+        help: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            default: '',
+        },
+        isCheckedItem: Boolean,
+        handlePaste: Boolean,
+        cropperCanvas: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            default: null,
+        },
+        cropperStencil: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            default: null,
+        },
+        width: {
+            /** @type {import('vue').PropType<any>} */
+            type: Number,
+            default: null,
+        },
+        height: {
+            /** @type {import('vue').PropType<any>} */
+            type: Number,
+            default: null,
+        },
+        noSource: Boolean,
+        allowUncropped: {
+            /** @type {import('vue').PropType<any>} */
+            type: Boolean,
+            default: null,
+        },
+        noCamera: Boolean,
+        noUrl: Boolean,
+        noPixabay: Boolean,
+        noDescription: Boolean,
+    },
     emits: ['input', 'update:modelValue'],
-    props: [
-        'attachRoute',
-        'detachRoute',
-        'modelValue',
-        'label',
-        'help',
-        'isCheckedItem',
-        'handlePaste',
-        'cropperCanvas',
-        'cropperStencil',
-        'width',
-        'height',
-        'noSource',
-        'allowUncropped',
-        'noCamera',
-        'noUrl',
-        'noPixabay',
-        'noDescription',
-    ],
-    created() {
-        if (this.handlePaste) window.addEventListener('paste', this.attachFromClipboard)
-    },
-    unmounted() {
-        if (this.handlePaste) window.removeEventListener('paste', this.attachFromClipboard)
-    },
     data() {
         const canvasSettings = this.cropperCanvas || {}
         const stencilSettings = this.cropperStencil || {}
@@ -169,6 +203,12 @@ export default {
                     ? true
                     : this.allowUncropped,
         }
+    },
+    created() {
+        if (this.handlePaste) window.addEventListener('paste', this.attachFromClipboard)
+    },
+    unmounted() {
+        if (this.handlePaste) window.removeEventListener('paste', this.attachFromClipboard)
     },
     methods: {
         /**

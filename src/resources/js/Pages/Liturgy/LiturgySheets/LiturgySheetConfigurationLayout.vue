@@ -33,14 +33,14 @@
                 class="btn btn-primary"
                 @click="submit"
             >
-                <span class="d-inline d-md-none mdi mdi-download"></span>
+                <span class="d-inline d-md-none mdi mdi-download" />
                 <span class="d-none d-md-inline">Herunterladen</span>
             </button>
             <button
                 class="btn btn-light ms-1"
                 @click="back"
             >
-                <span class="d-inline d-md-none mdi mdi-chevron-left"></span>
+                <span class="d-inline d-md-none mdi mdi-chevron-left" />
                 <span class="d-none d-md-inline">Zurück</span>
             </button>
         </template>
@@ -82,7 +82,11 @@ export default {
     name: 'LiturgySheetConfigurationLayout',
     components: { FormCsrfToken, CardBody, CardHeader, Card },
     props: {
-        title: { type: String, required: true },
+        title: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            required: true,
+        },
         service: {
             /** @type {import('vue').PropType<LiturgyConfigService>} */
             type: Object,

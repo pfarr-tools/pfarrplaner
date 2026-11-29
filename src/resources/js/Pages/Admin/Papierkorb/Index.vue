@@ -29,8 +29,8 @@
             >
                 <div class="col-md-4 mb-2 mb-md-0">
                     <DatasetSearch
-                        ds-search-placeholder="Suchen..."
                         ref="search"
+                        ds-search-placeholder="Suchen..."
                         autofocus
                     />
                 </div>
@@ -77,7 +77,7 @@
                             <th>Ort</th>
                             <th>Gelöscht am</th>
                             <th>Gelöscht von</th>
-                            <th></th>
+                            <th />
                         </tr>
                     </thead>
                     <DatasetItem tag="tbody">
@@ -85,7 +85,9 @@
                             <tr>
                                 <td>{{ row.typeLabel }}</td>
                                 <td>
-                                    <div class="fw-semibold">{{ row.label }}</div>
+                                    <div class="fw-semibold">
+                                        {{ row.label }}
+                                    </div>
                                     <div
                                         v-if="row.warning"
                                         class="small text-warning"
@@ -103,7 +105,7 @@
                                         title="Eintrag wiederherstellen"
                                         @click="restoreRecord(row)"
                                     >
-                                        <span class="mdi mdi-delete-restore"></span>
+                                        <span class="mdi mdi-delete-restore" />
                                     </button>
                                     <button
                                         v-if="row.canForceDelete"
@@ -111,7 +113,7 @@
                                         title="Eintrag endgültig löschen"
                                         @click="forceDeleteRecord(row)"
                                     >
-                                        <span class="mdi mdi-delete-forever"></span>
+                                        <span class="mdi mdi-delete-forever" />
                                     </button>
                                 </td>
                             </tr>
@@ -151,7 +153,31 @@ export default {
         DatasetSearch,
         DatasetShow,
     },
-    props: ['records', 'types', 'cities', 'retentionDays'],
+    props: {
+        records: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            /** Liefert eine leere Liste als Standardwert. */
+            default: () => [],
+        },
+        types: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            /** Liefert eine leere Liste als Standardwert. */
+            default: () => [],
+        },
+        cities: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            /** Liefert eine leere Liste als Standardwert. */
+            default: () => [],
+        },
+        retentionDays: {
+            /** @type {import('vue').PropType<any>} */
+            type: Number,
+            default: 0,
+        },
+    },
     data() {
         return {
             selectedType: '',

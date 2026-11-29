@@ -31,7 +31,7 @@
         <span
             :class="checkClass(check)"
             :style="{ color: check ? colorPositive : colorNegative }"
-        ></span>
+        />
         <span v-if="check"
             ><slot name="positive">{{ positive }}</slot></span
         >
@@ -46,10 +46,20 @@ export default {
     name: 'CheckedProcessItem',
     props: {
         check: {
-            type: null,
+            /** @type { import('vue').PropType<any> } */
+            type: Boolean,
+            default: false,
         },
-        positive: String,
-        negative: String,
+        positive: {
+            /** @type {import('vue').PropType<any>} */
+            type: String,
+            default: '',
+        },
+        negative: {
+            /** @type {import('vue').PropType<any>} */
+            type: String,
+            default: '',
+        },
         iconPositive: {
             type: String,
             default: 'mdi mdi-check-circle',

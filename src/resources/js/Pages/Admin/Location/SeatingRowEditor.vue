@@ -31,34 +31,35 @@
         <template #navbar-left>
             <SaveButton @click="saveRow" />
             <NavButton
-                @click="deleteRow"
                 title="Reihe löschen"
                 class="ms-1"
                 type="danger"
                 icon="mdi mdi-delete"
-                >Löschen</NavButton
+                @click="deleteRow"
             >
+                Löschen
+            </NavButton>
         </template>
         <SectionSelect
+            v-model="myRow.seating_section_id"
             label="Bereich"
             value-key="id"
             :location="location"
-            v-model="myRow.seating_section_id"
         />
         <FormInput
+            v-model="myRow.title"
             name="title"
             label="Bezeichnung"
-            v-model="myRow.title"
         />
         <FormInput
+            v-model="myRow.seats"
             name="seats"
             label="Max. Anzahl Sitzplätze"
-            v-model="myRow.seats"
         />
         <FormInput
+            v-model="myRow.split"
             name="split"
             label="Teilmöglichkeit"
-            v-model="myRow.split"
         />
         <SeatingSplit
             v-if="myRow.split"
@@ -69,8 +70,8 @@
             label="Farbe"
         >
             <input
-                type="color"
                 v-model="myRow.color"
+                type="color"
                 class="form-control form-control-color"
             />
         </FormGroup>
@@ -96,7 +97,17 @@ export default {
         FormGroup,
         FormInput,
     },
-    props: ['seatingRow', 'location'],
+    props: {
+        seatingRow: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            default: null,
+        },
+        location: {
+            type: String,
+            default: '',
+        },
+    },
     data() {
         const myRow = this.seatingRow
         myRow.color = myRow.color ? fromString(myRow.color).toHexString() : '#000000'

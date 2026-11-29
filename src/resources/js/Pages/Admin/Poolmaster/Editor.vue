@@ -34,7 +34,7 @@
                 title="Speichern"
                 @click="savePoolmaster"
             >
-                <span class="d-inline d-md-none mdi mdi-content-save"></span>
+                <span class="d-inline d-md-none mdi mdi-content-save" />
                 <span class="d-none d-md-inline">Speichern</span>
             </button>
             <button
@@ -42,14 +42,14 @@
                 title="Löschen"
                 @click="deletePoolmaster"
             >
-                <span class="d-inline d-md-none mdi mdi-delete"></span>
+                <span class="d-inline d-md-none mdi mdi-delete" />
                 <span class="d-none d-md-inline">Löschen</span>
             </button>
         </template>
         <FormSelectize
+            v-model="myPoolmaster.pool_id"
             label="Pool"
             :options="pools"
-            v-model="myPoolmaster.pool_id"
         />
         <DateRangeInput
             label="Zeitraum"
@@ -68,7 +68,28 @@ import { serializePlannerDateToBerlinDateString } from '../../../helpers/planner
 export default {
     name: 'Editor',
     components: { DateRangeInput, FormSelectize },
-    props: ['poolmaster', 'pools', 'date', 'user'],
+    props: {
+        poolmaster: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            required: true,
+        },
+        pools: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            required: true,
+        },
+        date: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            required: true,
+        },
+        user: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            required: true,
+        },
+    },
     data() {
         return {
             myPoolmaster: this.poolmaster.id

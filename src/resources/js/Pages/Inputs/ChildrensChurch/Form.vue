@@ -39,13 +39,13 @@
                 v-if="saving"
                 class="alert alert-warning"
             >
-                Änderungen werden gespeichert ... <span class="mdi mdi-spin mdi-loading"></span>
+                Änderungen werden gespeichert ... <span class="mdi mdi-spin mdi-loading" />
             </div>
             <div
                 v-if="saved"
                 class="alert alert-success"
             >
-                <span class="mdi mdi-check"></span> Änderungen wurden automatisch gespeichert.
+                <span class="mdi mdi-check" /> Änderungen wurden automatisch gespeichert.
             </div>
         </template>
         <div v-if="serviceSlugs.length - serviceLoaded == 0">
@@ -59,7 +59,7 @@
                             <table class="table table-striped table-hover d-md-table">
                                 <thead>
                                     <tr>
-                                        <th></th>
+                                        <th />
                                         <th>Gottesdienst</th>
                                         <th>Ort der Kinderkirche</th>
                                         <th>Abweichend Uhrzeit</th>
@@ -95,8 +95,9 @@
                                                         force-no-text
                                                         title="Gottesdienst bearbeiten (in neuem Tab)"
                                                         @click="editService(row)"
-                                                        >Bearbeiten</NavButton
                                                     >
+                                                        Bearbeiten
+                                                    </NavButton>
                                                 </div>
                                             </td>
                                             <td
@@ -186,9 +187,31 @@ export default {
             type: Array,
             required: true,
         },
-        users: {},
-        ministries: {},
-        teams: {},
+        users: {
+            type: Array,
+            /** Liefert eine leere Liste als Standardwert. */
+            default: () => [],
+        },
+        ministries: {
+            type: Object,
+            /** Liefert ein leeres Objekt als Standardwert. */
+            default: () => ({}),
+        },
+        teams: {
+            type: Object,
+            /** Liefert ein leeres Objekt als Standardwert. */
+            default: () => ({}),
+        },
+    },
+    data() {
+        return {
+            serviceLoaded: 0,
+            services: /** @type {import('../Types/PageTypes').ServiceRecord[]} */ ([]),
+            saving: false,
+            saved: false,
+            showEntries: 25,
+            component: this,
+        }
     },
     created() {
         this.serviceSlugs.forEach((slug) => {
@@ -202,16 +225,6 @@ export default {
                 this.serviceLoaded++
             }
         })
-    },
-    data() {
-        return {
-            serviceLoaded: 0,
-            services: /** @type {import('../Types/PageTypes').ServiceRecord[]} */ ([]),
-            saving: false,
-            saved: false,
-            showEntries: 25,
-            component: this,
-        }
     },
     methods: {
         serviceChanged: __.debounce((component, service) => {

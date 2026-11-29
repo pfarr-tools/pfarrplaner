@@ -31,8 +31,8 @@
         <CardHeader>Streaming-Check</CardHeader>
         <CardBody>
             <div
-                class="alert alert-danger"
                 v-if="activeBroadcasts.length == 0"
+                class="alert alert-danger"
             >
                 <b>Problem:</b> Es ist kein aktiver Stream vorhanden.
             </div>
@@ -43,8 +43,8 @@
                 />
             </div>
             <div
-                class="alert alert-danger"
                 v-if="activeBroadcasts.length > 1"
+                class="alert alert-danger"
             >
                 <b>Problem:</b> Es sind mehrere ({{ activeBroadcasts.length }}) Streams gleichzeitig
                 auf aktiv gesetzt.
@@ -100,18 +100,45 @@ import StreamActivator from '../../components/Streaming/Troubleshooter/StreamAct
 import ActiveBroadcast from '../../components/Streaming/Troubleshooter/ActiveBroadcast.vue'
 
 export default {
-    name: 'troubleshooter',
+    name: 'Troubleshooter',
     components: { ActiveBroadcast, StreamActivator, ServiceActivator, Card, CardBody, CardHeader },
-    props: [
-        'activeBroadcasts',
-        'inactiveBroadcasts',
-        'nextServicesWithStream',
-        'nextServicesWithoutStream',
-        'city',
-    ],
-    computed: {
-        activator() {
-            return this.showActivator || this.activeBroadcasts.length !== 1
+    props: {
+        activeBroadcasts: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            /**
+             * Liefert als Standardwert eine leere Liste.
+             */
+            default: () => [],
+        },
+        inactiveBroadcasts: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            /**
+             * Liefert als Standardwert eine leere Liste.
+             */
+            default: () => [],
+        },
+        nextServicesWithStream: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            /**
+             * Liefert als Standardwert eine leere Liste.
+             */
+            default: () => [],
+        },
+        nextServicesWithoutStream: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            /**
+             * Liefert als Standardwert eine leere Liste.
+             */
+            default: () => [],
+        },
+        city: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            default: null,
         },
     },
     data() {
@@ -120,6 +147,11 @@ export default {
             showServicesWithoutStream: false,
             showOtherStreams: false,
         }
+    },
+    computed: {
+        activator() {
+            return this.showActivator || this.activeBroadcasts.length !== 1
+        },
     },
 }
 </script>

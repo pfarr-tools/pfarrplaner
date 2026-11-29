@@ -48,8 +48,8 @@
             :settings="myEditorSettings"
         />
         <FormCheck
-            label="Titel in Liedblättern, usw. unterdrücken"
             v-model="editedElement.data.handoutSuppressTitle"
+            label="Titel in Liedblättern, usw. unterdrücken"
             class="mb-1"
         />
         <FormTextarea

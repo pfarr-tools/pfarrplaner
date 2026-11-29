@@ -28,8 +28,8 @@
 
 <template>
     <div
-        class="tag-select"
         :key="tagsUpdated"
+        class="tag-select"
     >
         <FormSelectize
             :name="name"
@@ -39,9 +39,9 @@
             :value="myValue"
             :item-renderer="renderOption"
             :option-renderer="renderOption"
-            @input="handleInput"
             :settings="mySelectizeSettings"
             multiple
+            @input="handleInput"
         />
     </div>
 </template>
@@ -56,11 +56,49 @@ import { resolveApiClient } from '../apiClient.js'
  * @property {string} name Name of the tag.
  */
 
+/**
+ * Liefert ein leeres Array als Standardwert für Options-Properties.
+ *
+ * @returns {Array<unknown>} Ein neues, leeres Array.
+ */
+const emptyArrayDefault = () => []
+
 export default {
     name: 'TagSelect',
-    emits: ['update:modelValue'],
     components: { FormSelectize },
-    props: ['tags', 'name', 'label', 'help', 'modelValue', 'return'],
+    props: {
+        tags: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            default: emptyArrayDefault,
+        },
+        name: {
+            /** @type {import('vue').PropType<any>} */
+            type: String,
+            default: null,
+        },
+        label: {
+            /** @type {import('vue').PropType<any>} */
+            type: String,
+            default: null,
+        },
+        help: {
+            /** @type {import('vue').PropType<any>} */
+            type: String,
+            default: null,
+        },
+        modelValue: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            default: emptyArrayDefault,
+        },
+        return: {
+            /** @type {import('vue').PropType<any>} */
+            type: String,
+            default: null,
+        },
+    },
+    emits: ['update:modelValue'],
     data() {
         /** @type {(number|string)[]} */
         const myValue = []

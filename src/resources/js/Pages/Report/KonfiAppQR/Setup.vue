@@ -28,7 +28,7 @@
 
 <template>
     <admin-layout title="QR-Codes für Gottesdienste erstellen">
-        <template v-slot:navbar-left>
+        <template #navbar-left>
             <SaveButton
                 label="Erstellen"
                 title="QR-Codes für Gottesdienste erstellen"
@@ -42,27 +42,27 @@
         >
             <FormCsrfToken />
             <FormSelectize
+                v-model="myCity"
                 name="city"
                 label="QR-Codes für folgende Kirchengemeinde erstellen"
-                v-model="myCity"
                 :options="cities"
             />
             <input
+                v-model="myCity"
                 type="hidden"
                 name="city"
-                v-model="myCity"
             />
             <FormDateRangePicker
-                label="Gottesdienste von"
                 v-model:from="myStart"
                 v-model:to="myEnd"
+                label="Gottesdienste von"
                 iso-date
             />
             <FormInput
+                v-model="myCopies"
                 name="copies"
                 label="Anzahl Kopien pro QR-Code"
                 type="number"
-                v-model="myCopies"
             />
         </form>
     </admin-layout>
@@ -75,10 +75,28 @@ import FormCsrfToken from '../../../components/Ui/forms/FormCsrfToken.vue'
 import FormInput from '../../../components/Ui/forms/FormInput.vue'
 import FormDateRangePicker from '../../../components/Ui/forms/FormDateRangePicker.vue'
 import { submitReportForm } from '../../../helpers/submitReportForm'
+/**
+ * Liefert ein leeres Array als Standardwert für Options-Properties.
+ *
+ * @returns {Array<unknown>} Ein neues, leeres Array.
+ */
+const emptyArrayDefault = () => []
+
 export default {
     name: 'Setup',
-    props: ['cities', 'start'],
     components: { FormDateRangePicker, FormInput, FormCsrfToken, FormSelectize, SaveButton },
+    props: {
+        cities: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            default: emptyArrayDefault,
+        },
+        start: {
+            /** @type {import('vue').PropType<any>} */
+            type: String,
+            default: null,
+        },
+    },
     data() {
         const myStart = moment()
         const myEnd = moment().add(3, 'months')

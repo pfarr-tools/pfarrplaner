@@ -29,8 +29,8 @@
 <template>
     <div class="container pt-3">
         <div
-            class="alert alert-info"
             v-if="services.length == 0"
+            class="alert alert-info"
         >
             Heute gibt es keine Gottesdienste mit QR-Codes in {{ city.name }}.
         </div>
@@ -40,10 +40,10 @@
         >
             <AccordionElement
                 v-for="(service, serviceIndex) in myServicesWithQR"
+                :key="serviceIndex"
                 :title="
                     service.timeText + ': ' + service.titleText + ' (' + service.locationText + ')'
                 "
-                :key="serviceIndex"
             >
                 <img
                     :src="
@@ -53,7 +53,9 @@
                     "
                     class="img-fluid qr"
                 />
-                <div class="text-small">{{ getType(service) }}</div>
+                <div class="text-small">
+                    {{ getType(service) }}
+                </div>
             </AccordionElement>
         </Accordion>
         <div v-if="servicesWithoutQR">
@@ -62,10 +64,11 @@
             <p>Vielleicht ist für den gesuchten Gottesdienst noch kein QR-Code angelegt?</p>
 
             <table class="table table-striped">
-                <thead></thead>
+                <thead />
                 <tbody>
                     <tr
                         v-for="(service, serviceKey) in myServicesWithoutQR"
+                        :key="serviceKey"
                         :title="
                             service.timeText +
                             ': ' +
@@ -74,7 +77,6 @@
                             service.locationText +
                             ')'
                         "
-                        :key="serviceKey"
                     >
                         <td>
                             {{
@@ -88,15 +90,15 @@
                         </td>
                         <td class="text-end">
                             <FormSelectize
-                                :options="types"
                                 v-model="service.konfiapp_event_type"
+                                :options="types"
                                 class="text-start"
                             />
                             <button
                                 class="btn btn-sm btn-secondary"
                                 @click="createQR(service)"
                             >
-                                <span class="mdi mdi-qrcode"></span> Anlegen
+                                <span class="mdi mdi-qrcode" /> Anlegen
                             </button>
                         </td>
                     </tr>
@@ -117,7 +119,37 @@ import FormSelectize from '../../../components/Ui/forms/FormSelectize.vue'
 export default {
     name: 'QR',
     components: { FormSelectize, AccordionElement, Accordion },
-    props: ['services', 'city', 'types', 'servicesWithoutQR'],
+    props: {
+        services: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            /**
+             * Liefert als Standardwert eine leere Liste.
+             */
+            default: () => [],
+        },
+        city: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            default: null,
+        },
+        types: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            /**
+             * Liefert als Standardwert eine leere Liste.
+             */
+            default: () => [],
+        },
+        servicesWithoutQR: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            /**
+             * Liefert als Standardwert eine leere Liste.
+             */
+            default: () => [],
+        },
+    },
     data() {
         const myServicesWithoutQR = /** @type {QrService[]} */ (this.servicesWithoutQR || [])
         myServicesWithoutQR.forEach((service) => {

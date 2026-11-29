@@ -1,4 +1,5 @@
 import { mount } from '@vue/test-utils'
+import { beforeEach } from 'vitest'
 import CopyableCode from '@/components/Ui/CopyableCode.vue'
 
 describe('CopyableCode', () => {
@@ -29,7 +30,7 @@ describe('CopyableCode', () => {
     it('shows success message after copy', async () => {
         const w = mount(CopyableCode, { props: { content: 'echo hello' } })
         await w.find('a').trigger('click')
-        await new Promise(r => setTimeout(r, 0)) // flush promise
+        await new Promise((r) => setTimeout(r, 0)) // flush promise
         await w.vm.$nextTick()
         expect(w.find('.text-muted').exists()).toBe(true)
     })

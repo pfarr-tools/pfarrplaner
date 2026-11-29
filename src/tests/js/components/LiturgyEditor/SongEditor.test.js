@@ -2,6 +2,9 @@ import { mount } from '@vue/test-utils'
 import { vi } from 'vitest'
 import SongEditor from '@/components/LiturgyEditor/Editors/SongEditor.vue'
 
+/**
+ * Erzeugt ein Liedelement für Tests.
+ */
 const element = () => ({
     id: 1,
     title: 'Lied',
@@ -18,13 +21,15 @@ const element = () => ({
 
 describe('SongEditor', () => {
     it('clears the selected song when the selection is emptied', () => {
-        const get = vi.fn(() => Promise.resolve({
-            data: {
-                id: 42,
-                reference: 'EG 1',
-                song: { id: 42, title: 'Ein vorhandenes Lied', verses: [] },
-            },
-        }))
+        const get = vi.fn(() =>
+            Promise.resolve({
+                data: {
+                    id: 42,
+                    reference: 'EG 1',
+                    song: { id: 42, title: 'Ein vorhandenes Lied', verses: [] },
+                },
+            }),
+        )
         const wrapper = mount(SongEditor, {
             props: { element: element(), service: {} },
             global: {
@@ -36,7 +41,12 @@ describe('SongEditor', () => {
                     SongEditPane: true,
                 },
                 provide: { lists: { songs: [] } },
-                mocks: { $api: () => ({ get }) },
+                mocks: {
+                    /**
+                     * Mockt den API-Dienst für den Test.
+                     */
+                    $api: () => ({ get }),
+                },
             },
         })
 

@@ -46,7 +46,7 @@ let releaseType
  * Stage the given paths if they exist in the working tree.
  *
  * @param {string[]} paths Paths to stage
- * @return {void}
+ * @returns {void}
  */
 function gitAddExisting(paths) {
     const existingPaths = paths.filter((target) =>

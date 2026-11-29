@@ -34,27 +34,28 @@
                 title="Opferplan anzeigen"
                 icon="mdi mdi-table"
                 @click="showTable"
-                >Plan anzeigen</NavButton
             >
+                Plan anzeigen
+            </NavButton>
         </template>
         <FormSelectize
+            v-model="setup.cities"
             label="Opferplan für folgende Kirchengemeinden bearbeiten"
             :options="cities"
-            v-model="setup.cities"
             name="cities"
             multiple
         />
         <FormSelectize
+            v-model="setup.locations"
             label="Auf folgende Orte beschränken"
             placeholder="Leer lassen für alle Orte"
-            v-model="setup.locations"
             :options="locations"
             multiple
         />
         <DateRangeInput
             label="Zeitraum"
             :model-value="dateRange"
-            @update:modelValue="onDateRangeChange"
+            @update:model-value="onDateRangeChange"
         />
     </admin-layout>
 </template>
@@ -66,7 +67,18 @@ import DateRangeInput from '../../../components/Ui/elements/DateRangeInput.vue'
 export default {
     name: 'Setup',
     components: { DateRangeInput, NavButton, FormSelectize },
-    props: ['cities', 'locations'],
+    props: {
+        cities: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            required: true,
+        },
+        locations: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            required: true,
+        },
+    },
     data() {
         return {
             setup: {

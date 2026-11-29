@@ -36,8 +36,9 @@
                 type="danger"
                 icon="mdi mdi-delete"
                 @click="deleteCity"
-                >Löschen</NavButton
             >
+                Löschen
+            </NavButton>
         </template>
         <template #tab-headers>
             <TabHeaders>
@@ -90,36 +91,36 @@
                 :active-tab="activeTab"
             >
                 <FormInput
+                    v-model="myCity.name"
                     name="name"
                     label="Name der Kirchengemeinde"
-                    v-model="myCity.name"
                     autofocus
                 />
                 <FormInput
+                    v-model="myCity.official_name"
                     name="offical_name"
                     label="Offizielle Bezeichnung"
-                    v-model="myCity.official_name"
                 />
                 <FormCheck
+                    v-model="myCity.is_org"
                     class="mt-2"
                     name="is_org"
                     label="Diese Kirchengemeinde ist eine Sammelgemeinde für mehrere Einzelgemeinden"
-                    v-model="myCity.is_org"
                 />
                 <FormSelectize
                     v-if="myCity.is_org"
+                    v-model="myCity.childIds"
                     name="childIds[]"
                     label="Zugehörige Einzelgemeinden"
-                    v-model="myCity.childIds"
                     :options="Object.values(possibleChildren)"
                     multiple
                 />
 
                 <FormInput
+                    v-model="myCity.homepage"
                     class="mt-2"
                     name="homepage"
                     label="Homepage der Kirchengemeinde"
-                    v-model="myCity.homepage"
                 />
                 <FormImageAttacher
                     v-if="city.id"
@@ -138,14 +139,14 @@
                 </div>
                 <FormSelectize
                     v-if="ministriesLoaded"
+                    v-model="myCity.default_ministries"
                     multiple
                     name="default_ministries"
                     label="Diese Dienste immer mit anzeigen"
-                    v-model="myCity.default_ministries"
                     :options="myMinistries"
                 />
                 <div v-else>
-                    <span class="mdi mdi-spin mdi-loading"></span> Diensteliste wird geladen...
+                    <span class="mdi mdi-spin mdi-loading" /> Diensteliste wird geladen...
                 </div>
             </Tab>
             <Tab
@@ -154,50 +155,50 @@
                 :active-tab="activeTab"
             >
                 <FormInput
+                    v-model="myCity.default_offering_goal"
                     name="default_offering_goal"
                     label="Opferzweck, wenn nicht angegeben"
-                    v-model="myCity.default_offering_goal"
                 />
                 <FormInput
+                    v-model="myCity.default_offering_description"
                     name="default_offering_description"
                     label="Opferbeschreibung bei leerem Opferzweck"
-                    v-model="myCity.default_offering_description"
                 />
                 <FormInput
+                    v-model="myCity.default_funeral_offering_goal"
                     name="default_funeral_offering_goal"
                     label="Opferzweck für Beerdigungen"
-                    v-model="myCity.default_funeral_offering_goal"
                 />
                 <FormInput
+                    v-model="myCity.default_funeral_offering_description"
                     name="default_funeral_offering_description"
                     label="Opferbeschreibung bei Beerdigungen"
-                    v-model="myCity.default_funeral_offering_description"
                 />
                 <FormInput
+                    v-model="myCity.default_wedding_offering_goal"
                     name="default_wedding_offering_goal"
                     label="Opferzweck für Trauungen"
-                    v-model="myCity.default_wedding_offering_goal"
                 />
                 <FormInput
+                    v-model="myCity.default_wedding_offering_description"
                     name="default_wedding_offering_description"
                     label="Opferbeschreibung bei Trauungen"
-                    v-model="myCity.default_wedding_offering_description"
                 />
                 <FormInput
+                    v-model="myCity.default_offering_url"
                     name="default_offering_url"
                     label="Allgemeine Spendenseite"
-                    v-model="myCity.default_offering_url"
                 />
                 <FormInput
+                    v-model="myCity.offering_certificate_email"
                     name="offering_certificate_email"
                     type="email"
                     label="Opferurkunde automatisch versenden an:"
-                    v-model="myCity.offering_certificate_email"
                 />
                 <FormCheck
+                    v-model="myCity.electronic_offering_signatures"
                     name="electronic_offering_signatures"
                     label="Elektronische Unterschriften bei der öffentlichen Opfererfassung verlangen"
-                    v-model="myCity.electronic_offering_signatures"
                 />
                 <div
                     v-if="city.id"
@@ -226,14 +227,14 @@
                     />
                 </div>
                 <FormInput
+                    v-model="myCity.iban"
                     name="iban"
                     label="Bankkonto (IBAN)"
-                    v-model="myCity.iban"
                 />
                 <FormInput
+                    v-model="myCity.bic"
                     name="bic"
                     label="Bankkonto (BIC)"
-                    v-model="myCity.bic"
                 />
             </Tab>
             <Tab
@@ -242,36 +243,36 @@
                 :active-tab="activeTab"
             >
                 <FormInput
+                    v-model="myCity.youtube_channel_url"
                     name="youtube_channel_url"
                     label="URL für den YouTube-Kanal"
-                    v-model="myCity.youtube_channel_url"
                 />
                 <FormSelectize
-                    name="youtube_active_stream_id"
                     v-model="myCity.youtube_active_stream_id"
+                    name="youtube_active_stream_id"
                     label="Streamschlüssel für die aktive Sendung"
                     :options="streamOptions"
                 />
                 <FormSelectize
-                    name="youtube_passive_stream_id"
                     v-model="myCity.youtube_passive_stream_id"
+                    name="youtube_passive_stream_id"
                     label="Streamschlüssel für inaktive Sendungen"
                     :options="streamOptions"
                 />
                 <FormCheck
-                    name="youtube_auto_startstop"
                     v-model="myCity.youtube_auto_startstop"
+                    name="youtube_auto_startstop"
                     label="Sendungen automatisch starten und stoppen "
                 />
                 <FormCheck
-                    name="youtube_self_declared_for_children"
                     v-model="myCity.youtube_self_declared_for_children"
+                    name="youtube_self_declared_for_children"
                     label="Sendungen als Kindersendungen markieren"
                 />
                 <FormInput
+                    v-model="myCity.youtube_cutoff_days"
                     type="number"
                     name="youtube_cutoff_days"
-                    v-model="myCity.youtube_cutoff_days"
                     label="Aufzeichnungen auf Youtube nach __ Tagen automatisch auf privat schalten"
                 />
             </Tab>
@@ -358,16 +359,16 @@
                             <span class="badge bg-secondary">veranstaltungen.qr.delete</span>
                         </p>
                         <FormInput
+                            v-model="myCity.konfiapp_apikey"
                             name="konfiapp_apikey"
                             label="API-Schlüssel für die KonfiApp"
-                            v-model="myCity.konfiapp_apikey"
                         />
                         <KonfiAppEventTypeSelect
                             v-if="myCity.konfiapp_apikey"
+                            v-model="myCity.konfiapp_default_type"
                             name="konfiapp_event_type"
                             label="Veranstaltungsart in der KonfiApp"
                             :city="myCity"
-                            v-model="myCity.konfiapp_default_type"
                         />
                     </AccordionElement>
                     <AccordionElement
@@ -399,18 +400,18 @@
                             muss in das untenstehende Eingabefeld kopiert werden.
                         </p>
                         <FormTextarea
-                            name="communiapp_token"
                             v-model="myCity.communiapp_token"
+                            name="communiapp_token"
                             label="Zugangstoken für die CommuniApp"
                         />
                         <FormInput
-                            name="communiapp_default_group_id"
                             v-model="myCity.communiapp_default_group_id"
+                            name="communiapp_default_group_id"
                             label="Gruppen-ID der Hauptgruppe"
                         />
                         <FormInput
-                            name="communiapp_url"
                             v-model="myCity.communiapp_url"
+                            name="communiapp_url"
                             label="URL der App"
                         />
                     </AccordionElement>
@@ -454,6 +455,20 @@ import ModelIndexList from '../../../components/Admin/ModelIndexList.vue'
 import NavButton from '../../../components/Ui/buttons/NavButton.vue'
 import SaveButton from '../../../components/Ui/buttons/SaveButton.vue'
 
+/**
+ * Liefert ein leeres Array als Standardwert für Options-Properties.
+ *
+ * @returns {Array<unknown>} Ein neues, leeres Array.
+ */
+const emptyArrayDefault = () => []
+
+/**
+ * Liefert ein leeres Objekt als Standardwert für Options-Properties.
+ *
+ * @returns {Object} Ein neues, leeres Objekt.
+ */
+const emptyObjectDefault = () => ({})
+
 export default {
     name: 'Editor',
     components: {
@@ -473,30 +488,47 @@ export default {
         TabHeader,
         TabHeaders,
     },
-    props: [
-        'city',
-        'streams',
-        'ministries',
-        'tab',
-        'canDelete',
-        'possibleChildren',
-        'offeringsUrl',
-        'offeringsQrUrl',
-    ],
-    created() {
-        typedApi(this.$api)()
-            .get(route('api.ministries.list'))
-            .then((response) => {
-                /** @type {Record<string, { category: string }>} */
-                const ministries = response.data
-                for (const ministryKey in ministries) {
-                    this.myMinistries.push({
-                        id: ministries[ministryKey].category,
-                        name: ministries[ministryKey].category,
-                    })
-                }
-                this.ministriesLoaded = true
-            })
+    props: {
+        city: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            default: emptyObjectDefault,
+        },
+        streams: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            default: emptyObjectDefault,
+        },
+        ministries: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            default: emptyObjectDefault,
+        },
+        tab: {
+            /** @type {import('vue').PropType<any>} */
+            type: String,
+            default: null,
+        },
+        canDelete: {
+            /** @type {import('vue').PropType<any>} */
+            type: Boolean,
+            default: false,
+        },
+        possibleChildren: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            default: emptyArrayDefault,
+        },
+        offeringsUrl: {
+            /** @type {import('vue').PropType<any>} */
+            type: String,
+            default: null,
+        },
+        offeringsQrUrl: {
+            /** @type {import('vue').PropType<any>} */
+            type: String,
+            default: null,
+        },
     },
     data() {
         /** @type {{ id: string, name: string }[]} */
@@ -529,6 +561,21 @@ export default {
             activeTab: this.tab || 'home',
             streamOptions: streamOptions,
         }
+    },
+    created() {
+        typedApi(this.$api)()
+            .get(route('api.ministries.list'))
+            .then((response) => {
+                /** @type {Record<string, { category: string }>} */
+                const ministries = response.data
+                for (const ministryKey in ministries) {
+                    this.myMinistries.push({
+                        id: ministries[ministryKey].category,
+                        name: ministries[ministryKey].category,
+                    })
+                }
+                this.ministriesLoaded = true
+            })
     },
     methods: {
         getTitle() {

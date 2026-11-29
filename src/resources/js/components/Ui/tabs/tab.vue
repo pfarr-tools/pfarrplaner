@@ -28,6 +28,7 @@
 
 <template>
     <div
+        :id="id"
         role="tabpanel"
         class="tab-pane fade"
         :class="{
@@ -35,7 +36,6 @@
             in: active || activeTab == id,
             show: active || activeTab == id,
         }"
-        :id="id"
     >
         <slot />
     </div>
@@ -43,8 +43,24 @@
 
 <script>
 export default {
-    name: 'tab',
-    props: ['id', 'active', 'activeTab'],
+    name: 'Tab',
+    props: {
+        id: {
+            /** @type { import('vue').PropType<any> } */
+            type: [String, Number],
+            default: '',
+        },
+        active: {
+            /** @type { import('vue').PropType<any> } */
+            type: Boolean,
+            default: false,
+        },
+        activeTab: {
+            /** @type { import('vue').PropType<any> } */
+            type: [String, Number],
+            default: '',
+        },
+    },
 }
 </script>
 

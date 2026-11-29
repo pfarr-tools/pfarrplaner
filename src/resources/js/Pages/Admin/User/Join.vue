@@ -28,15 +28,15 @@
 
 <template>
     <admin-layout title="Benutzer zusammenführen'">
-        <template v-slot:navbar-left>
+        <template #navbar-left>
             <SaveButton
                 label="Zusammenführen"
                 @click="doJoin"
             />
         </template>
         <FormSelectize
-            :options="people"
             v-model="record.user2"
+            :options="people"
             name="user2"
             :label="'Alle Daten für Benutzer ' + user.name + ' umschreiben auf:'"
         />
@@ -49,7 +49,18 @@ import SaveButton from '../../../components/Ui/buttons/SaveButton.vue'
 export default {
     name: 'Join',
     components: { SaveButton, FormSelectize },
-    props: ['user', 'people'],
+    props: {
+        user: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            required: true,
+        },
+        people: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            required: true,
+        },
+    },
     data() {
         return {
             record: {

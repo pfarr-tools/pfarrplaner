@@ -38,7 +38,9 @@
                     />
                 </div>
                 <div class="col-md-8 col-lg-6 col-xl-4 offset-xl-1">
-                    <h1 class="ps-0 pl-0 ms-0 ms-0 mb-4">{{ layout.appName }}</h1>
+                    <h1 class="ps-0 pl-0 ms-0 ms-0 mb-4">
+                        {{ layout.appName }}
+                    </h1>
                     <h2
                         v-if="layout.appProvider"
                         class="ps-0 pl-0 ms-0 ms-0 mb-4"
@@ -46,10 +48,10 @@
                         &mdash; {{ layout.appProvider }} &mdash;
                     </h2>
                     <form
-                        method="POST"
                         id="loginForm"
-                        @submit.prevent.stop="submit"
+                        method="POST"
                         novalidate
+                        @submit.prevent.stop="submit"
                     >
                         <FormCsrfToken />
                         <div v-if="!demo">
@@ -65,7 +67,7 @@
                                     <i
                                         class="fa fa-fingerprint me-2"
                                         aria-hidden="true"
-                                    ></i>
+                                    />
                                     {{
                                         passkeyLoading
                                             ? 'Passkey wird geprüft …'
@@ -94,7 +96,7 @@
                                     <i
                                         class="fa fa-envelope me-2"
                                         aria-hidden="true"
-                                    ></i>
+                                    />
                                     {{
                                         emailLinkLoading
                                             ? 'Anmeldelink wird angefordert …'
@@ -152,9 +154,9 @@
                                 >
                                 <select
                                     id="users"
+                                    v-model="form.email"
                                     name="email"
                                     class="form-control"
-                                    v-model="form.email"
                                     aria-describedby="usersHelp"
                                 >
                                     <option
@@ -237,7 +239,7 @@
                     href="https://pfarr.tools"
                     class="text-white"
                 >
-                    <i class="fa fa-wrench"></i> pfarr.tools
+                    <i class="fa fa-wrench" /> pfarr.tools
                 </a>
             </div>
             <!-- Right -->
@@ -259,22 +261,6 @@ import { Passkeys } from '@laravel/passkeys'
 export default {
     name: 'Login',
     components: { DonationNotice, FormCsrfToken, FormInput },
-    computed: {
-        layout() {
-            return this.$page.props
-        },
-        /**
-         * Statusmeldung aus den Flash-Daten der Anmeldeseite.
-         *
-         * @returns {string} Anzuzeigende Statusmeldung.
-         */
-        flashStatus() {
-            const pageProps = /** @type {LoginPageProps} */ (
-                /** @type {unknown} */ (this.$page.props)
-            )
-            return pageProps.flash?.status || ''
-        },
-    },
     data() {
         const pageProps = /** @type {LoginPageProps} */ (/** @type {unknown} */ (this.$page.props))
         return {
@@ -293,6 +279,22 @@ export default {
                 email: pageProps.users?.[0]?.email || '',
             },
         }
+    },
+    computed: {
+        layout() {
+            return this.$page.props
+        },
+        /**
+         * Statusmeldung aus den Flash-Daten der Anmeldeseite.
+         *
+         * @returns {string} Anzuzeigende Statusmeldung.
+         */
+        flashStatus() {
+            const pageProps = /** @type {LoginPageProps} */ (
+                /** @type {unknown} */ (this.$page.props)
+            )
+            return pageProps.flash?.status || ''
+        },
     },
     /** Focus the email or demo-user input after Vue has rendered. */
     mounted() {
@@ -323,6 +325,9 @@ export default {
                         options: window.route('passkey.login-options'),
                         submit: window.route('passkey.login'),
                     },
+                    /**
+                     * Gibt an, dass die Anmeldung nicht dauerhaft gespeichert wird.
+                     */
                     remember: () => false,
                 })
                 if (response.redirect) window.location.assign(response.redirect)
@@ -373,13 +378,22 @@ export default {
                     window.route('login.link.request'),
                     { email: this.form.email, _token: response.data.token },
                     {
+                        /**
+                         * Wird nach erfolgreichem Anfordern des Anmeldelinks aufgerufen.
+                         */
                         onSuccess: () => {
                             this.emailLinkRequested = true
                         },
+                        /**
+                         * Wird bei einem Fehler beim Anfordern des Anmeldelinks aufgerufen.
+                         */
                         onError: () => {
                             this.emailLinkError =
                                 'Der Anmeldelink konnte nicht angefordert werden. Bitte prüfe die E-Mail-Adresse.'
                         },
+                        /**
+                         * Setzt nach Abschluss des Vorgangs den Ladezustand zurück.
+                         */
                         onFinish: () => {
                             this.emailLinkLoading = false
                         },
@@ -409,6 +423,9 @@ export default {
                     data.set('_token', response.data.token)
                     this.$inertia.post(window.route('login'), data, {
                         preserveState: true,
+                        /**
+                         * Setzt nach Abschluss des Vorgangs den Ladezustand zurück.
+                         */
                         onFinish: () => {
                             this.loggingIn = false
                         },

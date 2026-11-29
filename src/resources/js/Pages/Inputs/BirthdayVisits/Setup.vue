@@ -33,16 +33,17 @@
                 type="primary"
                 title="Eintragen"
                 icon="mdi mdi-calendar"
-                @click="execute"
                 :disabled="!!(file && mySetup.calendar)"
-                >Eintragen
+                @click="execute"
+            >
+                Eintragen
             </NavButton>
         </template>
         <FormSelectize
+            v-model="mySetup.calendar"
             label="In den folgenden Kalender eintragen"
             :options="calendarConnections"
             title-key="title"
-            v-model="mySetup.calendar"
             name="calendarConnections"
         />
         <FormInput
@@ -57,80 +58,81 @@
                 icon="mdi mdi-delete"
                 force-icon
                 @click="file = null"
-                >Zurücksetzen</NavButton
             >
+                Zurücksetzen
+            </NavButton>
         </div>
         <div v-else>
             <FormFileUpload
+                no-camera
+                no-description
+                no-pixabay
+                no-url
                 @input="upload"
-                no-camera="1"
-                no-description="1"
-                no-pixabay="1"
-                no-url="1"
             />
         </div>
         <hr />
         <FormGroup label="Besuchstermine nur an folgenden Tagen gestatten">
             <div>
                 <FormCheck
+                    v-model="mySetup.permitted[1]"
                     label="Montag"
                     class="form-check-inline"
-                    v-model="mySetup.permitted[1]"
                 />
                 <FormCheck
+                    v-model="mySetup.permitted[2]"
                     label="Dienstag"
                     class="form-check-inline"
-                    v-model="mySetup.permitted[2]"
                 />
                 <FormCheck
+                    v-model="mySetup.permitted[3]"
                     label="Mittwoch"
                     class="form-check-inline"
-                    v-model="mySetup.permitted[3]"
                 />
                 <FormCheck
+                    v-model="mySetup.permitted[4]"
                     label="Donnerstag"
                     class="form-check-inline"
-                    v-model="mySetup.permitted[4]"
                 />
                 <FormCheck
+                    v-model="mySetup.permitted[5]"
                     label="Freitag"
                     class="form-check-inline"
-                    v-model="mySetup.permitted[5]"
                 />
                 <FormCheck
+                    v-model="mySetup.permitted[6]"
                     label="Samstag"
                     class="form-check-inline"
-                    v-model="mySetup.permitted[6]"
                 />
                 <FormCheck
+                    v-model="mySetup.permitted[7]"
                     label="Sonntag"
                     class="form-check-inline"
-                    v-model="mySetup.permitted[7]"
                 />
             </div>
         </FormGroup>
         <FormCheck
+            v-model="mySetup.forceNext"
             label="Besuche frühestens am Folgetag einplanen"
             class="form-check-inline"
-            v-model="mySetup.forceNext"
         />
         <FormInput
-            label="Geplante Besuchsdauer (Minuten)"
             v-model="mySetup.duration"
+            label="Geplante Besuchsdauer (Minuten)"
             type="number"
         />
         <FormGroup label="Beginn">
             <div class="row">
                 <div class="col-md-6">
                     <FormInput
-                        label="Frühestens"
                         v-model="mySetup.earliest"
+                        label="Frühestens"
                     />
                 </div>
                 <div class="col-md-6">
                     <FormInput
-                        label="Spätestens"
                         v-model="mySetup.latest"
+                        label="Spätestens"
                     />
                 </div>
             </div>
@@ -139,14 +141,14 @@
             <div class="row">
                 <div class="col-md-6">
                     <FormInput
-                        label="Von"
                         v-model="mySetup.pauseFrom"
+                        label="Von"
                     />
                 </div>
                 <div class="col-md-6">
                     <FormInput
-                        label="Bis"
                         v-model="mySetup.pauseTo"
+                        label="Bis"
                     />
                 </div>
             </div>
@@ -155,15 +157,15 @@
             <div class="row">
                 <div class="col-md-6">
                     <FormInput
-                        label="Vorher"
                         v-model="mySetup.preceding"
+                        label="Vorher"
                         type="number"
                     />
                 </div>
                 <div class="col-md-6">
                     <FormInput
-                        label="Hinterher"
                         v-model="mySetup.trailing"
+                        label="Hinterher"
                         type="number"
                     />
                 </div>
@@ -180,6 +182,20 @@ import FormFileUpload from '../../../components/Ui/forms/FormFileUpload.vue'
 import FormInput from '../../../components/Ui/forms/FormInput.vue'
 import FormCheck from '../../../components/Ui/forms/FormCheck.vue'
 
+/**
+ * Liefert ein leeres Array als Standardwert für Options-Properties.
+ *
+ * @returns {Array<unknown>} Ein neues, leeres Array.
+ */
+const emptyArrayDefault = () => []
+
+/**
+ * Liefert ein leeres Objekt als Standardwert für Options-Properties.
+ *
+ * @returns {Object} Ein neues, leeres Objekt.
+ */
+const emptyObjectDefault = () => ({})
+
 export default {
     name: 'Setup',
     components: {
@@ -190,7 +206,18 @@ export default {
         FormFileUpload,
         FormInput,
     },
-    props: ['calendarConnections', 'setup'],
+    props: {
+        calendarConnections: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            default: emptyArrayDefault,
+        },
+        setup: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            default: emptyObjectDefault,
+        },
+    },
     data() {
         return {
             file: /** @type {File | null} */ (null),

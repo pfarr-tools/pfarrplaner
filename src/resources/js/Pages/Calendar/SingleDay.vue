@@ -36,7 +36,7 @@
                 class="btn btn-light"
                 :href="route('calendar', { date: today.format('YYYY-MM') })"
             >
-                <span class="mdi mdi-calendar"></span> {{ today.format('MMMM YYYY') }}
+                <span class="mdi mdi-calendar" /> {{ today.format('MMMM YYYY') }}
             </a>
         </template>
         <table class="table calendar-month">
@@ -57,14 +57,14 @@
                             </div>
                             <div class="liturgy">
                                 <div
-                                    class="liturgy-sermon"
                                     v-if="liturgy.perikope"
+                                    class="liturgy-sermon"
                                 >
                                     <div
                                         :class="liturgy.litColor"
                                         class="liturgy-color"
                                         :title="liturgy.feastCircleName"
-                                    ></div>
+                                    />
                                     <a
                                         :href="liturgy.currentPerikopeLink"
                                         target="_blank"
@@ -74,9 +74,9 @@
                                 </div>
                             </div>
                             <div
+                                v-if="liturgy.title"
                                 class="card-footer day-name"
                                 :title="liturgy.litProfileGist"
-                                v-if="liturgy.title"
                             >
                                 {{ liturgy.title }}
                             </div>
@@ -105,7 +105,7 @@
                                     replacementText(absence)
                                 "
                             >
-                                <span class="mdi mdi-earth"></span> {{ absence.user.last_name }}
+                                <span class="mdi mdi-earth" /> {{ absence.user.last_name }}
                             </div>
                         </div>
                     </th>
@@ -132,11 +132,37 @@ import CalendarCell from '../../components/Calendar/Cell.vue'
 export default {
     name: 'SingleDay',
     components: { CalendarCell },
-    props: ['services', 'day', 'city', 'absences', 'canCreate'],
     provide() {
         return {
             settings: this.$page.props.settings || {},
         }
+    },
+    props: {
+        services: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            required: true,
+        },
+        day: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            required: true,
+        },
+        city: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            required: true,
+        },
+        absences: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            required: true,
+        },
+        canCreate: {
+            /** @type { import('vue').PropType<any> } */
+            type: Boolean,
+            default: false,
+        },
     },
     data() {
         return {

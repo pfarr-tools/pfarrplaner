@@ -39,41 +39,41 @@
         <template #navbar-left>
             <button
                 class="btn btn-primary"
-                @click.prevent="saveBaptism"
                 title="Speichern"
+                @click.prevent="saveBaptism"
             >
-                <span class="d-inline d-md-none mdi mdi-content-save"></span>
+                <span class="d-inline d-md-none mdi mdi-content-save" />
                 <span class="d-none d-md-inline">Speichern</span></button
             >&nbsp;
             <button
                 v-if="myBaptism.id"
                 class="btn btn-danger"
-                @click.prevent="deleteBaptism"
                 title="Löschen"
+                @click.prevent="deleteBaptism"
             >
-                <span class="d-inline d-md-none mdi mdi-delete"></span>
+                <span class="d-inline d-md-none mdi mdi-delete" />
                 <span class="d-none d-md-inline">Löschen</span>
             </button>
         </template>
         <template #tab-headers>
             <TabHeaders>
                 <TabHeader
-                    title="Allgemeines"
                     id="home"
+                    title="Allgemeines"
                     :active-tab="activeTab"
                     :is-checked-item="true"
                     :check-value="!myBaptism.needs_dimissorial || myBaptism.dimissorial_received"
                 />
                 <TabHeader
-                    title="Vorbereitung"
                     id="prep"
+                    title="Vorbereitung"
                     :active-tab="activeTab"
                     :is-checked-item="true"
                     :check-value="prepChecks()"
                 />
                 <TabHeader
-                    title="Dateien"
                     id="attachments"
+                    title="Dateien"
                     :active-tab="activeTab"
                     :count="myBaptism.attachments.length + Object.keys(attachments).length"
                 />
@@ -87,6 +87,7 @@
                 <fieldset>
                     <legend>Gottesdienst</legend>
                     <FormSelectize
+                        v-model="myBaptism.service_id"
                         label="Taufgottesdienst"
                         name="service_id"
                         :options="services"
@@ -94,12 +95,11 @@
                         title-key="name"
                         help="Leer lassen, um dies als Taufanfrage einzuordnen"
                         :settings="myServicePickerConfig"
-                        v-model="myBaptism.service_id"
                     />
                     <FormSelectize
+                        v-model="myBaptism.city_id"
                         label="Kirchengemeinde"
                         :options="cities"
-                        v-model="myBaptism.city_id"
                         id-key="id"
                         title-key="name"
                         name="city_id"
@@ -110,24 +110,24 @@
                     <div class="row">
                         <div class="col-md-6">
                             <FormInput
+                                v-model="myBaptism.candidate_name"
                                 name="candidate_name"
                                 label="Name des Täuflings"
-                                v-model="myBaptism.candidate_name"
                             />
                         </div>
                         <div class="col-md-6">
                             <FormGroup label="Zu verwendendes Pronomen">
                                 <div>
                                     <div
-                                        class="form-check-inline"
                                         v-for="pronounSet in pronounSets"
                                         :key="'pronouns_' + pronounSet.key"
+                                        class="form-check-inline"
                                     >
                                         <label class="form-check-label">
                                             <input
+                                                v-model="myBaptism.pronoun_set"
                                                 type="radio"
                                                 class="form-check-input"
-                                                v-model="myBaptism.pronoun_set"
                                                 :value="pronounSet.key"
                                             />{{ pronounSet.label }}
                                         </label>
@@ -139,53 +139,53 @@
                     <div class="row">
                         <div class="col-md-6">
                             <FormDatePicker
+                                v-model="myBaptism.dob"
                                 label="Geburtsdatum"
                                 name="dob"
-                                v-model="myBaptism.dob"
                                 :config="myDatePickerConfig"
                             />
                         </div>
                         <div class="col-md-6">
                             <FormInput
+                                v-model="myBaptism.birth_place"
                                 label="Geburtsort"
                                 name="birth_place"
-                                v-model="myBaptism.birth_place"
                             />
                         </div>
                     </div>
                     <FormInput
-                        label="Adresse"
                         v-model="myBaptism.candidate_address"
+                        label="Adresse"
                     />
                     <div class="row">
                         <div class="col-md-6">
                             <FormInput
+                                v-model="myBaptism.candidate_zip"
                                 name="candidate_zip"
                                 label="PLZ"
-                                v-model="myBaptism.candidate_zip"
                             />
                         </div>
                         <div class="col-md-6">
                             <FormInput
+                                v-model="myBaptism.candidate_city"
                                 name="candidate_city"
                                 label="Ort"
-                                v-model="myBaptism.candidate_city"
                             />
                         </div>
                     </div>
                     <div class="row">
                         <div class="col-md-6">
                             <FormInput
+                                v-model="myBaptism.candidate_phone"
                                 name="candidate_phone"
                                 label="Telefon"
-                                v-model="myBaptism.candidate_phone"
                             />
                         </div>
                         <div class="col-md-6">
                             <FormInput
+                                v-model="myBaptism.candidate_email"
                                 name="candidate_email"
                                 label="E-Mailadresse"
-                                v-model="myBaptism.candidate_email"
                                 type="email"
                             />
                         </div>
@@ -202,27 +202,27 @@
                     <div class="row">
                         <div class="col-md-4">
                             <FormInput
+                                v-model="myBaptism.first_contact_with"
                                 name="first_contact_with"
                                 label="Erstkontakt mit"
-                                v-model="myBaptism.first_contact_with"
                                 :is-checked-item="true"
                             />
                         </div>
                         <div class="col-md-4">
                             <FormDatePicker
+                                v-model="myBaptism.first_contact_on"
                                 label="Datum"
                                 :is-checked-item="true"
                                 name="first_contact_on"
-                                v-model="myBaptism.first_contact_on"
                                 :config="myDatePickerConfig"
                             />
                         </div>
                         <div class="col-md-4">
                             <FormDatePicker
+                                v-model="myBaptism.appointment"
                                 label="Taufgespräch"
                                 :is-checked-item="true"
                                 name="appointment"
-                                v-model="myBaptism.appointment"
                                 :config="myDateTimePickerConfig"
                             />
                         </div>
@@ -231,16 +231,16 @@
                 <fieldset>
                     <legend>Wichtige Informationen</legend>
                     <FormBibleReferenceInput
+                        v-model="myBaptism.text"
                         name="text"
                         label="Taufspruch"
-                        v-model="myBaptism.text"
                         is-checked-item="1"
                         :sources="{}"
                     />
                     <FormTextarea
+                        v-model="myBaptism.notes"
                         name="notes"
                         label="Notizen aus dem Taufgespräch"
-                        v-model="myBaptism.notes"
                     />
                 </fieldset>
                 <fieldset>
@@ -254,11 +254,11 @@
                             hier hochladen:
                         </p>
                         <form-file-uploader
+                            v-model="myBaptism.attachments"
                             :single="true"
                             :parent="myBaptism"
                             :upload-route="route('baptism.attach', { baptism: myBaptism.id })"
                             title="Anmeldeformular"
-                            v-model="myBaptism.attachments"
                         />
                     </div>
                     <div v-else>
@@ -267,20 +267,20 @@
                             positive="Anmeldedaten aufgenommen und Anmeldeformular erstellt"
                         />
                         <FormCheck
-                            label="Anmeldung unterschrieben"
                             v-model="myBaptism.signed"
+                            label="Anmeldung unterschrieben"
                             name="signed"
                             :is-checked-item="true"
                         />
                         <FormCheck
-                            label="Urkunden erstellt"
                             v-model="myBaptism.docs_ready"
+                            label="Urkunden erstellt"
                             name="ready"
                             :is-checked-item="true"
                         />
                         <FormInput
-                            label="Urkunden hinterlegt"
                             v-model="myBaptism.docs_where"
+                            label="Urkunden hinterlegt"
                             name="docs_where"
                             class="mt-3"
                             help="Wo sind die Unterlagen hinterlegt?"
@@ -288,9 +288,9 @@
                         />
                     </div>
                     <FormCheck
+                        v-model="myBaptism.processed"
                         name="processed"
                         label="Kirchenbucheintrag abgeschlossen"
-                        v-model="myBaptism.processed"
                         is-checked-item
                     />
                 </fieldset>
@@ -303,11 +303,11 @@
                     <legend>Angehängte Dateien</legend>
                     <FakeAttachment
                         v-for="(attachment, attachmentIndex) in attachments"
+                        :key="'_auto_attachment_' + attachmentIndex"
                         :title="attachment.title"
                         :icon="attachment.icon"
                         :description="attachment.description"
                         :extension="attachment.extension"
-                        :key="'_auto_attachment_' + attachmentIndex"
                         :use-inertia="attachment.hasSetup"
                         :href="
                             route(
@@ -321,6 +321,7 @@
                         "
                     />
                     <AttachmentList
+                        :key="myBaptism.attachments.length"
                         v-model="myBaptism.attachments"
                         delete-route-name="baptism.detach"
                         :parent-object="myBaptism"
@@ -331,7 +332,6 @@
                             target_type: 'App\\Models\\Rites\\Baptism',
                             target_id: myBaptism.id,
                         }"
-                        :key="myBaptism.attachments.length"
                     />
                 </fieldset>
                 <fieldset>
@@ -413,6 +413,20 @@ function formatBaptismForForm(baptism, currentUserName) {
     return formData
 }
 
+/**
+ * Liefert ein leeres Array als Standardwert für Options-Properties.
+ *
+ * @returns {Array<unknown>} Ein neues, leeres Array.
+ */
+const emptyArrayDefault = () => []
+
+/**
+ * Liefert ein leeres Objekt als Standardwert für Options-Properties.
+ *
+ * @returns {Object} Ein neues, leeres Objekt.
+ */
+const emptyObjectDefault = () => ({})
+
 export default {
     name: 'BaptismEditor',
     components: {
@@ -433,7 +447,33 @@ export default {
         TabHeader,
         TabHeaders,
     },
-    props: ['baptism', 'services', 'cities', 'pronounSets', 'attachments'],
+    props: {
+        baptism: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            default: emptyObjectDefault,
+        },
+        services: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            default: emptyArrayDefault,
+        },
+        cities: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            default: emptyArrayDefault,
+        },
+        pronounSets: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            default: emptyArrayDefault,
+        },
+        attachments: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            default: emptyArrayDefault,
+        },
+    },
     data() {
         const pageProps = /** @type {import('../Inputs/Types/PageTypes').PageProps} */ (
             /** @type {unknown} */ (this.$page.props)

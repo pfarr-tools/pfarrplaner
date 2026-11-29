@@ -59,7 +59,13 @@ import FormInput from '../../../components/Ui/forms/FormInput.vue'
 export default {
     name: 'Setup',
     components: { FormInput, FormSelectize, SaveButton },
-    props: ['cities'],
+    props: {
+        cities: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            required: true,
+        },
+    },
     data() {
         return {
             myForm: {

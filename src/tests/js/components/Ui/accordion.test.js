@@ -20,25 +20,29 @@ describe('Accordion', () => {
         const Consumer = {
             inject: ['accordionId'],
             template: '<span>{{ accordionId }}</span>',
-            created() { injected = this.accordionId },
+            created() {
+                injected = this.accordionId
+            },
         }
         mount(Accordion, {
             props: { id: 'test-acc' },
-            slots: { default: { render: () => null } },
-            global: { components: { Consumer } },
+            slots: { default: Consumer },
         })
-        // Just verify the provide works by checking the component sets it up
-        expect(true).toBe(true) // Accordion provides accordionId via provide()
+        expect(injected).toBe('test-acc')
     })
 })
 
 describe('AccordionElement', () => {
-    const mountEl = (props = {}) => mount(AccordionElement, {
-        props: { title: 'Section', ...props },
-        global: {
-            provide: { accordionId: 'parent-acc' },
-        },
-    })
+    /**
+     * Mountet ein Akkordionelement mit übergebenen Properties.
+     */
+    const mountEl = (props = {}) =>
+        mount(AccordionElement, {
+            props: { title: 'Section', ...props },
+            global: {
+                provide: { accordionId: 'parent-acc' },
+            },
+        })
 
     it('renders the title in the button', () => {
         expect(mountEl().find('button').text()).toContain('Section')

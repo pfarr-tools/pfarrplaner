@@ -31,30 +31,30 @@
         <div v-if="myService.weddings.length > 0">
             <h3>Trauungen</h3>
             <Wedding
-                class="rite-wrapper"
-                :class="{ first: index != 0 }"
                 v-for="(wedding, key, index) in myService.weddings"
                 :key="key"
+                class="rite-wrapper"
+                :class="{ first: index != 0 }"
                 :wedding="wedding"
             />
         </div>
         <div v-if="myService.baptisms.length > 0">
             <h3>Taufen</h3>
             <Baptism
-                class="rite-wrapper"
-                :class="{ first: index != 0 }"
                 v-for="(baptism, key, index) in myService.baptisms"
                 :key="key"
+                class="rite-wrapper"
+                :class="{ first: index != 0 }"
                 :baptism="baptism"
             />
         </div>
         <div v-if="myService.funerals.length > 0">
             <h3>Bestattungen</h3>
             <Funeral
-                class="rite-wrapper"
-                :class="{ first: index != 0 }"
                 v-for="(funeral, key, index) in myService.funerals"
                 :key="key"
+                class="rite-wrapper"
+                :class="{ first: index != 0 }"
                 :funeral="funeral"
             />
         </div>
@@ -77,8 +77,9 @@
             <inertia-link
                 class="btn btn-default btn-light btn-rite"
                 :href="route('baptism.add', service.id)"
-                >Taufe hinzufügen</inertia-link
             >
+                Taufe hinzufügen
+            </inertia-link>
             <a
                 class="btn btn-default btn-light btn-rite"
                 :href="route('funeral.add', service.id)"
@@ -101,7 +102,11 @@ export default {
         Funeral,
     },
     props: {
-        service: { type: Object, required: true },
+        service: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            required: true,
+        },
     },
     data() {
         return {

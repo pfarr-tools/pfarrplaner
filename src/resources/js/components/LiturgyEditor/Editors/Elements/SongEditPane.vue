@@ -57,12 +57,12 @@
                 :active-tab="activeTab"
             >
                 <FormInput
-                    label="Titel des Lieds"
                     v-model="mySong.song.title"
+                    label="Titel des Lieds"
                 />
                 <FormTextarea
-                    label="Copyrights"
                     v-model="mySong.song.copyrights"
+                    label="Copyrights"
                 />
             </Tab>
             <Tab
@@ -70,8 +70,8 @@
                 :active-tab="activeTab"
             >
                 <FormTextarea
-                    label="Kehrvers"
                     v-model="mySong.song.refrain"
+                    label="Kehrvers"
                     placeholder="Leer lassen, wenn es keinen Kehrvers gibt"
                 />
                 <div class="row">
@@ -91,27 +91,27 @@
                         <div class="col-1">
                             <FormInput
                                 :id="`songPaneVerseNumber${verseIndex}`"
-                                label=""
                                 v-model="verse.number"
+                                label=""
                             />
                         </div>
                         <div class="col-10">
                             <FormTextarea
                                 :id="`songPaneVerseText${verseIndex}`"
-                                label=""
                                 v-model="verse.text"
+                                label=""
                             />
                             <div class="form-check-inline">
                                 <input
-                                    type="checkbox"
                                     v-model="verse.refrain_before"
+                                    type="checkbox"
                                 />
                                 &nbsp;Kehrvers vor dieser Strophe
                             </div>
                             <div class="form-check-inline">
                                 <input
-                                    type="checkbox"
                                     v-model="verse.refrain_after"
+                                    type="checkbox"
                                 />
                                 &nbsp;Kehrvers nach dieser Strophe
                             </div>
@@ -124,7 +124,7 @@
                                 class="btn btn-sm btn-danger"
                                 @click.prevent="deleteVerse(Number(verseKey))"
                             >
-                                <span class="mdi mdi-delete"></span>
+                                <span class="mdi mdi-delete" />
                             </button>
                         </div>
                     </div>
@@ -159,8 +159,14 @@ import FormInput from '../../../Ui/forms/FormInput.vue'
 import FormTextarea from '../../../Ui/forms/FormTextarea.vue'
 export default {
     name: 'SongEditPane',
-    props: ['song'],
     components: { FormTextarea, FormInput, Tab, Tabs, TabHeader, TabHeaders, SongbookList },
+    props: {
+        song: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            required: true,
+        },
+    },
     data() {
         const song = this.song
         return {

@@ -11,7 +11,7 @@
 
 <template>
     <admin-layout title="Excel-Tabelle der Gottesdienste erstellen">
-        <template v-slot:navbar-left>
+        <template #navbar-left>
             <SaveButton
                 label="Erstellen"
                 title="Excel-Tabelle der Gottesdienste erstellen"
@@ -25,38 +25,38 @@
         >
             <FormCsrfToken />
             <CityLocationFilter
+                v-model:city-model-value="myCities"
+                v-model:location-model-value="myLocations"
                 :cities="cities"
                 :locations="locations"
                 city-label="Tabelle für folgende Kirchengemeinden erstellen"
                 location-label="Auf folgende Orte beschränken"
                 location-placeholder="Leer lassen für alle Orte"
-                v-model:city-model-value="myCities"
-                v-model:location-model-value="myLocations"
             />
             <FormDateRangePicker
+                v-model:from="myStart"
+                v-model:to="myEnd"
                 label="Zeitraum"
                 name-from="start"
                 name-to="end"
-                v-model:from="myStart"
-                v-model:to="myEnd"
                 iso-date
             />
             <FormSelectize
+                v-model="myMinistries"
                 name="ministries[]"
                 label="Folgende weiteren Dienste mit einschließen"
                 :options="ministries"
-                v-model="myMinistries"
                 multiple
             />
             <FormCheck
+                v-model="myReadableHeaders"
                 name="readable_headers"
                 label="Lesbare Überschriften"
-                v-model="myReadableHeaders"
             />
             <FormCheck
+                v-model="myServicesOnly"
                 name="services_only"
                 label="Nur Gottesdienste"
-                v-model="myServicesOnly"
             />
         </form>
     </admin-layout>
@@ -73,16 +73,6 @@ import { submitReportForm } from '../../../helpers/submitReportForm'
 
 export default {
     name: 'Setup',
-    props: [
-        'cities',
-        'locations',
-        'ministries',
-        'savedMinistries',
-        'readableHeaders',
-        'servicesOnly',
-        'start',
-        'end',
-    ],
     components: {
         CityLocationFilter,
         FormCheck,
@@ -90,6 +80,60 @@ export default {
         FormDateRangePicker,
         FormSelectize,
         SaveButton,
+    },
+    props: {
+        cities: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            /**
+             * Liefert als Standardwert eine leere Liste.
+             */
+            default: () => [],
+        },
+        locations: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            /**
+             * Liefert als Standardwert eine leere Liste.
+             */
+            default: () => [],
+        },
+        ministries: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            /**
+             * Liefert als Standardwert eine leere Liste.
+             */
+            default: () => [],
+        },
+        savedMinistries: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            /**
+             * Liefert als Standardwert eine leere Liste.
+             */
+            default: () => [],
+        },
+        readableHeaders: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            /**
+             * Liefert als Standardwert eine leere Liste.
+             */
+            default: () => [],
+        },
+        servicesOnly: {
+            type: Boolean,
+            default: false,
+        },
+        start: {
+            type: String,
+            default: '',
+        },
+        end: {
+            type: String,
+            default: '',
+        },
     },
     data() {
         return {

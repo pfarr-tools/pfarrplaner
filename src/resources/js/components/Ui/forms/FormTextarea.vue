@@ -29,13 +29,13 @@
 <template>
     <FormGroup
         :id="myId"
+        v-slot="field"
         :input-id="`${myId}Input`"
         :label="label"
         :help="help"
         :name="name"
         :pre-label="preLabel"
         :required="required"
-        v-slot="field"
     >
         <textarea
             :id="field.fieldId"
@@ -61,36 +61,67 @@ import { uid } from '../../../libraries/uid'
 export default {
     name: 'FormTextarea',
     components: { FormGroup },
-    emits: ['input', 'update:modelValue'],
     props: {
-        label: String,
-        id: String,
+        label: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            default: '',
+        },
+        id: {
+            type: String,
+            default: '',
+        },
         rows: {
             type: Number,
             default: 5,
         },
-        name: String,
-        modelValue: { type: null },
-        value: String,
-        help: String,
-        placeholder: String,
-        error: String,
-        preLabel: String,
-        required: Boolean,
+        name: {
+            type: String,
+            default: '',
+        },
+        modelValue: {
+            type: null,
+            default: null,
+        },
+        value: {
+            type: String,
+            default: '',
+        },
+        help: {
+            type: String,
+            default: '',
+        },
+        placeholder: {
+            type: String,
+            default: '',
+        },
+        error: {
+            type: String,
+            default: '',
+        },
+        preLabel: {
+            type: String,
+            default: '',
+        },
+        required: {
+            type: Boolean,
+            default: false,
+        },
         disabled: {
             type: Boolean,
             default: false,
         },
     },
-    computed: {
-        currentValue() {
-            return this.modelValue !== undefined ? this.modelValue : this.value
-        },
-    },
+    emits: ['input', 'update:modelValue'],
     data() {
         return {
             myId: this.id || uid(),
         }
+    },
+    computed: {
+        currentValue() {
+            return this.modelValue !== undefined ? this.modelValue : this.value
+        },
     },
     methods: {
         /**

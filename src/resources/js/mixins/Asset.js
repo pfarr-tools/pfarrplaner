@@ -27,13 +27,13 @@
  */
 
 /**
- * @source https://stackoverflow.com/questions/52576512/how-can-use-laravel-assets-in-vue-component
+ * @see https://stackoverflow.com/questions/52576512/how-can-use-laravel-assets-in-vue-component
  * @type {{methods: {asset(*): *}}}
  */
 export default {
     methods: {
         asset(path) {
-            var base_path = window.Laravel.assetUrl || ''
+            const base_path = window.Laravel.assetUrl || ''
             return base_path + path
         },
         uploadedImage(path) {

@@ -36,15 +36,16 @@
                         <th class="no-print">Kirchengemeinde</th>
                         <th
                             v-for="day in days"
-                            v-bind:key="day.id"
-                            v-html="formatDate(day.date)"
+                            :key="day.id"
                             :class="renderClassAttribute(day)"
                             :title="renderDayTitle(day)"
                             :data-day="day.id"
-                        ></th>
+                        >
+                            <RichText :html="formatDate(day.date)" />
+                        </th>
                     </tr>
                 </thead>
-                <calendar-cities-column :days="days"></calendar-cities-column>
+                <calendar-cities-column :days="days" />
             </table>
             <hr />
         </div>
@@ -52,13 +53,26 @@
 </template>
 
 <script>
+import RichText from '@/components/Ui/elements/RichText.vue'
 import { typedApi } from './LiturgyEditor/Types/ApiClient.js'
 
 /** @typedef {import('./Calendar/calendarTypes').CalendarDayData} CalendarDayData */
 
 export default {
     name: 'CalendarMonth',
-    props: ['year', 'month'],
+    components: { RichText },
+    props: {
+        year: {
+            /** @type { import('vue').PropType<any> } */
+            type: [String, Number],
+            default: null,
+        },
+        month: {
+            /** @type { import('vue').PropType<any> } */
+            type: [String, Number],
+            default: null,
+        },
+    },
     data() {
         return {
             days: /** @type {CalendarDayData[]} */ ([]),

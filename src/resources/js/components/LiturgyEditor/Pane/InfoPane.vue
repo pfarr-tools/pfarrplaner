@@ -59,8 +59,8 @@
                             class="dropdown"
                         >
                             <button
-                                type="button"
                                 id="dropdownLinksMenuButton"
+                                type="button"
                                 data-bs-toggle="dropdown"
                                 aria-haspopup="true"
                                 aria-expanded="false"
@@ -70,7 +70,7 @@
                                 <span
                                     data-v-5d98b2c4=""
                                     class="mdi mdi-text"
-                                ></span>
+                                />
                                 Materialsammlung
                             </button>
                             <div
@@ -140,8 +140,8 @@
                     <div class="col-12 col-md-2">
                         <BibleReference
                             v-for="n in 3"
-                            :perikope="liturgy.Perikopen?.[n]"
                             :key="'litTextsPerikope' + n"
+                            :perikope="liturgy.Perikopen?.[n]"
                             :title="romanize(n)"
                             :style="{ fontWeight: n == liturgy['Lesejahr'] ? 'bold' : 'normal' }"
                         />
@@ -149,8 +149,8 @@
                     <div class="col-12 col-md-2">
                         <BibleReference
                             v-for="n in 3"
-                            :perikope="liturgy.Perikopen?.[n + 3]"
                             :key="'litTextsPerikope' + (n + 3)"
+                            :perikope="liturgy.Perikopen?.[n + 3]"
                             :title="romanize(n + 3)"
                             :style="{
                                 fontWeight: n + 3 == liturgy['Lesejahr'] ? 'bold' : 'normal',
@@ -160,8 +160,8 @@
                     <div class="col-12 col-md-2">
                         <BibleReference
                             v-for="pKey in morePericopes"
-                            :perikope="liturgy.Perikopen?.[pKey]"
                             :key="'litTextsPerikope' + pKey"
+                            :perikope="liturgy.Perikopen?.[pKey]"
                             :title="pKey"
                         />
                     </div>
@@ -188,9 +188,9 @@
                 <div class="col-md-4 text-end">
                     <div class="text-start">
                         <PropriumSelect
-                            label="Proprium auswählen"
-                            @update:modelValue="setAlternativeProprium"
                             v-model="myService.alt_proprium"
+                            label="Proprium auswählen"
+                            @update:model-value="setAlternativeProprium"
                         />
                     </div>
                 </div>

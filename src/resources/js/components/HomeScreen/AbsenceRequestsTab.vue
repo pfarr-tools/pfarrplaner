@@ -186,24 +186,57 @@ export default {
     name: 'AbsenceRequestsTab',
     components: { CheckedProcessItem, NavButton, FakeTable },
     props: {
-        title: String,
-        description: String,
-        user: Object,
-        settings: Object,
+        title: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            default: '',
+        },
+        description: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            default: '',
+        },
+        user: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            /** Liefert ein leeres Objekt als Standardwert. */
+            default: () => ({}),
+        },
+        settings: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            /** Liefert ein leeres Objekt als Standardwert. */
+            default: () => ({}),
+        },
         check: {
             /** @type {import('vue').PropType<import('./homeScreenTypes').AbsenceRequest[]>} */
             type: Array,
 
+            /**
+             * Standardwert für die Liste der zu prüfenden Abwesenheitsanträge.
+             */
             default: () => [],
         },
         approve: {
             /** @type {import('vue').PropType<import('./homeScreenTypes').AbsenceRequest[]>} */
             type: Array,
 
+            /**
+             * Standardwert für die Liste der zu genehmigenden Abwesenheitsanträge.
+             */
             default: () => [],
         },
-        count: Number,
-        config: Object,
+        count: {
+            /** @type {import('vue').PropType<any>} */
+            type: Number,
+            default: 0,
+        },
+        config: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            /** Liefert ein leeres Objekt als Standardwert. */
+            default: () => ({}),
+        },
     },
     data() {
         const myCheckableAbsences = this.check

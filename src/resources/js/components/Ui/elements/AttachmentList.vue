@@ -63,7 +63,7 @@
                         ><span
                             class="fa"
                             :class="attachment.icon"
-                        ></span>
+                        />
                         {{ attachment.title }}</b
                     ><br />
                     <small>.{{ attachment.extension }}, {{ attachment.size }}</small>
@@ -75,7 +75,7 @@
                         title="Datei öffnen"
                         @click.prevent="$emit('open-auto-attachment', attachment)"
                     >
-                        <span class="mdi mdi-download"></span>
+                        <span class="mdi mdi-download" />
                     </button>
                 </div>
             </div>
@@ -84,9 +84,9 @@
                 :key="attachment.id || attachment.file"
                 :attachment="attachment"
                 :inline-lightbox="false"
+                allow-delete
                 @delete-attachment="deleteAttachment(attachment)"
                 @show-lightbox="openLightbox(attachment)"
-                allow-delete
             />
         </div>
         <div
@@ -117,30 +117,68 @@ import FormFileUploader from '../forms/FormFileUploader.vue'
 
 export default {
     name: 'AttachmentList',
-    emits: ['update:modelValue', 'open-auto-attachment', 'drop-files'],
     components: { Attachment, AttachmentLightbox, FormFileUploader },
     props: {
         modelValue: {
             /** @type {import('vue').PropType<AttachmentRecord[]>} */
             type: Array,
+            /** Ohne übergebene Anhänge ist die Liste anfangs leer. */
             default: () => [],
         },
-        deleteRouteName: String,
-        emptyMessage: String,
-        parentType: String,
-        parentRouteKey: { type: String, default: 'id' },
-        parentObject: Object,
+        deleteRouteName: {
+            /** @type {import('vue').PropType<any>} */
+            type: String,
+            default: '',
+        },
+        emptyMessage: {
+            /** @type {import('vue').PropType<any>} */
+            type: String,
+            default: '',
+        },
+        parentType: {
+            /** @type {import('vue').PropType<any>} */
+            type: String,
+            default: '',
+        },
+        parentRouteKey: {
+            /** @type {import('vue').PropType<any>} */
+            type: String,
+            default: 'id',
+        },
+        parentObject: {
+            /** @type {import('vue').PropType<any>} */
+            type: Object,
+            default: null,
+        },
         preventEmptyListMessage: Boolean,
-        uploadRoute: String,
-        chunkUploadRoute: String,
-        chunkTarget: Object,
-        presets: { type: Array, default: () => [] },
+        uploadRoute: {
+            /** @type {import('vue').PropType<any>} */
+            type: String,
+            default: '',
+        },
+        chunkUploadRoute: {
+            /** @type {import('vue').PropType<any>} */
+            type: String,
+            default: '',
+        },
+        chunkTarget: {
+            /** @type {import('vue').PropType<any>} */
+            type: Object,
+            default: null,
+        },
+        presets: {
+            type: Array,
+            /** Ohne Vorgaben werden keine zusätzlichen Anhänge angeboten. */
+            default: () => [],
+        },
         autoAttachments: {
             /** @type {import('vue').PropType<AutoAttachmentRecord[]>} */
             type: Array,
+            /** Ohne automatische Anhänge bleibt die Liste leer. */
             default: () => [],
         },
     },
+    emits: ['update:modelValue', 'open-auto-attachment', 'drop-files'],
     data() {
         return {
             attachments: /** @type {AttachmentRecord[]} */ (this.modelValue || []),

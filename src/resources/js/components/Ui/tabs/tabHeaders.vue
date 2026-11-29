@@ -37,7 +37,7 @@
 
 <script>
 export default {
-    name: 'tabHeaders',
+    name: 'TabHeaders',
 }
 </script>
 

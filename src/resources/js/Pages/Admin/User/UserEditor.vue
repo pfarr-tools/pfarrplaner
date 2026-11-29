@@ -39,7 +39,8 @@
                 title="Benutzer löschen"
                 class="ms-1"
                 @click="deleteUser"
-                >Löschen
+            >
+                Löschen
             </NavButton>
         </template>
         <template #tab-headers>
@@ -93,57 +94,57 @@
                 <div class="row">
                     <div class="col-md-2">
                         <FormInput
+                            v-model="myUser.title"
                             name="title"
                             label="Titel"
-                            v-model="myUser.title"
                         />
                     </div>
                     <div class="col-md-5">
                         <FormInput
+                            v-model="myUser.first_name"
                             name="first_name"
                             label="Vorname"
-                            v-model="myUser.first_name"
                         />
                     </div>
                     <div class="col-md-5">
                         <FormInput
+                            v-model="myUser.last_name"
                             name="last_name"
                             label="Nachname"
-                            v-model="myUser.last_name"
                         />
                     </div>
                 </div>
                 <div class="row">
                     <div class="col-md-7">
                         <FormInput
+                            v-model="myUser.office"
                             name="office"
                             label="Dienststelle"
-                            v-model="myUser.office"
                         />
                         <FormTextarea
+                            v-model="myUser.address"
                             name="address"
                             label="Adresse"
-                            v-model="myUser.address"
                         />
                         <FormInput
+                            v-model="myUser.phone"
                             name="phone"
                             label="Telefonnummer"
                             help="Nur Zahlen und Leerzeichen erlaubt"
-                            v-model="myUser.phone"
                         />
                         <FormInput
+                            v-model="myUser.email"
                             type="email"
                             name="email"
                             label="E-Mailadresse"
-                            v-model="myUser.email"
                             :required="Boolean(myUser.isOfficialUser)"
                         />
                     </div>
                     <div class="col-md-5">
                         <FormImageAttacher
                             v-if="myUser.id"
-                            name="image"
                             v-model="myUser.image"
+                            name="image"
                             label="Benutzerbild"
                             :attach-route="route('user.attach', { model: myUser.id })"
                             :detach-route="route('user.detach', { model: myUser.id })"
@@ -170,8 +171,8 @@
                         >Für diese Person wurde bisher noch kein Benutzerkonto angelegt.</span
                     >
                     <FormCheck
-                        label="Benutzerkonto anlegen und Hinweis zur Anmeldung per E-Mail-Link versenden"
                         v-model="myUser.isOfficialUser"
+                        label="Benutzerkonto anlegen und Hinweis zur Anmeldung per E-Mail-Link versenden"
                     />
                 </div>
                 <div v-else>
@@ -184,16 +185,16 @@
                         </div>
                     </FormGroup>
                     <FormSelectize
-                        name="homeCities[]"
                         v-model="myUser.home_cities"
+                        name="homeCities[]"
                         multiple
                         label="Diese Person gehört zu folgenden Kirchengemeinden"
                         :options="cities"
                         :settings="{ labelField: 'name', searchFields: ['name'] }"
                     />
                     <FormSelectize
-                        name="parishes[]"
                         v-model="myUser.parishes"
+                        name="parishes[]"
                         multiple
                         label="Diese Person hat folgende Pfarrämter inne"
                         :options="parishes"
@@ -263,8 +264,8 @@
                 :active-tab="activeTab"
             >
                 <FormSelectize
-                    name="roles[]"
                     v-model="myUser.roles"
+                    name="roles[]"
                     multiple
                     label="Benutzerrollen"
                     :options="Object.values(roles)"
@@ -278,21 +279,23 @@
                     class="border-bottom"
                 >
                     <div
-                        class="row p-1 mb-3 border-top"
                         v-for="city in adminCities"
                         :key="city.id"
+                        class="row p-1 mb-3 border-top"
                     >
-                        <div class="col-md-4">{{ city.name }}</div>
+                        <div class="col-md-4">
+                            {{ city.name }}
+                        </div>
                         <div class="col-md-4">
                             <CityPermissionToggle v-model="cityPermission[city.id].permission" />
                         </div>
                         <div class="col-md-4">
                             <FormGroup
                                 :id="`subscriptionType${city.id}`"
+                                v-slot="field"
                                 :input-id="`subscriptionType${city.id}Input`"
                                 :label="`Benachrichtigungen für ${city.name}`"
                                 class="mb-0"
-                                v-slot="field"
                             >
                                 <select
                                     :id="field.fieldId"
@@ -327,8 +330,8 @@
                     class="border-bottom"
                 >
                     <div
-                        class="text-bold py-3 border-top mt-3"
                         v-if="moduleGroupTitle !== 'default'"
+                        class="text-bold py-3 border-top mt-3"
                     >
                         {{ moduleGroupTitle }}
                     </div>
@@ -350,7 +353,7 @@
                             <span
                                 :class="module.icon"
                                 :style="{ color: module.color }"
-                            ></span>
+                            />
                             <span>{{ module.title }}</span>
                         </div>
                     </div>
@@ -415,12 +418,12 @@
                                         rows="5"
                                         :value="JSON.stringify(mySettings[settingKey], null, 2)"
                                         @change="updateJsonSettingFromEvent(settingKey, $event)"
-                                    ></textarea>
+                                    />
                                 </div>
                                 <VueJsonPretty
                                     v-else
-                                    @click="editSetting = settingKey"
                                     :data="settingValue(settingKey)"
+                                    @click="editSetting = settingKey"
                                 />
                             </div>
                             <div class="col-md-1 text-end">
@@ -443,20 +446,20 @@
                 :active-tab="activeTab"
             >
                 <FormCheck
+                    v-model="myUser.manage_absences"
                     name="manage_absences"
                     label="Urlaub für diesen Benutzer verwalten"
-                    v-model="myUser.manage_absences"
                 />
                 <div v-if="myUser.manage_absences">
                     <FormCheck
+                        v-model="myUser.show_vacations_with_services"
                         name="show_absences_with_services"
                         label="Urlaub im Gottesdienstplaner anzeigen"
-                        v-model="myUser.show_vacations_with_services"
                     />
                     <FormCheck
+                        v-model="myUser.needs_replacement"
                         name="needs_replacement"
                         label="Urlaubsvertretung benötigt"
-                        v-model="myUser.needs_replacement"
                     />
                     <hr />
                     <legend>Genehmigungsprozess</legend>
@@ -470,19 +473,19 @@
                         >.
                     </p>
                     <PeopleSelect
+                        v-model="myUser.vacation_admins"
                         label="Urlaub muss durch eine der folgenden Personen geprüft werden"
                         :people="users"
-                        v-model="myUser.vacation_admins"
                     />
                     <PeopleSelect
+                        v-model="myUser.vacation_approvers"
                         label="Urlaub muss durch eine der folgenden Personen genehmigt werden"
                         :people="users"
-                        v-model="myUser.vacation_approvers"
                     />
                     <FormSelectize
                         v-if="!myUser.isPastorOrDeacon"
-                        name="visible_pools[]"
                         v-model="myUser.visible_pools"
+                        name="visible_pools[]"
                         multiple
                         label="Pfarrer:innen aus diesen Pools im Urlaubsplaner anzeigen"
                         help="Diese Zuordnung gilt zusätzlich zur normalen Pool-Mitgliedschaft und steuert nur die Sichtbarkeit für Benutzer:innen mit der Berechtigung pfarrer_urlaub_lesen."
@@ -518,26 +521,22 @@ import HomeScreenConfigurationTab from '../../../components/Profile/Tabs/HomeScr
 import VueJsonPretty from 'vue-json-pretty'
 import 'vue-json-pretty/lib/styles.css'
 
+/**
+ * Liefert ein leeres Array als Standardwert für Options-Properties.
+ *
+ * @returns {Array<unknown>} Ein neues, leeres Array.
+ */
+const emptyArrayDefault = () => []
+
+/**
+ * Liefert ein leeres Objekt als Standardwert für Options-Properties.
+ *
+ * @returns {Object} Ein neues, leeres Objekt.
+ */
+const emptyObjectDefault = () => ({})
+
 export default {
     name: 'UserEditor',
-    props: [
-        'user',
-        'cities',
-        'adminCities',
-        'homescreen',
-        'roles',
-        'parishes',
-        'users',
-        'activeTab',
-        'subscriptions',
-        'settings',
-        'availableTabs',
-        'locations',
-        'ministries',
-        'modules',
-        'pools',
-        'twoFactorRecovery',
-    ],
     components: {
         HomeScreenConfigurationTab,
         PeopleSelect,
@@ -558,6 +557,88 @@ export default {
         TabHeader,
         TabHeaders,
         VueJsonPretty,
+    },
+    props: {
+        user: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            default: emptyObjectDefault,
+        },
+        cities: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            default: emptyArrayDefault,
+        },
+        adminCities: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            default: emptyArrayDefault,
+        },
+        homescreen: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            default: emptyObjectDefault,
+        },
+        roles: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            default: emptyArrayDefault,
+        },
+        parishes: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            default: emptyArrayDefault,
+        },
+        users: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            default: emptyArrayDefault,
+        },
+        activeTab: {
+            /** @type {import('vue').PropType<any>} */
+            type: String,
+            default: null,
+        },
+        subscriptions: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            default: emptyArrayDefault,
+        },
+        settings: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            default: emptyObjectDefault,
+        },
+        availableTabs: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            default: emptyArrayDefault,
+        },
+        locations: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            default: emptyArrayDefault,
+        },
+        ministries: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            default: emptyObjectDefault,
+        },
+        modules: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            default: emptyObjectDefault,
+        },
+        pools: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            default: emptyArrayDefault,
+        },
+        twoFactorRecovery: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            default: emptyObjectDefault,
+        },
     },
     /**
      * Lokale Arbeitsdaten des Benutzer editors.

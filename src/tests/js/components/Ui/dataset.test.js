@@ -6,17 +6,24 @@ import DatasetPager from '@/components/Ui/dataset/DatasetPager.vue'
 // Both components use inject() from vue-dataset — provide refs via global.provide
 
 describe('DatasetInfo', () => {
-    const mountInfo = (overrides = {}) => mount(DatasetInfo, {
-        global: {
-            provide: {
-                datasetI18n: ref({}),
-                dsResultsNumber: ref(100),
-                dsFrom: ref(0),
-                dsTo: ref(10),
-                ...overrides,
+    /**
+     * Mountet die Ergebnisanzeige mit den übergebenen Vue-Dataset-Injektionen.
+     *
+     * @param {object} overrides - Injektionswerte, die überschrieben werden.
+     * @returns {object} Der gemountete Vue-Wrapper.
+     */
+    const mountInfo = (overrides = {}) =>
+        mount(DatasetInfo, {
+            global: {
+                provide: {
+                    datasetI18n: ref({}),
+                    dsResultsNumber: ref(100),
+                    dsFrom: ref(0),
+                    dsTo: ref(10),
+                    ...overrides,
+                },
             },
-        },
-    })
+        })
 
     it('shows number of results', () => {
         expect(mountInfo().text()).toContain('100')
@@ -42,18 +49,25 @@ describe('DatasetInfo', () => {
 
 describe('DatasetPager', () => {
     const setActive = vi.fn()
-    const mountPager = (overrides = {}) => mount(DatasetPager, {
-        global: {
-            provide: {
-                datasetI18n: ref({}),
-                setActive,
-                dsPages: ref([1, 2, 3]),
-                dsPagecount: ref(3),
-                dsPage: ref(1),
-                ...overrides,
+    /**
+     * Mountet den Pager mit den übergebenen Vue-Dataset-Injektionen.
+     *
+     * @param {object} overrides - Injektionswerte, die überschrieben werden.
+     * @returns {object} Der gemountete Vue-Wrapper.
+     */
+    const mountPager = (overrides = {}) =>
+        mount(DatasetPager, {
+            global: {
+                provide: {
+                    datasetI18n: ref({}),
+                    setActive,
+                    dsPages: ref([1, 2, 3]),
+                    dsPagecount: ref(3),
+                    dsPage: ref(1),
+                    ...overrides,
+                },
             },
-        },
-    })
+        })
 
     it('renders a pagination list', () => {
         expect(mountPager().find('ul.pagination').exists()).toBe(true)

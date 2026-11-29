@@ -1,10 +1,16 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import EventBus from '@/plugins/EventBus.js'
 
+/**
+ *
+ */
 class FirstEvent {
     static eventName = 'shared-event'
 }
 
+/**
+ *
+ */
 class SecondEvent {
     static eventName = 'shared-event'
 }

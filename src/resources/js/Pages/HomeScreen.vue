@@ -247,27 +247,29 @@
         <template #tab-headers>
             <TabHeaders>
                 <li
-                    v-for="tab in myTabs"
-                    :key="tab.key"
-                    :id="tab.key + 'Tab'"
+                    v-for="screenTab in myTabs"
+                    :id="screenTab.key + 'Tab'"
+                    :key="screenTab.key"
                     class="nav-item"
-                    @click.prevent.stop="loadTab(tab)"
+                    @click.prevent.stop="loadTab(screenTab)"
                 >
                     <a
                         class="nav-link"
-                        :class="{ active: myActiveTab == tab.key }"
+                        :class="{ active: myActiveTab == screenTab.key }"
                         href="#"
                         role="tab"
                         data-bs-toggle="tab"
-                        @click.prevent.stop="loadTab(tab)"
+                        @click.prevent.stop="loadTab(screenTab)"
                     >
-                        {{ tab.title }}
+                        {{ screenTab.title }}
                         <span
-                            v-if="tab.count > 0"
-                            :key="'__' + (tab.count || '')"
+                            v-if="screenTab.count > 0"
+                            :key="'__' + (screenTab.count || '')"
                             class="badge"
-                            :class="tab.badgeType ? 'bg-' + tab.badgeType : 'bg-primary'"
-                            >{{ tab.count }}</span
+                            :class="
+                                screenTab.badgeType ? 'bg-' + screenTab.badgeType : 'bg-primary'
+                            "
+                            >{{ screenTab.count }}</span
                         >
                     </a>
                 </li>
@@ -289,18 +291,18 @@
         </div>
         <Tabs>
             <Tab
-                v-for="tab in myTabs"
-                :id="tab.key"
-                :key="tab.key"
+                v-for="screenTab in myTabs"
+                :id="screenTab.key"
+                :key="screenTab.key"
                 :active-tab="myActiveTab"
             >
                 <component
-                    :is="tabComponent(tab)"
-                    v-if="tab.loaded"
-                    v-bind="tab"
+                    :is="tabComponent(screenTab)"
+                    v-if="screenTab.loaded"
+                    v-bind="screenTab"
                     :user="user"
                     :settings="mySettings"
-                    :config="mySettings.homeScreenTabsConfig.tabs[tab.index].config"
+                    :config="mySettings.homeScreenTabsConfig.tabs[screenTab.index].config"
                 />
                 <div
                     v-else
@@ -460,16 +462,48 @@ export default {
         StreamingTab,
         WeddingsTab,
     },
-    props: [
-        'user',
-        'settings',
-        'activeTab',
-        'replacements',
-        'tab',
-        'tabTitles',
-        'cities',
-        'masteredPools',
-    ],
+    props: {
+        user: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            required: true,
+        },
+        settings: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            required: true,
+        },
+        activeTab: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            default: '',
+        },
+        replacements: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            required: true,
+        },
+        tab: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            default: '',
+        },
+        tabTitles: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            required: true,
+        },
+        cities: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            required: true,
+        },
+        masteredPools: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            required: true,
+        },
+    },
     /**
      * Initialer Zustand des Startbildschirms.
      *

@@ -46,8 +46,9 @@
             <div
                 v-if="credits"
                 class="liturgy-workspace-header__credits"
-                v-html="credits"
-            ></div>
+            >
+                <RichText :html="credits" />
+            </div>
             <div
                 v-else-if="liturgicalLabel"
                 class="liturgy-workspace-header__credits"
@@ -60,9 +61,11 @@
 
 <script>
 import dayjs from 'dayjs'
+import RichText from '@/components/Ui/elements/RichText.vue'
 
 export default {
     name: 'LiturgyWorkspaceHeader',
+    components: { RichText },
     props: {
         service: {
             /** @type {import('vue').PropType<import('../Types/LiturgyEditorTypes').Service>} */

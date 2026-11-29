@@ -119,8 +119,7 @@
                 <span
                     class="mdi mdi-rotate-left"
                     aria-hidden="true"
-                ></span
-                ><span class="visually-hidden">90° links</span>
+                /><span class="visually-hidden">90° links</span>
             </button>
             <button
                 type="button"
@@ -131,8 +130,7 @@
                 <span
                     class="mdi mdi-rotate-right"
                     aria-hidden="true"
-                ></span
-                ><span class="visually-hidden">90° rechts</span>
+                /><span class="visually-hidden">90° rechts</span>
             </button>
             <button
                 type="button"
@@ -143,8 +141,7 @@
                 <span
                     class="mdi mdi-flip-horizontal"
                     aria-hidden="true"
-                ></span
-                ><span class="visually-hidden">Horizontal spiegeln</span>
+                /><span class="visually-hidden">Horizontal spiegeln</span>
             </button>
             <button
                 type="button"
@@ -155,8 +152,7 @@
                 <span
                     class="mdi mdi-flip-vertical"
                     aria-hidden="true"
-                ></span
-                ><span class="visually-hidden">Vertikal spiegeln</span>
+                /><span class="visually-hidden">Vertikal spiegeln</span>
             </button>
             <label class="editor-control"
                 ><span>Zoom</span
@@ -227,11 +223,22 @@
 
 export default {
     name: 'AttachmentImageEditor',
-    emits: ['apply', 'cancel'],
     props: {
-        file: { type: File, required: true },
-        width: { type: Number, default: null },
-        height: { type: Number, default: null },
+        file: {
+            /** @type { import('vue').PropType<any> } */
+            type: File,
+            required: true,
+        },
+        width: {
+            /** @type { import('vue').PropType<any> } */
+            type: Number,
+            default: null,
+        },
+        height: {
+            /** @type { import('vue').PropType<any> } */
+            type: Number,
+            default: null,
+        },
         preset: {
             /** @type {import('vue').PropType<UploadPreset|null>} */
             type: Object,
@@ -240,6 +247,9 @@ export default {
         presets: {
             /** @type {import('vue').PropType<UploadPreset[]>} */
             type: Array,
+            /**
+             * Liefert als Standardwert eine leere Liste.
+             */
             default: () => [],
         },
         initialTransform: {
@@ -247,8 +257,13 @@ export default {
             type: Object,
             default: null,
         },
-        allowFreeCrop: { type: Boolean, default: true },
+        allowFreeCrop: {
+            /** @type {import('vue').PropType<any>} */
+            type: Boolean,
+            default: true,
+        },
     },
+    emits: ['apply', 'cancel'],
     data() {
         const initialKey = this.preset?.cut || 'free'
         return {
@@ -358,10 +373,16 @@ export default {
             return
         }
         const image = new Image()
+        /**
+         * Wird nach dem Laden des Vorschaubildes ausgeführt.
+         */
         image.onload = () => {
             this.sourceImage = image
             this.imageReady = true
         }
+        /**
+         * Wird bei einem Fehler beim Laden des Vorschaubildes ausgeführt.
+         */
         image.onerror = () => {
             this.imageReady = false
         }

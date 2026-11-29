@@ -28,22 +28,23 @@
 
 <template>
     <admin-layout :title="myAdChannel.name ? myAdChannel.name + ' bearbeiten' : 'Neuer Werbekanal'">
-        <template v-slot:navbar-left>
+        <template #navbar-left>
             <SaveButton @click="saveAdChannel" />
             <NavButton
-                class="ms-1"
                 v-if="myAdChannel.id"
-                @click="deleteAdChannel"
+                class="ms-1"
                 type="danger"
                 title="Werbekanal löschen"
                 icon="mdi mdi-delete"
-                >Löschen</NavButton
+                @click="deleteAdChannel"
             >
+                Löschen
+            </NavButton>
         </template>
         <FormInput
+            v-model="myAdChannel.name"
             name="name"
             label="Bezeichnung"
-            v-model="myAdChannel.name"
         />
     </admin-layout>
 </template>
@@ -55,7 +56,17 @@ import NavButton from '../../../components/Ui/buttons/NavButton.vue'
 export default {
     name: 'Editor',
     components: { NavButton, SaveButton, FormInput },
-    props: ['adChannel', 'city'],
+    props: {
+        adChannel: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            default: null,
+        },
+        city: {
+            type: Object,
+            default: null,
+        },
+    },
     data() {
         return {
             myAdChannel: this.adChannel || { name: '', city_id: this.city ? this.city.id : null },

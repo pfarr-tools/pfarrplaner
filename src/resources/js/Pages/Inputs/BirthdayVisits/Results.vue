@@ -38,7 +38,7 @@
             </thead>
             <tbody>
                 <tr
-                    v-for="(event, eventKey) in events"
+                    v-for="event in events"
                     :key="event"
                 >
                     <td>
@@ -47,7 +47,9 @@
                         {{ moment(event.endDate).locale('de').format('LT') }}
                     </td>
                     <td>
-                        <div class="text-bold">{{ event.title }}</div>
+                        <div class="text-bold">
+                            {{ event.title }}
+                        </div>
                         <div>{{ event.location }}</div>
                     </td>
                 </tr>
@@ -59,7 +61,13 @@
 <script>
 export default {
     name: 'Results',
-    props: ['events'],
+    props: {
+        events: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            required: true,
+        },
+    },
 }
 </script>
 

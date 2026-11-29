@@ -41,53 +41,53 @@
             </div>
             <div class="col-6 text-end">
                 <button
-                    @click="addItem"
                     class="btn btn-sm btn-light"
                     title="Freitext hinzufügen"
+                    @click="addItem"
                 >
-                    <span class="mdi mdi-text"></span>
+                    <span class="mdi mdi-text" />
                 </button>
                 <button
-                    @click="addItem"
                     class="btn btn-sm btn-light"
                     title="Psalm hinzufügen"
+                    @click="addItem"
                 >
-                    <span class="mdi mdi-hands-pray"></span>
+                    <span class="mdi mdi-hands-pray" />
                 </button>
                 <button
-                    @click="addItem"
                     class="btn btn-sm btn-light"
                     title="Schriftlesung hinzufügen"
+                    @click="addItem"
                 >
-                    <span class="mdi mdi-book-open-variant"></span>
+                    <span class="mdi mdi-book-open-variant" />
                 </button>
                 <button
-                    @click="addItem"
                     class="btn btn-sm btn-light"
                     title="Predigt hinzufügen"
+                    @click="addItem"
                 >
-                    <span class="mdi mdi-microphone"></span>
+                    <span class="mdi mdi-microphone" />
                 </button>
                 <button
-                    @click="addItem"
                     class="btn btn-sm btn-light"
                     title="Lied hinzufügen"
+                    @click="addItem"
                 >
-                    <span class="mdi mdi-music"></span>
+                    <span class="mdi mdi-music" />
                 </button>
                 <button
-                    @click="addItem"
                     class="btn btn-sm btn-light"
                     title="Vorderfinierten Text hinzufügen"
+                    @click="addItem"
                 >
-                    <span class="mdi mdi-text-box"></span>
+                    <span class="mdi mdi-text-box" />
                 </button>
                 <button
                     class="btn btn-sm btn-danger"
                     title="Abschnitt löschen"
                     @click="deleteBlock"
                 >
-                    <span class="mdi mdi-delete"></span>
+                    <span class="mdi mdi-delete" />
                 </button>
             </div>
         </div>
@@ -101,7 +101,9 @@
             <template #item="{ element: item }">
                 <div class="liturgy-item">
                     <div class="row">
-                        <div class="col-8">{{ item.title }}</div>
+                        <div class="col-8">
+                            {{ item.title }}
+                        </div>
                         <div class="col-4">
                             <input
                                 type="text"
@@ -123,6 +125,19 @@ export default {
     components: {
         draggable,
     },
+    props: {
+        block: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            required: true,
+        },
+        index: {
+            /** @type { import('vue').PropType<any> } */
+            type: Number,
+            required: true,
+        },
+    },
+    emits: ['delete-block', 'update-block'],
     data() {
         return {
             blockData: this.block,
@@ -130,7 +145,6 @@ export default {
             focused: false,
         }
     },
-    props: ['block', 'index'],
     methods: {
         focus() {
             this.focused = !this.focused

@@ -32,40 +32,40 @@
         <div class="row">
             <div class="col-md-3">
                 <FormCheck
+                    v-model="needed"
                     name="needs_dimissorial"
                     label="Dimissoriale benötigt"
-                    v-model="needed"
                 />
             </div>
             <div
-                class="col-md-3"
                 v-if="needed"
+                class="col-md-3"
             >
                 <FormInput
+                    v-model="myParent.dimissorial_issuer"
                     name="dimissorial_issuer"
                     label="Zuständiges Pfarramt"
-                    v-model="myParent.dimissorial_issuer"
                 />
             </div>
             <div
-                class="col-md-3"
                 v-if="needed"
+                class="col-md-3"
             >
                 <FormDatePicker
+                    v-model="myParent.dimissorial_requested"
                     name="dimissorial_requested"
                     label="Beantragt"
-                    v-model="myParent.dimissorial_requested"
                     :is-checked-item="true"
                 />
             </div>
             <div
-                class="col-md-3"
                 v-if="needed"
+                class="col-md-3"
             >
                 <FormDatePicker
+                    v-model="myParent.dimissorial_received"
                     name="dimissorial_received"
                     label="Erhalten"
-                    v-model="myParent.dimissorial_received"
                     :is-checked-item="true"
                 />
             </div>
@@ -103,10 +103,11 @@ function normalizeDateValue(value) {
 export default {
     name: 'DimissorialFormPart',
     components: { DimissorialUrl, FormDatePicker, FormInput, FormCheck },
-    props: ['parent'],
-    watch: {
-        needed: function (newV, _oldV) {
-            this.myParent.needs_dimissorial = newV
+    props: {
+        parent: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            required: true,
         },
     },
     data() {
@@ -118,6 +119,11 @@ export default {
             myParent: myParent,
             needed: this.parent.needs_dimissorial,
         }
+    },
+    watch: {
+        needed: function (newV, _oldV) {
+            this.myParent.needs_dimissorial = newV
+        },
     },
 }
 </script>

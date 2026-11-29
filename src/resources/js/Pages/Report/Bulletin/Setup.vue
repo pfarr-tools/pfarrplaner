@@ -28,7 +28,7 @@
 
 <template>
     <admin-layout title="Gottesdienstliste für den Gemeindebrief erstellen">
-        <template v-slot:navbar-left>
+        <template #navbar-left>
             <SaveButton
                 label="Erstellen"
                 title="Gottesdienstliste für den Gemeindebrief erstellen"
@@ -42,16 +42,16 @@
         >
             <FormCsrfToken />
             <FormSelectize
+                v-model="myCities"
                 name="includeCities[]"
                 label="Folgende Kirchengemeinden mit einbeziehen"
-                v-model="myCities"
                 :options="cities"
                 multiple
             />
             <FormDateRangePicker
-                label="Gottesdienste von"
                 v-model:from="myStart"
                 v-model:to="myEnd"
+                label="Gottesdienste von"
                 iso-date
             />
             <div class="row">
@@ -62,10 +62,10 @@
                 >
                     <label>
                         <input
+                            v-model="myFormat"
                             type="radio"
                             name="format"
                             :value="format"
-                            v-model="myFormat"
                         />
                         Format: <b>{{ format }}</b
                         ><br /> </label
@@ -89,8 +89,22 @@ import { kebabCase } from 'lodash'
 import { submitReportForm } from '../../../helpers/submitReportForm'
 export default {
     name: 'Setup',
-    props: ['cities', 'formats'],
     components: { FormDateRangePicker, FormCsrfToken, FormSelectize, SaveButton },
+    props: {
+        cities: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            /**
+             * Liefert als Standardwert eine leere Liste.
+             */
+            default: () => [],
+        },
+        formats: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            default: null,
+        },
+    },
     data() {
         return {
             myCities: this.cities.length ? [this.cities[0].id] : null,

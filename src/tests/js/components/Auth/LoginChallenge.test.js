@@ -92,7 +92,12 @@ describe('LoginChallenge', () => {
     it('distributes a pasted six-digit code across the TOTP fields', async () => {
         const wrapper = mount(LoginChallenge)
         await wrapper.find('[data-testid="login-totp-digit-0"]').trigger('paste', {
-            clipboardData: { getData: () => '12-34 56' },
+            clipboardData: {
+                /**
+                 * Liefert den eingefügten Einmalcode für den Test.
+                 */
+                getData: () => '12-34 56',
+            },
         })
 
         expect(wrapper.vm.code).toBe('123456')

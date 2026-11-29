@@ -29,12 +29,14 @@
 <template>
     <div>
         <div
-            class="card mb-2"
             v-for="city in cities"
-            v-bind:key="city.id"
+            :key="city.id"
+            class="card mb-2"
         >
             <div class="card-body">
-                <h4 class="card-title">{{ city.name }}</h4>
+                <h4 class="card-title">
+                    {{ city.name }}
+                </h4>
             </div>
         </div>
     </div>

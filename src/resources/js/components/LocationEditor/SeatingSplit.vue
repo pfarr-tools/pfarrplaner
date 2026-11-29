@@ -36,15 +36,20 @@
                 <td :colspan="divisions.length">
                     <span
                         v-for="index in parseInt(value.seats)"
+                        :key="'seat-' + index"
                         class="mdi mdi-sofa-single"
                     />
                     ({{ value.seats }})
                 </td>
             </tr>
             <tr class="split">
-                <td v-for="division in divisions">
+                <td
+                    v-for="(division, divisionIndex) in divisions"
+                    :key="'division-' + divisionIndex"
+                >
                     <span
                         v-for="index in parseInt(division)"
+                        :key="'division-' + divisionIndex + '-seat-' + index"
                         class="mdi mdi-sofa-single"
                     />
                     ({{ division }})
@@ -57,7 +62,13 @@
 <script>
 export default {
     name: 'SeatingSplit',
-    props: ['value'],
+    props: {
+        value: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            default: undefined,
+        },
+    },
     computed: {
         divisions() {
             return String(this.value.split).split(',')

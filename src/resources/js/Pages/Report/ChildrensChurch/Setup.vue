@@ -28,7 +28,7 @@
 
 <template>
     <admin-layout title="Programm für die Kinderkirche erstellen">
-        <template v-slot:navbar-left>
+        <template #navbar-left>
             <SaveButton
                 label="Erstellen"
                 title="Programm für die Kinderkirche erstellen"
@@ -42,15 +42,15 @@
         >
             <FormCsrfToken />
             <FormSelectize
+                v-model="myCity"
                 name="city"
                 label="Liste für folgende Kirchengemeinde erstellen"
-                v-model="myCity"
                 :options="cities"
             />
             <FormDateRangePicker
-                label="Gottesdienste von"
                 v-model:from="from"
                 v-model:to="to"
+                label="Gottesdienste von"
                 iso-date
             />
         </form>
@@ -65,8 +65,17 @@ import FormDateRangePicker from '../../../components/Ui/forms/FormDateRangePicke
 import { submitReportForm } from '../../../helpers/submitReportForm'
 export default {
     name: 'Setup',
-    props: ['cities'],
     components: { FormDateRangePicker, FormCsrfToken, FormSelectize, SaveButton },
+    props: {
+        cities: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            /**
+             * Liefert als Standardwert eine leere Liste.
+             */
+            default: () => [],
+        },
+    },
     data() {
         return {
             myCity: this.cities.length ? this.cities[0].id : null,

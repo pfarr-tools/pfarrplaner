@@ -4,7 +4,12 @@ import DateRangeInput from '@/components/Ui/elements/DateRangeInput.vue'
 const VueDatePickerStub = {
     name: 'VueDatePicker',
     template: '<div class="dp-stub"></div>',
-    props: ['modelValue'],
+    props: {
+        modelValue: {
+            type: [String, Number, Array],
+            default: null,
+        },
+    },
     emits: ['update:modelValue'],
 }
 
@@ -16,6 +21,9 @@ const stubs = {
 const jan1 = window.moment('2025-01-01')
 const dec31 = window.moment('2025-12-31')
 
+/**
+ * Montiert die Datumsbereich-Eingabe mit übergebenen Props.
+ */
 function mountInput(props = {}) {
     return mount(DateRangeInput, { props, global: { stubs } })
 }
@@ -64,8 +72,8 @@ describe('DateRangeInput — onRangeChange', () => {
         const to = new Date('2025-09-30T00:00:00')
         await w.vm.onRangeChange([from, to])
         expect(w.emitted('update:modelValue')).toBeTruthy()
-        const [start, end] = w.emitted('update:modelValue')[0][0]
-        expect(window.moment.isDayjs(start) || start != null).toBe(true)
+        const [start] = w.emitted('update:modelValue')[0][0]
+        expect(window.moment.isDayjs(start) || start !== null).toBe(true)
     })
 
     it('also emits input event', async () => {

@@ -28,7 +28,13 @@
 
 export default {
     install(app) {
+        /**
+         * Registriert hasPermission als globale Methode zur Berechtigungsprüfung.
+         */
         app.config.globalProperties.hasPermission = (p) => window.Laravel.permissions.includes(p)
+        /**
+         * Registriert $can als globale Methode zur Berechtigungsprüfung.
+         */
         app.config.globalProperties.$can = (p) => window.Laravel.permissions.includes(p)
     },
 }

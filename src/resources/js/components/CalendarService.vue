@@ -27,7 +27,9 @@
   -->
 
 <template>
-    <div v-if="loading || !service"><span class="mdi mdi-spin mdi-loading"></span></div>
+    <div v-if="loading || !service">
+        <span class="mdi mdi-spin mdi-loading" />
+    </div>
     <div
         v-else
         class="service-entry editable"
@@ -38,12 +40,16 @@
         <template v-if="null != service.special_location">
             <div class="service-time">{{ service.timeText }} HI</div>
             <span class="separator">|</span>
-            <div class="service-location">{{ service.special_location }}</div>
+            <div class="service-location">
+                {{ service.special_location }}
+            </div>
         </template>
         <template v-else>
             <div class="service-time">{{ service.timeText }} HO</div>
             <span class="separator">|</span>
-            <div class="service-location">{{ service.location?.name }}</div>
+            <div class="service-location">
+                {{ service.location?.name }}
+            </div>
         </template>
         <img
             v-if="service.cc"
@@ -79,15 +85,16 @@
                 >{{ person.name }}
             </span>
         </div>
-        <div
+        <RichText
+            :html="service.descriptionText"
+            tag="div"
             class="service-description"
-            v-html="service.descriptionText"
-        ></div>
+        />
         <div class="service-description">
             <span
                 v-if="service.baptisms && service.baptisms.length > 0"
                 :title="service.baptismsText"
-                ><span class="mdi mdi-water"></span>{{ service.baptisms.length }}</span
+                ><span class="mdi mdi-water" />{{ service.baptisms.length }}</span
             >
         </div>
     </div>
@@ -95,13 +102,21 @@
 
 <script>
 import { typedApi } from './LiturgyEditor/Types/ApiClient.js'
+import RichText from '@/components/Ui/elements/RichText.vue'
 
 /** @typedef {import('./Calendar/calendarTypes').CalendarService} CalendarService */
 /** @typedef {import('./Calendar/calendarTypes').CalendarPageProps} CalendarPageProps */
 
 export default {
     name: 'CalendarService',
-    props: ['serviceId'],
+    components: { RichText },
+    props: {
+        serviceId: {
+            /** @type { import('vue').PropType<any> } */
+            type: [String, Number],
+            default: null,
+        },
+    },
     data() {
         return {
             service: /** @type {CalendarService | null} */ (null),

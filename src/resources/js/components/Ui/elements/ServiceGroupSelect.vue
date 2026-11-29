@@ -34,8 +34,8 @@
             :help="help"
             :options="serviceGroups"
             :value="myValue"
-            @input="handleInput"
             multiple
+            @input="handleInput"
         />
     </div>
 </template>
@@ -51,9 +51,36 @@ import FormSelectize from '../forms/FormSelectize.vue'
 
 export default {
     name: 'ServiceGroupSelect',
-    emits: ['update:modelValue'],
     components: { FormSelectize },
-    props: ['serviceGroups', 'name', 'label', 'help', 'modelValue'],
+    props: {
+        serviceGroups: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            /** Liefert eine leere Liste als Standardwert. */
+            default: () => [],
+        },
+        name: {
+            /** @type {import('vue').PropType<any>} */
+            type: String,
+            default: '',
+        },
+        label: {
+            /** @type {import('vue').PropType<any>} */
+            type: String,
+            default: '',
+        },
+        help: {
+            /** @type {import('vue').PropType<any>} */
+            type: String,
+            default: '',
+        },
+        modelValue: {
+            type: Array,
+            /** Liefert eine leere Liste als Standardwert. */
+            default: () => [],
+        },
+    },
+    emits: ['update:modelValue'],
     data() {
         /** @type {(number|string)[]} */
         const myValue = []

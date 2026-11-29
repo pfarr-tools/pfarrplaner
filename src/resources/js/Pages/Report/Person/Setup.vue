@@ -28,7 +28,7 @@
 
 <template>
     <admin-layout title="Gottesdienstliste für eine Person erstellen">
-        <template v-slot:navbar-left>
+        <template #navbar-left>
             <SaveButton
                 label="Erstellen"
                 title="Gottesdienstliste für eine Person erstellen"
@@ -42,15 +42,15 @@
         >
             <FormCsrfToken />
             <FormSelectize
+                v-model="myUser"
                 name="person"
                 label="Nach folgender Person suchen"
                 :options="users"
-                v-model="myUser"
             />
             <FormDateRangePicker
-                label="Gottesdienste von"
                 v-model:from="myStart"
                 v-model:to="myEnd"
+                label="Gottesdienste von"
                 iso-date
             />
         </form>
@@ -63,10 +63,23 @@ import FormSelectize from '../../../components/Ui/forms/FormSelectize.vue'
 import FormCsrfToken from '../../../components/Ui/forms/FormCsrfToken.vue'
 import FormDateRangePicker from '../../../components/Ui/forms/FormDateRangePicker.vue'
 import { submitReportForm } from '../../../helpers/submitReportForm'
+/**
+ * Liefert ein leeres Array als Standardwert für Options-Properties.
+ *
+ * @returns {Array<unknown>} Ein neues, leeres Array.
+ */
+const emptyArrayDefault = () => []
+
 export default {
     name: 'Setup',
-    props: ['users'],
     components: { FormDateRangePicker, FormCsrfToken, FormSelectize, SaveButton },
+    props: {
+        users: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            default: emptyArrayDefault,
+        },
+    },
     data() {
         const pageProps = /** @type {import('../../Inputs/Types/PageTypes').PageProps} */ (
             /** @type {unknown} */ (this.$page.props)

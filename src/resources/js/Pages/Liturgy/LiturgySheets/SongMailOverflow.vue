@@ -28,23 +28,24 @@
 
 <template>
     <admin-layout title="Als E-Mail versenden">
-        <template v-slot:navbar-left>
-            <nav-button
+        <template #navbar-left>
+            <NavButton
                 type="primary"
                 icon="mdi mdi-email-arrow-right-outline"
-                @click="sendMail"
                 title="Nachricht erstellen"
-                >Nachricht erstellen</nav-button
+                @click="sendMail"
             >
+                Nachricht erstellen
+            </NavButton>
         </template>
         <div class="alert alert-warning">
             Der Text deiner Nachricht ist zu lang, um automatisch an Outlook übergeben zu werden.
             Klicke auf "Nachricht erstellen", um den Text in die Zwischenanlage zu kopieren und eine
             leere Nachricht zu öffnen. Du kannst den Text anschließend mit Strg+V dort einfügen.
         </div>
-        <form-textarea
-            label="E-Mailtext"
+        <FormTextarea
             v-model="myBody"
+            label="E-Mailtext"
         />
     </admin-layout>
 </template>
@@ -53,15 +54,50 @@
 import FormTextarea from '../../../components/Ui/forms/FormTextarea.vue'
 import NavButton from '../../../components/Ui/buttons/NavButton.vue'
 
+/**
+ * Liefert ein leeres Array als Standardwert für Options-Properties.
+ *
+ * @returns {Array<unknown>} Ein neues, leeres Array.
+ */
+const emptyArrayDefault = () => []
+
+/**
+ * Liefert ein leeres Objekt als Standardwert für Options-Properties.
+ *
+ * @returns {Object} Ein neues, leeres Objekt.
+ */
+const emptyObjectDefault = () => ({})
+
 export default {
     name: 'SongMailOverflow',
-    props: ['body', 'subject', 'recipients', 'service'],
+    components: { NavButton, FormTextarea },
+    props: {
+        body: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            default: null,
+        },
+        subject: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            default: null,
+        },
+        recipients: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            default: emptyArrayDefault,
+        },
+        service: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            default: emptyObjectDefault,
+        },
+    },
     data() {
         return {
             myBody: this.body,
         }
     },
-    components: { NavButton, FormTextarea },
     methods: {
         sendMail() {
             const cb = navigator.clipboard

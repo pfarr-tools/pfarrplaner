@@ -48,7 +48,9 @@
                         class="row mt-3 py-1"
                         :class="{ 'stripe-odd': streamIndex % 2 == 0 }"
                     >
-                        <div class="col-md-2">{{ localStreams.city }}</div>
+                        <div class="col-md-2">
+                            {{ localStreams.city }}
+                        </div>
                         <div class="col-md-4">
                             <CheckedProcessItem
                                 :check="localStreams.streams.length == 1"
@@ -81,16 +83,16 @@
                                     :href="localStreams.streams[0].service.youtube_url || undefined"
                                     target="_blank"
                                     title="Gehe zum Livestream auf YouTube"
-                                    ><span class="mdi mdi-youtube"></span>
+                                    ><span class="mdi mdi-youtube" />
                                     <span class="d-none d-md-inline">Video</span>
                                 </a>
                                 <a
-                                    class="btn btn-light"
                                     v-if="dashboardUrl(localStreams.streams[0].service)"
+                                    class="btn btn-light"
                                     :href="dashboardUrl(localStreams.streams[0].service)"
                                     target="_blank"
                                     title="Gehe zum Live Dashboard auf YouTube"
-                                    ><span class="mdi mdi-video"></span>
+                                    ><span class="mdi mdi-video" />
                                 </a>
                                 <a
                                     class="btn btn-light"
@@ -100,17 +102,18 @@
                                         ])
                                     "
                                     title="Beschreibung auf YouTube erneuern"
-                                    ><span class="mdi mdi-sync"></span>
+                                    ><span class="mdi mdi-sync" />
                                 </a>
                             </div>
                             <NavButton
                                 type="light"
                                 icon="mdi mdi-movie-open-check-outline"
                                 force-icon
-                                @click="openTroubleShooter(localStreams.troubleShooter)"
                                 title="Streaming-Troubleshooter öffnen"
-                                >Streaming-Troubleshooter</NavButton
+                                @click="openTroubleShooter(localStreams.troubleShooter)"
                             >
+                                Streaming-Troubleshooter
+                            </NavButton>
                         </div>
                     </div>
                 </FakeTable>
@@ -135,12 +138,12 @@
                         <DetailsInfo :service="service" />
                     </div>
                     <div
-                        class="col-md-6"
                         :key="
                             String(service.youtube_url ?? '') +
                             String(service.creatingStream ?? false) +
                             service.id
                         "
+                        class="col-md-6"
                     >
                         <div v-if="!service.youtube_url">
                             <div
@@ -151,7 +154,7 @@
                                     class="btn btn-light"
                                     @click.prevent="createLivestream(serviceIndex)"
                                 >
-                                    <span class="mdi mdi-youtube"></span> Jetzt auf YouTube anlegen
+                                    <span class="mdi mdi-youtube" /> Jetzt auf YouTube anlegen
                                 </button>
                             </div>
                             <div
@@ -159,8 +162,8 @@
                                 :key="service.creatingStream ? 'creating' : 'idle'"
                             >
                                 <div class="alert alert-info">
-                                    <span class="mdi mdi-spin mdi-loading"></span> Ein Livestream
-                                    wird angelegt. Bitte warten...
+                                    <span class="mdi mdi-spin mdi-loading" /> Ein Livestream wird
+                                    angelegt. Bitte warten...
                                 </div>
                             </div>
                         </div>
@@ -170,29 +173,29 @@
                                 :href="service.youtube_url"
                                 target="_blank"
                                 title="Gehe zum Livestream auf YouTube"
-                                ><span class="mdi mdi-youtube"></span>
+                                ><span class="mdi mdi-youtube" />
                                 <span class="d-none d-md-inline">Video</span>
                             </a>
                             <a
-                                class="btn btn-light"
                                 v-if="dashboardUrl(service)"
+                                class="btn btn-light"
                                 :href="dashboardUrl(service)"
                                 target="_blank"
                                 title="Gehe zum Live Dashboard auf YouTube"
-                                ><span class="mdi mdi-video"></span>
+                                ><span class="mdi mdi-video" />
                             </a>
                             <a
                                 class="btn btn-light"
                                 :href="route('broadcast.refresh', [service.id])"
                                 title="Beschreibung auf YouTube erneuern"
-                                ><span class="mdi mdi-sync"></span>
+                                ><span class="mdi mdi-sync" />
                             </a>
                             <button
                                 class="btn btn-danger"
-                                @click.prevent="deleteBroadcast(service)"
                                 title="Livestream löschen"
+                                @click.prevent="deleteBroadcast(service)"
                             >
-                                <span class="mdi mdi-delete"></span>
+                                <span class="mdi mdi-delete" />
                             </button>
                         </div>
                     </div>
@@ -213,19 +216,41 @@ export default {
     name: 'StreamingTab',
     components: { NavButton, CheckedProcessItem, DetailsInfo, FakeTable },
     props: {
-        title: String,
-        description: String,
-        user: Object,
-        settings: Object,
+        title: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            default: '',
+        },
+        description: {
+            type: String,
+            default: '',
+        },
+        user: {
+            type: Object,
+            default: null,
+        },
+        settings: {
+            type: Object,
+            default: null,
+        },
         services: {
             /** @type {import('vue').PropType<import('./homeScreenTypes').HomeScreenService[]>} */
             type: Array,
+            /**
+             * Liefert als Standardwert eine leere Liste.
+             */
             default: () => [],
         },
-        count: Number,
+        count: {
+            type: Number,
+            default: null,
+        },
         streams: {
             /** @type {import('vue').PropType<import('./homeScreenTypes').StreamGroup[]>} */
             type: Array,
+            /**
+             * Liefert als Standardwert eine leere Liste.
+             */
             default: () => [],
         },
     },

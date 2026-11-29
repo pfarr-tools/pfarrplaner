@@ -24,7 +24,7 @@ const isDryRun = process.argv.includes('--dry-run')
  * Print a section header.
  *
  * @param {string} title Section title
- * @return {void}
+ * @returns {void}
  */
 function section(title) {
     console.log(`\n${title}`)
@@ -35,7 +35,7 @@ function section(title) {
  *
  * @param {string} command Command binary
  * @param {string[]} args Command arguments
- * @return {void}
+ * @returns {void}
  */
 function run(command, args) {
     const result = spawnSync(command, args, {
@@ -58,7 +58,7 @@ function run(command, args) {
  * @param {string} command Command binary
  * @param {string[]} args Command arguments
  * @param {boolean} allowFailure Allow non-zero exit code?
- * @return {string|null}
+ * @returns {string|null}
  */
 function capture(command, args, allowFailure = false) {
     const result = spawnSync(command, args, {
@@ -87,7 +87,7 @@ function capture(command, args, allowFailure = false) {
  * Return the value of an environment key from the local .env file.
  *
  * @param {string} key Environment variable name
- * @return {string|null}
+ * @returns {string|null}
  */
 function getDotEnvValue(key) {
     const envPath = path.join(rootDir, '.env')
@@ -128,7 +128,7 @@ function getDotEnvValue(key) {
 /**
  * Return whether Octane is configured for this installation.
  *
- * @return {boolean}
+ * @returns {boolean}
  */
 function isOctaneActivated() {
     const octaneServer = getDotEnvValue('OCTANE_SERVER')
@@ -144,7 +144,7 @@ function isOctaneActivated() {
  *
  * @param {string} revision Git revision
  * @param {string} file Path relative to repository root
- * @return {string|null}
+ * @returns {string|null}
  */
 function getGitFile(revision, file) {
     return capture('git', ['show', `${revision}:${file}`], true)
@@ -153,7 +153,7 @@ function getGitFile(revision, file) {
 /**
  * Return whether the working tree is dirty.
  *
- * @return {boolean}
+ * @returns {boolean}
  */
 function hasLocalChanges() {
     return (capture('git', ['status', '--porcelain']) || '') !== ''
@@ -163,7 +163,7 @@ function hasLocalChanges() {
  * Return a normalized JSON string without the top-level version field.
  *
  * @param {string|null} content JSON text
- * @return {string|null}
+ * @returns {string|null}
  */
 function normalizeJson(content) {
     if (content === null) {
@@ -182,7 +182,7 @@ function normalizeJson(content) {
  * Sort keys recursively so JSON comparisons are stable.
  *
  * @param {*} value Value to normalize
- * @return {*}
+ * @returns {*}
  */
 function sortKeys(value) {
     if (Array.isArray(value)) {
@@ -207,7 +207,7 @@ function sortKeys(value) {
  * @param {string} file Path relative to repository root
  * @param {string} beforeRevision Old revision
  * @param {string} afterRevision New revision
- * @return {boolean}
+ * @returns {boolean}
  */
 function hasMeaningfulJsonChange(file, beforeRevision, afterRevision) {
     const beforeContent = getGitFile(beforeRevision, file)
@@ -229,7 +229,7 @@ function hasMeaningfulJsonChange(file, beforeRevision, afterRevision) {
  *
  * @param {string[]} files Changed files
  * @param {string[]} prefixes Path prefixes
- * @return {boolean}
+ * @returns {boolean}
  */
 function includesPath(files, prefixes) {
     return files.some((file) => prefixes.some((prefix) => file.startsWith(prefix)))
@@ -242,7 +242,7 @@ function includesPath(files, prefixes) {
  * @param {string} beforeRevision Old revision
  * @param {string} afterRevision New revision
  * @param {boolean} octaneActivated Whether Octane is configured
- * @return {{composerInstall: boolean, npmInstall: boolean, browserslist: boolean, build: boolean, migrations: boolean, viewCache: boolean, optimize: boolean, queueRestart: boolean, ping: boolean, octaneReload: boolean, messages: string[]}}
+ * @returns {{composerInstall: boolean, npmInstall: boolean, browserslist: boolean, build: boolean, migrations: boolean, viewCache: boolean, optimize: boolean, queueRestart: boolean, ping: boolean, octaneReload: boolean, messages: string[]}}
  */
 function determineActions(files, beforeRevision, afterRevision, octaneActivated) {
     const composerJsonChanged = files.includes('composer.json')
@@ -290,7 +290,7 @@ function determineActions(files, beforeRevision, afterRevision, octaneActivated)
 /**
  * Return the current branch upstream.
  *
- * @return {{upstream: string, pullArgs: string[]}}
+ * @returns {{upstream: string, pullArgs: string[]}}
  */
 function getUpdateTarget() {
     const currentBranch = capture('git', ['branch', '--show-current'])
@@ -335,7 +335,7 @@ function getUpdateTarget() {
  * Return ahead/behind counts against upstream.
  *
  * @param {string} upstream Upstream reference
- * @return {{ahead: number, behind: number}}
+ * @returns {{ahead: number, behind: number}}
  */
 function getAheadBehind(upstream) {
     const counts = capture('git', ['rev-list', '--left-right', '--count', `HEAD...${upstream}`])
@@ -351,7 +351,7 @@ function getAheadBehind(upstream) {
  * Return a human-readable action list.
  *
  * @param {ReturnType<typeof determineActions>} actions Planned actions
- * @return {string[]}
+ * @returns {string[]}
  */
 function actionList(actions) {
     const list = []

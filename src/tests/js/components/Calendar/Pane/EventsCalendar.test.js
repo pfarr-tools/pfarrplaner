@@ -2,6 +2,12 @@ import { mount, flushPromises } from '@vue/test-utils'
 import { vi } from 'vitest'
 import EventsCalendar from '@/components/Calendar/Pane/EventsCalendar.vue'
 
+/**
+ * Erzeugt einen Beispieltermin für die Kalender-Tests.
+ *
+ * @param {object} overrides - Felder, die den Standardwerten überschrieben werden.
+ * @returns {object} Der Beispieltermin.
+ */
 function makeEvent(overrides = {}) {
     return {
         id: 'event-1',
@@ -23,6 +29,12 @@ function makeEvent(overrides = {}) {
     }
 }
 
+/**
+ * Mountet den Terminkalender mit einem gemockten API-Client und den übergebenen Terminen.
+ *
+ * @param {object[]} events - Termine, die die API zurückgeben soll.
+ * @returns {object} Der gemountete Vue-Wrapper.
+ */
 function mountEventsCalendar(events = []) {
     const apiMock = {
         get: vi.fn(() => Promise.resolve({ data: { data: events } })),
@@ -40,6 +52,7 @@ function mountEventsCalendar(events = []) {
                 Modal: true,
             },
             mocks: {
+                /** Liefert den gemockten API-Client für die Komponente. */
                 $api: () => apiMock,
             },
         },
@@ -52,7 +65,7 @@ describe('EventsCalendar', () => {
 
         await flushPromises()
 
-        const targetWeek = wrapper.vm.weeks.find(week => week.key === '2024-05-13')
+        const targetWeek = wrapper.vm.weeks.find((week) => week.key === '2024-05-13')
         const spanRows = wrapper.vm.weekSpanRows(targetWeek)
 
         expect(spanRows).toHaveLength(1)
@@ -79,8 +92,8 @@ describe('EventsCalendar', () => {
 
         await flushPromises()
 
-        const firstWeek = wrapper.vm.weeks.find(week => week.key === '2024-05-13')
-        const secondWeek = wrapper.vm.weeks.find(week => week.key === '2024-05-20')
+        const firstWeek = wrapper.vm.weeks.find((week) => week.key === '2024-05-13')
+        const secondWeek = wrapper.vm.weeks.find((week) => week.key === '2024-05-20')
         const firstWeekSpan = wrapper.vm.weekSpanRows(firstWeek)[0][0]
         const secondWeekSpan = wrapper.vm.weekSpanRows(secondWeek)[0][0]
 

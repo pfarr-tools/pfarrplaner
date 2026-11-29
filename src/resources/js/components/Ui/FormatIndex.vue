@@ -21,7 +21,7 @@
                 <span
                     class="mdi mdi-magnify format-index__search-icon"
                     aria-hidden="true"
-                ></span>
+                />
                 <input
                     :id="searchId"
                     v-model.trim="searchTerm"
@@ -40,7 +40,9 @@
             data-format-group
         >
             <div class="format-index__group-header">
-                <h2 class="h5 mb-0">{{ group.title }}</h2>
+                <h2 class="h5 mb-0">
+                    {{ group.title }}
+                </h2>
                 <span class="format-index__count">{{ group.items.length }}</span>
             </div>
             <ul class="format-list">
@@ -59,7 +61,7 @@
                             class="format-row__icon"
                             :class="item.icon || 'mdi mdi-file-document-outline'"
                             aria-hidden="true"
-                        ></span>
+                        />
                         <span class="format-row__content">
                             <strong class="format-row__title">{{ item.title }}</strong>
                             <span class="format-row__description">{{ item.description }}</span>
@@ -67,7 +69,7 @@
                         <span
                             class="mdi mdi-chevron-right format-row__arrow"
                             aria-hidden="true"
-                        ></span>
+                        />
                     </a>
                 </li>
             </ul>
@@ -81,10 +83,14 @@
             <span
                 class="mdi mdi-information-outline format-index__empty-icon"
                 aria-hidden="true"
-            ></span>
+            />
             <div>
-                <h2 class="h6 mb-1">{{ displayedEmptyTitle }}</h2>
-                <p class="text-muted mb-0">{{ displayedEmptyDescription }}</p>
+                <h2 class="h6 mb-1">
+                    {{ displayedEmptyTitle }}
+                </h2>
+                <p class="text-muted mb-0">
+                    {{ displayedEmptyDescription }}
+                </p>
             </div>
         </div>
     </section>

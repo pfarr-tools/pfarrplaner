@@ -29,12 +29,12 @@
 <template>
     <FormGroup
         :id="myId"
+        v-slot="field"
         :input-id="`${myId}Input`"
         :help="help"
         :name="name"
         :value="currentValue"
         :is-checked-item="isCheckedItem"
-        v-slot="field"
     >
         <div class="form-check">
             <input
@@ -57,16 +57,16 @@
                 @input="handleInput"
             />
             <label
-                class="form-check-label"
                 v-if="label"
+                class="form-check-label"
                 :for="field.fieldId"
                 >{{ label }}</label
             >
             <span
                 v-if="isCheckedItem"
-                :class="myValue ? 'mdi mdi-check-circle' : 'mdi mdi-close-circle'"
                 :key="myValue"
-            ></span>
+                :class="myValue ? 'mdi mdi-check-circle' : 'mdi mdi-close-circle'"
+            />
         </div>
     </FormGroup>
 </template>
@@ -77,20 +77,54 @@ import { uid } from '../../../libraries/uid'
 export default {
     name: 'FormCheck',
     components: { FormGroup },
-    emits: ['input', 'update:modelValue'],
     props: {
-        label: String,
-        id: String,
-        name: String,
-        modelValue: { type: null },
-        value: { type: null },
-        help: String,
-        preLabel: String,
+        label: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            default: null,
+        },
+        id: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            default: null,
+        },
+        name: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            default: null,
+        },
+        modelValue: {
+            type: null,
+            default: null,
+        },
+        value: {
+            /** @type { import('vue').PropType<any> } */
+            type: [String, Number],
+            default: null,
+        },
+        help: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            default: null,
+        },
+        preLabel: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            default: null,
+        },
         disabled: {
+            /** @type { import('vue').PropType<any> } */
             type: Boolean,
             default: false,
         },
         isCheckedItem: Boolean,
+    },
+    emits: ['input', 'update:modelValue'],
+    data() {
+        return {
+            myId: this.id || uid(),
+            myValue: this.modelValue !== undefined ? this.modelValue : this.value,
+        }
     },
     computed: {
         currentValue() {
@@ -99,12 +133,6 @@ export default {
         isChecked() {
             return this.myValue && this.myValue !== 0 && this.myValue !== '0'
         },
-    },
-    data() {
-        return {
-            myId: this.id || uid(),
-            myValue: this.modelValue !== undefined ? this.modelValue : this.value,
-        }
     },
     watch: {
         modelValue(v) {

@@ -28,54 +28,55 @@
 
 <template>
     <admin-layout title="Dienstanfrage senden">
-        <template v-slot:navbar-left>
+        <template #navbar-left>
             <NavButton
                 type="primary"
                 icon="mdi mdi-email-fast"
                 title="Anfrage absenden"
                 :disabled="selectedServices.length == 0 && recipients.length == 0"
                 @click="sendMessage"
-                >Senden
+            >
+                Senden
             </NavButton>
         </template>
         <div class="row">
             <div class="col-md-6">
                 <FormSelectize
+                    v-model="myCities"
                     label="Kirchengemeinde"
                     name="cities"
-                    v-model="myCities"
                     :options="cities"
                     multiple
                 />
             </div>
             <div class="col-md-6">
                 <LocationSelect
+                    v-model="myLocations"
                     name="locations"
                     :locations="locations"
                     label="Auf folgende Orte beschränken"
-                    v-model="myLocations"
                     multiple
                     @set-location="setLocation"
                 />
             </div>
         </div>
         <FormDateRangePicker
-            label="Gottesdienste von"
             v-model:from="from"
             v-model:to="to"
+            label="Gottesdienste von"
         />
         <FormSelectize
-            label="Anfrage für folgenden Dienst senden"
             v-model="myMinistry"
+            label="Anfrage für folgenden Dienst senden"
             name="ministry"
             :options="myMinistries"
         />
         <div class="form-check mt-2 mb-3">
             <input
                 id="onlyOpenServices"
+                v-model="onlyOpenServices"
                 class="form-check-input"
                 type="checkbox"
-                v-model="onlyOpenServices"
                 :disabled="!myMinistry"
             />
             <label
@@ -93,21 +94,21 @@
         </div>
 
         <div v-if="usersLoading">
-            <span class="mdi mdi-spin mdi-loading"></span> Mitarbeiterliste wird geladen...
+            <span class="mdi mdi-spin mdi-loading" /> Mitarbeiterliste wird geladen...
         </div>
         <div v-if="!usersLoading">
             <PeopleSelect
+                :key="usersLoaded"
+                v-model="recipients"
                 label="Empfänger"
                 :people="users"
                 :teams="myTeams"
-                v-model="recipients"
-                :key="usersLoaded"
                 :city="myCityObject"
             />
         </div>
 
         <div v-if="servicesLoading">
-            <span class="mdi mdi-spin mdi-loading"></span> Gottesdienstliste wird geladen...
+            <span class="mdi mdi-spin mdi-loading" /> Gottesdienstliste wird geladen...
         </div>
         <FakeTable
             v-if="services.length > 0"
@@ -122,8 +123,8 @@
             >
                 <div class="col-md-1">
                     <input
-                        type="checkbox"
                         v-model="service.checked"
+                        type="checkbox"
                     />
                 </div>
                 <div class="col-md-6">
@@ -148,6 +149,14 @@ import NavButton from '../../../components/Ui/buttons/NavButton.vue'
 
 export default {
     name: 'Setup',
+    components: {
+        NavButton,
+        PeopleSelect,
+        FakeTable,
+        LocationSelect,
+        FormDateRangePicker,
+        FormSelectize,
+    },
     props: {
         cities: {
             /** @type {import('vue').PropType<Array<{ id: number }>>} */
@@ -170,42 +179,10 @@ export default {
             required: true,
         },
         teams: {
-            /** @type {import('vue').PropType<Array<{ id: number }>>} */
-            type: Array,
+            /** @type {import('vue').PropType<Record<string, Array<{ id: number }>>>} */
+            type: Object,
             required: true,
         },
-    },
-    components: {
-        NavButton,
-        PeopleSelect,
-        FakeTable,
-        LocationSelect,
-        FormDateRangePicker,
-        FormSelectize,
-    },
-    computed: {
-        selectedServices() {
-            /** @type {number[]} */
-            const s = []
-            for (const key in this.services) {
-                if (this.services[key].checked) s.push(this.services[key].id)
-            }
-            return s
-        },
-        myTeams() {
-            const teams = this.myCities.flatMap((city) => this.teams[city] || [])
-            return teams.filter(
-                (team, index, allTeams) =>
-                    allTeams.findIndex((otherTeam) => otherTeam.id === team.id) === index,
-            )
-        },
-        myCityObject() {
-            return this.cities.find((city) => String(city.id) === String(this.myCities[0]))
-        },
-    },
-    mounted() {
-        this.getServices()
-        this.getRecipients()
     },
     data() {
         const pageProps = /** @type {import('../../Inputs/Types/PageTypes').PageProps} */ (
@@ -237,6 +214,26 @@ export default {
             message: '',
         }
     },
+    computed: {
+        selectedServices() {
+            /** @type {number[]} */
+            const s = []
+            for (const key in this.services) {
+                if (this.services[key].checked) s.push(this.services[key].id)
+            }
+            return s
+        },
+        myTeams() {
+            const teams = this.myCities.flatMap((city) => this.teams[city] || [])
+            return teams.filter(
+                (team, index, allTeams) =>
+                    allTeams.findIndex((otherTeam) => otherTeam.id === team.id) === index,
+            )
+        },
+        myCityObject() {
+            return this.cities.find((city) => String(city.id) === String(this.myCities[0]))
+        },
+    },
     watch: {
         async from() {
             await this.getServices()
@@ -257,6 +254,10 @@ export default {
         async onlyOpenServices() {
             await this.getServices()
         },
+    },
+    mounted() {
+        this.getServices()
+        this.getRecipients()
     },
     methods: {
         /**

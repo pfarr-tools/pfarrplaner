@@ -51,7 +51,14 @@ import FormCheck from '../../Ui/forms/FormCheck.vue'
 export default {
     name: 'FuneralsTabConfig',
     components: { FormCheck },
-    props: ['tab'],
+    props: {
+        tab: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            /** Liefert ein leeres Objekt als Standardwert. */
+            default: () => ({}),
+        },
+    },
     emits: ['update:config'],
     data() {
         // Die Konfiguration wird lokal vorgehalten und über update:config nach oben

@@ -31,7 +31,6 @@
         <template #navbar-left>
             <button
                 class="btn btn-primary"
-                @click.prevent="createWedding"
                 :disabled="
                     !(
                         wedding.city &&
@@ -41,14 +40,15 @@
                         wedding.spouse2_name
                     )
                 "
+                @click.prevent="createWedding"
             >
                 Erstellen
             </button>
         </template>
         <FormGroup label="Datum">
             <date-picker
-                :config="myDatePickerConfig"
                 v-model="wedding.date"
+                :config="myDatePickerConfig"
             />
         </FormGroup>
         <FormSelectize
@@ -67,21 +67,21 @@
             @set-location="setLocation"
         />
         <FormInput
+            v-model="wedding.spouse1_name"
             label="1. Ehepartner:in"
             placeholder="Nachname, Vorname"
             name="spouse1_name"
-            v-model="wedding.spouse1_name"
         />
         <FormInput
+            v-model="wedding.spouse2_name"
             label="2. Ehepartner:in"
             placeholder="Nachname, Vorname"
             name="spouse2_name"
-            v-model="wedding.spouse2_name"
         />
         <FormGroup :label="labels.pastor">
             <PeopleSelect
-                :people="people"
                 v-model="wedding.pastor"
+                :people="people"
                 :city="{ id: wedding.city }"
             />
         </FormGroup>
@@ -98,7 +98,32 @@ import PeopleSelect from '../../components/Ui/elements/PeopleSelect.vue'
 export default {
     name: 'WeddingWizard',
     components: { PeopleSelect, FormInput, LocationSelect, FormGroup, FormSelectize },
-    props: ['cities', 'locations', 'people', 'user'],
+    props: {
+        cities: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            /** Liefert eine leere Liste als Standardwert. */
+            default: () => [],
+        },
+        locations: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            /** Liefert eine leere Liste als Standardwert. */
+            default: () => [],
+        },
+        people: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            /** Liefert eine leere Liste als Standardwert. */
+            default: () => [],
+        },
+        user: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            /** Liefert ein leeres Objekt als Standardwert. */
+            default: () => ({}),
+        },
+    },
     data() {
         return {
             myDatePickerConfig: {

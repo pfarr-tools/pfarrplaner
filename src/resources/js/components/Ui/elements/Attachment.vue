@@ -29,15 +29,15 @@
 <template>
     <div
         class="attachment"
-        @click.prevent="download"
         :title="tooltipTitle"
+        @click.prevent="download"
     >
         <div class="attachment-content">
             <b
                 ><span
                     class="fa"
                     :class="attachment.icon"
-                ></span>
+                />
                 {{ attachment.title }}</b
             ><br />
             <small
@@ -60,7 +60,7 @@
                 title="Anhang löschen"
                 @click.prevent.stop="deleteAttachment($event)"
             >
-                <span class="mdi mdi-delete"></span>
+                <span class="mdi mdi-delete" />
             </button>
             <button
                 type="button"
@@ -72,7 +72,7 @@
                 <span
                     class="mdi"
                     :class="downloadIconClass"
-                ></span>
+                />
             </button>
         </div>
         <img
@@ -91,7 +91,7 @@
                 class="btn btn-dark lightbox-close"
                 title="Vorschau schließen"
             >
-                <span class="mdi mdi-close"></span>
+                <span class="mdi mdi-close" />
             </div>
             <div
                 class="lightbox"
@@ -130,7 +130,6 @@
 
 export default {
     name: 'Attachment',
-    emits: ['delete-attachment', 'show-lightbox'],
     props: {
         attachment: {
             /** @type {import('vue').PropType<AttachmentRecord>} */
@@ -138,8 +137,13 @@ export default {
             required: true,
         },
         allowDelete: Boolean,
-        inlineLightbox: { type: Boolean, default: true },
+        inlineLightbox: {
+            /** @type {import('vue').PropType<any>} */
+            type: Boolean,
+            default: true,
+        },
     },
+    emits: ['delete-attachment', 'show-lightbox'],
     data() {
         return {
             showLightBox: false,

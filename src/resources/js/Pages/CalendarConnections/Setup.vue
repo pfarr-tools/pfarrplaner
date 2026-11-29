@@ -33,60 +33,65 @@
                 class="btn btn-primary"
                 @click="saveConnection"
             >
-                <span class="d-inline d-md-none mdi mdi-content-save"></span
-                ><span class="d-none d-md-inline">Speichern</span>
+                <span class="d-inline d-md-none mdi mdi-content-save" /><span
+                    class="d-none d-md-inline"
+                    >Speichern</span
+                >
             </button>
             <button
                 class="btn btn-danger ms-1"
                 @click="deleteConnection"
             >
-                <span class="d-inline d-md-none mdi mdi-delete"></span
-                ><span class="d-none d-md-inline">Löschen</span>
+                <span class="d-inline d-md-none mdi mdi-delete" /><span class="d-none d-md-inline"
+                    >Löschen</span
+                >
             </button>
         </template>
         <FormInput
+            v-model="myConnection.title"
             name="title"
             label="Bezeichnung der Verbindung"
-            v-model="myConnection.title"
             autofocus
         />
         <fieldset>
             <legend>Inhalte</legend>
         </fieldset>
         <div
-            class="row"
             v-for="(city, key) in cities"
             :key="key"
+            class="row"
         >
-            <div class="col-md-4 text-bold">{{ city.name }}</div>
+            <div class="col-md-4 text-bold">
+                {{ city.name }}
+            </div>
             <div class="col-md-8">
                 <FormSelectize
-                    :options="myContentOptions"
                     v-model="myCitiesSync[city.id]['connection_type']"
+                    :options="myContentOptions"
                 />
             </div>
         </div>
         <FormSelectize
+            v-model="myConnection.include_vacations"
             name="include_vacations"
             label="Urlaub eintragen"
             :options="myVacationOptions"
-            v-model="myConnection.include_vacations"
         />
         <FormCheck
+            v-model="myConnection.include_hidden"
             name="include_hidden"
             label="Versteckte Gottesdienste mit einbeziehen"
-            v-model="myConnection.include_hidden"
         />
         <FormCheck
+            v-model="myConnection.include_alternate"
             name="include_hidden"
             label="Vorbereitungstermine mit einbeziehen"
             help="z.B. Taufgespräche, Trauergespräche, Traugespräche"
-            v-model="myConnection.include_alternate"
         />
         <FormCheck
+            v-model="myConnection.include_rite_anniversaries"
             name="include_rite_anniversaries"
             label="Erinnerung an den Jahrestag von Beerdigungen, Trauungen"
-            v-model="myConnection.include_rite_anniversaries"
         />
     </admin-layout>
 </template>
@@ -102,7 +107,20 @@ import FormCheck from '../../components/Ui/forms/FormCheck.vue'
 export default {
     name: 'Setup',
     components: { FormCheck, FormSelectize, FormInput },
-    props: ['calendarConnection', 'cities'],
+    props: {
+        calendarConnection: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            /** Liefert ein leeres Objekt als Standardwert. */
+            default: () => ({}),
+        },
+        cities: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            /** Liefert eine leere Liste als Standardwert. */
+            default: () => [],
+        },
+    },
     data() {
         // get cities / pivot data
         /** @type {CitySyncMap} */

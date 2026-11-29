@@ -28,58 +28,59 @@
 
 <template>
     <admin-layout title="Psalm bearbeiten">
-        <template v-slot:navbar-left>
+        <template #navbar-left>
             <SaveButton @click="savePsalm" />
             <NavButton
-                @click="saveAsCopy"
                 class="ms-1"
                 title="Kopie als neuen Psalm speichern"
                 type="light"
                 icon="mdi mdi-content-save-move-outline"
-                >Kopie speichern</NavButton
+                @click="saveAsCopy"
             >
+                Kopie speichern
+            </NavButton>
         </template>
         <div class="row">
             <div class="col-md-8">
                 <FormInput
-                    label="Titel des Psalms"
                     v-model="myPsalm.title"
+                    label="Titel des Psalms"
                 />
                 <FormTextarea
+                    v-model="myPsalm.intro"
                     name="intro"
                     label="Einleitende Worte"
-                    v-model="myPsalm.intro"
                 />
                 <FormTextarea
+                    v-model="myPsalm.text"
                     name="text"
                     label="Text"
-                    v-model="myPsalm.text"
                 />
                 <FormTextarea
+                    v-model="myPsalm.copyrights"
                     name="copyrights"
                     label="Copyrights"
-                    v-model="myPsalm.copyrights"
                 />
                 <div class="row">
                     <div class="col-10">
                         <FormInput
+                            v-model="myPsalm.songbook"
                             name="songbook"
                             label="Liederbuch"
-                            v-model="myPsalm.songbook"
                         />
                     </div>
                     <div class="col-2 form-group">
                         <FormInput
+                            v-model="myPsalm.songbook_abbreviation"
                             name="songbook_abbreviation"
                             label="Abkürzung"
-                            v-model="myPsalm.songbook_abbreviation"
                         />
                     </div>
                 </div>
                 <FormInput
+                    v-model="myPsalm.reference"
                     name="reference"
                     label="Liednummer"
-                    v-model="myPsalm.reference"
                 />
             </div>
             <div class="col-md-4">
@@ -120,7 +121,13 @@ export default {
         FormInput,
         SaveButton,
     },
-    props: ['psalm'],
+    props: {
+        psalm: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            default: null,
+        },
+    },
     data() {
         return {
             myPsalm: this.psalm,

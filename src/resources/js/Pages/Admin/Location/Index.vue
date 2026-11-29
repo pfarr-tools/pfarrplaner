@@ -115,6 +115,13 @@ import DatasetInfo from '../../../components/Ui/dataset/DatasetInfo.vue'
 import DatasetPager from '../../../components/Ui/dataset/DatasetPager.vue'
 import NavButton from '../../../components/Ui/buttons/NavButton.vue'
 
+/**
+ * Liefert ein leeres Array als Standardwert für Options-Properties.
+ *
+ * @returns {Array<unknown>} Ein neues, leeres Array.
+ */
+const emptyArrayDefault = () => []
+
 export default {
     name: 'Index',
     components: {
@@ -125,7 +132,13 @@ export default {
         DatasetPager,
         DatasetSearch,
     },
-    props: ['locations'],
+    props: {
+        locations: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            default: emptyArrayDefault,
+        },
+    },
     methods: {
         /**
          * Sucht Orte anhand des Namens ihrer Kirchengemeinde.

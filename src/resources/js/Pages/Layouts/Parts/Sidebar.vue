@@ -38,7 +38,7 @@
                 class="btn btn-sm btn-outline-secondary"
                 @click="$emit('close')"
             >
-                <i class="bi bi-x-lg"></i>
+                <i class="bi bi-x-lg" />
             </button>
         </div>
 
@@ -68,7 +68,7 @@
                         class="nav-icon"
                         :class="item.icon"
                         :style="{ color: item.icon_color || 'inherit' }"
-                    ></i>
+                    />
                     <span v-if="item.text">
                         {{ item.text }}
                     </span>
@@ -84,7 +84,7 @@
                         class="nav-icon"
                         :class="item.icon"
                         :style="{ color: item.icon_color || 'inherit' }"
-                    ></i>
+                    />
                     <span v-if="item.text">
                         {{ item.text }}
                     </span>
@@ -135,15 +135,15 @@
 
             <button
                 v-if="expanded"
-                @click="$emit('pin')"
                 class="btn btn-sm me-2 btn-outline-light"
                 :title="
                     pinned
                         ? 'Klicken, um Seitenleiste automatisch zu öffnen und zu schließen'
                         : 'Klicken, um Seitenleiste anzuheften'
                 "
+                @click="$emit('pin')"
             >
-                <i :class="pinned ? 'mdi mdi-pin-off-outline' : 'mdi mdi-pin-outline'"></i>
+                <i :class="pinned ? 'mdi mdi-pin-off-outline' : 'mdi mdi-pin-outline'" />
             </button>
         </div>
 
@@ -173,7 +173,7 @@
                         class="nav-icon"
                         :class="item.icon"
                         :style="{ color: item.icon_color || 'inherit' }"
-                    ></i>
+                    />
                     <span
                         v-if="expanded && item.text"
                         class="ms-1"
@@ -192,7 +192,7 @@
                         class="nav-icon"
                         :class="item.icon"
                         :style="{ color: item.icon_color || 'inherit' }"
-                    ></i>
+                    />
                     <span
                         v-if="expanded && item.text"
                         class="ms-1"
@@ -304,6 +304,7 @@ export default {
         hovered: Boolean,
         mobile: Boolean,
     },
+    emits: ['close', 'pin', 'hover'],
     /**
      * Initialer Zustand des Unterstützungs-Popups.
      *

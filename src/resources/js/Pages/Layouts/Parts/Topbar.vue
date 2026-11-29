@@ -7,19 +7,19 @@
             <i
                 class="mdi"
                 :class="mobileMenuOpen ? 'mdi-menu-open' : 'mdi-menu'"
-            ></i>
+            />
         </button>
 
         <!-- left navbar slot -->
         <div class="d-flex align-items-center me-auto">
-            <slot name="navbar-left"></slot>
+            <slot name="navbar-left" />
         </div>
 
         <div class="d-flex align-items-center ms-auto">
-            <slot name="navbar-right"></slot>
+            <slot name="navbar-right" />
             <div
-                class="nav-item dropdown"
                 v-if="enableControlSidebar"
+                class="nav-item dropdown"
                 data-bs-auto-close="outside"
             >
                 <button
@@ -29,7 +29,7 @@
                     aria-label="Seiteneinstellungen öffnen"
                     title="Seiteneinstellungen"
                 >
-                    <span class="mdi mdi-cog"></span>
+                    <span class="mdi mdi-cog" />
                 </button>
                 <div
                     class="dropdown-menu dropdown-menu-lg dropdown-menu-end topbar-settings-menu p-0"
@@ -49,7 +49,7 @@
                     class="btn btn-warning mr-1"
                     @click="$inertia.post(route('user.switchback'))"
                 >
-                    <i class="mdi mdi-account-switch"></i>
+                    <i class="mdi mdi-account-switch" />
                 </button>
             </div>
 
@@ -62,7 +62,7 @@
                     rel="noopener"
                     title="Hilfe öffnen"
                 >
-                    <i class="mdi mdi-help-circle-outline"></i>
+                    <i class="mdi mdi-help-circle-outline" />
                 </a>
             </div>
 
@@ -78,7 +78,7 @@
                     <i
                         v-if="!user.image"
                         class="mdi mdi-account"
-                    ></i>
+                    />
                     <img
                         v-else
                         class="rounded-circle topbar-user-avatar"
@@ -94,7 +94,7 @@
                             <i
                                 v-if="!user.image"
                                 class="mdi mdi-account"
-                            ></i>
+                            />
                             <img
                                 v-else
                                 class="rounded-circle"
@@ -105,7 +105,9 @@
                             />
                         </div>
                         <div class="profile-menu-copy">
-                            <div class="profile-menu-name">{{ user.name }}</div>
+                            <div class="profile-menu-name">
+                                {{ user.name }}
+                            </div>
                             <div
                                 v-if="user.email"
                                 class="profile-menu-email"
@@ -119,7 +121,7 @@
                             :href="route('user.profile')"
                             class="dropdown-item profile-menu-item"
                         >
-                            <span class="profile-menu-item-icon mdi mdi-cog-outline"></span>
+                            <span class="profile-menu-item-icon mdi mdi-cog-outline" />
                             <span>
                                 <strong>Einstellungen</strong><br />
                                 <small>Profil, Sicherheit und persönliche Optionen</small>
@@ -133,7 +135,7 @@
                             class="dropdown-item profile-menu-item profile-menu-item-danger"
                             @click="$inertia.post(route('logout'))"
                         >
-                            <span class="profile-menu-item-icon mdi mdi-logout"></span>
+                            <span class="profile-menu-item-icon mdi mdi-logout" />
                             <span>
                                 <strong>Abmelden</strong><br />
                                 <small>Sitzung auf diesem Gerät beenden</small>
@@ -158,6 +160,11 @@
 
 export default {
     name: 'Topbar',
+    props: {
+        enableControlSidebar: Boolean,
+        mobileMenuOpen: Boolean,
+    },
+    emits: ['toggleMobileMenu'],
     computed: {
         /**
          * Angemeldeter Benutzer aus den Inertia-Props.
@@ -195,10 +202,6 @@ export default {
 
             return `${baseUrl}${suffix}`
         },
-    },
-    props: {
-        enableControlSidebar: Boolean,
-        mobileMenuOpen: Boolean,
     },
 }
 </script>

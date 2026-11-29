@@ -51,10 +51,10 @@
                 v-if="dialogs[sheet.key]"
                 :title="dialogTitle(sheet)"
                 :allow-cancel="!sheet.configurationCloseOnly"
-                @close="handleDialogClose(sheet)"
-                @cancel="dialogs[sheet.key] = false"
                 :close-button-label="dialogCloseButtonLabel(sheet)"
                 cancel-button-label="Abbrechen"
+                @close="handleDialogClose(sheet)"
+                @cancel="dialogs[sheet.key] = false"
             >
                 <component
                     :is="sheet.configurationComponent"
@@ -96,12 +96,35 @@ export default {
         AIPromptLiturgySheetDialog,
     },
     props: {
-        service: { type: Object, required: true },
-        liturgySheets: { type: Object, required: true },
-        files: { type: Object, required: true },
-        offeringCertificate: { type: Object, default: null },
+        service: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            required: true,
+        },
+        liturgySheets: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            required: true,
+        },
+        files: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            required: true,
+        },
+        offeringCertificate: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            default: null,
+        },
     },
     emits: ['update:files'],
+    data() {
+        return {
+            myService: this.service,
+            uploading: false,
+            dialogs: this.createDialogs(this.liturgySheets),
+        }
+    },
     computed: {
         downloadableLiturgySheets() {
             return Object.values(this.liturgySheets).filter((sheet) => sheet && !sheet.isNotAFile)
@@ -158,13 +181,6 @@ export default {
             if (this.offeringCertificate) attachments.push(this.offeringCertificate)
             return attachments
         },
-    },
-    data() {
-        return {
-            myService: this.service,
-            uploading: false,
-            dialogs: this.createDialogs(this.liturgySheets),
-        }
     },
     watch: {
         liturgySheets(newSheets) {

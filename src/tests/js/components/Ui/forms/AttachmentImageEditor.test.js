@@ -3,6 +3,9 @@ import { describe, expect, it } from 'vitest'
 import AttachmentImageEditor from '@/components/Ui/forms/AttachmentImageEditor.vue'
 
 const file = new File(['image'], 'photo.jpg', { type: 'image/jpeg' })
+/**
+ * Mountet den Bildeditor mit einer Testdatei.
+ */
 const mountEditor = (props = {}) => mount(AttachmentImageEditor, { props: { file, ...props } })
 
 describe('AttachmentImageEditor', () => {
@@ -77,6 +80,9 @@ describe('AttachmentImageEditor', () => {
     it('renders a local file with the requested name', async () => {
         const wrapper = mountEditor()
         const canvas = {
+            /**
+             * Liefert einen Canvas-Mock mit toBlob für den Render-Test.
+             */
             toBlob: (callback) => callback(new Blob(['cropped'], { type: 'image/jpeg' })),
         }
 

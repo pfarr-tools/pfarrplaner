@@ -33,13 +33,13 @@
                 v-if="saving"
                 class="alert alert-warning"
             >
-                Änderungen werden gespeichert ... <span class="mdi mdi-spin mdi-loading"></span>
+                Änderungen werden gespeichert ... <span class="mdi mdi-spin mdi-loading" />
             </div>
             <div
                 v-if="saved"
                 class="alert alert-success"
             >
-                <span class="mdi mdi-check"></span> Änderungen wurden automatisch gespeichert.
+                <span class="mdi mdi-check" /> Änderungen wurden automatisch gespeichert.
             </div>
         </template>
         <Dataset
@@ -54,7 +54,7 @@
                             <thead>
                                 <tr>
                                     <th>Gottesdienst</th>
-                                    <th></th>
+                                    <th />
                                 </tr>
                             </thead>
                             <DatasetItem tag="tbody">
@@ -71,13 +71,13 @@
                                         </td>
                                         <td>
                                             <PeopleSelect
+                                                v-model="row.service.ministries[row.category]"
                                                 :label="ministryText(row.category)"
                                                 :people="people"
-                                                v-model="row.service.ministries[row.category]"
-                                                @input="updateService(row.service, row.category)"
                                                 :teams="teams"
                                                 :include-teams-from-city="row.service.city"
                                                 :city="row.service.city"
+                                                @input="updateService(row.service, row.category)"
                                             />
                                         </td>
                                         <td>
@@ -89,7 +89,7 @@
                                                 force-icon
                                                 title="Gottesdienst bearbeiten"
                                                 :href="route('service.edit', row.service)"
-                                            ></NavButton>
+                                            />
                                             <NavButton
                                                 class="btn-sm"
                                                 type="danger"
@@ -98,7 +98,7 @@
                                                 force-icon
                                                 title="Gottesdienst löschen"
                                                 @click="deleteService(row, rowIndex)"
-                                            ></NavButton>
+                                            />
                                         </td>
                                     </tr>
                                 </template>
@@ -148,7 +148,6 @@ import PeopleSelect from '../../../components/Ui/elements/PeopleSelect.vue'
 
 export default {
     name: 'Wizard',
-    props: ['user', 'services', 'ministries', 'people', 'teams'],
     components: {
         PeopleSelect,
         NavButton,
@@ -157,6 +156,38 @@ export default {
         DatasetInfo,
         DatasetPager,
         DatasetShow,
+    },
+    props: {
+        user: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            /** Liefert ein leeres Objekt als Standardwert. */
+            default: () => ({}),
+        },
+        services: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            /** Liefert eine leere Liste als Standardwert. */
+            default: () => [],
+        },
+        ministries: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            /** Liefert ein leeres Objekt als Standardwert. */
+            default: () => ({}),
+        },
+        people: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            /** Liefert eine leere Liste als Standardwert. */
+            default: () => [],
+        },
+        teams: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            /** Liefert ein leeres Objekt als Standardwert. */
+            default: () => ({}),
+        },
     },
     data() {
         const pageProps = /** @type {import('../../Inputs/Types/PageTypes').PageProps} */ (

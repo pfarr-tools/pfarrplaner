@@ -28,7 +28,7 @@
 
 <template>
     <admin-layout title="Übersicht der Gottesdienste nach AZE-Kategorie">
-        <template v-slot:navbar-left>
+        <template #navbar-left>
             <SaveButton
                 label="Erstellen"
                 title="Übersicht der eingenommenen Opfer erstellen"
@@ -42,22 +42,22 @@
         >
             <FormCsrfToken />
             <FormSelectize
+                v-model="myCities"
                 name="cities[]"
                 label="Bericht für folgende Kirchengemeinden erstellen"
-                v-model="myCities"
                 :options="cities"
                 multiple
             />
             <PeopleSelect
+                v-model="myPeople"
                 name="people[]"
                 label="Bericht für folgende Personen erstellen"
                 :people="people"
-                v-model="myPeople"
             />
             <form-date-range-picker
-                label="Gottesdienste von"
                 v-model:from="myStart"
                 v-model:to="myEnd"
+                label="Gottesdienste von"
                 iso-date
             />
         </form>
@@ -72,12 +72,25 @@ import PeopleSelect from '../../../components/Ui/elements/PeopleSelect.vue'
 import { submitReportForm } from '../../../helpers/submitReportForm'
 export default {
     name: 'Setup',
-    props: ['people', 'cities'],
     components: {
         PeopleSelect,
         FormCsrfToken,
         FormSelectize,
         SaveButton,
+    },
+    props: {
+        people: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            /** Liefert eine leere Liste als Standardwert. */
+            default: () => [],
+        },
+        cities: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            /** Liefert eine leere Liste als Standardwert. */
+            default: () => [],
+        },
     },
     data() {
         const myStart = moment().startOf('year')

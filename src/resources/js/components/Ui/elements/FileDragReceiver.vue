@@ -28,8 +28,8 @@
 
 <template>
     <div
-        class="file-drag-receiver"
         :key="String(dragging)"
+        class="file-drag-receiver"
         :class="{ dragging: dragging }"
         @drop.prevent.stop="dropped"
         @dragenter.prevent="dragging = true"
@@ -52,8 +52,29 @@ const axios = window.axios
 
 export default {
     name: 'FileDragReceiver',
+    props: {
+        list: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            required: true,
+        },
+        uploadRoute: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            required: true,
+        },
+        title: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            default: '',
+        },
+        multi: {
+            /** @type { import('vue').PropType<any> } */
+            type: Boolean,
+            default: false,
+        },
+    },
     emits: ['input'],
-    props: ['list', 'uploadRoute', 'title', 'multi'],
     data() {
         return {
             dragging: false,

@@ -33,10 +33,10 @@
             type="button"
             data-bs-toggle="dropdown"
             aria-expanded="false"
-            @click.stop
             :title="label"
+            @click.stop
         >
-            <span class="mdi mdi-plus"></span>
+            <span class="mdi mdi-plus" />
             <span class="d-none d-md-inline ms-1">{{ label }}</span>
         </button>
         <div
@@ -48,35 +48,35 @@
                 class="dropdown-item"
                 @click.prevent="insert('Freetext')"
             >
-                <span class="mdi mdi-text me-2"></span> Freitext
+                <span class="mdi mdi-text me-2" /> Freitext
             </button>
             <button
                 type="button"
                 class="dropdown-item"
                 @click.prevent="insert('Psalm')"
             >
-                <span class="mdi mdi-hands-pray me-2"></span> Psalm
+                <span class="mdi mdi-hands-pray me-2" /> Psalm
             </button>
             <button
                 type="button"
                 class="dropdown-item"
                 @click.prevent="insert('Reading')"
             >
-                <span class="mdi mdi-book-open-variant me-2"></span> Schriftlesung
+                <span class="mdi mdi-book-open-variant me-2" /> Schriftlesung
             </button>
             <button
                 type="button"
                 class="dropdown-item"
                 @click.prevent="insert('Sermon')"
             >
-                <span class="mdi mdi-microphone me-2"></span> Predigt
+                <span class="mdi mdi-microphone me-2" /> Predigt
             </button>
             <button
                 type="button"
                 class="dropdown-item"
                 @click.prevent="insert('Song')"
             >
-                <span class="mdi mdi-music me-2"></span> Lied
+                <span class="mdi mdi-music me-2" /> Lied
             </button>
         </div>
     </div>
@@ -87,6 +87,7 @@ export default {
     name: 'LiturgyInsertMenu',
     props: {
         label: {
+            /** @type { import('vue').PropType<any> } */
             type: String,
             default: 'Hier einfügen',
         },

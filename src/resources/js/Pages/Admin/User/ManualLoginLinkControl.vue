@@ -75,7 +75,11 @@ import axios from 'axios'
 export default {
     name: 'ManualLoginLinkControl',
     props: {
-        userId: { type: Number, required: true },
+        userId: {
+            /** @type { import('vue').PropType<any> } */
+            type: Number,
+            required: true,
+        },
     },
     /**
      * Initialize transient URL state; the raw token is never persisted in page state.

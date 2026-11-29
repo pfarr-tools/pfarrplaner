@@ -58,7 +58,9 @@
                     }"
                 >
                     <div class="modal-header">
-                        <h5 class="modal-title">{{ title }}</h5>
+                        <h5 class="modal-title">
+                            {{ title }}
+                        </h5>
                         <button
                             v-if="allowCancel"
                             type="button"
@@ -67,12 +69,12 @@
                             aria-label="Fenster schließen"
                             @click.prevent="cancelModal('window')"
                         >
-                            <span aria-hidden="true"></span>
+                            <span aria-hidden="true" />
                         </button>
                     </div>
                     <div
-                        class="modal-body"
                         ref="body"
+                        class="modal-body"
                     >
                         <slot />
                     </div>
@@ -105,8 +107,13 @@
 export default {
     name: 'Modal',
     props: {
-        title: String,
+        title: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            default: '',
+        },
         allowCancel: {
+            /** @type { import('vue').PropType<any> } */
             type: Boolean,
             default: true,
         },
@@ -138,9 +145,18 @@ export default {
             type: String,
             default: '90vw',
         },
-        minHeight: String,
-        maxHeight: String,
+        minHeight: {
+            /** @type {import('vue').PropType<any>} */
+            type: String,
+            default: '',
+        },
+        maxHeight: {
+            /** @type {import('vue').PropType<any>} */
+            type: String,
+            default: '',
+        },
     },
+    emits: ['shown', 'close', 'cancel'],
     data() {
         return {
             showModal: this.show,

@@ -59,6 +59,9 @@ export default {
         participants: {
             /** @type {import('vue').PropType<import('../calendarTypes').CalendarPerson[]>} */
             type: Array,
+            /**
+             * Standardwert für die Liste der Mitwirkenden.
+             */
             default: () => [],
         },
         category: {
@@ -66,7 +69,11 @@ export default {
             type: [String, Number],
             default: '',
         },
-        predicant: [Boolean, Number],
+        predicant: {
+            /** @type {import('vue').PropType<any>} */
+            type: [Boolean, Number],
+            default: false,
+        },
         text: {
             type: String,
             default: '',

@@ -30,7 +30,7 @@
     <td
         valign="top"
         class="calendar-cell"
-        v-bind:class="{
+        :class="{
             now: false, // TODO: next day
         }"
     >
@@ -46,11 +46,11 @@
                 :key="service.id"
             >
                 <CalendarService
-                    :service="service"
                     :key="service.id"
+                    :service="service"
                     :index="index"
                     :city="city"
-                    :targetMode="targetMode"
+                    :target-mode="targetMode"
                     :target="target"
                     @deleted="forwardDeletedService"
                 />
@@ -64,9 +64,44 @@ import CalendarServiceSkeleton from './Service/Skeleton.vue'
 
 export default {
     name: 'CalendarCell',
-    emits: ['deleted'],
-    props: ['city', 'day', 'services', 'targetMode', 'target', 'loading'],
     components: { CalendarServiceSkeleton, CalendarService },
+    props: {
+        city: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            /** Liefert ein leeres Objekt als Standardwert. */
+            default: () => ({}),
+        },
+        day: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            /** Liefert ein leeres Objekt als Standardwert. */
+            default: () => ({}),
+        },
+        services: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            /** Liefert eine leere Liste als Standardwert. */
+            default: () => [],
+        },
+        targetMode: {
+            /** @type {import('vue').PropType<any>} */
+            type: Boolean,
+            default: false,
+        },
+        target: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            /** Liefert ein leeres Objekt als Standardwert. */
+            default: () => ({}),
+        },
+        loading: {
+            /** @type {import('vue').PropType<any>} */
+            type: Boolean,
+            default: false,
+        },
+    },
+    emits: ['deleted'],
     computed: {
         skeletonCount() {
             return this.city?.is_org ? 3 : 2

@@ -31,62 +31,62 @@
         <template #navbar-left>
             <NavButton
                 v-if="role == 'editor'"
-                @click="saveAbsence"
                 type="primary"
                 icon="mdi mdi-content-save"
                 force-icon
                 :disabled="form.processing"
                 title="Abwesenheitseintrag speichern und zur Überprüfung absenden"
+                @click="saveAbsence"
             >
                 Zur Überprüfung absenden
             </NavButton>
 
             <SaveButton
                 v-if="role == 'self-editor'"
-                @click="saveAbsence"
                 :disabled="form.processing"
                 class="btn btn-primary"
                 title="Abwesenheitseintrag speichern"
+                @click="saveAbsence"
             />
 
             <NavButton
                 v-if="role == 'admin'"
-                @click="checkAndSave()"
                 type="success"
                 icon="mdi mdi-check"
                 force-icon
+                @click="checkAndSave()"
             >
                 Zur Genehmigung weiterleiten
             </NavButton>
 
             <NavButton
                 v-if="role == 'approver'"
-                @click="approveAndSave()"
                 type="success"
                 icon="mdi mdi-check"
                 force-icon
+                @click="approveAndSave()"
             >
                 Genehmigen
             </NavButton>
 
             <NavButton
                 v-if="role == 'approver'"
-                @click="returnAndSave()"
                 class="ms-1"
                 type="warning"
                 icon="mdi mdi-undo"
                 force-icon
+                @click="returnAndSave()"
             >
                 Erneut überprüfen lassen
             </NavButton>
 
             <NavButton
                 v-if="role == 'admin' || role == 'approver'"
-                @click="rejectAbsence"
                 class="ms-1"
                 type="danger"
                 icon="mdi mdi-close-octagon"
                 force-icon
+                @click="rejectAbsence"
             >
                 Ablehnen
             </NavButton>
@@ -98,7 +98,7 @@
                 title="Abwesenheit löschen"
                 @click.prevent="deleteAbsence"
             >
-                <span class="mdi mdi-delete"></span>
+                <span class="mdi mdi-delete" />
                 <span class="d-none d-md-inline">Löschen</span>
             </button>
         </template>
@@ -134,9 +134,9 @@
 
                 <FormTextarea
                     v-if="form.workflow_status == 0 && role == 'admin'"
+                    v-model="form.admin_notes"
                     name="admin_notes"
                     label="Bemerkungen zur Überprüfung"
-                    v-model="form.admin_notes"
                 />
 
                 <CheckedProcessItem
@@ -164,8 +164,8 @@
 
                 <FormTextarea
                     v-if="role == 'approver'"
-                    label="Bemerkungen zur Genehmigung"
                     v-model="form.approver_notes"
+                    label="Bemerkungen zur Genehmigung"
                     name="approver_notes"
                 />
             </div>
@@ -206,55 +206,55 @@
             >
                 <!-- ✅ NEW: v-model DateRangeInput -->
                 <DateRangeInput
-                    label="Zeitraum"
                     v-model="dateRange"
+                    label="Zeitraum"
                     :disabled="!mayEdit"
                 />
 
                 <FormInput
+                    v-model="form.reason"
                     label="Beschreibung"
                     help="Grund der Abwesenheit"
                     name="reason"
                     placeholder="z.B. Urlaub"
-                    v-model="form.reason"
                     :disabled="!mayEdit"
                 />
 
                 <FormCheck
+                    v-model="form.sick_days"
                     label="Es handelt sich um eine Krankmeldung"
                     name="sick_days"
-                    v-model="form.sick_days"
                     :disabled="!mayEdit"
                 />
 
                 <hr />
 
                 <FormTextarea
-                    label="Interne Anmerkungen"
                     v-model="form.internal_notes"
+                    label="Interne Anmerkungen"
                     name="internal_notes"
                     :disabled="!mayEdit"
                 />
 
                 <div
-                    class="row"
                     v-if="role == 'self-editor'"
+                    class="row"
                 >
                     <div class="col-md-6">
                         <FormCheck
-                            label="Von der zuständigen Stelle genehmigt"
                             v-model="setApproved"
+                            label="Von der zuständigen Stelle genehmigt"
                             :is-checked-item="true"
                         />
                     </div>
 
                     <div
-                        class="col-md-6"
                         v-if="setApproved"
+                        class="col-md-6"
                     >
                         <FormDatePicker
-                            label="Datum der Genehmigung"
                             v-model="form.approved_at"
+                            label="Datum der Genehmigung"
                             :is-checked-item="true"
                         />
                     </div>
@@ -267,21 +267,21 @@
                 :active-tab="myActiveTab"
             >
                 <FakeTable
+                    :key="form.replacements.length"
                     :columns="[3, 2, 4, 1]"
                     :headers="['Vertreter:in', 'oder: Pool', 'Zeitraum', '']"
                     collapsed-header="Vertreten durch"
                     class="mt-3"
-                    :key="form.replacements.length"
                 >
                     <div
-                        class="row py-1 fake-table-row"
                         v-for="(replacement, index) in form.replacements"
                         :key="index"
+                        class="row py-1 fake-table-row"
                     >
                         <div class="col-md-3">
                             <PeopleSelect
-                                :people="users"
                                 v-model="replacement.users"
+                                :people="users"
                                 :city="form.user.cities[0]"
                                 :disabled="!mayEdit"
                             />
@@ -289,8 +289,8 @@
 
                         <div class="col-md-2">
                             <FormSelectize
-                                :options="form.user.pools"
                                 v-model="replacement.pool_id"
+                                :options="form.user.pools"
                             />
                         </div>
 
@@ -305,10 +305,10 @@
                         <div class="col-md-1 text-end">
                             <button
                                 class="btn btn-danger"
-                                @click.prevent="deleteReplacement(index)"
                                 :disabled="!mayEdit"
+                                @click.prevent="deleteReplacement(index)"
                             >
-                                <span class="mdi mdi-delete"></span>
+                                <span class="mdi mdi-delete" />
                             </button>
                         </div>
                     </div>
@@ -316,8 +316,8 @@
 
                 <button
                     class="btn btn-light"
-                    @click.prevent="addReplacement"
                     :disabled="!mayEdit"
+                    @click.prevent="addReplacement"
                 >
                     Vertretung hinzufügen
                 </button>
@@ -325,8 +325,8 @@
                 <hr />
 
                 <FormTextarea
-                    label="Notizen für die Vertretung"
                     v-model="form.replacement_notes"
+                    label="Notizen für die Vertretung"
                     name="replacement_notes"
                     :disabled="!mayEdit"
                 />
@@ -339,6 +339,7 @@
                 <h3>Angehängte Dateien</h3>
 
                 <AttachmentList
+                    :key="form.attachments.length"
                     v-model="form.attachments"
                     delete-route-name="absence.detach"
                     :parent-object="form"
@@ -349,7 +350,6 @@
                         target_type: 'App\\Models\\Leave\\Absence',
                         target_id: form.id,
                     }"
-                    :key="form.attachments.length"
                 />
             </Tab>
         </Tabs>
@@ -398,7 +398,37 @@ export default {
         SaveButton,
     },
 
-    props: ['absence', 'users', 'mayCheck', 'mayApprove', 'maySelfAdminister', 'activeTab'],
+    props: {
+        absence: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            default: null,
+        },
+        users: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            /**
+             * Liefert als Standardwert eine leere Liste.
+             */
+            default: () => [],
+        },
+        mayCheck: {
+            type: Boolean,
+            default: false,
+        },
+        mayApprove: {
+            type: Boolean,
+            default: false,
+        },
+        maySelfAdminister: {
+            type: Boolean,
+            default: false,
+        },
+        activeTab: {
+            type: String,
+            default: '',
+        },
+    },
 
     data() {
         const form = this.$inertia.form({
@@ -490,6 +520,16 @@ export default {
 
         fileCount() {
             return this.form.attachments.length
+        },
+    },
+    watch: {
+        activeTab(value) {
+            this.myActiveTab = value ?? 'home'
+        },
+        setApproved(value) {
+            if (!this.maySelfAdminister) return
+
+            this.form.workflow_status = value ? 11 : 10
         },
     },
 
@@ -622,16 +662,6 @@ export default {
                     year: moment(this.form.from).format('YYYY'),
                 },
             })
-        },
-    },
-    watch: {
-        activeTab(value) {
-            this.myActiveTab = value ?? 'home'
-        },
-        setApproved(value) {
-            if (!this.maySelfAdminister) return
-
-            this.form.workflow_status = value ? 11 : 10
         },
     },
 }

@@ -35,6 +35,7 @@
             Prüfungen.
         </p>
         <FakeTable
+            v-else
             :headers="[
                 'Ziel',
                 'Erreichbar',
@@ -43,7 +44,6 @@
                 'Neuestes Backup',
                 'Benötigter Speicherplatz',
             ]"
-            v-else
             :columns="[2, 2, 2, 2, 2, 2]"
             collapsed-header="Backups"
         >
@@ -73,9 +73,15 @@
                         negative="ungesund"
                     />
                 </div>
-                <div class="col-md-2">{{ backup.amount }}</div>
-                <div class="col-md-2">{{ backup.newest }}</div>
-                <div class="col-md-2">{{ backup.usedStorage }}</div>
+                <div class="col-md-2">
+                    {{ backup.amount }}
+                </div>
+                <div class="col-md-2">
+                    {{ backup.newest }}
+                </div>
+                <div class="col-md-2">
+                    {{ backup.usedStorage }}
+                </div>
             </div>
         </FakeTable>
     </div>
@@ -88,7 +94,16 @@ import CheckedProcessItem from '../Ui/elements/CheckedProcessItem.vue'
 export default {
     name: 'AdminBackupTab',
     components: { CheckedProcessItem, FakeTable },
-    props: ['backups'],
+    props: {
+        backups: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            /**
+             * Liefert als Standardwert eine leere Liste.
+             */
+            default: () => [],
+        },
+    },
     data() {
         return {}
     },

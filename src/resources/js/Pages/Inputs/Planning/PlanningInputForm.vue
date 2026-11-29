@@ -39,13 +39,13 @@
                 v-if="saving"
                 class="alert alert-warning"
             >
-                Änderungen werden gespeichert ... <span class="mdi mdi-spin mdi-loading"></span>
+                Änderungen werden gespeichert ... <span class="mdi mdi-spin mdi-loading" />
             </div>
             <div
                 v-if="saved"
                 class="alert alert-success"
             >
-                <span class="mdi mdi-check"></span> Änderungen wurden automatisch gespeichert.
+                <span class="mdi mdi-check" /> Änderungen wurden automatisch gespeichert.
             </div>
         </template>
         <div v-if="serviceSlugs.length - serviceLoaded == 0">
@@ -89,7 +89,8 @@
                                                         force-no-text
                                                         title="Gottesdienst bearbeiten (in neuem Tab)"
                                                         @click="editService(row)"
-                                                        >Bearbeiten
+                                                    >
+                                                        Bearbeiten
                                                     </NavButton>
                                                 </div>
                                             </td>
@@ -98,12 +99,6 @@
                                                 :key="ministryKey + rowIndex"
                                             >
                                                 <PeopleSelect
-                                                    :label="ministry"
-                                                    :people="users"
-                                                    :teams="teams"
-                                                    :include-teams-from-city="row.city"
-                                                    :city="row.city"
-                                                    v-model="row.ministries[ministryKey]"
                                                     :key="
                                                         'people_' +
                                                         rowIndex +
@@ -112,8 +107,14 @@
                                                         '_' +
                                                         users.length
                                                     "
+                                                    v-model="row.ministries[ministryKey]"
+                                                    :label="ministry"
+                                                    :people="users"
+                                                    :teams="teams"
+                                                    :include-teams-from-city="row.city"
+                                                    :city="row.city"
                                                     @added="onPersonAdded"
-                                                    @update:modelValue="
+                                                    @update:model-value="
                                                         onMinistryChanged(row, ministryKey, $event)
                                                     "
                                                 />
@@ -188,6 +189,32 @@ export default {
             required: true,
         },
     },
+    data() {
+        let columnWidth = 4
+        const ministryCount = Object.keys(this.ministries).length
+        if (ministryCount === 1) columnWidth = 12
+        if (ministryCount === 2) columnWidth = 6
+
+        return {
+            basicMinistryKeys: {
+                P: 'pastors',
+                O: 'organists',
+                M: 'sacristans',
+                A: 'otherParticipants',
+            },
+            serviceLoaded: 0,
+            services: /** @type {import('../Types/PageTypes').PlanningService[]} */ ([]),
+            columnWidth: columnWidth,
+            saving: false,
+            saved: false,
+            showEntries: 25,
+            addPerson: /** @type {Record<string, unknown> | null} */ (null),
+            saveHandlers: /** @type {Record<string, () => void>} */ ({}),
+            saveQueue:
+                /** @type {Record<string, import('../Types/PageTypes').PlanningServiceSnapshot>} */ ({}),
+            saveInFlight: /** @type {Record<string, boolean>} */ ({}),
+        }
+    },
     created() {
         const myMinistries = []
         Object.keys(this.ministries).forEach((ministry) => {
@@ -228,32 +255,6 @@ export default {
                 this.serviceLoaded++
             }
         })
-    },
-    data() {
-        let columnWidth = 4
-        const ministryCount = Object.keys(this.ministries).length
-        if (ministryCount === 1) columnWidth = 12
-        if (ministryCount === 2) columnWidth = 6
-
-        return {
-            basicMinistryKeys: {
-                P: 'pastors',
-                O: 'organists',
-                M: 'sacristans',
-                A: 'otherParticipants',
-            },
-            serviceLoaded: 0,
-            services: /** @type {import('../Types/PageTypes').PlanningService[]} */ ([]),
-            columnWidth: columnWidth,
-            saving: false,
-            saved: false,
-            showEntries: 25,
-            addPerson: /** @type {Record<string, unknown> | null} */ (null),
-            saveHandlers: /** @type {Record<string, () => void>} */ ({}),
-            saveQueue:
-                /** @type {Record<string, import('../Types/PageTypes').PlanningServiceSnapshot>} */ ({}),
-            saveInFlight: /** @type {Record<string, boolean>} */ ({}),
-        }
     },
     methods: {
         /**

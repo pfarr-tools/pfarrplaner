@@ -38,6 +38,7 @@
             <div ref="container">
                 <Multiselect
                     :id="myId + 'Input'"
+                    :key="personCreatedCounter"
                     :class="{ 'is-invalid': error }"
                     :model-value="myValue"
                     mode="tags"
@@ -48,7 +49,6 @@
                     :searchable="true"
                     :filter-results="true"
                     :disabled="disabled"
-                    :key="personCreatedCounter"
                     locale="de"
                     :no-results-text="{ de: 'Keine Ergebnisse gefunden', en: 'No results found' }"
                     :no-options-text="{ de: 'Die Liste ist leer', en: 'The list is empty' }"
@@ -57,19 +57,19 @@
                 >
                     <template #tag="{ option, handleTagRemove, disabled: tagDisabled }">
                         <span class="multiselect-tag">
-                            <span :class="option.type"></span>
+                            <span :class="option.type" />
                             {{ option.name }}
                             <span
                                 v-if="!tagDisabled"
                                 class="multiselect-tag-remove"
                                 @mousedown.prevent="handleTagRemove(option, $event)"
                             >
-                                <span class="multiselect-tag-remove-icon"></span>
+                                <span class="multiselect-tag-remove-icon" />
                             </span>
                         </span>
                     </template>
                     <template #option="{ option }">
-                        <span :class="option.type"></span>
+                        <span :class="option.type" />
                         <span class="ms-1">{{ option.name }}</span>
                         <template v-if="option.users && option.users.length">
                             <span class="ms-1 badge bg-dark">{{ option.users.length }}</span>
@@ -84,15 +84,15 @@
                         </template>
                     </template>
                     <template
-                        #afterlist
                         v-if="allowCreate && searchQuery"
+                        #afterlist
                     >
                         <div
                             class="create-person-option p-2"
                             style="cursor: pointer"
                             @mousedown.prevent="addPerson(searchQuery)"
                         >
-                            <span class="mdi mdi-account-plus"></span>
+                            <span class="mdi mdi-account-plus" />
                             Neue Person anlegen: <strong>{{ searchQuery }}</strong>
                         </div>
                     </template>
@@ -104,23 +104,23 @@
         </FormGroup>
         <Modal
             v-if="showNewPersonModal"
-            @close="closeNewPersonModal"
             :title="
                 ignoreSearchResults || searchResults.length == 0
                     ? 'Neue Person anlegen'
                     : 'Person übernehmen'
             "
-            @cancel="cancelNewPersonModal"
             :allow-close="ignoreSearchResults || searchResults.length == 0"
-            @shown="newPersonModalShown"
             close-button-label="Person speichern"
+            @close="closeNewPersonModal"
+            @cancel="cancelNewPersonModal"
+            @shown="newPersonModalShown"
         >
             <div
                 v-if="searchingForPerson"
                 class="searching-for-person text-muted"
             >
                 <div>Bitte warte, Person wird in anderen Kirchengemeinden gesucht...</div>
-                <span class="mdi mdi-spin mdi-loading"></span>
+                <span class="mdi mdi-spin mdi-loading" />
             </div>
             <div v-else>
                 <div
@@ -147,17 +147,19 @@
                                     />
                                 </td>
                                 <td class="text-start">
-                                    <div class="text-bold">{{ displayName(person, true) }}</div>
+                                    <div class="text-bold">
+                                        {{ displayName(person, true) }}
+                                    </div>
                                     <div>
                                         <span class="text-sm">in Kirchengemeinde</span
                                         ><span v-if="(person.city_scopes?.length || 0) > 1">n</span
                                         >:
                                         <div
+                                            v-for="scopeCity in person.city_scopes || []"
+                                            :key="scopeCity.id"
                                             class="badge bg-light"
-                                            v-for="city in person.city_scopes || []"
-                                            :key="city.id"
                                         >
-                                            {{ city.name }}
+                                            {{ scopeCity.name }}
                                         </div>
                                     </div>
                                 </td>
@@ -165,8 +167,9 @@
                                     <NavButton
                                         type="primary"
                                         @click="extendPersonScopeAndCloseModal(person)"
-                                        >Diese Person übernehmen</NavButton
                                     >
+                                        Diese Person übernehmen
+                                    </NavButton>
                                 </td>
                             </tr>
                         </tbody>
@@ -213,52 +216,52 @@
                         </div>
                     </div>
                     <FormInput
+                        id="newPersonName"
+                        ref="newPersonName"
+                        v-model="newPerson.name"
                         name="name"
                         label="Name"
-                        v-model="newPerson.name"
-                        ref="newPersonName"
-                        id="newPersonName"
                         :autofocus="true"
                     />
                     <hr />
                     <div class="row">
                         <div class="col-md-2">
                             <FormInput
+                                v-model="newPerson.title"
                                 name="title"
                                 label="Titel"
-                                v-model="newPerson.title"
                                 placeholder="z.B. Pfr."
                             />
                         </div>
                         <div class="col-md-5">
                             <FormInput
+                                v-model="newPerson.first_name"
                                 name="first_name"
                                 label="Vorname"
-                                v-model="newPerson.first_name"
                             />
                         </div>
                         <div class="col-md-5">
                             <FormInput
+                                v-model="newPerson.last_name"
                                 name="last_name"
                                 label="Nachname"
-                                v-model="newPerson.last_name"
                             />
                         </div>
                     </div>
                     <FormInput
+                        ref="newPersonEmail"
+                        v-model="newPerson.email"
                         name="email"
                         label="E-Mailadresse"
-                        v-model="newPerson.email"
                         type="email"
                         help="(falls bekannt)"
-                        ref="newPersonEmail"
                     />
                 </div>
             </div>
-            <template v-slot:additional-buttons>
+            <template #additional-buttons>
                 <button
-                    class="btn btn-light"
                     v-if="ignoreSearchResults"
+                    class="btn btn-light"
                     @click.prevent.stop="ignoreSearchResults = false"
                 >
                     &lt; Zurück zu den Suchergebnissen
@@ -318,23 +321,62 @@ let uuid = 0
 
 export default {
     name: 'PeopleSelect',
-    emits: ['input', 'update:modelValue', 'added', 'count'],
     components: { NavButton, Modal, FormInput, FormGroup, Multiselect, Avatar },
     props: {
-        label: String,
-        id: String,
+        label: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            default: '',
+        },
+        id: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            default: '',
+        },
         type: {
+            /** @type { import('vue').PropType<any> } */
             type: String,
             default: 'text',
         },
-        name: String,
-        modelValue: { type: null },
-        value: Array,
-        help: String,
-        placeholder: String,
-        error: String,
-        people: Array,
-        includeTeamsFromCity: Object,
+        name: {
+            /** @type {import('vue').PropType<any>} */
+            type: String,
+            default: '',
+        },
+        modelValue: {
+            type: null,
+            default: undefined,
+        },
+        value: {
+            type: Array,
+            /** Ohne übergebene Auswahl ist die Personenliste leer. */
+            default: () => [],
+        },
+        help: {
+            /** @type {import('vue').PropType<any>} */
+            type: String,
+            default: '',
+        },
+        placeholder: {
+            /** @type {import('vue').PropType<any>} */
+            type: String,
+            default: '',
+        },
+        error: {
+            /** @type {import('vue').PropType<any>} */
+            type: String,
+            default: '',
+        },
+        people: {
+            /** @type {import('vue').PropType<any>} */
+            type: Array,
+            required: true,
+        },
+        includeTeamsFromCity: {
+            /** @type {import('vue').PropType<any>} */
+            type: Object,
+            default: null,
+        },
         disabled: Boolean,
         teams: {
             type: Array,
@@ -342,7 +384,11 @@ export default {
                 return []
             },
         },
-        city: Object,
+        city: {
+            /** @type {import('vue').PropType<any>} */
+            type: Object,
+            default: null,
+        },
         allowCreate: {
             type: Boolean,
             default() {
@@ -350,13 +396,7 @@ export default {
             },
         },
     },
-    mounted() {
-        if (this.myId === '') this.myId = uid()
-        EventBus.listen(NewPersonAddedEvent, this.handleGlobalAddNewPersonEvent)
-    },
-    beforeUnmount() {
-        EventBus.remove(NewPersonAddedEvent, this.handleGlobalAddNewPersonEvent)
-    },
+    emits: ['input', 'update:modelValue', 'added', 'count'],
     data() {
         const instanceUuid = String(uuid)
         uuid += 1
@@ -465,6 +505,13 @@ export default {
                 .filter((cat) => groups[cat])
                 .map((cat) => ({ label: cat, options: groups[cat] }))
         },
+    },
+    mounted() {
+        if (this.myId === '') this.myId = uid()
+        EventBus.listen(NewPersonAddedEvent, this.handleGlobalAddNewPersonEvent)
+    },
+    beforeUnmount() {
+        EventBus.remove(NewPersonAddedEvent, this.handleGlobalAddNewPersonEvent)
     },
     methods: {
         /**

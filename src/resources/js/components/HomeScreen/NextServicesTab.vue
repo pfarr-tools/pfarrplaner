@@ -31,16 +31,16 @@
         <h2>{{ title }}</h2>
         <p>Angezeigt werden die Gottesdienste der nächsten 2 Monate.</p>
         <div
-            class="alert alert-info"
             v-if="services.length == 0"
+            class="alert alert-info"
         >
             Es sind keine anzuzeigenden Gottesdienste vorhanden.
         </div>
         <FakeTable
+            v-if="services.length > 0"
             :columns="[2, 4, 4, 2]"
             :headers="['Gottesdienst', 'Liturgie', 'Infos zum Gottesdienst', '']"
             collapsed-header="Gottesdienste"
-            v-if="services.length > 0"
         >
             <div
                 v-for="(service, serviceIndex) in services"
@@ -63,7 +63,7 @@
                         title="Im Kalender ansehen"
                         :href="route('calendar', moment(service.date).format('YYYY-MM'))"
                     >
-                        <span class="mdi mdi-calendar"></span>
+                        <span class="mdi mdi-calendar" />
                     </inertia-link>
                     <inertia-link
                         v-if="service.isEditable"
@@ -71,7 +71,7 @@
                         title="Gottesdienst bearbeiten"
                         :href="route('service.edit', { service: service.slug })"
                     >
-                        <span class="mdi mdi-pencil"></span>
+                        <span class="mdi mdi-pencil" />
                     </inertia-link>
                     <inertia-link
                         v-if="service.isEditable"
@@ -79,7 +79,7 @@
                         title="Liturgie bearbeiten"
                         :href="route('liturgy.editor', { service: service.slug })"
                     >
-                        <span class="mdi mdi-view-list"></span>
+                        <span class="mdi mdi-view-list" />
                     </inertia-link>
                     <inertia-link
                         v-if="service.isEditable"
@@ -87,7 +87,7 @@
                         title="Predigt bearbeiten"
                         :href="route('service.sermon.editor', { service: service.slug })"
                     >
-                        <span class="mdi mdi-microphone"></span>
+                        <span class="mdi mdi-microphone" />
                     </inertia-link>
                 </div>
             </div>
@@ -100,17 +100,37 @@ import LiturgicalInfo from '../Service/LiturgicalInfo.vue'
 import DetailsInfo from '../Service/DetailsInfo.vue'
 import FakeTable from '../Ui/FakeTable.vue'
 import BasicInfo from '../Service/BasicInfo.vue'
+
 export default {
     name: 'NextServicesTab',
     components: { BasicInfo, FakeTable, DetailsInfo, LiturgicalInfo },
     props: {
-        title: String,
-        description: String,
-        user: Object,
-        settings: Object,
+        title: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            default: null,
+        },
+        description: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            default: null,
+        },
+        user: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            default: undefined,
+        },
+        settings: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            default: undefined,
+        },
         services: {
             /** @type {import('vue').PropType<import('./homeScreenTypes').HomeScreenService[]>} */
             type: Array,
+            /**
+             * Liefert als Standardwert eine leere Gottesdienstliste.
+             */
             default: () => [],
         },
     },

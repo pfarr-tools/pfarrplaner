@@ -31,16 +31,16 @@
         <div class="row">
             <div class="col-md-6">
                 <FormCheck
+                    v-model="myService.baptism"
                     name="baptism"
                     label="Dies ist ein Taufgottesdienst."
-                    v-model="myService.baptism"
                 />
             </div>
             <div class="col-md-6">
                 <FormCheck
+                    v-model="myService.eucharist"
                     name="eucharist"
                     label="Dies ist ein Abendmahlsgottesdienst."
-                    v-model="myService.eucharist"
                 />
             </div>
         </div>
@@ -48,50 +48,50 @@
         <div class="row">
             <div class="col-md-6">
                 <FormInput
+                    v-model="myService.title"
                     name="title"
                     label="Abweichender Titel"
-                    v-model="myService.title"
                     help="z.B. für öffentliche Listen"
                 />
             </div>
             <div class="col-md-6">
                 <FormInput
+                    v-model="myService.description"
                     name="description"
                     label="Anmerkungen"
-                    v-model="myService.description"
                     help="Wird als Beschreibung in öffentlichen Listen angezeigt"
                 />
             </div>
         </div>
         <FormTextarea
+            v-model="myService.announcements"
             name="announcements"
             label="Zusätzliche Bekanntgaben"
-            v-model="myService.announcements"
             help="Bekanntgaben, die über die automatisch erstellte Terminliste hinausgehen."
         />
         <hr />
         <FormTextarea
+            v-model="myService.internal_remarks"
             name="internal_remarks"
             label="Interne Anmerkungen"
-            v-model="myService.internal_remarks"
             help="Diese Anmerkungen werden nirgends veröffentlicht, sondern sind nur hier zu sehen."
             pre-label="eye-slash"
         />
         <div class="row">
             <div class="col-md-6">
                 <FormSelectize
+                    v-model="myService.tags"
                     name="tags"
                     label="Kennzeichnungen"
-                    v-model="myService.tags"
                     help="Kennzeichnungen z.B. für den Gemeindebrief"
                     :items="tags"
                 />
             </div>
             <div class="col-md-6">
                 <FormSelectize
+                    v-model="myService.service_groups"
                     name="service_groups"
                     label="Dieser Gottesdienst gehört zu folgenden Gruppen"
-                    v-model="myService.service_groups"
                     help="Gruppen z.B. für den Gemeindebrief"
                     :items="serviceGroups"
                 />
@@ -115,9 +115,22 @@ export default {
         FormCheck,
     },
     props: {
-        service: { type: Object, required: true },
-        tags: { type: Array, default: () => [] },
-        serviceGroups: { type: Array, default: () => [] },
+        service: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            required: true,
+        },
+        tags: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            /** Standardwert für die Liste der Schlagwörter. */
+            default: () => [],
+        },
+        serviceGroups: {
+            type: Array,
+            /** Standardwert für die Liste der Gottesdienstgruppen. */
+            default: () => [],
+        },
     },
     emits: ['update:service'],
     data() {

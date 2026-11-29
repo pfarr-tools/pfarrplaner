@@ -52,8 +52,10 @@
                 title="Neuen Kalender verbinden"
                 :href="createRoute"
             >
-                <span class="d-inline d-md-none mdi mdi-calendar-plus"></span
-                ><span class="d-none d-md-inline">Neue Verbindung anlegen</span>
+                <span class="d-inline d-md-none mdi mdi-calendar-plus" /><span
+                    class="d-none d-md-inline"
+                    >Neue Verbindung anlegen</span
+                >
             </inertia-link>
             <button
                 v-else
@@ -61,8 +63,10 @@
                 title="Neue Kalenderverbindungen sind in dieser Installation nicht freigeschaltet"
                 disabled
             >
-                <span class="d-inline d-md-none mdi mdi-calendar-plus"></span
-                ><span class="d-none d-md-inline">Neue Verbindung anlegen</span>
+                <span class="d-inline d-md-none mdi mdi-calendar-plus" /><span
+                    class="d-none d-md-inline"
+                    >Neue Verbindung anlegen</span
+                >
             </button>
         </div>
         <FakeTable
@@ -72,26 +76,30 @@
             :headers="['Titel', 'URL', '']"
         >
             <div
-                class="row p-1"
                 v-for="(calendarConnection, key) in calendarConnections"
                 :key="key"
+                class="row p-1"
             >
-                <div class="col-md-5">{{ calendarConnection.title }}</div>
-                <div class="col-md-5"><CopyableCode :content="calendarConnection.uri" /></div>
+                <div class="col-md-5">
+                    {{ calendarConnection.title }}
+                </div>
+                <div class="col-md-5">
+                    <CopyableCode :content="calendarConnection.uri" />
+                </div>
                 <div class="col-md-2 text-end">
                     <button
                         class="btn btn-primary btn-sm"
-                        @click="editConnection(calendarConnection)"
                         title="Verbindung bearbeiten"
+                        @click="editConnection(calendarConnection)"
                     >
-                        <span class="mdi mdi-pencil"></span>
+                        <span class="mdi mdi-pencil" />
                     </button>
                     <button
                         class="btn btn-danger btn-sm"
-                        @click="deleteConnection(calendarConnection)"
                         title="Verbindung löschen"
+                        @click="deleteConnection(calendarConnection)"
                     >
-                        <span class="mdi mdi-delete"></span>
+                        <span class="mdi mdi-delete" />
                     </button>
                 </div>
             </div>
@@ -114,10 +122,17 @@ export default {
     name: 'CalendarConnectionsTab',
     components: { CopyableCode, FakeTable },
     props: {
-        user: { type: Object, required: true },
+        user: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            required: true,
+        },
         calendarConnections: {
             /** @type {import('vue').PropType<CalendarConnection[]>} */
             type: Array,
+            /**
+             * Standardwert für die Liste der Kalenderverbindungen.
+             */
             default: () => [],
         },
     },

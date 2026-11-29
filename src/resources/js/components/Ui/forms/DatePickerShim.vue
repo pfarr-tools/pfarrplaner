@@ -53,13 +53,34 @@ import { DateTime } from 'luxon'
 
 export default {
     name: 'DatePickerShim',
-    inheritAttrs: false,
     components: { VueDatePicker },
+    inheritAttrs: false,
     props: {
-        modelValue: { type: null, default: null },
-        config: { type: Object, default: () => ({ locale: 'de', format: 'DD.MM.YYYY' }) },
-        disabled: { type: Boolean, default: false },
-        isoDate: { type: Boolean, default: false },
+        modelValue: {
+            type: null,
+            default: null,
+        },
+        config: {
+            type: Object,
+            /**
+             * Liefert die Standard-Konfiguration für Datumsangaben.
+             */
+            default: () => ({ locale: 'de', format: 'DD.MM.YYYY' }),
+        },
+        disabled: {
+            /** @type {import('vue').PropType<any>} */
+            type: Boolean,
+            default: false,
+        },
+        isoDate: {
+            /** @type {import('vue').PropType<any>} */
+            type: Boolean,
+            default: false,
+        },
+    },
+    emits: ['update:modelValue', 'input'],
+    data() {
+        return { internalDate: this.parseInput(this.modelValue) }
     },
     computed: {
         momentFormat() {
@@ -90,9 +111,6 @@ export default {
                 pattern: this.parseTypedInput,
             }
         },
-    },
-    data() {
-        return { internalDate: this.parseInput(this.modelValue) }
     },
     watch: {
         modelValue(v) {

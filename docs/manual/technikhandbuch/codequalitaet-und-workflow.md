@@ -26,7 +26,15 @@ Im Repository-Stamm stehen folgende Befehle zur Verfügung:
   bei Befunden ab; der aktuelle Stand ist 0 Advisories.
 - Sicherheitstests unter `tests/Feature/Security*` prüfen signierte Links,
   Dokumenten-Downloads und administrative Endpunkte auf unberechtigte Zugriffe.
-- `./planer dev lint` führt ESLint mit Vue-Regeln aus.
+- `./planer dev lint` führt ESLint mit Vue-Regeln aus. Formatierungsregeln
+  sind zugunsten von Prettier abgeschaltet, damit sich beide Werkzeuge nicht
+  widersprechen; ESLint prüft semantische und fachliche Regeln und bricht auch
+  bei Warnungen ab. Rich-Text-Inhalte werden nicht mehr mit `v-html`, sondern
+  über die bereinigende `RichText`-Komponente (DOMPurify) dargestellt.
+- `./planer dev lint:fix` korrigiert automatisch behebbare ESLint-Befunde;
+  es ist der ausdrücklich dafür vorgesehene Korrekturbefehl und kein Teil
+  von `quality`. Generierte und vendored JavaScript-Dateien sind von der
+  Prüfung ausgenommen.
 - `./planer dev docs:check` prüft PHPDoc für den Bestand und JSDoc für
   geänderte JavaScript-/Vue-Dateien.
 - `./planer dev complexity:check` gibt nicht blockierende Lesbarkeitshinweise.

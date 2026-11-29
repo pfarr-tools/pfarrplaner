@@ -26,7 +26,15 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+/**
+ * Ereignis, das eine Änderung der Ausrichtung im Kalender anzeigt.
+ */
 export class CalendarNewOrientationEvent {
+    /**
+     * Erzeugt ein neues Ausrichtungs-Ereignis.
+     *
+     * @param {string} orientation - Die neu gewählte Ausrichtung.
+     */
     constructor(orientation) {
         this.orientation = orientation
     }

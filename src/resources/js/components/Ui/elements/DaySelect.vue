@@ -29,12 +29,12 @@
 <template>
     <FormGroup
         :id="myId"
+        v-slot="field"
         :input-id="`${myId}Input`"
         :name="name"
         :label="label"
         :help="help"
         :error="error"
-        v-slot="field"
     >
         <select
             :id="field.fieldId"
@@ -69,28 +69,68 @@ import { uid } from '../../../libraries/uid'
 
 export default {
     name: 'DaySelect',
-    emits: ['input', 'update:modelValue'],
     components: { FormGroup },
     props: {
-        label: String,
-        id: String,
+        label: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            default: null,
+        },
+        id: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            default: null,
+        },
         type: {
+            /** @type { import('vue').PropType<any> } */
             type: String,
             default: 'text',
         },
-        name: String,
-        modelValue: { type: null },
-        value: Object,
-        help: String,
-        placeholder: String,
-        error: String,
-        city: Object,
+        name: {
+            /** @type {import('vue').PropType<any>} */
+            type: String,
+            default: null,
+        },
+        modelValue: {
+            /** @type {import('vue').PropType<any>} */
+            type: Object,
+            default: null,
+        },
+        value: {
+            /** @type {import('vue').PropType<any>} */
+            type: Object,
+            default: null,
+        },
+        help: {
+            /** @type {import('vue').PropType<any>} */
+            type: String,
+            default: null,
+        },
+        placeholder: {
+            /** @type {import('vue').PropType<any>} */
+            type: String,
+            default: null,
+        },
+        error: {
+            /** @type {import('vue').PropType<any>} */
+            type: String,
+            default: null,
+        },
+        city: {
+            /** @type {import('vue').PropType<any>} */
+            type: Object,
+            default: null,
+        },
         days: {
             /** @type {import('vue').PropType<SelectableDay[]>} */
             type: Array,
+            /**
+             * Liefert als Standardwert ein leeres Array verfügbarer Tage.
+             */
             default: () => [],
         },
     },
+    emits: ['input', 'update:modelValue'],
     data() {
         const initVal = this.modelValue !== undefined ? this.modelValue : this.value
         return {

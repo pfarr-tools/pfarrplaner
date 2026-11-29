@@ -28,18 +28,19 @@
 
 <template>
     <admin-layout title="KI-Prompt">
-        <template v-slot:navbar-left>
+        <template #navbar-left>
             <NavButton
                 type="primary"
                 icon="mdi mdi-copy"
-                @click="copyToClipboard"
                 title="In die Zwischenablage kopieren"
-                >Prompt kopieren</NavButton
+                @click="copyToClipboard"
             >
+                Prompt kopieren
+            </NavButton>
         </template>
         <FormTextarea
-            label="Vorgeschlagener Prompt"
             v-model="myBody"
+            label="Vorgeschlagener Prompt"
             :rows="20"
         />
     </admin-layout>
@@ -51,13 +52,25 @@ import NavButton from '../../../components/Ui/buttons/NavButton.vue'
 
 export default {
     name: 'KIPrompt',
-    props: ['prompt', 'service'],
+    components: { NavButton, FormTextarea },
+    props: {
+        prompt: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            default: '',
+        },
+        service: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            /** Liefert ein leeres Objekt als Standardwert. */
+            default: () => ({}),
+        },
+    },
     data() {
         return {
             myBody: this.prompt,
         }
     },
-    components: { NavButton, FormTextarea },
     methods: {
         copyToClipboard() {
             const cb = navigator.clipboard

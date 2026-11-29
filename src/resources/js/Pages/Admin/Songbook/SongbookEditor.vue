@@ -28,28 +28,28 @@
 
 <template>
     <admin-layout title="Liederbuch bearbeiten">
-        <template v-slot:navbar-left>
+        <template #navbar-left>
             <SaveButton @click="saveSongbook" />
         </template>
         <FormInput
+            v-model="mySongbook.name"
             label="Titel"
             name="name"
-            v-model="mySongbook.name"
         />
         <FormInput
+            v-model="mySongbook.code"
             label="Kürzel"
             name="code"
-            v-model="mySongbook.code"
         />
         <FormInput
+            v-model="mySongbook.isbn"
             label="ISBN"
             name="isbn"
-            v-model="mySongbook.isbn"
         />
         <FormTextarea
+            v-model="mySongbook.description"
             label="Beschreibung"
             name="description"
-            v-model="mySongbook.description"
         />
         <div
             v-if="!mySongbook.id"
@@ -59,11 +59,11 @@
         </div>
         <div v-else>
             <FormImageAttacher
+                v-model="mySongbook.image"
                 :attach-route="route('songbook.cover.attach', { model: mySongbook.id })"
                 :detach-route="route('songbook.cover.detach', { model: mySongbook.id })"
                 label="Titelbild"
                 :handle-paste="true"
-                v-model="mySongbook.image"
             />
         </div>
     </admin-layout>
@@ -77,7 +77,13 @@ import FormImageAttacher from '../../../components/Ui/forms/FormImageAttacher.vu
 export default {
     name: 'SongbookEditor',
     components: { FormImageAttacher, FormTextarea, FormInput, SaveButton },
-    props: ['songbook'],
+    props: {
+        songbook: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            default: null,
+        },
+    },
     data() {
         return {
             mySongbook: this.songbook,

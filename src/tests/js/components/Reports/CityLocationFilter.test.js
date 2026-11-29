@@ -12,6 +12,9 @@ const locations = [
     { id: 21, name: 'Kapelle', city_id: 2, city: { name: 'Nebenort' } },
 ]
 
+/**
+ * Mountet den Gemeinde-/Ort-Filter mit Testprops.
+ */
 function mountIt(props = {}) {
     return mount(CityLocationFilter, {
         props: {
@@ -33,7 +36,7 @@ function mountIt(props = {}) {
 describe('CityLocationFilter', () => {
     it('filters locations to the selected cities', () => {
         const w = mountIt({ cityModelValue: [1] })
-        expect(w.vm.filteredLocations.map(item => item.id)).toEqual([11, 12])
+        expect(w.vm.filteredLocations.map((item) => item.id)).toEqual([11, 12])
     })
 
     it('emits selected city ids as an array', async () => {

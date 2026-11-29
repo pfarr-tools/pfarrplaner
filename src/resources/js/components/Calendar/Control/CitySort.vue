@@ -34,14 +34,14 @@
                 :list="list1"
                 item-key="id"
                 group="cities"
+                class="sortable-cities"
                 @start="drag = true"
                 @end="drag = false"
-                class="sortable-cities"
                 @change="handleChange"
             >
                 <template #item="{ element: city }">
                     <div class="sortable-city">
-                        <span class="mdi mdi-church"></span>
+                        <span class="mdi mdi-church" />
                         {{ city.name }}
                     </div>
                 </template>
@@ -54,14 +54,14 @@
                 :list="list2"
                 item-key="id"
                 group="cities"
+                class="sortable-cities"
                 @start="drag = true"
                 @end="drag = false"
-                class="sortable-cities"
                 @change="handleChange"
             >
                 <template #item="{ element: city }">
                     <div class="sortable-city sortable-city-muted">
-                        <span class="mdi mdi-church-outline"></span>
+                        <span class="mdi mdi-church-outline" />
                         {{ city.name }}
                     </div>
                 </template>

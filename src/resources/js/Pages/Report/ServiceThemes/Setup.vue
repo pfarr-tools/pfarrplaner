@@ -28,7 +28,7 @@
 
 <template>
     <admin-layout title="Themenplan der Gottesdienste erstellen">
-        <template v-slot:navbar-left>
+        <template #navbar-left>
             <SaveButton
                 label="Erstellen"
                 title="Themenplan der Gottesdienste erstellen"
@@ -42,18 +42,18 @@
         >
             <FormCsrfToken />
             <CityLocationFilter
+                v-model:city-model-value="myCities"
+                v-model:location-model-value="myLocations"
                 :cities="cities"
                 :locations="locations"
                 city-label="Themenplan für folgende Kirchengemeinden erstellen"
                 location-label="Auf folgende Orte beschränken"
                 location-placeholder="Leer lassen für alle Orte"
-                v-model:city-model-value="myCities"
-                v-model:location-model-value="myLocations"
             />
             <FormInput
+                v-model="myYear"
                 name="year"
                 label="Jahr"
-                v-model="myYear"
                 type="number"
             />
         </form>
@@ -68,8 +68,25 @@ import CityLocationFilter from '../../../components/Reports/CityLocationFilter.v
 import { submitReportForm } from '../../../helpers/submitReportForm'
 export default {
     name: 'Setup',
-    props: ['cities', 'locations'],
     components: { CityLocationFilter, FormInput, FormCsrfToken, SaveButton },
+    props: {
+        cities: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            /**
+             * Liefert als Standardwert eine leere Liste.
+             */
+            default: () => [],
+        },
+        locations: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            /**
+             * Liefert als Standardwert eine leere Liste.
+             */
+            default: () => [],
+        },
+    },
     data() {
         const pageProps = /** @type {import('../../Inputs/Types/PageTypes').PageProps} */ (
             /** @type {unknown} */ (this.$page.props)

@@ -29,17 +29,17 @@
 <template>
     <div class="template-info-pane">
         <FormInput
-            label="Titel"
             v-model="myTemplate.title"
+            label="Titel"
             autofocus
         />
         <FormTextarea
-            label="Beschreibung"
             v-model="myTemplate.description"
+            label="Beschreibung"
         />
         <FormInput
-            label="Quelle"
             v-model="myTemplate.special_location"
+            label="Quelle"
         />
     </div>
 </template>
@@ -50,15 +50,22 @@ import FormTextarea from '../../Ui/forms/FormTextarea.vue'
 
 export default {
     name: 'InfoPane',
-    emits: ['update:modelValue'],
     components: { FormTextarea, FormInput },
+    props: {
+        modelValue: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            /** Liefert ein leeres Objekt als Standardwert. */
+            default: () => ({}),
+        },
+    },
+    emits: ['update:modelValue'],
     data() {
         return {
             myTemplate: this.modelValue,
             editing: false,
         }
     },
-    props: ['modelValue'],
     watch: {
         myTemplate: {
             deep: true,

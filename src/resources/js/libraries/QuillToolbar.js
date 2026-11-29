@@ -27,13 +27,18 @@
  */
 
 /**
- * @source https://github.com/T-vK/DynamicQuillTools
+ * This class is derived from T-vK's DynamicQuillTools, available under a BSD-3 license.
  *
- * This class is derrived from T-vK's DynamicQuillTools, available under a BSD-3 license
+ * @see https://github.com/T-vK/DynamicQuillTools
  */
 
 /** @class Abstract class representing a tool for a Quill Editor toolbar. */
 export class QuillToolbarItem {
+    /**
+     * Initialisiert das Werkzeug mit den übergebenen Optionen und legt den Werkzeugleisten-Container an.
+     *
+     * @param {object} options - Konfiguration des Werkzeugs.
+     */
     constructor(options) {
         const me = this
         me.options = options
@@ -58,7 +63,7 @@ export class QuillToolbarItem {
      *
      * @param {Quill} quill - The Quill Editor instance that this tool should get added to.
      */
-    detach(quill) {
+    detach(_quill) {
         const me = this
         me.toolbarEl.removeChild(me.qlFormatsEl)
     }
@@ -102,7 +107,7 @@ export class QuillToolbarDropDown extends QuillToolbarItem {
     /**
      * Creates an instance of QuillToolbarDropDown.
      *
-     * @constructor
+     * @class
      * @param {object} [options] - The options/settings for this QuillToolbarDropDown.
      * @param {string} [options.id=`dropdown-${random10digitNumber}`] - The id of the quill tool.
      * @param {string} [options.label=""] - The default label that is being displayed before making a selection.
@@ -122,7 +127,7 @@ export class QuillToolbarDropDown extends QuillToolbarItem {
         const qlPickerLabel = document.createElement('span')
         qlPickerLabel.className = 'ql-picker-label'
         qlPicker.appendChild(qlPickerLabel)
-        qlPickerLabel.addEventListener('click', function (e) {
+        qlPickerLabel.addEventListener('click', function () {
             qlPicker.classList.toggle('ql-expanded')
         })
         window.addEventListener('click', function (e) {
@@ -161,7 +166,7 @@ export class QuillToolbarDropDown extends QuillToolbarItem {
             newItemEl.className = 'ql-picker-item'
             newItemEl.innerHTML = label
             newItemEl.setAttribute('data-value', value)
-            newItemEl.onclick = function (e) {
+            newItemEl.onclick = function () {
                 me.dropDownEl.classList.remove('ql-expanded')
                 if (me.options.rememberSelection) me.setLabel(label)
                 if (me.onSelect) me.onSelect(label, value, me.quill)
@@ -187,7 +192,7 @@ export class QuillToolbarDropDown extends QuillToolbarItem {
      * @param {string} value - The value of the newly selected item.
      * @param {Quill} quill - The quill instance the dropdown tool is attached to.
      */
-    onSelect(label, value, quill) {}
+    onSelect(_label, _value, _quill) {}
 }
 
 /** @class Class representing a button tool for a Quill Editor toolbar. */
@@ -195,7 +200,7 @@ export class QuillToolbarButton extends QuillToolbarItem {
     /**
      * Creates an instance of QuillToolbarButton.
      *
-     * @constructor
+     * @class
      * @param {object} [options] - The options/settings for this QuillToolbarButton.
      * @param {string} [options.id=`button-${random10digitNumber}`] - The id of the quill tool.
      * @param {string} [options.value] - The default hidden value of the button.
@@ -248,5 +253,5 @@ export class QuillToolbarButton extends QuillToolbarItem {
      *
      * @param {Quill} quill - The quill instance the dropdown tool is attached to.
      */
-    onClick(button, quill) {}
+    onClick(_button, _quill) {}
 }

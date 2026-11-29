@@ -31,13 +31,14 @@
         enable-control-sidebar="true"
         title="Gottesdienstvorlagen bearbeiten"
     >
-        <template v-slot:navbar-left>
+        <template #navbar-left>
             <NavButton
                 type="success"
-                @click="createTemplate"
                 icon="mdi mdi-plus"
-                >Neue Vorlage anlegen</NavButton
+                @click="createTemplate"
             >
+                Neue Vorlage anlegen
+            </NavButton>
         </template>
         <Dataset
             :ds-data="templates"
@@ -45,8 +46,8 @@
             :ds-search-in="['title', 'special_location', 'internal_remarks', 'description']"
         >
             <DatasetSearch
-                ds-search-placeholder="Suchen..."
                 ref="search"
+                ds-search-placeholder="Suchen..."
                 autofocus
             />
             <div class="row">
@@ -56,18 +57,22 @@
                             <thead>
                                 <tr>
                                     <th>Vorlage</th>
-                                    <th></th>
+                                    <th />
                                 </tr>
                             </thead>
                             <DatasetItem tag="tbody">
                                 <template #default="{ row }">
                                     <tr>
                                         <td style="width: 80%">
-                                            <div class="fw-bold">{{ row.title }}</div>
-                                            <div class="mb-2">{{ row.description }}</div>
+                                            <div class="fw-bold">
+                                                {{ row.title }}
+                                            </div>
+                                            <div class="mb-2">
+                                                {{ row.description }}
+                                            </div>
                                             <div
-                                                class="text-muted text-small"
                                                 v-if="row.internal_remarks"
+                                                class="text-muted text-small"
                                             >
                                                 Quelle: {{ row.internal_remarks }}
                                             </div>
@@ -80,25 +85,25 @@
                                                 type="light"
                                                 icon="mdi mdi-pencil"
                                                 title="Vorlage bearbeiten"
-                                                @click="editTemplate(row)"
                                                 force-icon
                                                 force-no-text
+                                                @click="editTemplate(row)"
                                             />
                                             <NavButton
                                                 type="light"
                                                 icon="mdi mdi-content-copy"
                                                 title="Vorlage duplizieren"
-                                                @click="duplicateTemplate(row)"
                                                 force-icon
                                                 force-no-text
+                                                @click="duplicateTemplate(row)"
                                             />
                                             <NavButton
                                                 type="danger"
                                                 icon="mdi mdi-delete"
                                                 title="Vorlage löschen"
-                                                @click="deleteTemplate(row)"
                                                 force-icon
                                                 force-no-text
+                                                @click="deleteTemplate(row)"
                                             />
                                         </td>
                                     </tr>
@@ -132,7 +137,6 @@ import NavButton from '../../../components/Ui/buttons/NavButton.vue'
  */
 
 export default {
-    props: ['templates'],
     components: {
         NavButton,
         Dataset,
@@ -140,6 +144,13 @@ export default {
         DatasetInfo,
         DatasetPager,
         DatasetSearch,
+    },
+    props: {
+        templates: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            default: null,
+        },
     },
     data() {
         return {

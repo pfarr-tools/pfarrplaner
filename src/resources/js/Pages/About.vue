@@ -97,17 +97,53 @@ export default {
     name: 'About',
     components: { DonationNotice, VueMarkdown },
 
-    props: [
-        'version',
-        'date',
-        'changelog',
-        'env',
-        'phpVersion',
-        'laravelVersion',
-        'appName',
-        'repositoryUrl',
-        'runtime',
-    ],
+    props: {
+        version: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            default: null,
+        },
+        date: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            default: null,
+        },
+        changelog: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            default: null,
+        },
+        env: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            default: null,
+        },
+        phpVersion: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            default: null,
+        },
+        laravelVersion: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            default: null,
+        },
+        appName: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            default: null,
+        },
+        repositoryUrl: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            default: null,
+        },
+        runtime: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            default: undefined,
+        },
+    },
     computed: {
         officialServer() {
             return window.location.href.includes('.pfarrplaner.de')

@@ -282,10 +282,23 @@ import FormCheck from '../../Ui/forms/FormCheck.vue'
 import FormDatePicker from '../../Ui/forms/FormDatePicker.vue'
 import FormInput from '../../Ui/forms/FormInput.vue'
 
+/**
+ * Liefert ein leeres Objekt als Standardwert für Options-Properties.
+ *
+ * @returns {Object} Ein neues, leeres Objekt.
+ */
+const emptyObjectDefault = () => ({})
+
 export default {
     name: 'RecurrenceTab',
     components: { FormInput, FormDatePicker, FormCheck, FormGroup },
-    props: ['service'],
+    props: {
+        service: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            default: emptyObjectDefault,
+        },
+    },
     data() {
         const myService = this.service
         myService.rrule = myService.rrule || ''

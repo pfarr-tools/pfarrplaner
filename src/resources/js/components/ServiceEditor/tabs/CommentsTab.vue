@@ -38,14 +38,13 @@
                 <div class="col-11">
                     <p class="comment-header pull-left">
                         <span class="comment-author"
-                            ><span class="mdi mdi-account"></span> {{ comment.user.name }}</span
+                            ><span class="mdi mdi-account" /> {{ comment.user.name }}</span
                         >
                         <span
                             v-if="comment.private"
                             class="mdi mdi-lock"
                             title="Dieser Kommentar ist nur für mich sichtbar."
-                        ></span
-                        ><br />
+                        /><br />
                         {{ moment(comment.created_at).locale('de').format('LLLL') }}
                     </p>
                 </div>
@@ -55,22 +54,24 @@
                         title="Kommentar löschen"
                         @click.prevent="deleteComment(comment.id, key)"
                     >
-                        <span class="mdi mdi-delete"></span>
+                        <span class="mdi mdi-delete" />
                     </button>
                 </div>
             </div>
-            <p class="comment-body">{{ comment.body }}</p>
+            <p class="comment-body">
+                {{ comment.body }}
+            </p>
         </div>
         <hr />
         <h3>Neuen Kommentar hinzufügen</h3>
         <FormCheck
-            name="private"
             v-model="newComment.private"
+            name="private"
             label="Dieser Kommentar soll nur für mich sichtbar sein"
         />
         <FormTextarea
-            name="body"
             v-model="newComment.body"
+            name="body"
             label="Kommentar"
         />
         <button
@@ -89,7 +90,13 @@ const axios = window.axios
 export default {
     name: 'CommentsTab',
     components: { FormTextarea, FormCheck },
-    props: ['service'],
+    props: {
+        service: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            required: true,
+        },
+    },
     data() {
         return {
             myService: this.service,

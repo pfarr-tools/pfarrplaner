@@ -52,7 +52,14 @@ import CheckedProcessItem from '../Ui/elements/CheckedProcessItem.vue'
 export default {
     name: 'DimissorialCheckItem',
     components: { CheckedProcessItem },
-    props: ['parent'],
+    props: {
+        parent: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            /** Liefert ein leeres Objekt als Standardwert. */
+            default: () => ({}),
+        },
+    },
 }
 </script>
 

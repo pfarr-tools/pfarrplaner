@@ -186,7 +186,13 @@ import NavButton from '../../components/Ui/buttons/NavButton.vue'
 export default {
     name: 'Index',
     components: { NavButton, Funeral, Wedding, Baptism, FakeTable, FormInput },
-    props: ['config'],
+    props: {
+        config: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            default: null,
+        },
+    },
     data() {
         const pageProps = /** @type {import('../Inputs/Types/PageTypes').PageProps} */ (
             /** @type {unknown} */ (this.$page.props)

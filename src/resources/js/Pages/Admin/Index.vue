@@ -46,8 +46,9 @@
                             class="btn btn-success"
                             :href="route('admin.cities.create')"
                             icon="mdi mdi-plus"
-                            >Neuer Ort</inertia-link
                         >
+                            Neuer Ort
+                        </inertia-link>
                     </div>
                 </h3>
                 <div
@@ -58,15 +59,15 @@
                         v-for="module in groupModules"
                         :key="module.url"
                         class="col-md-4 p-2 module"
-                        @click="$inertia.get(module.url)"
                         :title="'Klicken, um ' + module.text + ' zu verwalten'"
+                        @click="$inertia.get(module.url)"
                     >
                         <div class="fw-semibold">
                             <span
                                 v-if="module.icon"
                                 :class="module.icon"
                                 class="me-1"
-                            ></span>
+                            />
                             {{ module.text }}
                         </div>
                     </div>
@@ -79,7 +80,18 @@
 <script>
 export default {
     name: 'Index',
-    props: ['modules', 'canCreateCities'],
+    props: {
+        modules: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            required: true,
+        },
+        canCreateCities: {
+            /** @type { import('vue').PropType<any> } */
+            type: Boolean,
+            default: false,
+        },
+    },
 }
 </script>
 

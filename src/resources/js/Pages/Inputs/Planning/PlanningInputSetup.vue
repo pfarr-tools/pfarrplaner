@@ -39,34 +39,35 @@
                         : 'Du musst mindestens einen Dienst auswählen, um eine Planungstabelle erstellen zu können.'
                 "
                 @click="showTable"
-                >Planungstabelle anzeigen</NavButton
             >
+                Planungstabelle anzeigen
+            </NavButton>
         </template>
         <FormSelectize
+            v-model="setup.cities"
             label="Planungstabelle für folgende Kirchengemeinden erstellen"
             :options="cities"
-            v-model="setup.cities"
             name="cities"
             multiple
         />
         <FormSelectize
+            v-model="setup.locations"
             label="Auf folgende Orte beschränken"
             placeholder="Leer lassen für alle Orte"
-            v-model="setup.locations"
             :options="locations"
             multiple
         />
         <DateRangeInput
             label="Zeitraum"
             :model-value="dateRange"
-            @update:modelValue="onDateRangeChange"
+            @update:model-value="onDateRangeChange"
         />
         <FormSelectize
+            v-model="setup.ministries"
             name="ministries"
             label="Folgende Dienste anzeigen"
             :help="setup.ministries.length ? '' : 'Bitte wähle mindestens einen Dienst aus.'"
             :options="myMinistries"
-            v-model="setup.ministries"
             multiple
         />
     </admin-layout>
@@ -76,10 +77,40 @@
 import FormSelectize from '../../../components/Ui/forms/FormSelectize.vue'
 import NavButton from '../../../components/Ui/buttons/NavButton.vue'
 import DateRangeInput from '../../../components/Ui/elements/DateRangeInput.vue'
+/**
+ * Liefert ein leeres Array als Standardwert für Options-Properties.
+ *
+ * @returns {Array<unknown>} Ein neues, leeres Array.
+ */
+const emptyArrayDefault = () => []
+
+/**
+ * Liefert ein leeres Objekt als Standardwert für Options-Properties.
+ *
+ * @returns {Object} Ein neues, leeres Objekt.
+ */
+const emptyObjectDefault = () => ({})
+
 export default {
     name: 'PlanningInputSetup',
     components: { DateRangeInput, NavButton, FormSelectize },
-    props: ['cities', 'ministries', 'locations'],
+    props: {
+        cities: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            default: emptyArrayDefault,
+        },
+        ministries: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            default: emptyObjectDefault,
+        },
+        locations: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            default: emptyArrayDefault,
+        },
+    },
     data() {
         const myMinistries = []
         for (const ministryKey in this.ministries) {

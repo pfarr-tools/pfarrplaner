@@ -30,14 +30,14 @@
     <div class="default-fields">
         <FormInput
             id="defaultFieldTitle"
-            label="Titel im Ablaufplan"
             v-model="editedElement.title"
+            label="Titel im Ablaufplan"
         />
         <FormTextarea
             v-if="agendaMode"
             id="agendaInstructions"
-            label="Agendarische Hinweise"
             v-model="editedElement.data.agenda_instructions"
+            label="Agendarische Hinweise"
         />
         <div
             v-else-if="editedElement.data.agenda_instructions"

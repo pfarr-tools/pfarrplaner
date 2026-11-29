@@ -44,8 +44,16 @@ export default {
             type: Object,
             required: true,
         },
-        trail: [Boolean, Array],
-        trailer: String,
+        trail: {
+            /** @type {import('vue').PropType<any>} */
+            type: [Boolean, Array],
+            default: false,
+        },
+        trailer: {
+            /** @type {import('vue').PropType<any>} */
+            type: String,
+            default: '',
+        },
     },
 }
 </script>

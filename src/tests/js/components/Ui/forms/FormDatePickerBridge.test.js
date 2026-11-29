@@ -8,12 +8,17 @@ const DatePickerStub = {
     emits: ['update:modelValue', 'input', 'dp-update'],
 }
 
+/**
+ * Mountet die Datumsauswahl-Brücke mit übergebenen Properties.
+ */
 function mountPicker(props = {}) {
     return mount(FormDatePicker, {
         props,
         global: {
             stubs: {
-                FormGroup: { template: '<div><slot fieldId="testField" describedBy="" error="" /></div>' },
+                FormGroup: {
+                    template: '<div><slot fieldId="testField" describedBy="" error="" /></div>',
+                },
                 'date-picker': DatePickerStub,
             },
         },

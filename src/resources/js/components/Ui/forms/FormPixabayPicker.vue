@@ -46,7 +46,7 @@
                     class="mdi"
                     :class="loading ? 'mdi-loading mdi-spin' : 'mdi-magnify'"
                     aria-hidden="true"
-                ></span>
+                />
                 Suchen
             </button>
         </div>
@@ -84,7 +84,7 @@
                 <span
                     class="mdi mdi-loading mdi-spin"
                     aria-hidden="true"
-                ></span>
+                />
                 Ergebnisse werden geladen …
             </div>
             <div
@@ -112,7 +112,7 @@
                             <span
                                 class="mdi mdi-chevron-left"
                                 aria-hidden="true"
-                            ></span>
+                            />
                             Zurück
                         </button>
                         <button
@@ -125,7 +125,7 @@
                             <span
                                 class="mdi mdi-chevron-right"
                                 aria-hidden="true"
-                            ></span>
+                            />
                         </button>
                     </div>
                 </div>
@@ -171,8 +171,8 @@ import { resolveApiClient } from '../apiClient.js'
 
 export default {
     name: 'FormPixabayPicker',
-    emits: ['input'],
     components: { Modal },
+    emits: ['input'],
     data() {
         return {
             page: 1,

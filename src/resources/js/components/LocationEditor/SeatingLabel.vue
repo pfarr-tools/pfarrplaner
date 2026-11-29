@@ -37,10 +37,16 @@
 <script>
 export default {
     name: 'SeatingLabel',
-    props: ['value'],
+    props: {
+        value: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            default: undefined,
+        },
+    },
     computed: {
         color() {
-            let color = this.value.color || null
+            const color = this.value.color || null
             if (null === color && undefined !== this.value.seating_section)
                 return this.value.seating_section.color
             return color

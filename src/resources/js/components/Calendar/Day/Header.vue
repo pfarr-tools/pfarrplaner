@@ -28,18 +28,18 @@
 
 <template>
     <th
+        :ref="scrollToMe ? 'scrollToMe' : undefined"
         class="day-header-cell"
-        v-bind:class="{
+        :class="{
             now: false, // TODO: next day
             limited: day.day_type == 1, // DAY_TYPE_LIMITED
             collapsed: day.collapsed,
             'scroll-to-me': scrollToMe,
             sunday: today.isoWeekday() === 7,
         }"
-        :ref="scrollToMe ? 'scrollToMe' : undefined"
-        @click="clickHandler()"
         :title="headerTitle"
         :data-day="day.id"
+        @click="clickHandler()"
     >
         <div class="day-header-panel">
             <div class="day-header-top">
@@ -66,7 +66,7 @@
                         :class="normalizedLiturgy.litColor"
                         class="liturgy-color"
                         :title="normalizedLiturgy.feastCircleName"
-                    ></div>
+                    />
                     <BibleReference
                         :perikope="normalizedLiturgy.perikope"
                         title=""
@@ -86,13 +86,13 @@
             class="day-absences"
         >
             <div
-                class="vacation"
                 v-for="(absence, absenceIndex) in day.absences"
-                :absence="absence"
                 :key="absenceIndex"
+                class="vacation"
+                :absence="absence"
                 :title="absence.label"
             >
-                <span class="mdi mdi-earth"></span> {{ absence.name }}
+                <span class="mdi mdi-earth" /> {{ absence.name }}
             </div>
         </div>
     </th>
@@ -119,6 +119,35 @@ export default {
             type: String,
             default: null,
         },
+    },
+    emits: {
+        /**
+         * Meldet den neuen Zustand eines eingeklappten Tages.
+         *
+         * @param {unknown} payload - Zustand des Tages.
+         * @returns {boolean} Ob der Zustand gültig ist.
+         */
+        collapse: (payload) => payload !== null && typeof payload === 'object',
+    },
+    data: function () {
+        let scrollToMe = false
+        if (this.scrollToDate) {
+            if (
+                dayjs(this.scrollToDate).format('YYYYMMDD') ===
+                dayjs(this.day.date).format('YYYYMMDD')
+            ) {
+                scrollToMe = true
+            }
+        }
+
+        const pageProps = /** @type {import('../calendarTypes').CalendarPageProps} */ (
+            /** @type {unknown} */ (this.$page.props)
+        )
+        return {
+            limited: this.day.day_type === 1,
+            scrollToMe,
+            currentUser: pageProps.currentUser.data.id,
+        }
     },
     computed: {
         today() {
@@ -151,26 +180,6 @@ export default {
             if (this.day.day_type === 1) title += ' (eingeschränkter Tag)'
             return title
         },
-    },
-    data: function () {
-        let scrollToMe = false
-        if (this.scrollToDate) {
-            if (
-                dayjs(this.scrollToDate).format('YYYYMMDD') ===
-                dayjs(this.day.date).format('YYYYMMDD')
-            ) {
-                scrollToMe = true
-            }
-        }
-
-        const pageProps = /** @type {import('../calendarTypes').CalendarPageProps} */ (
-            /** @type {unknown} */ (this.$page.props)
-        )
-        return {
-            limited: this.day.day_type === 1,
-            scrollToMe,
-            currentUser: pageProps.currentUser.data.id,
-        }
     },
     methods: {
         /**

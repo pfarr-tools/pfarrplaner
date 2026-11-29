@@ -81,7 +81,13 @@ export default {
         FormGroup,
         FormInput,
     },
-    props: ['seatingSection'],
+    props: {
+        seatingSection: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            default: null,
+        },
+    },
     data() {
         const mySection = this.seatingSection
         mySection.color = mySection.color ? fromString(mySection.color).toHexString() : '#000000'

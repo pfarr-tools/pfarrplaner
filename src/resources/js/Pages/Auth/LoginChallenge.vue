@@ -122,6 +122,9 @@ export default {
                 { code: this.code },
                 {
                     preserveState: true,
+                    /**
+                     * Setzt nach Abschluss des Vorgangs den Ladezustand zurück.
+                     */
                     onFinish: () => {
                         this.processing = false
                     },

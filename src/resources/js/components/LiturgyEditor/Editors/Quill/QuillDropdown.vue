@@ -37,7 +37,7 @@
             <span
                 v-if="icon"
                 :class="icon"
-            ></span>
+            />
             {{ myLabel }}
         </button>
         <div
@@ -64,8 +64,33 @@
 <script>
 export default {
     name: 'QuillDropdown',
+    props: {
+        title: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            default: '',
+        },
+        label: {
+            type: String,
+            default: '',
+        },
+        icon: {
+            type: String,
+            default: '',
+        },
+        items: {
+            type: Object,
+            /**
+             * Liefert als Standardwert ein leeres Objekt.
+             */
+            default: () => ({}),
+        },
+        remember: {
+            type: Boolean,
+            default: false,
+        },
+    },
     emits: ['input'],
-    props: ['title', 'label', 'icon', 'items', 'remember'],
     data() {
         return {
             t: false,

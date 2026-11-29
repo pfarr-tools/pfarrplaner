@@ -56,7 +56,7 @@
                         data-bs-toggle="dropdown"
                         aria-expanded="false"
                     >
-                        <span class="mdi mdi-account-multiple-outline"></span>
+                        <span class="mdi mdi-account-multiple-outline" />
                         <span class="d-none d-md-inline"> Angezeigte Personen </span>
                         <span class="badge rounded-pill bg-secondary ms-1">
                             {{ activeToggleableUsersCount }}/{{ plannerVisibilityUsers.length }}
@@ -70,7 +70,9 @@
                             v-for="section in plannerVisibilitySections"
                             :key="section.label"
                         >
-                            <div class="dropdown-header">{{ section.label }}</div>
+                            <div class="dropdown-header">
+                                {{ section.label }}
+                            </div>
                             <button
                                 v-for="user in section.users"
                                 :key="'toggle-' + user.id"
@@ -112,7 +114,9 @@
                                         class="cal-cell text-center planner-day-header"
                                         :class="headerDayClass(day)"
                                     >
-                                        <div class="fw-semibold">{{ day.weekdayShort }}</div>
+                                        <div class="fw-semibold">
+                                            {{ day.weekdayShort }}
+                                        </div>
                                         <div>{{ day.dayOfMonth }}</div>
                                     </th>
                                 </tr>
@@ -124,14 +128,14 @@
                                     class="planner-skeleton-row"
                                 >
                                     <th class="user-name planner-sticky-column">
-                                        <div class="planner-skeleton planner-skeleton-name"></div>
+                                        <div class="planner-skeleton planner-skeleton-name" />
                                     </th>
                                     <td
                                         v-for="day in calendarDays"
                                         :key="'planner-skeleton-cell-' + index + '-' + day.key"
                                         class="cal-cell"
                                     >
-                                        <div class="planner-skeleton planner-skeleton-cell"></div>
+                                        <div class="planner-skeleton planner-skeleton-cell" />
                                     </td>
                                 </tr>
                             </tbody>
@@ -159,7 +163,7 @@
                                                             : 'mdi mdi-chevron-right'
                                                     "
                                                 />
-                                                <span class="mdi mdi-account-multiple"></span>
+                                                <span class="mdi mdi-account-multiple" />
                                                 {{ category }}
                                             </span>
                                             <span class="badge bg-light text-dark border">
@@ -200,7 +204,7 @@
                                                             openAbsenceCreateModal(user)
                                                         "
                                                     >
-                                                        <span class="mdi mdi-briefcase-plus"></span>
+                                                        <span class="mdi mdi-briefcase-plus" />
                                                     </button>
                                                     <button
                                                         v-if="availablePools(user).length > 0"
@@ -212,7 +216,7 @@
                                                             openPoolmasterCreateModal(user)
                                                         "
                                                     >
-                                                        <span class="mdi mdi-account-tie"></span>
+                                                        <span class="mdi mdi-account-tie" />
                                                     </button>
                                                 </div>
                                             </div>
@@ -256,7 +260,7 @@
                                                     class="cell-hitarea"
                                                     :aria-label="cellTitle(user, day)"
                                                     :title="cellTitle(user, day)"
-                                                ></div>
+                                                />
                                             </td>
                                         </template>
                                     </tr>
@@ -283,11 +287,11 @@
                                                 >
                                                     <span
                                                         class="planner-skeleton planner-skeleton-button"
-                                                    ></span>
+                                                    />
                                                     <span
                                                         v-if="pools.length > 0"
                                                         class="planner-skeleton planner-skeleton-button"
-                                                    ></span>
+                                                    />
                                                 </div>
                                             </div>
                                         </th>
@@ -296,9 +300,7 @@
                                             :key="user.id + '-loading-' + day.key"
                                             class="cal-cell"
                                         >
-                                            <div
-                                                class="planner-skeleton planner-skeleton-cell"
-                                            ></div>
+                                            <div class="planner-skeleton planner-skeleton-cell" />
                                         </td>
                                     </tr>
                                 </template>
@@ -388,21 +390,59 @@ export default {
     name: 'Planner',
     components: { AbsenceNav, Card, CardBody, DateRangeInput, Modal },
     props: {
-        start: { type: [String, Date], default: null },
-        end: { type: [String, Date], default: null },
-        year: { type: Number, required: true },
-        month: { type: Number, required: true },
-        months: { type: Array, default: () => [] },
+        start: {
+            /** @type { import('vue').PropType<any> } */
+            type: [String, Number],
+            default: null,
+        },
+        end: {
+            /** @type { import('vue').PropType<any> } */
+            type: [String, Number],
+            default: null,
+        },
+        year: {
+            /** @type { import('vue').PropType<any> } */
+            type: Number,
+            required: true,
+        },
+        month: {
+            /** @type { import('vue').PropType<any> } */
+            type: Number,
+            required: true,
+        },
+        months: {
+            type: Array,
+            /**
+             * Liefert als Standardwert eine leere Monatsliste.
+             */
+            default: () => [],
+        },
         years: {
             /** @type {import('vue').PropType<number[]>} */
             type: Array,
+            /**
+             * Liefert als Standardwert eine leere Jahresliste.
+             */
             default: () => [],
         },
-        now: { type: [String, Date], default: null },
-        holidays: { type: Object, default: () => ({}) },
+        now: {
+            /** @type {import('vue').PropType<any>} */
+            type: [String, Date],
+            default: null,
+        },
+        holidays: {
+            type: Object,
+            /**
+             * Liefert als Standardwert eine leere Übersicht der Feiertage.
+             */
+            default: () => ({}),
+        },
         days: {
             /** @type {import('vue').PropType<Record<string | number, import('./PlannerTypes').PlannerDay>>} */
             type: Object,
+            /**
+             * Liefert als Standardwert eine leere Tagesübersicht.
+             */
             default: () => ({}),
         },
         sectionConfig: {
@@ -413,6 +453,9 @@ export default {
         pinList: {
             /** @type {import('vue').PropType<Array<number | string>>} */
             type: Array,
+            /**
+             * Liefert als Standardwert eine leere Liste angehefteter Einträge.
+             */
             default: () => [],
         },
         pastorPinList: {
@@ -423,11 +466,11 @@ export default {
         pools: {
             /** @type {import('vue').PropType<import('./PlannerTypes').PlannerPool[]>} */
             type: Array,
+            /**
+             * Liefert als Standardwert eine leere Poolliste.
+             */
             default: () => [],
         },
-    },
-    mounted() {
-        this.loadPlanner()
     },
     data() {
         /** @type {import('./PlannerTypes').PlannerOpenSections} */
@@ -560,6 +603,9 @@ export default {
         activePoolmasterCreateUser() {
             return this.findUserById(this.activePoolmasterCreateUserId)
         },
+    },
+    mounted() {
+        this.loadPlanner()
     },
     methods: {
         /**
@@ -823,6 +869,9 @@ export default {
                 {
                     preserveState: true,
                     preserveScroll: true,
+                    /**
+                     * Schließt die Dialoge nach erfolgreichem Speichern und lädt die Benutzertage neu.
+                     */
                     onSuccess: () => {
                         this.closeCreateModals()
                         this.reloadUserDays(user)

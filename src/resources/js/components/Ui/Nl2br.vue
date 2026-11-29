@@ -32,8 +32,16 @@ import { h } from 'vue'
 export default {
     name: 'Nl2br',
     props: {
-        tag: { type: String, default: 'span' },
-        text: { type: String, default: '' },
+        tag: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            default: 'span',
+        },
+        text: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            default: '',
+        },
     },
     render() {
         const text = this.text ?? ''

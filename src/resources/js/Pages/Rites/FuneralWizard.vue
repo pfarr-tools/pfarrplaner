@@ -97,37 +97,37 @@
                     collapsed-header="Anwesende Kolleg:innen"
                 >
                     <div
-                        v-for="(user, userIndex) in masteredPool.pool.users"
+                        v-for="(poolUser, userIndex) in masteredPool.pool.users"
                         :key="'pool_user_' + userIndex"
                     >
                         <div
-                            v-if="!poolUsers[user.id].absent"
+                            v-if="!poolUsers[poolUser.id].absent"
                             class="row mb-3 p-1"
                             :class="{ 'stripe-odd': userIndex % 2 == 0 }"
                         >
                             <div class="col-md-3 font-bold">
-                                {{ user.name }}
+                                {{ poolUser.name }}
                                 <div
-                                    v-if="user.phone"
+                                    v-if="poolUser.phone"
                                     class="text-sm"
                                 >
-                                    {{ user.phone }}
+                                    {{ poolUser.phone }}
                                 </div>
                                 <div
-                                    v-if="user.email"
+                                    v-if="poolUser.email"
                                     class="text-sm"
                                 >
-                                    <a :href="'mailto:' + user.email">{{ user.email }}</a>
+                                    <a :href="'mailto:' + poolUser.email">{{ poolUser.email }}</a>
                                 </div>
                             </div>
                             <div class="col-md-4">
-                                <div v-if="poolUsers[user.id].services.length == 0">keine</div>
+                                <div v-if="poolUsers[poolUser.id].services.length == 0">keine</div>
                                 <ul
                                     v-else
                                     class="text-sm"
                                 >
                                     <li
-                                        v-for="service in poolUsers[user.id].services"
+                                        v-for="service in poolUsers[poolUser.id].services"
                                         :key="
                                             service.date + service.titleText + service.locationText
                                         "
@@ -139,13 +139,13 @@
                                 </ul>
                             </div>
                             <div class="col-md-4">
-                                <div v-if="poolUsers[user.id].absences.length == 0">keine</div>
+                                <div v-if="poolUsers[poolUser.id].absences.length == 0">keine</div>
                                 <ul
                                     v-else
                                     class="text-sm"
                                 >
                                     <li
-                                        v-for="absence in poolUsers[user.id].absences"
+                                        v-for="absence in poolUsers[poolUser.id].absences"
                                         :key="absence.from + absence.to + absence.reason"
                                     >
                                         {{ moment(absence.from).format('DD.MM.YYYY') }}-{{
@@ -158,7 +158,7 @@
                             <div class="col-md-1">
                                 <button
                                     class="btn btn-primary me-2"
-                                    @click="setPastor(user)"
+                                    @click="setPastor(poolUser)"
                                 >
                                     Übernehmen
                                 </button>

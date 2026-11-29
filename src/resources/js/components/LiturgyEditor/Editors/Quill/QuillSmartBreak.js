@@ -32,22 +32,37 @@ const Delta = Quill.import('delta')
 const Break = Quill.import('blots/break')
 const Embed = Quill.import('blots/embed')
 
+/**
+ * Erzeugt eine Delta-Operation für einen Zeilenumbruch.
+ */
 export const lineBreakMatcher = () => {
-    let newDelta = new Delta()
+    const newDelta = new Delta()
     newDelta.insert({ break: '' })
     return newDelta
 }
 
+/**
+ * Blot für einen intelligenten Zeilenumbruch im Quill-Editor.
+ */
 export class SmartBreak extends Break {
     blotName = 'break'
     tagName = 'BR'
+    /**
+     * Gibt die Länge des Zeilenumbruch-Blots zurück.
+     */
     length() {
         return 1
     }
+    /**
+     * Gibt den Wert des Zeilenumbruch-Blots zurück.
+     */
     value() {
         return '\n'
     }
 
+    /**
+     * Fügt den Zeilenumbruch wie ein Inline-Embed in den Editor ein.
+     */
     insertInto(parent, ref) {
         Embed.prototype.insertInto.call(this, parent, ref)
     }

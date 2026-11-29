@@ -29,26 +29,63 @@
 <template>
     <div
         class="attachment btn btn-light"
-        @click="download"
         :title="title + ' herunterladen'"
+        @click="download"
     >
         <b
             ><span
                 class="fa"
                 :class="icon"
-            ></span>
+            />
             {{ title }}</b
         ><br />
         <small v-if="description">{{ description }}<br /></small>
         <small>.{{ extension }}{{ size ? ', ' + size : '' }}</small>
-        <span class="float-right mdi mdi-download"></span>
+        <span class="float-right mdi mdi-download" />
     </div>
 </template>
 
 <script>
 export default {
     name: 'FakeAttachment',
-    props: ['title', 'icon', 'extension', 'size', 'href', 'description', 'useInertia'],
+    props: {
+        title: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            default: null,
+        },
+        icon: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            default: null,
+        },
+        extension: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            default: null,
+        },
+        size: {
+            /** @type { import('vue').PropType<any> } */
+            type: [String, Number],
+            default: null,
+        },
+        href: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            default: null,
+        },
+        description: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            default: null,
+        },
+        useInertia: {
+            /** @type { import('vue').PropType<any> } */
+            type: Boolean,
+            default: false,
+        },
+    },
+    emits: ['download', 'delete-attachment'],
     methods: {
         /**
          * Open a generated attachment or notify the parent.

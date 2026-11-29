@@ -28,7 +28,7 @@
 
 <template>
     <admin-layout :title="labels.predicant + 'nenanforderung erstellen'">
-        <template v-slot:navbar-left>
+        <template #navbar-left>
             <SaveButton
                 label="Erstellen"
                 :title="labels.predicant + 'nenanforderung erstellen'"
@@ -42,16 +42,16 @@
         >
             <FormCsrfToken />
             <FormSelectize
+                v-model="myCities"
                 name="cities[]"
                 :label="labels.predicant + 'nen für folgende Kirchengemeinden anfordern'"
-                v-model="myCities"
                 :options="cities"
                 multiple
             />
             <FormDateRangePicker
-                label="Gottesdienste von"
                 v-model:from="from"
                 v-model:to="to"
+                label="Gottesdienste von"
                 iso-date
             />
         </form>
@@ -66,8 +66,17 @@ import FormDateRangePicker from '../../../components/Ui/forms/FormDateRangePicke
 import { submitReportForm } from '../../../helpers/submitReportForm'
 export default {
     name: 'Setup',
-    props: ['cities'],
     components: { FormDateRangePicker, FormCsrfToken, FormSelectize, SaveButton },
+    props: {
+        cities: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            /**
+             * Liefert als Standardwert eine leere Liste.
+             */
+            default: () => [],
+        },
+    },
     data() {
         let from = moment().date(1).month(7)
         if (parseInt(moment().format('MMDD')) <= 1101)

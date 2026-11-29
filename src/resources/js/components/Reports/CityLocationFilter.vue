@@ -29,21 +29,21 @@
 <template>
     <div>
         <FormSelectize
+            v-model="myCities"
             :name="cityFieldName"
             :label="cityLabel"
             :options="cities"
             :multiple="multipleCities"
-            v-model="myCities"
         />
         <LocationSelect
             :key="locationSelectKey"
+            v-model="myLocations"
             :name="locationFieldName"
             :label="locationLabel"
             :placeholder="locationPlaceholder"
             :locations="filteredLocations"
             :multiple="multipleLocations"
             use-input
-            v-model="myLocations"
         />
     </div>
 </template>
@@ -69,8 +69,14 @@ export default {
             type: Array,
             required: true,
         },
-        cityModelValue: { type: null, default: null },
-        locationModelValue: { type: null, default: null },
+        cityModelValue: {
+            type: null,
+            default: null,
+        },
+        locationModelValue: {
+            type: null,
+            default: null,
+        },
         cityFieldName: {
             type: String,
             default: 'cities[]',

@@ -260,6 +260,9 @@ export default {
             /** @type {import('vue').PropType<Record<string, HomeScreenTab>>} */
             type: Object,
 
+            /**
+             * Liefert als Standardwert eine leere Tab-Konfiguration.
+             */
             default: () => ({}),
         },
         homeScreenTabsConfig: {
@@ -267,12 +270,44 @@ export default {
             type: Object,
             default: null,
         },
-        cities: { type: Array, default: () => [] },
-        locations: { type: Array, default: () => [] },
-        ministries: { type: Object, default: () => ({}) },
-        settings: { type: Object, required: true },
-        thirdParty: { type: [Boolean, String], default: false },
-        moduleGroups: { type: Object, default: () => ({}) },
+        cities: {
+            type: Array,
+            /**
+             * Liefert als Standardwert eine leere Städteliste.
+             */
+            default: () => [],
+        },
+        locations: {
+            type: Array,
+            /**
+             * Liefert als Standardwert eine leere Ortliste.
+             */
+            default: () => [],
+        },
+        ministries: {
+            type: Object,
+            /**
+             * Liefert als Standardwert eine leere Ministeriumsübersicht.
+             */
+            default: () => ({}),
+        },
+        settings: {
+            /** @type {import('vue').PropType<any>} */
+            type: Object,
+            required: true,
+        },
+        thirdParty: {
+            /** @type {import('vue').PropType<any>} */
+            type: [Boolean, String],
+            default: false,
+        },
+        moduleGroups: {
+            type: Object,
+            /**
+             * Liefert als Standardwert eine leere Modulgruppenübersicht.
+             */
+            default: () => ({}),
+        },
     },
     data() {
         const tabsConfig = normalizeHomeScreenTabsConfig(this.homeScreenTabsConfig)

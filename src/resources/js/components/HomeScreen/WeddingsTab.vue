@@ -50,8 +50,8 @@
             >
                 <Wedding
                     v-for="(wedding, weddingIndex) in weddings"
-                    :wedding="wedding"
                     :key="wedding.id"
+                    :wedding="wedding"
                     :show-service="true"
                     :show-pastor="true"
                     class="mb-3 p-1"
@@ -69,20 +69,39 @@ export default {
     name: 'WeddingsTab',
     components: { FakeTable, Wedding },
     props: {
-        title: String,
-        description: String,
-        user: Object,
+        title: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            default: '',
+        },
+        description: {
+            type: String,
+            default: '',
+        },
+        user: {
+            type: Object,
+            default: null,
+        },
         config: {
             /** @type {import('vue').PropType<import('./homeScreenTypes').HomeScreenTabConfig>} */
             type: Object,
+            /**
+             * Liefert als Standardwert ein leeres Objekt.
+             */
             default: () => ({}),
         },
         weddings: {
             /** @type {import('vue').PropType<import('./homeScreenTypes').HomeScreenRite[]>} */
             type: Array,
+            /**
+             * Liefert als Standardwert eine leere Liste.
+             */
             default: () => [],
         },
-        count: null,
+        count: {
+            type: Number,
+            default: null,
+        },
     },
 }
 </script>

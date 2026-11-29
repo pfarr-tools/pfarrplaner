@@ -42,7 +42,7 @@
             class="btn-close"
             data-bs-dismiss="alert"
             aria-label="Close"
-        ></button>
+        />
     </div>
 </template>
 
@@ -50,8 +50,16 @@
 export default {
     name: 'FlashMessage',
     props: {
-        message: String,
-        type: String,
+        message: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            default: null,
+        },
+        type: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            default: null,
+        },
     },
 }
 </script>

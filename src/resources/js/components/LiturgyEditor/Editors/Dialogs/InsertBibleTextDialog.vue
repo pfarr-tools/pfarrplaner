@@ -50,7 +50,7 @@ import { romanize } from '@pfarr.tools/romanize'
 
 export default {
     name: 'InsertBibleTextDialog',
-    emits: ['input'],
+    components: { FormBibleReferenceInput, Modal },
     props: {
         service: {
             /** @type {import('vue').PropType<import('../../Types/LiturgyEditorTypes').Service>} */
@@ -58,7 +58,7 @@ export default {
             required: true,
         },
     },
-    components: { FormBibleReferenceInput, Modal },
+    emits: ['input'],
     data() {
         const textSources = /** @type {Record<string, string | undefined>} */ ({})
         if (undefined !== this.service.liturgicalInfo?.title) {

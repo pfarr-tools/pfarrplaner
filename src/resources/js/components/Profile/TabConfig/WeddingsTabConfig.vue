@@ -29,16 +29,16 @@
 <template>
     <div class="weddings-tab-config">
         <FormCheck
-            label="Nur meine eigenen Trauungen anzeigen"
             v-model="myConfig.mine"
+            label="Nur meine eigenen Trauungen anzeigen"
         />
         <FormCheck
-            label="Späteste Trautermine zuerst anzeigen"
             v-model="myConfig.newestFirst"
+            label="Späteste Trautermine zuerst anzeigen"
         />
         <FormCheck
-            label="Ins Kirchenbuch eingetragene Trauungen ausblenden"
             v-model="myConfig.excludeProcessed"
+            label="Ins Kirchenbuch eingetragene Trauungen ausblenden"
         />
     </div>
 </template>
@@ -48,7 +48,13 @@ import FormCheck from '../../Ui/forms/FormCheck.vue'
 export default {
     name: 'WeddingsTabConfig',
     components: { FormCheck },
-    props: ['tab'],
+    props: {
+        tab: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            default: null,
+        },
+    },
     data() {
         return {
             myConfig: this.tab.config,

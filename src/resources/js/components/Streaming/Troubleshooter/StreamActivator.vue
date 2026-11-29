@@ -36,7 +36,7 @@
             Diese Liste enthält aktuell keine Livestreams.
         </div>
         <table class="table table-striped table-hover">
-            <thead></thead>
+            <thead />
             <tbody>
                 <template
                     v-for="(broadcast, key) in broadcasts"
@@ -58,10 +58,10 @@
                         <td>
                             <button
                                 class="btn btn-success"
-                                @click="activateBroadcast(broadcast)"
                                 title="Diesen Livestream aktivieren"
+                                @click="activateBroadcast(broadcast)"
                             >
-                                <span class="mdi mdi-check"></span> Aktivieren
+                                <span class="mdi mdi-check" /> Aktivieren
                             </button>
                         </td>
                     </tr>
@@ -74,7 +74,26 @@
 <script>
 export default {
     name: 'StreamActivator',
-    props: ['broadcasts', 'title', 'city'],
+    props: {
+        broadcasts: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            /**
+             * Liefert als Standardwert eine leere Liste.
+             */
+            default: () => [],
+        },
+        title: {
+            type: String,
+            default: '',
+        },
+        city: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            default: null,
+        },
+    },
+    emits: ['close'],
     methods: {
         /**
          * Aktiviert einen ausgewählten Livestream.

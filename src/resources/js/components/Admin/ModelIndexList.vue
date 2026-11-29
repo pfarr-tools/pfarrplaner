@@ -46,17 +46,48 @@ export default {
         DatasetSearch,
         DatasetShow,
     },
-    props: [
-        'title',
-        'records',
-        'canCreate',
-        'createLabel',
-        'createRoute',
-        'modelLabel',
-        'editRouteName',
-        'deleteRouteName',
-        'labelBy',
-    ],
+    props: {
+        title: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            default: '',
+        },
+        records: {
+            type: Array,
+            /**
+             * Liefert als Standardwert eine leere Liste.
+             */
+            default: () => [],
+        },
+        canCreate: {
+            type: Boolean,
+            default: false,
+        },
+        createLabel: {
+            type: String,
+            default: '',
+        },
+        createRoute: {
+            type: String,
+            default: '',
+        },
+        modelLabel: {
+            type: String,
+            default: '',
+        },
+        editRouteName: {
+            type: String,
+            default: '',
+        },
+        deleteRouteName: {
+            type: String,
+            default: '',
+        },
+        labelBy: {
+            type: String,
+            default: '',
+        },
+    },
     methods: {
         /**
          * Löscht einen Eintrag nach Rückfrage.
@@ -98,8 +129,9 @@ export default {
                         icon="plus"
                         type="success"
                         :href="createRoute"
-                        >{{ createLabel }}</NavButton
                     >
+                        {{ createLabel }}
+                    </NavButton>
                 </div>
             </h3>
         </div>
@@ -115,8 +147,8 @@ export default {
             >
                 <div class="col-md-6 mb-2 mb-md-0">
                     <DatasetSearch
-                        ds-search-placeholder="Suchen..."
                         ref="search"
+                        ds-search-placeholder="Suchen..."
                         autofocus
                     />
                 </div>
@@ -134,7 +166,7 @@ export default {
                                         <th>{{ modelLabel }}</th>
                                     </slot>
                                     <slot name="table-header-additional-columns" />
-                                    <th></th>
+                                    <th />
                                 </tr>
                             </thead>
                             <DatasetItem tag="tbody">
@@ -142,13 +174,13 @@ export default {
                                     <tr>
                                         <slot
                                             name="table-row-label-column"
-                                            v-bind:row="row"
+                                            :row="row"
                                         >
                                             <td>{{ rowLabel(row) }}</td>
                                         </slot>
                                         <slot
                                             name="table-row-additional-columns"
-                                            v-bind:row="row"
+                                            :row="row"
                                         />
                                         <td class="text-end">
                                             <inertia-link
@@ -156,18 +188,18 @@ export default {
                                                 title="Eintrag bearbeiten"
                                                 :href="route(editRouteName, { modelId: row.id })"
                                             >
-                                                <span class="mdi mdi-pencil"></span>
+                                                <span class="mdi mdi-pencil" />
                                             </inertia-link>
                                             <slot
                                                 name="table-row-action-buttons"
-                                                v-bind:row="row"
+                                                :row="row"
                                             />
                                             <button
                                                 class="btn btn-sm btn-danger ms-1"
                                                 title="Eintrag löschen"
                                                 @click="deleteRecord(row, rowIndex)"
                                             >
-                                                <span class="mdi mdi-delete"></span>
+                                                <span class="mdi mdi-delete" />
                                             </button>
                                         </td>
                                     </tr>

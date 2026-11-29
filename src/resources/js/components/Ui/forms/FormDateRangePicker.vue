@@ -31,9 +31,9 @@
 <template>
     <FormGroup
         :id="myId"
+        v-slot="field"
         :input-id="`${myId}Input`"
         :label="label"
-        v-slot="field"
     >
         <VueDatePicker
             :id="field.fieldId"
@@ -80,13 +80,39 @@ export default {
     components: { FormGroup, VueDatePicker },
 
     props: {
-        from: { type: null, default: null },
-        to: { type: null, default: null },
-        label: String,
-        nameFrom: { type: String, default: 'start' },
-        nameTo: { type: String, default: 'end' },
-        isoDate: { type: Boolean, default: false },
-        disabled: { type: Boolean, default: false },
+        from: {
+            type: null,
+            default: null,
+        },
+        to: {
+            type: null,
+            default: null,
+        },
+        label: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            default: '',
+        },
+        nameFrom: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            default: '',
+        },
+        nameTo: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            default: '',
+        },
+        isoDate: {
+            /** @type { import('vue').PropType<any> } */
+            type: Boolean,
+            default: false,
+        },
+        disabled: {
+            /** @type { import('vue').PropType<any> } */
+            type: Boolean,
+            default: false,
+        },
     },
 
     emits: ['update:from', 'update:to'],

@@ -33,8 +33,8 @@
             :id="selectId"
             :value="dsShowEntries"
             class="form-control me-1 ms-1"
-            @change="change"
             aria-label="Anzahl der angezeigten Datensätze"
+            @change="change"
         >
             <option
                 v-for="option in dsShowEntriesLovs"
@@ -58,20 +58,18 @@ import { inject } from 'vue'
  */
 
 export default {
-    emits: ['changed'],
-    setup() {
-        return {
-            showEntries: /** @type {(count: number) => void} */ (inject('showEntries', () => {})),
-        }
-    },
     props: {
         dsShowEntries: {
+            /** @type { import('vue').PropType<any> } */
             type: Number,
             default: 10,
         },
         dsShowEntriesLovs: {
             /** @type {import('vue').PropType<ShowEntriesOption[]>} */
             type: Array,
+            /**
+             * Liefert die voreingestellten Seitengrößen.
+             */
             default: () => [
                 { value: 5, text: 5 },
                 { value: 10, text: 10 },
@@ -80,6 +78,12 @@ export default {
                 { value: 100, text: 100 },
             ],
         },
+    },
+    emits: ['changed'],
+    setup() {
+        return {
+            showEntries: /** @type {(count: number) => void} */ (inject('showEntries', () => {})),
+        }
     },
     computed: {
         selectId() {

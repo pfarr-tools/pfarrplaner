@@ -238,7 +238,13 @@ export default {
         FormInput,
         FormCheck,
     },
-    props: ['service'],
+    props: {
+        service: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            default: null,
+        },
+    },
     data() {
         const myService = this.service
         DatePickerConfig['format'] = 'DD.MM.YYYY HH:mm'

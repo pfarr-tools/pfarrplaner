@@ -28,10 +28,10 @@
 
 <template>
     <admin-layout title="Lied bearbeiten">
-        <template v-slot:navbar-left>
+        <template #navbar-left>
             <SaveButton @click="saveSong" />
         </template>
-        <template v-slot:tab-headers>
+        <template #tab-headers>
             <TabHeaders>
                 <TabHeader
                     id="home"
@@ -62,12 +62,12 @@
                 :active-tab="activeTab"
             >
                 <FormInput
-                    label="Titel des Lieds"
                     v-model="mySong.title"
+                    label="Titel des Lieds"
                 />
                 <FormTextarea
-                    label="Copyrights"
                     v-model="mySong.copyrights"
+                    label="Copyrights"
                 />
             </Tab>
             <Tab
@@ -75,8 +75,8 @@
                 :active-tab="activeTab"
             >
                 <FormTextarea
-                    label="Kehrvers"
                     v-model="mySong.refrain"
+                    label="Kehrvers"
                     placeholder="Leer lassen, wenn es keinen Kehrvers gibt"
                 />
                 <div class="row">
@@ -95,27 +95,27 @@
                         <div class="col-1">
                             <FormInput
                                 :id="`verseNumber${verseIndex}`"
-                                label=""
                                 v-model="verse.number"
+                                label=""
                             />
                         </div>
                         <div class="col-10">
                             <FormTextarea
                                 :id="`verseText${verseIndex}`"
-                                label=""
                                 v-model="verse.text"
+                                label=""
                             />
                             <div class="form-check-inline">
                                 <input
-                                    type="checkbox"
                                     v-model="verse.refrain_before"
+                                    type="checkbox"
                                 />
                                 &nbsp; Kehrvers vor dieser Strophe
                             </div>
                             <div class="form-check-inline">
                                 <input
-                                    type="checkbox"
                                     v-model="verse.refrain_after"
+                                    type="checkbox"
                                 />
                                 &nbsp; Kehrvers nach dieser Strophe
                             </div>
@@ -128,7 +128,7 @@
                                 class="btn btn-sm btn-danger"
                                 @click.prevent="deleteVerse(verseIndex)"
                             >
-                                <span class="mdi mdi-delete"></span>
+                                <span class="mdi mdi-delete" />
                             </button>
                         </div>
                     </div>
@@ -153,8 +153,8 @@
                 />
                 <hr class="mt-3" />
                 <FormInput
-                    label="Alternative EG-Nummer"
                     v-model="mySong.alt_eg"
+                    label="Alternative EG-Nummer"
                 />
             </Tab>
         </Tabs>
@@ -184,7 +184,13 @@ export default {
         FormInput,
         SaveButton,
     },
-    props: ['song'],
+    props: {
+        song: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            required: true,
+        },
+    },
     data() {
         return {
             mySong: __.cloneDeep(this.song),

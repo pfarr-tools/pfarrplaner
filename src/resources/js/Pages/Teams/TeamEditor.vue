@@ -33,7 +33,7 @@
                 class="btn btn-primary"
                 @click="saveTeam"
             >
-                <span class="d-inline d-md-none mdi mdi-content-save"></span>
+                <span class="d-inline d-md-none mdi mdi-content-save" />
                 <span class="d-none d-md-inline">Speichern</span>
             </button>
             <button
@@ -41,27 +41,27 @@
                 class="btn btn-danger ms-1"
                 @click="deleteTeam"
             >
-                <span class="d-inline d-md-none mdi mdi-account-multiple-minus"></span>
+                <span class="d-inline d-md-none mdi mdi-account-multiple-minus" />
                 <span class="d-none d-md-inline">Löschen</span>
             </button>
         </template>
         <Card>
             <CardBody>
                 <FormInput
-                    name="name"
                     v-model="myTeam.name"
+                    name="name"
                     label="Bezeichnung"
                     autofocus
                 />
                 <FormSelectize
-                    name="city_id"
                     v-model="myTeam.city_id"
+                    name="city_id"
                     label="Kirchengemeinde"
                     :options="cities"
                 />
                 <PeopleSelect
-                    name="users"
                     v-model="myTeam.users"
+                    name="users"
                     :people="users"
                     label="Mitglieder"
                     :city="{ id: myTeam.city_id }"
@@ -80,7 +80,23 @@ import PeopleSelect from '../../components/Ui/elements/PeopleSelect.vue'
 export default {
     name: 'TeamEditor',
     components: { PeopleSelect, FormSelectize, FormInput, CardBody, Card },
-    props: ['team', 'cities', 'users'],
+    props: {
+        team: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            required: true,
+        },
+        cities: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            required: true,
+        },
+        users: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            required: true,
+        },
+    },
     data() {
         return {
             myTeam: this.team,

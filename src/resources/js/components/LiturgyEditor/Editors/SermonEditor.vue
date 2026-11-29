@@ -49,9 +49,9 @@
             />
             <inertia-link
                 :href="route('service.sermon.editor', { service: myService.slug })"
-                @click.stop=""
                 class="btn btn-success"
                 title="Hier klicken, um die Predigt jetzt anzulegen"
+                @click.stop=""
             >
                 Neue Predigt anlegen
             </inertia-link>
@@ -61,8 +61,8 @@
             <div class="p-2">
                 <inertia-link
                     :href="route('sermon.editor', { sermon: myService.sermon.id })"
-                    @click.stop=""
                     title="Hier klicken, um die Predigt zu bearbeiten"
+                    @click.stop=""
                 >
                     {{ myService.sermon.title
                     }}<span v-if="myService.sermon.subtitle"
@@ -71,10 +71,10 @@
                 </inertia-link>
                 <button
                     class="btn btn-sm btn-light ms-1"
-                    @click="setSermon(null)"
                     title="Verknüpfung mit dieser Predigt aufheben"
+                    @click="setSermon(null)"
                 >
-                    <span class="mdi mdi-link-off"></span>
+                    <span class="mdi mdi-link-off" />
                 </button>
                 <div
                     v-if="myService.sermon.reference"
@@ -95,6 +95,7 @@ const axios = window.axios
 export default {
     name: 'SermonEditor',
     components: { FormInput, FormSelectize },
+    inject: ['lists'],
     props: {
         element: {
             /** @type {import('vue').PropType<import('../Types/LiturgyEditorTypes').LiturgyItem>} */
@@ -109,21 +110,6 @@ export default {
         agendaMode: {
             type: Boolean,
             default: false,
-        },
-    },
-    inject: ['lists'],
-    computed: {
-        /**
-         * Gibt die vom übergeordneten Editor bereitgestellten Auswahllisten zurück.
-         *
-         * @returns {import('../Types/LiturgyEditorTypes').InjectedLists} Die Auswahllisten.
-         */
-        injectedLists() {
-            const ctx =
-                /** @type {{ lists: import('../Types/LiturgyEditorTypes').InjectedLists }} */ (
-                    /** @type {unknown} */ (this)
-                )
-            return ctx.lists
         },
     },
     data() {
@@ -153,6 +139,20 @@ export default {
                 },
             },
         }
+    },
+    computed: {
+        /**
+         * Gibt die vom übergeordneten Editor bereitgestellten Auswahllisten zurück.
+         *
+         * @returns {import('../Types/LiturgyEditorTypes').InjectedLists} Die Auswahllisten.
+         */
+        injectedLists() {
+            const ctx =
+                /** @type {{ lists: import('../Types/LiturgyEditorTypes').InjectedLists }} */ (
+                    /** @type {unknown} */ (this)
+                )
+            return ctx.lists
+        },
     },
     methods: {
         /**

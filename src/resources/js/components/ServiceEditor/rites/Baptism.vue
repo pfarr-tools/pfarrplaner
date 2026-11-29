@@ -29,8 +29,8 @@
 <template>
     <div class="baptism row">
         <div
-            class="col-md-2"
             v-if="showService"
+            class="col-md-2"
         >
             {{ moment(baptism.service.date).format('DD.MM.YYYY') }}<br />
             {{ baptism.service.timeText }}<br />
@@ -120,10 +120,11 @@
         </div>
         <div class="col-md-3">
             <FileDragReceiver
-                multi
-                v-model="myBaptism.attachments"
-                :upload-route="route('baptism.attach', myBaptism.id)"
                 :key="Object.keys(myBaptism.attachments).length"
+                :list="myBaptism.attachments"
+                multi
+                :upload-route="route('baptism.attach', myBaptism.id)"
+                @input="myBaptism.attachments = $event"
             >
                 <Attachment
                     v-for="(attachment, key) in myBaptism.attachments"
@@ -137,14 +138,15 @@
                 class="btn btn-sm btn-light"
                 title="Taufe bearbeiten"
                 :href="route('baptisms.edit', { modelId: baptism.id })"
-                ><span class="mdi mdi-pencil"></span
-            ></inertia-link>
+            >
+                <span class="mdi mdi-pencil" />
+            </inertia-link>
             <button
                 class="btn btn-sm btn-danger"
                 title="Taufe löschen"
                 @click.prevent="deleteBaptism"
             >
-                <span class="mdi mdi-delete"></span>
+                <span class="mdi mdi-delete" />
             </button>
         </div>
     </div>
@@ -168,14 +170,14 @@ export default {
         Attachment,
         CheckedProcessItem,
     },
-    data() {
-        return {
-            myBaptism: this.baptism,
-        }
-    },
     props: {
-        baptism: { type: Object, required: true },
+        baptism: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            required: true,
+        },
         showService: {
+            /** @type { import('vue').PropType<any> } */
             type: Boolean,
             default: false,
         },
@@ -183,6 +185,11 @@ export default {
             type: Boolean,
             default: false,
         },
+    },
+    data() {
+        return {
+            myBaptism: this.baptism,
+        }
     },
     methods: {
         deleteBaptism() {

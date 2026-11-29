@@ -18,7 +18,7 @@ Merge nach `main` frisch und erfolgreich auszuführen:
 | Architekturregeln | `./planer dev architecture:check` | 0 neue Verstöße gegen Modulgrenzen |
 | PHPDoc/JSDoc | `./planer dev docs:check` | 0 fehlende Blöcke |
 | TypeScript/Vue | `./planer dev typecheck` | 0 Typfehler |
-| ESLint | `./planer dev lint` | 0 Fehler |
+| ESLint | `./planer dev lint` | 0 Fehler, 0 Warnungen |
 | Sicherheitsprüfungen | `./planer dev security:audit` | 0 Advisories, blockierend |
 | Autorisierungstests | `./planer dev test tests/Feature/Security*` | 0 Fehler |
 | Kombinierte Prüfung | `./planer dev quality` | erfolgreich |
@@ -27,8 +27,16 @@ Merge nach `main` frisch und erfolgreich auszuführen:
 
 `./planer dev quality` bündelt die Prüfungen einschließlich der
 Architekturregeln schreibgeschützt; Formatierung
-wird zusätzlich manuell mit `./planer dev format` korrigiert. Die Prüfungen
-verwenden ausschließlich Docker und eine isolierte SQLite-Testumgebung.
+wird zusätzlich manuell mit `./planer dev format` korrigiert. Automatisch
+korrigierbare ESLint-Befunde werden ausdrücklich mit
+`./planer dev lint:fix` behoben; auch dieser Befehl ist kein Teil von
+`quality`. Die Prüfungen verwenden ausschließlich Docker und eine isolierte
+SQLite-Testumgebung. Generierte und vendored JavaScript-Dateien
+(`build/**`, `public/js/app.js`, `public/js/vue-app.js`,
+`public/landing/assets/vendor/**`) sind von ESLint ausgenommen, weil sie nicht
+aus Anwendungsquellen stammen. Formatierungsregeln sind in ESLint über
+`eslint-config-prettier` abgeschaltet; Prettier ist die alleinige Instanz für
+Formatierung, ESLint prüft fachliche und semantische Regeln.
 
 ## Aktueller Stand (Bestandsaufnahme)
 
@@ -42,8 +50,8 @@ verwenden ausschließlich Docker und eine isolierte SQLite-Testumgebung.
 | Formatierungsverstöße | 0 |
 | TypeScript-Typfehler | 0 |
 | ESLint-Fehler | 0 |
-| Altlasten (ESLint-Warnungen) | noch nicht vollständig abgebaut |
-| PHP-Tests | 1224 bestanden, 5 übersprungen |
+| ESLint-Warnungen | 0 |
+| PHP-Tests | 1253 bestanden, 5 übersprungen |
 | JavaScript-Tests | 549 bestanden |
 
 Diese Werte sind bei jeder Änderung neu zu verifizieren. Eine Verschlechterung

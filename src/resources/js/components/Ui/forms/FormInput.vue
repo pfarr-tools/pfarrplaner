@@ -29,6 +29,7 @@
 <template>
     <FormGroup
         :id="myId"
+        v-slot="field"
         :input-id="`${myId}Input`"
         :label="label"
         :help="help"
@@ -37,7 +38,6 @@
         :required="required"
         :value="currentValue"
         :is-checked-item="isCheckedItem"
-        v-slot="field"
     >
         <input
             :id="field.fieldId"
@@ -67,36 +67,86 @@ import { uid } from '../../../libraries/uid'
 export default {
     name: 'FormInput',
     components: { FormGroup },
-    emits: ['input', 'update:modelValue'],
     props: {
-        label: String,
-        id: String,
+        label: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            default: '',
+        },
+        id: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            default: '',
+        },
         type: {
+            /** @type { import('vue').PropType<any> } */
             type: String,
             default: 'text',
         },
-        autocomplete: String,
-        inputmode: String,
+        autocomplete: {
+            /** @type {import('vue').PropType<any>} */
+            type: String,
+            default: '',
+        },
+        inputmode: {
+            /** @type {import('vue').PropType<any>} */
+            type: String,
+            default: '',
+        },
         required: {
             type: Boolean,
             default: false,
         },
-        name: String,
-        modelValue: { type: null },
-        value: { type: null },
-        help: String,
-        placeholder: String,
-        preLabel: String,
+        name: {
+            /** @type {import('vue').PropType<any>} */
+            type: String,
+            default: '',
+        },
+        modelValue: {
+            /** @type {import('vue').PropType<any>} */
+            type: [String, Number],
+            default: undefined,
+        },
+        value: {
+            /** @type {import('vue').PropType<any>} */
+            type: [String, Number],
+            default: undefined,
+        },
+        help: {
+            /** @type {import('vue').PropType<any>} */
+            type: String,
+            default: '',
+        },
+        placeholder: {
+            /** @type {import('vue').PropType<any>} */
+            type: String,
+            default: '',
+        },
+        preLabel: {
+            /** @type {import('vue').PropType<any>} */
+            type: String,
+            default: '',
+        },
         autofocus: Boolean,
         disabled: {
             type: Boolean,
             default: false,
         },
-        handleInput: Object,
+        handleInput: {
+            /** @type {import('vue').PropType<any>} */
+            type: Object,
+            default: null,
+        },
         isCheckedItem: {
             type: null,
             default: false,
         },
+    },
+    emits: ['input', 'update:modelValue'],
+    data() {
+        return {
+            myId: this.id || uid(),
+        }
     },
     computed: {
         /**
@@ -122,11 +172,6 @@ export default {
         currentValue() {
             return this.modelValue !== undefined ? this.modelValue : this.value
         },
-    },
-    data() {
-        return {
-            myId: this.id || uid(),
-        }
     },
     methods: {
         /**

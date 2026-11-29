@@ -7,9 +7,7 @@ const cities = [
     { id: 2, name: 'Gemeinde B' },
 ]
 
-const users = [
-    { id: 2, name: 'Empfänger', email: 'empfaenger@example.test' },
-]
+const users = [{ id: 2, name: 'Empfänger', email: 'empfaenger@example.test' }]
 
 const stubs = {
     AdminLayout: { template: '<div><slot name="navbar-left" /><slot /></div>' },
@@ -21,6 +19,9 @@ const stubs = {
     NavButton: { template: '<button><slot /></button>' },
 }
 
+/**
+ * Mountet die Setup-Seite mit konfigurierbaren Testprops.
+ */
 function mountSetup({ users: setupUsers = users, postResponse } = {}) {
     const post = vi.fn((url) =>
         Promise.resolve({
@@ -39,6 +40,9 @@ function mountSetup({ users: setupUsers = users, postResponse } = {}) {
         global: {
             stubs,
             mocks: {
+                /**
+                 * Stellt den API-Mock für die E-Mail-Abfrage bereit.
+                 */
                 $api: () => ({ post }),
                 $inertia: { post: inertiaPost },
             },
@@ -50,14 +54,14 @@ function mountSetup({ users: setupUsers = users, postResponse } = {}) {
 
 describe('Ministry request setup', () => {
     it('loads services for all selected churches', async () => {
-        const { wrapper, post } = mountSetup()
+        const { wrapper } = mountSetup()
 
         wrapper.vm.myCities = [1, 2]
         await wrapper.vm.getServices()
 
         const request = window.route.mock.calls
-            .map(call => call[1])
-            .filter(params => params?.step === 'services' && params?.cities)
+            .map((call) => call[1])
+            .filter((params) => params?.step === 'services' && params?.cities)
             .at(-1)
         expect(request.cities).toEqual([1, 2])
         expect(request.city).toBeUndefined()
@@ -71,10 +75,13 @@ describe('Ministry request setup', () => {
 
         await wrapper.vm.sendMessage()
 
-        expect(inertiaPost).toHaveBeenCalledWith('/reports.render', expect.objectContaining({
-            recipients: [2],
-            address: { 2: 'empfaenger@example.test' },
-        }))
+        expect(inertiaPost).toHaveBeenCalledWith(
+            '/reports.render',
+            expect.objectContaining({
+                recipients: [2],
+                address: { 2: 'empfaenger@example.test' },
+            }),
+        )
     })
 
     it('uses the existing person when an entered address is already assigned', async () => {
@@ -91,23 +98,37 @@ describe('Ministry request setup', () => {
 
         await wrapper.vm.sendMessage()
 
-        expect(inertiaPost).toHaveBeenCalledWith('/reports.render', expect.objectContaining({
-            recipients: [existingPerson.id],
-            address: { [existingPerson.id]: existingPerson.email },
-        }))
+        expect(inertiaPost).toHaveBeenCalledWith(
+            '/reports.render',
+            expect.objectContaining({
+                recipients: [existingPerson.id],
+                address: { [existingPerson.id]: existingPerson.email },
+            }),
+        )
     })
 
     it('asks for another address when a duplicate is rejected', async () => {
         const { wrapper, post, inertiaPost } = mountSetup({
             users: [{ id: 2, name: 'Empfänger', email: '' }],
-            postResponse: { person: { id: 3, name: 'Vorhandene Person', email: 'vorhanden@example.test' } },
+            postResponse: {
+                person: { id: 3, name: 'Vorhandene Person', email: 'vorhanden@example.test' },
+            },
         })
         let emailChecks = 0
         post.mockImplementation((url) =>
             Promise.resolve({
                 data:
                     url === '/api.people.email'
-                        ? { person: emailChecks++ === 0 ? { id: 3, name: 'Vorhandene Person', email: 'vorhanden@example.test' } : null }
+                        ? {
+                              person:
+                                  emailChecks++ === 0
+                                      ? {
+                                            id: 3,
+                                            name: 'Vorhandene Person',
+                                            email: 'vorhanden@example.test',
+                                        }
+                                      : null,
+                          }
                         : [],
             }),
         )
@@ -122,10 +143,13 @@ describe('Ministry request setup', () => {
 
         await wrapper.vm.sendMessage()
 
-        expect(inertiaPost).toHaveBeenCalledWith('/reports.render', expect.objectContaining({
-            recipients: [2],
-            address: { 2: 'neu@example.test' },
-        }))
+        expect(inertiaPost).toHaveBeenCalledWith(
+            '/reports.render',
+            expect.objectContaining({
+                recipients: [2],
+                address: { 2: 'neu@example.test' },
+            }),
+        )
     })
 
     it('passes the selected ministry and open-only filter when loading services', async () => {
@@ -136,8 +160,8 @@ describe('Ministry request setup', () => {
         await wrapper.vm.getServices()
 
         const request = window.route.mock.calls
-            .map(call => call[1])
-            .filter(params => params?.step === 'services' && params?.cities)
+            .map((call) => call[1])
+            .filter((params) => params?.step === 'services' && params?.cities)
             .at(-1)
         expect(request.ministry).toBe('P')
         expect(request.only_open).toBe(true)

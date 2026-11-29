@@ -49,8 +49,8 @@
             >
                 <Funeral
                     v-for="(funeral, funeralIndex) in funerals"
-                    :funeral="funeral"
                     :key="'case_funeral_' + funeral.id + '_' + funeralIndex"
+                    :funeral="funeral"
                     :show-service="true"
                     :show-pastor="true"
                     class="row mb-3 p-1"
@@ -80,8 +80,8 @@
             >
                 <Wedding
                     v-for="(wedding, weddingIndex) in weddings"
-                    :wedding="wedding"
                     :key="'case_wedding_' + wedding.id + '_' + weddingIndex"
+                    :wedding="wedding"
                     :show-service="true"
                     :show-pastor="true"
                     class="mb-3 p-1"
@@ -105,8 +105,8 @@
             >
                 <Baptism
                     v-for="(baptism, baptismIndex) in baptisms"
-                    :baptism="baptism"
                     :key="'case_baptism_' + baptism.id + '_' + baptismIndex"
+                    :baptism="baptism"
                     :show-service="true"
                     :show-pastor="true"
                     class="mb-3 p-1"
@@ -126,28 +126,66 @@ export default {
     name: 'CasesTab',
     components: { Baptism, Funeral, Wedding, FakeTable },
     props: {
-        title: String,
-        description: String,
-        user: Object,
-        settings: Object,
+        title: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            default: '',
+        },
+        description: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            default: '',
+        },
+        user: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            /** Liefert ein leeres Objekt als Standardwert. */
+            default: () => ({}),
+        },
+        settings: {
+            type: Object,
+            /** Liefert ein leeres Objekt als Standardwert. */
+            default: () => ({}),
+        },
         funerals: {
             /** @type {import('vue').PropType<import('./homeScreenTypes').HomeScreenRite[]>} */
             type: Array,
+            /**
+             * Standardwert für die Liste der Beerdigungen.
+             */
             default: () => [],
         },
-        funeralsCount: Number,
+        funeralsCount: {
+            /** @type {import('vue').PropType<any>} */
+            type: Number,
+            default: 0,
+        },
         weddings: {
             /** @type {import('vue').PropType<import('./homeScreenTypes').HomeScreenRite[]>} */
             type: Array,
+            /**
+             * Standardwert für die Liste der Trauungen.
+             */
             default: () => [],
         },
-        weddingsCount: Number,
+        weddingsCount: {
+            /** @type {import('vue').PropType<any>} */
+            type: Number,
+            default: 0,
+        },
         baptisms: {
             /** @type {import('vue').PropType<import('./homeScreenTypes').HomeScreenRite[]>} */
             type: Array,
+            /**
+             * Standardwert für die Liste der Taufen.
+             */
             default: () => [],
         },
-        baptismsCount: Number,
+        baptismsCount: {
+            /** @type {import('vue').PropType<any>} */
+            type: Number,
+            default: 0,
+        },
     },
 }
 </script>

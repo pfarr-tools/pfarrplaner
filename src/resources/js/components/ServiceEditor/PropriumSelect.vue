@@ -31,9 +31,19 @@ import FormSelectize from '../Ui/forms/FormSelectize.vue'
 
 export default {
     name: 'PropriumSelect',
-    emits: ['update:modelValue'],
     components: { FormSelectize },
-    props: ['modelValue', 'label'],
+    props: {
+        modelValue: {
+            /** @type { import('vue').PropType<any> } */
+            type: [String, Number],
+            default: null,
+        },
+        label: {
+            type: String,
+            default: '',
+        },
+    },
+    emits: ['update:modelValue'],
     data() {
         /** @type {Record<string, string>} */
         const codes = {
@@ -176,11 +186,11 @@ export default {
 
 <template>
     <FormSelectize
+        v-model="myValue"
         :label="label"
         :options="myItems"
         :settings="settings"
-        v-model="myValue"
-        @update:modelValue="$emit('update:modelValue', $event)"
+        @update:model-value="$emit('update:modelValue', $event)"
     >
         <template #option="{ option }">
             <div class="proprium-option">

@@ -35,32 +35,32 @@
         <fieldset>
             <legend>Folgende Inhalte mit einschließen:</legend>
             <FormCheck
-                label="Komplette Liedtexte"
                 v-model="myConfig.includeSongTexts"
+                label="Komplette Liedtexte"
                 name="config[includeSongTexts]"
             />
             <FormCheck
-                label="Komplette Schriftlesungen"
                 v-model="myConfig.includeFullReadings"
+                label="Komplette Schriftlesungen"
                 name="config[includeFullReadings]"
             />
             <FormCheck
-                label="Ausführende Personen"
                 v-model="myConfig.includeRecipients"
+                label="Ausführende Personen"
                 name="config[includeRecipients]"
             />
             <FormCheck
                 v-if="service.city.konfiapp_apikey && service.konfiapp_event_qr"
-                label="QR-Code für KonfiApp"
                 v-model="myConfig.includeFullReadings"
+                label="QR-Code für KonfiApp"
                 name="config[includeQR]"
             />
         </fieldset>
         <fieldset>
             <legend>Layout</legend>
             <FormCheck
-                label="Seitenzahlen"
                 v-model="myConfig.pageNumbers"
+                label="Seitenzahlen"
                 name="config[pageNumbers]"
             />
         </fieldset>
@@ -71,10 +71,33 @@
 import LiturgySheetConfigurationLayout from './LiturgySheetConfigurationLayout.vue'
 import FormCheck from '../../../components/Ui/forms/FormCheck.vue'
 
+/**
+ * Liefert ein leeres Objekt als Standardwert für Options-Properties.
+ *
+ * @returns {Object} Ein neues, leeres Objekt.
+ */
+const emptyObjectDefault = () => ({})
+
 export default {
     name: 'FullTextLiturgySheetConfiguration',
     components: { FormCheck, LiturgySheetConfigurationLayout },
-    props: ['service', 'sheetConfig', 'config'],
+    props: {
+        service: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            default: emptyObjectDefault,
+        },
+        sheetConfig: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            default: emptyObjectDefault,
+        },
+        config: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            default: emptyObjectDefault,
+        },
+    },
     data() {
         return {
             myConfig: this.config,

@@ -31,9 +31,30 @@ import FormGroup from './FormGroup.vue'
 
 export default {
     name: 'FormSkipLabelsInput',
-    props: ['label', 'labels', 'length', 'modelValue'],
-    emits: ['update:modelValue', 'input'],
     components: { FormGroup },
+    props: {
+        label: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            default: null,
+        },
+        labels: {
+            /** @type { import('vue').PropType<any> } */
+            type: Number,
+            default: null,
+        },
+        length: {
+            /** @type { import('vue').PropType<any> } */
+            type: Number,
+            default: null,
+        },
+        modelValue: {
+            /** @type { import('vue').PropType<any> } */
+            type: Number,
+            default: null,
+        },
+    },
+    emits: ['update:modelValue', 'input'],
     data() {
         return {
             myValue: this.modelValue,

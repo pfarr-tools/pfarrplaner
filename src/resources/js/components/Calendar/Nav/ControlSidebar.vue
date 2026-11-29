@@ -56,7 +56,7 @@
                             ? 'mdi-check-circle'
                             : 'mdi-checkbox-blank-circle-outline'
                     "
-                ></span>
+                />
                 <span class="calendar-settings-toggle-body">
                     <strong>Details zur Kinderkirche anzeigen</strong>
                     <small
@@ -78,21 +78,27 @@ export default {
     components: {
         CalendarControlCitySort,
     },
+    inject: {
+        injectedSettings: {
+            from: 'settings',
+            /** Verwendet leere Einstellungen, wenn kein Provider Werte bereitstellt. */
+            default: () => ({}),
+        },
+    },
     props: {
-        date: String,
+        date: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            default: '',
+        },
         cities: {
             /** @type {import('vue').PropType<import('../calendarTypes').CalendarCity[]>} */
             type: Array,
+            /** Ohne übergebene Städte bleibt die Auswahl anfangs leer. */
             default: () => [],
         },
     },
     emits: ['setSetting'],
-    inject: {
-        injectedSettings: {
-            from: 'settings',
-            default: () => ({}),
-        },
-    },
     data() {
         const pageProps = /** @type {import('../calendarTypes').CalendarPageProps} */ (
             /** @type {unknown} */ (this.$page.props)

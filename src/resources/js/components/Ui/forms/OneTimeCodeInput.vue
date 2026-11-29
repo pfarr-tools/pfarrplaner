@@ -53,11 +53,31 @@
 export default {
     name: 'OneTimeCodeInput',
     props: {
-        modelValue: { type: String, default: '' },
-        length: { type: Number, default: 6 },
-        label: { type: String, required: true },
-        name: { type: String, default: 'code' },
-        testIdPrefix: { type: String, default: 'one-time-code' },
+        modelValue: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            default: '',
+        },
+        length: {
+            /** @type { import('vue').PropType<any> } */
+            type: Number,
+            default: 6,
+        },
+        label: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            required: true,
+        },
+        name: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            default: '',
+        },
+        testIdPrefix: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            default: '',
+        },
     },
     emits: ['update:modelValue'],
     data() {

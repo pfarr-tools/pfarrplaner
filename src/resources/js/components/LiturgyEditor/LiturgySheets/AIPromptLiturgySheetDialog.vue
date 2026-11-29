@@ -31,10 +31,10 @@
         <div class="mb-3 d-flex flex-wrap gap-2">
             <button
                 class="btn btn-primary"
-                @click.prevent="copyToClipboard"
                 :disabled="loading || !prompt"
+                @click.prevent="copyToClipboard"
             >
-                <span class="mdi mdi-content-copy me-1"></span>Prompt kopieren
+                <span class="mdi mdi-content-copy me-1" />Prompt kopieren
             </button>
         </div>
 
@@ -52,8 +52,8 @@
         </div>
         <FormTextarea
             v-else
-            label="Vorgeschlagener Prompt"
             v-model="prompt"
+            label="Vorgeschlagener Prompt"
             :rows="20"
         />
     </div>

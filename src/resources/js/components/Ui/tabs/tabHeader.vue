@@ -36,7 +36,7 @@
         <span
             v-if="!title && !icon"
             class="nav-link mdi mdi-spin mdi-loading"
-        ></span>
+        />
         <a
             v-else
             class="nav-link"
@@ -49,7 +49,7 @@
             <span
                 v-if="icon"
                 :class="icon"
-            ></span>
+            />
             {{ title }}
             <span
                 v-if="count && count > 0 && !disabled"
@@ -68,23 +68,76 @@
 <script>
 import ValueCheck from '../elements/ValueCheck.vue'
 export default {
-    name: 'tabHeader',
+    name: 'TabHeader',
     components: { ValueCheck },
-    props: [
-        'id',
-        'active',
-        'activeTab',
-        'title',
-        'count',
-        'badgeType',
-        'icon',
-        'href',
-        'isCheckedItem',
-        'checkValue',
-        'disabled',
-        'disabledTitle',
-        'switchHandler',
-    ],
+    props: {
+        id: {
+            /** @type { import('vue').PropType<any> } */
+            type: [String, Number],
+            default: null,
+        },
+        active: {
+            /** @type { import('vue').PropType<any> } */
+            type: Boolean,
+            default: false,
+        },
+        activeTab: {
+            /** @type { import('vue').PropType<any> } */
+            type: [String, Number],
+            default: null,
+        },
+        title: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            default: '',
+        },
+        count: {
+            /** @type { import('vue').PropType<any> } */
+            type: Number,
+            default: 0,
+        },
+        badgeType: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            default: '',
+        },
+        icon: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            default: '',
+        },
+        href: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            default: '',
+        },
+        isCheckedItem: {
+            /** @type { import('vue').PropType<any> } */
+            type: Boolean,
+            default: false,
+        },
+        checkValue: {
+            /** @type { import('vue').PropType<any> } */
+            type: [String, Number],
+            default: null,
+        },
+        disabled: {
+            /** @type { import('vue').PropType<any> } */
+            type: Boolean,
+            default: false,
+        },
+        disabledTitle: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            default: '',
+        },
+        switchHandler: {
+            /** @type { import('vue').PropType<any> } */
+            type: [Boolean, Function],
+            default: false,
+        },
+    },
+    emits: ['tab'],
     data() {
         return {
             myActiveTab: this.activeTab,

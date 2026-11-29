@@ -51,6 +51,7 @@ export default {
     },
     props: {
         inputs: {
+            /** @type { import('vue').PropType<any> } */
             type: [Array, Object],
             required: true,
         },

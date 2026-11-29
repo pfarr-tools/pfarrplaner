@@ -34,13 +34,13 @@
         <div class="row">
             <div class="col-md-6">
                 <div
-                    class="accordion"
                     id="accordionExample"
+                    class="accordion"
                 >
                     <div class="card z-depth-0 bordered">
                         <div
-                            class="card-header"
                             :id="'setupHeading'"
+                            class="card-header"
                         >
                             <h5 class="mb-0">
                                 <button
@@ -64,38 +64,38 @@
                             <div class="row">
                                 <div class="col-sm-4">
                                     <FormInput
+                                        v-model="mySong.key"
                                         name="key"
                                         label="Tonart"
-                                        v-model="mySong.key"
                                     />
                                 </div>
                                 <div class="col-sm-4">
                                     <FormInput
+                                        v-model="mySong.measure"
                                         name="measure"
                                         label="Takt"
-                                        v-model="mySong.measure"
                                     />
                                 </div>
                                 <div class="col-sm-4">
                                     <FormInput
+                                        v-model="mySong.note_length"
                                         name="note_length"
                                         label="Notenlänge"
-                                        v-model="mySong.note_length"
                                     />
                                 </div>
                             </div>
                             <FormTextarea
+                                v-model="mySong.prolog"
                                 name="prolog"
                                 label="Weitere Konfiguration"
-                                v-model="mySong.prolog"
                                 help="Kopfzeilen (ABC-Notation)"
                             />
                         </div>
                     </div>
                     <div class="card z-depth-0 bordered">
                         <div
-                            class="card-header"
                             :id="'notationRefrainHeading'"
+                            class="card-header"
                         >
                             <h5 class="mb-0">
                                 <button
@@ -117,21 +117,21 @@
                             data-parent="#accordionExample"
                         >
                             <FormTextarea
+                                v-model="mySong.refrain_notation"
                                 name="notation_refrain"
                                 label="Notation (Kehrvers)"
-                                v-model="mySong.refrain_notation"
                             />
                             <FormTextarea
+                                v-model="mySong.refrain_text_notation"
                                 name="refrain_text_notation"
                                 label="Kehrverstext"
-                                v-model="mySong.refrain_text_notation"
                             />
                         </div>
                     </div>
                     <div class="card z-depth-0 bordered">
                         <div
-                            class="card-header"
                             :id="'notationHeading'"
+                            class="card-header"
                         >
                             <h5 class="mb-0">
                                 <button
@@ -153,9 +153,9 @@
                             data-parent="#accordionExample"
                         >
                             <FormTextarea
+                                v-model="mySong.notation"
                                 name="notation"
                                 label="Notation (Strophen)"
-                                v-model="mySong.notation"
                             />
                         </div>
                     </div>
@@ -165,8 +165,8 @@
                         class="card z-depth-0 bordered"
                     >
                         <div
-                            class="card-header"
                             :id="'verseHeading' + verseIndex"
+                            class="card-header"
                         >
                             <h5 class="mb-0">
                                 <button
@@ -187,7 +187,7 @@
                                         @click.prevent.stop="
                                             verseVisible[verse.number] = !verseVisible[verse.number]
                                         "
-                                    ></span>
+                                    />
                                     Strophe {{ verse.number }} -- {{ verse.text.substr(0, 40) }}...
                                 </button>
                             </h5>
@@ -199,16 +199,16 @@
                             data-parent="#accordionExample"
                         >
                             <FormTextarea
-                                label="Verstext"
                                 v-model="verse.notation"
+                                label="Verstext"
                             />
                         </div>
                     </div>
                 </div>
             </div>
             <div class="col-md-6">
-                <div id="paper"></div>
-                <div id="refrain"></div>
+                <div id="paper" />
+                <div id="refrain" />
             </div>
         </div>
     </admin-layout>
@@ -255,6 +255,21 @@ export default {
             type: Object,
             required: true,
         },
+    },
+    data() {
+        const mySong = /** @type {MusicSong} */ (this.setupSong(this.song))
+        const verseVisible = /** @type {Record<string | number, boolean>} */ ({})
+        for (const verseIndex in mySong.verses) {
+            mySong.verses[verseIndex].notation =
+                mySong.verses[verseIndex].notation || mySong.verses[verseIndex].text || ''
+            verseVisible[mySong.verses[verseIndex].number] = true
+        }
+        mySong.refrain_text_notation = mySong.refrain_text_notation || mySong.refrain || ''
+        return {
+            mySong,
+            renderer: abcjs,
+            verseVisible,
+        }
     },
     computed: {
         music() {
@@ -335,24 +350,6 @@ export default {
             return music
         },
     },
-    data() {
-        const mySong = /** @type {MusicSong} */ (this.setupSong(this.song))
-        const verseVisible = /** @type {Record<string | number, boolean>} */ ({})
-        for (const verseIndex in mySong.verses) {
-            mySong.verses[verseIndex].notation =
-                mySong.verses[verseIndex].notation || mySong.verses[verseIndex].text || ''
-            verseVisible[mySong.verses[verseIndex].number] = true
-        }
-        mySong.refrain_text_notation = mySong.refrain_text_notation || mySong.refrain || ''
-        return {
-            mySong,
-            renderer: abcjs,
-            verseVisible,
-        }
-    },
-    mounted() {
-        this.redraw()
-    },
     watch: {
         mySong: {
             handler: function () {
@@ -366,6 +363,9 @@ export default {
             },
             deep: true,
         },
+    },
+    mounted() {
+        this.redraw()
     },
     methods: {
         /**

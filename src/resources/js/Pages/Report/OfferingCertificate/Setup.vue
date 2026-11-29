@@ -1,6 +1,6 @@
 <template>
     <admin-layout title="Opferurkunde">
-        <template v-slot:navbar-left>
+        <template #navbar-left>
             <SaveButton
                 label="Erstellen"
                 title="Opferurkunde erstellen"
@@ -50,6 +50,7 @@ export default {
         services: {
             /** @type {import('vue').PropType<Array<{ id: number; dateText: string; timeText: string; titleText: string; city: { name: string } }>>} */
             type: Array,
+            /** Standardmäßig stehen keine Gottesdienste zur Auswahl. */
             default: () => [],
         },
     },

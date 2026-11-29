@@ -28,7 +28,7 @@
 
 <template>
     <admin-layout title="Leeren Dienstplan für einen Dienst erstellen">
-        <template v-slot:navbar-left>
+        <template #navbar-left>
             <SaveButton
                 label="Erstellen"
                 title="Leeren Dienstplan für einen Dienst erstellen"
@@ -42,23 +42,23 @@
         >
             <FormCsrfToken />
             <FormSelectize
+                v-model="myCities"
                 name="cities[]"
                 label="Plan für folgende Kirchengemeinden erstellen"
                 :options="cities"
-                v-model="myCities"
                 multiple
             />
             <FormSelectize
+                v-model="myMinistries"
                 name="ministries[]"
                 label="Plan für folgende Dienste erstellen"
                 :options="ministries"
-                v-model="myMinistries"
                 multiple
             />
             <FormDateRangePicker
-                label="Gottesdienste von"
                 v-model:from="myStart"
                 v-model:to="myEnd"
+                label="Gottesdienste von"
                 iso-date
             />
         </form>
@@ -73,8 +73,25 @@ import FormDateRangePicker from '../../../components/Ui/forms/FormDateRangePicke
 import { submitReportForm } from '../../../helpers/submitReportForm'
 export default {
     name: 'Setup',
-    props: ['cities', 'ministries'],
     components: { FormDateRangePicker, FormCsrfToken, FormSelectize, SaveButton },
+    props: {
+        cities: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            /**
+             * Liefert als Standardwert eine leere Liste.
+             */
+            default: () => [],
+        },
+        ministries: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            /**
+             * Liefert als Standardwert eine leere Liste.
+             */
+            default: () => [],
+        },
+    },
     data() {
         const pageProps = /** @type {import('../../Inputs/Types/PageTypes').PageProps} */ (
             /** @type {unknown} */ (this.$page.props)

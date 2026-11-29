@@ -35,14 +35,14 @@
         >
             <inertia-link
                 v-for="(module, moduleKey) in modules"
+                :key="moduleKey"
                 :href="module.url"
                 class="btn btn-light"
-                :key="moduleKey"
             >
                 <span
                     :class="module.icon"
                     class="me-1"
-                ></span>
+                />
                 {{ module.text }}
             </inertia-link>
         </div>
@@ -59,8 +59,8 @@
             >
                 <div class="col-md-6 mb-2 mb-md-0">
                     <DatasetSearch
-                        ds-search-placeholder="Suchen..."
                         ref="search"
+                        ds-search-placeholder="Suchen..."
                         autofocus
                     />
                 </div>
@@ -75,34 +75,35 @@
                             <thead>
                                 <tr>
                                     <th>Benutzer</th>
-                                    <th></th>
+                                    <th />
                                 </tr>
                             </thead>
                             <DatasetItem tag="tbody">
                                 <template #default="{ row }">
                                     <tr v-if="row.isOfficialUser">
                                         <td>
-                                            <span class="mdi mdi-account me-1"></span>
+                                            <span class="mdi mdi-account me-1" />
                                             {{ row.name }}
                                         </td>
                                         <td style="text-align: right">
                                             <inertia-link
-                                                class="btn btn-sm btn-primary mt-md-2"
                                                 v-if="canEdit(row)"
+                                                class="btn btn-sm btn-primary mt-md-2"
                                                 :href="route('user.edit', { user: row.id })"
-                                                ><span class="mdi mdi-pencil"></span
-                                            ></inertia-link>
+                                            >
+                                                <span class="mdi mdi-pencil" />
+                                            </inertia-link>
                                             <button
+                                                v-if="canEdit(row)"
                                                 type="button"
                                                 class="btn btn-sm btn-light mt-md-2"
-                                                v-if="canEdit(row)"
                                                 @click="
                                                     $inertia.post(
                                                         route('user.switch', { user: row.id }),
                                                     )
                                                 "
                                             >
-                                                <span class="mdi mdi-account-switch"></span>
+                                                <span class="mdi mdi-account-switch" />
                                             </button>
                                         </td>
                                     </tr>
@@ -142,11 +143,17 @@ export default {
         modules: {
             /** @type {import('vue').PropType<Array<{ url: string, icon: string, text: string }>>} */
             type: Array,
+            /**
+             * Standardwert für die Liste der Admin-Module.
+             */
             default: () => [],
         },
         people: {
             /** @type {import('vue').PropType<import('./homeScreenTypes').HomeScreenUser[]>} */
             type: Array,
+            /**
+             * Standardwert für die Liste der Personen.
+             */
             default: () => [],
         },
     },

@@ -53,15 +53,18 @@
             <div class="col-md-4">
                 <DetailsInfo :service="service" />
             </div>
-            <div class="col-md-2">{{ service.freeSeatsText }}</div>
+            <div class="col-md-2">
+                {{ service.freeSeatsText }}
+            </div>
             <div class="col-md-4 text-end">
                 <NavButton
                     :href="route('seatfinder', { service: service.slug })"
                     title="Anmeldung hinzufügen"
                     type="success"
                     icon="mdi mdi-ticket"
-                    >Neue Anmeldung</NavButton
                 >
+                    Neue Anmeldung
+                </NavButton>
                 <NavButton
                     type="light"
                     icon="mdi mdi-ticket"
@@ -79,7 +82,7 @@
                     :href="route('booking.finalize', [service.id])"
                     title="Anmeldeliste ausgeben"
                     class="btn btn-light"
-                    ><span class="mdi mdi-clipboard-check"></span>
+                    ><span class="mdi mdi-clipboard-check" />
                     <span class="d-none d-md-inline">Anmeldeliste</span>
                 </a>
             </div>
@@ -95,16 +98,38 @@ export default {
     name: 'RegistrationsTab',
     components: { NavButton, DetailsInfo, FakeTable },
     props: {
-        title: String,
-        description: String,
-        user: Object,
-        settings: Object,
+        title: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            default: '',
+        },
+        description: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            default: '',
+        },
+        user: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            default: null,
+        },
+        settings: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            /** Ohne übergebene Einstellungen werden die Standardwerte verwendet. */
+            default: () => ({}),
+        },
         services: {
             /** @type {import('vue').PropType<import('./homeScreenTypes').HomeScreenService[]>} */
             type: Array,
+            /** Ohne übergebene Dienste werden keine Anmeldungen angezeigt. */
             default: () => [],
         },
-        count: Number,
+        count: {
+            /** @type {import('vue').PropType<any>} */
+            type: Number,
+            default: 0,
+        },
     },
 }
 </script>

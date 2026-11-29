@@ -31,7 +31,7 @@
         <table class="table table-bordered">
             <thead>
                 <tr>
-                    <th></th>
+                    <th />
                     <th
                         v-for="city in cities"
                         :key="city.id"
@@ -66,12 +66,12 @@
                         @click="goToDay(day.date, city.id)"
                     >
                         <div v-if="city.loading">
-                            <span class="mdi mdi-spin mdi-loading"></span>
+                            <span class="mdi mdi-spin mdi-loading" />
                         </div>
                         <div
-                            class="service-info"
                             v-for="service in getServices(city, day)"
                             :key="service.id"
+                            class="service-info"
                             :class="{
                                 mine: service.isMine,
                                 funeral: (service.funerals || []).length > 0,
@@ -91,25 +91,33 @@
 export default {
     name: 'CalendarPaneMobile',
     props: {
-        date: String,
+        date: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            default: '',
+        },
         days: {
             /** @type {import('vue').PropType<import('../calendarTypes').CalendarDayData[]>} */
             type: Array,
+            /** Standardmäßig werden keine Tage dargestellt. */
             default: () => [],
         },
         cities: {
             /** @type {import('vue').PropType<import('../calendarTypes').CalendarCity[]>} */
             type: Array,
+            /** Ohne übergebene Gemeinden bleibt die Auswahl leer. */
             default: () => [],
         },
         services: {
             /** @type {import('vue').PropType<Record<import('../calendarTypes').CalendarId, Record<string, import('../calendarTypes').CalendarService[]>>>} */
             type: Object,
+            /** Ohne übergebene Gottesdienste bleibt die Kalenderansicht leer. */
             default: () => ({}),
         },
         years: {
             /** @type {import('vue').PropType<number[]>} */
             type: Array,
+            /** Standardmäßig stehen keine Jahre zur Auswahl. */
             default: () => [],
         },
         canCreate: Boolean,

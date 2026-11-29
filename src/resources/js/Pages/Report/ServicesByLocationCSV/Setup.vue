@@ -28,7 +28,7 @@
 
 <template>
     <admin-layout title="Liste der Gottesdienste für einen Ort erstellen">
-        <template v-slot:navbar-left>
+        <template #navbar-left>
             <SaveButton
                 label="Erstellen"
                 title="Liste der Gottesdienste für einen Ort erstellen"
@@ -42,15 +42,15 @@
         >
             <FormCsrfToken />
             <FormSelectize
+                v-model="myLocation"
                 name="location_id"
                 label="Ort"
-                v-model="myLocation"
                 :options="locations"
             />
             <FormDateRangePicker
-                label="Von"
                 v-model:from="myStart"
                 v-model:to="myEnd"
+                label="Von"
                 iso-date
             />
         </form>
@@ -65,12 +65,19 @@ import FormDateRangePicker from '../../../components/Ui/forms/FormDateRangePicke
 import { submitReportForm } from '../../../helpers/submitReportForm'
 export default {
     name: 'Setup',
-    props: ['locations'],
     components: {
         FormDateRangePicker,
         FormCsrfToken,
         FormSelectize,
         SaveButton,
+    },
+    props: {
+        locations: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            /** Liefert eine leere Liste als Standardwert. */
+            default: () => [],
+        },
     },
     data() {
         const myStart = moment().startOf('month').add(1, 'month')

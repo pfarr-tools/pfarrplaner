@@ -47,9 +47,15 @@
 import NavButton from '../components/Ui/buttons/NavButton.vue'
 
 export default {
+    name: 'ApiToken',
     components: { NavButton },
-    props: ['token'],
-    name: 'ApiToken.vue',
+    props: {
+        token: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            default: null,
+        },
+    },
     methods: {
         copyToClipboard() {
             const cb = navigator.clipboard

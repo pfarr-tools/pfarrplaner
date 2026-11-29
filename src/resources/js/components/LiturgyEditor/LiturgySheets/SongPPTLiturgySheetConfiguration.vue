@@ -34,7 +34,7 @@
         <TabHeaders>
             <TabHeader
                 id="colorscheme"
-                active="1"
+                :active="true"
                 title="Farbschema"
             />
             <TabHeader
@@ -57,60 +57,60 @@
         <Tabs>
             <Tab
                 id="colorscheme"
-                active="1"
+                :active="true"
             >
                 <input
+                    v-model="myConfig.backgroundColor"
                     type="hidden"
                     name="config[backgroundColor]"
-                    v-model="myConfig.backgroundColor"
                 />
                 <FormSelectize
-                    label="Hintergrundfarbe für Folien mit Text"
                     v-model="myConfig.backgroundColor"
+                    label="Hintergrundfarbe für Folien mit Text"
                     :options="myColorOptions"
                 />
                 <input
+                    v-model="myConfig.backgroundColorEmpty"
                     type="hidden"
                     name="config[backgroundColorEmpty]"
-                    v-model="myConfig.backgroundColorEmpty"
                 />
                 <FormSelectize
-                    label="Hintergrundfarbe für Folien ohne Text"
                     v-model="myConfig.backgroundColorEmpty"
+                    label="Hintergrundfarbe für Folien ohne Text"
                     :options="myColorOptions"
                 />
                 <input
+                    v-model="myConfig.textColor"
                     type="hidden"
                     name="config[textColor]"
-                    v-model="myConfig.textColor"
                 />
                 <FormSelectize
-                    label="Textfarbe"
                     v-model="myConfig.textColor"
+                    label="Textfarbe"
                     :options="myColorOptions"
                 />
                 <input
+                    v-model="myConfig.verticalAlignment"
                     type="hidden"
                     name="config[verticalAlignment]"
-                    v-model="myConfig.verticalAlignment"
                 />
             </Tab>
             <Tab id="layout">
                 <FormSelectize
-                    label="Vertikale Ausrichtung der Texte"
                     v-model="myConfig.verticalAlignment"
+                    label="Vertikale Ausrichtung der Texte"
                     :options="myAlignmentOptions"
                 />
                 <FormInput
+                    v-model="myConfig.fontSize"
                     label="Schrifgröße"
                     type="number"
-                    v-model="myConfig.fontSize"
                 />
             </Tab>
             <Tab id="content">
                 <FormSelectize
-                    label="Folie zwischen den Elementen einfügen"
                     v-model="myConfig.slideBetweenElements"
+                    label="Folie zwischen den Elementen einfügen"
                     name="config[slideBetweenElements]"
                     :options="[
                         { id: 'none', name: 'Keine' },
@@ -120,19 +120,19 @@
                 />
                 <template v-if="myConfig.slideBetweenElements === 'title'">
                     <FormInput
-                        label="Titel der Titelfolie"
                         v-model="myConfig.titleSlideTitle"
+                        label="Titel der Titelfolie"
                         name="config[titleSlideTitle]"
                     />
                     <FormInput
-                        label="Untertitel der Titelfolie"
                         v-model="myConfig.titleSlideSubtitle"
+                        label="Untertitel der Titelfolie"
                         name="config[titleSlideSubtitle]"
                     />
                     <input
+                        v-model="myConfig.titleSlideAttachmentId"
                         type="hidden"
                         name="config[titleSlideAttachmentId]"
-                        v-model="myConfig.titleSlideAttachmentId"
                     />
                     <FormFileUploader
                         v-if="!titleSlideAttachments.length"
@@ -159,68 +159,68 @@
                     />
                 </template>
                 <FormCheck
-                    label="Platzhalter für Jingle, Intro, ..."
                     v-model="myConfig.includeJingleAndIntro"
+                    label="Platzhalter für Jingle, Intro, ..."
                     name="config[includeJingleAndIntro]"
                 />
                 <FormCheck
-                    label="Mitwirkende anzeigen"
                     v-model="myConfig.includeCredits"
+                    label="Mitwirkende anzeigen"
                     name="config[includeCredits]"
                 />
                 <hr />
                 <FormCheck
-                    label="Liederliste am Anfang"
                     v-model="myConfig.includeSongList"
+                    label="Liederliste am Anfang"
                     name="config[includeSongList]"
                 />
                 <FormCheck
-                    label="Hinweis auf Liederbuch vor jedem Lied"
                     v-model="myConfig.includeSongbookReference"
+                    label="Hinweis auf Liederbuch vor jedem Lied"
                     name="config[includeSongbookReference]"
                 />
                 <FormCheck
-                    label="Wo möglich, Noten statt Text verwenden"
                     v-model="myConfig.renderMusic"
+                    label="Wo möglich, Noten statt Text verwenden"
                     name="config[renderMusic]"
                 />
                 <FormCheck
-                    label="QR-Code für digitales Liedblatt anzeigen"
                     v-model="myConfig.includeVirtualSongsheetQR"
+                    label="QR-Code für digitales Liedblatt anzeigen"
                     name="config[includeVirtualSongsheetQR]"
                 />
             </Tab>
             <Tab id="ads">
                 <FormCheck
-                    label="Veranstaltungswerbung am Anfang einfügen"
                     v-model="myConfig.includeAdLoopStart"
+                    label="Veranstaltungswerbung am Anfang einfügen"
                     name="config[includeAdLoopStart]"
                 />
                 <FormCheck
-                    label="Veranstaltungswerbung am Ende einfügen"
                     v-model="myConfig.includeAdLoopEnd"
+                    label="Veranstaltungswerbung am Ende einfügen"
                     name="config[includeAdLoopEnd]"
                 />
                 <FormSelectize
+                    v-model="myConfig.includeAdLoopElements"
                     label="Veranstaltungswerbung bei folgenden Elementen einfügen"
                     multiple
                     :options="myItems"
-                    v-model="myConfig.includeAdLoopElements"
                     name="config[includeAdLoopElements][]"
                 />
                 <hr />
                 <FormSelectize
-                    label="Veranstaltungen aus folgenden Kirchengemeinden einschließen"
                     :key="myCities.length"
-                    multiple
                     v-model="myConfig.showAdsFromCities"
+                    label="Veranstaltungen aus folgenden Kirchengemeinden einschließen"
+                    multiple
                     name="config[showAdsFromCities][]"
                     :options="myCities"
                 />
                 <hr />
                 <FormInput
-                    label="Werbefolien nach ___ Sekunden weiterschalten"
                     v-model="myConfig.adLoopDelay"
+                    label="Werbefolien nach ___ Sekunden weiterschalten"
                     name="config[adLoopDelay]"
                     type="number"
                     min="0"
@@ -281,18 +281,6 @@ export default {
             type: Object,
             required: true,
         },
-    },
-    /**
-     * Lädt die verfügbaren Kirchengemeinden.
-     *
-     * @returns {void}
-     */
-    created() {
-        typedApi(this.$api)()
-            .get(route('api.cities.index'))
-            .then((response) => {
-                this.myCities = /** @type {Array<{ id: number, name?: string }>} */ (response.data)
-            })
     },
     data() {
         /** Keep attachment selection reactive without mutating the service prop. */
@@ -357,6 +345,18 @@ export default {
                 height: 1080,
             }
         },
+    },
+    /**
+     * Lädt die verfügbaren Kirchengemeinden.
+     *
+     * @returns {void}
+     */
+    created() {
+        typedApi(this.$api)()
+            .get(route('api.cities.index'))
+            .then((response) => {
+                this.myCities = /** @type {Array<{ id: number, name?: string }>} */ (response.data)
+            })
     },
     methods: {
         /**

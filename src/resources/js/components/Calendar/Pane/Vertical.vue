@@ -44,14 +44,14 @@
                 </colgroup>
                 <thead>
                     <tr>
-                        <th class="no-print text-start city-title day-column-header"></th>
+                        <th class="no-print text-start city-title day-column-header" />
                         <th
                             v-for="city in cities"
                             :key="'header_' + city.id"
                             class="city-title"
                         >
                             <div class="city-title-content">
-                                <span class="mdi mdi-map-marker-outline city-title-icon"></span>
+                                <span class="mdi mdi-map-marker-outline city-title-icon" />
                                 <span class="city-title-text">{{ city.name }}</span>
                             </div>
                         </th>
@@ -63,8 +63,8 @@
                         :key="dayDate"
                     >
                         <CalendarDayHeader
-                            :day="day"
                             :key="dayDate"
+                            :day="day"
                         />
                         <CalendarCell
                             v-for="city in cities"
@@ -72,7 +72,7 @@
                             :day="day"
                             :city="city"
                             :services="getServices(city, dayDate)"
-                            :targetMode="targetMode"
+                            :target-mode="targetMode"
                             :target="target"
                             :loading="loading"
                             @deleted="removeService"
@@ -93,17 +93,30 @@ export default {
     components: { CalendarCell, CalendarDayHeader },
     props: {
         date: {
+            /** @type { import('vue').PropType<any> } */
             type: String,
             required: true,
         },
         cities: {
             /** @type {import('vue').PropType<import('../calendarTypes').CalendarCity[]>} */
             type: Array,
+            /**
+             * Liefert als Standardwert eine leere Liste.
+             */
             default: () => [],
         },
-        canCreate: Boolean,
-        collapseState: Object,
-        targetMode: Boolean,
+        canCreate: {
+            type: Boolean,
+            default: false,
+        },
+        collapseState: {
+            type: Object,
+            default: null,
+        },
+        targetMode: {
+            type: Boolean,
+            default: false,
+        },
         target: {
             /** @type {import('vue').PropType<import('../calendarTypes').CalendarTarget>} */
             type: Object,
@@ -131,6 +144,18 @@ export default {
             loadingRequestDate: null,
         }
     },
+    computed: {
+        monthDays() {
+            return this.data || this.createMonthShell(this.date)
+        },
+    },
+    watch: {
+        date(newVal) {
+            if (this.loadedDate !== newVal) {
+                this.loadServices()
+            }
+        },
+    },
     mounted() {
         window.addEventListener(SERVICE_REALTIME_CHANGED_EVENT, this.serviceRealtimeHandler)
         if (this.loadedDate !== this.date) {
@@ -139,13 +164,6 @@ export default {
     },
     beforeUnmount() {
         window.removeEventListener(SERVICE_REALTIME_CHANGED_EVENT, this.serviceRealtimeHandler)
-    },
-    watch: {
-        date(newVal) {
-            if (this.loadedDate !== newVal) {
-                this.loadServices()
-            }
-        },
     },
     methods: {
         /**
@@ -307,11 +325,6 @@ export default {
             if (!this.serviceEventAffectsDisplayedMonth(event)) return
 
             this.loadServices(true)
-        },
-    },
-    computed: {
-        monthDays() {
-            return this.data || this.createMonthShell(this.date)
         },
     },
 }

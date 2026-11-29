@@ -55,17 +55,18 @@
             </div>
             <div class="col-md-6">
                 <FormTextarea
-                    label="HTML-Code zum Kopieren"
                     v-model="myHtml"
+                    label="HTML-Code zum Kopieren"
                     :rows="20"
                 />
                 <NavButton
                     type="light"
                     icon="mdi mdi-content-copy"
                     force-icon
-                    @click="copyToClipboard"
                     title="In die Zwischenablage kopieren"
-                    >Kopieren
+                    @click="copyToClipboard"
+                >
+                    Kopieren
                 </NavButton>
             </div>
         </div>
@@ -78,7 +79,18 @@ import NavButton from '../Ui/buttons/NavButton.vue'
 export default {
     name: 'EmbedCode',
     components: { NavButton, FormTextarea },
-    props: ['html', 'title'],
+    props: {
+        html: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            default: '',
+        },
+        title: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            default: '',
+        },
+    },
     data() {
         return { myHtml: this.html }
     },

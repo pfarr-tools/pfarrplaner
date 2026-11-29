@@ -41,10 +41,28 @@
 
 <script>
 import FormSelectize from '../../Ui/forms/FormSelectize.vue'
+/**
+ * Liefert ein leeres Array als Standardwert für Options-Properties.
+ *
+ * @returns {Array<unknown>} Ein neues, leeres Array.
+ */
+const emptyArrayDefault = () => []
+
 export default {
     name: 'StreamingTabConfig',
     components: { FormSelectize },
-    props: ['tab', 'locations'],
+    props: {
+        tab: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            default: null,
+        },
+        locations: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            default: emptyArrayDefault,
+        },
+    },
     emits: ['update:config'],
     data() {
         // Die Konfiguration wird lokal vorgehalten und über update:config nach oben

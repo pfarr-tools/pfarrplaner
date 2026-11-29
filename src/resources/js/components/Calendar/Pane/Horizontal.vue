@@ -31,11 +31,11 @@
         <table class="table table-bordered">
             <thead>
                 <tr>
-                    <th class="no-print text-start"></th>
+                    <th class="no-print text-start" />
                     <CalendarDayHeader
                         v-for="(day, index) in myDays"
-                        :day="day"
                         :key="'_day_' + index"
+                        :day="day"
                         :index="index"
                     />
                 </tr>
@@ -47,14 +47,14 @@
                 >
                     <th class="city-title">
                         <span class="pt-2">{{ city.name }}</span
-                        ><span class="mdi mdi-arrow-down-circle pt-2"></span>
+                        ><span class="mdi mdi-arrow-down-circle pt-2" />
                     </th>
                     <CalendarCell
                         v-for="(day, index) in myDays"
-                        :day="day"
-                        :targetMode="targetMode"
-                        :target="target"
                         :key="city.loading + '_' + day.date + '_' + city.id"
+                        :day="day"
+                        :target-mode="targetMode"
+                        :target="target"
                         :index="index"
                         :services="getServices(city, day)"
                         :city="city"
@@ -73,29 +73,41 @@ export default {
     name: 'CalendarNavHorizontal',
     components: { CalendarCell, CalendarDayHeader },
     props: {
-        date: String,
+        date: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            default: '',
+        },
         days: {
             /** @type {import('vue').PropType<import('../calendarTypes').CalendarDayData[]>} */
             type: Array,
+            /** Standardmäßig werden keine Tage dargestellt. */
             default: () => [],
         },
         cities: {
             /** @type {import('vue').PropType<import('../calendarTypes').CalendarCity[]>} */
             type: Array,
+            /** Ohne übergebene Gemeinden bleibt die Auswahl leer. */
             default: () => [],
         },
         services: {
             /** @type {import('vue').PropType<Record<import('../calendarTypes').CalendarId, Record<string, import('../calendarTypes').CalendarService[]>>>} */
             type: Object,
+            /** Ohne übergebene Gottesdienste bleibt die Kalenderansicht leer. */
             default: () => ({}),
         },
         years: {
             /** @type {import('vue').PropType<number[]>} */
             type: Array,
+            /** Standardmäßig stehen keine Jahre zur Auswahl. */
             default: () => [],
         },
         canCreate: Boolean,
-        collapseState: Object,
+        collapseState: {
+            type: Object,
+            /** Standardmäßig sind keine Tagesbereiche eingeklappt. */
+            default: () => ({}),
+        },
         targetMode: Boolean,
         target: {
             /** @type {import('vue').PropType<import('../calendarTypes').CalendarTarget>} */
@@ -112,6 +124,11 @@ export default {
         return {
             myDays: myDays,
         }
+    },
+    computed: {
+        serviceCount() {
+            return Object.keys(this.services).length
+        },
     },
     methods: {
         /**
@@ -135,11 +152,6 @@ export default {
             if (this.services[city.id] === undefined) return []
             if (this.services[city.id][dayId] === undefined) return []
             return this.services[city.id][dayId]
-        },
-    },
-    computed: {
-        serviceCount() {
-            return Object.keys(this.services).length
         },
     },
 }

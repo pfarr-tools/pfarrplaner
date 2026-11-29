@@ -37,7 +37,12 @@ describe('OneTimeCodeInput', () => {
     it('announces how many digits were inserted when pasting a code', async () => {
         const wrapper = mountCodeInput()
         await wrapper.find('[data-testid="test-code-digit-0"]').trigger('paste', {
-            clipboardData: { getData: () => '12-34 56' },
+            clipboardData: {
+                /**
+                 * Liefert simulierte Daten aus der Zwischenablage.
+                 */
+                getData: () => '12-34 56',
+            },
         })
 
         expect(wrapper.vm.code).toBe('123456')

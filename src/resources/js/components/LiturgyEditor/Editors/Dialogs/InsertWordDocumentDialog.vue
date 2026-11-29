@@ -36,11 +36,11 @@
         @close="$emit('input', '')"
     >
         <FormFileUpload
+            no-url
+            no-pixabay
+            no-camera
+            no-description
             @input="upload"
-            no-url="1"
-            no-pixabay="1"
-            no-camera="1"
-            no-description="1"
         />
     </Modal>
 </template>
@@ -52,8 +52,8 @@ import { typedApi } from '../../Types/ApiClient.js'
 
 export default {
     name: 'InsertWordDocumentDialog',
-    emits: ['input'],
     components: { FormFileUpload, Modal },
+    emits: ['input'],
     data() {
         return {
             insertBibleReference: '',

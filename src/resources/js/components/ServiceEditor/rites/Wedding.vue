@@ -29,8 +29,8 @@
 <template>
     <div class="wedding row">
         <div
-            class="col-md-2"
             v-if="showService"
+            class="col-md-2"
         >
             {{ moment(wedding.service.date).format('DD.MM.YYYY') }}<br />
             {{ wedding.service.timeText }}<br />
@@ -162,10 +162,11 @@
         </div>
         <div class="col-md-3">
             <FileDragReceiver
-                multi
-                v-model="myWedding.attachments"
-                :upload-route="route('wedding.attach', myWedding.id)"
                 :key="Object.keys(myWedding.attachments).length"
+                :list="myWedding.attachments"
+                multi
+                :upload-route="route('wedding.attach', myWedding.id)"
+                @input="myWedding.attachments = $event"
             >
                 <Attachment
                     v-for="(attachment, key) in wedding.attachments"
@@ -179,14 +180,14 @@
                 class="btn btn-sm btn-light"
                 title="Trauung bearbeiten"
                 :href="route('weddings.edit', { modelId: wedding.id })"
-                ><span class="mdi mdi-pencil"></span
-            ></a>
+                ><span class="mdi mdi-pencil"
+            /></a>
             <button
                 class="btn btn-sm btn-danger"
                 title="Trauung löschen"
                 @click.prevent="deleteWedding"
             >
-                <span class="mdi mdi-delete"></span>
+                <span class="mdi mdi-delete" />
             </button>
         </div>
     </div>
@@ -208,6 +209,29 @@ export default {
         Attachment,
         CheckedProcessItem,
     },
+    props: {
+        wedding: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            /** Liefert ein leeres Objekt als Standardwert. */
+            default: () => ({}),
+        },
+        showService: {
+            /** @type {import('vue').PropType<any>} */
+            type: Boolean,
+            default: false,
+        },
+        showPastor: {
+            /** @type {import('vue').PropType<any>} */
+            type: Boolean,
+            default: false,
+        },
+    },
+    data() {
+        return {
+            myWedding: this.wedding,
+        }
+    },
     computed: {
         hasRegistrationForm() {
             let found = false
@@ -219,12 +243,6 @@ export default {
             return found
         },
     },
-    data() {
-        return {
-            myWedding: this.wedding,
-        }
-    },
-    props: ['wedding', 'showService', 'showPastor'],
     methods: {
         deleteWedding() {
             if (

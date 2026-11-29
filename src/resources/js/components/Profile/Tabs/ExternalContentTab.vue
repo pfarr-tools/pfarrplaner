@@ -31,36 +31,36 @@
         <fieldset>
             <legend>Homepage</legend>
             <FormInput
+                v-model="editedUser.own_website"
                 name="own_website"
                 label="Eigene Homepage"
                 help="URL der eigenen Homepage"
-                v-model="editedUser.own_website"
                 placeholder="https://..."
             />
         </fieldset>
         <fieldset>
             <legend>Podcast</legend>
             <FormInput
+                v-model="editedUser.own_podcast_title"
                 name="own_podcast_title"
                 label="Titel"
-                v-model="editedUser.own_podcast_title"
             />
             <FormInput
+                v-model="editedUser.own_podcast_url"
                 name="own_podcast_url"
                 label="Adresse"
-                v-model="editedUser.own_podcast_url"
                 placeholder="https://..."
                 help="URL des eigenen Podcasts"
             />
             <FormCheck
+                v-model="editedUser.own_podcast_spotify"
                 name="own_podcast_spotify"
                 label="Auf Spotify verfügbar"
-                v-model="editedUser.own_podcast_spotify"
             />
             <FormCheck
+                v-model="editedUser.own_podcast_itunes"
                 name="own_podcast_itunes"
                 label="Auf iTunes verfügbar"
-                v-model="editedUser.own_podcast_itunes"
             />
         </fieldset>
     </div>
@@ -70,9 +70,15 @@
 import FormInput from '../../Ui/forms/FormInput.vue'
 import FormCheck from '../../Ui/forms/FormCheck.vue'
 export default {
-    components: { FormCheck, FormInput },
-    props: ['user'],
     name: 'ExternalContentTab',
+    components: { FormCheck, FormInput },
+    props: {
+        user: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            required: true,
+        },
+    },
     data() {
         return {
             editedUser: this.user,

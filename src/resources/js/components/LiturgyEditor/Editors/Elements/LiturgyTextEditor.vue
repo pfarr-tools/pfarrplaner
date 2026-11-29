@@ -30,68 +30,68 @@
     <div class="liturgy-text-editor form-group">
         <label>{{ myLabel }}</label>
         <div
-            class="tiptap-toolbar btn-toolbar mb-1"
             v-if="editor"
+            class="tiptap-toolbar btn-toolbar mb-1"
         >
             <button
                 v-if="mySettings.toolbar.bold"
                 class="btn btn-sm btn-outline-secondary me-1"
-                @click.prevent="editor.chain().focus().toggleBold().run()"
                 :class="{ active: editor.isActive('bold') }"
                 title="Fett"
+                @click.prevent="editor.chain().focus().toggleBold().run()"
             >
                 <b>B</b>
             </button>
             <button
                 v-if="mySettings.toolbar.italic"
                 class="btn btn-sm btn-outline-secondary me-1"
-                @click.prevent="editor.chain().focus().toggleItalic().run()"
                 :class="{ active: editor.isActive('italic') }"
                 title="Kursiv"
+                @click.prevent="editor.chain().focus().toggleItalic().run()"
             >
                 <i>I</i>
             </button>
             <button
                 v-if="mySettings.toolbar.underline"
                 class="btn btn-sm btn-outline-secondary me-2"
-                @click.prevent="editor.chain().focus().toggleUnderline().run()"
                 :class="{ active: editor.isActive('underline') }"
                 title="Unterstrichen"
+                @click.prevent="editor.chain().focus().toggleUnderline().run()"
             >
                 <u>U</u>
             </button>
             <button
                 v-if="mySettings.toolbar.header"
                 class="btn btn-sm btn-outline-secondary me-1"
-                @click.prevent="editor.chain().focus().toggleHeading({ level: 1 }).run()"
                 :class="{ active: editor.isActive('heading', { level: 1 }) }"
                 title="Überschrift"
+                @click.prevent="editor.chain().focus().toggleHeading({ level: 1 }).run()"
             >
                 H1
             </button>
             <button
                 v-if="mySettings.toolbar.blockquote"
                 class="btn btn-sm btn-outline-secondary me-2"
-                @click.prevent="editor.chain().focus().toggleBlockquote().run()"
                 :class="{ active: editor.isActive('blockquote') }"
                 title="Zitat"
+                @click.prevent="editor.chain().focus().toggleBlockquote().run()"
             >
                 &ldquo;
             </button>
             <template v-if="mySettings.toolbar.formats && mySettings.toolbar.formats.length > 0">
                 <button
                     class="btn btn-sm btn-outline-secondary me-1"
-                    @click.prevent="editor.chain().focus().toggleOrderedList().run()"
                     :class="{ active: editor.isActive('orderedList') }"
                     title="Nummerierte Liste"
+                    @click.prevent="editor.chain().focus().toggleOrderedList().run()"
                 >
                     1.
                 </button>
                 <button
                     class="btn btn-sm btn-outline-secondary me-2"
-                    @click.prevent="editor.chain().focus().toggleBulletList().run()"
                     :class="{ active: editor.isActive('bulletList') }"
                     title="Aufzählung"
+                    @click.prevent="editor.chain().focus().toggleBulletList().run()"
                 >
                     &bull;
                 </button>
@@ -99,31 +99,31 @@
             <button
                 v-if="mySettings.toolbar.clean"
                 class="btn btn-sm btn-outline-secondary me-2"
-                @click.prevent="editor.chain().focus().unsetAllMarks().clearNodes().run()"
                 title="Formatierung entfernen"
+                @click.prevent="editor.chain().focus().unsetAllMarks().clearNodes().run()"
             >
                 &#10005;
             </button>
             <button
                 class="btn btn-sm btn-outline-secondary me-1"
-                @click.prevent="dialogs.insertWord = true"
                 title="Aus Worddokument importieren"
+                @click.prevent="dialogs.insertWord = true"
             >
-                <span class="mdi mdi-file-word"></span> Word
+                <span class="mdi mdi-file-word" /> Word
             </button>
             <button
                 class="btn btn-sm btn-outline-secondary me-1"
-                @click.prevent="dialogs.insertBible = true"
                 title="Bibeltext hinzufügen"
+                @click.prevent="dialogs.insertBible = true"
             >
-                <span class="mdi mdi-book-open-variant"></span> Bibel
+                <span class="mdi mdi-book-open-variant" /> Bibel
             </button>
             <button
                 class="btn btn-sm btn-outline-secondary me-2"
-                @click.prevent="dialogs.insertLiturgic = true"
                 title="Liturgischen Text hinzufügen"
+                @click.prevent="dialogs.insertLiturgic = true"
             >
-                <span class="mdi mdi-text"></span> Lit. Texte
+                <span class="mdi mdi-text" /> Lit. Texte
             </button>
 
             <QuillDropdown
@@ -203,6 +203,13 @@ import InsertBibleTextDialog from '../Dialogs/InsertBibleTextDialog.vue'
 import InsertWordDocumentDialog from '../Dialogs/InsertWordDocumentDialog.vue'
 import { NameService } from '../../../../libraries/NameService'
 
+/**
+ * Liefert ein leeres Objekt als Standardwert für Options-Properties.
+ *
+ * @returns {Object} Ein neues, leeres Objekt.
+ */
+const emptyObjectDefault = () => ({})
+
 export default {
     name: 'LiturgyTextEditor',
     components: {
@@ -212,18 +219,30 @@ export default {
         QuillDropdown,
         EditorContent,
     },
-    emits: ['update:modelValue'],
+    inject: ['lists'],
     props: {
         service: {
             /** @type {import('vue').PropType<import('../../Types/LiturgyEditorTypes').Service>} */
             type: Object,
             required: true,
         },
-        modelValue: String,
-        settings: Object,
-        label: String,
+        modelValue: {
+            /** @type {import('vue').PropType<any>} */
+            type: String,
+            default: null,
+        },
+        settings: {
+            /** @type {import('vue').PropType<any>} */
+            type: Object,
+            default: emptyObjectDefault,
+        },
+        label: {
+            /** @type {import('vue').PropType<any>} */
+            type: String,
+            default: null,
+        },
     },
-    inject: ['lists'],
+    emits: ['update:modelValue'],
     data() {
         const funeralDataSets =
             /** @type {Array<{ funeral: import('../../Types/LiturgyEditorTypes').RiteEvent, data: Record<string, string | number | undefined> }>} */ ([])
@@ -317,6 +336,9 @@ export default {
                         Underline,
                         Placeholder.configure({ placeholder: 'Hier Text eingeben...' }),
                     ],
+                    /**
+                     * Übernimmt den HTML-Inhalt des Editors in das Modell.
+                     */
                     onUpdate: ({ editor }) => {
                         this.$emit('update:modelValue', editor.getHTML())
                     },

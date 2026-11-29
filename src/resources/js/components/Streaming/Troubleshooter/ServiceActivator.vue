@@ -36,7 +36,7 @@
             Diese Liste enthält aktuell keine Gottesdienste.
         </div>
         <table class="table table-striped table-hover">
-            <thead></thead>
+            <thead />
             <tbody>
                 <tr
                     v-for="service in services"
@@ -52,10 +52,10 @@
                     <td>
                         <button
                             class="btn btn-success"
-                            @click="activateServiceStream(service)"
                             title="Diesen Gottesdienst aktivieren"
+                            @click="activateServiceStream(service)"
                         >
-                            <span class="mdi mdi-check"></span> Aktivieren
+                            <span class="mdi mdi-check" /> Aktivieren
                         </button>
                     </td>
                 </tr>
@@ -67,7 +67,19 @@
 <script>
 export default {
     name: 'ServiceActivator',
-    props: ['services', 'title'],
+    props: {
+        services: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            required: true,
+        },
+        title: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            default: '',
+        },
+    },
+    emits: ['close'],
     methods: {
         /**
          * Aktiviert den Livestream eines Gottesdienstes.

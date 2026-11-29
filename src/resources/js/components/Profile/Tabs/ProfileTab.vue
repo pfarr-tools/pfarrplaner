@@ -31,40 +31,40 @@
         <div class="row">
             <div class="col-md-8">
                 <FormInput
+                    v-model="myUser.first_name"
                     name="first_name"
                     label="Vorname"
-                    v-model="myUser.first_name"
                 />
                 <FormInput
+                    v-model="myUser.last_name"
                     name="last_name"
                     label="Nachname"
-                    v-model="myUser.last_name"
                 />
                 <FormInput
+                    v-model="myUser.email"
                     name="email"
                     label="E-Mailadresse"
-                    v-model="myUser.email"
                 />
                 <FormInput
+                    v-model="myUser.office"
                     name="office"
                     label="Pfarramt/Büro"
-                    v-model="myUser.office"
                 />
                 <FormTextarea
+                    v-model="myUser.address"
                     name="address"
                     label="Adresse"
-                    v-model="myUser.address"
                 />
                 <FormInput
+                    v-model="myUser.phone"
                     name="phone"
                     label="Telefon"
-                    v-model="myUser.phone"
                 />
             </div>
             <div class="col-md-4">
                 <FormImageAttacher
-                    name="image"
                     v-model="myUser.image"
+                    name="image"
                     :no-pixabay="true"
                     label="Benutzerbild"
                     :allow-uncropped="false"
@@ -81,10 +81,17 @@
 import FormInput from '../../Ui/forms/FormInput.vue'
 import FormTextarea from '../../Ui/forms/FormTextarea.vue'
 import FormImageAttacher from '../../Ui/forms/FormImageAttacher.vue'
+
 export default {
     name: 'ProfileTab',
-    props: ['user'],
     components: { FormImageAttacher, FormTextarea, FormInput },
+    props: {
+        user: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            default: undefined,
+        },
+    },
     data() {
         return {
             myUser: this.user,

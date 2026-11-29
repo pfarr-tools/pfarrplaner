@@ -28,7 +28,7 @@
 
 <template>
     <admin-layout title="Zu vertretende Dienste für eine Person finden">
-        <template v-slot:navbar-left>
+        <template #navbar-left>
             <SaveButton
                 label="Erstellen"
                 title="Zu vertretende Dienste für eine Person finden"
@@ -39,26 +39,27 @@
                 icon="mdi mdi-list"
                 class="ms-1"
                 @click="wizard"
-                >Direkt eintragen</NavButton
             >
+                Direkt eintragen
+            </NavButton>
         </template>
         <form
+            :key="myAction"
             method="post"
             :action="myAction"
             @submit.prevent="renderReport"
-            :key="myAction"
         >
             <FormCsrfToken />
             <FormSelectize
+                v-model="myUser"
                 name="person"
                 label="Nach folgender Person suchen"
                 :options="users"
-                v-model="myUser"
             />
             <FormDateRangePicker
-                label="Dienste von"
                 v-model:from="myStart"
                 v-model:to="myEnd"
+                label="Dienste von"
                 iso-date
             />
         </form>
@@ -74,13 +75,19 @@ import NavButton from '../../../components/Ui/buttons/NavButton.vue'
 import { submitReportForm } from '../../../helpers/submitReportForm'
 export default {
     name: 'Setup',
-    props: ['users'],
     components: {
         NavButton,
         FormDateRangePicker,
         FormCsrfToken,
         FormSelectize,
         SaveButton,
+    },
+    props: {
+        users: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            required: true,
+        },
     },
     data() {
         const pageProps = /** @type {import('../../Inputs/Types/PageTypes').PageProps} */ (

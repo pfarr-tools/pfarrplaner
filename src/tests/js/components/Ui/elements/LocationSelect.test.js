@@ -9,6 +9,9 @@ const locations = [
 
 const stubs = { FormGroup: { template: '<div><slot /></div>' }, Multiselect: true }
 
+/**
+ * Montiert die Komponente mit übergebenen Props.
+ */
 function mountIt(props = {}) {
     return mount(LocationSelect, {
         props: { name: 'location_id', locations, ...props },
@@ -20,43 +23,48 @@ describe('LocationSelect', () => {
     describe('groupedOptions', () => {
         it('builds one group per city', () => {
             const w = mountIt()
-            const labels = w.vm.groupedOptions.map(g => g.label)
+            const labels = w.vm.groupedOptions.map((g) => g.label)
             expect(labels).toContain('Musterstadt')
             expect(labels).toContain('Nebenort')
         })
 
         it('puts locations in the correct city group', () => {
             const w = mountIt()
-            const musterGroup = w.vm.groupedOptions.find(g => g.label === 'Musterstadt')
+            const musterGroup = w.vm.groupedOptions.find((g) => g.label === 'Musterstadt')
             expect(musterGroup.options).toHaveLength(2)
         })
 
         it('always includes a Freie Ortsangabe group', () => {
             const w = mountIt()
-            const freiGroup = w.vm.groupedOptions.find(g => g.label === 'Freie Ortsangabe')
+            const freiGroup = w.vm.groupedOptions.find((g) => g.label === 'Freie Ortsangabe')
             expect(freiGroup).toBeDefined()
         })
 
         it('updates groups when locations prop changes', async () => {
             const w = mountIt({ locations: [locations[0]] })
-            expect(w.vm.groupedOptions.find(g => g.label === 'Musterstadt')?.options).toHaveLength(1)
+            expect(
+                w.vm.groupedOptions.find((g) => g.label === 'Musterstadt')?.options,
+            ).toHaveLength(1)
 
             await w.setProps({ locations: [locations[2]] })
 
-            expect(w.vm.groupedOptions.find(g => g.label === 'Musterstadt')).toBeUndefined()
-            expect(w.vm.groupedOptions.find(g => g.label === 'Nebenort')?.options).toHaveLength(1)
+            expect(w.vm.groupedOptions.find((g) => g.label === 'Musterstadt')).toBeUndefined()
+            expect(w.vm.groupedOptions.find((g) => g.label === 'Nebenort')?.options).toHaveLength(1)
         })
 
         it('adds freetext initial value to Freie Ortsangabe group', () => {
             const w = mountIt({ modelValue: 'Gemeindesaal Süd' })
-            const freiGroup = w.vm.groupedOptions.find(g => g.label === 'Freie Ortsangabe')
+            const freiGroup = w.vm.groupedOptions.find((g) => g.label === 'Freie Ortsangabe')
             expect(freiGroup.options).toHaveLength(1)
-            expect(freiGroup.options[0]).toEqual({ id: 'Gemeindesaal Süd', name: 'Gemeindesaal Süd' })
+            expect(freiGroup.options[0]).toEqual({
+                id: 'Gemeindesaal Süd',
+                name: 'Gemeindesaal Süd',
+            })
         })
 
         it('does not add numeric initial value to Freie Ortsangabe group', () => {
             const w = mountIt({ modelValue: 1 })
-            const freiGroup = w.vm.groupedOptions.find(g => g.label === 'Freie Ortsangabe')
+            const freiGroup = w.vm.groupedOptions.find((g) => g.label === 'Freie Ortsangabe')
             expect(freiGroup.options).toHaveLength(0)
         })
     })

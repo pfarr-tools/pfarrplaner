@@ -2,6 +2,13 @@ import { mount } from '@vue/test-utils'
 import { vi } from 'vitest'
 import CalendarService from '@/components/Calendar/Service.vue'
 
+/**
+ * Mountet eine Gottesdienst-Karte mit einem vollständigen Beispiel-Gottesdienst.
+ *
+ * @param {object} props - Prop-Überschreibungen für den Test.
+ * @param {object} apiMock - Gemockter API-Client.
+ * @returns {object} Der gemountete Vue-Wrapper.
+ */
 function mountService(props = {}, apiMock = { get: vi.fn(), post: vi.fn(), delete: vi.fn() }) {
     return mount(CalendarService, {
         props: {
@@ -57,6 +64,7 @@ function mountService(props = {}, apiMock = { get: vi.fn(), post: vi.fn(), delet
                 FormSelectize: true,
             },
             mocks: {
+                /** Liefert den gemockten API-Client für die Komponente. */
                 $api: () => apiMock,
                 hasPermission: vi.fn(() => false),
                 setUserSetting: vi.fn(),
@@ -88,7 +96,7 @@ describe('Calendar service card', () => {
         expect(wrapper.text()).toContain('Max Mustermann')
         expect(wrapper.text()).toContain('Erika Beispiel')
         expect(wrapper.text()).toContain('Chris Helfer')
-        expect(wrapper.vm.availableMinistries.map(item => item.id)).toContain('Lektor:in')
+        expect(wrapper.vm.availableMinistries.map((item) => item.id)).toContain('Lektor:in')
     })
 
     it('hides self-assignment when the service cannot be self-assigned', async () => {
@@ -97,7 +105,9 @@ describe('Calendar service card', () => {
         wrapper.vm.myService.canSelfAssign = false
         await wrapper.vm.$nextTick()
 
-        expect(wrapper.find('[title="Mich für diesen Gottesdienst eintragen"]').exists()).toBe(false)
+        expect(wrapper.find('[title="Mich für diesen Gottesdienst eintragen"]').exists()).toBe(
+            false,
+        )
     })
 
     it('shows self-assignment for the predicant-needed exception', async () => {

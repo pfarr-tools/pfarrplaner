@@ -35,7 +35,7 @@
         <TabHeaders>
             <TabHeader
                 id="colorscheme"
-                active="1"
+                :active="true"
                 title="Farbschema"
             />
             <TabHeader
@@ -58,7 +58,7 @@
         <Tabs>
             <Tab
                 id="colorscheme"
-                active="1"
+                :active="true"
             >
                 <input
                     v-model="myConfig.backgroundColor"

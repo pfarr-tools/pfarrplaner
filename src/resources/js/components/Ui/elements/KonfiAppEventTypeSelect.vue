@@ -29,14 +29,14 @@
 <template>
     <div>
         <FormSelectize
+            v-model="myValue"
             :name="name"
             :items="items"
-            v-model="myValue"
-            @input="handleInput"
             :label="label"
             :help="help"
             id-key="id"
             title-key="name"
+            @input="handleInput"
         />
     </div>
 </template>
@@ -47,16 +47,47 @@ import { resolveApiClient } from '../apiClient.js'
 
 export default {
     name: 'KonfiAppEventTypeSelect',
-    emits: ['input', 'update:modelValue'],
-    props: {
-        city: Object,
-        name: String,
-        modelValue: { type: null },
-        value: Number,
-        label: String,
-        help: String,
-    },
     components: { FormSelectize },
+    props: {
+        city: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            /** Liefert ein leeres Objekt als Standardwert. */
+            default: () => ({}),
+        },
+        name: {
+            /** @type {import('vue').PropType<any>} */
+            type: String,
+            default: '',
+        },
+        modelValue: {
+            /** @type {import('vue').PropType<any>} */
+            type: [String, Number, Object],
+            default: undefined,
+        },
+        value: {
+            /** @type {import('vue').PropType<any>} */
+            type: Number,
+            default: null,
+        },
+        label: {
+            /** @type {import('vue').PropType<any>} */
+            type: String,
+            default: '',
+        },
+        help: {
+            /** @type {import('vue').PropType<any>} */
+            type: String,
+            default: '',
+        },
+    },
+    emits: ['input', 'update:modelValue'],
+    data() {
+        return {
+            items: /** @type {Array<Record<string, unknown>>} */ ([]),
+            myValue: this.modelValue !== undefined ? this.modelValue : this.value,
+        }
+    },
     created() {
         resolveApiClient(this.$api)
             .get('/api/city/' + this.city?.id + '/konfiapp-types')
@@ -66,12 +97,6 @@ export default {
             .then((data) => {
                 this.items = Array.isArray(data) ? data : []
             })
-    },
-    data() {
-        return {
-            items: /** @type {Array<Record<string, unknown>>} */ ([]),
-            myValue: this.modelValue !== undefined ? this.modelValue : this.value,
-        }
     },
     methods: {
         /**

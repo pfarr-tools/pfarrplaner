@@ -29,18 +29,18 @@
 <template>
     <div class="cases-tab-config">
         <FormSelectize
+            v-model="myConfig.ministries"
             label="Zeige mir alle Gottesdienste mit leeren Feldern für folgende Dienste"
             multiple
             :options="myMinistries"
             :settings="{ searchField: ['name'] }"
-            v-model="myConfig.ministries"
         />
         <FormSelectize
+            v-model="myConfig.locations"
             label="Auf folgende Orte beschränken"
             multiple
             :options="locations"
             :settings="{ searchField: ['name'] }"
-            v-model="myConfig.locations"
         />
     </div>
 </template>
@@ -51,13 +51,22 @@ export default {
     name: 'MissingEntriesTabConfig',
     components: { FormSelectize },
     props: {
-        tab: { type: Object, required: true },
+        tab: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            required: true,
+        },
         ministries: {
             /** @type {import('vue').PropType<Record<string, string>>} */
             type: Object,
+            /** Ohne übergebene Dienste bleibt die Auswahl leer. */
             default: () => ({}),
         },
-        locations: { type: Array, default: () => [] },
+        locations: {
+            type: Array,
+            /** Ohne übergebene Orte bleibt die Auswahl leer. */
+            default: () => [],
+        },
     },
     data() {
         const myMinistries = /** @type {Array<{ id: string, name: string }>} */ ([])

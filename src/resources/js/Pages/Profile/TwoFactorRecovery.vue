@@ -44,10 +44,10 @@
                 </li>
             </ul>
             <FormInput
+                v-model="code"
                 name="totp_code"
                 label="Code aus der Authenticator-App"
                 autocomplete="one-time-code"
-                v-model="code"
             />
             <button
                 type="button"

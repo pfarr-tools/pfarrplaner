@@ -31,16 +31,16 @@
         <div class="row">
             <div class="col-md-6">
                 <FormInput
+                    v-model="myService.offerings_counter1"
                     name="offerings_counter1"
                     label="Opferzähler*in 1"
-                    v-model="myService.offerings_counter1"
                 />
             </div>
             <div class="col-md-6">
                 <FormInput
+                    v-model="myService.offerings_counter2"
                     name="offerings_counter2"
                     label="Opferzähler*in 2"
-                    v-model="myService.offerings_counter2"
                 />
             </div>
         </div>
@@ -57,20 +57,20 @@
         <div class="row">
             <div class="col-md-6">
                 <FormInput
+                    v-model="myService.offering_goal"
                     name="offering_goal"
                     label="Opferzweck"
-                    v-model="myService.offering_goal"
                 />
                 <FormInput
+                    v-model="myService.offering_description"
                     name="offering_description"
                     label="Anmerkungen zum Opfer"
-                    v-model="myService.offering_description"
                     help="Anmerkungen für den Opferplan"
                 />
                 <FormRadioGroup
+                    v-model="myService.offering_type"
                     name="offering_type"
                     label="Opfertyp"
-                    v-model="myService.offering_type"
                     :items="{
                         '': 'eigener Beschluss',
                         eO: 'empfohlenes Opfer',
@@ -80,18 +80,18 @@
             </div>
             <div class="col-md-6">
                 <FormTextarea
+                    v-model="myService.offering_text"
                     name="offering_text"
                     label="Text zum Opfer"
                     placeholder="z.B. Brief des Landesbischofs"
-                    v-model="myService.offering_text"
                 />
             </div>
         </div>
         <hr />
         <FormInput
+            v-model="myService.offering_amount"
             name="offering_amount"
             label="Eingegangene Summe"
-            v-model="myService.offering_amount"
         />
     </div>
 </template>
@@ -109,7 +109,16 @@ export default {
         FormInput,
     },
     props: {
-        service: { type: Object, required: true },
+        service: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            required: true,
+        },
+    },
+    data() {
+        return {
+            myService: this.service,
+        }
     },
     computed: {
         hasAnnouncements() {
@@ -121,11 +130,6 @@ export default {
             })
             return found
         },
-    },
-    data() {
-        return {
-            myService: this.service,
-        }
     },
     methods: {},
 }

@@ -28,7 +28,7 @@
 
 <template>
     <admin-layout title="Liste der Wochensprüche erstellen">
-        <template v-slot:navbar-left>
+        <template #navbar-left>
             <SaveButton
                 label="Erstellen"
                 title="Liste der Wochensprüche erstellen"
@@ -42,9 +42,9 @@
         >
             <FormCsrfToken />
             <FormDateRangePicker
-                label="Von"
                 v-model:from="myStart"
                 v-model:to="myEnd"
+                label="Von"
                 iso-date
             />
         </form>

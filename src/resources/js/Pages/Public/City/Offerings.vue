@@ -19,7 +19,9 @@
             data-testid="save-confirmation"
         >
             <h2 class="h4">Opfer erfolgreich gespeichert</h2>
-            <p class="mb-3">{{ successMessage }}</p>
+            <p class="mb-3">
+                {{ successMessage }}
+            </p>
             <button
                 type="button"
                 class="btn btn-success"
@@ -92,7 +94,9 @@
                 @submit.prevent="saveOffering"
             >
                 <div class="card-body">
-                    <h2 class="h4">{{ selectedService.title }}</h2>
+                    <h2 class="h4">
+                        {{ selectedService.title }}
+                    </h2>
 
                     <label
                         class="form-label"
@@ -102,8 +106,8 @@
                     <div class="input-group mb-3">
                         <input
                             id="offering-amount"
-                            data-testid="offering-amount"
                             v-model="form.offering_amount"
+                            data-testid="offering-amount"
                             class="form-control form-control-lg"
                             inputmode="decimal"
                             placeholder="0,00"
@@ -118,7 +122,7 @@
                         data-testid="toggle-denominations"
                         @click="toggleDenominations"
                     >
-                        <span class="mdi mdi-cash-multiple me-1"></span>
+                        <span class="mdi mdi-cash-multiple me-1" />
                         {{
                             denominationsExpanded
                                 ? 'Einzelaufstellung ausblenden'
@@ -144,8 +148,8 @@
                             <div class="col-4 col-sm-3">
                                 <input
                                     :id="`denomination-${cents}`"
-                                    :data-denomination="cents"
                                     v-model.number="form.offering_denominations[cents]"
+                                    :data-denomination="cents"
                                     class="form-control"
                                     min="0"
                                     type="number"
@@ -251,12 +255,40 @@ export default {
     name: 'PublicCityOfferings',
     components: { SignaturePad },
     props: {
-        city: { type: Object, required: true },
-        services: { type: Array, default: () => [] },
-        nearbyServices: { type: Array, default: defaultNearbyServices },
-        fallback: { type: Boolean, default: false },
-        denominations: { type: Object, default: () => ({}) },
-        electronicSignatures: { type: Boolean, default: false },
+        city: {
+            /** @type { import('vue').PropType<any> } */
+            type: Object,
+            required: true,
+        },
+        services: {
+            type: Array,
+            /**
+             * Liefert als Standardwert eine leere Gottesdienstliste.
+             */
+            default: () => [],
+        },
+        nearbyServices: {
+            /** @type {import('vue').PropType<any>} */
+            type: Array,
+            default: defaultNearbyServices,
+        },
+        fallback: {
+            /** @type {import('vue').PropType<any>} */
+            type: Boolean,
+            default: false,
+        },
+        denominations: {
+            type: Object,
+            /**
+             * Liefert als Standardwert eine leere Konfessionsübersicht.
+             */
+            default: () => ({}),
+        },
+        electronicSignatures: {
+            /** @type {import('vue').PropType<any>} */
+            type: Boolean,
+            default: false,
+        },
     },
     data() {
         return {

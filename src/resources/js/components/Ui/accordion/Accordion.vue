@@ -28,8 +28,8 @@
 
 <template>
     <div
-        class="accordion"
         :id="id"
+        class="accordion"
     >
         <slot />
     </div>
@@ -38,11 +38,17 @@
 <script>
 export default {
     name: 'Accordion',
-    props: ['id'],
     provide() {
         return {
             accordionId: this.id,
         }
+    },
+    props: {
+        id: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            required: true,
+        },
     },
 }
 </script>

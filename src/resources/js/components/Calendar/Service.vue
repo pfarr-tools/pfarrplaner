@@ -32,7 +32,7 @@
             v-if="loading"
             class="service-loading text-center py-3 fs-3 mb-1 text-muted"
         >
-            <span class="mdi mdi-spin mdi-loading"></span>
+            <span class="mdi mdi-spin mdi-loading" />
         </div>
         <div
             v-else
@@ -81,16 +81,16 @@
                     target="_blank"
                     class="youtube-link"
                     title="Zum Youtube-Video"
-                    ><span class="mdi mdi-youtube"></span
-                ></a>
+                    ><span class="mdi mdi-youtube"
+                /></a>
                 <a
                     v-if="myService.city?.youtube_channel_url"
                     :href="myService.liveDashboardUrl || undefined"
                     target="_blank"
                     class="youtube-livedashboard-link"
                     title="Zum LiveDashboard"
-                    ><span class="mdi mdi-video"></span
-                ></a>
+                    ><span class="mdi mdi-video"
+                /></a>
             </span>
             <div
                 v-if="myService.isAlternateProprium"
@@ -104,7 +104,7 @@
                                 myService.liturgicalInfo?.['CSS-Farbe'])
                         "
                         class="liturgy-color"
-                    ></div>
+                    />
                     {{ myService.liturgicalInfo?.title || myService.liturgicalInfo?.Bezeichnung }}
                 </div>
             </div>
@@ -124,24 +124,23 @@
             </div>
 
             <div
-                class="service-description"
                 v-if="isFuneral"
+                class="service-description"
             >
-                <span class="mdi mdi-grave-stone"></span>
+                <span class="mdi mdi-grave-stone" />
                 {{ myService.funeralSummary }}
             </div>
+            <div class="service-description">
+                <RichText :html="myService.descriptionText" />
+            </div>
             <div
-                class="service-description"
-                v-html="myService.descriptionText"
-            ></div>
-            <div
-                class="service-description"
                 v-if="myService.internal_remarks"
+                class="service-description"
             >
                 <span
                     class="mdi mdi-eye-off"
                     title="Anmerkung nur für den internen Gebrauch"
-                ></span>
+                />
                 {{ myService.internal_remarks }}
             </div>
 
@@ -178,13 +177,13 @@
                 "
             >
                 <div
-                    class="service-description"
                     v-if="baptismCount > 0"
+                    class="service-description"
                 >
                     <span
                         class="mdi mdi-water"
                         :title="hasPermission('gd-kasualien-lesen') ? myService.baptismSummary : ''"
-                    ></span>
+                    />
                     {{ baptismCount }}
                 </div>
             </div>
@@ -209,7 +208,7 @@
                             title="Gottesdienst bearbeiten"
                             @click.prevent.stop="editFromButton(myService, 'service.edit', $event)"
                         >
-                            <span class="mdi mdi-pencil"></span>
+                            <span class="mdi mdi-pencil" />
                         </a>
                         <a
                             href="#"
@@ -220,7 +219,7 @@
                                 editFromButton(myService, 'liturgy.editor', $event)
                             "
                         >
-                            <span class="mdi mdi-view-list"></span>
+                            <span class="mdi mdi-view-list" />
                         </a>
                         <a
                             href="#"
@@ -231,7 +230,7 @@
                                 editFromButton(myService, 'service.sermon.editor', $event)
                             "
                         >
-                            <span class="mdi mdi-microphone"></span>
+                            <span class="mdi mdi-microphone" />
                         </a>
                         <a
                             v-if="myService.canSelfAssign"
@@ -241,7 +240,7 @@
                             title="Mich für diesen Gottesdienst eintragen"
                             @click.prevent.stop="selfEntry"
                         >
-                            <span class="mdi mdi-target-account"></span>
+                            <span class="mdi mdi-target-account" />
                         </a>
                     </div>
                 </div>
@@ -259,7 +258,7 @@
                                 editFromButton(myService, 'liturgy.editor', $event)
                             "
                         >
-                            <span class="mdi mdi-view-list"></span>
+                            <span class="mdi mdi-view-list" />
                         </a>
                         <a
                             v-if="myService.canSelfAssign"
@@ -269,7 +268,7 @@
                             title="Mich für diesen Gottesdienst eintragen"
                             @click.prevent.stop="selfEntry"
                         >
-                            <span class="mdi mdi-target-account"></span>
+                            <span class="mdi mdi-target-account" />
                         </a>
                     </div>
                 </div>
@@ -277,25 +276,27 @@
         </div>
         <Modal
             v-if="selfEntryModalVisible"
+            :key="ministryListUpdated"
             title="Mich für diesen Gottesdienst eintragen"
             close-button-label="Eintragen"
+            min-height="50vh"
             @cancel="selfEntryModalVisible = false"
             @close="doSelfEntry"
-            min-height="50vh"
-            :key="ministryListUpdated"
         >
-            <div v-if="myService.titleText != 'Gottesdienst'">{{ myService.titleText }}</div>
+            <div v-if="myService.titleText != 'Gottesdienst'">
+                {{ myService.titleText }}
+            </div>
             <div class="mb-2">
                 {{ moment(myService.date).format('DD.MM.YYYY') }}, {{ myService.timeText }},
                 {{ myService.locationTextWithCity }}
             </div>
             <FormSelectize
                 :key="ministryListUpdated"
+                v-model="selfEntryMinistries"
                 :options="availableMinistries"
                 label="Für folgenden Dienst eintragen"
-                v-model="selfEntryMinistries"
-                @input="changeSelfEntryMinistries"
                 multiple
+                @input="changeSelfEntryMinistries"
             />
         </Modal>
     </div>
@@ -305,18 +306,30 @@ import ControlledAccess from './Element/ControlledAccess.vue'
 import CalendarServiceParticipants from './Service/Participants.vue'
 import Modal from '../Ui/modals/Modal.vue'
 import FormSelectize from '../Ui/forms/FormSelectize.vue'
+import RichText from '@/components/Ui/elements/RichText.vue'
 
 export default {
     name: 'CalendarService',
-    emits: ['deleted'],
     components: {
         FormSelectize,
         Modal,
         CalendarServiceParticipants,
         ControlledAccess,
+        RichText,
+    },
+    inject: {
+        injectedSettings: {
+            from: 'settings',
+            /** Verwendet leere Einstellungen, wenn kein Provider Werte bereitstellt. */
+            default: () => ({}),
+        },
     },
     props: {
-        serviceId: [String, Number],
+        serviceId: {
+            /** @type { import('vue').PropType<any> } */
+            type: [String, Number],
+            default: null,
+        },
         service: {
             /** @type {import('vue').PropType<import('./calendarTypes').CalendarService>} */
             type: Object,
@@ -326,6 +339,7 @@ export default {
         target: {
             /** @type {import('vue').PropType<import('./calendarTypes').CalendarTarget>} */
             type: Object,
+            /** Ohne Ziel bleibt die Zielauswahl leer. */
             default: () => ({ people: [], ministry: null }),
         },
         city: {
@@ -334,40 +348,7 @@ export default {
             default: null,
         },
     },
-    inject: {
-        injectedSettings: {
-            from: 'settings',
-            default: () => ({}),
-        },
-    },
-    computed: {
-        foreign() {
-            if (this.loading) return false
-            if (!this.city) return false
-            if (!this.city.is_org) return String(this.city.id) !== String(this.myService.city_id)
-            return !(this.city.childIds || []).includes(this.myService.city_id ?? '')
-        },
-        isFuneral() {
-            return !!(this.myService?.funeral || (this.myService?.funerals || []).length > 0)
-        },
-        baptismCount() {
-            return this.myService?.baptismCount ?? (this.myService?.baptisms || []).length ?? 0
-        },
-        otherParticipantText() {
-            /** @type {Record<string, string>} */
-            const result = { ...(this.myService?.participantText || {}) }
-            delete result.P
-            delete result.O
-            delete result.M
-            return result
-        },
-    },
-    created() {
-        this.$bus.on('selfentry-ministries-changed', this.onSelfEntryMinistriesChanged)
-    },
-    beforeUnmount() {
-        this.$bus.off('selfentry-ministries-changed', this.onSelfEntryMinistriesChanged)
-    },
+    emits: ['deleted'],
     data() {
         const pageProps = /** @type {import('./calendarTypes').CalendarPageProps} */ (
             /** @type {unknown} */ (this.$page.props)
@@ -396,12 +377,27 @@ export default {
             ),
         }
     },
-    mounted() {
-        if (!this.service && this.serviceId) {
-            this.loadData()
-        } else {
-            this.refreshAvailableMinistries()
-        }
+    computed: {
+        foreign() {
+            if (this.loading) return false
+            if (!this.city) return false
+            if (!this.city.is_org) return String(this.city.id) !== String(this.myService.city_id)
+            return !(this.city.childIds || []).includes(this.myService.city_id ?? '')
+        },
+        isFuneral() {
+            return !!(this.myService?.funeral || (this.myService?.funerals || []).length > 0)
+        },
+        baptismCount() {
+            return this.myService?.baptismCount ?? (this.myService?.baptisms || []).length ?? 0
+        },
+        otherParticipantText() {
+            /** @type {Record<string, string>} */
+            const result = { ...(this.myService?.participantText || {}) }
+            delete result.P
+            delete result.O
+            delete result.M
+            return result
+        },
     },
     watch: {
         service: {
@@ -413,6 +409,19 @@ export default {
                 this.refreshAvailableMinistries()
             },
         },
+    },
+    created() {
+        this.$bus.on('selfentry-ministries-changed', this.onSelfEntryMinistriesChanged)
+    },
+    beforeUnmount() {
+        this.$bus.off('selfentry-ministries-changed', this.onSelfEntryMinistriesChanged)
+    },
+    mounted() {
+        if (!this.service && this.serviceId) {
+            this.loadData()
+        } else {
+            this.refreshAvailableMinistries()
+        }
     },
     methods: {
         /**

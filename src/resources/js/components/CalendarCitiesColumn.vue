@@ -30,17 +30,19 @@
     <tbody>
         <tr
             v-for="city in cities"
-            v-bind:key="city.id"
+            :key="city.id"
         >
-            <td class="no-print">{{ city.name }}</td>
+            <td class="no-print">
+                {{ city.name }}
+            </td>
             <td
                 v-for="day in days"
-                v-bind:key="day.id"
+                :key="day.id"
             >
                 <CalendarDayEventsByCity
                     :day="day"
                     :city="city"
-                ></CalendarDayEventsByCity>
+                />
             </td>
         </tr>
     </tbody>
@@ -52,10 +54,23 @@ import { typedApi } from './LiturgyEditor/Types/ApiClient.js'
 
 /** @typedef {import('./Calendar/calendarTypes').CalendarCity} CalendarCity */
 
+/**
+ * Liefert ein leeres Array als Standardwert für Options-Properties.
+ *
+ * @returns {Array<unknown>} Ein neues, leeres Array.
+ */
+const emptyArrayDefault = () => []
+
 export default {
     name: 'CalendarCitiesColumn',
     components: { CalendarDayEventsByCity },
-    props: ['days'],
+    props: {
+        days: {
+            /** @type { import('vue').PropType<any> } */
+            type: Array,
+            default: emptyArrayDefault,
+        },
+    },
     data() {
         return {
             cities: /** @type {CalendarCity[]} */ ([]),

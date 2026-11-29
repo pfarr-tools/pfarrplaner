@@ -29,7 +29,13 @@
 <script>
 export default {
     name: 'IconBlock',
-    props: ['icon'],
+    props: {
+        icon: {
+            /** @type { import('vue').PropType<any> } */
+            type: String,
+            default: '',
+        },
+    },
 }
 </script>
 
@@ -38,7 +44,7 @@ export default {
         <div class="card-body">
             <div class="row align-items-start">
                 <div class="d-none d-md-block col-md-1 icon-block-symbol">
-                    <span :class="icon"></span>
+                    <span :class="icon" />
                 </div>
                 <div class="col-12 col-md-11">
                     <slot />
