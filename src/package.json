@@ -24,6 +24,7 @@
         "test:js:run": "vitest run --config vitest.config.mjs",
         "test:js:coverage": "vitest run --config vitest.config.mjs --coverage",
         "coverage:check": "vitest run --config vitest.config.mjs --coverage",
+        "mutation:check": "stryker run",
         "test:soketi": "node scripts/test-soketi.mjs",
         "test:dusk": "php artisan dusk:run --compact",
         "test:dusk:debug": "sh -c 'php artisan dusk:run --debug-tests \"$@\"' --",
@@ -44,12 +45,16 @@
     },
     "standard-version": {},
     "overrides": {
+        "qs": "^6.17.1",
+        "typed-rest-client": "^3.1.3",
         "editorconfig": "^4.0.1",
         "glob": "^14.0.6",
         "minimatch": "^11.0.9"
     },
     "devDependencies": {
         "@eslint/js": "^9.39.5",
+        "@stryker-mutator/core": "^10.1.1",
+        "@stryker-mutator/vitest-runner": "^10.1.1",
         "@types/lodash": "^4.17.28",
         "@types/luxon": "^3.7.6",
         "@vitejs/plugin-vue": "^6.0.6",

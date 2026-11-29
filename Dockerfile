@@ -65,6 +65,9 @@ CMD ["php-fpm8.4", "-F"]
 
 FROM node:22-bookworm-slim AS node
 WORKDIR /app
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends procps \
+ && rm -rf /var/lib/apt/lists/*
 COPY src/package*.json /app/
 RUN npm ci \
  && cp -a node_modules /opt/pfarrplaner-node-modules

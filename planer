@@ -44,7 +44,7 @@ Entwicklung:
   ./planer dev composer <Befehl>
   ./planer dev npm <Befehl>
   ./planer dev pint <Optionen>
-  ./planer dev format|format:check|analyse|taint:check|architecture:check|typecheck|security:audit|docs:check|lint|lint:fix|deadcode:check|coverage:check|quality
+  ./planer dev format|format:check|analyse|taint:check|architecture:check|typecheck|security:audit|docs:check|lint|lint:fix|deadcode:check|coverage:check|mutation:check|quality
   ./planer dev fresh --force
   ./planer dev manual build|dusk|site|all|deploy|source-publish
   ./planer dev manual:build|manual:dusk|manual:site|manual:all|manual:deploy|manual:source-publish
@@ -155,6 +155,7 @@ EOF
     lint:fix) compose run --rm --user node vite npm run lint:fix ;;
     deadcode:check) compose run --rm -T vite npm run knip ;;
     coverage:check) compose run --rm -T vite npm run coverage:check ;;
+    mutation:check) compose run --rm -T vite npm run mutation:check ;;
     quality)
       local quality_files=''
       quality_files="$(git diff --name-only "${QUALITY_BASE_REF:-origin/main}...HEAD" 2>/dev/null || git diff --name-only HEAD~1)"
@@ -240,7 +241,7 @@ run_production() {
       ;;
     install|bootstrap) exec "$ROOT/scripts/bootstrap.sh" "$@" ;;
     help|--help|-h) usage ;;
-  test|composer|npm|pint|format|format:check|analyse|taint:check|architecture:check|typecheck|security:audit|docs:check|lint|lint:fix|deadcode:check|coverage:check|quality|complexity:check|fresh)
+  test|composer|npm|pint|format|format:check|analyse|taint:check|architecture:check|typecheck|security:audit|docs:check|lint|lint:fix|deadcode:check|coverage:check|mutation:check|quality|complexity:check|fresh)
       echo "Fehler: '$command' ist ein Entwicklungsbefehl. Verwende ./planer dev $command ..." >&2
       exit 2
       ;;

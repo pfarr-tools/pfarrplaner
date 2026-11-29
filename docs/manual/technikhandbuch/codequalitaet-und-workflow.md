@@ -26,6 +26,10 @@ Im Repository-Stamm stehen folgende Befehle zur Verfügung:
   und Abhängigkeiten; der aktuelle Stand ist 0 Befunde.
 - `./planer dev coverage:check` misst die JavaScript-Abdeckung und prüft die
   in `vitest.config.mjs` dokumentierten Mindestwerte als Ratchet.
+- `./planer dev mutation:check` misst mit Stryker den Mutationsscore
+  fachkritischer Module. Wegen der Laufzeit ist dies ein eigenständiges,
+  vor dem Merge auszuführendes Gate. Für PHP fehlt im App-Container derzeit
+  ein Coverage-Treiber, daher ist Infection noch nicht eingebunden.
 - `./planer dev security:audit` prüft Composer- und npm-Advisories und bricht
   bei Befunden ab; der aktuelle Stand ist 0 Advisories.
 - Sicherheitstests unter `tests/Feature/Security*` prüfen signierte Links,

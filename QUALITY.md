@@ -21,6 +21,7 @@ Merge nach `main` frisch und erfolgreich auszuführen:
 | ESLint | `./planer dev lint` | 0 Fehler, 0 Warnungen |
 | Dead-Code-Erkennung | `./planer dev deadcode:check` | 0 Befunde |
 | JavaScript-Abdeckung | `./planer dev coverage:check` | Mindestens 25 % Anweisungen, 23 % Zweige, 18 % Funktionen, 26 % Zeilen |
+| Mutation Testing | `./planer dev mutation:check` | Mindestens 50 % Mutationsscore in fachkritischen Modulen (eigenständiges Gate) |
 | Sicherheitsprüfungen | `./planer dev security:audit` | 0 Advisories, blockierend |
 | Autorisierungstests | `./planer dev test tests/Feature/Security*` | 0 Fehler |
 | Kombinierte Prüfung | `./planer dev quality` | erfolgreich |
@@ -38,7 +39,11 @@ SQLite-Testumgebung. Generierte und vendored JavaScript-Dateien
 `public/landing/assets/vendor/**`) sind von ESLint ausgenommen, weil sie nicht
 aus Anwendungsquellen stammen. Formatierungsregeln sind in ESLint über
 `eslint-config-prettier` abgeschaltet; Prettier ist die alleinige Instanz für
-Formatierung, ESLint prüft fachliche und semantische Regeln.
+Formatierung, ESLint prüft fachliche und semantische Regeln. Mutation Testing
+läuft über Stryker mit dem Vitest-Runner und ist auf fachkritische Module
+begrenzt. Wegen der Laufzeit ist es ein eigenständiges, vor dem Merge
+auszuführendes Gate und nicht Teil von `./planer dev quality`. PHP-Seitig
+fehlt im App-Container noch ein Coverage-Treiber.
 
 Knip erkennt ungenutzte Dateien, Exports und Abhängigkeiten. In `src/knip.json`
 sind nur bewusste Ausnahmen hinterlegt: `@vue/compiler-sfc`, `autoprefixer`,
