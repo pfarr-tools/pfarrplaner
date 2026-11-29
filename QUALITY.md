@@ -20,6 +20,7 @@ Merge nach `main` frisch und erfolgreich auszuführen:
 | TypeScript/Vue | `./planer dev typecheck` | 0 Typfehler |
 | ESLint | `./planer dev lint` | 0 Fehler |
 | Sicherheitsprüfungen | `./planer dev security:audit` | berichtend; 0 offene kritische Befunde |
+| Autorisierungstests | `./planer dev test tests/Feature/Security*` | 0 Fehler |
 | Kombinierte Prüfung | `./planer dev quality` | erfolgreich |
 | PHP-Tests | `./planer dev test --no-browser --no-js` | 0 Fehler |
 | JavaScript-Tests | `./planer dev npm run test:js:run` | 0 Fehler |

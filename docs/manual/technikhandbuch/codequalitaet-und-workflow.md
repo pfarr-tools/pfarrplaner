@@ -23,6 +23,8 @@ Im Repository-Stamm stehen folgende Befehle zur Verfügung:
   muss ohne Befunde bleiben.
 - `./planer dev typecheck` prüft alle Vue-Komponenten mit vue-tsc.
 - `./planer dev security:audit` berichtet Composer- und npm-Advisories.
+- Sicherheitstests unter `tests/Feature/Security*` prüfen signierte Links,
+  Dokumenten-Downloads und administrative Endpunkte auf unberechtigte Zugriffe.
 - `./planer dev lint` führt ESLint mit Vue-Regeln aus.
 - `./planer dev docs:check` prüft PHPDoc für den Bestand und JSDoc für
   geänderte JavaScript-/Vue-Dateien.
