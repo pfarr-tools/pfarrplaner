@@ -99,7 +99,7 @@ function dispatchServiceChange(payload) {
  * @param {number[]} cityIds Visible city identifiers.
  * @returns {Function} Cleanup function.
  */
-export function subscribeToServiceChanges(echo, cityIds) {
+function subscribeToServiceChanges(echo, cityIds) {
     if (!echo) return () => {}
 
     const channelNames = cityIds.map((cityId) => `services.city.${cityId}`)

@@ -52,7 +52,8 @@ export interface MasteredPool {
 }
 
 /** Anhang eines Riten-Eintrags. */
-export type RiteAttachment = import('../../components/Ui/elements/attachmentTypes').AttachmentRecord
+export type RiteAttachment =
+    import('../../../components/Ui/elements/attachmentTypes').AttachmentRecord
 
 /** Formulardaten einer Taufe. */
 export interface BaptismFormData {

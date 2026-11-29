@@ -19,7 +19,7 @@ export interface AttachmentRecord {
     /** Error message of a failed upload. */
     errorMessage?: string
     /** Additional API fields are preserved as-is. */
-    [key: string]: unknown
+    [key: string]: string | number | boolean | null | undefined
 }
 
 /** A generated attachment that has no stored file. */

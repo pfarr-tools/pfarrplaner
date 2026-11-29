@@ -19,6 +19,7 @@ Merge nach `main` frisch und erfolgreich auszuführen:
 | PHPDoc/JSDoc | `./planer dev docs:check` | 0 fehlende Blöcke |
 | TypeScript/Vue | `./planer dev typecheck` | 0 Typfehler |
 | ESLint | `./planer dev lint` | 0 Fehler, 0 Warnungen |
+| Dead-Code-Erkennung | `./planer dev deadcode:check` | 0 Befunde |
 | Sicherheitsprüfungen | `./planer dev security:audit` | 0 Advisories, blockierend |
 | Autorisierungstests | `./planer dev test tests/Feature/Security*` | 0 Fehler |
 | Kombinierte Prüfung | `./planer dev quality` | erfolgreich |
@@ -38,6 +39,13 @@ aus Anwendungsquellen stammen. Formatierungsregeln sind in ESLint über
 `eslint-config-prettier` abgeschaltet; Prettier ist die alleinige Instanz für
 Formatierung, ESLint prüft fachliche und semantische Regeln.
 
+Knip erkennt ungenutzte Dateien, Exports und Abhängigkeiten. In `src/knip.json`
+sind nur bewusste Ausnahmen hinterlegt: `@vue/compiler-sfc`, `autoprefixer`,
+`elkw-colors` und `standard-version` werden außerhalb von JavaScript-Imports
+verwendet, Legacy-Bibliotheken wie `admin-lte`, `popper.js` oder `moment`
+werden als globale Skripte geladen, und `composer`/`php` sind externe
+Befehle. Generierte Bundles unter `public/js/*.js` werden nicht analysiert.
+
 ## Aktueller Stand (Bestandsaufnahme)
 
 | Kennzahl | Stand |
@@ -51,6 +59,7 @@ Formatierung, ESLint prüft fachliche und semantische Regeln.
 | TypeScript-Typfehler | 0 |
 | ESLint-Fehler | 0 |
 | ESLint-Warnungen | 0 |
+| Knip-Befunde | 0 |
 | PHP-Tests | 1253 bestanden, 5 übersprungen |
 | JavaScript-Tests | 549 bestanden |
 

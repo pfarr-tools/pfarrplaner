@@ -1,0 +1,35 @@
+{
+    "$schema": "https://unpkg.com/knip@6/schema.json",
+    "entry": [
+        "resources/js/app.js",
+        "resources/js/vue-app.js",
+        "resources/js/**/*.vue",
+        "resources/scripts/**/*.js",
+        "scripts/**/*.js",
+        "tests/js/**/*.test.js",
+        "public/js/pfarrplaner/*.js",
+        "public/landing/assets/js/main.js"
+    ],
+    "project": [
+        "resources/js/**/*.{js,vue}",
+        "resources/scripts/**/*.js",
+        "scripts/**/*.js",
+        "tests/js/**/*.js",
+        "public/js/pfarrplaner/**/*.js",
+        "public/landing/assets/js/**/*.js"
+    ],
+    "ignore": [],
+    "ignoreDependencies": [
+        "@vue/compiler-sfc",
+        "autoprefixer",
+        "elkw-colors",
+        "standard-version",
+        "admin-lte",
+        "bootstrap-datepicker",
+        "moment",
+        "popper.js",
+        "selectize",
+        "tempusdominus-bootstrap-4"
+    ],
+    "ignoreBinaries": ["composer", "php"]
+}
