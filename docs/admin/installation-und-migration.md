@@ -261,6 +261,16 @@ führt die Architekturtests mit derselben Isolation aus.
 `./planer dev exec app php artisan test` wird ohne Ausführung blockiert.
 Für beide Fälle ist `./planer dev test` zu verwenden.
 `./planer dev fresh` benötigt zusätzlich `--force`.
+
+`./planer dev migration:test` prüft die Migrationskette zusätzlich in zwei
+isolationen Schritten: Statisch werden Dateinamen, eindeutige Zeitstempel und
+das Vorhandensein von `up()` und `down()` geprüft; fachlich werden die
+zentralen Tabellen nach der vollständigen Migration und die dokumentierten
+vorwärtsgerichteten Migrationen geprüft, die einen Rollback ablehnen.
+Bekannte Altlasten (zwei historische Dateinamen und zwei doppelte Zeitstempel)
+sind im Test ausdrücklich begründet. Die Prüfung läuft ausschließlich gegen
+SQLite im Speicher und berührt keine Dev- oder Produktionsdatenbank.
+
 Zusätzlich bricht die gemeinsame PHPUnit-Basis direkte Testaufrufe ab, wenn
 `APP_ENV`, `DB_CONNECTION` oder die isolierte Testdatenbank nicht korrekt
 gesetzt sind. Dadurch kann `RefreshDatabase` keine Dev- oder Produktionsdaten

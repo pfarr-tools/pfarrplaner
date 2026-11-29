@@ -26,6 +26,7 @@ Merge nach `main` frisch und erfolgreich auszuführen:
 | Autorisierungstests | `./planer dev test tests/Feature/Security*` | 0 Fehler |
 | Kombinierte Prüfung | `./planer dev quality` | erfolgreich |
 | PHP-Tests | `./planer dev test --no-browser --no-js` | 0 Fehler |
+| Migrationstests | `./planer dev migration:test` | 0 Fehler |
 | JavaScript-Tests | `./planer dev npm run test:js:run` | 0 Fehler |
 
 `./planer dev quality` bündelt die Prüfungen einschließlich der
@@ -67,7 +68,7 @@ Befehle. Generierte Bundles unter `public/js/*.js` werden nicht analysiert.
 | ESLint-Warnungen | 0 |
 | Knip-Befunde | 0 |
 | JavaScript-Zeilenabdeckung | 26,17 % (Ratchet) |
-| PHP-Tests | 1253 bestanden, 5 übersprungen |
+| PHP-Tests | 1258 bestanden, 5 übersprungen |
 | JavaScript-Tests | 549 bestanden |
 
 Diese Werte sind bei jeder Änderung neu zu verifizieren. Eine Verschlechterung
