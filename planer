@@ -44,7 +44,7 @@ Entwicklung:
   ./planer dev composer <Befehl>
   ./planer dev npm <Befehl>
   ./planer dev pint <Optionen>
-  ./planer dev format|format:check|analyse|taint:check|architecture:check|typecheck|docs:check|lint|quality
+  ./planer dev format|format:check|analyse|taint:check|architecture:check|typecheck|security:audit|docs:check|lint|quality
   ./planer dev fresh --force
   ./planer dev manual build|dusk|site|all|deploy|source-publish
   ./planer dev manual:build|manual:dusk|manual:site|manual:all|manual:deploy|manual:source-publish
@@ -146,6 +146,7 @@ EOF
     taint:check) compose exec --user www-data app composer taint:check ;;
     typecheck) compose run --rm vite npm run typecheck ;;
     architecture:check) run_dev test tests/Architecture --no-browser --no-js ;;
+    security:audit) "$ROOT/scripts/security-audit.sh" ;;
     docs:check)
       compose exec --user www-data app composer docs:check
       compose run --rm vite npm run docs:check
@@ -172,6 +173,7 @@ EOF
       QUALITY_FILES="$js_quality_files" run_dev docs:check
       QUALITY_FILES="$js_quality_files" run_dev lint
       compose run --rm vite npm run typecheck
+      run_dev security:audit
       run_dev complexity:check
       compose run --rm vite npm run build
       repair_dev_build_permissions
@@ -233,7 +235,7 @@ run_production() {
       ;;
     install|bootstrap) exec "$ROOT/scripts/bootstrap.sh" "$@" ;;
     help|--help|-h) usage ;;
-  test|composer|npm|pint|format|format:check|analyse|taint:check|architecture:check|typecheck|docs:check|lint|quality|complexity:check|fresh)
+  test|composer|npm|pint|format|format:check|analyse|taint:check|architecture:check|typecheck|security:audit|docs:check|lint|quality|complexity:check|fresh)
       echo "Fehler: '$command' ist ein Entwicklungsbefehl. Verwende ./planer dev $command ..." >&2
       exit 2
       ;;

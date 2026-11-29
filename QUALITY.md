@@ -19,6 +19,7 @@ Merge nach `main` frisch und erfolgreich auszuführen:
 | PHPDoc/JSDoc | `./planer dev docs:check` | 0 fehlende Blöcke |
 | TypeScript/Vue | `./planer dev typecheck` | 0 Typfehler |
 | ESLint | `./planer dev lint` | 0 Fehler |
+| Sicherheitsprüfungen | `./planer dev security:audit` | berichtend; 0 offene kritische Befunde |
 | Kombinierte Prüfung | `./planer dev quality` | erfolgreich |
 | PHP-Tests | `./planer dev test --no-browser --no-js` | 0 Fehler |
 | JavaScript-Tests | `./planer dev npm run test:js:run` | 0 Fehler |

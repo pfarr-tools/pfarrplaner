@@ -22,6 +22,7 @@ Im Repository-Stamm stehen folgende Befehle zur Verfügung:
 - `./planer dev taint:check` führt Psalm mit Taint-Analyse aus; die Prüfung
   muss ohne Befunde bleiben.
 - `./planer dev typecheck` prüft alle Vue-Komponenten mit vue-tsc.
+- `./planer dev security:audit` berichtet Composer- und npm-Advisories.
 - `./planer dev lint` führt ESLint mit Vue-Regeln aus.
 - `./planer dev docs:check` prüft PHPDoc für den Bestand und JSDoc für
   geänderte JavaScript-/Vue-Dateien.
