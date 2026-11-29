@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Reporting-only check: known advisories are printed but do not block the build
-# until the remediation tracked in #168 has been completed.
+# Blocking check: known advisories must be fixed before a merge.
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
@@ -58,4 +57,11 @@ printf 'Composer Audit (Exit %s): %s Advisories, %s hoch/kritisch, %s Pakete\n' 
   "$composer_status" "$composer_total" "$composer_high" "$composer_packages"
 printf 'npm Audit (Exit %s): %s Schwachstellen, %s hoch/kritisch, %s Pakete\n' \
   "$npm_status" "$npm_total" "$npm_high" "$npm_packages"
-printf 'Hinweis: Bekannte Befunde sind in #168 erfasst und blockieren den Build derzeit nicht.\n'
+
+if [ "$composer_status" -ne 0 ] || [ "$npm_status" -ne 0 ] \
+  || [ "$composer_total" -gt 0 ] || [ "$npm_total" -gt 0 ]; then
+  printf 'Fehler: Sicherheitsprüfung fehlgeschlagen. Advisories sind vor dem Merge zu beheben.\n' >&2
+  exit 1
+fi
+
+printf 'Sicherheitsprüfung erfolgreich: keine bekannten Advisories.\n'

@@ -19,7 +19,7 @@ Merge nach `main` frisch und erfolgreich auszuführen:
 | PHPDoc/JSDoc | `./planer dev docs:check` | 0 fehlende Blöcke |
 | TypeScript/Vue | `./planer dev typecheck` | 0 Typfehler |
 | ESLint | `./planer dev lint` | 0 Fehler |
-| Sicherheitsprüfungen | `./planer dev security:audit` | berichtend; 0 offene kritische Befunde |
+| Sicherheitsprüfungen | `./planer dev security:audit` | 0 Advisories, blockierend |
 | Autorisierungstests | `./planer dev test tests/Feature/Security*` | 0 Fehler |
 | Kombinierte Prüfung | `./planer dev quality` | erfolgreich |
 | PHP-Tests | `./planer dev test --no-browser --no-js` | 0 Fehler |
@@ -37,6 +37,8 @@ verwenden ausschließlich Docker und eine isolierte SQLite-Testumgebung.
 | PHPStan-Level | 10 |
 | PHPStan-Baseline-Einträge | 0 |
 | Psalm-Taint-Befunde | 0 |
+| Composer-Advisories | 0 |
+| npm-Schwachstellen | 0 |
 | Formatierungsverstöße | 0 |
 | TypeScript-Typfehler | 0 |
 | ESLint-Fehler | 0 |
