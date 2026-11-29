@@ -1,0 +1,131 @@
+<?php
+
+/*
+ * Pfarrplaner
+ *
+ * @package Pfarrplaner
+ * @author Christoph Fischer <chris@toph.de>
+ * @copyright (c) Christoph Fischer, https://christoph-fischer.org
+ * @license https://www.gnu.org/licenses/gpl-3.0.txt GPL 3.0 or later
+ * @link https://github.com/pfarr-tools/pfarrplaner
+ * @version git: $
+ */
+
+namespace Tests\Feature;
+
+use App\Http\Middleware\ForceDomain;
+use App\Models\People\User;
+use App\Services\RoleService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+/** Negative authorization coverage for privileged UserController endpoints. */
+final class SecurityAdminEndpointAuthorizationFeatureTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->withoutMiddleware(ForceDomain::class);
+    }
+
+    /** Guests must not batch-fix duplicate user records. */
+    public function test_guest_cannot_fix_duplicate_users(): void
+    {
+        $this->post(route('users.duplicates.fix'))
+            ->assertRedirect(route('login'));
+    }
+
+    /** Guests must not finalize a user merge. */
+    public function test_guest_cannot_finalize_user_join(): void
+    {
+        $source = User::factory()->create();
+        $target = User::factory()->create();
+
+        $this->post(route('user.join.finalize', [$source, $target]))
+            ->assertRedirect(route('login'));
+
+        self::assertDatabaseHas('users', ['id' => $source->getKey()]);
+        self::assertDatabaseHas('users', ['id' => $target->getKey()]);
+    }
+
+    /** Guests must not lock another user's account. */
+    public function test_guest_cannot_lock_account(): void
+    {
+        $target = User::factory()->create();
+
+        $this->post(route('user.account.lock', $target))
+            ->assertRedirect(route('login'));
+
+        self::assertDatabaseHas('users', ['id' => $target->getKey(), 'is_locked' => false]);
+    }
+
+    /** Guests must not unlock a locked account. */
+    public function test_guest_cannot_unlock_account(): void
+    {
+        $target = User::factory()->create(['is_locked' => true]);
+
+        $this->post(route('user.account.unlock', $target))
+            ->assertRedirect(route('login'));
+
+        self::assertDatabaseHas('users', ['id' => $target->getKey(), 'is_locked' => true]);
+    }
+
+    /** A user without an administrative role must not batch-fix duplicates. */
+    public function test_authenticated_user_without_admin_role_cannot_fix_duplicates(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)
+            ->post(route('users.duplicates.fix'))
+            ->assertForbidden();
+    }
+
+    /** A user without an administrative role must not finalize a user merge. */
+    public function test_authenticated_user_without_admin_role_cannot_finalize_join(): void
+    {
+        $user = User::factory()->create();
+        $source = User::factory()->create();
+        $target = User::factory()->create();
+
+        $this->actingAs($user)
+            ->post(route('user.join.finalize', [$source, $target]))
+            ->assertForbidden();
+
+        self::assertDatabaseHas('users', ['id' => $source->getKey()]);
+        self::assertDatabaseHas('users', ['id' => $target->getKey()]);
+    }
+
+    /** A Super-Admin can batch-fix duplicate user records. */
+    public function test_super_admin_can_fix_duplicates(): void
+    {
+        $admin = User::factory()->create();
+        $admin->assignRole(RoleService::ROLE_SUPER_ADMIN);
+        $source = User::factory()->create();
+        $target = User::factory()->create();
+
+        $this->actingAs($admin)
+            ->post(route('users.duplicates.fix'), [
+                'groups' => [['target_id' => $target->getKey(), 'source_ids' => [$source->getKey()]]],
+            ])
+            ->assertRedirect(route('users.index'));
+    }
+
+    /** A Super-Admin can finalize a user merge. */
+    public function test_super_admin_can_finalize_join(): void
+    {
+        $admin = User::factory()->create();
+        $admin->assignRole(RoleService::ROLE_SUPER_ADMIN);
+        $source = User::factory()->create();
+        $target = User::factory()->create();
+
+        $this->actingAs($admin)
+            ->post(route('user.join.finalize', [$source, $target]))
+            ->assertRedirect(route('users.index'));
+
+        self::assertDatabaseMissing('users', ['id' => $source->getKey()]);
+        self::assertDatabaseHas('users', ['id' => $target->getKey()]);
+    }
+}
