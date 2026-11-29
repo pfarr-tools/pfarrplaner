@@ -24,6 +24,8 @@ Im Repository-Stamm stehen folgende Befehle zur Verfügung:
 - `./planer dev typecheck` prüft alle Vue-Komponenten mit vue-tsc.
 - `./planer dev deadcode:check` findet mit Knip ungenutzte Dateien, Exports
   und Abhängigkeiten; der aktuelle Stand ist 0 Befunde.
+- `./planer dev coverage:check` misst die JavaScript-Abdeckung und prüft die
+  in `vitest.config.mjs` dokumentierten Mindestwerte als Ratchet.
 - `./planer dev security:audit` prüft Composer- und npm-Advisories und bricht
   bei Befunden ab; der aktuelle Stand ist 0 Advisories.
 - Sicherheitstests unter `tests/Feature/Security*` prüfen signierte Links,

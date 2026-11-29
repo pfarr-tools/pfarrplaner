@@ -20,6 +20,7 @@ Merge nach `main` frisch und erfolgreich auszuführen:
 | TypeScript/Vue | `./planer dev typecheck` | 0 Typfehler |
 | ESLint | `./planer dev lint` | 0 Fehler, 0 Warnungen |
 | Dead-Code-Erkennung | `./planer dev deadcode:check` | 0 Befunde |
+| JavaScript-Abdeckung | `./planer dev coverage:check` | Mindestens 25 % Anweisungen, 23 % Zweige, 18 % Funktionen, 26 % Zeilen |
 | Sicherheitsprüfungen | `./planer dev security:audit` | 0 Advisories, blockierend |
 | Autorisierungstests | `./planer dev test tests/Feature/Security*` | 0 Fehler |
 | Kombinierte Prüfung | `./planer dev quality` | erfolgreich |
@@ -60,6 +61,7 @@ Befehle. Generierte Bundles unter `public/js/*.js` werden nicht analysiert.
 | ESLint-Fehler | 0 |
 | ESLint-Warnungen | 0 |
 | Knip-Befunde | 0 |
+| JavaScript-Zeilenabdeckung | 26,17 % (Ratchet) |
 | PHP-Tests | 1253 bestanden, 5 übersprungen |
 | JavaScript-Tests | 549 bestanden |
 

@@ -37,3 +37,4 @@ src/.composer-licenses
 *.log
 *.map
 build/
+src/tests/js/coverage/

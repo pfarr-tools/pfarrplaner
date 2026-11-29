@@ -18,7 +18,7 @@
         "public/js/pfarrplaner/**/*.js",
         "public/landing/assets/js/**/*.js"
     ],
-    "ignore": [],
+    "ignore": ["tests/js/coverage/**"],
     "ignoreDependencies": [
         "@vue/compiler-sfc",
         "autoprefixer",
