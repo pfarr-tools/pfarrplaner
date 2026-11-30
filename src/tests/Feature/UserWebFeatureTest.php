@@ -29,6 +29,7 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 use Inertia\Testing\AssertableInertia as Assert;
 use RoundlyConsulting\TwoFactor\Contracts\TwoFactorService;
+use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
 class UserWebFeatureTest extends TestCase
@@ -413,6 +414,30 @@ class UserWebFeatureTest extends TestCase
         /** @var User $savedTarget Reloaded target after the profile update. */
         $savedTarget = $target->fresh();
         $this->assertSame($passwordHash, $savedTarget->getRawOriginal('password'));
+    }
+
+    /** A regular administrator cannot grant privileged roles through forged role IDs. */
+    public function test_regular_admin_cannot_assign_admin_roles_through_user_update(): void
+    {
+        $this->withoutMiddleware(PreventRequestForgery::class);
+        $actor = User::factory()->create();
+        $actor->assignRole(RoleService::ROLE_ADMIN);
+        $target = User::factory()->create();
+        $adminRole = Role::findOrCreate(RoleService::ROLE_ADMIN, 'web');
+        $superAdminRole = Role::findOrCreate(RoleService::ROLE_SUPER_ADMIN, 'web');
+
+        $this->actingAs($actor)
+            ->patch(route('user.update', $target), [
+                'id' => $target->id,
+                'last_name' => $target->last_name,
+                'roles' => [$adminRole->id, $superAdminRole->id],
+            ])
+            ->assertRedirect(route('users.index'));
+
+        /** @var User $savedTarget Reloaded target after attempted role escalation. */
+        $savedTarget = $target->fresh();
+        $this->assertFalse($savedTarget->hasRole(RoleService::ROLE_ADMIN));
+        $this->assertFalse($savedTarget->hasRole(RoleService::ROLE_SUPER_ADMIN));
     }
 
     /** An administrator may issue a temporary password for an editable account. */
