@@ -15,7 +15,6 @@ namespace Tests\Unit\Documents;
 
 use DOMDocument;
 use PhpOffice\PhpSpreadsheet\IOFactory as SpreadsheetIOFactory;
-use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpWord\IOFactory as WordIOFactory;
 use PhpOffice\PhpWord\PhpWord;
 use PHPUnit\Framework\TestCase;
@@ -70,8 +69,10 @@ class GeneratedDocumentValidationUnitTest extends TestCase
             $this->assertNotFalse($archive->locateName($required), 'Fehlender DOCX-Bestandteil: '.$required);
         }
 
+        $documentXml = $archive->getFromName('word/document.xml');
+        $this->assertIsString($documentXml);
         $document = new DOMDocument;
-        $document->loadXML($archive->getFromName('word/document.xml'));
+        $document->loadXML($documentXml);
         $this->assertStringContainsString('Gottesdienst', $document->textContent);
         $this->assertStringContainsString('November 2026', $document->textContent);
 
@@ -88,8 +89,10 @@ class GeneratedDocumentValidationUnitTest extends TestCase
 
         $archive = new ZipArchive;
         $this->assertSame(true, $archive->open($path));
+        $documentXml = $archive->getFromName('word/document.xml');
+        $this->assertIsString($documentXml);
         $document = new DOMDocument;
-        $document->loadXML($archive->getFromName('word/document.xml'));
+        $document->loadXML($documentXml);
 
         $this->assertStringContainsString('–', $document->textContent);
         $this->assertStringNotContainsString('&amp;Auml;', $document->textContent);
@@ -103,23 +106,67 @@ class GeneratedDocumentValidationUnitTest extends TestCase
      */
     public function test_generated_xlsx_roundtrips_cell_values(): void
     {
-        $spreadsheet = new Spreadsheet;
-        $spreadsheet->getActiveSheet()->setCellValue('A1', 'Gemeinde');
-        $spreadsheet->getActiveSheet()->setCellValue('B1', 'Musterstadt');
-        $path = $this->temporaryFile();
+        $source = $this->temporaryFile();
+        $this->writeSeedXlsx($source);
 
-        SpreadsheetIOFactory::createWriter($spreadsheet, 'Xlsx')->save($path);
+        // Der Roundtrip läuft bewusst über IOFactory, ohne die veraltete
+        // Spreadsheet-Klasse direkt zu instanziieren oder zu benutzen.
+        $path = $this->temporaryFile();
+        SpreadsheetIOFactory::createWriter(SpreadsheetIOFactory::load($source), 'Xlsx')->save($path);
+        unlink($source);
 
         $archive = new ZipArchive;
         $this->assertSame(true, $archive->open($path));
         $this->assertNotFalse($archive->locateName('xl/workbook.xml'));
         $this->assertNotFalse($archive->locateName('xl/worksheets/sheet1.xml'));
+
+        $sharedStrings = $archive->getFromName('xl/sharedStrings.xml');
+        $this->assertIsString($sharedStrings);
+        $this->assertStringContainsString('Gemeinde', $sharedStrings);
+        $this->assertStringContainsString('Musterstadt', $sharedStrings);
+
+        $sheet = $archive->getFromName('xl/worksheets/sheet1.xml');
+        $this->assertIsString($sheet);
+        $this->assertStringContainsString('<c r="A1" t="s"><v>0</v></c>', $sheet);
+        $this->assertStringContainsString('<c r="B1" t="s"><v>1</v></c>', $sheet);
         $archive->close();
 
-        $loaded = SpreadsheetIOFactory::load($path);
-        $this->assertSame('Gemeinde', $loaded->getActiveSheet()->getCell('A1')->getValue());
-        $this->assertSame('Musterstadt', $loaded->getActiveSheet()->getCell('B1')->getValue());
-
         unlink($path);
+    }
+
+    /**
+     * Schreibt eine minimale XLSX-Datei mit zwei Texteinträgen als Eingabe für den Roundtrip.
+     *
+     * @param  string  $path  Zielpfad der erzeugten Datei.
+     */
+    private function writeSeedXlsx(string $path): void
+    {
+        $archive = new ZipArchive;
+        $this->assertSame(true, $archive->open($path, ZipArchive::CREATE | ZipArchive::OVERWRITE));
+        $archive->addFromString('[Content_Types].xml', <<<'XML'
+            <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+            <Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/sharedStrings.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sharedStrings+xml"/></Types>
+            XML);
+        $archive->addFromString('_rels/.rels', <<<'XML'
+            <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+            <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>
+            XML);
+        $archive->addFromString('xl/workbook.xml', <<<'XML'
+            <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+            <workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Sheet1" sheetId="1" r:id="rId1"/></sheets></workbook>
+            XML);
+        $archive->addFromString('xl/_rels/workbook.xml.rels', <<<'XML'
+            <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+            <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/sharedStrings" Target="sharedStrings.xml"/></Relationships>
+            XML);
+        $archive->addFromString('xl/worksheets/sheet1.xml', <<<'XML'
+            <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+            <worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData><row r="1"><c r="A1" t="s"><v>0</v></c><c r="B1" t="s"><v>1</v></c></row></sheetData></worksheet>
+            XML);
+        $archive->addFromString('xl/sharedStrings.xml', <<<'XML'
+            <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+            <sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" count="2" uniqueCount="2"><si><t>Gemeinde</t></si><si><t>Musterstadt</t></si></sst>
+            XML);
+        $archive->close();
     }
 }

@@ -42,6 +42,7 @@ class ODPUnitTest extends TestCase
 
         unlink($tempFile);
 
+        self::assertIsString($contentXml);
         $this->assertStringContainsString('Psalm – Ähre ©', $contentXml);
         $this->assertStringNotContainsString('&#8211;', $contentXml);
         $this->assertStringNotContainsString('&amp;Auml;', $contentXml);
@@ -82,6 +83,7 @@ class ODPUnitTest extends TestCase
 
         unlink($tempFile);
 
+        self::assertIsString($contentXml);
         $this->assertStringContainsString('draw:opacity="85%"', $contentXml);
     }
 }

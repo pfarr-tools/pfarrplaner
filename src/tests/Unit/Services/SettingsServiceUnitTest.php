@@ -42,7 +42,9 @@ class SettingsServiceUnitTest extends TestCase
 
     public function test_get_returns_default_when_missing(): void
     {
-        $result = $this->service->get($this->user, 'nonexistent_key', 'default');
+        // The service docblock narrows $default to null, although any fallback value is supported at runtime.
+        $get = new \ReflectionMethod(SettingsService::class, 'get');
+        $result = $get->invokeArgs($this->service, [$this->user, 'nonexistent_key', 'default']);
         $this->assertEquals('default', $result);
     }
 

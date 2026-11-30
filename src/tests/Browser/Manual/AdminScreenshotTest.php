@@ -55,7 +55,12 @@ class AdminScreenshotTest extends ManualScreenshotTestCase
             $cities->mapWithKeys(fn (City $city) => [$city->id => ['permission' => 'a']])->all()
         );
 
-        $this->city = $cities->first();
+        /** @var City|null $city */
+        $city = $cities->first();
+        if ($city === null) {
+            throw new \RuntimeException('Es wurde keine Beispiel-Gemeinde angelegt.');
+        }
+        $this->city = $city;
         $this->createManualPlaces($this->city);
         $this->createManualUsers($cities->all());
 
@@ -141,9 +146,20 @@ class AdminScreenshotTest extends ManualScreenshotTestCase
             ]);
         }
 
-        $this->location = Location::where('city_id', $city->id)->where('name', 'Stadtkirche')->first();
+        /** @var Location|null $location */
+        $location = Location::where('city_id', $city->id)->where('name', 'Stadtkirche')->first();
+        if ($location === null) {
+            throw new \RuntimeException('Der Beispiel-Standort Stadtkirche konnte nicht gefunden werden.');
+        }
+        $this->location = $location;
+
+        /** @var Location|null $alternateLocation */
+        $alternateLocation = Location::where('city_id', $city->id)->where('name', 'Gemeindehaus')->first();
+        if ($alternateLocation === null) {
+            throw new \RuntimeException('Der Beispiel-Standort Gemeindehaus konnte nicht gefunden werden.');
+        }
         $this->location->update([
-            'alternate_location_id' => Location::where('city_id', $city->id)->where('name', 'Gemeindehaus')->first()->id,
+            'alternate_location_id' => $alternateLocation->id,
         ]);
 
         foreach ([['Pfarramt Mitte', 'PM'], ['Pfarramt Westbezirk', 'PW'], ['Pfarramt Klinikseelsorge', 'PK']] as [$name, $code]) {

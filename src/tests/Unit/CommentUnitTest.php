@@ -42,7 +42,7 @@ class CommentUnitTest extends AbstractSimpleModelUnitTest
 
     public function test_comment_uses_abstract_model_routing(): void
     {
-        $this->assertTrue(is_subclass_of(Comment::class, AbstractModel::class));
+        $this->assertContains(AbstractModel::class, class_parents(Comment::class));
         $this->assertTrue(Route::has('comment.store'));
         $this->assertTrue(Route::has('comment.destroy'));
     }

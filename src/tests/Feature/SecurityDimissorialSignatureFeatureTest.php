@@ -14,8 +14,8 @@
 namespace Tests\Feature;
 
 use App\Http\Middleware\ForceDomain;
+use App\Http\Middleware\VerifyCsrfToken;
 use App\Models\Rites\Baptism;
-use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\URL;
 use Tests\TestCase;
@@ -57,7 +57,9 @@ final class SecurityDimissorialSignatureFeatureTest extends TestCase
         $this->post(route('dimissorial.grant', ['type' => 'taufe', 'id' => $baptism->id]))
             ->assertUnauthorized();
 
-        $this->assertNull($baptism->fresh()->dimissorial_received);
+        $refreshedBaptism = $baptism->fresh();
+        $this->assertNotNull($refreshedBaptism);
+        $this->assertNull($refreshedBaptism->dimissorial_received);
     }
 
     /**
@@ -73,7 +75,9 @@ final class SecurityDimissorialSignatureFeatureTest extends TestCase
         $this->post(URL::signedRoute('dimissorial.grant', ['type' => 'taufe', 'id' => $baptism->id]))
             ->assertForbidden();
 
-        $this->assertNull($baptism->fresh()->dimissorial_received);
+        $refreshedBaptism = $baptism->fresh();
+        $this->assertNotNull($refreshedBaptism);
+        $this->assertNull($refreshedBaptism->dimissorial_received);
     }
 
     /**
@@ -91,7 +95,9 @@ final class SecurityDimissorialSignatureFeatureTest extends TestCase
             ->assertOk()
             ->assertSee('Herzlichen Dank!');
 
-        $this->assertNotNull($baptism->fresh()->dimissorial_received);
+        $refreshedBaptism = $baptism->fresh();
+        $this->assertNotNull($refreshedBaptism);
+        $this->assertNotNull($refreshedBaptism->dimissorial_received);
     }
 
     /**

@@ -29,10 +29,17 @@ abstract class ManualScreenshotTestCase extends AbstractPageLoadTest
 
     protected string $screenshotDir;
 
+    /**
+     * Prepare the screenshot directory and a clean manual user session.
+     */
     protected function setUp(): void
     {
         parent::setUp();
-        $this->screenshotDir = config('manual.root').'/media/images';
+        $manualRoot = config('manual.root');
+        if (! is_string($manualRoot) || $manualRoot === '') {
+            throw new \RuntimeException('Für Handbuch-Screenshots muss manual.root als Pfad konfiguriert sein.');
+        }
+        $this->screenshotDir = $manualRoot.'/media/images';
         if (! is_dir($this->screenshotDir)) {
             mkdir($this->screenshotDir, 0755, true);
         }

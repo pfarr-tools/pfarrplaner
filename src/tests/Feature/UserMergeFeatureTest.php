@@ -116,7 +116,9 @@ class UserMergeFeatureTest extends TestCase
         $this->source->mergeInto($this->target);
 
         $this->target->refresh();
-        $permission = $this->target->cities()->where('cities.id', $city->id)->first()->pivot->permission;
+        /** @var City $mergedCity City with the merged permission pivot. */
+        $mergedCity = $this->target->cities()->where('cities.id', $city->id)->first();
+        $permission = $mergedCity->pivot->permission;
         $this->assertEquals('a', $permission);
     }
 
@@ -134,7 +136,9 @@ class UserMergeFeatureTest extends TestCase
         $this->source->mergeInto($this->target);
 
         $this->target->refresh();
-        $permission = $this->target->cities()->where('cities.id', $city->id)->first()->pivot->permission;
+        /** @var City $mergedCity City with the merged permission pivot. */
+        $mergedCity = $this->target->cities()->where('cities.id', $city->id)->first();
+        $permission = $mergedCity->pivot->permission;
         $this->assertEquals('a', $permission);
     }
 

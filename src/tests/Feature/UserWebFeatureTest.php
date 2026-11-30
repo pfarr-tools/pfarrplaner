@@ -17,8 +17,8 @@ use App\Models\Leave\Pool;
 use App\Models\People\TwoFactorRecoveryAudit;
 use App\Models\People\User;
 use App\Services\RoleService;
+use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
-use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
@@ -60,7 +60,7 @@ class UserWebFeatureTest extends TestCase
     /** A locked target cannot discard the administrator's authenticated session. */
     public function test_switching_to_a_locked_user_keeps_the_administrator_session(): void
     {
-        $this->withoutMiddleware(VerifyCsrfToken::class);
+        $this->withoutMiddleware(PreventRequestForgery::class);
         $this->user->assignRole(RoleService::ROLE_ADMIN);
         $target = User::factory()->create(['is_locked' => true]);
 
@@ -76,7 +76,7 @@ class UserWebFeatureTest extends TestCase
     /** A successful account switch persists across navigation and can be reversed. */
     public function test_switching_to_an_active_user_and_back_preserves_both_sessions(): void
     {
-        $this->withoutMiddleware(VerifyCsrfToken::class);
+        $this->withoutMiddleware(PreventRequestForgery::class);
         $this->user->assignRole(RoleService::ROLE_ADMIN);
         $target = User::factory()->create(['is_official_user' => true, 'is_locked' => false]);
 
@@ -122,7 +122,7 @@ class UserWebFeatureTest extends TestCase
     /** The administration can save the durable official-account classification. */
     public function test_admin_can_persist_official_user_classification(): void
     {
-        $this->withoutMiddleware(VerifyCsrfToken::class);
+        $this->withoutMiddleware(PreventRequestForgery::class);
         $target = User::factory()->create(['is_official_user' => false]);
 
         $this->actingAs($this->user)
@@ -135,7 +135,9 @@ class UserWebFeatureTest extends TestCase
             ])
             ->assertRedirect(route('users.index'));
 
-        self::assertTrue($target->fresh()->isOfficialUser);
+        /** @var User $savedTarget Reloaded target after the classification was saved. */
+        $savedTarget = $target->fresh();
+        self::assertTrue($savedTarget->isOfficialUser);
     }
 
     /** A correct password for a TOTP-enabled account must not authenticate the session yet. */
@@ -169,7 +171,7 @@ class UserWebFeatureTest extends TestCase
     /** Pool visibility assignments load and save independently of pool membership. */
     public function test_editor_manages_pool_visibility_assignments(): void
     {
-        $this->withoutMiddleware(VerifyCsrfToken::class);
+        $this->withoutMiddleware(PreventRequestForgery::class);
         $target = User::factory()->create();
         $pool = Pool::factory()->create(['name' => 'Sichtbarkeitspool']);
         $target->pools()->attach(Pool::factory()->create());
@@ -184,8 +186,10 @@ class UserWebFeatureTest extends TestCase
             ])
             ->assertRedirect(route('users.index'));
 
-        $this->assertTrue($target->fresh()->visiblePools->contains($pool));
-        $this->assertCount(1, $target->fresh()->pools);
+        /** @var User $savedTarget Reloaded target after the visibility assignments were saved. */
+        $savedTarget = $target->fresh();
+        $this->assertTrue($savedTarget->visiblePools->contains($pool));
+        $this->assertCount(1, $savedTarget->pools);
 
         $this->actingAs($this->user)
             ->get(route('user.edit', $target->id))
@@ -280,7 +284,7 @@ class UserWebFeatureTest extends TestCase
             'database.default' => 'sqlite',
             'database.connections.other' => config('database.connections.sqlite'),
         ]);
-        Schema::connection('other')->create('sessions', function ($table): void {
+        Schema::connection('other')->create('sessions', function (Blueprint $table): void {
             $table->string('id')->primary();
             $table->foreignId('user_id')->nullable()->index();
             $table->string('ip_address', 45)->nullable();
@@ -356,7 +360,7 @@ class UserWebFeatureTest extends TestCase
 
     public function test_updating_user_profile_without_password_keeps_existing_password_hash(): void
     {
-        $this->withoutMiddleware(VerifyCsrfToken::class);
+        $this->withoutMiddleware(PreventRequestForgery::class);
         $target = User::factory()->create(['password' => 'long-term-password']);
         $passwordHash = $target->getRawOriginal('password');
 
@@ -370,7 +374,9 @@ class UserWebFeatureTest extends TestCase
             ])
             ->assertRedirect(route('users.index'));
 
-        $this->assertSame($passwordHash, $target->fresh()->getRawOriginal('password'));
+        /** @var User $savedTarget Reloaded target after the profile update. */
+        $savedTarget = $target->fresh();
+        $this->assertSame($passwordHash, $savedTarget->getRawOriginal('password'));
     }
 
     /** An administrator may issue a temporary password for an editable account. */
@@ -383,36 +389,47 @@ class UserWebFeatureTest extends TestCase
     /** Personal TOTP setup and removal rely on authentication and the TOTP code, not a password. */
     public function test_two_factor_security_actions_do_not_require_a_password(): void
     {
-        $this->withoutMiddleware(VerifyCsrfToken::class);
+        $this->withoutMiddleware(PreventRequestForgery::class);
         $user = User::factory()->create(['password' => 'Current1!']);
-        RateLimiter::clear('two-factor-confirm:'.$user->getKey());
+        RateLimiter::clear('two-factor-confirm:'.$user->id);
 
         $setupResponse = $this->actingAs($user)
             ->postJson(route('user.two-factor.start'), [])
             ->assertOk()
             ->assertJsonStructure(['provisioning_uri', 'recovery_codes']);
 
-        self::assertTrue($user->fresh()->hasPendingTwoFactor());
-        self::assertArrayNotHasKey('secret', $setupResponse->json());
+        /** @var User $pendingUser Reloaded user directly after enrolment started. */
+        $pendingUser = $user->fresh();
+        self::assertTrue($pendingUser->hasPendingTwoFactor());
+        /** @var array<string, mixed> $setupJson Decoded enrolment response. */
+        $setupJson = $setupResponse->json();
+        self::assertArrayNotHasKey('secret', $setupJson);
 
-        parse_str((string) parse_url($setupResponse->json('provisioning_uri'), PHP_URL_QUERY), $query);
-        self::assertNotEmpty($query['secret'] ?? null);
-        $code = app(TwoFactorService::class)->currentCode($query['secret']);
+        $provisioningUri = $setupResponse->json('provisioning_uri');
+        self::assertIsString($provisioningUri);
+        parse_str((string) parse_url($provisioningUri, PHP_URL_QUERY), $query);
+        $secret = $query['secret'] ?? null;
+        self::assertIsString($secret);
+        $code = app(TwoFactorService::class)->currentCode($secret);
         $this->actingAs($user)
             ->postJson(route('user.two-factor.confirm'), ['code' => $code])
             ->assertOk();
-        self::assertTrue($user->fresh()->hasTwoFactorEnabled());
+        /** @var User $enabledUser Reloaded user after the factor was confirmed. */
+        $enabledUser = $user->fresh();
+        self::assertTrue($enabledUser->hasTwoFactorEnabled());
 
         $this->actingAs($user)->postJson(route('user.two-factor.disable'), [])->assertOk();
-        self::assertFalse($user->fresh()->hasTwoFactorEnabled());
+        /** @var User $disabledUser Reloaded user after the factor was disabled. */
+        $disabledUser = $user->fresh();
+        self::assertFalse($disabledUser->hasTwoFactorEnabled());
     }
 
     /** Invalid TOTP input is generic and never becomes an internal server error. */
     public function test_two_factor_confirmation_rejects_invalid_codes_generically(): void
     {
-        $this->withoutMiddleware(VerifyCsrfToken::class);
+        $this->withoutMiddleware(PreventRequestForgery::class);
         $user = User::factory()->create();
-        RateLimiter::clear('two-factor-confirm:'.$user->getKey());
+        RateLimiter::clear('two-factor-confirm:'.$user->id);
         $user->startTwoFactorEnrolment();
 
         $this->actingAs($user)
@@ -421,7 +438,9 @@ class UserWebFeatureTest extends TestCase
             ->assertJsonValidationErrors('code')
             ->assertJsonMissingPath('exception');
 
-        self::assertTrue($user->fresh()->hasPendingTwoFactor());
+        /** @var User $pendingUser Reloaded user after the challenge attempt. */
+        $pendingUser = $user->fresh();
+        self::assertTrue($pendingUser->hasPendingTwoFactor());
     }
 
     /** State-changing endpoints retain CSRF protection. */
@@ -437,9 +456,9 @@ class UserWebFeatureTest extends TestCase
     /** Repeated invalid confirmation attempts are throttled per user. */
     public function test_two_factor_confirmation_is_rate_limited(): void
     {
-        $this->withoutMiddleware(VerifyCsrfToken::class);
+        $this->withoutMiddleware(PreventRequestForgery::class);
         $user = User::factory()->create();
-        RateLimiter::clear('two-factor-confirm:'.$user->getKey());
+        RateLimiter::clear('two-factor-confirm:'.$user->id);
         $user->startTwoFactorEnrolment();
 
         foreach (range(1, 5) as $attempt) {
@@ -463,7 +482,7 @@ class UserWebFeatureTest extends TestCase
     /** A proxy session cannot alter the target account's personal login factors. */
     public function test_impersonated_session_cannot_change_personal_two_factor_settings(): void
     {
-        $this->withoutMiddleware(VerifyCsrfToken::class);
+        $this->withoutMiddleware(PreventRequestForgery::class);
         $user = User::factory()->create();
         $user->startTwoFactorEnrolment();
 
@@ -477,13 +496,15 @@ class UserWebFeatureTest extends TestCase
             ->postJson(route('user.two-factor.disable'), [])
             ->assertForbidden();
 
-        self::assertTrue($user->fresh()->hasPendingTwoFactor());
+        /** @var User $pendingUser Reloaded user after the challenge attempt. */
+        $pendingUser = $user->fresh();
+        self::assertTrue($pendingUser->hasPendingTwoFactor());
     }
 
     /** A nested impersonation cannot replace the original administrator session marker. */
     public function test_impersonated_session_cannot_start_a_second_impersonation(): void
     {
-        $this->withoutMiddleware(VerifyCsrfToken::class);
+        $this->withoutMiddleware(PreventRequestForgery::class);
         $target = User::factory()->create();
 
         $this->actingAs($this->user)
@@ -501,7 +522,7 @@ class UserWebFeatureTest extends TestCase
     /** A regular administrator cannot create a user with a password. */
     public function test_updating_profile_without_email_keeps_existing_password_hash(): void
     {
-        $this->withoutMiddleware(VerifyCsrfToken::class);
+        $this->withoutMiddleware(PreventRequestForgery::class);
         $target = User::factory()->create(['email' => null, 'password' => 'long-term-password']);
         $passwordHash = $target->getRawOriginal('password');
 
@@ -515,13 +536,15 @@ class UserWebFeatureTest extends TestCase
             ])
             ->assertRedirect(route('users.index'));
 
-        $this->assertSame($passwordHash, $target->fresh()->getRawOriginal('password'));
+        /** @var User $savedTarget Reloaded target after the profile update. */
+        $savedTarget = $target->fresh();
+        $this->assertSame($passwordHash, $savedTarget->getRawOriginal('password'));
     }
 
     /** The profile endpoint ignores password fields and never changes the account password. */
     public function test_profile_editor_cannot_change_the_account_password(): void
     {
-        $this->withoutMiddleware(VerifyCsrfToken::class);
+        $this->withoutMiddleware(PreventRequestForgery::class);
         $this->user->update(['password' => 'Current1!', 'must_change_password' => 0]);
 
         $this->actingAs($this->user)
@@ -536,8 +559,10 @@ class UserWebFeatureTest extends TestCase
             ])
             ->assertRedirect(route('home'));
 
-        $this->assertTrue(Hash::check('Current1!', $this->user->fresh()->password));
-        $this->assertFalse((bool) $this->user->fresh()->must_change_password);
+        /** @var User $savedUser Reloaded actor after the profile save. */
+        $savedUser = $this->user->fresh();
+        $this->assertTrue(Hash::check('Current1!', (string) $savedUser->password));
+        $this->assertFalse((bool) $savedUser->must_change_password);
     }
 
     /** Enable the actor's TOTP factor for recovery authorization tests. */

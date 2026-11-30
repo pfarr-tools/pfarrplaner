@@ -5,6 +5,7 @@ namespace Tests\Unit\Events;
 use App\Events\ServiceRealtimeChanged;
 use App\Models\Places\City;
 use App\Models\Service;
+use Carbon\Carbon;
 use Illuminate\Broadcasting\Broadcasters\PusherBroadcaster;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Broadcast;
@@ -30,12 +31,14 @@ class ServiceRealtimeChangedUnitTest extends TestCase
 
         $event = new ServiceRealtimeChanged('updated', $service, $oldCity->id, '2026-11-01');
 
+        /** @var Carbon $serviceDate */
+        $serviceDate = $service->date;
         $this->assertSame('service.changed', $event->broadcastAs());
         $this->assertSame([
             'change' => 'updated',
             'serviceId' => $service->id,
             'cityId' => $city->id,
-            'date' => $service->date->copy()->setTimezone('Europe/Berlin')->toDateString(),
+            'date' => $serviceDate->copy()->setTimezone('Europe/Berlin')->toDateString(),
             'oldCityId' => $oldCity->id,
             'oldDate' => '2026-11-01',
         ], $event->broadcastWith());

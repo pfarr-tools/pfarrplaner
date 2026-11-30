@@ -18,11 +18,15 @@ use Tests\AbstractModelUnitTest;
 
 class TagUnitTest extends AbstractModelUnitTest
 {
+    /** @var class-string<Tag> Model class exercised by this unit test. */
     protected $modelClass = Tag::class;
 
-    /** Override: Tag policy allows all users, no city sync needed */
-    public function test_update_via_api()
+    /**
+     * Verify that tags can be updated through the API without city synchronization.
+     */
+    public function test_update_via_api(): void
     {
+        /** @var Tag $existing Tag created by the model factory. */
         $existing = $this->factory()->create();
         $this->assertTrue($this->testUser->can('update', $existing));
 

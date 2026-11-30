@@ -82,7 +82,7 @@ class TagFeatureTest extends TestCase
         $response = $this->actingAs($this->testUser)->patch(route('admin.tag.update', $tag->id), ['name' => 'cool name']);
         $response->assertStatus(302);
         $response->assertRedirect(route('admin.tags.index'));
-        $this->assertEquals('cool name', Tag::first()->name);
+        $this->assertEquals('cool name', Tag::firstOrFail()->name);
     }
 
     /**
@@ -95,7 +95,7 @@ class TagFeatureTest extends TestCase
         $tag = Tag::factory()->create(['name' => 'cool name']);
         $response = $this->actingAs($this->testUser)->patch(route('admin.tag.update', $tag->id), ['name' => null]);
         $response->assertSessionHasErrors(['name'], null, 'updateTag');
-        $this->assertEquals('cool name', Tag::first()->name);
+        $this->assertEquals('cool name', Tag::firstOrFail()->name);
     }
 
     /**
@@ -106,7 +106,7 @@ class TagFeatureTest extends TestCase
     public function test_tag_code_is_slug()
     {
         $this->actingAs($this->testUser)->post(route('admin.tags.store'), Tag::factory()->raw(['code' => null]));
-        $tag = Tag::first();
+        $tag = Tag::firstOrFail();
         $this->assertEquals(Str::slug($tag->name), $tag->code);
     }
 

@@ -20,32 +20,53 @@ use Tests\TestCase;
 
 class SeatableRuleTest extends TestCase
 {
-    public function test_implements_validation_rule_interface()
+    /**
+     * Ensure the rule fulfils the basic Laravel validation contract.
+     */
+    public function test_implements_validation_rule_interface(): void
     {
-        $this->assertInstanceOf(ValidationRule::class, new Seatable);
+        $interfaces = class_implements(new Seatable);
+        self::assertIsArray($interfaces);
+        self::assertContains(ValidationRule::class, $interfaces);
     }
 
-    public function test_implements_data_aware_rule_interface()
+    /**
+     * Ensure the rule can receive the complete validation data set.
+     */
+    public function test_implements_data_aware_rule_interface(): void
     {
-        $this->assertInstanceOf(DataAwareRule::class, new Seatable);
+        $interfaces = class_implements(new Seatable);
+        self::assertIsArray($interfaces);
+        self::assertContains(DataAwareRule::class, $interfaces);
     }
 
-    public function test_set_data_returns_self()
+    /**
+     * Ensure supplying validation data returns the same rule instance.
+     */
+    public function test_set_data_returns_self(): void
     {
         $rule = new Seatable('booking_id');
         $result = $rule->setData(['service_id' => 1, 'booking_id' => null]);
         $this->assertSame($rule, $result);
     }
 
-    public function test_constructor_accepts_booking_id_key()
+    /**
+     * Ensure the constructor stores the configured booking ID field name.
+     */
+    public function test_constructor_accepts_booking_id_key(): void
     {
         $rule = new Seatable('booking_id');
-        $this->assertInstanceOf(Seatable::class, $rule);
+        $property = new \ReflectionProperty(Seatable::class, 'bookingIdKey');
+        self::assertSame('booking_id', $property->getValue($rule));
     }
 
-    public function test_constructor_without_booking_id_key()
+    /**
+     * Ensure the rule defaults to creating a new booking when no field name is given.
+     */
+    public function test_constructor_without_booking_id_key(): void
     {
         $rule = new Seatable;
-        $this->assertInstanceOf(Seatable::class, $rule);
+        $property = new \ReflectionProperty(Seatable::class, 'bookingIdKey');
+        self::assertNull($property->getValue($rule));
     }
 }

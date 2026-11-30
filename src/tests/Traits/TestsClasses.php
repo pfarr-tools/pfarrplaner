@@ -34,23 +34,46 @@ use PHPUnit\Framework\Assert;
 
 trait TestsClasses
 {
-    public function assertClassExists($class): void
+    /**
+     * Assert that a class name resolves to an existing class.
+     *
+     * @param  string  $class  Fully qualified class name to check.
+     */
+    public function assertClassExists(string $class): void
     {
         Assert::assertTrue(class_exists($class), 'Class '.$class.' does not exist');
     }
 
-    public function assertInterfaceExists($interface): void
+    /**
+     * Assert that a name resolves to an existing interface.
+     *
+     * @param  string  $interface  Fully qualified interface name to check.
+     */
+    public function assertInterfaceExists(string $interface): void
     {
         Assert::assertTrue(interface_exists($interface), 'Interface '.$interface.' does not exist');
     }
 
-    public function assertIsSubClassOf($expectedClass, $actualClass): void
+    /**
+     * Assert that an object or class name inherits from the expected class.
+     *
+     * @param  string  $expectedClass  Fully qualified parent class or interface.
+     * @param  object|string  $actualClass  Object or class name whose ancestry is checked.
+     */
+    public function assertIsSubClassOf(string $expectedClass, object|string $actualClass): void
     {
         Assert::assertTrue(is_subclass_of($actualClass, $expectedClass));
     }
 
-    public function assertIsA($expectedClass, $actualClass): void
+    /**
+     * Assert that a value is an instance of the expected class or interface.
+     *
+     * @param  string  $expectedClass  Fully qualified class or interface name.
+     * @param  object|string  $actualClass  Object or class name to check.
+     */
+    public function assertIsA(string $expectedClass, object|string $actualClass): void
     {
-        Assert::assertTrue(is_a($actualClass, $expectedClass), (is_string($expectedClass) ? $expectedClass : get_class($actualClass)).' is not a '.$expectedClass);
+        $actualName = is_object($actualClass) ? get_class($actualClass) : $actualClass;
+        Assert::assertTrue(is_a($actualClass, $expectedClass, true), $actualName.' is not a '.$expectedClass);
     }
 }

@@ -47,7 +47,9 @@ class MinistryRequestReportFeatureTest extends TestCase
         ]);
 
         $response = (new MinistryRequestReport)->services($request);
+        /** @var list<array{id: int}> $services */
+        $services = $response->getData();
 
-        $this->assertSame([$openService->id], collect($response->getData())->pluck('id')->all());
+        $this->assertSame([$openService->id], collect($services)->pluck('id')->all());
     }
 }

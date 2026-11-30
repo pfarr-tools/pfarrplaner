@@ -60,7 +60,7 @@ class LiturgyEditorFeatureTest extends AbstractPageLoadTest
     {
         $this->browse(function (Browser $browser) {
             $browser->loginAs($this->superAdminUser, 'web')
-                ->visit(new LiturgyEditorPage($this->service->slug))
+                ->visit(new LiturgyEditorPage((string) $this->service->slug))
                 ->assertDontSee('500')
                 ->assertDontSee('Whoops');
         });
@@ -70,7 +70,7 @@ class LiturgyEditorFeatureTest extends AbstractPageLoadTest
     {
         $this->browse(function (Browser $browser) {
             $browser->loginAs($this->superAdminUser, 'web')
-                ->visit(new LiturgyEditorPage($this->service->slug))
+                ->visit(new LiturgyEditorPage((string) $this->service->slug))
                 ->waitFor('#app', 10)
                 ->assertPresent('a[title="Gottesdienst bearbeiten"]');
         });
@@ -80,7 +80,7 @@ class LiturgyEditorFeatureTest extends AbstractPageLoadTest
     {
         $this->browse(function (Browser $browser) {
             $browser->loginAs($this->superAdminUser, 'web')
-                ->visit(new LiturgyEditorPage($this->service->slug))
+                ->visit(new LiturgyEditorPage((string) $this->service->slug))
                 ->waitFor('#app', 10)
                 ->assertPresent('button[title="Dokumente herunterladen"]');
         });
@@ -90,7 +90,7 @@ class LiturgyEditorFeatureTest extends AbstractPageLoadTest
     {
         $this->browse(function (Browser $browser) {
             $browser->loginAs($this->superAdminUser, 'web')
-                ->visit(new LiturgyEditorPage($this->service->slug))
+                ->visit(new LiturgyEditorPage((string) $this->service->slug))
                 ->waitFor('#app', 10)
                 ->click('button[title="Seiteneinstellungen"]')
                 ->waitFor('.dropdown-menu.show', 5)
@@ -100,14 +100,15 @@ class LiturgyEditorFeatureTest extends AbstractPageLoadTest
 
     public function test_every_downloadable_liturgy_sheet_is_available_from_the_dropdown(): void
     {
+        /** @var array<int, array{title: string, isNotAFile?: bool}> $downloadableSheets */
         $downloadableSheets = collect(LiturgySheets::all())
-            ->filter(fn (array $sheet) => ! ($sheet['isNotAFile'] ?? false))
+            ->filter(fn (array $sheet) => ! (bool) ($sheet['isNotAFile'] ?? false))
             ->values()
             ->all();
 
         $this->browse(function (Browser $browser) use ($downloadableSheets) {
             $browser->loginAs($this->superAdminUser, 'web')
-                ->visit(new LiturgyEditorPage($this->service->slug))
+                ->visit(new LiturgyEditorPage((string) $this->service->slug))
                 ->waitFor('#app', 10)
                 ->waitFor('button[title="Dokumente herunterladen"]', 10)
                 ->click('button[title="Dokumente herunterladen"]')

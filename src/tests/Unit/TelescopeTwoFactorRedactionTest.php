@@ -22,7 +22,10 @@ class TelescopeTwoFactorRedactionTest extends TestCase
         try {
             Telescope::$filterUsing = [];
             (new TelescopeServiceProvider($this->app))->register();
-            $filter = Telescope::$filterUsing[array_key_last(Telescope::$filterUsing)];
+            /** @var array<callable(IncomingEntry): bool> $filters Vom Service Provider registrierte Telescope-Filter. */
+            $filters = Telescope::$filterUsing;
+            $filter = array_pop($filters);
+            self::assertNotNull($filter);
             $entry = IncomingEntry::make(['mailable' => LoginLink::class])->type('mail');
 
             self::assertFalse($filter($entry));
@@ -57,11 +60,14 @@ class TelescopeTwoFactorRedactionTest extends TestCase
                 'password' => 'secret-password',
                 'visible' => 'ordinary-value',
             ]);
+            self::assertIsArray($request);
             self::assertSame('********', $request['code']);
             self::assertSame('********', $request['password']);
             self::assertSame('ordinary-value', $request['visible']);
 
             $session = $payload->invoke($watcher, ['_old_input' => ['code' => '123456']]);
+            self::assertIsArray($session);
+            self::assertIsArray($session['_old_input']);
             self::assertSame('********', $session['_old_input']['code']);
 
             $response = new \ReflectionMethod($watcher, 'response');
@@ -72,6 +78,7 @@ class TelescopeTwoFactorRedactionTest extends TestCase
                 'manual_login_url' => 'https://example.test/login/link/plain-token',
                 'enabled' => true,
             ]));
+            self::assertIsArray($recordedResponse);
             self::assertSame('********', $recordedResponse['provisioning_uri']);
             self::assertSame('********', $recordedResponse['recovery_codes']);
             self::assertSame('********', $recordedResponse['manual_login_url']);

@@ -14,12 +14,16 @@
 namespace Tests\Browser;
 
 use App\Models\AbstractModel;
+use App\Models\People\User;
 use Laravel\Dusk\Browser;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\AbstractModelBrowserTest;
 
 class AbstractModelsBrowserTest extends AbstractModelBrowserTest
 {
+    /** @var User Super admin used for browser authentication in the inherited tests. */
+    protected User $testUser;
+
     /**
      * @return array<int, array{0: class-string<AbstractModel>}>
      */
@@ -28,11 +32,16 @@ class AbstractModelsBrowserTest extends AbstractModelBrowserTest
         return static::browserModelProvider();
     }
 
+    /**
+     * Verify that the index route loads and shows the seeded content of a model.
+     *
+     * @param  class-string<AbstractModel>  $modelClass  Model class supplied by the data provider.
+     */
     #[DataProvider('modelProvider')]
     public function test_index_route_shows_model_content(string $modelClass): void
     {
         if (! static::hasGetRouteVerb($modelClass, 'index')) {
-            $this->assertTrue(true);
+            $this->addToAssertionCount(1);
 
             return;
         }
@@ -45,11 +54,16 @@ class AbstractModelsBrowserTest extends AbstractModelBrowserTest
         });
     }
 
+    /**
+     * Verify that the create route loads and persists a new model record.
+     *
+     * @param  class-string<AbstractModel>  $modelClass  Model class supplied by the data provider.
+     */
     #[DataProvider('modelProvider')]
     public function test_create_route_loads(string $modelClass): void
     {
         if (! static::hasGetRouteVerb($modelClass, 'create')) {
-            $this->assertTrue(true);
+            $this->addToAssertionCount(1);
 
             return;
         }
@@ -61,17 +75,25 @@ class AbstractModelsBrowserTest extends AbstractModelBrowserTest
         });
 
         $latestModel = $modelClass::query()->latest('id')->first();
-        if ($latestModel && ($modelClass::count() > $countBefore)) {
-            $this->assertNotNull($latestModel);
-            $this->assertNotSame($latestModel->getKey(), 0);
+        if (! $latestModel instanceof AbstractModel || $modelClass::count() <= $countBefore) {
+            $this->addToAssertionCount(1);
+
+            return;
         }
+
+        $this->assertNotSame(0, $latestModel->getKey());
     }
 
+    /**
+     * Verify that the edit route loads and shows the seeded content of a model.
+     *
+     * @param  class-string<AbstractModel>  $modelClass  Model class supplied by the data provider.
+     */
     #[DataProvider('modelProvider')]
     public function test_edit_route_shows_model_content(string $modelClass): void
     {
         if (! static::hasGetRouteVerb($modelClass, 'edit')) {
-            $this->assertTrue(true);
+            $this->addToAssertionCount(1);
 
             return;
         }
@@ -88,11 +110,16 @@ class AbstractModelsBrowserTest extends AbstractModelBrowserTest
         });
     }
 
+    /**
+     * Verify that the admin index lists a model whose admin module is enabled.
+     *
+     * @param  class-string<AbstractModel>  $modelClass  Model class supplied by the data provider.
+     */
     #[DataProvider('modelProvider')]
     public function test_admin_module_route_is_visible(string $modelClass): void
     {
         if (! static::shouldCheckAdminModule($modelClass)) {
-            $this->assertTrue(true);
+            $this->addToAssertionCount(1);
 
             return;
         }
@@ -101,8 +128,8 @@ class AbstractModelsBrowserTest extends AbstractModelBrowserTest
         $config = $modelClass::getAdminModuleConfig();
         auth()->logout();
 
-        if (! $config) {
-            $this->assertTrue(true);
+        if ($config === false) {
+            $this->addToAssertionCount(1);
 
             return;
         }

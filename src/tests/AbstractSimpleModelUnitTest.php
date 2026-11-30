@@ -30,8 +30,8 @@ abstract class AbstractSimpleModelUnitTest extends TestCase
 {
     use RefreshDatabase;
 
-    /** @var string Fully-qualified model class name */
-    protected string $modelClass = '';
+    /** @var class-string<Model> Fully-qualified model class name */
+    protected string $modelClass;
 
     /** @var bool Whether a Eloquent factory is expected to exist for this model */
     protected bool $hasFactory = true;
@@ -84,6 +84,7 @@ abstract class AbstractSimpleModelUnitTest extends TestCase
         $table = $model->getTable();
         $fillable = $this->getProtectedProperty($model, 'fillable');
         $this->assertIsArray($fillable, $this->modelClass.'::$fillable is not an array');
+        /** @var list<string> $fillable */
         foreach ($fillable as $column) {
             $this->assertTrue(
                 Schema::hasColumn($table, $column),
@@ -108,7 +109,7 @@ abstract class AbstractSimpleModelUnitTest extends TestCase
             $this->modelClass.' does not use the HasFactory trait'
         );
 
-        $factory = ($this->modelClass)::factory();
+        $factory = Factory::factoryForModel($this->modelClass);
         $this->assertInstanceOf(Factory::class, $factory);
     }
 

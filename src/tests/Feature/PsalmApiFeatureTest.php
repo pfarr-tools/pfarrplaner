@@ -34,7 +34,9 @@ class PsalmApiFeatureTest extends TestCase
             ->getJson(route('api.psalms.index'));
 
         $response->assertOk();
-        $this->assertCount(3, $response->json());
+        $psalms = $response->json();
+        self::assertIsArray($psalms);
+        $this->assertCount(3, $psalms);
     }
 
     /**
@@ -91,7 +93,9 @@ class PsalmApiFeatureTest extends TestCase
             ]);
 
         $response->assertOk();
-        $this->assertSame('Neuer Titel', $psalm->fresh()->title);
+        $freshPsalm = $psalm->fresh();
+        self::assertNotNull($freshPsalm);
+        $this->assertSame('Neuer Titel', $freshPsalm->title);
     }
 
     /**

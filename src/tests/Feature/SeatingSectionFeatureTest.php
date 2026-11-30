@@ -29,6 +29,9 @@ class SeatingSectionFeatureTest extends TestCase
 
     protected Location $location;
 
+    /** @var User Super admin used for the authenticated feature requests. */
+    protected User $user;
+
     protected function setUp(): void
     {
         parent::setUp();

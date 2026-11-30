@@ -81,7 +81,7 @@ Befehle. Generierte Bundles unter `public/js/*.js` werden nicht analysiert.
 
 | Kennzahl | Stand |
 | --- | ---: |
-| PHPStan-Level | 10 |
+| PHPStan-Level | 10 (inkl. `tests/`) |
 | PHPStan-Baseline-Einträge | 0 |
 | Psalm-Taint-Befunde | 0 |
 | Composer-Advisories | 0 |
@@ -116,7 +116,7 @@ deaktiviert beziehungsweise auf die bisherigen Werte gesetzt.
 | `numericOperandsInArithmeticOperators` | 7 | **Aktiviert.** Fehlende Werte erhalten explizite Defaults (`?? 0`), sodass das Verhalten bei Nullwerten dokumentiert ist. |
 | `booleansInConditions` | 962 | **Aktiviert.** Alle impliziten Wahrheitsprüfungen wurden durch explizite, zum Typ passende Vergleiche ersetzt; `mixed`-Werte behalten über `(bool)`-Casts ihre exakte PHP-Semantik. |
 | `phpstan-deprecation-rules` | 295 | **Aktiviert.** Alle Befunde an der Ursache behoben: 241 `Request::get()` → `input()`, `utf8_decode()`/`utf8_encode()` → `mb_convert_encoding`, `strftime()` → Carbon/`date()`, veraltete Laravel-Middleware-Basisklassen und `ValidationRule` ersetzt. 26 Meldungen betreffen die als Ganzes deprecierte PhpSpreadsheet-2.x–4.x-Linie; Release 5 ist von 12 Security-Advisories betroffen und blockiert das Audit-Gate. Dafür existiert ausschließlich eine eng auf `app/Reports/*` und genau diesen Upstream-Hinweis begrenzte, dokumentierte Ausnahme in `phpstan.neon`. |
-| `phpstan-phpunit` | 1000+ | Zurückgestellt. Die Analyse der Testsuite ergab über 1000 Befunde; PHPStan analysiert derzeit bewusst nur `app`, `routes` und `database`. |
+| `phpstan-phpunit` | 1278 | **Aktiviert.** Die Testsuite ist jetzt Teil der PHPStan-Analyse (Level 10) und meldet 0 Befunde. |
 
 Die PHPStan-Baseline ist leer. `@phpstan-ignore`, `@psalm-suppress` und
 `ignoreErrors` sind in `app`, `routes` und `database` nicht vorhanden; es gibt

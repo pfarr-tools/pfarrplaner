@@ -30,7 +30,12 @@ class ParishFeatureTest extends AbstractModelFeatureTest
         $this->testUser->assignRole(RoleService::ROLE_ADMIN);
     }
 
-    protected function factory(): Factory
+    /**
+     * Build a parish factory bound to an existing city.
+     *
+     * @return Factory<Parish>
+     */
+    protected function factory(): object
     {
         $city = City::factory()->create();
 
@@ -39,8 +44,17 @@ class ParishFeatureTest extends AbstractModelFeatureTest
         ]);
     }
 
+    /**
+     * Redirect to the city editor that owns the parish.
+     *
+     * @param  Parish|null  $model  Parish created or updated by the action.
+     */
     protected function getActionRedirectUrl($model = null): string
     {
-        return route('admin.city.edit', ['modelId' => $model->city_id, 'tab' => 'parishes']);
+        self::assertInstanceOf(Parish::class, $model);
+        $cityId = $model->getAttribute('city_id');
+        self::assertIsInt($cityId);
+
+        return route('admin.city.edit', ['modelId' => $cityId, 'tab' => 'parishes']);
     }
 }

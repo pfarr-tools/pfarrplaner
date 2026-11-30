@@ -24,7 +24,8 @@ class UserNameFeatureTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_name_service_from_user_uses_first_and_last_name()
+    /** Build a name service from a user's first and last name. */
+    public function test_name_service_from_user_uses_first_and_last_name(): void
     {
         $user = User::factory()->make(['first_name' => 'Anna', 'last_name' => 'Müller', 'title' => '']);
         $ns = NameService::fromUser($user);
@@ -32,7 +33,8 @@ class UserNameFeatureTest extends TestCase
         $this->assertSame('Müller', $ns->getLastName());
     }
 
-    public function test_name_service_from_user_handles_null_names()
+    /** Null name components become empty strings when reading a user. */
+    public function test_name_service_from_user_handles_null_names(): void
     {
         $user = User::factory()->make(['first_name' => null, 'last_name' => 'Admin', 'title' => null]);
         $ns = NameService::fromUser($user);
@@ -40,7 +42,8 @@ class UserNameFeatureTest extends TestCase
         $this->assertSame('Admin', $ns->getLastName());
     }
 
-    public function test_name_service_from_user_includes_title()
+    /** A user's title is kept and included in the formatted title-first name. */
+    public function test_name_service_from_user_includes_title(): void
     {
         $user = User::factory()->make(['first_name' => 'Paul', 'last_name' => 'Fischer', 'title' => 'Dr.']);
         $ns = NameService::fromUser($user);
@@ -84,32 +87,37 @@ class UserNameFeatureTest extends TestCase
         }
     }
 
-    public function test_full_name_returns_trimmed_first_last()
+    /** The default full name joins first and last name with a single space. */
+    public function test_full_name_returns_trimmed_first_last(): void
     {
         $user = User::factory()->make(['first_name' => 'Maria', 'last_name' => 'Schmidt']);
         $this->assertSame('Maria Schmidt', $user->fullName());
     }
 
-    public function test_full_name_with_title_returns_title_first_last()
+    /** Requesting the full name with a title puts the title first. */
+    public function test_full_name_with_title_returns_title_first_last(): void
     {
         $user = User::factory()->make(['first_name' => 'Hans', 'last_name' => 'Weber', 'title' => 'Pfarrer']);
         $this->assertSame('Pfarrer Hans Weber', $user->fullName(true));
     }
 
-    public function test_full_name_with_only_last_name()
+    /** A missing first name does not leave a leading space in the full name. */
+    public function test_full_name_with_only_last_name(): void
     {
         $user = User::factory()->make(['first_name' => null, 'last_name' => 'Admin']);
         $this->assertSame('Admin', $user->fullName());
     }
 
-    public function test_user_resource_name_field_uses_full_name()
+    /** The API resource exposes the computed full name as the name field. */
+    public function test_user_resource_name_field_uses_full_name(): void
     {
         $user = User::factory()->create(['first_name' => 'Lena', 'last_name' => 'Bauer']);
         $resource = (new UserResource($user))->resolve();
         $this->assertSame('Lena Bauer', $resource['name']);
     }
 
-    public function test_create_if_not_exists_does_not_set_name()
+    /** Creating a user from a two-part name splits it into first and last name. */
+    public function test_create_if_not_exists_does_not_set_name(): void
     {
         $id = User::createIfNotExists('Max Mustermann');
         $user = User::find($id);
@@ -118,44 +126,55 @@ class UserNameFeatureTest extends TestCase
         $this->assertSame('Mustermann', $user->last_name);
     }
 
-    public function test_create_if_not_exists_single_word_goes_to_last_name()
+    /** A single-token name is stored as the last name with an empty first name. */
+    public function test_create_if_not_exists_single_word_goes_to_last_name(): void
     {
         $id = User::createIfNotExists('Mustermann');
         $user = User::find($id);
+        $this->assertNotNull($user);
         $this->assertSame('Mustermann', $user->last_name);
         $this->assertSame('', $user->first_name);
     }
 
-    public function test_create_if_not_exists_title_first_last()
+    /** A leading title is separated from the first and last name on creation. */
+    public function test_create_if_not_exists_title_first_last(): void
     {
         $id = User::createIfNotExists('Dr. Eva Lehmann');
         $user = User::find($id);
+        $this->assertNotNull($user);
         $this->assertSame('Dr.', $user->title);
         $this->assertSame('Eva', $user->first_name);
         $this->assertSame('Lehmann', $user->last_name);
     }
 
-    public function test_identify_person_finds_existing_user_by_exact_name()
+    /** An exact first-and-last-name match is identified as the existing user. */
+    public function test_identify_person_finds_existing_user_by_exact_name(): void
     {
         $user = User::factory()->create(['first_name' => 'Eva', 'last_name' => 'Lehmann']);
 
         $result = NameService::identifyPerson('Eva Lehmann');
 
+        /** @var User $identifiedUser */
+        $identifiedUser = $result['user'];
         $this->assertSame(NameService::IDENTIFIED_USER, $result['status']);
-        $this->assertSame($user->id, $result['user']->id);
+        $this->assertSame($user->id, $identifiedUser->id);
     }
 
-    public function test_identify_person_finds_existing_user_by_comma_name_with_title()
+    /** A surname-first spelling with a title still matches the existing user. */
+    public function test_identify_person_finds_existing_user_by_comma_name_with_title(): void
     {
         $user = User::factory()->create(['first_name' => 'Eva', 'last_name' => 'Lehmann', 'title' => 'Dr.']);
 
         $result = NameService::identifyPerson('Lehmann, Dr. Eva');
 
+        /** @var User $identifiedUser */
+        $identifiedUser = $result['user'];
         $this->assertSame(NameService::IDENTIFIED_USER, $result['status']);
-        $this->assertSame($user->id, $result['user']->id);
+        $this->assertSame($user->id, $identifiedUser->id);
     }
 
-    public function test_identify_person_falls_back_to_name_pair_for_unknown_person()
+    /** An unknown two-part name becomes a name result without a user. */
+    public function test_identify_person_falls_back_to_name_pair_for_unknown_person(): void
     {
         $result = NameService::identifyPerson('Petra Beispiel');
 
@@ -165,7 +184,8 @@ class UserNameFeatureTest extends TestCase
         $this->assertNull($result['user']);
     }
 
-    public function test_identify_person_falls_back_to_name_pair_for_duplicate_users()
+    /** Ambiguous duplicate users fall back to the parsed name pair. */
+    public function test_identify_person_falls_back_to_name_pair_for_duplicate_users(): void
     {
         User::factory()->create(['first_name' => 'Max', 'last_name' => 'Mustermann']);
         User::factory()->create(['first_name' => 'Max', 'last_name' => 'Mustermann']);
@@ -178,7 +198,8 @@ class UserNameFeatureTest extends TestCase
         $this->assertNull($result['user']);
     }
 
-    public function test_identify_person_marks_single_word_as_unidentified()
+    /** A single-token entry without a matching user remains unidentified. */
+    public function test_identify_person_marks_single_word_as_unidentified(): void
     {
         $result = NameService::identifyPerson('Küsterdienst');
 
@@ -188,7 +209,8 @@ class UserNameFeatureTest extends TestCase
         $this->assertNull($result['user']);
     }
 
-    public function test_identify_people_groups_results_by_status()
+    /** Bulk identification separates identified users, names and unknown entries. */
+    public function test_identify_people_groups_results_by_status(): void
     {
         $user = User::factory()->create(['first_name' => 'Anna', 'last_name' => 'Müller']);
 
@@ -198,15 +220,18 @@ class UserNameFeatureTest extends TestCase
             'Küsterdienst',
         ]);
 
+        /** @var User $identifiedUser */
+        $identifiedUser = $result['identified_users'][0]['user'];
         $this->assertCount(1, $result['identified_users']);
-        $this->assertSame($user->id, $result['identified_users'][0]['user']->id);
+        $this->assertSame($user->id, $identifiedUser->id);
         $this->assertCount(1, $result['identified_names']);
         $this->assertSame('Petra', $result['identified_names'][0]['first_name']);
         $this->assertCount(1, $result['unidentified']);
         $this->assertSame('Küsterdienst', $result['unidentified'][0]['input']);
     }
 
-    public function test_identify_people_uses_context_for_surname_only_entries()
+    /** A surname-only entry inherits the first name from a complete entry. */
+    public function test_identify_people_uses_context_for_surname_only_entries(): void
     {
         $result = NameService::identifyPeople([
             'Wolfgang Amann',
@@ -218,7 +243,8 @@ class UserNameFeatureTest extends TestCase
         $this->assertSame('Amann', $result['identified_names'][1]['last_name']);
     }
 
-    public function test_identify_people_uses_context_for_initial_and_surname()
+    /** An initial with a surname resolves against a matching complete entry. */
+    public function test_identify_people_uses_context_for_initial_and_surname(): void
     {
         $result = NameService::identifyPeople([
             'Thomas Will',
@@ -230,7 +256,8 @@ class UserNameFeatureTest extends TestCase
         $this->assertSame('Will', $result['identified_names'][1]['last_name']);
     }
 
-    public function test_identify_people_uses_context_for_first_name_only_entries()
+    /** A first-name-only entry inherits the surname from a complete entry. */
+    public function test_identify_people_uses_context_for_first_name_only_entries(): void
     {
         $result = NameService::identifyPeople([
             'Sonja Plaumann',
@@ -242,7 +269,8 @@ class UserNameFeatureTest extends TestCase
         $this->assertSame('Plaumann', $result['identified_names'][1]['last_name']);
     }
 
-    public function test_identify_people_rejects_comment_entries()
+    /** Scheduling comments are not treated as person names. */
+    public function test_identify_people_rejects_comment_entries(): void
     {
         $result = NameService::identifyPeople([
             'Wolfgang Amann',

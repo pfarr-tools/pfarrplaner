@@ -73,7 +73,9 @@ class AttachmentFeatureTest extends TestCase
         $response->assertOk();
         $attachment->refresh();
         $this->assertSame('teaser', $attachment->cut);
-        $this->assertCount(1, $response->json());
+        $responseData = $response->json();
+        $this->assertIsArray($responseData);
+        $this->assertCount(1, $responseData);
     }
 
     public function test_multiple_uploaded_attachments_keep_their_titles_and_cut(): void
@@ -92,13 +94,15 @@ class AttachmentFeatureTest extends TestCase
             ]);
 
         $response->assertOk();
+        $refreshed = $service->fresh();
+        $this->assertNotNull($refreshed);
         $this->assertSame(
             ['Erstes Bild', 'Zweites Dokument'],
-            $service->fresh()->attachments->pluck('title')->all()
+            $refreshed->attachments->pluck('title')->all()
         );
         $this->assertSame(
             ['homepage', 'homepage'],
-            $service->fresh()->attachments->pluck('cut')->all()
+            $refreshed->attachments->pluck('cut')->all()
         );
     }
 
@@ -123,9 +127,13 @@ class AttachmentFeatureTest extends TestCase
             ]);
 
         $response->assertOk();
-        $attachments = $service->fresh()->attachments;
+        $refreshed = $service->fresh();
+        $this->assertNotNull($refreshed);
+        $attachments = $refreshed->attachments;
         $this->assertCount(1, $attachments);
-        $this->assertSame('Neues Bild', $attachments->first()->title);
+        $firstAttachment = $attachments->first();
+        $this->assertNotNull($firstAttachment);
+        $this->assertSame('Neues Bild', $firstAttachment->title);
         $this->assertFalse(Storage::exists('attachments/old-homepage.jpg'));
     }
 
@@ -136,8 +144,13 @@ class AttachmentFeatureTest extends TestCase
             'file' => 'attachments/does-not-exist.pdf',
         ]);
 
-        $data = $attachment->fresh()->toArray();
+        $refreshed = $attachment->fresh();
+        $this->assertNotNull($refreshed);
+        $data = $refreshed->toArray();
 
+        foreach (['hasFile', 'size', 'mimeType', 'icon', 'extension', 'errorMessage'] as $key) {
+            $this->assertArrayHasKey($key, $data);
+        }
         $this->assertFalse($data['hasFile']);
         $this->assertNull($data['size']);
         $this->assertSame('', $data['mimeType']);

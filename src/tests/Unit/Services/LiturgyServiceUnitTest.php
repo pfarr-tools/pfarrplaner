@@ -16,6 +16,7 @@ namespace Tests\Unit\Services;
 use App\Services\LiturgyService;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
@@ -30,9 +31,9 @@ class LiturgyServiceUnitTest extends TestCase
         Storage::fake();
 
         $year = Carbon::today()->year;
-        Storage::put('liturgy/'.$year.'.json', json_encode(['Tage' => []]));
-        Storage::put('liturgy/2024.json', json_encode(['Tage' => []]));
-        Storage::put('liturgy/lesejahr-2024.json', json_encode('A'));
+        Storage::put('liturgy/'.$year.'.json', json_encode(['Tage' => []], JSON_THROW_ON_ERROR));
+        Storage::put('liturgy/2024.json', json_encode(['Tage' => []], JSON_THROW_ON_ERROR));
+        Storage::put('liturgy/lesejahr-2024.json', json_encode('A', JSON_THROW_ON_ERROR));
 
         // Reset static caches so each test starts clean
         $calendarsRef = new \ReflectionProperty(LiturgyService::class, 'calendars');
@@ -84,8 +85,10 @@ class LiturgyServiceUnitTest extends TestCase
 
         $calendar = LiturgyService::getYear(2099);
 
+        $this->assertIsArray($calendar);
+        $this->assertArrayHasKey('Jahr', $calendar);
         $this->assertSame(2099, $calendar['Jahr']);
         Storage::assertExists('liturgy/2099.json');
-        Http::assertSent(fn ($request) => $request->url() === 'https://kirchenjahr.pfarr.tools/api/jahr/2099');
+        Http::assertSent(fn (Request $request) => $request->url() === 'https://kirchenjahr.pfarr.tools/api/jahr/2099');
     }
 }

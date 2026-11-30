@@ -23,6 +23,7 @@ use App\Models\Places\City;
 use App\Services\RoleService;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Testing\AssertableInertia as Assert;
 use Spatie\Permission\Models\Permission;
@@ -142,6 +143,7 @@ class AbsenceWebFeatureTest extends TestCase
         $this->assertSame('Urlaub', $absence->reason);
         $this->assertSame('2026-08-02 00:00:00', Carbon::parse($absence->from)->utc()->format('Y-m-d H:i:s'));
         $this->assertSame('2026-08-02 00:00:00', Carbon::parse($absence->to)->utc()->format('Y-m-d H:i:s'));
+        $this->assertInstanceOf(RedirectResponse::class, $response);
         $this->assertSame(302, $response->getStatusCode());
         $this->assertSame(route('absence.edit', $absence->id), $response->getTargetUrl());
     }
@@ -165,6 +167,7 @@ class AbsenceWebFeatureTest extends TestCase
         $this->assertNotNull($absence);
         $this->assertSame('2026-08-02 00:00:00', Carbon::parse($absence->from)->utc()->format('Y-m-d H:i:s'));
         $this->assertSame('2026-08-03 00:00:00', Carbon::parse($absence->to)->utc()->format('Y-m-d H:i:s'));
+        $this->assertInstanceOf(RedirectResponse::class, $response);
         $this->assertSame(302, $response->getStatusCode());
         $this->assertSame(route('absence.edit', $absence->id), $response->getTargetUrl());
     }
@@ -188,11 +191,13 @@ class AbsenceWebFeatureTest extends TestCase
         /** @var AbsenceController $controller */
         $controller = app(AbsenceController::class);
 
+        /** @var array<int, array{duration: int, show: bool}> $augustPayload */
         $augustPayload = $controller->days('2026-08', $this->user)->getData(true);
         $this->assertSame(10, $augustPayload[22]['duration']);
         $this->assertTrue($augustPayload[22]['show']);
         $this->assertFalse($augustPayload[31]['show']);
 
+        /** @var array<int, array{duration: int, show: bool}> $septemberPayload */
         $septemberPayload = $controller->days('2026-09', $this->user)->getData(true);
         $this->assertSame(12, $septemberPayload[1]['duration']);
         $this->assertTrue($septemberPayload[1]['show']);
@@ -225,6 +230,7 @@ class AbsenceWebFeatureTest extends TestCase
 
         /** @var AbsenceController $controller */
         $controller = app(AbsenceController::class);
+        /** @var array<int, array{absence: array{id: int, reason: string}}> $augustPayload */
         $augustPayload = $controller->days('2026-08', $this->user)->getData(true);
 
         $this->assertSame($absence->id, $augustPayload[22]['absence']['id']);
@@ -258,6 +264,7 @@ class AbsenceWebFeatureTest extends TestCase
 
         /** @var AbsenceController $controller */
         $controller = app(AbsenceController::class);
+        /** @var array<int, array{absence: array{id: int, poolmaster: bool}, duration: int}> $augustPayload */
         $augustPayload = $controller->days('2026-08', $this->user)->getData(true);
 
         $this->assertTrue($augustPayload[1]['absence']['poolmaster']);
@@ -298,7 +305,9 @@ class AbsenceWebFeatureTest extends TestCase
             'end' => '2026-09-12',
         ]);
 
-        $text = $absence->fresh()->replacementText();
+        $refreshedAbsence = $absence->fresh();
+        $this->assertNotNull($refreshedAbsence);
+        $text = $refreshedAbsence->replacementText();
 
         $this->assertStringContainsString('Rainer Holweger', $text);
         $this->assertStringNotContainsString('Thomas Cornelius', $text);

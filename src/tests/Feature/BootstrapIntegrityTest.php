@@ -24,12 +24,14 @@ use Tests\TestCase;
 
 class BootstrapIntegrityTest extends TestCase
 {
-    public function test_web_routes_are_loaded()
+    /** Verify that the web route file was loaded during application bootstrap. */
+    public function test_web_routes_are_loaded(): void
     {
         $this->assertTrue(Route::has('login'), 'Route "login" not registered');
     }
 
-    public function test_broadcast_auth_route_is_loaded()
+    /** Verify that the broadcasting authentication endpoint is registered. */
+    public function test_broadcast_auth_route_is_loaded(): void
     {
         $this->assertTrue(
             collect(Route::getRoutes()->getRoutes())->contains(
@@ -40,7 +42,8 @@ class BootstrapIntegrityTest extends TestCase
         );
     }
 
-    public function test_api_routes_are_loaded()
+    /** Verify that at least one API route was registered during bootstrap. */
+    public function test_api_routes_are_loaded(): void
     {
         $routes = Route::getRoutes();
         $apiRoutes = collect($routes->getRoutes())
@@ -49,14 +52,16 @@ class BootstrapIntegrityTest extends TestCase
         $this->assertGreaterThan(0, $apiRoutes->count(), 'No api.* routes registered');
     }
 
-    public function test_extranet_middleware_group_exists()
+    /** Verify that the extranet middleware group is available to the router. */
+    public function test_extranet_middleware_group_exists(): void
     {
         $router = app('router');
         $groups = $router->getMiddlewareGroups();
         $this->assertArrayHasKey('extranet', $groups, 'Middleware group "extranet" is not defined');
     }
 
-    public function test_scheduled_commands_are_registered()
+    /** Verify that the console schedule contains the recurring maintenance commands. */
+    public function test_scheduled_commands_are_registered(): void
     {
         // Bootstrap the console kernel so routes/console.php is loaded and schedule is populated
         $kernel = app(Kernel::class);
@@ -66,24 +71,27 @@ class BootstrapIntegrityTest extends TestCase
         $commands = collect($events)->map(fn ($e) => $e->command ?? '')->toArray();
 
         $this->assertTrue(
-            collect($commands)->contains(fn ($c) => str_contains($c, 'liturgy:get')),
+            collect($commands)->contains(fn (string $c) => str_contains($c, 'liturgy:get')),
             'liturgy:get is not scheduled'
         );
         $this->assertTrue(
-            collect($commands)->contains(fn ($c) => str_contains($c, 'cache:prune-stale-tags')),
+            collect($commands)->contains(fn (string $c) => str_contains($c, 'cache:prune-stale-tags')),
             'cache:prune-stale-tags is not scheduled'
         );
     }
 
-    public function test_integration_commands_are_registered()
+    /** Verify that every discovered integration command is registered in Artisan. */
+    public function test_integration_commands_are_registered(): void
     {
         $registeredCommands = array_keys(Artisan::all());
         $integrationCommands = collect(glob(app_path('Integrations/*/Commands/*.php')) ?: [])
             ->map(function (string $path) {
                 $relativePath = str_replace([app_path().'/', '.php', '/'], ['', '', '\\'], $path);
+                /** @var class-string $class Fully qualified integration command class. */
                 $class = 'App\\'.$relativePath;
                 $reflection = new ReflectionClass($class);
                 $signature = $reflection->getDefaultProperties()['signature'] ?? '';
+                $signature = is_string($signature) ? $signature : '';
 
                 return strtok($signature, ' ');
             })
@@ -97,7 +105,8 @@ class BootstrapIntegrityTest extends TestCase
         }
     }
 
-    public function test_custom_exception_handler_is_registered()
+    /** Verify that the application's custom exception handler replaced the Laravel default. */
+    public function test_custom_exception_handler_is_registered(): void
     {
         $handler = app(ExceptionHandler::class);
         $this->assertInstanceOf(Handler::class, $handler);

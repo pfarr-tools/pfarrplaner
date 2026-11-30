@@ -37,7 +37,8 @@ class AbsenceApiFeatureTest extends TestCase
             ->postJson(route('api.absence.set-checked', $absence));
 
         $response->assertOk();
-        $this->assertEquals(Absence::STATUS_CHECKED, $absence->fresh()->workflow_status);
+        $absence->refresh();
+        $this->assertEquals(Absence::STATUS_CHECKED, $absence->workflow_status);
     }
 
     /**
@@ -66,7 +67,8 @@ class AbsenceApiFeatureTest extends TestCase
             ->postJson(route('api.absence.set-approved', $absence));
 
         $response->assertOk();
-        $this->assertEquals(Absence::STATUS_APPROVED, $absence->fresh()->workflow_status);
+        $absence->refresh();
+        $this->assertEquals(Absence::STATUS_APPROVED, $absence->workflow_status);
     }
 
     /**

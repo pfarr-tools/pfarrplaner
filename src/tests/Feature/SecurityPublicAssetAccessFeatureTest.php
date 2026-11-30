@@ -26,7 +26,9 @@ class SecurityPublicAssetAccessFeatureTest extends TestCase
         parent::setUp();
 
         $this->withoutMiddleware(ForceDomain::class);
-        Storage::fake(config('filesystems.default'));
+        $defaultDisk = config('filesystems.default');
+        self::assertIsString($defaultDisk);
+        Storage::fake($defaultDisk);
     }
 
     public function test_guest_can_access_image_without_signature(): void

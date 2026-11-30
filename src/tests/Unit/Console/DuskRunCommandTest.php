@@ -25,6 +25,7 @@ class DuskRunCommandTest extends TestCase
         $method = new ReflectionMethod(DuskRunCommand::class, 'defaultDuskEnvironment');
         $method->setAccessible(true);
 
+        /** @var array<string, string> $environment Isolierte Dusk-Umgebung aus der Reflexion. */
         $environment = $method->invoke(new DuskRunCommand);
 
         self::assertSame('dusk', $environment['APP_ENV']);
@@ -65,6 +66,6 @@ class DuskRunCommandTest extends TestCase
             'DB_DATABASE' => dirname(__DIR__, 3).'/database/database.dusk.sqlite',
         ]);
 
-        self::assertTrue(true);
+        $this->expectNotToPerformAssertions();
     }
 }

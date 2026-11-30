@@ -30,6 +30,7 @@
 
 namespace Tests;
 
+use App\Models\AbstractModel;
 use App\Models\People\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -37,20 +38,26 @@ use Spatie\Permission\Models\Role;
 
 abstract class AbstractModelFeatureTest extends TestCase
 {
-    protected $modelName;
+    /** @var string Name of the administrative module derived from the concrete test class. */
+    protected $modelName = '';
 
-    protected $modelClass = '';
+    /** @var class-string<AbstractModel> Model class exercised by the concrete feature test. */
+    protected $modelClass;
 
     /** @var User */
     protected $testUser = null;
 
     // test via web
 
-    public function test_index_view_works()
+    /**
+     * Die Listenansicht liefert genau einen bereits angelegten Datensatz.
+     */
+    public function test_index_view_works(): void
     {
-        $this->assertCount(count(config('roles.roles')), Role::all());
+        $this->assertCount(count((array) config('roles.roles')), Role::all());
 
-        $existing = $this->factory()->create();
+        /** @var AbstractModel $existing Über die Factory angelegter Test-Datensatz. */
+        $existing = $this->typedFactory()->createOne();
 
         $response = $this->actingAs($this->testUser)->get(($this->modelClass)::getSingleRoute('web', 'index'));
         $response->assertStatus(200)
@@ -58,27 +65,31 @@ abstract class AbstractModelFeatureTest extends TestCase
                 ->component(($this->modelClass)::getVuePath('index'))
                 ->has(($this->modelClass)::pluralKey(), 1)
                 ->has(($this->modelClass)::pluralKey().'.0', fn (Assert $page) => $page
-                    ->where('id', $existing->id)
+                    ->where('id', $existing->getKey())
                     ->etc()
                 )
                 ->etc()
             );
     }
 
-    public function test_editor_view_works()
+    /**
+     * Die Bearbeitungsansicht liefert den angelegten Datensatz zur Bearbeitung.
+     */
+    public function test_editor_view_works(): void
     {
-        $this->assertCount(count(config('roles.roles')), Role::all());
+        $this->assertCount(count((array) config('roles.roles')), Role::all());
 
-        $existing = $this->factory()->create();
+        /** @var AbstractModel $existing Über die Factory angelegter Test-Datensatz. */
+        $existing = $this->typedFactory()->createOne();
 
         $response = $this->actingAs($this->testUser)->get(
-            route(($this->modelClass)::getSingleRouteName('web', 'edit'), $existing->id)
+            route(($this->modelClass)::getSingleRouteName('web', 'edit'), $existing->getKey())
         );
         $response->assertStatus(200)
             ->assertInertia(fn (Assert $page) => $page
                 ->component(($this->modelClass)::getVuePath('editor'))
                 ->has(($this->modelClass)::singularKey(), fn (Assert $page) => $page
-                    ->where('id', $existing->id)
+                    ->where('id', $existing->getKey())
                     ->etc()
                 )
                 ->etc()
@@ -92,7 +103,7 @@ abstract class AbstractModelFeatureTest extends TestCase
      */
     public function test_create_via_frontend()
     {
-        $data = $this->factory()->raw();
+        $data = $this->typedFactory()->raw();
 
         $routeName = ($this->modelClass)::getSingleRouteName('web', 'store');
         $response = $this->actingAs($this->testUser, 'web')
@@ -101,6 +112,7 @@ abstract class AbstractModelFeatureTest extends TestCase
         $response->assertStatus(302);
         $this->assertEquals(1, ($this->modelClass)::count());
         $created = ($this->modelClass)::first();
+        self::assertNotNull($created);
         $response->assertRedirect($this->getActionRedirectUrl($created));
         foreach ($data as $key => $value) {
             $this->assertEquals($value, $created->$key);
@@ -114,19 +126,21 @@ abstract class AbstractModelFeatureTest extends TestCase
      */
     public function test_update_via_frontend()
     {
-        $existing = $this->factory()->create();
+        /** @var AbstractModel $existing Über die Factory angelegter Test-Datensatz. */
+        $existing = $this->typedFactory()->createOne();
         $this->assertTrue($this->testUser->can('update', $existing));
 
-        $data = $this->factory()->raw();
+        $data = $this->typedFactory()->raw();
 
         $routeName = ($this->modelClass)::getSingleRouteName('web', 'update');
         $response = $this->actingAs($this->testUser, 'web')
-            ->patchJson(route($routeName, $existing->id), $data);
+            ->patchJson(route($routeName, $existing->getKey()), $data);
 
         $response->assertStatus(302);
         $this->assertEquals(1, ($this->modelClass)::count());
 
         $updated = ($this->modelClass)::first();
+        self::assertNotNull($updated);
         $response->assertRedirect($this->getActionRedirectUrl($existing));
         foreach ($data as $key => $value) {
             $this->assertEquals($value, $updated->$key);
@@ -140,13 +154,14 @@ abstract class AbstractModelFeatureTest extends TestCase
      */
     public function test_delete_frontend()
     {
-        $existing = $this->factory()->create();
+        /** @var AbstractModel $existing Über die Factory angelegter Test-Datensatz. */
+        $existing = $this->typedFactory()->createOne();
         $existingClone = clone $existing;
         $this->assertTrue($this->testUser->can('delete', $existing));
 
         $routeName = ($this->modelClass)::getSingleRouteName('web', 'destroy');
         $response = $this->actingAs($this->testUser, 'web')
-            ->delete(route($routeName, $existing->id));
+            ->delete(route($routeName, $existing->getKey()));
 
         $response->assertStatus(302)
             ->assertRedirect($this->getActionRedirectUrl($existingClone));
@@ -154,16 +169,36 @@ abstract class AbstractModelFeatureTest extends TestCase
     }
 
     /**
-     * Get the expected redirect URL after an action
+     * Get the expected redirect URL after an action.
+     *
+     * @param  AbstractModel|null  $model  Modell, dessen Aktion die Weiterleitung ausgelöst hat.
      */
     protected function getActionRedirectUrl($model = null): string
     {
         return ($this->modelClass)::getSingleRoute('web', 'index');
     }
 
-    protected function factory(): Factory
+    /**
+     * Factory for the model class under test.
+     *
+     * @return object Factory-Instanz des konkreten Modells.
+     */
+    protected function factory(): object
     {
         return ($this->modelClass)::factory();
+    }
+
+    /**
+     * Factory des getesteten Modells mit dem für die Tests benötigten generischen Typ.
+     *
+     * @return Factory<AbstractModel>
+     */
+    private function typedFactory(): Factory
+    {
+        /** @var Factory<AbstractModel> $factory Vom Test modellbezogene Factory. */
+        $factory = $this->factory();
+
+        return $factory;
     }
 
     protected function setUp(): void

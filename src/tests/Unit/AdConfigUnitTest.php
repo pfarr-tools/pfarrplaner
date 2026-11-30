@@ -41,7 +41,9 @@ class AdConfigUnitTest extends TestCase
 
     public function test_ad_config_extends_abstract_model(): void
     {
-        $this->assertTrue(is_subclass_of(AdConfig::class, AbstractModel::class));
+        $parents = class_parents(AdConfig::class);
+        self::assertIsArray($parents);
+        self::assertContains(AbstractModel::class, $parents);
     }
 
     public function test_ad_config_controller_classes_exist(): void
@@ -62,7 +64,9 @@ class AdConfigUnitTest extends TestCase
         Event::fake();
 
         $service = Service::factory()->create();
-        $config = app(AdConfig::getContractName('create'))->create($this->user, $service, [
+        /** @var CreateAdConfig $createAction */
+        $createAction = app(AdConfig::getContractName('create'));
+        $config = $createAction->create($this->user, $service, [
             'service_id' => $service->id,
             'slug' => 'gemeindebrief',
             'offset' => 10,
@@ -79,7 +83,9 @@ class AdConfigUnitTest extends TestCase
         Event::fake();
 
         $config = AdConfig::factory()->create();
-        $updated = app(AdConfig::getContractName('update'))->update($this->user, $config, [
+        /** @var UpdateAdConfig $updateAction */
+        $updateAction = app(AdConfig::getContractName('update'));
+        $updated = $updateAction->update($this->user, $config, [
             'service_id' => $config->service_id,
             'slug' => 'homepage',
             'offset' => 3,
@@ -95,7 +101,9 @@ class AdConfigUnitTest extends TestCase
         Event::fake();
 
         $config = AdConfig::factory()->create();
-        $result = app(AdConfig::getContractName('delete'))->delete($this->user, $config);
+        /** @var DeleteAdConfig $deleteAction */
+        $deleteAction = app(AdConfig::getContractName('delete'));
+        $result = $deleteAction->delete($this->user, $config);
 
         $this->assertTrue($result);
         $this->assertCount(0, AdConfig::all());

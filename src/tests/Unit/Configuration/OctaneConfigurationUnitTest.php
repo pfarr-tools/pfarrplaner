@@ -29,11 +29,11 @@ class OctaneConfigurationUnitTest extends TestCase
     /**
      * Liefert die Octane-Konfiguration der Anwendung.
      *
-     * @return array<string, mixed> Octane-Konfiguration.
+     * @return array{server: string, trust_proxies: string, listeners: array<class-string, list<class-string>>} Octane-Konfiguration.
      */
     private function octaneConfig(): array
     {
-        /** @var array<string, mixed> $config */
+        /** @var array{server: string, trust_proxies: string, listeners: array<class-string, list<class-string>>} $config */
         $config = require base_path('config/octane.php');
 
         return $config;

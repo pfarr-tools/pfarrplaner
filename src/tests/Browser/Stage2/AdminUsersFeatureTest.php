@@ -35,7 +35,7 @@ class AdminUsersFeatureTest extends AbstractPageLoadTest
                 ->visit(route('users.index'))
                 ->waitFor('#app', 10)
                 ->assertDontSee('500')
-                ->assertSee($this->targetUser->last_name);
+                ->assertSee((string) $this->targetUser->last_name);
         });
     }
 

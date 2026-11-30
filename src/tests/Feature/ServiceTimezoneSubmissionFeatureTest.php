@@ -19,10 +19,16 @@ use App\Models\People\User;
 use App\Models\Places\City;
 use App\Models\Service;
 use App\Services\RoleService;
+use Illuminate\Support\Carbon;
 use Tests\TestCase;
 
 class ServiceTimezoneSubmissionFeatureTest extends TestCase
 {
+    /**
+     * Erzeugt einen validierten ServiceRequest mit dem übergebenen Nutzdaten-Set.
+     *
+     * @param  array<string, mixed>  $payload  Formulardaten des Requests.
+     */
     protected function makeRequest(Service $service, User $user, array $payload): ServiceRequest
     {
         $baseRequest = ServiceRequest::create(route('service.update', $service->slug), 'PATCH', $payload);
@@ -67,9 +73,11 @@ class ServiceTimezoneSubmissionFeatureTest extends TestCase
         ]);
 
         $validated = $request->validated();
+        /** @var Carbon $end */
+        $end = $validated['end'];
 
         $this->assertSame('08:00:00', $validated['time']);
-        $this->assertSame('2026-07-29 07:00:00', $validated['end']->copy()->setTimezone('UTC')->format('Y-m-d H:i:s'));
+        $this->assertSame('2026-07-29 07:00:00', $end->copy()->setTimezone('UTC')->format('Y-m-d H:i:s'));
     }
 
     public function test_winter_time_submission_keeps_berlin_time_and_computes_utc_end(): void
@@ -89,8 +97,10 @@ class ServiceTimezoneSubmissionFeatureTest extends TestCase
         ]);
 
         $validated = $request->validated();
+        /** @var Carbon $end */
+        $end = $validated['end'];
 
         $this->assertSame('08:00:00', $validated['time']);
-        $this->assertSame('2026-01-14 08:00:00', $validated['end']->copy()->setTimezone('UTC')->format('Y-m-d H:i:s'));
+        $this->assertSame('2026-01-14 08:00:00', $end->copy()->setTimezone('UTC')->format('Y-m-d H:i:s'));
     }
 }

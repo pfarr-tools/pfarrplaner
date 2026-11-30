@@ -34,12 +34,18 @@ use App\Models\Places\City;
 use App\Services\RoleService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\URL;
+use Inertia\Testing\AssertableInertia as Assert;
 use Tests\AbstractModelFeatureTest;
 
 class CityFeatureTest extends AbstractModelFeatureTest
 {
     use RefreshDatabase;
 
+    /**
+     * Modellklasse, deren Inertia-Seiten dieser Test prüft.
+     *
+     * @var class-string<City>
+     */
     protected $modelClass = City::class;
 
     protected function setUp(): void
@@ -57,7 +63,7 @@ class CityFeatureTest extends AbstractModelFeatureTest
 
         $this->actingAs($this->testUser)->get(route('admin.city.edit', ['modelId' => $city->id]))
             ->assertOk()
-            ->assertInertia(fn ($page) => $page
+            ->assertInertia(fn (Assert $page) => $page
                 ->where('offeringsUrl', URL::signedRoute('offerings.public', ['city' => $city]))
                 ->where('offeringsQrUrl', route('offerings.qr', ['city' => $city])));
     }

@@ -30,12 +30,19 @@
 
 namespace Tests\Browser;
 
+use App\Models\People\User;
 use App\Models\Places\City;
 use Laravel\Dusk\Browser;
 use Tests\AbstractModelBrowserTest;
 
+/**
+ * Prüft die Administrationsansicht für Kirchengemeinden im Browser.
+ *
+ * @property User $testUser Im Setup angelegter Superadmin für Browser-Logins.
+ */
 class CityBrowserTest extends AbstractModelBrowserTest
 {
+    /** @var class-string<City> Modellklasse, deren Adminmodul geprüft wird. */
     protected $modelClass = City::class;
 
     public function test_has_admin_module()

@@ -35,9 +35,9 @@ class CalendarApiFeatureTest extends TestCase
         // LiturgyService fetches liturgical calendar from storage; fake the disk to avoid external HTTP calls.
         Storage::fake();
         foreach (range((int) date('Y') - 2, (int) date('Y') + 2) as $year) {
-            Storage::put("liturgy/{$year}.json", json_encode(['Tage' => []]));
+            Storage::put("liturgy/{$year}.json", json_encode(['Tage' => []], JSON_THROW_ON_ERROR));
         }
-        Storage::put('liturgy/.json', json_encode(['Tage' => []]));
+        Storage::put('liturgy/.json', json_encode(['Tage' => []], JSON_THROW_ON_ERROR));
 
         $calendarsRef = new \ReflectionProperty(LiturgyService::class, 'calendars');
         $calendarsRef->setAccessible(true);
@@ -109,11 +109,14 @@ class CalendarApiFeatureTest extends TestCase
             'need_predicant' => true,
         ]);
 
+        $serviceDate = $service->date;
+        $this->assertNotNull($serviceDate);
+
         $response = $this->actingAs($user, 'api')
-            ->getJson(route('api.calendar.month', ['date' => $service->date->format('Y-m')]))
+            ->getJson(route('api.calendar.month', ['date' => $serviceDate->format('Y-m')]))
             ->assertOk();
 
-        $path = 'data.'.$service->date->format('Y-m-d').'.services.'.$city->id.'.0';
+        $path = 'data.'.$serviceDate->format('Y-m-d').'.services.'.$city->id.'.0';
         $response->assertJsonPath($path.'.canSelfAssign', true);
         $response->assertJsonPath($path.'.selfAssignViaPredicantClaim', true);
 
@@ -213,6 +216,7 @@ class CalendarApiFeatureTest extends TestCase
             'date' => '2024-01-21 09:30:00',
         ]);
 
+        /** @var array{loadedDate: string, data: array<string, array{services: array<int, mixed>}>} $payload */
         $payload = CalendarService::buildMonthPayload(Carbon::parse('2024-01-01 00:00:00'), $user);
 
         $this->assertSame('2024-01', $payload['loadedDate']);

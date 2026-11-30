@@ -73,9 +73,11 @@ class ServiceRequestFeatureTest extends TestCase
 
     public function test_update_with_valid_data_succeeds(): void
     {
-        $service = Service::factory()->create();
+        Service::factory()->create();
+        $service = Service::first();
+        $this->assertNotNull($service);
         $this->actingAs($this->user)
-            ->patch(route('service.update', Service::first()->slug), [
+            ->patch(route('service.update', $service->slug), [
                 'description' => 'Testgottesdienst',
             ])
             ->assertStatus(302);

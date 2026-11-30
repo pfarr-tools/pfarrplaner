@@ -29,8 +29,11 @@ class ServiceKonfiAppQrAccessorUnitTest extends TestCase
             'konfiapp_event_type' => 17,
             'konfiapp_event_qr' => 'existing-qr',
         ])->fresh();
+        $this->assertNotNull($service);
 
         $this->assertSame('existing-qr', $service->konfiapp_event_qr);
-        $this->assertSame('existing-qr', $service->fresh()->getRawOriginal('konfiapp_event_qr'));
+        $freshService = $service->fresh();
+        $this->assertNotNull($freshService);
+        $this->assertSame('existing-qr', $freshService->getRawOriginal('konfiapp_event_qr'));
     }
 }

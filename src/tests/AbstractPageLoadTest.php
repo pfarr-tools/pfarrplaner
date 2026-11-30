@@ -30,6 +30,8 @@ abstract class AbstractPageLoadTest extends DuskTestCase
 
     /**
      * Include seeding in the initial migrate:fresh so roles exist on first run.
+     *
+     * @return array<string, mixed> Artisan options forwarded to migrate:fresh.
      */
     protected function migrateFreshUsing(): array
     {

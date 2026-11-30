@@ -45,7 +45,9 @@ class BaptismUnitTest extends TestCase
 
     public function test_baptism_extends_abstract_model(): void
     {
-        $this->assertTrue(is_subclass_of(Baptism::class, AbstractModel::class));
+        $parents = class_parents(Baptism::class);
+        $this->assertIsArray($parents);
+        $this->assertContains(AbstractModel::class, $parents);
     }
 
     public function test_baptism_controller_class_exists(): void
@@ -66,7 +68,9 @@ class BaptismUnitTest extends TestCase
         $user = User::factory()->create();
         $user->assignRole(RoleService::ROLE_SUPER_ADMIN);
 
-        $baptism = app(Baptism::getContractName('create'))->create($user, []);
+        /** @var CreateBaptism $createAction */
+        $createAction = app(Baptism::getContractName('create'));
+        $baptism = $createAction->create($user, []);
 
         $this->assertInstanceOf(Baptism::class, $baptism);
         Event::assertDispatched(CreatedBaptism::class);
@@ -79,7 +83,9 @@ class BaptismUnitTest extends TestCase
         $user->assignRole(RoleService::ROLE_SUPER_ADMIN);
         $baptism = Baptism::factory()->create();
 
-        $updated = app(Baptism::getContractName('update'))->update($user, $baptism, [
+        /** @var UpdateBaptism $updateAction */
+        $updateAction = app(Baptism::getContractName('update'));
+        $updated = $updateAction->update($user, $baptism, [
             'candidate_name' => 'Neuer Name',
             'city_id' => $baptism->city_id,
             'service_id' => $baptism->service_id,
@@ -96,7 +102,9 @@ class BaptismUnitTest extends TestCase
         $user->assignRole(RoleService::ROLE_SUPER_ADMIN);
         $baptism = Baptism::factory()->create();
 
-        $result = app(Baptism::getContractName('delete'))->delete($user, $baptism);
+        /** @var DeleteBaptism $deleteAction */
+        $deleteAction = app(Baptism::getContractName('delete'));
+        $result = $deleteAction->delete($user, $baptism);
 
         $this->assertTrue($result);
         $this->assertCount(0, Baptism::all());

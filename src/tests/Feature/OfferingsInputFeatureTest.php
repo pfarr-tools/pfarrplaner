@@ -17,6 +17,7 @@ use App\Models\People\User;
 use App\Models\Places\City;
 use App\Models\Service;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Inertia\Testing\AssertableInertia as Assert;
 use Spatie\Permission\Models\Permission;
 use Tests\TestCase;
 
@@ -56,7 +57,7 @@ class OfferingsInputFeatureTest extends TestCase
             'locations' => [],
         ]);
 
-        $response->assertInertia(fn ($page) => $page
+        $response->assertInertia(fn (Assert $page) => $page
             ->component('Inputs/Offerings/Form')
             ->has('services', 1)
             ->where('services.0.id', $service->id)

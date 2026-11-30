@@ -86,13 +86,17 @@ class AttachmentUploadFeatureTest extends TestCase
             ->postJson(route('api.attachment-uploads.complete', ['session' => $session]));
 
         $complete->assertOk();
-        $this->assertCount(1, $this->service->fresh()->attachments);
-        $this->assertSame('homepage', $this->service->fresh()->attachments->first()->cut);
+        $this->service->refresh();
+        $this->assertCount(1, $this->service->attachments);
+        $attachment = $this->service->attachments->first();
+        self::assertNotNull($attachment);
+        $this->assertSame('homepage', $attachment->cut);
 
         $this->withMiddleware()->actingAs($this->user, 'api')
             ->postJson(route('api.attachment-uploads.complete', ['session' => $session]))
             ->assertOk();
-        $this->assertCount(1, $this->service->fresh()->attachments);
+        $this->service->refresh();
+        $this->assertCount(1, $this->service->attachments);
     }
 
     public function test_completion_rejects_missing_chunks_and_abort_removes_session(): void

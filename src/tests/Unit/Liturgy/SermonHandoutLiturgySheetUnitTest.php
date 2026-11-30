@@ -18,7 +18,9 @@ use App\Models\Places\City;
 use App\Models\Service;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\File;
+use PhpOffice\PhpWord\Element\Table;
 use PhpOffice\PhpWord\Element\Text;
+use PhpOffice\PhpWord\Element\TextRun;
 use ReflectionMethod;
 use ReflectionProperty;
 use Tests\TestCase;
@@ -39,7 +41,7 @@ class SermonHandoutLiturgySheetUnitTest extends TestCase
         $originalBasePath = base_path();
         $testResourcePath = sys_get_temp_dir().'/handout-resources-'.bin2hex(random_bytes(6));
         File::ensureDirectoryExists($testResourcePath.'/resources/img/logo');
-        file_put_contents($testResourcePath.'/resources/img/logo/ELKW.png', base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aG1cAAAAASUVORK5CYII='));
+        file_put_contents($testResourcePath.'/resources/img/logo/ELKW.png', base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aG1cAAAAASUVORK5CYII=', true));
         $this->app->setBasePath($testResourcePath);
         try {
             (new ReflectionMethod($sheet, 'renderColumn2'))->invoke($sheet, $document);
@@ -49,7 +51,11 @@ class SermonHandoutLiturgySheetUnitTest extends TestCase
         }
 
         $table = $document->getSection()->getElements()[0];
-        $run = $table->getRows()[1]->getCells()[0]->getElements()[0];
+        self::assertInstanceOf(Table::class, $table);
+        $row = $table->getRows()[1];
+        $cell = $row->getCells()[0];
+        $run = $cell->getElements()[0];
+        self::assertInstanceOf(TextRun::class, $run);
         $texts = [];
         foreach ($run->getElements() as $element) {
             if ($element instanceof Text) {

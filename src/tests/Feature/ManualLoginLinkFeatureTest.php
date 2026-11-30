@@ -60,7 +60,7 @@ final class ManualLoginLinkFeatureTest extends TestCase
         ]);
 
         $response = $this->actingAs($admin)
-            ->post('/admin/benutzer/'.$target->getKey().'/login-link');
+            ->post($this->manualLoginLinkPath($target));
 
         $response->assertOk()
             ->assertJsonStructure(['manual_login_url', 'expires_at'])
@@ -71,8 +71,10 @@ final class ManualLoginLinkFeatureTest extends TestCase
         self::assertMatchesRegularExpression('#/login/link/[a-f0-9]{64}$#', $url);
         $token = basename((string) parse_url($url, PHP_URL_PATH));
         $storedLink = DB::table('passwordless_login_links')->where('user_id', $target->getKey())->latest('id')->first();
+        self::assertNotNull($storedLink);
         self::assertNotSame($token, $storedLink->token_hash);
         self::assertSame(hash('sha256', $token), $storedLink->token_hash);
+        self::assertIsString($storedLink->expires_at);
         self::assertTrue(Carbon::parse($storedLink->expires_at, 'UTC')->equalTo($now->copy()->addHour()));
         self::assertNotNull(DB::table('passwordless_login_links')->where('id', $oldLinkId)->value('consumed_at'));
         Mail::assertNothingQueued();
@@ -91,13 +93,13 @@ final class ManualLoginLinkFeatureTest extends TestCase
         $otherSuperAdmin->assignRole(RoleService::ROLE_SUPER_ADMIN);
 
         $this->actingAs($admin)->withHeader('Accept', 'application/json')
-            ->post('/admin/benutzer/'.$locked->getKey().'/login-link')->assertUnprocessable();
+            ->post($this->manualLoginLinkPath($locked))->assertUnprocessable();
         $this->actingAs($admin)->withHeader('Accept', 'application/json')
-            ->post('/admin/benutzer/'.$person->getKey().'/login-link')->assertUnprocessable();
+            ->post($this->manualLoginLinkPath($person))->assertUnprocessable();
         $this->actingAs($admin)->withHeader('Accept', 'application/json')
-            ->post('/admin/benutzer/'.$otherSuperAdmin->getKey().'/login-link')->assertForbidden();
+            ->post($this->manualLoginLinkPath($otherSuperAdmin))->assertForbidden();
         $this->actingAs($admin)->withHeader('Accept', 'application/json')
-            ->post('/admin/benutzer/'.$admin->getKey().'/login-link')->assertForbidden();
+            ->post($this->manualLoginLinkPath($admin))->assertForbidden();
 
         self::assertDatabaseCount('passwordless_login_links', 0);
     }
@@ -113,7 +115,7 @@ final class ManualLoginLinkFeatureTest extends TestCase
 
         $this->actingAs($admin)
             ->withHeader('Accept', 'application/json')
-            ->post('/admin/benutzer/'.$target->getKey().'/login-link')
+            ->post($this->manualLoginLinkPath($target))
             ->assertForbidden();
 
         self::assertDatabaseCount('passwordless_login_links', 0);
@@ -133,7 +135,7 @@ final class ManualLoginLinkFeatureTest extends TestCase
         }
 
         $this->actingAs($admin)
-            ->post('/admin/benutzer/'.$target->getKey().'/login-link')
+            ->post($this->manualLoginLinkPath($target))
             ->assertOk();
     }
 
@@ -146,9 +148,10 @@ final class ManualLoginLinkFeatureTest extends TestCase
         $admin->assignRole(RoleService::ROLE_SUPER_ADMIN);
         $target = User::factory()->create(['is_official_user' => true]);
         $response = $this->actingAs($admin)
-            ->post('/admin/benutzer/'.$target->getKey().'/login-link')
+            ->post($this->manualLoginLinkPath($target))
             ->assertOk();
         $url = $response->json('manual_login_url');
+        self::assertIsString($url);
 
         Auth::logout();
         $this->get($url)->assertRedirect(route('login.link.confirm-form'));
@@ -169,9 +172,10 @@ final class ManualLoginLinkFeatureTest extends TestCase
         $admin->assignRole(RoleService::ROLE_SUPER_ADMIN);
         $target = User::factory()->create(['is_official_user' => true]);
         $response = $this->actingAs($admin)
-            ->post('/admin/benutzer/'.$target->getKey().'/login-link')
+            ->post($this->manualLoginLinkPath($target))
             ->assertOk();
         $url = $response->json('manual_login_url');
+        self::assertIsString($url);
 
         $this->travel(61)->minutes();
         Auth::logout();
@@ -191,16 +195,33 @@ final class ManualLoginLinkFeatureTest extends TestCase
         $admin->assignRole(RoleService::ROLE_SUPER_ADMIN);
 
         $response = $this->actingAs($admin)
-            ->post('/admin/benutzer/'.$target->getKey().'/login-link')
+            ->post($this->manualLoginLinkPath($target))
             ->assertOk();
 
+        $url = $response->json('manual_login_url');
+        self::assertIsString($url);
+
         Auth::logout();
-        $this->get($response->json('manual_login_url'))
+        $this->get($url)
             ->assertRedirect(route('login.link.confirm-form'));
         $this->post(route('login.link.confirm'))
             ->assertRedirect(route('login.challenge'));
 
         $this->assertGuest();
         self::assertSame($target->getKey(), session('login.challenge.user_id'));
+    }
+
+    /**
+     * Build the admin endpoint that issues a manual login link for a user.
+     *
+     * @param  User  $user  Target of the manual login link.
+     * @return string Absolute path of the issuing endpoint.
+     */
+    private function manualLoginLinkPath(User $user): string
+    {
+        $userId = $user->getKey();
+        self::assertIsInt($userId);
+
+        return '/admin/benutzer/'.$userId.'/login-link';
     }
 }

@@ -63,6 +63,8 @@ class PowerPointUnitTest extends TestCase
         $zip->close();
         unlink($tempFile);
 
+        self::assertIsString($contentTypes);
+        self::assertIsString($relationships);
         $this->assertTrue($hasCorrectlyNamedImages);
         $this->assertFalse($hasInvalidImageNames);
         $this->assertStringNotContainsString('Extension=""', $contentTypes);
@@ -72,6 +74,7 @@ class PowerPointUnitTest extends TestCase
         $this->assertSame('macro-project', $macroProject);
     }
 
+    /** XML entities in slide text are decoded to their UTF-8 characters. */
     public function test_text_entities_are_decoded_in_slide_text(): void
     {
         $tempFile = tempnam(sys_get_temp_dir(), 'pptx-test-');
@@ -95,6 +98,7 @@ class PowerPointUnitTest extends TestCase
 
         unlink($tempFile);
 
+        self::assertIsString($slideXml);
         $this->assertStringContainsString('Psalm – Ähre ©', $slideXml);
         $this->assertStringNotContainsString('&#8211;', $slideXml);
         $this->assertStringNotContainsString('&amp;Auml;', $slideXml);

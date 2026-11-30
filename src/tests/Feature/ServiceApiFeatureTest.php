@@ -122,7 +122,9 @@ class ServiceApiFeatureTest extends TestCase
             ->getJson(route('api.services.byDayAndCity', ['day' => $day->id, 'city' => $city->id]));
 
         $response->assertOk();
-        $this->assertTrue(collect($response->json())->contains($service->id));
+        $serviceIds = $response->json();
+        self::assertIsArray($serviceIds);
+        $this->assertTrue(collect($serviceIds)->contains($service->id));
     }
 
     /**

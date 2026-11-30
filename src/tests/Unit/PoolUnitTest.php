@@ -13,12 +13,14 @@
 
 namespace Tests\Unit;
 
+use App\Models\AbstractModel;
 use App\Models\Leave\Pool;
 use App\Services\RoleService;
 use Tests\AbstractModelUnitTest;
 
 class PoolUnitTest extends AbstractModelUnitTest
 {
+    /** @var class-string<AbstractModel> */
     protected $modelClass = Pool::class;
 
     protected function setUp(): void
@@ -30,6 +32,7 @@ class PoolUnitTest extends AbstractModelUnitTest
     /** Override: Pool policy uses role checks, no city sync needed */
     public function test_update_via_api()
     {
+        /** @var Pool $existing */
         $existing = $this->factory()->create();
         $this->assertTrue($this->testUser->can('update', $existing));
 
@@ -43,6 +46,7 @@ class PoolUnitTest extends AbstractModelUnitTest
     /** Override: Pool policy uses role checks, no city sync needed */
     public function test_delete_via_api()
     {
+        /** @var Pool $existing */
         $existing = $this->factory()->create();
         $this->assertTrue($this->testUser->can('delete', $existing));
 

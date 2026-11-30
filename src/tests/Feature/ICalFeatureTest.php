@@ -31,18 +31,24 @@ class ICalFeatureTest extends TestCase
             protected $viewName = 'ical';
 
             /**
-             * @return array
+             * Build the iCalendar render data from a minimal service stub.
+             *
+             * @return array<int, object> Services consumed by the iCal export view.
              */
             public function getRenderData(Request $request, User $user)
             {
                 $service = new class
                 {
+                    /** @var int Primary key used in the calendar UID. */
                     public $id = 9947;
 
+                    /** @var string Description containing a comma after a fold boundary. */
                     public $description = 'Sommerkonzert Orgel Plus Gitarre: Silvia Elvers, Orgel / Christian Gruber, Gitarre';
 
+                    /** @var Carbon|null Service date rendered as DTSTART. */
                     public $date;
 
+                    /** @var Carbon|null Last modification time rendered as DTSTAMP. */
                     public $updated_at;
 
                     public function __construct()
@@ -106,6 +112,7 @@ class ICalFeatureTest extends TestCase
         $user = User::factory()->create();
         $ical = $calendarLink->export(Request::create('/ical/export', 'GET'), $user);
 
+        $this->assertIsString($ical);
         $this->assertStringContainsString("\r\n , Gitarre)", $ical);
         $this->assertStringNotContainsString("\r\n, Gitarre)", $ical);
     }

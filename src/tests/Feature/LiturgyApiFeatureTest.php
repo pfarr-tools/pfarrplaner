@@ -99,7 +99,9 @@ class LiturgyApiFeatureTest extends TestCase
             ]);
 
         $response->assertOk();
-        $this->assertSame('Neu', $block->fresh()->title);
+        /** @var Block $savedBlock Reloaded block after the update. */
+        $savedBlock = $block->fresh();
+        $this->assertSame('Neu', $savedBlock->title);
     }
 
     /**
@@ -207,7 +209,9 @@ class LiturgyApiFeatureTest extends TestCase
             ]);
 
         $response->assertOk();
-        $this->assertSame([], $item->fresh()->data);
+        /** @var Item $savedItem Reloaded item after the update. */
+        $savedItem = $item->fresh();
+        $this->assertSame([], $savedItem->data);
     }
 
     /**
@@ -229,7 +233,9 @@ class LiturgyApiFeatureTest extends TestCase
 
         $response->assertOk();
         $response->assertJsonStructure(['tree']);
-        $this->assertSame(1, $block->fresh()->sortable);
+        /** @var Block $savedBlock Reloaded block after the tree update. */
+        $savedBlock = $block->fresh();
+        $this->assertSame(1, $savedBlock->sortable);
     }
 
     /**

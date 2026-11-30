@@ -36,11 +36,16 @@ use Tests\AbstractModelUnitTest;
 
 class CityUnitTest extends AbstractModelUnitTest
 {
+    /** @var class-string<City> Model class exercised by this test. */
     protected $modelClass = City::class;
 
-    public function test_something()
+    /**
+     * Verify that the city factory persists a new municipality.
+     */
+    public function test_city_factory_creates_a_city(): void
     {
-        $this->assertTrue(true);
+        City::factory()->create();
+        self::assertSame(1, City::query()->count());
     }
 
     protected function setUp(): void

@@ -75,7 +75,7 @@ class ServiceEditorFeatureTest extends AbstractPageLoadTest
     {
         $this->browse(function (Browser $browser) {
             $browser->loginAs($this->superAdminUser, 'web')
-                ->visit(new ServiceEditorPage($this->service->slug))
+                ->visit(new ServiceEditorPage((string) $this->service->slug))
                 ->assertPresent('#serviceEditorForm');
         });
     }
@@ -84,7 +84,7 @@ class ServiceEditorFeatureTest extends AbstractPageLoadTest
     {
         $this->browse(function (Browser $browser) {
             $browser->loginAs($this->superAdminUser, 'web')
-                ->visit(new ServiceEditorPage($this->event->slug))
+                ->visit(new ServiceEditorPage((string) $this->event->slug))
                 ->waitFor('a[title="Werbung bearbeiten"]', 10)
                 ->assertPresent('a[title="Werbung bearbeiten"]');
         });
@@ -94,7 +94,7 @@ class ServiceEditorFeatureTest extends AbstractPageLoadTest
     {
         $this->browse(function (Browser $browser) {
             $browser->loginAs($this->superAdminUser, 'web')
-                ->visit(new ServiceEditorPage($this->service->slug))
+                ->visit(new ServiceEditorPage((string) $this->service->slug))
                 ->waitFor('[name="description"]', 10)
                 ->type('[name="description"]', 'Neue Testbeschreibung')
                 ->assertInputValue('[name="description"]', 'Neue Testbeschreibung');
@@ -105,7 +105,7 @@ class ServiceEditorFeatureTest extends AbstractPageLoadTest
     {
         $this->browse(function (Browser $browser) {
             $browser->loginAs($this->superAdminUser, 'web')
-                ->visit(new ServiceEditorPage($this->service->slug))
+                ->visit(new ServiceEditorPage((string) $this->service->slug))
                 ->assertPresent('button.btn-primary');
         });
     }
@@ -114,7 +114,7 @@ class ServiceEditorFeatureTest extends AbstractPageLoadTest
     {
         $this->browse(function (Browser $browser) {
             $browser->loginAs($this->superAdminUser, 'web')
-                ->visit(new ServiceEditorPage($this->service->slug))
+                ->visit(new ServiceEditorPage((string) $this->service->slug))
                 ->waitFor('[name="internal_remarks"]', 10)
                 ->type('[name="internal_remarks"]', 'Interne Anmerkung')
                 ->assertInputValue('[name="internal_remarks"]', 'Interne Anmerkung');
@@ -125,7 +125,7 @@ class ServiceEditorFeatureTest extends AbstractPageLoadTest
     {
         $this->browse(function (Browser $browser) {
             $browser->loginAs($this->superAdminUser, 'web')
-                ->visit(new ServiceEditorPage($this->service->slug))
+                ->visit(new ServiceEditorPage((string) $this->service->slug))
                 ->waitFor('button.btn-primary', 10)
                 ->click('button.btn-primary')
                 ->pause(1000)
@@ -136,14 +136,15 @@ class ServiceEditorFeatureTest extends AbstractPageLoadTest
 
     public function test_attachments_tab_shows_auto_attachments_for_services_with_liturgy_blocks(): void
     {
+        /** @var array{title: string, isNotAFile?: bool}|null $firstDownloadableSheet First downloadable liturgy sheet. */
         $firstDownloadableSheet = collect(LiturgySheets::all())
-            ->first(fn (array $sheet) => ! ($sheet['isNotAFile'] ?? false));
+            ->first(fn (array $sheet) => ! (bool) ($sheet['isNotAFile'] ?? false));
 
         $this->assertNotNull($firstDownloadableSheet);
 
         $this->browse(function (Browser $browser) use ($firstDownloadableSheet) {
             $browser->loginAs($this->superAdminUser, 'web')
-                ->visit(new ServiceEditorPage($this->service->slug))
+                ->visit(new ServiceEditorPage((string) $this->service->slug))
                 ->waitFor('#attachmentsTab a', 10)
                 ->click('#attachmentsTab a')
                 ->waitFor('#attachments', 10)
@@ -154,7 +155,7 @@ class ServiceEditorFeatureTest extends AbstractPageLoadTest
     public function test_summer_time_change_is_saved_in_utc_and_shown_correctly_in_calendar(): void
     {
         $this->browse(function (Browser $browser) {
-            $page = new ServiceEditorPage($this->service->slug);
+            $page = new ServiceEditorPage((string) $this->service->slug);
 
             $browser->loginAs($this->superAdminUser, 'web')
                 ->visit($page)
@@ -171,7 +172,9 @@ class ServiceEditorFeatureTest extends AbstractPageLoadTest
                 ->assertDontSee('500');
 
             $this->service->refresh();
-            $this->assertSame('2026-07-29 06:00:00', $this->service->date->copy()->setTimezone('UTC')->format('Y-m-d H:i:s'));
+            $date = $this->service->date;
+            $this->assertNotNull($date);
+            $this->assertSame('2026-07-29 06:00:00', $date->copy()->setTimezone('UTC')->format('Y-m-d H:i:s'));
             $this->assertSame('08:00', $this->service->time);
 
             $browser->visit(new CalendarPage(2026, 7))

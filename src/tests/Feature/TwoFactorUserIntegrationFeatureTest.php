@@ -28,7 +28,9 @@ final class TwoFactorUserIntegrationFeatureTest extends TestCase
         $user = new User;
         $casts = $user->getCasts();
 
-        self::assertInstanceOf(TwoFactorAuthenticatable::class, $user);
+        /** @var class-string $contractName Name der geprüften Schnittstelle. */
+        $contractName = TwoFactorAuthenticatable::class;
+        self::assertInstanceOf($contractName, $user);
         self::assertSame('encrypted', $casts['two_factor_secret']);
         self::assertSame('array', $casts['two_factor_recovery_codes']);
         self::assertSame('datetime', $casts['two_factor_confirmed_at']);
@@ -64,8 +66,14 @@ final class TwoFactorUserIntegrationFeatureTest extends TestCase
         self::assertInstanceOf(PasskeyUser::class, $user);
         self::assertSame('member@example.test', $user->getPasskeyUsername());
         self::assertNotSame('member@example.test', $user->getPasskeyDisplayName());
-        self::assertNotSame((string) $user->getKey(), $user->getPasskeyUserHandle());
-        self::assertSame($user->getPasskeyUserHandle(), $user->fresh()->getPasskeyUserHandle());
+        $userKey = $user->getKey();
+        if (! is_int($userKey) && ! is_string($userKey)) {
+            self::fail('Der Benutzerschlüssel muss eine ganze Zahl oder Zeichenkette sein.');
+        }
+        self::assertNotSame((string) $userKey, $user->getPasskeyUserHandle());
+        $freshUser = $user->fresh();
+        self::assertNotNull($freshUser);
+        self::assertSame($user->getPasskeyUserHandle(), $freshUser->getPasskeyUserHandle());
         self::assertFalse($user->hasPasskeysEnabled());
         self::assertSame(User::class, Passkeys::userModel());
         self::assertTrue(Schema::hasTable('passkeys'));
@@ -83,8 +91,10 @@ final class TwoFactorUserIntegrationFeatureTest extends TestCase
 
         $setup = $user->startTwoFactorEnrolment('user@example.test', 'Pfarrplaner');
         $storedSecret = DB::table('users')->where('id', $user->getKey())->value('two_factor_secret');
+        $storedRecoveryCodesRaw = DB::table('users')->where('id', $user->getKey())->value('two_factor_recovery_codes');
+        self::assertIsString($storedRecoveryCodesRaw);
         $storedRecoveryCodes = json_decode(
-            (string) DB::table('users')->where('id', $user->getKey())->value('two_factor_recovery_codes'),
+            $storedRecoveryCodesRaw,
             true,
         );
 
@@ -131,7 +141,9 @@ final class TwoFactorUserIntegrationFeatureTest extends TestCase
         $method = new \ReflectionMethod($builder, 'handleUsers');
         $method->invoke($builder, $user);
 
-        self::assertFalse($user->fresh()->hasTwoFactorEnabled());
+        $freshUser = $user->fresh();
+        self::assertNotNull($freshUser);
+        self::assertFalse($freshUser->hasTwoFactorEnabled());
         self::assertSame(0, DB::table('two_factor_login_challenges')->where('user_id', $user->getKey())->count());
         self::assertSame(0, DB::table('passkeys')->where('user_id', $user->getKey())->count());
     }
@@ -168,7 +180,9 @@ final class TwoFactorUserIntegrationFeatureTest extends TestCase
         $method = new \ReflectionMethod($builder, 'handleUsers');
         $method->invoke($builder, $user);
 
-        self::assertNull($user->fresh()->two_factor_recovery_required_at);
+        $freshUser = $user->fresh();
+        self::assertNotNull($freshUser);
+        self::assertNull($freshUser->two_factor_recovery_required_at);
         self::assertSame(0, DB::table('two_factor_recovery_audits')->count());
     }
 }

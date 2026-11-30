@@ -14,9 +14,9 @@
 namespace Tests\Feature;
 
 use App\Http\Middleware\ForceDomain;
+use App\Http\Middleware\VerifyCsrfToken;
 use App\Models\People\User;
 use App\Services\InterstitialService;
-use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
@@ -48,7 +48,7 @@ class InterstitialFeatureTest extends TestCase
 
         $this->assertSame(
             InterstitialService::ACTION_DISMISS,
-            $user->fresh()->getSetting('interstitials')['breaking-change']['status']
+            $this->storedInterstitialStatus($user, 'breaking-change')
         );
     }
 
@@ -78,7 +78,7 @@ class InterstitialFeatureTest extends TestCase
 
         $this->assertSame(
             InterstitialService::ACTION_LATER,
-            $user->fresh()->getSetting('interstitials')['breaking-change']['status']
+            $this->storedInterstitialStatus($user, 'breaking-change')
         );
     }
 
@@ -104,7 +104,9 @@ class InterstitialFeatureTest extends TestCase
             ->assertUnprocessable()
             ->assertJsonValidationErrors('action');
 
-        $this->assertSame([], $user->fresh()->getSetting('interstitials', []));
+        $refreshed = $user->fresh();
+        $this->assertNotNull($refreshed);
+        $this->assertSame([], $refreshed->getSetting('interstitials', []));
     }
 
     /** A later response exposes the stored expiry so the overlay can navigate safely. */
@@ -132,12 +134,29 @@ class InterstitialFeatureTest extends TestCase
 
         $this->assertSame(
             InterstitialService::ACTION_LATER,
-            $user->fresh()->getSetting('interstitials')['security-beyond-password']['status'],
+            $this->storedInterstitialStatus($user, 'security-beyond-password'),
         );
 
         $this->actingAs($user)
             ->get('/profil?tab=security')
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page->where('interstitials', []));
+    }
+
+    /**
+     * Read the persisted status of one interstitial from the user settings.
+     */
+    private function storedInterstitialStatus(User $user, string $key): mixed
+    {
+        $refreshed = $user->fresh();
+        self::assertNotNull($refreshed);
+        $settings = $refreshed->getSetting('interstitials');
+        self::assertIsArray($settings);
+        self::assertArrayHasKey($key, $settings);
+        $entry = $settings[$key];
+        self::assertIsArray($entry);
+        self::assertArrayHasKey('status', $entry);
+
+        return $entry['status'];
     }
 }

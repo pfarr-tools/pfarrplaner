@@ -7,6 +7,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Support\Facades\Log;
 use Laravel\Passkeys\Passkey;
+use Mockery\VerificationDirector;
 use Tests\TestCase;
 
 /** Covers authenticated passkey enrollment and credential management. */
@@ -42,6 +43,8 @@ final class PasskeyManagementFeatureTest extends TestCase
         $challenge = session('passkey.registration.challenge');
         self::assertIsArray($challenge);
         self::assertSame('registration', $challenge['purpose']);
+        self::assertIsInt($challenge['expires_at']);
+        self::assertIsInt($challenge['issued_at']);
         self::assertSame(60, $challenge['expires_at'] - $challenge['issued_at']);
     }
 
@@ -54,13 +57,20 @@ final class PasskeyManagementFeatureTest extends TestCase
 
         $response = $this->actingAs($user)->getJson(route('user.passkeys.options'))->assertOk();
         $options = $response->json('options');
-        self::assertArrayNotHasKey('authenticatorAttachment', $options['authenticatorSelection']);
-        self::assertSame(true, $options['authenticatorSelection']['requireResidentKey']);
-        self::assertSame('required', $options['authenticatorSelection']['residentKey']);
-        self::assertSame('required', $options['authenticatorSelection']['userVerification']);
+        self::assertIsArray($options);
+        $authenticatorSelection = $options['authenticatorSelection'];
+        self::assertIsArray($authenticatorSelection);
+        self::assertArrayNotHasKey('authenticatorAttachment', $authenticatorSelection);
+        self::assertSame(true, $authenticatorSelection['requireResidentKey']);
+        self::assertSame('required', $authenticatorSelection['residentKey']);
+        self::assertSame('required', $authenticatorSelection['userVerification']);
         self::assertSame('none', $options['attestation']);
-        self::assertSame([-7, -257], array_column($options['pubKeyCredParams'], 'alg'));
-        self::assertSame('plan.example.test', $options['rp']['id']);
+        $publicKeyCredentialParameters = $options['pubKeyCredParams'];
+        self::assertIsArray($publicKeyCredentialParameters);
+        self::assertSame([-7, -257], array_column($publicKeyCredentialParameters, 'alg'));
+        $relyingParty = $options['rp'];
+        self::assertIsArray($relyingParty);
+        self::assertSame('plan.example.test', $relyingParty['id']);
         self::assertEmpty($options['extensions'] ?? []);
     }
 
@@ -73,7 +83,9 @@ final class PasskeyManagementFeatureTest extends TestCase
         $key->update(['credential_id' => 'Zml4dHVyZQ']);
 
         $first = $this->actingAs($user)->getJson(route('user.passkeys.options'))->assertOk();
-        self::assertCount(1, $first->json('options.excludeCredentials'));
+        $excludedCredentials = $first->json('options.excludeCredentials');
+        self::assertIsArray($excludedCredentials);
+        self::assertCount(1, $excludedCredentials);
 
         $user->passkeys()->delete();
         $second = $this->getJson(route('user.passkeys.options'))->assertOk();
@@ -93,7 +105,7 @@ final class PasskeyManagementFeatureTest extends TestCase
     /** Diagnosis accepts only bounded categories and never logs extra client data. */
     public function test_registration_diagnostics_exclude_secrets(): void
     {
-        Log::spy();
+        $log = Log::spy();
         /** @var User $user */
         $user = User::factory()->create();
         $diagnosis = [
@@ -110,7 +122,9 @@ final class PasskeyManagementFeatureTest extends TestCase
             'message' => 'SECRET',
             'credential' => ['id' => 'SECRET'],
         ])->assertNoContent();
-        Log::shouldHaveReceived('notice')->once()->with('Passkey registration client failure', $diagnosis);
+        /** @var VerificationDirector $noticeVerification */
+        $noticeVerification = $log->shouldHaveReceived('notice');
+        $noticeVerification->once()->with('Passkey registration client failure', $diagnosis);
 
         $this->postJson(route('user.passkeys.diagnostics'), array_replace($diagnosis, [
             'error' => 'SECRET',
@@ -120,7 +134,7 @@ final class PasskeyManagementFeatureTest extends TestCase
     /** Validation failures carry the same bounded ID as their server log entry. */
     public function test_registration_failure_has_server_correlation(): void
     {
-        Log::spy();
+        $log = Log::spy();
         /** @var User $user */
         $user = User::factory()->create();
         $id = 'a72667da-6eef-4e78-a0dd-d3810230a840';
@@ -128,7 +142,9 @@ final class PasskeyManagementFeatureTest extends TestCase
         $this->actingAs($user)->getJson(route('user.passkeys.options'))->assertOk();
         $this->postJson(route('user.passkeys.store'), [], ['X-Passkey-Request-ID' => $id])
             ->assertUnprocessable()->assertHeader('X-Passkey-Request-ID', $id);
-        Log::shouldHaveReceived('warning')->once()->with('Passkey registration server failure', [
+        /** @var VerificationDirector $warningVerification */
+        $warningVerification = $log->shouldHaveReceived('warning');
+        $warningVerification->once()->with('Passkey registration server failure', [
             'correlation_id' => $id,
             'phase' => 'store',
             'status' => 422,
@@ -168,8 +184,10 @@ final class PasskeyManagementFeatureTest extends TestCase
             ->assertJsonPath('passkeys.0.name', 'Office key');
 
         self::assertSame($passkey->getKey(), $response->json('passkeys.0.id'));
-        self::assertArrayNotHasKey('credential', $response->json('passkeys.0'));
-        self::assertArrayNotHasKey('credential_id', $response->json('passkeys.0'));
+        $listedPasskey = $response->json('passkeys.0');
+        self::assertIsArray($listedPasskey);
+        self::assertArrayNotHasKey('credential', $listedPasskey);
+        self::assertArrayNotHasKey('credential_id', $listedPasskey);
     }
 
     /** An authenticated user may rename their own passkey. */
@@ -184,7 +202,9 @@ final class PasskeyManagementFeatureTest extends TestCase
             ->assertOk()
             ->assertJsonPath('name', 'New name');
 
-        self::assertSame('New name', $passkey->fresh()->name);
+        $refreshed = $passkey->fresh();
+        self::assertNotNull($refreshed);
+        self::assertSame('New name', $refreshed->name);
     }
 
     /** A user cannot rename or revoke credentials belonging to another account. */
@@ -200,7 +220,9 @@ final class PasskeyManagementFeatureTest extends TestCase
             ->patchJson(route('user.passkeys.rename', $passkey), ['name' => 'Stolen'])
             ->assertNotFound();
 
-        self::assertSame('Private key', $passkey->fresh()->name);
+        $refreshed = $passkey->fresh();
+        self::assertNotNull($refreshed);
+        self::assertSame('Private key', $refreshed->name);
         self::assertDatabaseHas('passkeys', ['id' => $passkey->getKey()]);
     }
 

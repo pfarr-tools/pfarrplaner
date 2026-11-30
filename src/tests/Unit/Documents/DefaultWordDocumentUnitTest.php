@@ -21,10 +21,12 @@ class DefaultWordDocumentUnitTest extends TestCase
     public function test_blockquote_paragraph_style_is_left_aligned(): void
     {
         $document = new DefaultWordDocument;
+        /** @var array{styles: array{paragraphs: array{custom: array<string, array{alignment: string}>}}} $config */
+        $config = $document->getConfig();
 
         $this->assertSame(
             'start',
-            $document->getConfig()['styles']['paragraphs']['custom'][DefaultWordDocument::BLOCKQUOTE]['alignment']
+            $config['styles']['paragraphs']['custom'][DefaultWordDocument::BLOCKQUOTE]['alignment']
         );
     }
 

@@ -72,8 +72,7 @@ class SecurityRouteAuditTest extends TestCase
             '_ignition/update-config',
         ])->sort()->values()->all();
 
-        Artisan::call('route:list', ['--json' => true]);
-        $routes = collect(json_decode(Artisan::output(), true));
+        $routes = collect($this->routeList());
 
         $actual = $routes
             ->filter(function ($route) {
@@ -95,8 +94,7 @@ class SecurityRouteAuditTest extends TestCase
 
     public function test_sensitive_state_changes_are_not_exposed_via_get_routes(): void
     {
-        Artisan::call('route:list', ['--json' => true]);
-        $routes = collect(json_decode(Artisan::output(), true));
+        $routes = collect($this->routeList());
 
         $sensitiveUris = collect([
             'apiToken',
@@ -120,8 +118,7 @@ class SecurityRouteAuditTest extends TestCase
 
     public function test_vacation_embed_requires_authentication(): void
     {
-        Artisan::call('route:list', ['--json' => true]);
-        $routes = collect(json_decode(Artisan::output(), true));
+        $routes = collect($this->routeList());
 
         $route = $routes->firstWhere('uri', 'user/embed/vacations/{user}');
 
@@ -141,9 +138,29 @@ class SecurityRouteAuditTest extends TestCase
         $this->assertNotContains('auth.basic', $route->middleware());
     }
 
+    /**
+     * Read the JSON output of the Artisan route listing as typed rows.
+     *
+     * @return list<array{method: string, uri: string, middleware?: list<string>}>
+     */
+    private function routeList(): array
+    {
+        Artisan::call('route:list', ['--json' => true]);
+        $decoded = json_decode(Artisan::output(), true);
+        self::assertIsArray($decoded);
+
+        /** @var list<array{method: string, uri: string, middleware?: list<string>}> $decoded */
+        return $decoded;
+    }
+
+    /**
+     * Check whether the given middleware list contains an authentication guard.
+     *
+     * @param  Collection<int, string>  $middleware
+     */
     protected function hasAuthenticationMiddleware(Collection $middleware): bool
     {
-        return $middleware->contains(function ($item) {
+        return $middleware->contains(function (string $item): bool {
             return str_contains($item, 'Authenticate')
                 || str_contains($item, 'auth')
                 || str_contains($item, 'auth:api')

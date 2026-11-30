@@ -67,8 +67,15 @@ class OfferingSettlementFinalizationFeatureTest extends TestCase
         $this->assertNotEmpty($settlement->manifest_hash);
         $this->assertTrue($finalizer->verify($settlement));
         $this->assertCount(1, OfferingSettlement::query()->get());
-        Storage::assertExists($settlement->pdf_path);
-        Storage::assertExists($settlement->signatures[0]['path']);
+        $pdfPath = $settlement->pdf_path;
+        $this->assertIsString($pdfPath);
+        Storage::assertExists($pdfPath);
+        $signatures = $settlement->signatures;
+        $this->assertIsArray($signatures);
+        $this->assertIsArray($signatures[0] ?? null);
+        $signaturePath = $signatures[0]['path'] ?? null;
+        $this->assertIsString($signaturePath);
+        Storage::assertExists($signaturePath);
     }
 
     /**
@@ -158,8 +165,13 @@ class OfferingSettlementFinalizationFeatureTest extends TestCase
             ['name' => 'Bernd', 'image' => self::PNG],
         ]);
 
-        $mail = (new OfferingCertificateMail($service->refresh()))->build();
+        $refreshed = $service->refresh();
+        $this->assertNotNull($refreshed);
+        $mail = (new OfferingCertificateMail($refreshed))->build();
 
-        $this->assertSame('archived-pdf', $mail->rawAttachments[0]['data']);
+        $attachments = $mail->rawAttachments;
+        $this->assertIsArray($attachments);
+        $this->assertIsArray($attachments[0] ?? null);
+        $this->assertSame('archived-pdf', $attachments[0]['data'] ?? null);
     }
 }

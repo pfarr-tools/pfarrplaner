@@ -97,7 +97,9 @@ class SongFeatureTest extends TestCase
         $song->load('songbooks');
 
         $this->assertCount(1, $song->songbooks);
-        $this->assertSame($songbook->id, $song->songbooks->first()->id);
-        $this->assertSame('12', $song->songbooks->first()->pivot->reference);
+        $attachedSongbook = $song->songbooks->first();
+        self::assertNotNull($attachedSongbook);
+        $this->assertSame($songbook->id, $attachedSongbook->id);
+        $this->assertSame('12', $attachedSongbook->pivot->reference);
     }
 }

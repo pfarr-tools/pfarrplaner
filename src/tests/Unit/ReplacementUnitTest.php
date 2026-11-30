@@ -24,6 +24,7 @@ use App\Http\Controllers\Api\AbstractApiCRUDController;
 use App\Models\AbstractModel;
 use App\Models\Leave\Absence;
 use App\Models\Leave\Replacement;
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\Event;
 use Tests\TestCase;
@@ -38,7 +39,9 @@ class ReplacementUnitTest extends TestCase
 
     public function test_replacement_extends_abstract_model(): void
     {
-        $this->assertTrue(is_subclass_of(Replacement::class, AbstractModel::class));
+        $parents = class_parents(Replacement::class);
+        self::assertIsArray($parents);
+        self::assertContains(AbstractModel::class, $parents);
     }
 
     public function test_replacement_controller_classes_exist(): void
@@ -65,7 +68,11 @@ class ReplacementUnitTest extends TestCase
         Event::fake();
 
         $absence = Absence::factory()->create();
-        $replacement = app(Replacement::getContractName('create'))->create($absence->user, $absence, [
+        $user = $absence->user;
+        self::assertNotNull($user);
+        /** @var CreateReplacement $createAction */
+        $createAction = app(Replacement::getContractName('create'));
+        $replacement = $createAction->create($user, $absence, [
             'absence_id' => $absence->id,
             'from' => now(),
             'to' => now()->addDay(),
@@ -81,14 +88,22 @@ class ReplacementUnitTest extends TestCase
         Event::fake();
 
         $replacement = Replacement::factory()->create();
-        $updated = app(Replacement::getContractName('update'))->update($replacement->absence->user, $replacement, [
+        $absence = $replacement->absence;
+        self::assertNotNull($absence);
+        $user = $absence->user;
+        self::assertNotNull($user);
+        /** @var UpdateReplacement $updateAction */
+        $updateAction = app(Replacement::getContractName('update'));
+        $updated = $updateAction->update($user, $replacement, [
             'from' => now()->addDays(2),
             'to' => now()->addDays(3),
             'pool_id' => null,
             'users' => [],
         ]);
 
-        $this->assertTrue($updated->from->isToday() || $updated->from->isFuture());
+        /** @var Carbon $from */
+        $from = $updated->from;
+        $this->assertTrue($from->isToday() || $from->isFuture());
         Event::assertDispatched(UpdatedReplacement::class);
     }
 
@@ -97,7 +112,13 @@ class ReplacementUnitTest extends TestCase
         Event::fake();
 
         $replacement = Replacement::factory()->create();
-        $result = app(Replacement::getContractName('delete'))->delete($replacement->absence->user, $replacement);
+        $absence = $replacement->absence;
+        self::assertNotNull($absence);
+        $user = $absence->user;
+        self::assertNotNull($user);
+        /** @var DeleteReplacement $deleteAction */
+        $deleteAction = app(Replacement::getContractName('delete'));
+        $result = $deleteAction->delete($user, $replacement);
 
         $this->assertTrue($result);
         $this->assertCount(0, Replacement::all());

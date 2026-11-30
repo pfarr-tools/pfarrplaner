@@ -19,6 +19,7 @@ use Tests\AbstractModelUnitTest;
 
 class ParishUnitTest extends AbstractModelUnitTest
 {
+    /** @var class-string<Parish> Model class exercised by this test. */
     protected $modelClass = Parish::class;
 
     protected function setUp(): void

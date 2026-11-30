@@ -18,6 +18,16 @@ use LogicException;
 use Tests\TestCase;
 
 /**
+ * Minimaler Vertrag der geprüften, vorwärtsgerichteten Migrationsklassen.
+ */
+interface ForwardOnlyMigrationLifecycle
+{
+    public function up(): void;
+
+    public function down(): void;
+}
+
+/**
  * Prüft das Ergebnis der vollständigen Migrationskette und dokumentierte Vorwärtsmigrationen.
  */
 class MigrationIntegrityTest extends TestCase
@@ -60,6 +70,7 @@ class MigrationIntegrityTest extends TestCase
     public function test_forward_only_migrations_reject_rollback(): void
     {
         foreach (self::FORWARD_ONLY_MIGRATIONS as $file) {
+            /** @var ForwardOnlyMigrationLifecycle $migration Aus der Datei geladene Migrationsklasse. */
             $migration = require database_path('migrations/'.$file);
 
             try {

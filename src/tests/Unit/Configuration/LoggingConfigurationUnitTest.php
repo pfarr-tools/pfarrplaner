@@ -30,6 +30,7 @@ class LoggingConfigurationUnitTest extends TestCase
         Env::getRepository()->set('SENTRY_LOGS', 'true');
 
         try {
+            /** @var array{channels: array{stack: array{channels: list<string>}}} $logging */
             $logging = require base_path('config/logging.php');
 
             $this->assertSame(
@@ -46,6 +47,7 @@ class LoggingConfigurationUnitTest extends TestCase
         Env::getRepository()->set('DAILY_LOGS', 'true');
 
         try {
+            /** @var array{channels: array{stack: array{channels: list<string>}}} $logging */
             $logging = require base_path('config/logging.php');
 
             $this->assertSame(

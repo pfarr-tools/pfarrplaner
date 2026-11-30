@@ -25,7 +25,9 @@ use PhpOffice\PhpPresentation\PhpPresentation;
 use Tests\TestCase;
 use ZipArchive;
 
-/** Regression tests for configurable PowerPoint/ODP separator slides. */
+/**
+ * Regression tests for configurable PowerPoint/ODP separator slides.
+ */
 class SongPPTLiturgySheetFeatureTest extends TestCase
 {
     /**
@@ -70,7 +72,10 @@ class SongPPTLiturgySheetFeatureTest extends TestCase
                 $mediaFiles[] = $path;
             }
             if (is_string($path) && str_ends_with($path, '.rels')) {
-                $relationshipFiles[] = $zip->getFromName($path);
+                $relationships = $zip->getFromName($path);
+                if (is_string($relationships)) {
+                    $relationshipFiles[] = $relationships;
+                }
             }
         }
         $contentTypes = $zip->getFromName('[Content_Types].xml');
@@ -80,6 +85,7 @@ class SongPPTLiturgySheetFeatureTest extends TestCase
 
         $this->assertCount(1, $mediaFiles);
         $this->assertMatchesRegularExpression('#^ppt/media/[^/]+\.jpg$#', $mediaFiles[0]);
+        $this->assertIsString($contentTypes);
         $this->assertStringNotContainsString('Extension=""', $contentTypes);
         $this->assertStringContainsString(basename($mediaFiles[0]), implode('', $relationshipFiles));
     }
@@ -121,7 +127,26 @@ class SongPPTLiturgySheetFeatureTest extends TestCase
         $sheet = new class extends SongPPTLiturgySheet
         {
             /**
-             * @param  array<string, int|string>  $layout
+             * @param  array{
+             *         listFontSize: int,
+             *         descriptionFontSize: int,
+             *         locationFontSize: int,
+             *         listWidth: int,
+             *         listHeight: int,
+             *         listOffsetX: int,
+             *         listOffsetY: int,
+             *         leftColumnWidthPixels: int,
+             *         rightColumnOffsetX: int,
+             *         rightColumnWidth: int,
+             *         detailsInnerPaddingPx: int,
+             *         maxTitleWidthPx: int,
+             *         titleFontTtfPath: string,
+             *         descriptionFontTtfPath: string,
+             *         locationFontTtfPath: string,
+             *         titleMarginBottom: int,
+             *         descriptionMarginBottom: int,
+             *         locationMarginBottom: int
+             *     }  $layout
              * @return array<string, mixed>
              */
             public function eventListEntryLayoutForTest(object $event, array $layout): array
@@ -169,14 +194,30 @@ class SongPPTLiturgySheetFeatureTest extends TestCase
         };
 
         $entry = $sheet->eventListEntryLayoutForTest($event, [
-            'titleFontTtfPath' => resource_path('fonts/Sarabun-SemiBold.ttf'),
             'listFontSize' => 20,
-            'maxTitleWidthPx' => 1000,
-            'descriptionFontTtfPath' => resource_path('fonts/Sarabun-Regular.ttf'),
             'descriptionFontSize' => 18,
+            'locationFontSize' => 11,
+            'listWidth' => 950,
+            'listHeight' => 500,
+            'listOffsetX' => 10,
+            'listOffsetY' => 80,
+            'leftColumnWidthPixels' => 220,
+            'rightColumnOffsetX' => 230,
+            'rightColumnWidth' => 730,
+            'detailsInnerPaddingPx' => 10,
+            'maxTitleWidthPx' => 1000,
+            'titleFontTtfPath' => resource_path('fonts/Sarabun-SemiBold.ttf'),
+            'descriptionFontTtfPath' => resource_path('fonts/Sarabun-Regular.ttf'),
+            'locationFontTtfPath' => resource_path('fonts/Sarabun-Light.ttf'),
+            'titleMarginBottom' => 4,
+            'descriptionMarginBottom' => 4,
+            'locationMarginBottom' => 14,
         ]);
 
-        $this->assertSame('mit Abendmahl', implode(' ', $entry['descriptionLines']));
+        $descriptionLines = $entry['descriptionLines'];
+        $this->assertIsArray($descriptionLines);
+        /** @var list<string> $descriptionLines */
+        $this->assertSame('mit Abendmahl', implode(' ', $descriptionLines));
     }
 
     public function test_long_event_lists_are_split_across_multiple_slides(): void
@@ -184,7 +225,8 @@ class SongPPTLiturgySheetFeatureTest extends TestCase
         $sheet = new class extends SongPPTLiturgySheet
         {
             /**
-             * @return array<int, Collection>
+             * @param  Collection<int, mixed>  $events
+             * @return array<int, Collection<int, mixed>>
              */
             public function paginateSlidesForTest(Collection $events): array
             {
@@ -192,8 +234,9 @@ class SongPPTLiturgySheetFeatureTest extends TestCase
             }
 
             /**
-             * @param  array<string, array<int, Collection>>  $pagesByDate
-             * @return array<string, array<int, Collection>>
+             * @param  array<int|string, array<int, Collection<int, mixed>>>  $pagesByDate
+             * @param  iterable<string, mixed>  $highlightedEventsByDate
+             * @return array<int|string, array<int, Collection<int, mixed>>>
              */
             public function suppressHighlightedOnlySlidesForTest(array $pagesByDate, iterable $highlightedEventsByDate): array
             {
@@ -258,7 +301,9 @@ class SongPPTLiturgySheetFeatureTest extends TestCase
             };
         });
 
-        $pages = $sheet->paginateSlidesForTest($events);
+        /** @var Collection<int, mixed> $typedEvents */
+        $typedEvents = $events;
+        $pages = $sheet->paginateSlidesForTest($typedEvents);
 
         $this->assertGreaterThan(1, count($pages));
         $this->assertGreaterThan(0, $pages[0]->count());
@@ -272,8 +317,9 @@ class SongPPTLiturgySheetFeatureTest extends TestCase
         $sheet = new class extends SongPPTLiturgySheet
         {
             /**
-             * @param  array<string, array<int, Collection>>  $pagesByDate
-             * @return array<string, array<int, Collection>>
+             * @param  array<int|string, array<int, Collection<int, mixed>>>  $pagesByDate
+             * @param  iterable<string, mixed>  $highlightedEventsByDate
+             * @return array<int|string, array<int, Collection<int, mixed>>>
              */
             public function suppressHighlightedOnlySlidesForTest(array $pagesByDate, iterable $highlightedEventsByDate): array
             {
@@ -291,7 +337,9 @@ class SongPPTLiturgySheetFeatureTest extends TestCase
             ],
         ];
 
-        $filteredPages = $sheet->suppressHighlightedOnlySlidesForTest($pagesByDate, [
+        /** @var array<int|string, array<int, Collection<int, mixed>>> $typedPagesByDate */
+        $typedPagesByDate = $pagesByDate;
+        $filteredPages = $sheet->suppressHighlightedOnlySlidesForTest($typedPagesByDate, [
             '2026-05-24' => collect([$highlightedEvent]),
         ]);
 

@@ -17,6 +17,7 @@ use App\Models\People\User;
 use App\Models\Places\City;
 use App\Models\Service;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
 /**
@@ -41,7 +42,7 @@ class OfferingCertificateReportFeatureTest extends TestCase
 
         $this->actingAs($user)->get(route('reports.setup', 'offeringCertificate'))
             ->assertOk()
-            ->assertInertia(fn ($page) => $page
+            ->assertInertia(fn (Assert $page) => $page
                 ->component('Report/OfferingCertificate/Setup')
                 ->has('services', 1));
     }
@@ -75,7 +76,9 @@ class OfferingCertificateReportFeatureTest extends TestCase
         $this->assertStringNotContainsString('Name Organist:in:', $html);
         $this->assertStringNotContainsString('Einzelaufstellung des Opfers', $html);
         $this->assertStringContainsString('maschinell erstellt', $html);
-        $this->assertStringContainsString('ohne Unterschrift gültig', preg_replace('/\s+/', ' ', $html));
+        $normalizedHtml = preg_replace('/\s+/', ' ', $html);
+        $this->assertIsString($normalizedHtml);
+        $this->assertStringContainsString('ohne Unterschrift gültig', $normalizedHtml);
         $this->assertStringNotContainsString('1. Unterschrift', $html);
         $this->assertStringNotContainsString('2. Unterschrift', $html);
     }

@@ -35,6 +35,8 @@ class SermonUnitTest extends AbstractSimpleModelUnitTest
     {
         $sermon = Sermon::create(['title' => 'Test Predigt', 'reference' => 'Johannes 3,16']);
         $this->assertCount(1, Sermon::all());
-        $this->assertEquals('Test Predigt', Sermon::first()->title);
+        /** @var Sermon $savedSermon Reloaded sermon from the database. */
+        $savedSermon = Sermon::first();
+        $this->assertEquals('Test Predigt', $savedSermon->title);
     }
 }

@@ -59,7 +59,7 @@ class MigrationConventionsTest extends TestCase
     {
         $unexpected = array_values(array_filter(
             $this->migrationFiles(),
-            static fn (string $file): bool => ! preg_match('/^\d{4}_\d{2}_\d{2}_\d{6}_[a-z0-9_]+\.php$/', $file)
+            static fn (string $file): bool => preg_match('/^\d{4}_\d{2}_\d{2}_\d{6}_[a-z0-9_]+\.php$/', $file) !== 1
                 && ! in_array($file, self::LEGACY_FILE_NAMES, true)
         ));
 
@@ -95,8 +95,15 @@ class MigrationConventionsTest extends TestCase
 
         foreach ($this->migrationFiles() as $file) {
             $source = file_get_contents($this->migrationDirectory().'/'.$file);
+            if (! is_string($source)) {
+                $incomplete[] = $file;
 
-            if (! preg_match('/function\s+up\s*\(/', $source) || ! preg_match('/function\s+down\s*\(/', $source)) {
+                continue;
+            }
+
+            if (preg_match('/function\s+up\s*\(/', $source) !== 1
+                || preg_match('/function\s+down\s*\(/', $source) !== 1
+            ) {
                 $incomplete[] = $file;
             }
         }

@@ -14,8 +14,11 @@
 namespace Tests\Unit\Events;
 
 use App\Events\ServiceUpdated;
+use App\Models\People\User;
 use App\Models\Service;
 use App\Models\Streaming\Broadcast;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
+use Illuminate\Database\Eloquent\Relations\Pivot;
 use ReflectionMethod;
 use Tests\TestCase;
 
@@ -25,11 +28,24 @@ use Tests\TestCase;
 class ServiceUpdatedUnitTest extends TestCase
 {
     /**
+     * Empty participant collection in the shape expected by the event.
+     *
+     * @return EloquentCollection<int, User&object{pivot: Pivot&object{category: string}}>
+     */
+    private function emptyParticipants(): EloquentCollection
+    {
+        /** @var EloquentCollection<int, User&object{pivot: Pivot&object{category: string}}> $participants */
+        $participants = new EloquentCollection;
+
+        return $participants;
+    }
+
+    /**
      * A missing YouTube broadcast does not interrupt the service update event.
      */
     public function test_missing_broadcast_is_ignored(): void
     {
-        $event = new ServiceUpdated(new Service, collect());
+        $event = new ServiceUpdated(new Service, $this->emptyParticipants());
         $method = new ReflectionMethod($event, 'updateBroadcastIfAvailable');
         $method->setAccessible(true);
 
@@ -41,7 +57,7 @@ class ServiceUpdatedUnitTest extends TestCase
      */
     public function test_available_broadcast_is_updated(): void
     {
-        $event = new ServiceUpdated(new Service, collect());
+        $event = new ServiceUpdated(new Service, $this->emptyParticipants());
         $broadcast = $this->createMock(Broadcast::class);
         $broadcast->expects($this->once())->method('update');
         $method = new ReflectionMethod($event, 'updateBroadcastIfAvailable');

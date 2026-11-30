@@ -36,7 +36,9 @@ class TeamsApiFeatureTest extends TestCase
             ->getJson(route('api.teams.byCity', $city));
 
         $response->assertOk();
-        $this->assertCount(1, $response->json());
+        $teams = $response->json();
+        $this->assertIsArray($teams);
+        $this->assertCount(1, $teams);
     }
 
     /**
@@ -51,7 +53,9 @@ class TeamsApiFeatureTest extends TestCase
             ->getJson(route('api.teams.byCity', $city));
 
         $response->assertOk();
-        $this->assertCount(0, $response->json());
+        $teams = $response->json();
+        $this->assertIsArray($teams);
+        $this->assertCount(0, $teams);
     }
 
     /**

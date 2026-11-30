@@ -14,37 +14,39 @@
 namespace Tests\Unit\Rules;
 
 use App\Rules\Zip;
+use Illuminate\Contracts\Translation\Translator;
+use Illuminate\Translation\PotentiallyTranslatedString;
 use Tests\TestCase;
 
 class ZipRuleTest extends TestCase
 {
+    /**
+     * Run the ZIP validation rule and report whether it accepted the value.
+     *
+     * @param  mixed  $value  Value passed to the rule.
+     * @return bool True when the rule produced no validation error.
+     */
     private function runRule(mixed $value): bool
     {
         $failed = false;
-        $fail = function () use (&$failed) {
+        $fail = function (string $attribute, ?string $message = null) use (&$failed): PotentiallyTranslatedString {
             $failed = true;
 
-            return new class
-            {
-                public function translate(): string
-                {
-                    return '';
-                }
-            };
+            return new PotentiallyTranslatedString($message ?? '', app(Translator::class));
         };
         (new Zip)->validate('zip', $value, $fail);
 
         return ! $failed;
     }
 
-    public function test_valid_zip_codes()
+    public function test_valid_zip_codes(): void
     {
         $this->assertTrue($this->runRule('72336'));
         $this->assertTrue($this->runRule('01234'));
         $this->assertTrue($this->runRule('99999'));
     }
 
-    public function test_invalid_zip_codes()
+    public function test_invalid_zip_codes(): void
     {
         $this->assertFalse($this->runRule('1234'));
         $this->assertFalse($this->runRule('123456'));

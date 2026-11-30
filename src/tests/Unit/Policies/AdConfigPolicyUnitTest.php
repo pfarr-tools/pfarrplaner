@@ -62,7 +62,9 @@ class AdConfigPolicyUnitTest extends TestCase
         $user = User::factory()->create();
         $user->givePermissionTo('gd-bearbeiten');
         $adConfig = AdConfig::factory()->create();
-        $user->writableCities()->attach($adConfig->service->city_id, ['permission' => 'w']);
+        $service = $adConfig->service;
+        $this->assertInstanceOf(Service::class, $service);
+        $user->writableCities()->attach($service->city_id, ['permission' => 'w']);
         $this->assertTrue($this->policy->update($user, $adConfig));
     }
 
@@ -78,7 +80,9 @@ class AdConfigPolicyUnitTest extends TestCase
         $user = User::factory()->create();
         $user->givePermissionTo('gd-bearbeiten');
         $adConfig = AdConfig::factory()->create();
-        $user->writableCities()->attach($adConfig->service->city_id, ['permission' => 'w']);
+        $service = $adConfig->service;
+        $this->assertInstanceOf(Service::class, $service);
+        $user->writableCities()->attach($service->city_id, ['permission' => 'w']);
         $this->assertTrue($this->policy->delete($user, $adConfig));
     }
 }

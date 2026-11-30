@@ -46,7 +46,7 @@ class FuneralUnitTest extends TestCase
 
     public function test_funeral_extends_abstract_model(): void
     {
-        $this->assertTrue(is_subclass_of(Funeral::class, AbstractModel::class));
+        $this->assertContains(AbstractModel::class, (array) class_parents(Funeral::class));
     }
 
     public function test_funeral_controller_class_exists(): void
@@ -68,7 +68,9 @@ class FuneralUnitTest extends TestCase
         $user->assignRole(RoleService::ROLE_SUPER_ADMIN);
         $service = Service::factory()->create();
 
-        $funeral = app(Funeral::getContractName('create'))->create($user, ['service' => $service->id]);
+        /** @var CreateFuneral $createAction Aufgelöste Erzeugungs-Aktion der Beerdigung. */
+        $createAction = app(Funeral::getContractName('create'));
+        $funeral = $createAction->create($user, ['service' => $service->id]);
 
         $this->assertInstanceOf(Funeral::class, $funeral);
         $this->assertSame($service->id, $funeral->service_id);
@@ -82,7 +84,9 @@ class FuneralUnitTest extends TestCase
         $user->assignRole(RoleService::ROLE_SUPER_ADMIN);
         $funeral = Funeral::factory()->create();
 
-        $updated = app(Funeral::getContractName('update'))->update($user, $funeral, [
+        /** @var UpdateFuneral $updateAction Aufgelöste Änderungs-Aktion der Beerdigung. */
+        $updateAction = app(Funeral::getContractName('update'));
+        $updated = $updateAction->update($user, $funeral, [
             'buried_name' => 'Karl Otto',
             'service_id' => $funeral->service_id,
         ]);
@@ -98,7 +102,9 @@ class FuneralUnitTest extends TestCase
         $user->assignRole(RoleService::ROLE_SUPER_ADMIN);
         $funeral = Funeral::factory()->create();
 
-        $result = app(Funeral::getContractName('delete'))->delete($user, $funeral);
+        /** @var DeleteFuneral $deleteAction Aufgelöste Lösch-Aktion der Beerdigung. */
+        $deleteAction = app(Funeral::getContractName('delete'));
+        $result = $deleteAction->delete($user, $funeral);
 
         $this->assertTrue($result);
         $this->assertCount(0, Funeral::all());

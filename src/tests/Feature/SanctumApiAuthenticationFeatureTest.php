@@ -88,11 +88,13 @@ final class SanctumApiAuthenticationFeatureTest extends TestCase
         $plainUser = $this->userWithVisibleCity(['api_token' => $plainToken]);
         $digestUser = User::factory()->create(['api_token' => $storedDigest]);
         $migration = require database_path('migrations/2026_11_22_000001_hash_legacy_user_api_tokens.php');
+        /** @var callable(): void $up */
+        $up = [$migration, 'up'];
 
-        $migration->up();
+        $up();
 
-        $this->assertSame(hash('sha256', $plainToken), $plainUser->fresh()->api_token);
-        $this->assertSame($storedDigest, $digestUser->fresh()->api_token);
+        $this->assertSame(hash('sha256', $plainToken), $plainUser->fresh()?->api_token);
+        $this->assertSame($storedDigest, $digestUser->fresh()?->api_token);
 
         $this->withToken($plainToken)
             ->getJson(route('api.tab.count', ['tab' => '0']))
@@ -110,6 +112,7 @@ final class SanctumApiAuthenticationFeatureTest extends TestCase
             ->assertJsonStructure(['token']);
 
         $token = $response->json('token');
+        $this->assertIsString($token);
         $personalAccessToken = PersonalAccessToken::findToken($token);
 
         $this->assertNotNull($personalAccessToken);
@@ -130,7 +133,11 @@ final class SanctumApiAuthenticationFeatureTest extends TestCase
         $this->assertArrayNotHasKey('api_token', UserResource::make($user)->resolve());
     }
 
-    /** Create a user with the city and settings needed by the API tab endpoint. */
+    /**
+     * Create a user with the city and settings needed by the API tab endpoint.
+     *
+     * @param  array<string, mixed>  $attributes  Overrides passed to the user factory.
+     */
     private function userWithVisibleCity(array $attributes = []): User
     {
         $user = User::factory()->create($attributes);

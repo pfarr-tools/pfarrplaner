@@ -62,6 +62,8 @@ class SeatingRowFeatureTest extends TestCase
         $data = SeatingRow::factory()->raw([
             'seating_section_id' => $this->section->id,
         ]);
+        $title = $data['title'];
+        self::assertIsString($title, 'Die Factory erzeugt den Sitzplatz-Titel als Zeichenkette.');
 
         $this->actingAs($this->user)
             ->post(route('seatingRow.store'), $data)
@@ -69,7 +71,7 @@ class SeatingRowFeatureTest extends TestCase
 
         $this->assertDatabaseHas('seating_rows', [
             'seating_section_id' => $this->section->id,
-            'title' => str_pad((string) $data['title'], 2, '0', STR_PAD_LEFT),
+            'title' => str_pad($title, 2, '0', STR_PAD_LEFT),
         ]);
     }
 }

@@ -62,7 +62,7 @@ class AdvertisingScreenshotTest extends ManualScreenshotTestCase
             $file = 'attachments/manual-ad-'.$index.'.svg';
             Storage::put($file, $this->exampleSvg($index));
             Attachment::create([
-                'title' => $cut ? 'Sommerabend – '.$cut : 'Sommerabend – Bildquelle',
+                'title' => $cut !== null ? 'Sommerabend – '.$cut : 'Sommerabend – Bildquelle',
                 'file' => $file,
                 'attachable_id' => $this->service->id,
                 'attachable_type' => Service::class,

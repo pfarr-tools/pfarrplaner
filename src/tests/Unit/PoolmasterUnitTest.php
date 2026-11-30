@@ -13,6 +13,7 @@
 
 namespace Tests\Unit;
 
+use App\Models\AbstractModel;
 use App\Models\Leave\Poolmaster;
 use App\Services\RoleService;
 use Carbon\Carbon;
@@ -42,9 +43,11 @@ class PoolmasterUnitTest extends AbstractModelUnitTest
         $response->assertStatus(200);
         $dateFields = array_keys(($this->modelClass)::make()->getCasts());
         foreach ($data as $key => $value) {
-            if (in_array($key, $dateFields)) {
+            if (in_array($key, $dateFields, true)) {
+                self::assertIsString($value, 'Datumsfelder werden als Zeichenkette erzeugt.');
                 $response->assertJson(fn (AssertableJson $json) => $json
-                    ->where($key, fn ($jsonValue) => str_starts_with($jsonValue, $value))
+                    ->where((string) $key, static fn (mixed $jsonValue): bool => is_string($jsonValue)
+                        && str_starts_with($jsonValue, $value))
                     ->etc()
                 );
             } else {
@@ -56,13 +59,13 @@ class PoolmasterUnitTest extends AbstractModelUnitTest
     /** Override: Poolmaster policy uses role checks, no city sync needed */
     public function test_update_via_api()
     {
-        $existing = $this->factory()->create();
+        $existing = $this->factory()->createOne();
         $this->assertTrue($this->testUser->can('update', $existing));
 
         $data = $this->factory()->raw();
         $apiRoute = 'api.'.($this->modelClass)::singularKey().'.update';
         $response = $this->actingAs($this->testUser, 'api')
-            ->patchJson(route($apiRoute, $existing->id), $data);
+            ->patchJson(route($apiRoute, $existing->getKey()), $data);
         $response->assertStatus(200);
     }
 
@@ -72,7 +75,7 @@ class PoolmasterUnitTest extends AbstractModelUnitTest
         Event::fake();
 
         $data = $this->factory()->raw();
-        $action = app(($this->modelClass)::getContractName('create'));
+        $action = $this->contractedAction(($this->modelClass)::getContractName('create'));
         $model = $action->create($this->testUser, $data);
         $this->assertIsObject($model);
         $this->assertEquals(1, ($this->modelClass)::count());
@@ -94,13 +97,14 @@ class PoolmasterUnitTest extends AbstractModelUnitTest
     {
         Event::fake();
 
-        $original = $this->factory()->create();
+        /** @var AbstractModel $original Von der Factory erzeugtes Ausgangsmodell. */
+        $original = $this->factory()->createOne();
         $data = $this->factory()->raw();
-        $action = app(($this->modelClass)::getContractName('update'));
+        $action = $this->contractedAction(($this->modelClass)::getContractName('update'));
         $model = $action->update($this->testUser, $original, $data);
         $this->assertIsObject($model);
         $this->assertEquals(1, ($this->modelClass)::count());
-        $this->assertEquals($model->id, $original->id);
+        $this->assertEquals($model->getAttribute('id'), $original->getAttribute('id'));
 
         foreach ($data as $key => $value) {
             $modelValue = $model->$key;

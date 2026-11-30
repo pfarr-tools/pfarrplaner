@@ -43,6 +43,10 @@ final class PasskeyLoginFeatureTest extends TestCase
         $challenge = session('passkey.login.challenge');
         self::assertIsArray($challenge);
         self::assertSame('login', $challenge['purpose']);
+        self::assertArrayHasKey('expires_at', $challenge);
+        self::assertArrayHasKey('issued_at', $challenge);
+        self::assertIsInt($challenge['expires_at']);
+        self::assertIsInt($challenge['issued_at']);
         self::assertSame(60, $challenge['expires_at'] - $challenge['issued_at']);
         self::assertSame([], $response->json('options.allowCredentials'));
     }
@@ -169,6 +173,7 @@ final class PasskeyLoginFeatureTest extends TestCase
         $response = (new AppPasskeyLoginResponse)->toResponse($request);
 
         $payload = json_decode((string) $response->getContent(), true, flags: JSON_THROW_ON_ERROR);
+        self::assertIsArray($payload);
         self::assertSame(url('/'), $payload['redirect']);
     }
 
@@ -185,6 +190,7 @@ final class PasskeyLoginFeatureTest extends TestCase
         $response = (new AppPasskeyLoginResponse)->toResponse($request);
 
         $payload = json_decode((string) $response->getContent(), true, flags: JSON_THROW_ON_ERROR);
+        self::assertIsArray($payload);
         self::assertSame(route('user.two-factor.recovery'), $payload['redirect']);
     }
 }
@@ -199,7 +205,7 @@ final class TestPasskeyVerificationRequest extends PasskeyVerificationRequest
     ) {}
 
     /** Return the isolated session used by the passkey controller. */
-    public function session($driver = null): Store
+    public function session(?string $driver = null): Store
     {
         return $this->sessionStore;
     }

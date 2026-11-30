@@ -46,7 +46,8 @@ class WeddingUnitTest extends TestCase
 
     public function test_wedding_extends_abstract_model(): void
     {
-        $this->assertTrue(is_subclass_of(Wedding::class, AbstractModel::class));
+        $wedding = Wedding::factory()->create();
+        $this->assertInstanceOf(AbstractModel::class, $wedding);
     }
 
     public function test_wedding_controller_class_exists(): void
@@ -68,7 +69,9 @@ class WeddingUnitTest extends TestCase
         $user->assignRole(RoleService::ROLE_SUPER_ADMIN);
         $service = Service::factory()->create();
 
-        $wedding = app(Wedding::getContractName('create'))->create($user, ['service' => $service->id]);
+        /** @var CreateWedding $creator Create action resolved from the wedding contract. */
+        $creator = app(Wedding::getContractName('create'));
+        $wedding = $creator->create($user, ['service' => $service->id]);
 
         $this->assertInstanceOf(Wedding::class, $wedding);
         $this->assertSame($service->id, $wedding->service_id);
@@ -82,7 +85,9 @@ class WeddingUnitTest extends TestCase
         $user->assignRole(RoleService::ROLE_SUPER_ADMIN);
         $wedding = Wedding::factory()->create();
 
-        $updated = app(Wedding::getContractName('update'))->update($user, $wedding, [
+        /** @var UpdateWedding $updater Update action resolved from the wedding contract. */
+        $updater = app(Wedding::getContractName('update'));
+        $updated = $updater->update($user, $wedding, [
             'spouse1_name' => 'Anna Beispiel',
             'spouse2_name' => $wedding->spouse2_name,
             'service_id' => $wedding->service_id,
@@ -99,7 +104,9 @@ class WeddingUnitTest extends TestCase
         $user->assignRole(RoleService::ROLE_SUPER_ADMIN);
         $wedding = Wedding::factory()->create();
 
-        $result = app(Wedding::getContractName('delete'))->delete($user, $wedding);
+        /** @var DeleteWedding $deleter Delete action resolved from the wedding contract. */
+        $deleter = app(Wedding::getContractName('delete'));
+        $result = $deleter->delete($user, $wedding);
 
         $this->assertTrue($result);
         $this->assertCount(0, Wedding::all());

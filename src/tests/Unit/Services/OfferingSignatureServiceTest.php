@@ -50,7 +50,7 @@ class OfferingSignatureServiceTest extends TestCase
      */
     public function test_snapshot_is_canonicalized(): void
     {
-        $service = Service::make([
+        $service = new Service([
             'id' => 42,
             'city_id' => 7,
             'date' => '2026-11-27 10:00:00',
@@ -66,8 +66,12 @@ class OfferingSignatureServiceTest extends TestCase
             ['name' => 'Anna', 'image' => 'anna-image'],
         ]);
 
-        $this->assertSame(['Anna', 'Bernd'], array_column($snapshot['signatures'], 'name'));
-        $this->assertSame('12.50', $snapshot['offering']['amount']);
-        $this->assertSame(['200' => 1, '500' => 1], $snapshot['offering']['denominations']);
+        $signatures = $snapshot['signatures'];
+        self::assertIsArray($signatures);
+        $offering = $snapshot['offering'];
+        self::assertIsArray($offering);
+        $this->assertSame(['Anna', 'Bernd'], array_column($signatures, 'name'));
+        $this->assertSame('12.50', $offering['amount']);
+        $this->assertSame(['200' => 1, '500' => 1], $offering['denominations']);
     }
 }

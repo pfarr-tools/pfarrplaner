@@ -38,9 +38,11 @@ class PeopleSelectApiFeatureTest extends TestCase
             ->getJson(route('api.people.select'));
 
         $response->assertOk();
+        /** @var list<array{id: int, name: string}> $users */
         $users = $response->json('users');
         $this->assertNotEmpty($users);
 
+        /** @var array{id: int, name: string}|null $found */
         $found = collect($users)->firstWhere('id', $other->id);
         $this->assertNotNull($found, 'Other user not found in response');
         $this->assertArrayHasKey('name', $found);
@@ -63,7 +65,10 @@ class PeopleSelectApiFeatureTest extends TestCase
             ->getJson(route('api.people.select'));
 
         $response->assertOk();
-        $found = collect($response->json('users'))->firstWhere('id', $other->id);
+        /** @var list<array{id: int, name: string}> $users */
+        $users = $response->json('users');
+        /** @var array{id: int, name: string}|null $found */
+        $found = collect($users)->firstWhere('id', $other->id);
         $this->assertNotNull($found);
         // FIRST_LAST format does not include title — title belongs to TITLE_FIRST_LAST
         $this->assertSame('Karl Schmidt', $found['name']);
@@ -90,7 +95,9 @@ class PeopleSelectApiFeatureTest extends TestCase
             ->getJson(route('api.people.select'));
 
         $response->assertOk();
-        $ids = collect($response->json('users'))->pluck('id');
+        /** @var list<array{id: int}> $users */
+        $users = $response->json('users');
+        $ids = collect($users)->pluck('id');
         $this->assertTrue($ids->contains($visible->id));
         $this->assertFalse($ids->contains($hidden->id));
     }

@@ -53,7 +53,9 @@ class SongUnitTest extends TestCase
 
     public function test_song_extends_abstract_model(): void
     {
-        $this->assertTrue(is_subclass_of(Song::class, AbstractModel::class));
+        $parents = class_parents(Song::class);
+        $this->assertIsArray($parents);
+        $this->assertContains(AbstractModel::class, $parents);
     }
 
     public function test_song_controller_classes_exist(): void
@@ -75,7 +77,9 @@ class SongUnitTest extends TestCase
         $user = User::factory()->create();
         $user->assignRole(RoleService::ROLE_SUPER_ADMIN);
 
-        $song = app(Song::getContractName('create'))->create($user, [
+        /** @var CreateSong $createAction */
+        $createAction = app(Song::getContractName('create'));
+        $song = $createAction->create($user, [
             'title' => 'Testlied',
             'verses' => [['number' => '1', 'text' => 'Strophe 1', 'refrain_before' => false, 'refrain_after' => false]],
             'songbooks' => [],
@@ -93,7 +97,9 @@ class SongUnitTest extends TestCase
         $user->assignRole(RoleService::ROLE_SUPER_ADMIN);
         $song = Song::factory()->create(['title' => 'Alt']);
 
-        $updated = app(Song::getContractName('update'))->update($user, $song, [
+        /** @var UpdateSong $updateAction */
+        $updateAction = app(Song::getContractName('update'));
+        $updated = $updateAction->update($user, $song, [
             'title' => 'Neu',
             'verses' => [['number' => '1', 'text' => 'Neue Strophe', 'refrain_before' => false, 'refrain_after' => false]],
             'songbooks' => [],
@@ -111,7 +117,9 @@ class SongUnitTest extends TestCase
         $user->assignRole(RoleService::ROLE_SUPER_ADMIN);
         $song = Song::factory()->create();
 
-        $result = app(Song::getContractName('delete'))->delete($user, $song);
+        /** @var DeleteSong $deleteAction */
+        $deleteAction = app(Song::getContractName('delete'));
+        $result = $deleteAction->delete($user, $song);
 
         $this->assertTrue($result);
         $this->assertCount(0, Song::all());
