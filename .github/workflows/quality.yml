@@ -52,6 +52,9 @@ jobs:
       - name: Repräsentative Featuretests gegen isolierte MariaDB ausführen
         run: ./planer dev test:mariadb
 
+      - name: Migrationskette auf Neuinstallation prüfen
+        run: ./planer dev migration:test
+
       - name: Mutationstest bei regelmäßigen Läufen
         if: github.event_name != 'pull_request'
         run: ./planer dev mutation:check

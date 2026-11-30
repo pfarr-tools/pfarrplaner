@@ -98,6 +98,10 @@ HTTP-Featuretests aus. Die Tests erzwingen `APP_ENV=testing`, den Host
 eigenständigen Benutzer. Die Umgebung liest keine `.env`-Datei und löscht ihr
 eigenes Volume nach jedem Lauf.
 
+`./planer dev migration:test` prüft die Migrationskonventionen und migriert
+eine frische SQLite-Testdatenbank durch die vollständige Migrationskette. Der
+Pull-Request-Workflow führt den Befehl als eigenes Gate aus.
+
 ## Regelmäßige CI-Metriken
 
 Der Workflow `Qualität` läuft zusätzlich zu Pull Requests wöchentlich montags
