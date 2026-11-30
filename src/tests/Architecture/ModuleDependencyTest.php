@@ -78,6 +78,28 @@ class ModuleDependencyTest extends TestCase
     }
 
     /**
+     * Keep the documented exception list free of stale entries.
+     */
+    public function test_documented_exceptions_still_reference_forbidden_names(): void
+    {
+        foreach (self::DOCUMENTED_EXCEPTIONS as $relativePath => $names) {
+            $path = self::APPLICATION_PATH.'/'.$relativePath;
+            self::assertFileExists($path);
+
+            $source = file_get_contents($path);
+            self::assertIsString($source);
+
+            foreach ($names as $name) {
+                self::assertContains(
+                    $name,
+                    $this->findForbiddenNames($source, [$name]),
+                    $relativePath.' does not reference '.$name.' any more; remove the exception.'
+                );
+            }
+        }
+    }
+
+    /**
      * Ensure the scanner recognizes imported and fully qualified namespace names.
      */
     public function test_namespace_scanner_detects_imported_and_fully_qualified_names(): void

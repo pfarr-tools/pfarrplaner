@@ -21,6 +21,8 @@ Im Repository-Stamm stehen folgende Befehle zur Verfügung:
   `array_filter()`. Zusätzlich erzwingt `switchConditionsMatchingType`, dass
   `switch`-Bedingungen und `case`-Werte denselben Typ haben. Die Regelauswahl
   steht in [`QUALITY.md`](../../../QUALITY.md).
+- `./planer dev architecture:check` führt die Modulgrenz-Tests in der
+  isolierten Testumgebung aus; veraltete dokumentierte Ausnahmen schlagen fehl.
 - `./planer dev taint:check` führt Psalm mit Taint-Analyse aus; die Prüfung
   muss ohne Befunde bleiben.
 - `./planer dev typecheck` prüft alle Vue-Komponenten mit vue-tsc.

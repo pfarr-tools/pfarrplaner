@@ -96,7 +96,7 @@ Befehle. Generierte Bundles unter `public/js/*.js` werden nicht analysiert.
 | SSRF-Schutz | Validierte Remote-Datei-Fetcher |
 | Barrierefreiheits-Altlasten (dokumentiert) | 57 |
 | JavaScript-Zeilenabdeckung | 26,17 % (Ratchet) |
-| PHP-Tests | 1270 bestanden, 5 übersprungen |
+| PHP-Tests | 1271 bestanden, 5 übersprungen |
 | JavaScript-Tests | 549 bestanden |
 
 Diese Werte sind bei jeder Änderung neu zu verifizieren. Eine Verschlechterung

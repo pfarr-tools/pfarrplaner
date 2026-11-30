@@ -52,9 +52,9 @@ des `PapierkorbController` auf. Diese Beispiele zeigen, dass Modelle und
 Services keine rein fachlichen, von Laravel und der Ausgabe getrennten
 Schichten sind.
 
-### Vorgeschlagene Abhängigkeitsgrenzen
+### Geltende Architekturgrenzen
 
-Für neue Änderungen sind folgende Grenzen eine sinnvolle Ausgangsbasis:
+Für neue Änderungen sind folgende Grenzen verbindlich:
 
 - Request-Validierung, HTTP-Status und Inertia- oder API-Resources bleiben an
   den HTTP-Einstiegspunkten. Actions und Models erhalten geprüfte Werte oder
@@ -69,6 +69,33 @@ Für neue Änderungen sind folgende Grenzen eine sinnvolle Ausgangsbasis:
   dürfen gemeinsame Models verwenden. Eigenständige, einander aufrufende
   Feature-Module sind damit noch nicht festgelegt.
 
+Die erlaubte Abhängigkeitsrichtung ist damit:
+
+| Von | Zu |
+| --- | --- |
+| `routes/`, `Http/` | `Actions/`, `Services/`, `Models/`, `Reports/`, `Documents/` |
+| `Actions/`, `Services/` | `Contracts/`, `Models/`, `Events/`, `Integrations/` |
+| `Models/` | andere Models, Traits, `Services/`, `Integrations/` |
+| `Events/`, `Listeners/`, `Jobs/`, `Console/` | `Models/`, `Services/` |
+
+Rückwärtsabhängigkeiten sind unzulässig: Models und Actions nicht zu `Http/`,
+`Reports/`, `Documents/`, `UI/` oder den Startseitenmodulen; Services nicht zu
+`Http/Controllers/`.
+
+Die Verantwortlichkeiten der wichtigsten Bausteine:
+
+| Baustein | Verantwortung | Nicht verantwortlich für |
+| --- | --- | --- |
+| Controller | Autorisierung, Validierung, HTTP-Status, Inertia-/API-Antworten | Fachlogik, Persistenzdetails |
+| Action | Ein klar umrissener Anwendungsfall mit Schreibzugriff | HTTP-Details, Ausgabeformate |
+| Service | Wiederverwendbare fachliche oder infrastrukturelle Abläufe | Controller-Implementierungen |
+| Model | Persistenz, Beziehungen, daran gebundene Fachlogik | Views, Reports, Dokumente |
+| Report / Document | Aufbereitung und Ausgabe für den Benutzer | Schreibzugriff auf Fachdaten |
+
+Eine eigene DTO-Schicht existiert derzeit nicht. Anwendungsfälle arbeiten mit
+Arrays, Eloquent-Modellen und expliziten Werttypen; die Typisierung erfolgt
+nach Möglichkeit über PHPDoc und `tsconfig.json` im Frontend.
+
 Die ersten beiden Grenzen werden durch `./planer dev architecture:check`
 automatisiert in der isolierten Testumgebung geprüft. Der Test scannt explizite
 PHP-Namespace-Referenzen in `Models/`, `Actions/` und `Services/` und löst
@@ -77,13 +104,21 @@ von Models und Actions zu HTTP-, Report-, Dokument- und UI-Modulen sowie neue
 Service-Abhängigkeiten zu Controllern erkannt. Dynamische Klassenauflösung,
 Laufzeitregistrierung und indirekte Aufrufe sind nicht Teil dieser Prüfung.
 
-Eine bestehende Ausnahme erlaubt `Models/People/User.php` die Referenz auf
-`App\\HomeScreens\\AbstractHomeScreen`, weil `User::getHomeScreen()` die
-gespeicherte Startseiten-Auswahl auflöst. Die Ausnahme ist im Architekturtest
-datei- und klassengenau dokumentiert. Neue Aufrufe aus Models zu Integrationen
-oder neue Querverbindungen zwischen Ausgabeformaten werden durch diese
-Einstiegsregeln nicht automatisch ausgeschlossen und bleiben bei Änderungen
-Gegenstand des Reviews.
+Bekannte Ausnahmen und Querschnittsverbindungen im Bestand:
+
+| Stelle | Verbindung | Begründung |
+| --- | --- | --- |
+| `Models/People/User.php` | `App\\HomeScreens\\AbstractHomeScreen` | `getHomeScreen()` löst die gespeicherte Startseiten-Auswahl auf; im Architekturtest datei- und klassengenau erlaubt. |
+| `Services/CalendarService.php` | `Illuminate\\Http\\Request`, `App\\Http\\Resources\\...` | Historische Vermischung von Kalenderlogik und HTTP-Ressourcen; neue Dienste sollen Requests nicht entgegennehmen. |
+| `UI/Modules/AdminModule.php`, `UI/Modules/PapierkorbModule.php` | `App\\Http\\Controllers\\PapierkorbController` | UI-Module rufen eine bestehende Zugriffsmethode des Controllers auf; langfristig in eine Service-Abfrage überführen. |
+| `Models/Service.php` | `LiturgyService`, `MinistryService`, KonfiApp-Integration, DAV-Klassen | Gewachsene Fachlogik im Modell; neue Aufrufe bitte über Actions/Services. |
+
+Der Architekturtest prüft außerdem, dass jeder dokumentierte Ausnahmeeintrag
+noch tatsächlich eine Referenz enthält; veraltete Einträge lassen den Test
+fehlschlagen. Dynamische Klassenauflösung, Laufzeitregistrierung und indirekte
+Aufrufe bleiben bewusst außerhalb der automatisierten Prüfung und werden im
+Review begutet. Die Namens- und Schichtkonventionen stehen in
+[`src/AGENTS.md`](../../../src/AGENTS.md).
 
 ## Zentrale Domänen
 
