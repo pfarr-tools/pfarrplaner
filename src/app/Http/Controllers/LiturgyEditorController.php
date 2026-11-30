@@ -65,8 +65,8 @@ class LiturgyEditorController extends Controller
         $service->load('liturgyBlocks', 'sermon');
         $liturgySheets = LiturgySheets::all();
         $services = [];
-        $autoFocusBlock = $request->get('autoFocusBlock', null);
-        $autoFocusItem = $request->get('autoFocusItem', null);
+        $autoFocusBlock = $request->input('autoFocusBlock', null);
+        $autoFocusItem = $request->input('autoFocusItem', null);
         $ministries = $this->getAvailableMinistries();
         $markers = Replacement::getList();
 
@@ -130,7 +130,7 @@ class LiturgyEditorController extends Controller
         }
 
         if ($sheet->getConfigurationPage() !== null) {
-            $config = $request->get('config', []);
+            $config = $request->input('config', []);
             abort_unless(is_array($config), 400);
             /** @var array<string, mixed> $config */
             $sheet->setConfiguration($config);

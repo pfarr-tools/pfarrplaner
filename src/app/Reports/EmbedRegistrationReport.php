@@ -101,19 +101,19 @@ class EmbedRegistrationReport extends AbstractEmbedReport
                 'singleService' => 'nullable|exists:services,id',
             ]
         );
-        $includeCities = $request->get('includeCities', []);
+        $includeCities = $request->input('includeCities', []);
         /** @var array<string> $includeCities */
         $includeCities = is_array($includeCities) ? $includeCities : [];
         $cities = implode(',', $includeCities);
-        $corsOriginValue = $request->get('cors-origin');
+        $corsOriginValue = $request->input('cors-origin');
         abort_unless(is_string($corsOriginValue), 400);
         $corsOrigin = CORS::formatUrl($corsOriginValue);
         $report = $this->getKey();
-        $singleDay = $request->get('singleDay', '');
+        $singleDay = $request->input('singleDay', '');
         if (! is_string($singleDay)) {
             $singleDay = '';
         }
-        $singleService = $request->get('singleService', '');
+        $singleService = $request->input('singleService', '');
         if ($singleDay != '') {
             $singleDay = $this->requireParsedDate(Carbon::createFromFormat('d.m.Y', $singleDay))->format('Y-m-d');
         }
@@ -132,15 +132,15 @@ class EmbedRegistrationReport extends AbstractEmbedReport
      */
     public function embed(Request $request)
     {
-        $cities = $request->get('cities', []);
+        $cities = $request->input('cities', []);
         if (! is_array($cities)) {
             $cities = is_string($cities) ? explode(',', $cities) : [];
         }
 
-        $noScript = $request->get('noScript', 0);
-        $singleService = $request->get('singleService', '');
+        $noScript = $request->input('noScript', 0);
+        $singleService = $request->input('singleService', '');
 
-        $singleDay = $request->get('singleDay', '');
+        $singleDay = $request->input('singleDay', '');
         if (! is_string($singleDay)) {
             $singleDay = '';
         }
@@ -204,7 +204,7 @@ class EmbedRegistrationReport extends AbstractEmbedReport
             $services[$service->trueDate()->format('Ymd')][] = $service;
         }
 
-        $corsOrigin = $request->get('corsOrigin', '');
+        $corsOrigin = $request->input('corsOrigin', '');
         $report = $this->getKey();
         $url = route('report.embed', compact('report', 'corsOrigin', 'singleDay', 'singleService', 'noScript'));
 

@@ -111,14 +111,14 @@ class EmbedStreamingReport extends AbstractEmbedReport
         if (! $request->has('city')) {
             abort(404);
         }
-        $nextService = Service::where('city_id', $request->get('city'))
+        $nextService = Service::where('city_id', $request->input('city'))
             ->startingFrom(Carbon::now())
             ->displayable()
             ->where('youtube_url', '!=', '')
             ->ordered()
             ->first();
 
-        $lastServices = Service::where('city_id', $request->get('city'))
+        $lastServices = Service::where('city_id', $request->input('city'))
             ->startingFrom(Carbon::now())
             ->displayable()
             ->orderedDesc()

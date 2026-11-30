@@ -48,7 +48,7 @@ class Cors
      */
     public function handle($request, Closure $next)
     {
-        $corsOrigin = $request->get('cors-origin', $request->get('corsOrigin', false));
+        $corsOrigin = $request->input('cors-origin', $request->input('corsOrigin', false));
         /** @var Response|JsonResponse $response */
         $response = $next($request);
 

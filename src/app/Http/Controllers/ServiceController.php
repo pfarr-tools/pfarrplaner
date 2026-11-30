@@ -90,9 +90,9 @@ class ServiceController extends Controller
         $service->checkIfPredicantNeeded();
 
         /** @var array<array-key, mixed>|int|string|null $tags */
-        $tags = $request->get('tags');
+        $tags = $request->input('tags');
         /** @var list<int|string>|null $serviceGroups */
-        $serviceGroups = $request->get('serviceGroups');
+        $serviceGroups = $request->input('serviceGroups');
 
         $service->tags()->sync($tags ?: []);
         $service->serviceGroups()->sync(ServiceGroup::createIfMissing($serviceGroups ?: []));
@@ -164,7 +164,7 @@ class ServiceController extends Controller
      */
     public function edit(Request $request, Service $service, $tab = 'home')
     {
-        if ($request->get('tab') === 'ads') {
+        if ($request->input('tab') === 'ads') {
             return redirect()->route('service.ads', $service->slug);
         }
 
@@ -193,7 +193,7 @@ class ServiceController extends Controller
         Gate::authorize('update', $service);
         $authUser = Auth::user();
         abort_unless($authUser instanceof User, 403);
-        $tab = $request->get('tab', 'home');
+        $tab = $request->input('tab', 'home');
         $service->load(
             ['attachments', 'comments', 'bookings', 'liturgyBlocks', 'tags', 'serviceGroups', 'relatedCities', 'adConfigs']
         );
@@ -318,14 +318,14 @@ class ServiceController extends Controller
 
         $service->refresh();
 
-        if ($request->get('format', null) == 'json') {
+        if ($request->input('format', null) == 'json') {
             return \response()->json($service);
         }
 
-        $closeAfterSaving = $request->get('closeAfterSaving', 1);
+        $closeAfterSaving = $request->input('closeAfterSaving', 1);
         if ($closeAfterSaving) {
             /** @var string $route */
-            $route = $request->get('routeBack') ?: '';
+            $route = $request->input('routeBack') ?: '';
             if ($route) {
                 return redirect($route)->with('success', $success);
             } else {
@@ -505,7 +505,7 @@ class ServiceController extends Controller
         if (! $request->has($key)) {
             return [];
         }
-        $value = $request->get($key);
+        $value = $request->input($key);
         if (! is_array($value)) {
             /** @var string $stringValue */
             $stringValue = $value;

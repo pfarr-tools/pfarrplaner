@@ -75,7 +75,7 @@ class BaptismController extends AbstractCRUDController
     public function create(Request $request)
     {
         if ($request->filled('service_id')) {
-            Gate::authorize('update', Service::findOrFail($request->get('service_id')));
+            Gate::authorize('update', Service::findOrFail($request->input('service_id')));
         } else {
             Gate::authorize('create', Baptism::class);
         }

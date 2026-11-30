@@ -111,7 +111,7 @@ class AbstractCRUDController extends Controller
             if (! $request->has($this->modelName())) {
                 abort(404);
             }
-            $id = $request->get($this->modelName());
+            $id = $request->input($this->modelName());
         }
 
         return ($this->modelClass)::with($relations)->whereKey($id)->firstOrFail();
@@ -172,7 +172,7 @@ class AbstractCRUDController extends Controller
         $newModel->fill($this->preFillNewModel($request));
         $data[($this->modelClass)::propKey()] = $newModel;
         if ($request->has('tab')) {
-            $data['tab'] = $request->get('tab');
+            $data['tab'] = $request->input('tab');
         }
 
         return Inertia::render(($this->modelClass)::getVuePath('editor'), $data);
@@ -207,7 +207,7 @@ class AbstractCRUDController extends Controller
         Gate::authorize('update', $model);
         $data = $this->getResourcesForEditor($request, $model);
         if ($request->has('tab')) {
-            $data['tab'] = $request->get('tab');
+            $data['tab'] = $request->input('tab');
         }
 
         return Inertia::render(($this->modelClass)::getVuePath('editor'),

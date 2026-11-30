@@ -84,7 +84,7 @@ class TermineReplacer extends AbstractReplacer
             foreach ($eventsArray as $event) {
                 /** @var Carbon $eventStart */
                 $eventStart = is_array($event) ? $event['start'] : $event->trueDate();
-                $dateFormat = $ctr ? '%A, %d. %B' : '%A, %d. %B %Y';
+                $dateFormat = $ctr ? 'dddd, D. MMMM' : 'dddd, D. MMMM YYYY';
                 $done = false;
 
                 if (is_array($event)) {
@@ -105,16 +105,14 @@ class TermineReplacer extends AbstractReplacer
 
                         $text .= $this->renderParagraph(
                             ($serviceDate->format('Ymd') == $eventStart->format('Ymd')) ?
-                                'Heute' : (string) strftime($dateFormat, $eventStart->getTimestamp())
+                                'Heute' : Carbon::parse($eventStart)->setTimezone('Europe/Berlin')->isoFormat($dateFormat)
                         );
                     }
 
                     if (is_array($event)) {
+                        $eventTime = Carbon::parse($eventStart)->setTimezone('Europe/Berlin')->format('H.i').' Uhr';
                         $text .= $this->renderParagraph(
-                            (isset($event['allDay']) && $event['allDay']) ? '' : strftime(
-                                '%H.%M Uhr',
-                                $eventStart->getTimestamp()
-                            )."\t".trim(
+                            (isset($event['allDay']) && $event['allDay']) ? '' : $eventTime."\t".trim(
                                 StringTool::sanitizeXMLString(
                                     $event['title']
                                 ).' ('.StringTool::sanitizeXMLString($event['place']).')'

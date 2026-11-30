@@ -80,7 +80,7 @@ class FuneralController extends AbstractCRUDController
      */
     public function create(Request $request): RedirectResponse
     {
-        $service = Service::findOrFail($request->get('service') ?: $request->get('service_id'));
+        $service = Service::findOrFail($request->input('service') ?: $request->input('service_id'));
         Gate::authorize('create', [Funeral::class, $service]);
         $user = $request->user();
         abort_unless($user instanceof User, 401);
@@ -157,18 +157,18 @@ class FuneralController extends AbstractCRUDController
             $specialLocation = $data['location'];
             $data['location'] = 0;
             $time = $date->format('H:i');
-            $ccLocation = $request->get('cc_location') ?: '';
+            $ccLocation = $request->input('cc_location') ?: '';
         } else {
             if ($data['location']) {
                 $location = Location::find((int) $data['location']);
                 abort_unless($location instanceof Location, 404);
                 $time = $date->format('H:i');
-                $ccLocation = $request->get('cc_location') ?: ($request->get(
+                $ccLocation = $request->input('cc_location') ?: ($request->input(
                     'cc'
                 ) ? $location->cc_default_location : '');
             } else {
                 $time = $date->format('H:i');
-                $ccLocation = $request->get('cc_location') ?: '';
+                $ccLocation = $request->input('cc_location') ?: '';
             }
         }
 

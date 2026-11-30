@@ -158,7 +158,7 @@ class KonfiAppQRReport extends AbstractPDFDocumentReport
      */
     public function single(Request $request)
     {
-        $serviceId = $request->get('service');
+        $serviceId = $request->input('service');
         abort_unless(is_int($serviceId) || is_string($serviceId), 404);
         $service = Service::findOrFail((int) $serviceId);
         $services[$service->locationText()][] = $service;
@@ -167,7 +167,7 @@ class KonfiAppQRReport extends AbstractPDFDocumentReport
             abort(404);
         }
         $types = KonfiAppIntegration::get($city)->listEventTypes();
-        $copies = $request->get('copies', 1);
+        $copies = $request->input('copies', 1);
 
         return $this->sendToFile(
             $service->trueDate()->format('Ymd').' QR-Code.pdf',

@@ -91,7 +91,7 @@ class PersonReport extends AbstractPDFDocumentReport
         $userIds = is_array($data['person']) ? $data['person'] : [$data['person']];
         $users = User::whereIn('id', $userIds)->get();
 
-        $highlight = $request->get('highlight');
+        $highlight = $request->input('highlight');
         $highlight = is_string($highlight) ? $highlight : '';
 
         $services = Service::with(['location'])
@@ -111,8 +111,8 @@ class PersonReport extends AbstractPDFDocumentReport
                 static::FILE_SIGNATURE,
                 [$data['start'], $data['end']]),
             [
-                'start' => $request->get('start'),
-                'end' => $request->get('end'),
+                'start' => $request->input('start'),
+                'end' => $request->input('end'),
                 'highlight' => $users,
                 'services' => $services,
             ],

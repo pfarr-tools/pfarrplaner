@@ -129,7 +129,7 @@ class BekanntgabenReplacer extends AbstractReplacer
                     $place = $event['place'] ?? '';
                     $eventPlace = is_scalar($place) ? (string) $place : '';
                 }
-                $dateFormat = $ctr ? '%A, %d. %B' : '%A, %d. %B %Y';
+                $dateFormat = $ctr ? 'dddd, D. MMMM' : 'dddd, D. MMMM YYYY';
                 $done = false;
 
                 if (is_array($event)) {
@@ -150,16 +150,14 @@ class BekanntgabenReplacer extends AbstractReplacer
 
                         $text .= $this->renderParagraph(
                             ($service->trueDate()->format('Ymd') == $eventStart->format('Ymd')) ?
-                                'Heute' : (string) strftime($dateFormat, $eventStart->getTimestamp())
+                                'Heute' : Carbon::parse($eventStart)->setTimezone('Europe/Berlin')->isoFormat($dateFormat)
                         );
                     }
 
                     if (is_array($event)) {
+                        $eventTime = Carbon::parse($eventStart)->setTimezone('Europe/Berlin')->format('H.i').' Uhr';
                         $text .= $this->renderParagraph(
-                            (isset($event['allDay']) && $event['allDay']) ? '' : strftime(
-                                '%H.%M Uhr',
-                                $eventStart->getTimestamp()
-                            )."\t".trim(
+                            (isset($event['allDay']) && $event['allDay']) ? '' : $eventTime."\t".trim(
                                 StringTool::sanitizeXMLString($eventTitle).' ('.StringTool::sanitizeXMLString($eventPlace).')'
                             )
                         );

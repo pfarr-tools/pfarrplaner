@@ -30,10 +30,14 @@
 
 namespace App\Http\Middleware;
 
-use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken as Middleware;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery as Middleware;
 
 /**
- * Class VerifyCsrfToken
+ * Projekt-spezifische CSRF-Middleware mit den Ausnahmen für den Livechat.
+ *
+ * Der Klassenname bleibt erhalten, weil er als Middleware-Alias und in der
+ * Sanctum-Konfiguration referenziert wird; die veraltete Laravel-Basisklasse
+ * wurde durch PreventRequestForgery ersetzt.
  */
 class VerifyCsrfToken extends Middleware
 {

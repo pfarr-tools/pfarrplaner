@@ -240,7 +240,7 @@ class AnnouncementsReport extends AbstractWordDocumentReport
         if (! $request->has('service')) {
             abort(404);
         }
-        $serviceId = $request->get('service');
+        $serviceId = $request->input('service');
         if (! is_numeric($serviceId)) {
             abort(404);
         }

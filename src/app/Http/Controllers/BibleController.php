@@ -53,8 +53,8 @@ class BibleController extends Controller
         /** @var array<int, array{text: array<int, array{verse: string, text: string}>}> $bibleText */
         $bibleText = (new BibleText($version))->get($ref);
 
-        $showVerseNumbers = $request->get('showVerseNumbers', true);
-        $showReference = $request->get('showReference', false);
+        $showVerseNumbers = $request->input('showVerseNumbers', true);
+        $showReference = $request->input('showReference', false);
 
         foreach ($bibleText as $range) {
             foreach ($range['text'] as $verse) {

@@ -199,7 +199,7 @@ class AbsenceRequest extends FormRequest
         }
 
         if ($this->has('id')) {
-            $this->absence = Absence::query()->whereKey($this->get('id'))->first();
+            $this->absence = Absence::query()->whereKey($this->input('id'))->first();
 
             return $this->absence;
         }
@@ -208,7 +208,7 @@ class AbsenceRequest extends FormRequest
             return null;
         }
 
-        $user = User::query()->whereKey($this->get('user_id'))->first();
+        $user = User::query()->whereKey($this->input('user_id'))->first();
         if ($user === null) {
             return null;
         }

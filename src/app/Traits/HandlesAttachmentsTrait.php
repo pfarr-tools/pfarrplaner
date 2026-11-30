@@ -53,9 +53,9 @@ trait HandlesAttachmentsTrait
         /** @var Service $object */
         if ($request->hasFile('attachments')) {
             $files = $request->file('attachments');
-            $descriptions = (array) $request->get('attachment_text', []);
+            $descriptions = (array) $request->input('attachment_text', []);
             /** @var string $cut */
-            $cut = $request->get('cut');
+            $cut = $request->input('cut');
             if (count($files) === 1 && $cut) {
                 $this->replaceAttachmentCut($object, $cut);
             }
@@ -75,21 +75,21 @@ trait HandlesAttachmentsTrait
             }
         } elseif ($request->has('uploadFromUrl')) {
             /** @var string $uploadFromUrl */
-            $uploadFromUrl = $request->get('uploadFromUrl');
+            $uploadFromUrl = $request->input('uploadFromUrl');
             $path = 'attachments/'.Str::random(32).'.'.pathinfo($uploadFromUrl, PATHINFO_EXTENSION);
             Storage::put($path, (string) file_get_contents($uploadFromUrl));
-            $description = $request->get('attachment_text') ?: 'ohne Beschreibung';
+            $description = $request->input('attachment_text') ?: 'ohne Beschreibung';
             $object->attachments()->create(['title' => $description, 'file' => $path]);
         } elseif ($request->has('uploadFromInbox')) {
             /** @var string $inboxPath */
             $inboxPath = config('inbox.path');
             /** @var string $uploadFromInbox */
-            $uploadFromInbox = $request->get('uploadFromInbox');
-            $description = $request->get('attachment_text') ?: 'ohne Beschreibung';
+            $uploadFromInbox = $request->input('uploadFromInbox');
+            $description = $request->input('attachment_text') ?: 'ohne Beschreibung';
             $fileOrigin = storage_path($inboxPath.'/'.$uploadFromInbox);
             if (file_exists($fileOrigin)) {
                 /** @var string $uploadFromUrl */
-                $uploadFromUrl = $request->get('uploadFromUrl');
+                $uploadFromUrl = $request->input('uploadFromUrl');
                 $path = 'attachments/'.Str::random(32).'.'.pathinfo($uploadFromUrl, PATHINFO_EXTENSION);
                 Storage::put($path, (string) file_get_contents($fileOrigin));
                 unlink($fileOrigin);
@@ -130,7 +130,7 @@ trait HandlesAttachmentsTrait
         /** @var Service $object */
         if ($request->has('remove_attachment')) {
             /** @var array<int, int|string> $attachmentIds */
-            $attachmentIds = $request->get('remove_attachment');
+            $attachmentIds = $request->input('remove_attachment');
             foreach ($attachmentIds as $attachmentId) {
                 if (! method_exists($object, 'attachments')) {
                     continue;

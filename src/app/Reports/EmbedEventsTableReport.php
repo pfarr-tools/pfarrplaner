@@ -98,8 +98,8 @@ class EmbedEventsTableReport extends AbstractEmbedReport
         );
 
         $cities = $data['cities'];
-        $days = $request->get('numDays');
-        $corsOrigin = $request->get('cors-origin');
+        $days = $request->input('numDays');
+        $corsOrigin = $request->input('cors-origin');
         $report = $this->getKey();
 
         $url = route('report.embed', compact('report', 'days', 'cities', 'corsOrigin'));
@@ -118,13 +118,13 @@ class EmbedEventsTableReport extends AbstractEmbedReport
     public function embed(Request $request)
     {
 
-        $cityIds = $request->get('cities', [$request->get('city')]);
+        $cityIds = $request->input('cities', [$request->input('city')]);
         if (empty($cityIds)) {
             abort(404);
         }
 
         /** @var int|string $days Angeforderte Anzahl der Tage. */
-        $days = $request->get('days', 8);
+        $days = $request->input('days', 8);
 
         $start = Carbon::now('Europe/Berlin')->startOfDay();
         $end = $start->copy()->addDays((int) $days)->endOfDay();

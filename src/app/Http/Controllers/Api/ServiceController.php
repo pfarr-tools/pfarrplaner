@@ -171,13 +171,13 @@ class ServiceController extends Controller
 
         if ($request->has('tags')) {
             /** @var array<int|string>|int|string|null $tags */
-            $tags = $request->get('tags');
+            $tags = $request->input('tags');
             $service->tags()->sync($tags ?: []);
         }
 
         if ($request->has('serviceGroups')) {
             /** @var list<int|string> $serviceGroups */
-            $serviceGroups = $request->get('serviceGroups') ?: [];
+            $serviceGroups = $request->input('serviceGroups') ?: [];
             $service->serviceGroups()->sync(ServiceGroup::createIfMissing($serviceGroups));
         }
         $this->handleAttachments($request, $service);

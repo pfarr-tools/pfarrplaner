@@ -48,7 +48,7 @@ class AdCentralController extends Controller
         $userId = null;
         if (! $request->user()) {
             if ($request->has('user')) {
-                $userId = $request->get('user');
+                $userId = $request->input('user');
             }
         } else {
             $userId = $request->user()->id;

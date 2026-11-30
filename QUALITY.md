@@ -115,6 +115,12 @@ deaktiviert beziehungsweise auf die bisherigen Werte gesetzt.
 | `switchConditionsMatchingType` | 1 | Aktiviert. Die mehrdeutige `switch`-Prüfung des booleschen Feldes `include_vacations` wurde durch die bereits vorhandene Wahrheitsprüfung ersetzt und mit `CalendarConnectionVacationSyncFeatureTest` abgesichert. |
 | `numericOperandsInArithmeticOperators` | 7 | Zurückgestellt. Datumsberechnungen für PDF-Ausgaben und Sitzplatzberechnungen benötigen eigene Entscheidungen zum Umgang mit fehlenden Werten. |
 | `booleansInConditions` | 962 | Zurückgestellt. Die Regel würde zahlreiche etablierte Prüfungen auf vorhandene Modelle, Texte und Listen umstellen. |
+| `phpstan-deprecation-rules` | 295 | **Aktiviert.** Alle Befunde an der Ursache behoben: 241 `Request::get()` → `input()`, `utf8_decode()`/`utf8_encode()` → `mb_convert_encoding`, `strftime()` → Carbon/`date()`, veraltete Laravel-Middleware-Basisklassen und `ValidationRule` ersetzt. 26 Meldungen betreffen die als Ganzes deprecierte PhpSpreadsheet-2.x–4.x-Linie; Release 5 ist von 12 Security-Advisories betroffen und blockiert das Audit-Gate. Dafür existiert ausschließlich eine eng auf `app/Reports/*` und genau diesen Upstream-Hinweis begrenzte, dokumentierte Ausnahme in `phpstan.neon`. |
+| `phpstan-phpunit` | 1000+ | Zurückgestellt. Die Analyse der Testsuite ergab über 1000 Befunde; PHPStan analysiert derzeit bewusst nur `app`, `routes` und `database`. |
+
+Die PHPStan-Baseline ist leer. `@phpstan-ignore`, `@psalm-suppress` und
+`ignoreErrors` sind in `app`, `routes` und `database` nicht vorhanden; es gibt
+also keine unbegründeten Ausnahmen abzubauen.
 
 ## Regeln für Entwicklung und KI-Agenten
 

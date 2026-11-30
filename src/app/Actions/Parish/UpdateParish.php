@@ -75,7 +75,7 @@ class UpdateParish extends AbstractUpdateAction implements UpdatesParishes
 
         // import street ranges from csv
         /** @var string $csv */
-        $csv = request()->get('csv', '');
+        $csv = request()->input('csv', '');
         if ($csv) {
             $ctr = $parish->importStreetsFromCSV($user, $csv);
         }

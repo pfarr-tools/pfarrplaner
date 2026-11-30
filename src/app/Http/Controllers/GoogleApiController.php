@@ -70,15 +70,15 @@ class GoogleApiController extends Controller
         abort_unless(YoutubeIntegration::isConfigured(), 503, 'Die Google-YouTube-Integration ist nicht konfiguriert.');
 
         if ($request->has('state')) {
-            $stateParam = $request->get('state');
+            $stateParam = $request->input('state');
             abort_unless(is_string($stateParam), 404);
             $state = json_decode($stateParam, true);
             abort_unless(is_array($state) && isset($state['city']), 404);
             $city = City::query()->whereKey($state['city'])->firstOrFail();
             $nextStep = $state['nextStep'] ?? '';
         } elseif ($request->has('city')) {
-            $city = City::query()->whereKey($request->get('city'))->firstOrFail();
-            $nextStep = $request->get('nextStep', '');
+            $city = City::query()->whereKey($request->input('city'))->firstOrFail();
+            $nextStep = $request->input('nextStep', '');
         } else {
             abort(404);
         }
@@ -119,7 +119,7 @@ class GoogleApiController extends Controller
                 return redirect($auth_url);
             }
         } else {
-            $code = $request->get('code');
+            $code = $request->input('code');
             abort_unless(is_string($code), 400);
             $client->fetchAccessTokenWithAuthCode($code);
             $token = $client->getAccessToken();
@@ -151,7 +151,7 @@ class GoogleApiController extends Controller
     {
         $broadcast = Broadcast::create($service);
         $service->update(['youtube_url' => $broadcast->getSharerUrl()]);
-        if ($request->get('json', false)) {
+        if ($request->input('json', false)) {
             return response()->json(
                 ['url' => $broadcast->getSharerUrl(), 'liveDashboard' => $broadcast->getLiveDashboardUrl()]
             );

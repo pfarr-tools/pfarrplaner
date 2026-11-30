@@ -106,7 +106,7 @@ class ImportableSchedule
             $this->imports[] = $file;
         }
         $this->schedule->addItem([
-            'Caption' => utf8_decode($title),
+            'Caption' => mb_convert_encoding($title, 'ISO-8859-1', 'UTF-8'),
             'Color' => SongBeamer::LOGO_COLOR,
             'FileName' => 'imports://'.basename($file),
             'Props' => [],
@@ -135,7 +135,7 @@ class ImportableSchedule
     public function addSectionTitle($title)
     {
         $this->schedule->addItem([
-            'Caption' => utf8_decode($title),
+            'Caption' => mb_convert_encoding($title, 'ISO-8859-1', 'UTF-8'),
             'Color' => '@@clWhite',
             'BGColor' => SongBeamer::LOGO_COLOR,
             'Props' => [],
@@ -152,7 +152,7 @@ class ImportableSchedule
     {
         $title = is_string($item) ? $item : $item->title;
         $this->schedule->addItem([
-            'Caption' => utf8_decode($title),
+            'Caption' => mb_convert_encoding($title, 'ISO-8859-1', 'UTF-8'),
             'Color' => '@@clGray',
             'Props' => [],
         ]);
@@ -173,7 +173,7 @@ class ImportableSchedule
             $suffix = ': '.str_replace('–', '-', is_string($reference) ? $reference : '');
         }
         $this->schedule->addItem([
-            'Caption' => utf8_decode($title.$suffix),
+            'Caption' => mb_convert_encoding($title.$suffix, 'ISO-8859-1', 'UTF-8'),
             'Color' => '@@clGray',
             'Props' => [],
         ]);

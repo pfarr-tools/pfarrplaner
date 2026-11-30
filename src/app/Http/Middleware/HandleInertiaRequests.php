@@ -99,7 +99,7 @@ class HandleInertiaRequests extends Middleware
             'manualBaseUrl' => config('app.manual_url'),
             'version' => $version,
             'pixabayEnabled' => filled(config('pixabay.api_key')),
-            'activeTab' => request()->get('tab', 'home'),
+            'activeTab' => request()->input('tab', 'home'),
             'labels' => fn () => config('labels'),
             'bible' => fn () => [
                 'versions' => array_keys((array) config('bible.versions', [])),

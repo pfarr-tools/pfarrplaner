@@ -104,7 +104,11 @@ class PMWueStudyHelper extends AbstractStudyHelper
 
             $doc = new \DOMDocument;
             $doc->loadHTML(
-                utf8_decode(Str::between($content, '<!--TYPO3SEARCH_begin-->', '<!--TYPO3SEARCH_end-->'))
+                mb_convert_encoding(
+                    Str::between($content, '<!--TYPO3SEARCH_begin-->', '<!--TYPO3SEARCH_end-->'),
+                    'ISO-8859-1',
+                    'UTF-8'
+                )
             );
             $finder = new \DomXPath($doc);
             $sections = $finder->query("//*[contains(concat(' ', normalize-space(@class), ' '), ' section ')]");

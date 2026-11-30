@@ -221,7 +221,7 @@ class RitesReport extends AbstractWordDocumentReport
         /** @var array{includeCities: array<int, int>} $data */
         $data = $this->data;
         if (count($data['includeCities']) > 1 && $service->city !== null) {
-            $run->addText('('.substr(utf8_decode($service->city->name), 0, 1).')');
+            $run->addText('('.mb_substr($service->city->name, 0, 1).')');
         }
         $run->addText("\t");
     }

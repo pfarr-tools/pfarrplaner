@@ -116,7 +116,7 @@ class SermonController extends Controller
         $user = Auth::user();
         abort_unless($user instanceof User, 401);
         $events = [];
-        $includeText = $request->get('includeText', false);
+        $includeText = $request->input('includeText', false);
 
         $tmpSermons = Sermon::with('services')
             ->whereHas(

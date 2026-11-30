@@ -146,7 +146,7 @@ class DownloadController extends Controller
         }
         $prettyName = $prettyName ? FileHelper::normalizeFilename($prettyName) : basename($path);
         if (Storage::exists('attachments/'.$path)) {
-            return $request->get('download', false) ? Storage::download('attachments/'.$path) : Storage::response('attachments/'.$path);
+            return $request->input('download', false) ? Storage::download('attachments/'.$path) : Storage::response('attachments/'.$path);
         }
         abort(404);
     }

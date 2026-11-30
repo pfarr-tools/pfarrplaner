@@ -70,7 +70,7 @@ class Psalm extends AbstractSngFile
             $text .= $this->line('---');
             foreach ($verse as $line) {
                 $indent = Str::startsWith($line, "\t") ? 4 : 0;
-                $text .= utf8_decode($this->wordWrap(str_replace("\t", '', $line), $indent));
+                $text .= mb_convert_encoding($this->wordWrap(str_replace("\t", '', $line), $indent), 'ISO-8859-1', 'UTF-8');
             }
         }
 

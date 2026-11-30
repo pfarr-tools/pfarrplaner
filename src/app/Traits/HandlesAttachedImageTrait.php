@@ -69,7 +69,7 @@ trait HandlesAttachedImageTrait
                     'model' => $modelObject, 'id' => $model, 'field' => $imageField]);
             }
         } elseif ($request->has('uploadFromUrl')) {
-            $uploadFromUrl = $request->get('uploadFromUrl');
+            $uploadFromUrl = $request->input('uploadFromUrl');
             if (! is_string($uploadFromUrl)) {
                 return null;
             }

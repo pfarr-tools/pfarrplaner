@@ -60,7 +60,7 @@ class RegulatoryReport extends AbstractReport
      */
     public function setup()
     {
-        $preselectedService = \request()->get('service', null);
+        $preselectedService = \request()->input('service', null);
         $services = Service::inCities($this->authenticatedUser()->writableCities->pluck('id'))
             ->startingFrom(Carbon::now())
             ->ordered()

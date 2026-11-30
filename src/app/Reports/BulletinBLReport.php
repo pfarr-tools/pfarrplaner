@@ -159,9 +159,9 @@ class BulletinBLReport extends AbstractPDFDocumentReport
             ]
         );
 
-        $includeCities = $request->get('includeCities');
-        $start = $request->get('start');
-        $end = $request->get('end');
+        $includeCities = $request->input('includeCities');
+        $start = $request->input('start');
+        $end = $request->input('end');
 
         $locations = Location::with('alternateLocation')->inCities($includeCities)->get();
         $user = $this->authenticatedUser();
@@ -176,7 +176,7 @@ class BulletinBLReport extends AbstractPDFDocumentReport
      */
     public function empty(Request $request)
     {
-        $locationIds = $request->get('locations');
+        $locationIds = $request->input('locations');
         $locationIds = is_array($locationIds) ? $locationIds : [];
         $user = $this->authenticatedUser();
         $user->setSetting(
@@ -185,11 +185,11 @@ class BulletinBLReport extends AbstractPDFDocumentReport
         );
         $locations = Location::whereIn('id', $locationIds)->get();
 
-        $start = $request->get('start');
-        $end = $request->get('end');
+        $start = $request->input('start');
+        $end = $request->input('end');
         $start = is_string($start) ? $start : '';
         $end = is_string($end) ? $end : '';
-        $includeCities = $request->get('includeCities');
+        $includeCities = $request->input('includeCities');
 
         $empty = [];
 
@@ -285,11 +285,11 @@ class BulletinBLReport extends AbstractPDFDocumentReport
             $data = [];
         }
 
-        $start = $request->get('start');
-        $end = $request->get('end');
+        $start = $request->input('start');
+        $end = $request->input('end');
         $start = is_string($start) ? $start : '';
         $end = is_string($end) ? $end : '';
-        $empty = $request->get('empty');
+        $empty = $request->input('empty');
 
         $dayListInput = $data['dayList'];
         $dayList = is_array($dayListInput) ? $dayListInput : [];
@@ -306,7 +306,7 @@ class BulletinBLReport extends AbstractPDFDocumentReport
             ->get()
             ->groupBy(['location_id', 'key_date']);
 
-        $includeCities = $request->get('includeCities');
+        $includeCities = $request->input('includeCities');
         $dayIds = $days = $dayList;
 
         $locationOrder = array_flip($locationIds);
@@ -362,7 +362,7 @@ class BulletinBLReport extends AbstractPDFDocumentReport
             $specialServices[$group]['options'] = compact('sameLocation', 'sameTime', 'location', 'time', 'group');
         }
 
-        $emptyInput = $request->get('empty');
+        $emptyInput = $request->input('empty');
         $empty = is_array($emptyInput) ? $emptyInput : [];
 
         $this->idml = new IDML(base_path('assets/idml/ev3.idml'), 'ev3');

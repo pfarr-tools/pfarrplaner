@@ -74,7 +74,7 @@ class HomeController extends Controller
         }
 
         RedirectorService::saveCurrentRoute();
-        $activeTab = $request->get('tab', $activeTab);
+        $activeTab = $request->input('tab', $activeTab);
 
         $homeScreenSetting = Auth::user()->getSetting('homeScreen', 'homescreen:configurable');
         if (is_array($homeScreenSetting)) {

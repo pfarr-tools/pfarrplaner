@@ -57,7 +57,7 @@ class LocationController extends AbstractCRUDController
     protected function preFillNewModel(Request $request): array
     {
         $data = parent::preFillNewModel($request);
-        $data['city_id'] = $request->get('city') ?? null;
+        $data['city_id'] = $request->input('city') ?? null;
 
         return $data;
     }

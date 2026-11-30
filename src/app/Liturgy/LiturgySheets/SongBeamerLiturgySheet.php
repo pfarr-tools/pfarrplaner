@@ -106,7 +106,7 @@ class SongBeamerLiturgySheet extends AbstractLiturgySheet
                 '$$M=Mitwirkende'
                 ."\r\n"
                 .'<h:20><valign:bottom><align:right><wordwrap>'
-                .utf8_decode($service->credits)
+                .mb_convert_encoding($service->credits, 'ISO-8859-1', 'UTF-8')
                 .'</wordwrap></align:right></valign></h:20>',
                 [],
                 ['UseSongProfile' => '@@True'],

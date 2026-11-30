@@ -157,7 +157,7 @@ class GiroCodeQRReport extends AbstractPDFDocumentReport
     public function single(Request $request)
     {
         /** @var int|string|null $serviceId */
-        $serviceId = $request->get('service');
+        $serviceId = $request->input('service');
         $service = Service::findOrFail((int) $serviceId);
         $services[$service->locationText()][] = $service;
         $city = $service->city;
@@ -165,7 +165,7 @@ class GiroCodeQRReport extends AbstractPDFDocumentReport
             abort(404);
         }
         $types = KonfiAppIntegration::get($city)->listEventTypes();
-        $copies = $request->get('copies', 1);
+        $copies = $request->input('copies', 1);
 
         return $this->sendToFile(
             $service->trueDate()->format('Ymd').' QR-Code.pdf',

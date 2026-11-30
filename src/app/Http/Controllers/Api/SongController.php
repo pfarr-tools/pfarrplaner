@@ -200,10 +200,10 @@ class SongController extends AbstractApiCRUDController
         $song->refresh();
         $song->load(Song::$relationsForEditor);
 
-        $id = $request->get('ref');
+        $id = $request->input('ref');
         if ($id < 1000000) {
             /** @var array{id: int|string} $songbook */
-            $songbook = $request->get('songbook');
+            $songbook = $request->input('songbook');
             $songReference = SongReference::where('song_id', $song->id)
                 ->where('songbook_id', $songbook['id'])
                 ->firstOrFail();

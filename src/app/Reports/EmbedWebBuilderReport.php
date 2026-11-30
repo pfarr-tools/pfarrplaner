@@ -172,7 +172,7 @@ class EmbedWebBuilderReport extends AbstractEmbedReport
     {
         $validationRules = $this->validationRules;
         if ($request->has('template')) {
-            $template = $request->get('template');
+            $template = $request->input('template');
             if (! is_string($template)) {
                 return $validationRules;
             }

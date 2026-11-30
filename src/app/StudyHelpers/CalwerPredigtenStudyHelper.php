@@ -65,7 +65,11 @@ class CalwerPredigtenStudyHelper extends AbstractStudyHelper
         if ('' == ($content = $this->getContent($url))) {
             return [];
         }
-        $content = utf8_decode(Str::replace('–', '-', Str::betweenFirst($content, '<ul id="ajax_list_li" class="sermonlist resultlist">', '</ul>')));
+        $content = mb_convert_encoding(
+            Str::replace('–', '-', Str::betweenFirst($content, '<ul id="ajax_list_li" class="sermonlist resultlist">', '</ul>')),
+            'ISO-8859-1',
+            'UTF-8'
+        );
         $doc = new \DOMDocument;
         $doc->loadHTML($content);
 

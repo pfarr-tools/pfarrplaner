@@ -156,12 +156,12 @@ class AbsenceController extends Controller
         $user = $request->user();
         abort_unless($user instanceof User, 403);
         /** @var array<int|string, mixed> $replacements */
-        $replacements = $request->get('replacements') ?: [];
+        $replacements = $request->input('replacements') ?: [];
         $absence->setupReplacements($user, $replacements);
 
         event(new AbsenceUpdated($absence));
 
-        if ($request->get('noRedirect', false)) {
+        if ($request->input('noRedirect', false)) {
             $absence->refresh();
             $absence->load(['replacements', 'attachments', 'user', 'checkedBy', 'approvedBy']);
 
@@ -171,7 +171,7 @@ class AbsenceController extends Controller
             ]);
         }
 
-        if ($url = $request->get('redirectTo', false)) {
+        if ($url = $request->input('redirectTo', false)) {
             /** @var string $redirectTo */
             $redirectTo = $url;
 
@@ -405,7 +405,7 @@ class AbsenceController extends Controller
         $year = $month = null;
         if ($request->has('startMonth')) {
             /** @var string $startMonth */
-            $startMonth = $request->get('startMonth');
+            $startMonth = $request->input('startMonth');
             [$month, $year] = explode('-', $startMonth);
         }
         if (! $year) {
@@ -466,15 +466,15 @@ class AbsenceController extends Controller
         $user = $request->user();
         abort_unless($user instanceof User, 403);
         /** @var array<int|string, mixed> $replacements */
-        $replacements = $request->get('replacements') ?: [];
+        $replacements = $request->input('replacements') ?: [];
         $absence->setupReplacements($user, $replacements);
 
         event(new AbsenceUpdated($absence));
 
-        if ($request->get('noRedirect', false)) {
+        if ($request->input('noRedirect', false)) {
             return response()->json();
         }
-        if ($url = $request->get('redirectTo', false)) {
+        if ($url = $request->input('redirectTo', false)) {
             /** @var string $redirectTo */
             $redirectTo = $url;
 
@@ -496,7 +496,7 @@ class AbsenceController extends Controller
     {
         event(new AbsenceBeforeDelete($absence));
 
-        if ($request->get('sendRejectionMail', false)) {
+        if ($request->input('sendRejectionMail', false)) {
             $absenceUser = $absence->user;
             abort_unless($absenceUser instanceof User, 404);
             $authUser = Auth::user();
@@ -519,8 +519,8 @@ class AbsenceController extends Controller
         return redirect()->route(
             'absences.index',
             [
-                'month' => $request->get('month', Carbon::now()->month),
-                'year' => $request->get('year', Carbon::now()->year),
+                'month' => $request->input('month', Carbon::now()->month),
+                'year' => $request->input('year', Carbon::now()->year),
             ]
         );
     }
@@ -558,7 +558,7 @@ class AbsenceController extends Controller
         }
 
         $data = compact('month', 'year');
-        $slave = $request->get('slave', 0);
+        $slave = $request->input('slave', 0);
         if ($slave) {
             $data = array_merge($data, compact('slave'));
         }

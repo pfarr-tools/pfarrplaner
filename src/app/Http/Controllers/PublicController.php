@@ -222,7 +222,7 @@ class PublicController extends Controller
             ->map(fn ($serviceId) => (int) $serviceId);
         $selectedServiceIds = [];
         /** @var array<array-key, mixed> $requestedServices */
-        $requestedServices = $request->get('services', []);
+        $requestedServices = $request->input('services', []);
         foreach ($requestedServices as $key => $service) {
             if ($service && $allowedServiceIds->contains((int) $key)) {
                 $selectedServiceIds[] = (int) $key;
@@ -326,7 +326,7 @@ class PublicController extends Controller
             if (! $request->has('spouse')) {
                 abort(404);
             }
-            $spouse = $request->get('spouse');
+            $spouse = $request->input('spouse');
             abort_unless(is_string($spouse) || is_int($spouse), 404);
             $method = 'spouse'.$spouse.'_needs_dimissorial';
             if (! $rite->getAttribute($method)) {
@@ -365,7 +365,7 @@ class PublicController extends Controller
             if (! $request->has('spouse')) {
                 abort(404);
             }
-            $spouse = $request->get('spouse');
+            $spouse = $request->input('spouse');
             abort_unless(is_string($spouse) || is_int($spouse), 404);
             $method = 'spouse'.$spouse.'_needs_dimissorial';
             if (! $rite->getAttribute($method)) {

@@ -81,7 +81,7 @@ class AbstractCalendarLink
     public function __construct()
     {
         $this->data['key'] = $this->getKey();
-        if ($x = request()->get('includeHidden', 0)) {
+        if ($x = request()->input('includeHidden', 0)) {
             $this->data['includeHidden'] = $x;
         }
         if (Auth::user() !== null) {
@@ -111,7 +111,7 @@ class AbstractCalendarLink
      */
     public function setupRoute()
     {
-        return route('ical.setup', ['key' => $this->getKey(), 'includeHidden' => request()->get('includeHidden', 0)]);
+        return route('ical.setup', ['key' => $this->getKey(), 'includeHidden' => request()->input('includeHidden', 0)]);
     }
 
     /**

@@ -542,7 +542,7 @@ class Service extends Model implements HasDAVCalendarItems
         if ($t = $this->participantsText('M', true, true)) {
             $credits[self::stringify(config('labels.sacristan'))] = 'Mesnerdienst: '.$t;
         }
-        $separator = utf8_encode(' '.chr(183).' ');
+        $separator = mb_convert_encoding(' '.chr(183).' ', 'UTF-8', 'ISO-8859-1');
 
         return implode($separator, $credits);
     }
@@ -1659,7 +1659,7 @@ class Service extends Model implements HasDAVCalendarItems
 
         $participants = [];
         /** @var array<string, array<int, int|string>> $requestParticipants */
-        $requestParticipants = $request->get('participants') ?: [];
+        $requestParticipants = $request->input('participants') ?: [];
         foreach ($requestParticipants as $category => $participantList) {
             /** @var array<int, int|string> $participantList */
             foreach ($participantList as $participant) {
@@ -1671,7 +1671,7 @@ class Service extends Model implements HasDAVCalendarItems
         }
 
         /** @var array<int, array{people?: array<int, int|string>, description: string}> $ministries */
-        $ministries = $request->get('ministries') ?: [];
+        $ministries = $request->input('ministries') ?: [];
         foreach ($ministries as $ministry) {
             if (isset($ministry['people'])) {
                 foreach ($ministry['people'] as $participant) {
@@ -1905,7 +1905,9 @@ class Service extends Model implements HasDAVCalendarItems
      */
     public function formatTime($s)
     {
-        return (strpos($s, '%') !== false) ? $this->formatDateTime()->isoFormat($s) : $this->formatDateTime()->format($s);
+        $berlinDateTime = $this->serviceDate()->copy()->setTimezone('Europe/Berlin');
+
+        return (strpos($s, '%') !== false) ? $berlinDateTime->isoFormat($s) : $berlinDateTime->format($s);
     }
 
     /**
@@ -2315,7 +2317,7 @@ class Service extends Model implements HasDAVCalendarItems
      */
     public function updateRelatedCitiesFromRequest(Request $request)
     {
-        $cityIds = $request->get('related_cities', []);
+        $cityIds = $request->input('related_cities', []);
         if (! is_array($cityIds)) {
             return;
         }

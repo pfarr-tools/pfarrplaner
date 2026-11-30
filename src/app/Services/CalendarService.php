@@ -90,7 +90,7 @@ class CalendarService
         }
         if ($request->has('filter_location')) {
             /** @var string $filterLocation */
-            $filterLocation = $request->get('filter_location');
+            $filterLocation = $request->input('filter_location');
             if ($filterLocation == '') {
                 $filteredLocations = [];
             } else {

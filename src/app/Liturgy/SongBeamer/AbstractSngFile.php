@@ -86,7 +86,7 @@ abstract class AbstractSngFile extends AbstractFile
     public function toScheduleItem(): array
     {
         $scheduleItem = [
-            'Caption' => utf8_decode($this->getCaption()),
+            'Caption' => mb_convert_encoding($this->getCaption(), 'ISO-8859-1', 'UTF-8'),
             'Color' => SongBeamer::LOGO_COLOR,
             'FileName' => $this->getFileName(),
             'Props' => [],

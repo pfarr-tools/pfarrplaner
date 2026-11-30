@@ -100,7 +100,7 @@ class CalendarController extends Controller
 
         // city sorting
         if ($request->has('sort')) {
-            $user->setSetting('sorted_cities', $request->get('sort'));
+            $user->setSetting('sorted_cities', $request->input('sort'));
         }
         /** @var Collection<int|string, mixed> $sortedCities */
         $sortedCities = $user->getSortedCities();
@@ -121,7 +121,7 @@ class CalendarController extends Controller
             ->first() ?? new Day(['date' => now()]);
 
         // name_format parameter
-        $nameFormat = $request->has('name_format') ? $request->get('name_format') : $user->getSetting(
+        $nameFormat = $request->has('name_format') ? $request->input('name_format') : $user->getSetting(
             'calendar_name_format',
             self::NAME_FORMAT_DEFAULT
         );
@@ -131,8 +131,9 @@ class CalendarController extends Controller
             ? "strftime('%Y', days.date)"
             : 'YEAR(days.date)';
         $years = Day::select(DB::raw($yearExpression.' as year'))->orderBy('date')->get()->pluck('year')->unique()->sort();
+        $displayYear = (int) Carbon::now('Europe/Berlin')->year;
         for ($i = 1; $i <= 12; $i++) {
-            $months[$i] = strftime('%B', (int) mktime(0, 0, 0, $i, 1, (int) date('Y')));
+            $months[$i] = Carbon::createFromDate($displayYear, $i, 1, 'Europe/Berlin')->isoFormat('MMMM');
         }
 
         // determine orientation and view name;
@@ -140,7 +141,7 @@ class CalendarController extends Controller
             'calendar_view',
             'horizontal'
         ) == 'month_vertical' ? 'vertical' : 'horizontal';
-        $orientation = $request->get('orientation', $defaultOrientation);
+        $orientation = $request->input('orientation', $defaultOrientation);
         $user->setSetting('calendar_view', $orientation);
 
         // all possible locations
@@ -163,8 +164,8 @@ class CalendarController extends Controller
             ->visibleForUser($user)
             ->get();
 
-        $slave = $request->get('slave', 0);
-        $highlight = $request->get('highlight', 0);
+        $slave = $request->input('slave', 0);
+        $highlight = $request->input('highlight', 0);
 
         // save current display settings for slave displays to follow
         if (! $slave) {
@@ -239,7 +240,7 @@ class CalendarController extends Controller
         }
 
         $data = compact('month', 'year');
-        $slave = $request->get('slave', 0);
+        $slave = $request->input('slave', 0);
         if ($slave) {
             $data = array_merge($data, compact('slave'));
         }

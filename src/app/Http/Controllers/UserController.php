@@ -301,7 +301,7 @@ class UserController extends Controller
         $parishes = $this->compactOptions($parishes);
         $pools = $this->compactOptions($this->visibilityPoolsFor($actor));
 
-        $activeTab = $request->get('tab', 'home');
+        $activeTab = $request->input('tab', 'home');
         $canViewRecoveryHistory = $actor->hasRole(AuthServiceProvider::SUPER)
             && Auth::id() !== $user['id'];
         $sessionConnection = config('session.connection');
@@ -623,7 +623,7 @@ class UserController extends Controller
             'lastUsedAt' => $passkey->last_used_at?->toIso8601String(),
         ])->all();
 
-        $tab = $request->get('tab', '');
+        $tab = $request->input('tab', '');
 
         return Inertia::render(
             'Profile/ProfileEditor',
@@ -659,20 +659,20 @@ class UserController extends Controller
 
         // set subscriptions
         /** @var array<int|string, mixed> $subscriptions */
-        $subscriptions = $request->get('subscriptions') ?: [];
+        $subscriptions = $request->input('subscriptions') ?: [];
         $user->setSubscriptionsFromArray($subscriptions);
 
         // settings
         if ($request->has('settings')) {
             /** @var array<string, mixed> $settings */
-            $settings = $request->get('settings', []);
+            $settings = $request->input('settings', []);
             foreach ($settings as $key => $setting) {
                 $user->setSetting($key, $setting);
             }
         }
 
         if ($request->has('homeScreenTabsConfig')) {
-            $user->setSetting('homeScreenTabsConfig', $request->get('homeScreenTabsConfig'));
+            $user->setSetting('homeScreenTabsConfig', $request->input('homeScreenTabsConfig'));
         }
 
         return redirect()->route('home')->with('success', 'Die Änderungen wurden gespeichert.');
@@ -937,15 +937,15 @@ class UserController extends Controller
         $user->roles()->sync($request->getRoles());
 
         /** @var array<string, mixed> $settings */
-        $settings = $request->get('settings', []);
+        $settings = $request->input('settings', []);
         foreach ($settings as $key => $setting) {
             $user->setSetting($key, $setting);
         }
         /** @var array<int|string, mixed> $subscriptions */
-        $subscriptions = $request->get('subscriptions') ?: [];
+        $subscriptions = $request->input('subscriptions') ?: [];
         $user->setSubscriptionsFromArray($subscriptions);
         /** @var array<int|string, mixed> $permissions */
-        $permissions = $request->get('permissions') ?: [];
+        $permissions = $request->input('permissions') ?: [];
         $user->updateCityPermissions($permissions, $authUser);
 
         $allowedPoolIds = $this->visibilityPoolsFor($authUser)->pluck('id');

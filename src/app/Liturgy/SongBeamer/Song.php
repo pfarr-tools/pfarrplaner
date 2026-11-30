@@ -103,7 +103,7 @@ class Song extends AbstractSngFile
                 .$this->wordWrap($verseText);
         }
 
-        return utf8_decode($text);
+        return mb_convert_encoding($text, 'ISO-8859-1', 'UTF-8');
     }
 
     /**

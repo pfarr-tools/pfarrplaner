@@ -31,10 +31,13 @@
 namespace App\Http\Middleware;
 
 use Closure;
-use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken as Middleware;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery as Middleware;
 
 /**
- * Class VerifyCsrfToken
+ * Prüft, dass Anfragen nur an die konfigurierte Applikationsdomain gerichtet sind.
+ *
+ * Die Middleware überschreibt handle() vollständig; die veraltete Laravel-
+ * Basisklasse VerifyCsrfToken wurde durch PreventRequestForgery ersetzt.
  */
 class ForceDomain extends Middleware
 {

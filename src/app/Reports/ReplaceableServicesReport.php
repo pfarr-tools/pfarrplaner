@@ -135,8 +135,8 @@ class ReplaceableServicesReport extends AbstractPDFDocumentReport
                 $user
             ),
             [
-                'start' => $request->get('start'),
-                'end' => $request->get('end'),
+                'start' => $request->input('start'),
+                'end' => $request->input('end'),
                 'user' => $user,
                 'services' => $services,
                 'baptisms' => $baptisms,

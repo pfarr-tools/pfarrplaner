@@ -96,9 +96,9 @@ class EmbedContactLookupReport extends AbstractEmbedReport
             ]
         );
         /** @var array<int, string> $includeCities */
-        $includeCities = $request->get('includeCities');
+        $includeCities = $request->input('includeCities');
         $cities = implode(',', $includeCities);
-        $corsOrigin = $request->get('cors-origin');
+        $corsOrigin = $request->input('cors-origin');
         $report = $this->getKey();
 
         $url = route('report.embed', compact('report', 'cities', 'corsOrigin'));
@@ -116,19 +116,19 @@ class EmbedContactLookupReport extends AbstractEmbedReport
     public function embed(Request $request)
     {
         if ($request->has('city')) {
-            $cities = [$request->get('city')];
+            $cities = [$request->input('city')];
         } elseif ($request->has('resultCities')) {
-            $cities = $request->get('resultCities');
+            $cities = $request->input('resultCities');
         } else {
-            $cities = $request->get('cities');
+            $cities = $request->input('cities');
             if (! is_array($cities)) {
                 $cities = explode(',', is_string($cities) ? $cities : '');
             }
         }
 
-        $street = $request->get('street', '');
+        $street = $request->input('street', '');
         $street = is_string($street) ? $street : '';
-        $number = $request->get('number', '');
+        $number = $request->input('number', '');
         $number = is_string($number) ? $number : '';
 
         $streetRanges = StreetRange::whereHas(
@@ -147,12 +147,12 @@ class EmbedContactLookupReport extends AbstractEmbedReport
         ksort($streets);
 
         $randomId = uniqid();
-        $corsOrigin = $request->get('cors-origin');
+        $corsOrigin = $request->input('cors-origin');
         $report = $this->getKey();
 
         $parish = false;
         if ($request->has('parish')) {
-            $parishId = $request->get('parish');
+            $parishId = $request->input('parish');
             $parish = Parish::findOrFail(is_numeric($parishId) ? (int) $parishId : 0);
         } elseif (($street != '') && ($number != '')) {
             $parish = Parish::byAddress($street, (int) $number)->inCities($cities)->first();
@@ -165,7 +165,7 @@ class EmbedContactLookupReport extends AbstractEmbedReport
 
         if ($parish === null) {
             $randomId = uniqid();
-            $corsOrigin = $request->get('cors-origin');
+            $corsOrigin = $request->input('cors-origin');
 
             return $this->renderView('render', compact('url', 'randomId'));
         }

@@ -1,6 +1,7 @@
 includes:
     - vendor/larastan/larastan/extension.neon
     - vendor/phpstan/phpstan-strict-rules/rules.neon
+    - vendor/phpstan/phpstan-deprecation-rules/rules.neon
     - phpstan-baseline.neon
 
 parameters:
@@ -38,3 +39,12 @@ parameters:
         allRules: false
         strictArrayFilter: true
         switchConditionsMatchingType: true
+
+    # PhpSpreadsheet marks its whole 2.x-4.x line as deprecated. Release 5 is
+    # currently affected by 12 security advisories, so upgrading would break
+    # the blocking composer audit gate. This narrow exception is limited to
+    # that upstream branch warning; all other deprecations remain blocking.
+    ignoreErrors:
+        -
+            message: '#This branch of PhpSpreadsheet is deprecated#'
+            path: app/Reports/*

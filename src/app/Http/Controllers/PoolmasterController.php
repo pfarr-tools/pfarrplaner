@@ -46,7 +46,7 @@ class PoolmasterController extends AbstractCRUDController
 
     protected function getResourcesForEditor(Request $request, $model = null): array
     {
-        $user = $request->get('user', $model ? $model->user_id : null);
+        $user = $request->input('user', $model ? $model->user_id : null);
         if (! $user) {
             abort(404);
         }
@@ -54,8 +54,8 @@ class PoolmasterController extends AbstractCRUDController
         $user = User::query()->whereKey($user)->firstOrFail();
         $pools = $user->pools;
 
-        $year = $request->get('year', Carbon::now()->year);
-        $month = $request->get('month', Carbon::now()->month);
+        $year = $request->input('year', Carbon::now()->year);
+        $month = $request->input('month', Carbon::now()->month);
         $date = Carbon::parse(sprintf(
             '%s-%s-01',
             is_scalar($year) ? $year : Carbon::now()->year,

@@ -72,7 +72,7 @@ class EmbedController extends Controller
     public function embedByLocations(Request $request, $ids, $limit = 10)
     {
         $ids = explode(',', $ids);
-        $title = $request->has('title') ? $request->get('title') : '';
+        $title = $request->has('title') ? $request->input('title') : '';
         $services = Service::with('location')
             ->startingFrom(Carbon::now()->setTime(0, 0, 0))
             ->whereIn('location_id', $ids)
@@ -95,8 +95,8 @@ class EmbedController extends Controller
     public function embedByCities(Request $request, $ids, $limit = 10)
     {
         $ids = explode(',', $ids);
-        $title = $request->has('title') ? $request->get('title') : '';
-        $withStreaming = $request->get('withStreaming', false);
+        $title = $request->has('title') ? $request->input('title') : '';
+        $withStreaming = $request->input('withStreaming', false);
         $services = Service::with(['location', 'participants'])
             ->where('event_class', 'service')
             ->inCities($ids)
@@ -124,7 +124,7 @@ class EmbedController extends Controller
     public function embedCCByCities(Request $request, $ids, $limit = 5)
     {
         $ids = explode(',', $ids);
-        $title = $request->has('title') ? $request->get('title') : '';
+        $title = $request->has('title') ? $request->input('title') : '';
         $services = Service::with('location', 'baptisms')
             ->notHidden()
             ->startingFrom(Carbon::now('Europe/Berlin')->setTime(0, 0, 0))
@@ -172,7 +172,7 @@ class EmbedController extends Controller
     public function embedByBaptismalServices(Request $request, User $user, $ids, $limit = 10, $maxBaptisms = 0)
     {
         $ids = explode(',', $ids);
-        $title = $request->has('title') ? $request->get('title') : '';
+        $title = $request->has('title') ? $request->input('title') : '';
         $services = Service::with('location', 'baptisms')
             ->startingFrom(Carbon::now('Europe/Berlin')->setTime(0, 0, 0))
             ->where('baptism', true)

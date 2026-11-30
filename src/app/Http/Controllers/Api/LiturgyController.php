@@ -60,7 +60,7 @@ class LiturgyController extends Controller
     {
         Gate::authorize('update', $service);
         $blockIds = $service->liturgyBlocks()->pluck('id');
-        $blocks = $request->get('blocks');
+        $blocks = $request->input('blocks');
         foreach (is_iterable($blocks) ? $blocks : [] as $block) {
             if (! is_array($block)) {
                 continue;

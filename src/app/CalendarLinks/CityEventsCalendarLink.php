@@ -88,10 +88,10 @@ class CityEventsCalendarLink extends AbstractCalendarLink
     public function setDataFromRequest(Request $request)
     {
         if ($request->has('cities')) {
-            $cities = $request->get('cities');
+            $cities = $request->input('cities');
             $this->data['cities'] = explode(',', is_string($cities) ? $cities : '');
         } elseif ($request->has('city')) {
-            $this->data['cities'] = [$request->get('city')];
+            $this->data['cities'] = [$request->input('city')];
         } else {
             abort(404);
         }
@@ -102,7 +102,7 @@ class CityEventsCalendarLink extends AbstractCalendarLink
      */
     public function getRenderData(Request $request, User $user)
     {
-        $hidden = $request->get('includeHidden', false);
+        $hidden = $request->input('includeHidden', false);
         $events = [];
 
         $events = Occurence::with('event')

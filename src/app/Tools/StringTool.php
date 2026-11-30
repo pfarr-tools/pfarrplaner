@@ -129,14 +129,14 @@ class StringTool
         if (! is_numeric($time)) {
             $time = strtotime(is_string($time) ? $time : '');
         }
-        $format = ($leadingZero ? '%H' : '%k').$separator.'%M';
+        $format = ($leadingZero ? 'H' : 'G').$separator.'i';
         if ($skipMinutes) {
-            if ((int) strftime('%M', (int) $time) == 0) {
-                $format = '%H';
+            if ((int) date('i', (int) $time) === 0) {
+                $format = 'H';
             }
         }
 
-        return trim(strftime($format, (int) $time).($uhr ? ($nbsp ? '&nbsp;' : ' ').'Uhr' : ''));
+        return trim(date($format, (int) $time).($uhr ? ($nbsp ? '&nbsp;' : ' ').'Uhr' : ''));
     }
 
     /**
