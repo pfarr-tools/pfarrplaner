@@ -22,7 +22,7 @@ LOCATION:{!! ($event['place']) !!} @if(isset($event['locationstreet'])), {{ $eve
 SUMMARY:{!! $event['title'] !!}
 @if(isset($event['description']))
 DESCRIPTION: {!! strtr(strip_tags($event['description']),["\r" => '', "\n" => '\\n']) !!}
-@if(isset($event['teaser']))X-ALT-DESC;FMTTYPE=text/html:<!DOCTYPE HTML><HTML><BODY>\n{!! strtr(strip_tags($event['teaser']),["\r" => '', "\n" => '\\n']) !!}\n<HR />\n{!! strtr(strip_tags($event['description']),["\r" => '', "\n" => '\\n']) !!}\n</BODY></HTML>
+@if(isset($event['teaser']))X-ALT-DESC;FMTTYPE=text/html:<!DOCTYPE HTML><HTML lang="de"><BODY>\n{!! strtr(strip_tags($event['teaser']),["\r" => '', "\n" => '\\n']) !!}\n<HR />\n{!! strtr(strip_tags($event['description']),["\r" => '', "\n" => '\\n']) !!}\n</BODY></HTML>
 @endif
 @endif
 CLASS:PUBLIC

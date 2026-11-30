@@ -64,6 +64,19 @@ Docker- und Manual-Schritte nicht aus.
 
 Benutzerhandbuch-Screenshots werden über Dusk-Tests unter `tests/Browser/Manual/` erzeugt. Der kombinierte Build mit temporärem Laravel-Server läuft über `scripts/build-manual-with-server.js`.
 
+## Barrierefreiheitsprüfung
+
+`./planer dev a11y:check` prüft Blade- und Vue-Templates statisch auf `<img>`
+ohne `alt` und `<html>` ohne `lang`. Die verbleibenden Altlasten sind in
+`src/quality/a11y-baseline.txt` einzeln dokumentiert; neue Verstöße und
+veraltete Baseline-Einträge brechen den Lauf ab. Die Prüfung benötigt weder
+ChromeDriver noch einen Testserver und ist Teil von `./planer dev quality`.
+
+Kontrastverhältnisse, Fokusreihenfolge, Screenreader-Semantik und das nach
+der Inertia-Hydration erzeugte DOM lassen sich nicht statisch beurteilen.
+Dafür wäre eine Browser-basierte Prüfung (beispielsweise axe-core in Dusk)
+notwendig; sie ist derzeit nicht Teil der automatisierten Gates.
+
 ## Browser-Tests (Dusk)
 
 Für lokale Browser-Tests steht `npm run test:dusk` zur Verfügung. Der Aufruf startet `php artisan dusk:run --compact` mit der kompakten Collision-Ausgabe im Stil von `php artisan test --compact`. Während längerer stiller Phasen gibt der Runner zusätzlich regelmäßige Statusmeldungen aus, damit ein langsamer Browser-Test nicht wie ein Hänger aussieht.

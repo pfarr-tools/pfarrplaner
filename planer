@@ -44,6 +44,7 @@ Entwicklung:
   ./planer dev migration:test
   ./planer dev documents:check
   ./planer dev octane:check
+  ./planer dev a11y:check
   ./planer dev composer <Befehl>
   ./planer dev npm <Befehl>
   ./planer dev pint <Optionen>
@@ -166,6 +167,7 @@ EOF
       compose exec --user www-data app composer docs:check
       compose run --rm vite npm run docs:check
       ;;
+    a11y:check) compose exec --user www-data app composer a11y:check ;;
     lint) compose run --rm vite npm run lint ;;
     lint:fix) compose run --rm --user node vite npm run lint:fix ;;
     deadcode:check) compose run --rm -T vite npm run knip ;;
@@ -190,6 +192,7 @@ EOF
       run_dev taint:check
       run_dev architecture:check
       QUALITY_FILES="$js_quality_files" run_dev docs:check
+      run_dev a11y:check
       QUALITY_FILES="$js_quality_files" run_dev lint
       run_dev deadcode:check
       compose run --rm vite npm run typecheck
@@ -256,7 +259,7 @@ run_production() {
       ;;
     install|bootstrap) exec "$ROOT/scripts/bootstrap.sh" "$@" ;;
     help|--help|-h) usage ;;
-  test|composer|npm|pint|format|format:check|analyse|taint:check|architecture:check|migration:test|documents:check|octane:check|typecheck|security:audit|docs:check|lint|lint:fix|deadcode:check|coverage:check|mutation:check|quality|complexity:check|fresh)
+  test|composer|npm|pint|format|format:check|analyse|taint:check|architecture:check|migration:test|documents:check|octane:check|typecheck|security:audit|docs:check|a11y:check|lint|lint:fix|deadcode:check|coverage:check|mutation:check|quality|complexity:check|fresh)
       echo "Fehler: '$command' ist ein Entwicklungsbefehl. Verwende ./planer dev $command ..." >&2
       exit 2
       ;;

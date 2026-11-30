@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html>
+<html lang="de">
 <body style="font-size: 2em; text-align:center;">
     <h1>Einchecken {{ $location->at_text ?? $location->name }}</h1>
     <p>Keine Lust, zu warten, bis alle deine Kontaktdaten aufgeschrieben sind? Hier kannst du einfach online

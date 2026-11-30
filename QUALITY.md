@@ -17,6 +17,7 @@ Merge nach `main` frisch und erfolgreich auszuführen:
 | Psalm-Taint-Analyse | `./planer dev taint:check` | 0 Taint-Befunde |
 | Architekturregeln | `./planer dev architecture:check` | 0 neue Verstöße gegen Modulgrenzen |
 | PHPDoc/JSDoc | `./planer dev docs:check` | 0 fehlende Blöcke |
+| Barrierefreiheit | `./planer dev a11y:check` | 0 neue Verstöße, Baseline unverändert |
 | TypeScript/Vue | `./planer dev typecheck` | 0 Typfehler |
 | ESLint | `./planer dev lint` | 0 Fehler, 0 Warnungen |
 | Dead-Code-Erkennung | `./planer dev deadcode:check` | 0 Befunde |
@@ -54,6 +55,14 @@ und wieder eingelesenen Zellwerten geprüft, PDF-Reports über ihr HTML-Renderin
 (ohne Chromium). Bei DOCX wird zusätzlich auf unverfälschte UTF-8-Zeichen
 geprüft.
 
+`./planer dev a11y:check` prüft Blade- und Vue-Templates statisch auf `<img>`
+ohne `alt` und `<html>` ohne `lang`. Die 57 verbleibenden `alt`-Altlasten
+sind in `src/quality/a11y-baseline.txt` einzeln dokumentiert; neue
+Verstöße oder veraltete Baseline-Einträge brechen den Lauf ab. Die
+`lang`-Attribute wurden an allen 14 betroffenen Stellen nachgezogen.
+Kontrast, Fokusreihenfolge und dynamisch gerendertes DOM erfordern einen
+echten Browser und sind bewusst nicht Teil dieses statischen Checks.
+
 `./planer dev octane:check` prüft den Vertrag des Long-Running-Servers:
 Swoole als Standardtreiber, String-basierte Trust-Proxies, aktive
 State-Reset-Listener und der Austausch des Request-Bindings zwischen
@@ -82,6 +91,7 @@ Befehle. Generierte Bundles unter `public/js/*.js` werden nicht analysiert.
 | ESLint-Fehler | 0 |
 | ESLint-Warnungen | 0 |
 | Knip-Befunde | 0 |
+| Barrierefreiheits-Altlasten (dokumentiert) | 57 |
 | JavaScript-Zeilenabdeckung | 26,17 % (Ratchet) |
 | PHP-Tests | 1268 bestanden, 5 übersprungen |
 | JavaScript-Tests | 549 bestanden |
