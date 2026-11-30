@@ -147,6 +147,7 @@ Der produktive Routenbestand wurde geprüft und gezielt gehärtet. Dabei wurden 
 - Selbstbedienungsfunktionen für Profil, Einstellungen, API-Tokens und Benutzerwechsel wurden nachgeschärft.
 - Zustandsändernde Alt-Routen wurden von `GET` auf `POST` umgestellt.
 - Öffentliche Datei- und Bildzugriffe auf `attachments/*` benötigen nun Anmeldung oder eine signierte URL.
+- Angemeldete Downloads eines Datenbank-Attachments prüfen zusätzlich die Berechtigung am zugehörigen Datensatz, auch wenn der generische Dateipfad verwendet wird. Gültige signierte URLs bleiben bewusst übertragbare Bearer-Links.
 - Die öffentliche Urlaubs-Einbettung eines beliebigen Benutzers ist nicht mehr anonym erreichbar.
 
 ## Sicherheitsmodell nach dem Audit
@@ -158,7 +159,7 @@ Die Routen wurden nicht nur stichprobenartig, sondern nach Schutzklassen durchge
 | Schutzklasse | Typische Routenfamilien | Ergebnis |
 | --- | --- | --- |
 | authentifiziert | Verwaltung, Bearbeitung, Admin, Profil, Tokens, Berichte, Inputs, Liturgie-Editor, Gottesdienste, Kasualien, API, Extranet, DAV | auf Anmeldung begrenzt; kritische Sonderaktionen zusätzlich mit Objektprüfung nachgeschärft |
-| signiert oder authentifiziert | `image/{path}`, `files/{path}`, signierte Liedblatt-Downloads, signierte öffentliche Anfrage-Links | anonym nur mit gültiger Signatur, intern weiterhin nach Anmeldung nutzbar |
+| signiert oder authentifiziert | `image/{path}`, `files/{path}`, signierte Liedblatt-Downloads, signierte öffentliche Anfrage-Links | anonym nur mit gültiger Signatur; angemeldete Downloads eines Attachment-Datensatzes zusätzlich nach Elternobjekt-Policy; signierte URLs sind übertragbare Bearer-Links |
 | bewusst öffentlich lesend | öffentliche Informationsseiten, Podcasts, Kalender- und Einbettungsansichten, QR-Codes, Kinderkirchen-Ansichten, öffentliche Liturgie | keine allgemeinen Schreibrechte; öffentliche Embed- und Download-Pfade gezielt geprüft |
 | bewusst öffentlich schreibend | `dimissoriale/{type}/{id}`, `anfrage/{ministry}/{user}/{services}/{sender?}`, `kontaktformular`, technische Sonderfälle wie `csrf-cookie` | nur verbleibend, wenn fachlich erforderlich; signierte oder fachlich eingegrenzte Verarbeitung |
 | paketbedingt registriert, operativ blockiert | `_dusk/*`, `_ignition/*` | nicht als normale Produktoberfläche nutzbar; standardmäßig blockiert oder praktisch stillgelegt |

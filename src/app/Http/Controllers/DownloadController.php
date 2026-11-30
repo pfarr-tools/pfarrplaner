@@ -113,15 +113,23 @@ class DownloadController extends Controller
     {
         abort_unless(is_string($path), 404);
         $prettyName = is_string($prettyName) ? $prettyName : '';
-        if (! Auth::check() && ! (bool) request()->hasValidSignature()) {
+        $hasValidSignature = (bool) request()->hasValidSignature();
+        if (! Auth::check() && ! $hasValidSignature) {
             abort(401);
         }
         if ((pathinfo($path, PATHINFO_EXTENSION) == '') && (pathinfo($prettyName, PATHINFO_EXTENSION) != '')) {
             $path .= '.'.pathinfo($prettyName, PATHINFO_EXTENSION);
         }
+        $attachmentPath = 'attachments/'.$path;
+        if (Auth::check() && ! $hasValidSignature) {
+            $attachment = Attachment::query()->where('file', $attachmentPath)->first();
+            if ($attachment !== null) {
+                $this->authorize('update', $attachment);
+            }
+        }
         $downloadName = $prettyName !== '' ? $this->normalizeDownloadFilename($prettyName) : basename($path);
-        if (Storage::exists('attachments/'.$path)) {
-            return Storage::download('attachments/'.$path, $downloadName);
+        if (Storage::exists($attachmentPath)) {
+            return Storage::download($attachmentPath, $downloadName);
         }
         abort(404);
     }
