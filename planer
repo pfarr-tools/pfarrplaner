@@ -63,6 +63,7 @@ Entwicklung:
   ./planer dev shell
   ./planer dev artisan <Befehl>
   ./planer dev test [Datei|Verzeichnis] [Testoptionen]
+  ./planer dev coverage:php
   ./planer dev migration:test
   ./planer dev backup:restore:test
   ./planer dev performance:check
@@ -72,7 +73,7 @@ Entwicklung:
   ./planer dev composer <Befehl>
   ./planer dev npm <Befehl>
   ./planer dev pint <Optionen>
-  ./planer dev format|format:check|analyse|taint:check|architecture:check|typecheck|security:audit|docs:check|lint|lint:fix|deadcode:check|coverage:check|mutation:check|quality
+  ./planer dev format|format:check|analyse|taint:check|architecture:check|typecheck|security:audit|docs:check|lint|lint:fix|deadcode:check|coverage:check|coverage:php|mutation:check|quality
   ./planer dev fresh --force
   ./planer dev manual build|dusk|site|all|deploy|source-publish
   ./planer dev manual:build|manual:dusk|manual:site|manual:all|manual:deploy|manual:source-publish
@@ -160,6 +161,23 @@ EOF
         app php artisan test "$@" || test_status=$?
       repair_dev_query_log_permissions
       return "$test_status"
+      ;;
+    coverage:php)
+      repair_dev_query_log_permissions
+      compose exec \
+        --user www-data \
+        -e APP_ENV=testing \
+        -e DB_CONNECTION=sqlite \
+        -e DB_DATABASE=:memory: \
+        -e APP_KEY='base64:MTIzNDU2Nzg5MDEyMzQ1Njc4OTAxMjM0NTY3ODkwMTI=' \
+        -e DATABASE_KEY='base64:MTIzNDU2Nzg5MDEyMzQ1Njc4OTAxMjM0NTY3ODkwMTI=' \
+        -e APP_NAME='Pfarrplaner' \
+        -e PUSHER_APP_ID=1 \
+        -e PUSHER_APP_KEY=testing-key \
+        -e PUSHER_APP_SECRET=testing-secret \
+        app sh -lc 'mkdir -p storage/app/php-coverage storage/framework/testing/phpunit-cache && php -d pcov.enabled=1 -d pcov.directory=/var/www/html/app vendor/bin/phpunit --cache-directory=storage/framework/testing/phpunit-cache --coverage-text=storage/app/php-coverage/summary.txt --only-summary-for-coverage-text --coverage-clover=storage/app/php-coverage/clover.xml --coverage-html=storage/app/php-coverage/html && php scripts/check-php-coverage.php storage/app/php-coverage/clover.xml' \
+        || { local coverage_status=$?; repair_dev_query_log_permissions; return "$coverage_status"; }
+      repair_dev_query_log_permissions
       ;;
     composer) compose exec --user www-data app composer "$@" ;;
     npm) compose run --rm vite npm "$@" ;;
@@ -293,7 +311,7 @@ run_production() {
       ;;
     install|bootstrap) exec "$ROOT/scripts/bootstrap.sh" "$@" ;;
     help|--help|-h) usage ;;
-  test|composer|npm|pint|format|format:check|analyse|taint:check|architecture:check|migration:test|backup:restore:test|performance:check|documents:check|octane:check|typecheck|security:audit|docs:check|a11y:check|lint|lint:fix|deadcode:check|coverage:check|mutation:check|quality|complexity:check|fresh)
+  test|coverage:php|composer|npm|pint|format|format:check|analyse|taint:check|architecture:check|migration:test|backup:restore:test|performance:check|documents:check|octane:check|typecheck|security:audit|docs:check|a11y:check|lint|lint:fix|deadcode:check|coverage:check|mutation:check|quality|complexity:check|fresh)
       echo "Fehler: '$command' ist ein Entwicklungsbefehl. Verwende ./planer dev $command ..." >&2
       exit 2
       ;;

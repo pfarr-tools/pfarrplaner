@@ -98,7 +98,15 @@ erfasst währenddessen alle zwei Sekunden den Octane-Worker-Speicher. Er
 verwendet ein frisches MariaDB-Volume und keine `.env`-Datei. Das
 JavaScript-Coverage-HTML, die k6-Zusammenfassung und die Speichermesswerte
 werden für 30 Tage als Workflow-Artefakt aufbewahrt und können im Abschnitt
-„Artifacts“ des Actions-Laufs heruntergeladen werden.
+„Artifacts“ des Actions-Laufs heruntergeladen werden. Die PHP-Line-Coverage
+wird ebenfalls bei den regelmäßigen Läufen gemessen; Text-, Clover- und
+HTML-Berichte werden zusammen mit den anderen Qualitätsmetriken archiviert.
+Der initiale Ratchet entspricht dem gemessenen Ausgangswert von 32,80 %
+(9.035/27.546 ausführbare Zeilen). Er ist noch kein blockierendes
+Pull-Request-Gate und liegt deutlich unter den langfristigen Zielen von 80 %
+globaler beziehungsweise 95 % kritischer Zeilenabdeckung. Die Messung erfasst
+`src/app`, nutzt PCOV nur im Entwicklungsimage und läuft mit PHPUnit unter
+SQLite `:memory:`; Berichte liegen unter `src/storage/app/php-coverage/`.
 
 Lokal läuft `./planer dev performance:check` standardmäßig zwei Minuten. Die
 Dauer und Parallelität lassen sich über `PERFORMANCE_DURATION` und
@@ -123,6 +131,7 @@ Befehle. Generierte Bundles unter `public/js/*.js` werden nicht analysiert.
 | Psalm-Taint-Befunde | 0 (inkl. Laravel-Quellen und -Senken) |
 | Composer-Advisories | 0 |
 | npm-Schwachstellen | 0 |
+| PHP-Line-Coverage | 32,80 % (9.035/27.546; Ratchet auf diesem Ausgangswert) |
 | Formatierungsverstöße | 0 |
 | TypeScript-Typfehler | 0 (strict + zusätzliche Optionen) |
 | Geteilte Inertia-Props | Zentral typisiert (`inertia.d.ts`) |

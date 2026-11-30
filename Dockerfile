@@ -53,7 +53,10 @@ RUN printf '%s\n' \
  && chmod +x /usr/local/bin/pfarrplaner-app-entrypoint
 
 FROM base AS development
-RUN printf '#!/bin/sh\nexec php-fpm8.4 -t\n' > /usr/local/bin/php-fpm-healthcheck && chmod +x /usr/local/bin/php-fpm-healthcheck
+RUN apt-get update && apt-get install -y --no-install-recommends php8.4-pcov \
+ && rm -rf /var/lib/apt/lists/* \
+ && printf '#!/bin/sh\nexec php-fpm8.4 -t\n' > /usr/local/bin/php-fpm-healthcheck \
+ && chmod +x /usr/local/bin/php-fpm-healthcheck
 CMD ["php-fpm8.4", "-F"]
 
 FROM base AS production

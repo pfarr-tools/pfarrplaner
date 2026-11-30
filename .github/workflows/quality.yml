@@ -52,6 +52,10 @@ jobs:
         if: github.event_name != 'pull_request'
         run: ./planer dev mutation:check
 
+      - name: PHP-Coverage bei regelmäßigen Läufen
+        if: github.event_name != 'pull_request'
+        run: ./planer dev coverage:php
+
       - name: Backup-Wiederherstellung isoliert prüfen
         run: ./planer dev backup:restore:test
 
@@ -66,6 +70,7 @@ jobs:
           name: quality-metrics-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             src/tests/js/coverage/
+            src/storage/app/php-coverage/
             performance-results/
           if-no-files-found: warn
           retention-days: 30
