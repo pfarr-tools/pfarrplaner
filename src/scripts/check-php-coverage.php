@@ -39,7 +39,7 @@ function checkPhpCoverage(array $arguments): int
     $statements = (int) $metrics['statements'];
     $coveredStatements = (int) $metrics['coveredstatements'];
     $baselineStatements = 27546;
-    $baselineCoveredStatements = 9035;
+    $baselineCoveredStatements = 9051;
 
     if ($statements === 0) {
         fwrite(STDERR, "PHP-Coverage enthält keine ausführbaren Zeilen.\n");

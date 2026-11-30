@@ -40,7 +40,7 @@ Im Repository-Stamm stehen folgende Befehle zur Verfügung:
   und Architekturtests mit PCOV. Der Befehl nutzt PHPUnit direkt in Docker mit
   SQLite `:memory:` und erzeugt Text-, Clover- und HTML-Berichte unter
   `storage/app/php-coverage/`. Ein Ratchet vergleicht den Messwert mit dem
-  Ausgangswert von 32,80 % (9.035/27.546 Zeilen) und schlägt bei einer
+  schrittweise angehobenen Mindestwert von 32,86 % (9.051/27.546 Zeilen) und schlägt bei einer
   Regression fehl. Die Kennzahl wird wöchentlich ermittelt, ist derzeit kein
   blockierendes Pull-Request-Gate und bleibt unter den langfristigen Zielen
   von 80 % globaler sowie 95 % kritischer Zeilenabdeckung.
