@@ -93,7 +93,7 @@ Befehle. Generierte Bundles unter `public/js/*.js` werden nicht analysiert.
 | Knip-Befunde | 0 |
 | Barrierefreiheits-Altlasten (dokumentiert) | 57 |
 | JavaScript-Zeilenabdeckung | 26,17 % (Ratchet) |
-| PHP-Tests | 1268 bestanden, 5 übersprungen |
+| PHP-Tests | 1270 bestanden, 5 übersprungen |
 | JavaScript-Tests | 549 bestanden |
 
 Diese Werte sind bei jeder Änderung neu zu verifizieren. Eine Verschlechterung
@@ -112,7 +112,7 @@ deaktiviert beziehungsweise auf die bisherigen Werte gesetzt.
 | --- | ---: | --- |
 | `strictArrayFilter` | 10 | Aktiviert. Die Namensverarbeitung und die Kalenderanzeige behalten den Text `'0'`. |
 | `strictFunctionCalls` | 35 | Zurückgestellt. Die Umstellung erfordert geklärte Typgrenzen für IDs und Kompatibilität mit bestehenden Einstellungen und verschlüsselten Daten. |
-| `switchConditionsMatchingType` | 1 | Zurückgestellt. Der einzelne Fall betrifft ein bestehendes Kalenderkennzeichen, das als boolescher Wert oder Datenbankwert `1` vorliegen kann. |
+| `switchConditionsMatchingType` | 1 | Aktiviert. Die mehrdeutige `switch`-Prüfung des booleschen Feldes `include_vacations` wurde durch die bereits vorhandene Wahrheitsprüfung ersetzt und mit `CalendarConnectionVacationSyncFeatureTest` abgesichert. |
 | `numericOperandsInArithmeticOperators` | 7 | Zurückgestellt. Datumsberechnungen für PDF-Ausgaben und Sitzplatzberechnungen benötigen eigene Entscheidungen zum Umgang mit fehlenden Werten. |
 | `booleansInConditions` | 962 | Zurückgestellt. Die Regel würde zahlreiche etablierte Prüfungen auf vorhandene Modelle, Texte und Listen umstellen. |
 

@@ -18,7 +18,9 @@ Im Repository-Stamm stehen folgende Befehle zur Verfügung:
   ändern. Im Quality-Lauf werden dabei nur geänderte Quellen geprüft.
 - `./planer dev analyse` führt PHPStan/Larastan auf Level 10 aus und
   verlangt mit `strictArrayFilter` ausdrückliche Filterkriterien für
-  `array_filter()`. Die Regelauswahl steht in [`QUALITY.md`](../../../QUALITY.md).
+  `array_filter()`. Zusätzlich erzwingt `switchConditionsMatchingType`, dass
+  `switch`-Bedingungen und `case`-Werte denselben Typ haben. Die Regelauswahl
+  steht in [`QUALITY.md`](../../../QUALITY.md).
 - `./planer dev taint:check` führt Psalm mit Taint-Analyse aus; die Prüfung
   muss ohne Befunde bleiben.
 - `./planer dev typecheck` prüft alle Vue-Komponenten mit vue-tsc.

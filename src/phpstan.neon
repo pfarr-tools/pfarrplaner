@@ -37,3 +37,4 @@ parameters:
     strictRules:
         allRules: false
         strictArrayFilter: true
+        switchConditionsMatchingType: true

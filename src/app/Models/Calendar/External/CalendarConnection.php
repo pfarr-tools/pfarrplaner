@@ -251,16 +251,11 @@ class CalendarConnection extends Model
             return $absences;
         }
 
-        switch ($this->include_vacations) {
-            case 1:
-                $own = Absence::where('user_id', $this->user_id)->where('to', '>=', Carbon::now()->subYear())->get();
-                $user = $this->user;
-                /** @var Collection<int, Absence> $replacing */
-                $replacing = $user === null ? collect() : Absence::userIsReplacement($user)->get();
+        $own = Absence::where('user_id', $this->user_id)->where('to', '>=', Carbon::now()->subYear())->get();
+        $user = $this->user;
+        /** @var Collection<int, Absence> $replacing */
+        $replacing = $user === null ? collect() : Absence::userIsReplacement($user)->get();
 
-                return $own->merge($replacing);
-        }
-
-        return $absences;
+        return $own->merge($replacing);
     }
 }
