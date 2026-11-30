@@ -69,11 +69,12 @@ Entwicklung:
   ./planer dev performance:check
   ./planer dev documents:check
   ./planer dev octane:check
+  ./planer dev secrets:check
   ./planer dev a11y:check
   ./planer dev composer <Befehl>
   ./planer dev npm <Befehl>
   ./planer dev pint <Optionen>
-  ./planer dev format|format:check|analyse|taint:check|architecture:check|typecheck|security:audit|docs:check|lint|lint:fix|deadcode:check|coverage:check|coverage:php|mutation:check|quality
+  ./planer dev format|format:check|analyse|taint:check|architecture:check|typecheck|security:audit|secrets:check|docs:check|lint|lint:fix|deadcode:check|coverage:check|coverage:php|mutation:check|quality
   ./planer dev fresh --force
   ./planer dev manual build|dusk|site|all|deploy|source-publish
   ./planer dev manual:build|manual:dusk|manual:site|manual:all|manual:deploy|manual:source-publish
@@ -212,6 +213,7 @@ EOF
       run_dev test tests/Feature/OctaneStateIsolationFeatureTest.php --no-browser --no-js
       ;;
     security:audit) "$ROOT/scripts/security-audit.sh" ;;
+    secrets:check) compose run --rm --no-deps gitleaks ;;
     docs:check)
       compose exec --user www-data app composer docs:check
       compose run --rm vite npm run docs:check
@@ -248,6 +250,7 @@ EOF
       QUALITY_FILES="$js_quality_files" run_dev lint
       run_dev deadcode:check
       compose run --rm vite npm run typecheck
+      run_dev secrets:check
       run_dev security:audit
       run_dev complexity:check
       compose run --rm vite npm run build
@@ -311,7 +314,7 @@ run_production() {
       ;;
     install|bootstrap) exec "$ROOT/scripts/bootstrap.sh" "$@" ;;
     help|--help|-h) usage ;;
-  test|coverage:php|composer|npm|pint|format|format:check|analyse|taint:check|architecture:check|migration:test|backup:restore:test|performance:check|documents:check|octane:check|typecheck|security:audit|docs:check|a11y:check|lint|lint:fix|deadcode:check|coverage:check|mutation:check|quality|complexity:check|fresh)
+  test|coverage:php|composer|npm|pint|format|format:check|analyse|taint:check|architecture:check|migration:test|backup:restore:test|performance:check|documents:check|octane:check|typecheck|security:audit|secrets:check|docs:check|a11y:check|lint|lint:fix|deadcode:check|coverage:check|mutation:check|quality|complexity:check|fresh)
       echo "Fehler: '$command' ist ein Entwicklungsbefehl. Verwende ./planer dev $command ..." >&2
       exit 2
       ;;

@@ -23,7 +23,8 @@ Merge nach `main` frisch und erfolgreich auszuführen:
 | Dead-Code-Erkennung | `./planer dev deadcode:check` | 0 Befunde |
 | JavaScript-Abdeckung | `./planer dev coverage:check` | Mindestens 25 % Anweisungen, 23 % Zweige, 18 % Funktionen, 26 % Zeilen |
 | Mutation Testing | `./planer dev mutation:check` | Mindestens 50 % Mutationsscore in fachkritischen Modulen (eigenständiges Gate) |
-| Sicherheitsprüfungen | `./planer dev security:audit` | 0 Advisories, blockierend |
+| Abhängigkeitsprüfung | `./planer dev security:audit` | 0 Advisories, blockierend |
+| Secret-Scan | `./planer dev secrets:check` | 0 eingecheckte Zugangsdaten, blockierend |
 | Autorisierungstests | `./planer dev test tests/Feature/Security*` | 0 Fehler |
 | Kombinierte Prüfung | `./planer dev quality` | erfolgreich |
 | PHP-Tests | `./planer dev test --no-browser --no-js` | 0 Fehler |

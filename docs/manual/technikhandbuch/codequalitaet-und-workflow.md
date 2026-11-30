@@ -50,6 +50,16 @@ Im Repository-Stamm stehen folgende Befehle zur Verfügung:
   installiert; Infection ist daher noch nicht eingebunden.
 - `./planer dev security:audit` prüft Composer- und npm-Advisories und bricht
   bei Befunden ab; der aktuelle Stand ist 0 Advisories.
+- `./planer dev secrets:check` scannt die Git-Historie mit Gitleaks. Der
+  gepinnte Container hat nur lesenden Zugriff auf das Repository, keinen
+  Netzwerkzugriff und gibt Treffer ausschließlich redigiert aus. Der Scan
+  läuft als Teil von `./planer dev quality` und im Qualitätsworkflow der CI.
+  `.gitleaksignore` enthält ausschließlich drei exakt per Fingerprint
+  begrenzte, geprüfte Fehlalarme aus der Historie; neue oder andere Funde
+  bleiben blockierend. Die Ausnahmen betreffen Fließtext in einem
+  Fortschrittsprotokoll, IDE-Vervollständigungsmetadaten und den festen
+  JWKS-Cache-Schlüssel der DGM-Anmeldung; keiner dieser Werte ist ein
+  Zugangsschlüssel.
 - Sicherheitstests unter `tests/Feature/Security*` prüfen signierte Links,
   Dokumenten-Downloads und administrative Endpunkte auf unberechtigte Zugriffe.
 - `./planer dev lint` führt ESLint mit Vue-Regeln aus. Formatierungsregeln

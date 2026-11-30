@@ -32,42 +32,56 @@ x-app: &app
       volume:
         nocopy: true
   depends_on:
-    mariadb: {condition: service_healthy}
-    redis: {condition: service_healthy}
-    create-buckets: {condition: service_completed_successfully}
+    mariadb: { condition: service_healthy }
+    redis: { condition: service_healthy }
+    create-buckets: { condition: service_completed_successfully }
   networks: [pfarrplaner]
 
 services:
+  gitleaks:
+    image: ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
+    entrypoint: [gitleaks]
+    command: [git, --redact, --no-banner, --no-color, --log-opts=--all, /repo]
+    working_dir: /repo
+    volumes:
+      - type: bind
+        source: .
+        target: /repo
+        read_only: true
+    network_mode: none
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
   app:
     <<: *app
-    entrypoint: ["/usr/local/bin/pfarrplaner-app-entrypoint"]
-    command: ["php-fpm8.4", "-F"]
+    entrypoint: ['/usr/local/bin/pfarrplaner-app-entrypoint']
+    command: ['php-fpm8.4', '-F']
     healthcheck:
-      test: ["CMD-SHELL", "php-fpm-healthcheck || exit 1"]
+      test: ['CMD-SHELL', 'php-fpm-healthcheck || exit 1']
       interval: 10s
       timeout: 5s
       retries: 10
   web:
     image: caddy:2-alpine
-    ports: ["${APP_PORT:-8080}:80"]
+    ports: ['${APP_PORT:-8080}:80']
     volumes:
       - ./src:/var/www/html:ro
       - ./docker/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data
       - caddy_config:/config
-    depends_on: {app: {condition: service_healthy}}
+    depends_on: { app: { condition: service_healthy } }
     networks: [pfarrplaner]
   vite:
-    build: {context: ., dockerfile: Dockerfile, target: node}
+    build: { context: ., dockerfile: Dockerfile, target: node }
     working_dir: /app
-    entrypoint: ["/usr/local/bin/pfarrplaner-vite-entrypoint"]
+    entrypoint: ['/usr/local/bin/pfarrplaner-vite-entrypoint']
     environment:
       QUALITY_FILES: ${QUALITY_FILES:-}
     env_file:
       - path: .env
         required: false
     command: sh -lc "npm run dev -- --host 0.0.0.0"
-    ports: ["${VITE_PORT:-5173}:5173"]
+    ports: ['${VITE_PORT:-5173}:5173']
     volumes:
       - ./src:/app
       - type: volume
@@ -89,40 +103,62 @@ services:
     networks: [pfarrplaner]
   horizon:
     <<: *app
-    entrypoint: ["/usr/local/bin/pfarrplaner-app-entrypoint"]
-    command: ["php", "artisan", "horizon"]
+    entrypoint: ['/usr/local/bin/pfarrplaner-app-entrypoint']
+    command: ['php', 'artisan', 'horizon']
     restart: unless-stopped
   scheduler:
     <<: *app
-    entrypoint: ["/usr/local/bin/pfarrplaner-app-entrypoint"]
-    command: ["bash", "-lc", "set -o pipefail; php artisan schedule:work 2>&1 | grep --line-buffered -vE 'No scheduled commands are ready to run.|^[[:space:]]*$'"]
+    entrypoint: ['/usr/local/bin/pfarrplaner-app-entrypoint']
+    command:
+      [
+        'bash',
+        '-lc',
+        "set -o pipefail; php artisan schedule:work 2>&1 | grep --line-buffered -vE 'No scheduled commands are ready to run.|^[[:space:]]*$'",
+      ]
     restart: unless-stopped
   mariadb:
     image: mariadb:11
-    command: ["--max_allowed_packet=256M"]
+    command: ['--max_allowed_packet=256M']
     environment:
       MARIADB_DATABASE: ${DB_DATABASE:-pfarrplaner}
       MARIADB_USER: ${DB_USERNAME:-pfarrplaner}
       MARIADB_PASSWORD: ${DB_PASSWORD:-pfarrplaner}
       MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-root}
-    ports: ["${FORWARD_DB_PORT:-3306}:3306"]
-    volumes: ["mariadb_data:/var/lib/mysql"]
+    ports: ['${FORWARD_DB_PORT:-3306}:3306']
+    volumes: ['mariadb_data:/var/lib/mysql']
     healthcheck:
-      test: ["CMD-SHELL", "mariadb-admin ping -h localhost -u root -p\"$$MARIADB_ROOT_PASSWORD\" --silent"]
+      test:
+        [
+          'CMD-SHELL',
+          'mariadb-admin ping -h localhost -u root -p"$$MARIADB_ROOT_PASSWORD" --silent',
+        ]
       interval: 5s
       timeout: 5s
       retries: 20
     networks: [pfarrplaner]
   redis:
     image: redis:7-alpine
-    command: [redis-server, --appendonly, "yes", --requirepass, "${REDIS_PASSWORD:-pfarrplaner-development-redis}"]
+    command:
+      [
+        redis-server,
+        --appendonly,
+        'yes',
+        --requirepass,
+        '${REDIS_PASSWORD:-pfarrplaner-development-redis}',
+      ]
     environment:
       REDIS_PASSWORD: ${REDIS_PASSWORD:-pfarrplaner-development-redis}
     env_file:
       - path: .env
         required: false
     volumes: [redis_data:/data]
-    healthcheck: {test: ["CMD-SHELL", "redis-cli -a \"$$REDIS_PASSWORD\" ping | grep -q PONG"], interval: 5s, timeout: 3s, retries: 20}
+    healthcheck:
+      {
+        test: ['CMD-SHELL', 'redis-cli -a "$$REDIS_PASSWORD" ping | grep -q PONG'],
+        interval: 5s,
+        timeout: 3s,
+        retries: 20,
+      }
     networks: [pfarrplaner]
   minio:
     image: ghcr.io/coollabsio/minio:latest
@@ -131,8 +167,8 @@ services:
       MINIO_ROOT_USER: ${AWS_ACCESS_KEY_ID:-pfarrplaner}
       MINIO_ROOT_PASSWORD: ${AWS_SECRET_ACCESS_KEY:-pfarrplaner-development-secret}
     ports:
-      - "${FORWARD_S3_PORT:-9000}:9000"
-      - "${FORWARD_S3_CONSOLE_PORT:-9001}:9001"
+      - '${FORWARD_S3_PORT:-9000}:9000'
+      - '${FORWARD_S3_CONSOLE_PORT:-9001}:9001'
     volumes: [minio_data:/data]
     networks: [pfarrplaner]
   create-buckets:
@@ -148,14 +184,14 @@ services:
       mc mb --ignore-existing local/$${AWS_BUCKET:-pfarrplaner};'
     volumes:
       - bible_resources:/bible
-    depends_on: {minio: {condition: service_started}}
+    depends_on: { minio: { condition: service_started } }
     networks: [pfarrplaner]
   backup:
     build:
       context: .
       dockerfile: docker/backup/Dockerfile
     profiles: [tools]
-    restart: "no"
+    restart: 'no'
     working_dir: /workspace
     volumes:
       - .:/workspace:ro
@@ -166,15 +202,15 @@ services:
   soketi:
     image: quay.io/soketi/soketi:latest
     environment:
-      SOKETI_DEBUG: "${SOKETI_DEBUG:-0}"
+      SOKETI_DEBUG: '${SOKETI_DEBUG:-0}'
       SOKETI_DEFAULT_APP_ID: ${PUSHER_APP_ID:-pfarrplaner}
       SOKETI_DEFAULT_APP_KEY: ${PUSHER_APP_KEY:-pfarrplaner}
       SOKETI_DEFAULT_APP_SECRET: ${PUSHER_APP_SECRET:-pfarrplaner}
-    ports: ["${SOKETI_PORT:-6001}:6001"]
+    ports: ['${SOKETI_PORT:-6001}:6001']
     networks: [pfarrplaner]
   mailpit:
     image: axllent/mailpit:latest
-    ports: ["${FORWARD_MAILPIT_PORT:-8025}:8025"]
+    ports: ['${FORWARD_MAILPIT_PORT:-8025}:8025']
     networks: [pfarrplaner]
   ftp:
     image: fauria/vsftpd:latest
@@ -186,14 +222,14 @@ services:
       PASV_MIN_PORT: ${FTP_PASV_MIN_PORT:-21100}
       PASV_MAX_PORT: ${FTP_PASV_MAX_PORT:-21110}
     ports:
-      - "${FTP_PORT:-2121}:21"
-      - "${FTP_PASV_MIN_PORT:-21100}-${FTP_PASV_MAX_PORT:-21110}:${FTP_PASV_MIN_PORT:-21100}-${FTP_PASV_MAX_PORT:-21110}"
+      - '${FTP_PORT:-2121}:21'
+      - '${FTP_PASV_MIN_PORT:-21100}-${FTP_PASV_MAX_PORT:-21110}:${FTP_PASV_MIN_PORT:-21100}-${FTP_PASV_MAX_PORT:-21110}'
     volumes:
       - ftp_inbox:/home/vsftpd/${FTP_USER:-pfarrplaner}
     networks: [pfarrplaner]
 
 networks:
-  pfarrplaner: {driver: bridge}
+  pfarrplaner: { driver: bridge }
 volumes:
   mariadb_data:
   redis_data:
