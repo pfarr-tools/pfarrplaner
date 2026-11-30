@@ -50,6 +50,10 @@ Im Repository-Stamm stehen folgende Befehle zur Verfügung:
   installiert; Infection ist daher noch nicht eingebunden.
 - `./planer dev security:audit` prüft Composer- und npm-Advisories und bricht
   bei Befunden ab; der aktuelle Stand ist 0 Advisories.
+- Dependabot prüft Composer- und npm-Abhängigkeiten im App-Subtree sowie
+  GitHub-Actions wöchentlich. Minor- und Patch-Updates werden gebündelt;
+  Updates werden nicht automatisch zusammengeführt und durchlaufen weiterhin
+  die regulären CI-Prüfungen.
 - `./planer dev secrets:check` scannt die Git-Historie mit Gitleaks. Der
   gepinnte Container hat nur lesenden Zugriff auf das Repository, keinen
   Netzwerkzugriff und gibt Treffer ausschließlich redigiert aus. Der Scan
