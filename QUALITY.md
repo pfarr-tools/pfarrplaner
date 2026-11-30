@@ -63,11 +63,11 @@ Super-Admin-Ausnahme zusätzlich in
 repräsentative Matrix ersetzt noch keine vollständige Prüfung aller Rollen,
 Ressourcen und Authentifizierungswege.
 
-`./planer dev documents:check` validiert generierte Dokumente ohne externe
-Dienste: DOCX und XLSX werden als ZIP-Archive mit ihren Pflichtbestandteilen
-und wieder eingelesenen Zellwerten geprüft, PDF-Reports über ihr HTML-Rendering
-(ohne Chromium). Bei DOCX wird zusätzlich auf unverfälschte UTF-8-Zeichen
-geprüft.
+`./planer dev documents:check` validiert generierte Dokumente in Docker: DOCX
+und XLSX werden als ZIP-Archive mit ihren Pflichtbestandteilen und wieder
+eingelesenen Zellwerten geprüft; ein PDF-Report wird mit Chromium erzeugt und
+mit `qpdf --check` strukturell validiert. Bei DOCX wird zusätzlich auf
+unverfälschte UTF-8-Zeichen geprüft.
 
 `./planer dev a11y:check` prüft Blade- und Vue-Templates statisch auf `<img>`
 ohne `alt` und `<html>` ohne `lang`. Die 57 verbleibenden `alt`-Altlasten

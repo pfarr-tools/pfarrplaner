@@ -50,6 +50,10 @@ Im Repository-Stamm stehen folgende Befehle zur Verfügung:
   installiert; Infection ist daher noch nicht eingebunden.
 - `./planer dev security:audit` prüft Composer- und npm-Advisories und bricht
   bei Befunden ab; der aktuelle Stand ist 0 Advisories.
+- `./planer dev documents:check` prüft DOCX-/XLSX-Strukturen und rendert einen
+  PDF-Bericht mit Chromium, den `qpdf --check` validiert. `qpdf` ist nur im
+  Docker-Entwicklungsimage enthalten; die Anwendung verwendet das
+  Composer-Paket Browsershot mit der npm-Laufzeitabhängigkeit Puppeteer.
 - Dependabot prüft Composer- und npm-Abhängigkeiten im App-Subtree sowie
   GitHub-Actions wöchentlich. Minor- und Patch-Updates werden gebündelt;
   Updates werden nicht automatisch zusammengeführt und durchlaufen weiterhin

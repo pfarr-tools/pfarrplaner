@@ -13,7 +13,9 @@
 
 namespace Tests\Feature;
 
+use App\Documents\PDF;
 use App\Reports\BulletinBLReport;
+use Symfony\Component\Process\Process;
 use Tests\TestCase;
 
 /**
@@ -39,5 +41,42 @@ class GeneratedPdfDocumentValidationFeatureTest extends TestCase
         $this->assertStringContainsString('<title>', $html);
         $this->assertStringContainsString('Gottesdienste', $html);
         $this->assertStringNotContainsString('{{', $html);
+    }
+
+    /** A rendered report produces a structurally valid PDF. */
+    public function test_pdf_report_output_passes_qpdf_check(): void
+    {
+        $report = new BulletinBLReport;
+        $html = $report->renderPDF([
+            'locations' => [],
+            'days' => [],
+            'specialServices' => [],
+            'start' => '01.12.2026',
+            'end' => '31.12.2026',
+            'pageno' => 0,
+        ]);
+        $temporaryFile = tempnam(sys_get_temp_dir(), 'pfarrplaner-report-');
+        self::assertIsString($temporaryFile);
+        $path = $temporaryFile.'.pdf';
+        self::assertTrue(rename($temporaryFile, $path));
+
+        try {
+            PDF::html($html)->save($path);
+
+            self::assertStringStartsWith('%PDF-', (string) file_get_contents($path));
+
+            $process = new Process(['qpdf', '--check', $path]);
+            $process->run();
+
+            self::assertSame(
+                0,
+                $process->getExitCode(),
+                trim($process->getOutput()."\n".$process->getErrorOutput())
+            );
+        } finally {
+            if (is_file($path)) {
+                unlink($path);
+            }
+        }
     }
 }
