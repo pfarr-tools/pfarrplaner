@@ -34,11 +34,11 @@
         :name="name"
         :label="label"
         :help="help"
-        :error="error"
+        v-bind="error ? { error } : {}"
     >
         <select
             :id="field.fieldId"
-            :name="name"
+            :name="name ?? undefined"
             class="form-control"
             :class="{ 'is-invalid': field.error }"
             :value="myValue"
@@ -72,52 +72,52 @@ export default {
     components: { FormGroup },
     props: {
         label: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<string | null> } */
             type: String,
             default: null,
         },
         id: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<string | null> } */
             type: String,
             default: null,
         },
         type: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<string | null> } */
             type: String,
             default: 'text',
         },
         name: {
-            /** @type {import('vue').PropType<any>} */
+            /** @type {import('vue').PropType<string | null>} */
             type: String,
             default: null,
         },
         modelValue: {
-            /** @type {import('vue').PropType<any>} */
+            /** @type {import('vue').PropType<Record<string, unknown>>} */
             type: Object,
             default: null,
         },
         value: {
-            /** @type {import('vue').PropType<any>} */
+            /** @type {import('vue').PropType<Record<string, unknown>>} */
             type: Object,
             default: null,
         },
         help: {
-            /** @type {import('vue').PropType<any>} */
+            /** @type {import('vue').PropType<string | null>} */
             type: String,
             default: null,
         },
         placeholder: {
-            /** @type {import('vue').PropType<any>} */
+            /** @type {import('vue').PropType<string | null>} */
             type: String,
             default: null,
         },
         error: {
-            /** @type {import('vue').PropType<any>} */
+            /** @type {import('vue').PropType<string | null>} */
             type: String,
             default: null,
         },
         city: {
-            /** @type {import('vue').PropType<any>} */
+            /** @type {import('vue').PropType<Record<string, unknown>>} */
             type: Object,
             default: null,
         },
@@ -132,10 +132,13 @@ export default {
     },
     emits: ['input', 'update:modelValue'],
     data() {
-        const initVal = this.modelValue !== undefined ? this.modelValue : this.value
+        /** @type {{ id?: number | string } | null} */
+        const initVal = /** @type {{ id?: number | string } | null} */ (
+            /** @type {unknown} */ (this.modelValue !== undefined ? this.modelValue : this.value)
+        )
         return {
             myId: this.id || uid(),
-            myValue: initVal ? initVal.id : null,
+            myValue: initVal?.id ?? null,
         }
     },
     watch: {

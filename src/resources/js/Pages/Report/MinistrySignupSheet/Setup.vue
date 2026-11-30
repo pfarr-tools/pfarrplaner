@@ -76,7 +76,7 @@ export default {
     components: { FormDateRangePicker, FormCsrfToken, FormSelectize, SaveButton },
     props: {
         cities: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<unknown[]> } */
             type: Array,
             /**
              * Liefert als Standardwert eine leere Liste.
@@ -84,7 +84,7 @@ export default {
             default: () => [],
         },
         ministries: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<unknown[]> } */
             type: Array,
             /**
              * Liefert als Standardwert eine leere Liste.
@@ -96,13 +96,18 @@ export default {
         const pageProps = /** @type {import('../../Inputs/Types/PageTypes').PageProps} */ (
             /** @type {unknown} */ (this.$page.props)
         )
+        const firstCity = this.cities[0]
+        const firstCityId =
+            firstCity && typeof firstCity === 'object' && 'id' in firstCity
+                ? firstCity.id
+                : undefined
 
         return {
             myUser: pageProps.currentUser.data.id,
             myStart: moment(),
             myEnd: moment().endOf('year'),
             myMinistries: ['P'],
-            myCities: this.cities.length > 0 ? [this.cities[0].id] : [],
+            myCities: firstCityId !== undefined ? [firstCityId] : [],
         }
     },
     methods: {

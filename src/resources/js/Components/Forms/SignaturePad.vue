@@ -53,17 +53,17 @@ export default {
     name: 'SignaturePadField',
     props: {
         label: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<string | null> } */
             type: String,
             required: true,
         },
         modelValue: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<string | null> } */
             type: String,
             default: '',
         },
         required: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<boolean> } */
             type: Boolean,
             default: false,
         },
@@ -96,7 +96,7 @@ export default {
          * @returns {HTMLCanvasElement | null} The canvas element.
          */
         getCanvas() {
-            return /** @type {HTMLCanvasElement | null} */ (this.$refs.canvas)
+            return /** @type {HTMLCanvasElement | null} */ (this.$refs['canvas'])
         },
         /**
          * Keep the canvas density-independent while preserving drawn points.
@@ -185,6 +185,7 @@ export default {
             this.strokes.forEach((stroke) => {
                 if (stroke.length < 2) return
                 const first = stroke[0]
+                if (!first) return
                 context.beginPath()
                 context.moveTo(first.x, first.y)
                 stroke.slice(1).forEach((point) => context.lineTo(point.x, point.y))

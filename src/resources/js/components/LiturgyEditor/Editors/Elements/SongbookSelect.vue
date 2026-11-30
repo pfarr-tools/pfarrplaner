@@ -53,8 +53,9 @@
                 label="Kürzel"
             />
             <FormInput
-                v-model="modalSongbook.isbn"
+                :model-value="modalSongbook.isbn ?? null"
                 label="ISBN"
+                @update:model-value="modalSongbook.isbn = $event"
             />
             <FormTextarea
                 v-model="modalSongbook.description"
@@ -111,7 +112,7 @@ export default {
                 ),
             settings: {
                 searchField: ['name', 'code'],
-                create: this.addSongbook,
+                create: this['addSongbook'],
                 render: {
                     option_create: function (
                         /** @type {{ input: string }} */ data,
@@ -233,6 +234,7 @@ export default {
             })
             if (filtered.length) {
                 const chosen = filtered[0]
+                if (!chosen) return
                 chosen.pivot = this.pivot
                 chosen.pivot.songbook_id = selectedId
                 this.$emit('update:modelValue', chosen)

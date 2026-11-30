@@ -60,7 +60,7 @@ import { inject } from 'vue'
 export default {
     props: {
         dsShowEntries: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<number | null> } */
             type: Number,
             default: 10,
         },

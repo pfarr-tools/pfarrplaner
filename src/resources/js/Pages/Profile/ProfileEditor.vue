@@ -65,7 +65,7 @@
                     title="Verbundene Kalender"
                     :active-tab="activeTab"
                     :count="calendarConnections.length"
-                    :disabled="user.email.slice(-8) != '@elkw.de'"
+                    :disabled="userEmail.slice(-8) != '@elkw.de'"
                     disabled-title="Diese Funktion ist nur für Benutzer mit einem ELKW-Konto verfügbar."
                 />
                 <TabHeader
@@ -107,7 +107,7 @@
                 :active-tab="activeTab"
             >
                 <HomeScreenConfigurationTab
-                    :available-tabs="availableTabs"
+                    :available-tabs="typedAvailableTabs"
                     :cities="cities"
                     :home-screen-tabs-config="myHomeScreenTabsConfig"
                     :locations="locations"
@@ -121,7 +121,7 @@
             >
                 <CalendarConnectionsTab
                     :user="user"
-                    :calendar-connections="calendarConnections"
+                    :calendar-connections="typedCalendarConnections"
                 />
             </Tab>
             <Tab
@@ -153,6 +153,12 @@ import ExternalContentTab from '../../components/Profile/Tabs/ExternalContentTab
  */
 
 /**
+ * Konfiguration eines einzelnen Startseitenreiters.
+ *
+ * @typedef {{ type: string, config?: Record<string, unknown>, configVisible?: boolean, [key: string]: unknown }} HomeScreenTab
+ */
+
+/**
  * Stellt sicher, dass die Startseitenkonfiguration eine Reiterliste enthält.
  *
  * @param {unknown} config Rohwert aus den Inertia-Props.
@@ -164,8 +170,8 @@ function normalizeHomeScreenTabsConfig(config) {
     }
 
     const source = /** @type {Record<string, unknown>} */ (config)
-    if (!Array.isArray(source.tabs)) {
-        source.tabs = []
+    if (!Array.isArray(source['tabs'])) {
+        source['tabs'] = []
     }
 
     return /** @type {HomeScreenTabsConfig} */ (source)
@@ -201,67 +207,67 @@ export default {
     },
     props: {
         tab: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<string | null> } */
             type: String,
             default: null,
         },
         user: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             default: emptyObjectDefault,
         },
         calendarConnections: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<unknown[]> } */
             type: Array,
             default: emptyArrayDefault,
         },
         cities: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<unknown[]> } */
             type: Array,
             default: emptyArrayDefault,
         },
         subscriptions: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<unknown[]> } */
             type: Array,
             default: emptyArrayDefault,
         },
         availableTabs: {
-            /** @type {import('vue').PropType<any>} */
+            /** @type {import('vue').PropType<unknown[] | Record<string, unknown> | null>} */
             type: [Array, Object],
             default: emptyArrayDefault,
         },
         homeScreenTabsConfig: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             default: emptyObjectDefault,
         },
         locations: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<unknown[]> } */
             type: Array,
             default: emptyArrayDefault,
         },
         ministries: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             default: emptyObjectDefault,
         },
         settings: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             default: emptyObjectDefault,
         },
         twoFactorEnabled: {
-            /** @type {import('vue').PropType<any>} */
+            /** @type {import('vue').PropType<boolean>} */
             type: Boolean,
             default: false,
         },
         twoFactorPending: {
-            /** @type {import('vue').PropType<any>} */
+            /** @type {import('vue').PropType<boolean>} */
             type: Boolean,
             default: false,
         },
         passkeys: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<unknown[]> } */
             type: Array,
             default: emptyArrayDefault,
         },
@@ -273,23 +279,60 @@ export default {
             myHomeScreenTabsConfig: normalizeHomeScreenTabsConfig(this.homeScreenTabsConfig),
         }
     },
+    computed: {
+        /**
+         * Liefert die verfügbaren Startseitenreiter mit konkretem Reitertyp.
+         *
+         * @returns {Record<string, HomeScreenTab>} verfügbare Startseitenreiter.
+         */
+        typedAvailableTabs() {
+            return /** @type {Record<string, HomeScreenTab>} */ (
+                /** @type {unknown} */ (this.availableTabs)
+            )
+        },
+        /**
+         * E-Mail-Adresse des angemeldeten Benutzers.
+         *
+         * @returns {string} E-Mail-Adresse.
+         */
+        userEmail() {
+            return typeof this.user['email'] === 'string' ? this.user['email'] : ''
+        },
+        /**
+         * Kalenderverbindungen mit den Feldern, die die Anzeige erwartet.
+         *
+         * @returns {{ id: number, title?: string, uri?: string }[]} Kalenderverbindungen.
+         */
+        typedCalendarConnections() {
+            return /** @type {{ id: number, title?: string, uri?: string }[]} */ (
+                /** @type {unknown} */ (
+                    this.calendarConnections.filter(
+                        (connection) =>
+                            connection &&
+                            typeof connection === 'object' &&
+                            !Array.isArray(connection),
+                    )
+                )
+            )
+        },
+    },
     methods: {
         saveProfile() {
             const result = {
-                email: this.user.email,
-                first_name: this.user.first_name,
-                last_name: this.user.last_name,
-                office: this.user.office,
-                address: this.user.address,
-                phone: this.user.phone,
+                email: this.user['email'],
+                first_name: this.user['first_name'],
+                last_name: this.user['last_name'],
+                office: this.user['office'],
+                address: this.user['address'],
+                phone: this.user['phone'],
                 subscriptions: this.subscriptions,
                 homeScreenTabsConfig: this.myHomeScreenTabsConfig,
                 settings: this.settings,
-                own_website: this.user.own_website,
-                own_podcast_title: this.user.own_podcast_title,
-                own_podcast_url: this.user.own_podcast_url,
-                own_podcast_spotify: this.user.own_podcast_spotify,
-                own_podcast_itunes: this.user.own_podcast_itunes,
+                own_website: this.user['own_website'],
+                own_podcast_title: this.user['own_podcast_title'],
+                own_podcast_url: this.user['own_podcast_url'],
+                own_podcast_spotify: this.user['own_podcast_spotify'],
+                own_podcast_itunes: this.user['own_podcast_itunes'],
             }
             this.$inertia.patch(
                 window.route('user.profile.save'),

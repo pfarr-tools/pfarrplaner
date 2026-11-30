@@ -50,37 +50,37 @@ export default {
     name: 'FakeAttachment',
     props: {
         title: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<string | null> } */
             type: String,
             default: null,
         },
         icon: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<string | null> } */
             type: String,
             default: null,
         },
         extension: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<string | null> } */
             type: String,
             default: null,
         },
         size: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<string | number | null> } */
             type: [String, Number],
             default: null,
         },
         href: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<string | null> } */
             type: String,
             default: null,
         },
         description: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<string | null> } */
             type: String,
             default: null,
         },
         useInertia: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<boolean> } */
             type: Boolean,
             default: false,
         },

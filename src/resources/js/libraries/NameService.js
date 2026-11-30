@@ -47,8 +47,8 @@ export class NameService {
         const fullName = myName || ''
         if (fullName.includes(',')) {
             const t = fullName.split(',')
-            this.first = t[1].trim()
-            this.last = t[0].trim()
+            this.first = t[1]?.trim() ?? ''
+            this.last = t[0]?.trim() ?? ''
         } else {
             const t = fullName.split(' ')
             this.last = t.splice(t.length - 1).join(' ')

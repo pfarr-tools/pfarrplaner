@@ -131,7 +131,7 @@
                 {{ myService.funeralSummary }}
             </div>
             <div class="service-description">
-                <RichText :html="myService.descriptionText" />
+                <RichText :html="myService.descriptionText || ''" />
             </div>
             <div
                 v-if="myService.internal_remarks"
@@ -145,21 +145,21 @@
             </div>
 
             <CalendarServiceParticipants
-                :participants="myService.pastors"
+                :participants="myService.pastors || []"
                 :text="participantText('P')"
-                :category="labels.code_pastor"
-                :predicant="myService.need_predicant"
+                :category="labels['code_pastor'] || ''"
+                :predicant="myService.need_predicant ?? false"
             />
             <CalendarServiceParticipants
-                :participants="myService.organists"
+                :participants="myService.organists || []"
                 :text="participantText('O')"
-                :category="labels.code_organist"
+                :category="labels['code_organist'] || ''"
                 :predicant="0"
             />
             <CalendarServiceParticipants
-                :participants="myService.sacristans"
+                :participants="myService.sacristans || []"
                 :text="participantText('M')"
-                :category="labels.code_sacristan"
+                :category="labels['code_sacristan'] || ''"
                 :predicant="0"
             />
             <CalendarServiceParticipants
@@ -326,7 +326,7 @@ export default {
     },
     props: {
         serviceId: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<string | number | null> } */
             type: [String, Number],
             default: null,
         },
@@ -359,9 +359,15 @@ export default {
             { id: 'O', name: 'Organist:in' },
             { id: 'M', name: 'Mesner:in' },
         ]
+        const serviceMethods =
+            /** @type {{ normalizeService: (service: import('./calendarTypes').CalendarService) => import('./calendarTypes').CalendarService }} */ (
+                /** @type {unknown} */ (this)
+            )
         return {
             myService: /** @type {import('./calendarTypes').CalendarService} */ (
-                /** @type {unknown} */ (this.service ? this.normalizeService(this.service) : null)
+                /** @type {unknown} */ (
+                    this.service ? serviceMethods.normalizeService(this.service) : null
+                )
             ),
             loading: !this.service,
             availableMinistries,
@@ -373,7 +379,7 @@ export default {
             labels: pageProps.labels,
             currentUserId: pageProps.currentUser.data.id,
             settings: /** @type {{ show_cc_details?: boolean | number }} */ (
-                /** @type {unknown} */ (this.injectedSettings)
+                /** @type {unknown} */ (this['injectedSettings'])
             ),
         }
     },
@@ -393,9 +399,9 @@ export default {
         otherParticipantText() {
             /** @type {Record<string, string>} */
             const result = { ...(this.myService?.participantText || {}) }
-            delete result.P
-            delete result.O
-            delete result.M
+            delete result['P']
+            delete result['O']
+            delete result['M']
             return result
         },
     },
@@ -658,7 +664,8 @@ export default {
             }
 
             Object.keys(knownCategories).forEach((category) => {
-                const text = knownCategories[category]
+                const people = knownCategories[category] || []
+                const text = people
                     .map(
                         (person) =>
                             [person.title, person.first_name, person.last_name]

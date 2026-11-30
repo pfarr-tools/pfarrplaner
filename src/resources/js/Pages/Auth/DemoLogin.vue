@@ -64,7 +64,7 @@
                                 aria-describedby="demoUsersHelp"
                             >
                                 <option
-                                    v-for="user in users"
+                                    v-for="user in demoUsers"
                                     :key="user.email"
                                     :value="user.email"
                                 >
@@ -145,7 +145,7 @@ export default {
     components: { DonationNotice, FormCsrfToken, FormGroup },
     props: {
         users: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<unknown[]> } */
             type: Array,
             default: emptyArrayDefault,
         },
@@ -164,6 +164,14 @@ export default {
         }
     },
     computed: {
+        /**
+         * Liefert die für die Anmeldung auswählbaren Demo-Benutzer.
+         *
+         * @returns {DemoUser[]} Liste der Demo-Benutzer.
+         */
+        demoUsers() {
+            return /** @type {DemoUser[]} */ (this.users || [])
+        },
         layout() {
             return this.$page.props
         },

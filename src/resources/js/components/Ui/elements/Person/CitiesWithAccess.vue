@@ -66,7 +66,7 @@ export default {
     },
     data() {
         const props = /** @type {{data: {cities: Array<number|string>, isAdmin?: boolean}}} */ (
-            /** @type {Record<string, unknown>} */ (this.$page.props).currentUser
+            /** @type {Record<string, unknown>} */ (this.$page.props)['currentUser']
         )
         return {
             visibleCities: props.data.cities,

@@ -92,7 +92,7 @@ export default {
     name: 'CalendarPaneMobile',
     props: {
         date: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<string | null> } */
             type: String,
             default: '',
         },
@@ -141,13 +141,9 @@ export default {
          * @returns {import('../calendarTypes').CalendarService[]} Gottesdienste des Tages.
          */
         getServices(city, day) {
-            if (this.services[city.id] === undefined || this.services[city.id] === null) return []
-            if (
-                this.services[city.id][day.date] === undefined ||
-                this.services[city.id][day.date] === null
-            )
-                return []
-            return this.services[city.id][day.date]
+            const cityServices = this.services[city.id]
+            if (!cityServices) return []
+            return cityServices[day.date] ?? []
         },
         /**
          * Liefert die liturgische Bezeichnung eines Tages.

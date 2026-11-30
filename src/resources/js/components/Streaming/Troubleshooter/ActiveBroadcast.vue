@@ -30,16 +30,15 @@
     <div class="active-broadcast">
         <div class="alert alert-light">
             <b>Aktiver Stream:</b>
-            <div v-if="broadcast.service">
-                {{ broadcast.service.titleText }}<br />
-                {{ moment(broadcast.service.date).locale('de').format('LL') }},
-                {{ broadcast.service.timeText }}<br />
-                {{ broadcast.service.locationText }}
+            <div v-if="service">
+                {{ service.titleText }}<br />
+                {{ moment(service.date).locale('de').format('LL') }}, {{ service.timeText }}<br />
+                {{ service.locationText }}
             </div>
             <div v-else>
                 <i>Kein Gottesdienststream</i><br />
-                {{ broadcast.snippet.title }}<br />
-                {{ moment(broadcast.snippet.scheduledStartTime).locale('de').format('LLL') }}
+                {{ snippet.title }}<br />
+                {{ moment(snippet.scheduledStartTime).locale('de').format('LLL') }}
             </div>
         </div>
         <button
@@ -54,25 +53,18 @@
             positive="Korrekter Streamingschlüssel"
         />
         <CheckedProcessItem
-            :check="
-                Math.abs(moment().diff(moment(broadcast.snippet.scheduledStartTime), 'minutes')) <=
-                15
-            "
+            :check="Math.abs(moment().diff(moment(snippet.scheduledStartTime), 'minutes')) <= 15"
             positive="Startzeit weicht um 15 Minuten oder weniger ab"
         >
             <template #negative>
-                <span
-                    v-if="
-                        moment().diff(moment(broadcast.snippet.scheduledStartTime), 'minutes') < 0
-                    "
-                >
+                <span v-if="moment().diff(moment(snippet.scheduledStartTime), 'minutes') < 0">
                     Dieser Stream soll laut den hinterlegten Angaben erst
-                    {{ moment(broadcast.snippet.scheduledStartTime).locale('de').fromNow() }}
+                    {{ moment(snippet.scheduledStartTime).locale('de').fromNow() }}
                     starten.
                 </span>
                 <span v-else>
                     Dieser Stream sollte laut den hinterlegten Angaben bereits
-                    {{ moment(broadcast.snippet.scheduledStartTime).locale('de').fromNow() }}
+                    {{ moment(snippet.scheduledStartTime).locale('de').fromNow() }}
                     starten.
                 </span>
                 <button
@@ -83,11 +75,11 @@
                 </button>
             </template>
         </CheckedProcessItem>
-        <div v-if="broadcast.service">
+        <div v-if="service">
             <CheckedProcessItem
                 :check="
-                    moment(broadcast.snippet.scheduledStartTime).locale('de').format('LL') ==
-                    moment(broadcast.service.date).locale('de').format('LL')
+                    moment(snippet.scheduledStartTime).locale('de').format('LL') ==
+                    moment(service.date).locale('de').format('LL')
                 "
                 positive="Datum in Pfarrplaner und YouTube stimmt überein"
             >
@@ -112,8 +104,8 @@
                 </template>
             </CheckedProcessItem>
             <CheckedProcessItem
-                v-if="broadcast.service.city.youtube_auto_startstop"
-                :check="broadcast.contentDetails.enableAutoStart"
+                v-if="service.city.youtube_auto_startstop"
+                :check="contentDetails.enableAutoStart"
                 positive="Auto-Start aktiviert"
             >
                 <template #negative>
@@ -127,8 +119,8 @@
                 </template>
             </CheckedProcessItem>
             <CheckedProcessItem
-                v-if="broadcast.service.city.youtube_auto_startstop"
-                :check="broadcast.contentDetails.enableAutoStop"
+                v-if="service.city.youtube_auto_startstop"
+                :check="contentDetails.enableAutoStop"
                 positive="Auto-Stop aktiviert"
             >
                 <template #negative>
@@ -168,7 +160,7 @@
             <span
                 class="badge"
                 :class="'badge-' + statusBadgeClass()"
-                >{{ broadcast.status.lifeCycleStatus }}</span
+                >{{ status.lifeCycleStatus }}</span
             >
             <div style="font-size: 0.8em">
                 {{ statusHelp() }}
@@ -179,7 +171,7 @@
             class="alert"
             :class="'alert-' + statusBadgeClass()"
         >
-            <div v-if="broadcast.service">
+            <div v-if="service">
                 Um dieses Problem zu lösen, kannst du versuchen, den Stream erneut zu aktivieren.
                 <button
                     class="btn btn-secondary"
@@ -208,7 +200,7 @@
                 <a
                     title="Zum Live"
                     target="_blank"
-                    :href="'https://studio.youtube.com/video/' + broadcast.id + '/livestreaming'"
+                    :href="'https://studio.youtube.com/video/' + broadcastId + '/livestreaming'"
                 >
                     Live Control Room</a
                 >
@@ -220,7 +212,7 @@
             class="btn btn-secondary"
             title="Zum Youtube-Video"
             target="_blank"
-            :href="'https://youtu.be/' + broadcast.id"
+            :href="'https://youtu.be/' + broadcastId"
         >
             <span class="mdi mdi-youtube" /> YouTube
         </a>
@@ -228,7 +220,7 @@
             class="btn btn-secondary"
             title="Zum Live Control Room (Zugangsdaten benötigt!)"
             target="_blank"
-            :href="'https://studio.youtube.com/video/' + broadcast.id + '/livestreaming'"
+            :href="'https://studio.youtube.com/video/' + broadcastId + '/livestreaming'"
         >
             <span class="mdi mdi-video" /> Live Control Room
         </a>
@@ -239,7 +231,7 @@
         <hr />
         <h3>Allgemeine Problemlösung</h3>
         <div
-            v-if="broadcast.service"
+            v-if="service"
             class="alert alert-light"
         >
             Um bisher nicht genannte Probleme zu lösen, kannst du versuchen, den Stream erneut zu
@@ -271,7 +263,7 @@
             <a
                 title="Zum Live"
                 target="_blank"
-                :href="'https://studio.youtube.com/video/' + broadcast.id + '/livestreaming'"
+                :href="'https://studio.youtube.com/video/' + broadcastId + '/livestreaming'"
             >
                 Live Control Room</a
             >
@@ -283,25 +275,98 @@
 <script>
 import CheckedProcessItem from '../../Ui/elements/CheckedProcessItem.vue'
 
+/**
+ * Gottesdienst, dem der betrachtete Stream zugeordnet ist.
+ *
+ * @typedef {{
+ *   id: number | string,
+ *   titleText: string,
+ *   date: string,
+ *   timeText: string,
+ *   locationText: string,
+ *   city: { youtube_auto_startstop: boolean },
+ * }} BroadcastService
+ */
+
+/**
+ * Von YouTube gelieferte Angaben zum Stream.
+ *
+ * @typedef {{ title: string, scheduledStartTime: string }} BroadcastSnippet
+ */
+
+/**
+ * Einstellungen für den automatischen Start und Stopp des Streams.
+ *
+ * @typedef {{ enableAutoStart: boolean, enableAutoStop: boolean }} BroadcastContentDetails
+ */
+
+/**
+ * Lebenszyklusstatus des Streams.
+ *
+ * @typedef {{ lifeCycleStatus: string }} BroadcastStatus
+ */
+
 export default {
     name: 'ActiveBroadcast',
     components: { CheckedProcessItem },
     props: {
         broadcast: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             required: true,
         },
     },
     emits: ['wrong'],
+    computed: {
+        /**
+         * Gibt den zugeordneten Gottesdienst in seiner konkreten Struktur zurück.
+         *
+         * @returns {BroadcastService | null} Gottesdienst oder null ohne Zuordnung.
+         */
+        service() {
+            return /** @type {BroadcastService | null} */ (this.broadcast['service'])
+        },
+        /**
+         * Gibt die YouTube-Angaben zum Stream zurück.
+         *
+         * @returns {BroadcastSnippet} Titel und geplante Startzeit des Streams.
+         */
+        snippet() {
+            return /** @type {BroadcastSnippet} */ (this.broadcast['snippet'])
+        },
+        /**
+         * Gibt die Auto-Start/Stop-Einstellungen des Streams zurück.
+         *
+         * @returns {BroadcastContentDetails} Auto-Start und Auto-Stop.
+         */
+        contentDetails() {
+            return /** @type {BroadcastContentDetails} */ (this.broadcast['contentDetails'])
+        },
+        /**
+         * Gibt den Lebenszyklusstatus des Streams zurück.
+         *
+         * @returns {BroadcastStatus} Status des Streams.
+         */
+        status() {
+            return /** @type {BroadcastStatus} */ (this.broadcast['status'])
+        },
+        /**
+         * Gibt die YouTube-Kennung des Streams für Verlinkungen zurück.
+         *
+         * @returns {string | number} Kennung des Streams.
+         */
+        broadcastId() {
+            return /** @type {string | number} */ (this.broadcast['id'])
+        },
+    },
     methods: {
         reactivate() {
-            if (this.broadcast.service) this.reactivateService()
+            if (this.service) this.reactivateService()
         },
         reactivateService() {
             this.$inertia.post(
                 route('streaming.troubleshooter.activateService', {
-                    service: this.broadcast.service.id,
+                    service: /** @type {BroadcastService} */ (this.service).id,
                 }),
                 { preserveState: false },
             )
@@ -309,7 +374,7 @@ export default {
         reactivateBroadcast() {
             this.$inertia.post(
                 route('streaming.troubleshooter.activateBroadcast', {
-                    broadcast: this.broadcast.id,
+                    broadcast: this.broadcastId,
                 }),
                 { preserveState: false },
             )
@@ -317,7 +382,7 @@ export default {
         reset() {
             this.$inertia.post(
                 route('streaming.troubleshooter.resetService', {
-                    service: this.broadcast.service.id,
+                    service: /** @type {BroadcastService} */ (this.service).id,
                 }),
                 { preserveState: false },
             )
@@ -331,14 +396,14 @@ export default {
         ccLink(title) {
             return (
                 '<a target="blank" href="https://studio.youtube.com/video/' +
-                this.broadcast.id +
+                this.broadcastId +
                 '/livestreaming">' +
                 title +
                 '</a>'
             )
         },
         statusNeedsResolving() {
-            switch (this.broadcast.status.lifeCycleStatus) {
+            switch (this.status.lifeCycleStatus) {
                 case 'complete':
                 case 'created':
                 case 'revoked':
@@ -353,7 +418,7 @@ export default {
             return true
         },
         statusHelp() {
-            switch (this.broadcast.status.lifeCycleStatus) {
+            switch (this.status.lifeCycleStatus) {
                 case 'complete':
                     return 'Der Stream ist bereits beendet. Wenn das nicht so sein sollte, kannst du hier versuchen, das Problem zu lösen:'
                 case 'created':
@@ -368,7 +433,7 @@ export default {
                     return 'Der Stream geht gerade auf Sendung.'
                 case 'ready': {
                     let text = 'Der Stream ist bereit, auf Sendung zu gehen. '
-                    if (this.broadcast.contentDetails.enableAutoStart) {
+                    if (this.contentDetails.enableAutoStart) {
                         text += 'Sende deine Daten, um automatisch live zu gehen.'
                     } else {
                         text +=
@@ -388,7 +453,7 @@ export default {
             return 'Unbekannter Status'
         },
         statusBadgeClass() {
-            switch (this.broadcast.status.lifeCycleStatus) {
+            switch (this.status.lifeCycleStatus) {
                 case 'complete':
                     return 'danger'
                 case 'created':

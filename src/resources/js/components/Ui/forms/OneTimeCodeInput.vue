@@ -32,7 +32,7 @@
         </div>
         <input
             type="hidden"
-            :name="name"
+            :name="name ?? undefined"
             :value="code"
         />
         <span
@@ -54,27 +54,27 @@ export default {
     name: 'OneTimeCodeInput',
     props: {
         modelValue: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<string | null> } */
             type: String,
             default: '',
         },
         length: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<number | null> } */
             type: Number,
             default: 6,
         },
         label: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<string | null> } */
             type: String,
             required: true,
         },
         name: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<string | null> } */
             type: String,
             default: '',
         },
         testIdPrefix: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<string | null> } */
             type: String,
             default: '',
         },
@@ -82,7 +82,10 @@ export default {
     emits: ['update:modelValue'],
     data() {
         return {
-            digits: Array.from({ length: this.length }, (_, index) => this.modelValue[index] || ''),
+            digits: Array.from(
+                { length: this.length ?? 6 },
+                (_, index) => (this.modelValue ?? '')[index] || '',
+            ),
             inputs: /** @type {HTMLInputElement[]} */ ([]),
             announcement: '',
         }
@@ -100,14 +103,20 @@ export default {
     watch: {
         /** Resize visible fields when switching between six- and eight-digit codes. */
         length(value) {
-            this.digits = Array.from({ length: value }, (_, index) => this.modelValue[index] || '')
+            this.digits = Array.from(
+                { length: value ?? 6 },
+                (_, index) => (this.modelValue ?? '')[index] || '',
+            )
         },
         /** Distribute browser one-time-code autofill across the fields. */
         modelValue(value) {
-            const normalized = this.cleanCode(value).slice(0, this.length)
+            const normalized = this.cleanCode(value).slice(0, this.length ?? 6)
             if (normalized !== value) this.$emit('update:modelValue', normalized)
             if (normalized === this.code) return
-            this.digits = Array.from({ length: this.length }, (_, index) => normalized[index] || '')
+            this.digits = Array.from(
+                { length: this.length ?? 6 },
+                (_, index) => normalized[index] || '',
+            )
         },
     },
     methods: {
@@ -153,14 +162,14 @@ export default {
             if (entered.length > 1) {
                 next.fill('')
                 entered
-                    .slice(0, this.length)
+                    .slice(0, this.length ?? 6)
                     .split('')
                     .forEach((digit, offset) => {
                         next[offset] = digit
                     })
             } else {
                 next[index] = entered
-                if (entered && index < this.length - 1) this.inputs[index + 1]?.focus()
+                if (entered && index < (this.length ?? 6) - 1) this.inputs[index + 1]?.focus()
             }
             this.digits = next
             this.$emit('update:modelValue', next.join(''))
@@ -176,14 +185,17 @@ export default {
             const pasted = this.cleanCode(event.clipboardData?.getData('text'))
             if (!pasted) return
             event.preventDefault()
-            const normalized = pasted.slice(0, this.length)
-            this.digits = Array.from({ length: this.length }, (_, index) => normalized[index] || '')
+            const normalized = pasted.slice(0, this.length ?? 6)
+            this.digits = Array.from(
+                { length: this.length ?? 6 },
+                (_, index) => normalized[index] || '',
+            )
             this.$emit('update:modelValue', normalized)
             this.announcement =
                 normalized.length === this.length
                     ? 'Sicherheitscode vollständig eingefügt.'
                     : `${normalized.length} von ${this.length} Ziffern eingefügt.`
-            this.inputs[Math.min(pasted.length, this.length) - 1]?.focus()
+            this.inputs[Math.min(pasted.length, this.length ?? 6) - 1]?.focus()
         },
         /**
          * Move backward on Backspace and support arrow-key navigation.
@@ -197,7 +209,7 @@ export default {
                 this.inputs[index - 1]?.focus()
             } else if (event.key === 'ArrowLeft' && index > 0) {
                 this.inputs[index - 1]?.focus()
-            } else if (event.key === 'ArrowRight' && index < this.length - 1) {
+            } else if (event.key === 'ArrowRight' && index < (this.length ?? 6) - 1) {
                 this.inputs[index + 1]?.focus()
             }
         },

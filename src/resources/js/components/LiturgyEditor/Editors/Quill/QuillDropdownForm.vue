@@ -35,7 +35,7 @@
             <span
                 class="ql-picker-label"
                 :data-label="title"
-                :title="title"
+                :title="title ?? undefined"
                 @click.prevent.stop="toggle($event)"
             >
                 <span
@@ -43,7 +43,7 @@
                     :class="icon"
                 />
                 <span
-                    :key="myLabel"
+                    :key="myLabel ?? undefined"
                     style="margin-right: 15px"
                     >{{ myLabel }}</span
                 >
@@ -70,27 +70,27 @@ export default {
     name: 'QuillDropdownForm',
     props: {
         title: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<string | null> } */
             type: String,
             default: '',
         },
         label: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<string | null> } */
             type: String,
             default: '',
         },
         icon: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<string | null> } */
             type: String,
             default: '',
         },
         items: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<unknown[] | Record<string, unknown> | null> } */
             type: [Array, Object],
             default: null,
         },
         remember: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<boolean> } */
             type: Boolean,
             default: false,
         },

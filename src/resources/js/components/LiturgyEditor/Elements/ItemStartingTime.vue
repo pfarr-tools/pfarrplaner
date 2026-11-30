@@ -122,11 +122,15 @@ export default {
             const t = s.split(':')
             switch (t.length) {
                 case 3:
-                    return 3600 * parseInt(t[0], 10) + 60 * parseInt(t[1], 10) + parseInt(t[2], 10)
+                    return (
+                        3600 * parseInt(t[0] ?? '', 10) +
+                        60 * parseInt(t[1] ?? '', 10) +
+                        parseInt(t[2] ?? '', 10)
+                    )
                 case 2:
-                    return 60 * parseInt(t[0], 10) + parseInt(t[1], 10)
+                    return 60 * parseInt(t[0] ?? '', 10) + parseInt(t[1] ?? '', 10)
             }
-            return parseInt(t[0], 10)
+            return parseInt(t[0] ?? '', 10)
         },
         /**
          * Formatiert eine Uhrzeit in Sekunden.

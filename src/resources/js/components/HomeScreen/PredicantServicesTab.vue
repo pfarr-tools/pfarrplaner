@@ -75,12 +75,12 @@ export default {
     components: { BasicInfo, DetailsInfo, FakeTable, FormSelectize },
     props: {
         title: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<string | null> } */
             type: String,
             default: null,
         },
         description: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<string | null> } */
             type: String,
             default: null,
         },
@@ -114,7 +114,7 @@ export default {
             default: () => [],
         },
         config: {
-            /** @type {import('vue').PropType<any>} */
+            /** @type {import('vue').PropType<Record<string, unknown>>} */
             type: Object,
             default: emptyObjectDefault,
         },

@@ -77,42 +77,64 @@ import CardBody from '../../components/Ui/cards/cardBody.vue'
 import FormInput from '../../components/Ui/forms/FormInput.vue'
 import FormSelectize from '../../components/Ui/forms/FormSelectize.vue'
 import PeopleSelect from '../../components/Ui/elements/PeopleSelect.vue'
+
+/**
+ * Team mit den bearbeitbaren Feldern des Editors.
+ *
+ * @typedef {{
+ *   id?: number | string | null,
+ *   name: string,
+ *   city_id?: number | string | null,
+ *   users: Array<number | string | { id: number | string }>,
+ * }} TeamView
+ */
+
 export default {
     name: 'TeamEditor',
     components: { PeopleSelect, FormSelectize, FormInput, CardBody, Card },
     props: {
         team: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             required: true,
         },
         cities: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<unknown[]> } */
             type: Array,
             required: true,
         },
         users: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<unknown[]> } */
             type: Array,
             required: true,
         },
     },
     data() {
         return {
-            myTeam: this.team,
+            myTeam: /** @type {TeamView} */ (this.team),
         }
     },
     methods: {
+        /**
+         * Speichert das bearbeitete Team oder legt es neu an.
+         *
+         * @returns {void}
+         */
         saveTeam() {
             if (this.myTeam.id) {
-                this.$inertia.patch(route('admin.team.update', this.myTeam.id), this.myTeam)
+                this.$inertia.patch(route('admin.team.update', [this.myTeam.id]), this.myTeam)
             } else {
                 this.$inertia.post(route('admin.teams.store'), this.myTeam)
             }
         },
+        /**
+         * Löscht das Team nach ausdrücklicher Bestätigung.
+         *
+         * @returns {void}
+         */
         deleteTeam() {
             if (confirm('Willst du dieses Team wirklich löschen?'))
-                this.$inertia.delete(route('admin.team.destroy', this.team.id))
+                this.$inertia.delete(route('admin.team.destroy', [this.myTeam.id]))
         },
     },
 }

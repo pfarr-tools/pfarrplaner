@@ -64,12 +64,15 @@ import FormSelectize from '../../../components/Ui/forms/FormSelectize.vue'
 import FormCsrfToken from '../../../components/Ui/forms/FormCsrfToken.vue'
 import FormInput from '../../../components/Ui/forms/FormInput.vue'
 import { submitReportForm } from '../../../helpers/submitReportForm'
+
+/** @typedef {{ id: string | number, [key: string]: unknown }} CityRecord */
+
 export default {
     name: 'Setup',
     components: { FormInput, FormCsrfToken, FormSelectize, SaveButton },
     props: {
         cities: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<unknown[]> } */
             type: Array,
             /** Liefert eine leere Liste als Standardwert. */
             default: () => [],
@@ -80,9 +83,12 @@ export default {
             /** @type {unknown} */ (this.$page.props)
         )
 
+        const cities = /** @type {CityRecord[]} */ (/** @type {unknown} */ (this.cities))
+        const firstCityId = cities[0]?.id
+
         return {
             myUser: pageProps.currentUser.data.id,
-            myCities: this.cities.length > 0 ? [this.cities[0].id] : [],
+            myCities: firstCityId === undefined ? [] : [firstCityId],
             myYear: moment().subtract(1, 'year').format('YYYY'),
         }
     },

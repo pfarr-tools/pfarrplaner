@@ -39,7 +39,7 @@
             <thead />
             <tbody>
                 <tr
-                    v-for="service in services"
+                    v-for="service in calendarServices"
                     :key="service.id"
                     title="Klicken, um auszuwählen"
                     @click="activateServiceStream(service)"
@@ -69,17 +69,29 @@ export default {
     name: 'ServiceActivator',
     props: {
         services: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<unknown[]> } */
             type: Array,
             required: true,
         },
         title: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<string | null> } */
             type: String,
             default: '',
         },
     },
     emits: ['close'],
+    computed: {
+        /**
+         * Liefert die Gottesdienste mit dem konkreten Kalender-Typ.
+         *
+         * @returns {import('../../Calendar/calendarTypes').CalendarService[]} Gottesdienste.
+         */
+        calendarServices() {
+            return /** @type {import('../../Calendar/calendarTypes').CalendarService[]} */ (
+                /** @type {unknown} */ (this.services)
+            )
+        },
+    },
     methods: {
         /**
          * Aktiviert den Livestream eines Gottesdienstes.

@@ -69,7 +69,7 @@ export default {
     components: { FormDateRangePicker, FormCsrfToken, FormSelectize, SaveButton },
     props: {
         cities: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<unknown[]> } */
             type: Array,
             /**
              * Liefert als Standardwert eine leere Liste.
@@ -86,8 +86,12 @@ export default {
         const to = moment(from)
         to.add(4, 'months').subtract(1, 'day')
 
+        const firstCity = this.cities[0]
         return {
-            myCities: this.cities.length ? [this.cities[0].id] : [],
+            myCities:
+                firstCity && typeof firstCity === 'object' && 'id' in firstCity
+                    ? [firstCity['id']]
+                    : [],
             from,
             to,
         }

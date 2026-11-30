@@ -87,7 +87,7 @@ export default {
     },
     props: {
         date: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<string> } */
             type: String,
             default: '',
         },
@@ -106,7 +106,7 @@ export default {
         return {
             user: pageProps.currentUser.data,
             mySettings: /** @type {{ show_cc_details?: boolean | number }} */ (
-                /** @type {unknown} */ (this.injectedSettings)
+                /** @type {unknown} */ (this['injectedSettings'])
             ),
         }
     },

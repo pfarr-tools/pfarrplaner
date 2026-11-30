@@ -46,15 +46,22 @@ export default {
     name: 'ControlledAccess',
     props: {
         service: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             required: true,
         },
     },
     data() {
+        /**
+         * Zugriffsstufe des Gottesdienstes als Index in die Anzeigetabellen.
+         *
+         * @type {number}
+         */
+        const access = /** @type {number} */ (this.service['controlled_access'])
+
         return {
             color: ['', 'yellow', 'green', 'greenyellow', 'dodgerblue', 'lightskyblue', 'red'][
-                this.service.controlled_access
+                access
             ],
             description: [
                 '',
@@ -64,10 +71,8 @@ export default {
                 'Test nötig',
                 'Test empfohlen',
                 'Geschlossene Gruppe',
-            ][this.service.controlled_access],
-            icon: ['', '', '', '', 'mdi mdi-virus-off', 'mdi mdi-virus-off', ''][
-                this.service.controlled_access
-            ],
+            ][access],
+            icon: ['', '', '', '', 'mdi mdi-virus-off', 'mdi mdi-virus-off', ''][access],
         }
     },
 }

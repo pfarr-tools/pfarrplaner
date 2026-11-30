@@ -147,9 +147,9 @@ export default {
     data() {
         return {
             selectedText: '',
-            replacementBaptism: this.service.baptisms.length ? this.service.baptisms[0].id : null,
-            replacementFuneral: this.service.funerals.length ? this.service.funerals[0].id : null,
-            replacementWedding: this.service.weddings.length ? this.service.weddings[0].id : null,
+            replacementBaptism: this.service.baptisms[0]?.id ?? null,
+            replacementFuneral: this.service.funerals[0]?.id ?? null,
+            replacementWedding: this.service.weddings[0]?.id ?? null,
             selectizeSettings: {
                 searchField: ['title', 'source', 'data'],
                 render: {
@@ -219,72 +219,76 @@ export default {
 
             // wedding
             if (this.replacementWedding && text.includes('[trauung:')) {
-                const wedding = this.service.weddings.filter(
+                const wedding = this.service.weddings.find(
                     (item) => String(item.id) === String(this.replacementWedding),
-                )[0]
-                const nameSet = [
-                    new NameService(wedding.spouse1_name),
-                    new NameService(wedding.spouse2_name),
-                ]
+                )
+                if (wedding) {
+                    const name1 = new NameService(wedding.spouse1_name)
+                    const name2 = new NameService(wedding.spouse2_name)
 
-                const pronounset1 = PronounSetFactory.get(wedding.pronoun_set1)
-                const pronounset2 = PronounSetFactory.get(wedding.pronoun_set2)
+                    const pronounset1 = PronounSetFactory.get(wedding.pronoun_set1)
+                    const pronounset2 = PronounSetFactory.get(wedding.pronoun_set2)
 
-                dataset = {
-                    'trauung:person1:vorname': nameSet[0].first,
-                    'trauung:person1:nachname': nameSet[0].last,
-                    'trauung::person1:name': nameSet[0].name,
-                    'trauung:person2:vorname': nameSet[1].first,
-                    'trauung:person2:nachname': nameSet[1].last,
-                    'trauung::person2:name': nameSet[1].name,
-                    ...pronounset1.replacementSet('trauung:person1'),
-                    ...pronounset2.replacementSet('trauung:person2'),
+                    dataset = {
+                        'trauung:person1:vorname': name1.first,
+                        'trauung:person1:nachname': name1.last,
+                        'trauung::person1:name': name1.name,
+                        'trauung:person2:vorname': name2.first,
+                        'trauung:person2:nachname': name2.last,
+                        'trauung::person2:name': name2.name,
+                        ...pronounset1.replacementSet('trauung:person1'),
+                        ...pronounset2.replacementSet('trauung:person2'),
+                    }
                 }
             }
 
             // funeral
             if (this.replacementFuneral && text.includes('[bestattung:')) {
-                const funeral = this.service.funerals.filter(
+                const funeral = this.service.funerals.find(
                     (item) => String(item.id) === String(this.replacementFuneral),
-                )[0]
-                const nameSet = new NameService(
-                    funeral.buried_name,
-                    /** @type {null} */ (/** @type {unknown} */ (funeral.spoken_name || null)),
                 )
+                if (funeral) {
+                    const nameSet = new NameService(
+                        funeral.buried_name,
+                        /** @type {null} */ (/** @type {unknown} */ (funeral.spoken_name || null)),
+                    )
 
-                const pronounset1 = PronounSetFactory.get(funeral.pronoun_set)
+                    const pronounset1 = PronounSetFactory.get(funeral.pronoun_set)
 
-                dataset = {
-                    'bestattung:vorname': nameSet.first,
-                    'bestattung:nachname': nameSet.last,
-                    'bestattung:name': nameSet.name,
-                    'bestattung:todesdatum': funeral.dod
-                        ? moment(funeral.dod).format('DD.MM.YYYY')
-                        : null,
-                    'bestattung:todesdatum:relativ': funeral.dod
-                        ? RelativeDate(moment(funeral.dod), moment(this.service.date))
-                        : null,
-                    'bestattung:geburtsdatum': funeral.dob
-                        ? moment(funeral.dob).format('DD.MM.YYYY')
-                        : null,
-                    ...pronounset1.replacementSet('bestattung'),
+                    dataset = {
+                        'bestattung:vorname': nameSet.first,
+                        'bestattung:nachname': nameSet.last,
+                        'bestattung:name': nameSet.name,
+                        'bestattung:todesdatum': funeral.dod
+                            ? moment(funeral.dod).format('DD.MM.YYYY')
+                            : null,
+                        'bestattung:todesdatum:relativ': funeral.dod
+                            ? RelativeDate(moment(funeral.dod), moment(this.service.date))
+                            : null,
+                        'bestattung:geburtsdatum': funeral.dob
+                            ? moment(funeral.dob).format('DD.MM.YYYY')
+                            : null,
+                        ...pronounset1.replacementSet('bestattung'),
+                    }
                 }
             }
 
             // baptism
             if (this.replacementBaptism && text.includes('[taufe:')) {
-                const baptism = this.service.baptisms.filter(
+                const baptism = this.service.baptisms.find(
                     (item) => String(item.id) === String(this.replacementBaptism),
-                )[0]
-                const nameSet = new NameService(baptism.candidate_name)
+                )
+                if (baptism) {
+                    const nameSet = new NameService(baptism.candidate_name)
 
-                const pronounset1 = PronounSetFactory.get(baptism.pronoun_set)
+                    const pronounset1 = PronounSetFactory.get(baptism.pronoun_set)
 
-                dataset = {
-                    'taufe:vorname': nameSet.first,
-                    'taufe:nachname': nameSet.last,
-                    'taufe:name': nameSet.name,
-                    ...pronounset1.replacementSet('taufe'),
+                    dataset = {
+                        'taufe:vorname': nameSet.first,
+                        'taufe:nachname': nameSet.last,
+                        'taufe:name': nameSet.name,
+                        ...pronounset1.replacementSet('taufe'),
+                    }
                 }
             }
 

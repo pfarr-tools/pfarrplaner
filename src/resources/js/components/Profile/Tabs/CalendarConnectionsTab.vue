@@ -84,7 +84,7 @@
                     {{ calendarConnection.title }}
                 </div>
                 <div class="col-md-5">
-                    <CopyableCode :content="calendarConnection.uri" />
+                    <CopyableCode :content="calendarConnection.uri ?? null" />
                 </div>
                 <div class="col-md-2 text-end">
                     <button
@@ -123,7 +123,7 @@ export default {
     components: { CopyableCode, FakeTable },
     props: {
         user: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             required: true,
         },

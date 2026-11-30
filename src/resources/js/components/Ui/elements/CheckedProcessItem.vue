@@ -46,17 +46,17 @@ export default {
     name: 'CheckedProcessItem',
     props: {
         check: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<boolean> } */
             type: Boolean,
             default: false,
         },
         positive: {
-            /** @type {import('vue').PropType<any>} */
+            /** @type {import('vue').PropType<string | null>} */
             type: String,
             default: '',
         },
         negative: {
-            /** @type {import('vue').PropType<any>} */
+            /** @type {import('vue').PropType<string | null>} */
             type: String,
             default: '',
         },

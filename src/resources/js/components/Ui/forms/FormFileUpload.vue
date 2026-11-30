@@ -108,7 +108,7 @@
                         ref="fileInput"
                         class="form-control-file"
                         type="file"
-                        :name="name"
+                        :name="name ?? undefined"
                         :multiple="multi"
                         @change="handleInput"
                         @dragenter="dragEnter"
@@ -198,7 +198,7 @@ export default {
     components: { FormPixabayPicker, FormInput, NavButton, FormGroup },
     props: {
         name: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<string | null> } */
             type: String,
             default: '',
         },

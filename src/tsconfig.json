@@ -18,8 +18,13 @@
         },
         "types": ["node"],
         "ignoreDeprecations": "6.0",
-        "baseUrl": "."
+        "baseUrl": ".",
+        "noUncheckedIndexedAccess": true,
+        "exactOptionalPropertyTypes": true,
+        "noImplicitOverride": true,
+        "noPropertyAccessFromIndexSignature": true,
+        "noFallthroughCasesInSwitch": true
     },
-    "include": ["resources/js/**/*.vue", "resources/js/**/*.d.ts"],
+    "include": ["resources/js/**/*.vue", "resources/js/**/*.ts", "resources/js/**/*.d.ts"],
     "exclude": ["node_modules", "tests", "scripts", "vite.config.js", "resources/js/**/*.test.js"]
 }

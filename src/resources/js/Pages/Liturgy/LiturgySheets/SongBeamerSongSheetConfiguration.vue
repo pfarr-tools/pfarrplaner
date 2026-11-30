@@ -28,9 +28,9 @@
 
 <template>
     <LiturgySheetConfigurationLayout
-        :title="sheetConfig.title"
-        :service="service"
-        :sheet-config="sheetConfig"
+        :title="sheetTitle"
+        :service="layoutService"
+        :sheet-config="layoutSheetConfig"
     >
         <FormCheck
             v-model="myConfig.includeJingleAndIntro"
@@ -54,30 +54,75 @@
 import LiturgySheetConfigurationLayout from './LiturgySheetConfigurationLayout.vue'
 import FormCheck from '../../../components/Ui/forms/FormCheck.vue'
 
+/**
+ * Dienst, der vom Layout für die Download-Route benötigt wird.
+ *
+ * @typedef {{ slug: string, [key: string]: unknown }} LiturgyConfigService
+ */
+
+/**
+ * Einstellungen des SongBeamer-Ausgabeformats.
+ *
+ * @typedef {{
+ *     includeJingleAndIntro?: unknown,
+ *     includeCredits?: unknown,
+ *     includeSongList?: unknown
+ * }} SongBeamerConfig
+ */
+
 export default {
     name: 'SongBeamerSongSheetConfiguration',
     components: { FormCheck, LiturgySheetConfigurationLayout },
     props: {
         service: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             default: null,
         },
         sheetConfig: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             default: null,
         },
         config: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             default: null,
         },
     },
     data() {
         return {
-            myConfig: this.config,
+            myConfig: /** @type {SongBeamerConfig} */ (/** @type {unknown} */ (this.config)),
         }
+    },
+    computed: {
+        /**
+         * Liefert den Titel des Liturgieblatts für das Layout.
+         *
+         * @returns {string | null} Blatt-Titel oder leerer Titel.
+         */
+        sheetTitle() {
+            const title = this.sheetConfig?.['title']
+            return typeof title === 'string' ? title : ''
+        },
+        /**
+         * Liefert den Dienst in der vom Layout erwarteten Struktur.
+         *
+         * @returns {LiturgyConfigService} Dienst mit einer Download-Kennung.
+         */
+        layoutService() {
+            return /** @type {LiturgyConfigService} */ (/** @type {unknown} */ (this.service))
+        },
+        /**
+         * Liefert das Liturgieblatt in der vom Layout erwarteten Struktur.
+         *
+         * @returns {import('../../../components/LiturgyEditor/Types/LiturgyEditorTypes').LiturgySheet} Blatt mit einem Schlüssel.
+         */
+        layoutSheetConfig() {
+            return /** @type {import('../../../components/LiturgyEditor/Types/LiturgyEditorTypes').LiturgySheet} */ (
+                /** @type {unknown} */ (this.sheetConfig)
+            )
+        },
     },
 }
 </script>

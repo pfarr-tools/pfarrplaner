@@ -25,7 +25,13 @@ Im Repository-Stamm stehen folgende Befehle zur Verfügung:
   isolierten Testumgebung aus; veraltete dokumentierte Ausnahmen schlagen fehl.
 - `./planer dev taint:check` führt Psalm mit Taint-Analyse aus; die Prüfung
   muss ohne Befunde bleiben.
-- `./planer dev typecheck` prüft alle Vue-Komponenten mit vue-tsc.
+- `./planer dev typecheck` prüft alle Vue-Komponenten mit vue-tsc. Aktiv sind
+  `strict` sowie `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`,
+  `noImplicitOverride`, `noPropertyAccessFromIndexSignature` und
+  `noFallthroughCasesInSwitch`.
+- Die von Laravel geteilten Inertia-Props sind zentral in
+  `resources/js/types/inertia.d.ts` beschrieben; ein PHP-Test prüft die
+  Schlüsselmenge gegen `HandleInertiaRequests::share()`.
 - `./planer dev deadcode:check` findet mit Knip ungenutzte Dateien, Exports
   und Abhängigkeiten; der aktuelle Stand ist 0 Befunde.
 - `./planer dev coverage:check` misst die JavaScript-Abdeckung und prüft die

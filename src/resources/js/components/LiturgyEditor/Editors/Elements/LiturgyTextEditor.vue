@@ -128,8 +128,8 @@
 
             <QuillDropdown
                 v-for="funeralDataset in funeralDataSets"
-                :key="funeralDataset.funeral.id"
-                :label="funeralDataset.funeral.buried_name"
+                :key="funeralDataset.funeral.id ?? ''"
+                :label="funeralDataset.funeral.buried_name || ''"
                 :title="'Textbausteine zur Beerdigung von ' + funeralDataset.funeral.buried_name"
                 icon="mdi mdi-grave-stone"
                 :items="funeralDataset.data"
@@ -138,8 +138,8 @@
 
             <QuillDropdown
                 v-for="baptismDataset in baptismDataSets"
-                :key="baptismDataset.baptism.id"
-                :label="baptismDataset.baptism.candidate_name"
+                :key="baptismDataset.baptism.id ?? ''"
+                :label="baptismDataset.baptism.candidate_name || ''"
                 :title="'Textbausteine zur Taufe von ' + baptismDataset.baptism.candidate_name"
                 icon="mdi mdi-water"
                 :items="baptismDataset.data"
@@ -148,7 +148,7 @@
 
             <QuillDropdown
                 v-for="weddingDataset in weddingDataSets"
-                :key="weddingDataset.wedding.id"
+                :key="weddingDataset.wedding.id ?? ''"
                 :label="
                     weddingDataset.wedding.spouse1_name +
                     ' &amp; ' +
@@ -227,17 +227,17 @@ export default {
             required: true,
         },
         modelValue: {
-            /** @type {import('vue').PropType<any>} */
+            /** @type {import('vue').PropType<string | null>} */
             type: String,
             default: null,
         },
         settings: {
-            /** @type {import('vue').PropType<any>} */
+            /** @type {import('vue').PropType<Record<string, unknown>>} */
             type: Object,
             default: emptyObjectDefault,
         },
         label: {
-            /** @type {import('vue').PropType<any>} */
+            /** @type {import('vue').PropType<string | null>} */
             type: String,
             default: null,
         },
@@ -292,12 +292,12 @@ export default {
             weddingDataSets.push({
                 wedding: wedding,
                 data: {
-                    'Name 1': (nameSet[0][1] || '').trim() + ' ' + (nameSet[0][0] || '').trim(),
-                    'Vorname 1': (nameSet[0][1] || '').trim(),
-                    'Nachname 1': (nameSet[0][0] || '').trim(),
-                    'Name 2': (nameSet[1][1] || '').trim() + ' ' + (nameSet[1][0] || '').trim(),
-                    'Vorname 2': (nameSet[1][1] || '').trim(),
-                    'Nachname 2': (nameSet[1][0] || '').trim(),
+                    'Name 1': (nameSet[0]?.[1] || '').trim() + ' ' + (nameSet[0]?.[0] || '').trim(),
+                    'Vorname 1': (nameSet[0]?.[1] || '').trim(),
+                    'Nachname 1': (nameSet[0]?.[0] || '').trim(),
+                    'Name 2': (nameSet[1]?.[1] || '').trim() + ' ' + (nameSet[1]?.[0] || '').trim(),
+                    'Vorname 2': (nameSet[1]?.[1] || '').trim(),
+                    'Nachname 2': (nameSet[1]?.[0] || '').trim(),
                 },
             })
         })

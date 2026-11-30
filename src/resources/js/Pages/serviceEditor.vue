@@ -87,14 +87,14 @@
                 >
                     <InertiaLink
                         class="btn btn-secondary"
-                        :href="route('service.edit', service.slug)"
+                        :href="route('service.edit', [editedService.slug])"
                     >
                         <span class="mdi mdi-pencil me-1" />
                         <span class="d-none d-xl-inline">Bearbeiten</span>
                     </InertiaLink>
                     <InertiaLink
                         class="btn btn-outline-secondary"
-                        :href="route('liturgy.editor', service.slug)"
+                        :href="route('liturgy.editor', [editedService.slug])"
                         title="Liturgie anzeigen"
                     >
                         <span class="mdi mdi-view-list me-1" />
@@ -102,7 +102,7 @@
                     </InertiaLink>
                     <InertiaLink
                         class="btn btn-outline-secondary"
-                        :href="route('service.sermon.editor', service.slug)"
+                        :href="route('service.sermon.editor', [editedService.slug])"
                         title="Liturgie anzeigen"
                     >
                         <span class="mdi mdi-microphone me-1" />
@@ -111,7 +111,7 @@
                 </div>
                 <InertiaLink
                     class="btn btn-outline-secondary"
-                    :href="route('service.ads', service.slug)"
+                    :href="route('service.ads', [editedService.slug])"
                     title="Werbung bearbeiten"
                 >
                     <span class="mdi mdi-bullhorn me-1" />
@@ -131,13 +131,13 @@
                     </button>
 
                     <div
-                        v-if="service.slug"
+                        v-if="editedService.slug"
                         class="dropdown-menu"
                         aria-labelledby="dropdownMenuLink"
                     >
                         <a
                             class="dropdown-item"
-                            :href="route('service.ical', { service: service.slug })"
+                            :href="route('service.ical', { service: editedService.slug })"
                             >In Outlook übernehmen</a
                         >
                         <!--
@@ -176,14 +176,14 @@
                         :active-tab="activeTab"
                     />
                     <TabHeader
-                        v-if="editedService.event_class == 'service' && service.id"
+                        v-if="editedService.event_class == 'service' && editedService.id"
                         id="rites"
                         title="Kasualien"
                         :active-tab="activeTab"
                         :count="
-                            (service.funerals?.length ?? 0) +
-                            (service.baptisms?.length ?? 0) +
-                            (service.weddings?.length ?? 0)
+                            (editedService.funerals?.length ?? 0) +
+                            (editedService.baptisms?.length ?? 0) +
+                            (editedService.weddings?.length ?? 0)
                         "
                     />
                     <TabHeader
@@ -193,7 +193,11 @@
                         :active-tab="activeTab"
                     />
                     <TabHeader
-                        v-if="editedService.event_class == 'service' && service.id && hasStreaming"
+                        v-if="
+                            editedService.event_class == 'service' &&
+                            editedService.id &&
+                            hasStreaming
+                        "
                         id="streaming"
                         title="Streaming"
                         :active-tab="activeTab"
@@ -202,21 +206,21 @@
                         id="registrations"
                         title="Anmeldungen"
                         :active-tab="activeTab"
-                        :count="service.seating?.count ?? 0"
+                        :count="editedService.seating?.count ?? 0"
                     />
                     <TabHeader
-                        v-if="service.id"
+                        v-if="editedService.id"
                         id="attachments"
                         title="Dateien"
                         :active-tab="activeTab"
                         :count="countAttachments()"
                     />
                     <TabHeader
-                        v-if="service.id"
+                        v-if="editedService.id"
                         id="comments"
                         title="Kommentare"
                         :active-tab="activeTab"
-                        :count="service.comments?.length ?? 0"
+                        :count="editedService.comments?.length ?? 0"
                     />
                 </TabHeaders>
             </template>
@@ -362,6 +366,7 @@ import { resolveApiClient } from '../components/Ui/apiClient.js'
  *   sacristans?: ServiceParticipant[],
  *   tags?: ServicePerson[],
  *   service_groups?: ServicePerson[],
+ *   city?: { google_access_token?: string }|null,
  *   related_cities?: Array<number|string|{id: number|string}>,
  *   ministriesByCategory?: Record<string, ServiceParticipant[]>,
  *   attachments?: ServiceAttachment[],
@@ -453,12 +458,12 @@ export default {
     },
     props: {
         service: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             required: true,
         },
         tab: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<string | null> } */
             type: String,
             default: '',
         },
@@ -484,12 +489,12 @@ export default {
             default: () => [],
         },
         liturgySheets: {
-            /** @type {import('vue').PropType<any>} */
+            /** @type {import('vue').PropType<Record<string, unknown>>} */
             type: Object,
             required: true,
         },
         backRoute: {
-            /** @type {import('vue').PropType<any>} */
+            /** @type {import('vue').PropType<string | null>} */
             type: String,
             required: true,
         },
@@ -522,7 +527,7 @@ export default {
             default: () => ({}),
         },
         offeringCertificate: {
-            /** @type {import('vue').PropType<any>} */
+            /** @type {import('vue').PropType<Record<string, unknown>>} */
             type: Object,
             default: null,
         },
@@ -561,7 +566,7 @@ export default {
 
         return {
             apiToken: currentUser.data?.api_token ?? '',
-            activeTab: this.tab,
+            activeTab: this.tab ?? '',
             editedService: myService,
             files: { attachments: [null], attachment_text: [''] },
             counted: 0,
@@ -577,7 +582,7 @@ export default {
     },
     computed: {
         hasStreaming() {
-            return Boolean(this.service?.id && this.service?.city?.google_access_token)
+            return Boolean(this.editedService.id && this.editedService.city?.google_access_token)
         },
         /**
          * Ob unter den Anhängen Bekanntgaben vorhanden sind.
@@ -585,8 +590,8 @@ export default {
          * @returns {boolean} Wahr, wenn Bekanntgaben vorhanden sind.
          */
         hasAnnouncements() {
-            if (!this.service.id) return false
-            const attachments = /** @type {ServiceAttachment[]} */ (this.service.attachments ?? [])
+            if (!this.editedService.id) return false
+            const attachments = this.editedService.attachments ?? []
             return attachments.some((attachment) => attachment.title === 'Bekanntgaben')
         },
     },
@@ -653,7 +658,7 @@ export default {
             })
 
             Object.keys(ministries).forEach((ministry) => {
-                ministries[ministry].forEach((item) => {
+                ministries[ministry]?.forEach((item) => {
                     if (isNaN(Number(item))) count++
                 })
             })
@@ -686,9 +691,9 @@ export default {
             const ministriesByCategory = this.editedService.ministriesByCategory ?? {}
             Object.keys(ministriesByCategory).forEach((key) => {
                 record.ministries[ct] = { description: key, people: [] }
-                ministriesByCategory[key].forEach((person) => {
+                ministriesByCategory[key]?.forEach((person) => {
                     if (person && typeof person === 'object') {
-                        record.ministries[ct].people.push(person.id)
+                        record.ministries[ct]?.people.push(person.id)
                     }
                 })
                 ct++
@@ -703,7 +708,7 @@ export default {
             record.closeAfterSaving = closeAfterSaving ? 1 : 0
 
             this.$inertia.patch(
-                route('service.update', this.service.slug),
+                route('service.update', [this.editedService.slug]),
                 /** @type {Record<string, import('@inertiajs/core').FormDataConvertible>} */ (
                     /** @type {unknown} */ (record)
                 ),
@@ -748,12 +753,13 @@ export default {
          * @returns {number} Anzahl der Anhänge.
          */
         countAttachments() {
-            if (!this.service.slug) return 0
+            if (!this.editedService.slug) return 0
             let ctr = this.editedService.attachments?.length ?? 0
             if (this.editedService.liturgy_blocks?.length) {
                 const sheets = /** @type {Record<string, LiturgySheet>} */ (this.liturgySheets)
-                for (const sheet in sheets) {
-                    if (!sheets[sheet].isNotAFile) ctr++
+                for (const sheetKey in sheets) {
+                    const sheet = sheets[sheetKey]
+                    if (sheet && !sheet.isNotAFile) ctr++
                 }
             }
             if (this.editedService.konfiapp_event_qr) ctr++
@@ -769,6 +775,7 @@ export default {
                     'Willst du dieses Formular wirklich schließen, ohne zu speichern? Alle deine Änderungen gehen dann verloren!',
                 )
             ) {
+                if (!this.backRoute) return
                 window.location.href = this.backRoute
             }
         },

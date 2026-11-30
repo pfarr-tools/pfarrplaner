@@ -91,32 +91,32 @@ export default {
     components: { ValueCheck },
     props: {
         id: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<string | null> } */
             type: String,
             default: '',
         },
         name: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<string | null> } */
             type: String,
             default: '',
         },
         label: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<string | null> } */
             type: String,
             default: '',
         },
         help: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<string | null> } */
             type: String,
             default: '',
         },
         preLabel: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<string | null> } */
             type: String,
             default: '',
         },
         required: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<boolean> } */
             type: Boolean,
             default: false,
         },
@@ -129,7 +129,7 @@ export default {
             default: false,
         },
         inputId: {
-            /** @type {import('vue').PropType<any>} */
+            /** @type {import('vue').PropType<string | null>} */
             type: String,
             default: '',
         },

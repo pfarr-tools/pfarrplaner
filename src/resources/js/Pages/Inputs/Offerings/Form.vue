@@ -68,15 +68,15 @@
                             </thead>
                             <tbody>
                                 <tr
-                                    v-for="(row, rowIndex) in services"
+                                    v-for="(row, rowIndex) in rows"
                                     :key="rowIndex"
                                 >
-                                    <td :class="row.cc ? '' : 'text-muted'">
+                                    <td :class="row['cc'] ? '' : 'text-muted'">
                                         <span class="service-date">{{
                                             moment(row.date).format('DD.MM.YYYY')
                                         }}</span
-                                        >, {{ row.timeText }}<br />
-                                        {{ row.locationText }}
+                                        >, {{ row['timeText'] }}<br />
+                                        {{ row['locationText'] }}
                                         <div>
                                             <span class="badge bg-secondary">{{
                                                 row.city.name
@@ -179,6 +179,19 @@ import FormRadioGroup from '../../../components/Ui/forms/FormRadioGroup.vue'
  */
 const emptyArrayDefault = () => []
 
+/**
+ * Gottesdienst mit für Formulare immer gesetzten Opferfeldern.
+ *
+ * @typedef {import('../Types/PageTypes').OfferingService & {
+ *     offering_goal: string | null,
+ *     offering_type: string | null,
+ *     offering_description: string | null,
+ *     offerings_counter1: string | null,
+ *     offerings_counter2: string | null,
+ *     offering_amount: string | null
+ * }} EditableOfferingService
+ */
+
 export default {
     name: 'OfferingForm',
     components: {
@@ -193,17 +206,17 @@ export default {
             required: true,
         },
         users: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<unknown[]> } */
             type: Array,
             default: emptyArrayDefault,
         },
         ministries: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<unknown[]> } */
             type: Array,
             default: emptyArrayDefault,
         },
         teams: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<unknown[]> } */
             type: Array,
             default: emptyArrayDefault,
         },
@@ -215,6 +228,16 @@ export default {
             component: this,
             beamerView: false,
         }
+    },
+    computed: {
+        /**
+         * Liefert die Gottesdienste mit normalisierten Opferfeldern für die Formulare.
+         *
+         * @returns {EditableOfferingService[]} Gottesdienste mit gesetzten Opferfeldern.
+         */
+        rows() {
+            return /** @type {EditableOfferingService[]} */ (/** @type {unknown} */ (this.services))
+        },
     },
     methods: {
         serviceChanged: __.debounce((component, service) => {

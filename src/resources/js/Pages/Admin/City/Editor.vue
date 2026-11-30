@@ -91,15 +91,17 @@
                 :active-tab="activeTab"
             >
                 <FormInput
-                    v-model="myCity.name"
+                    :model-value="myCity.name ?? null"
                     name="name"
                     label="Name der Kirchengemeinde"
                     autofocus
+                    @update:model-value="myCity.name = $event"
                 />
                 <FormInput
-                    v-model="myCity.official_name"
+                    :model-value="myCity.official_name ?? null"
                     name="offical_name"
                     label="Offizielle Bezeichnung"
+                    @update:model-value="myCity.official_name = $event"
                 />
                 <FormCheck
                     v-model="myCity.is_org"
@@ -117,17 +119,19 @@
                 />
 
                 <FormInput
-                    v-model="myCity.homepage"
+                    :model-value="myCity.homepage ?? null"
                     class="mt-2"
                     name="homepage"
                     label="Homepage der Kirchengemeinde"
+                    @update:model-value="myCity.homepage = $event"
                 />
                 <FormImageAttacher
-                    v-if="city.id"
-                    v-model="myCity.logo"
+                    v-if="city['id']"
+                    :model-value="myCity.logo ?? null"
                     label="Logo der Kirchengemeinde"
                     :attach-route="route('city.attach', { city: myCity.id, field: 'logo' })"
                     :detach-route="route('city.detach', { city: myCity.id, field: 'logo' })"
+                    @update:model-value="myCity.logo = $event"
                 />
                 <div
                     v-else
@@ -155,45 +159,53 @@
                 :active-tab="activeTab"
             >
                 <FormInput
-                    v-model="myCity.default_offering_goal"
+                    :model-value="myCity.default_offering_goal ?? null"
                     name="default_offering_goal"
                     label="Opferzweck, wenn nicht angegeben"
+                    @update:model-value="myCity.default_offering_goal = $event"
                 />
                 <FormInput
-                    v-model="myCity.default_offering_description"
+                    :model-value="myCity.default_offering_description ?? null"
                     name="default_offering_description"
                     label="Opferbeschreibung bei leerem Opferzweck"
+                    @update:model-value="myCity.default_offering_description = $event"
                 />
                 <FormInput
-                    v-model="myCity.default_funeral_offering_goal"
+                    :model-value="myCity.default_funeral_offering_goal ?? null"
                     name="default_funeral_offering_goal"
                     label="Opferzweck für Beerdigungen"
+                    @update:model-value="myCity.default_funeral_offering_goal = $event"
                 />
                 <FormInput
-                    v-model="myCity.default_funeral_offering_description"
+                    :model-value="myCity.default_funeral_offering_description ?? null"
                     name="default_funeral_offering_description"
                     label="Opferbeschreibung bei Beerdigungen"
+                    @update:model-value="myCity.default_funeral_offering_description = $event"
                 />
                 <FormInput
-                    v-model="myCity.default_wedding_offering_goal"
+                    :model-value="myCity.default_wedding_offering_goal ?? null"
                     name="default_wedding_offering_goal"
                     label="Opferzweck für Trauungen"
+                    @update:model-value="myCity.default_wedding_offering_goal = $event"
                 />
                 <FormInput
-                    v-model="myCity.default_wedding_offering_description"
+                    :model-value="myCity.default_wedding_offering_description ?? null"
                     name="default_wedding_offering_description"
                     label="Opferbeschreibung bei Trauungen"
+                    @update:model-value="myCity.default_wedding_offering_description = $event"
                 />
                 <FormInput
-                    v-model="myCity.default_offering_url"
+                    :model-value="myCity.default_offering_url ?? null"
                     name="default_offering_url"
                     label="Allgemeine Spendenseite"
+                    @update:model-value="myCity.default_offering_url = $event"
                 />
                 <FormInput
-                    v-model="myCity.offering_certificate_email"
+                    :model-value="myCity.offering_certificate_email ?? null"
                     name="offering_certificate_email"
                     type="email"
                     label="Opferurkunde automatisch versenden an:"
+                    @update:model-value="myCity.offering_certificate_email = $event"
                 />
                 <FormCheck
                     v-model="myCity.electronic_offering_signatures"
@@ -201,7 +213,7 @@
                     label="Elektronische Unterschriften bei der öffentlichen Opfererfassung verlangen"
                 />
                 <div
-                    v-if="city.id"
+                    v-if="city['id']"
                     class="mt-3 rounded border p-3"
                 >
                     <div class="fw-bold mb-2">Öffentliche Opfererfassung</div>
@@ -214,27 +226,29 @@
                         />
                         <a
                             class="btn btn-outline-secondary"
-                            :href="offeringsUrl"
+                            :href="offeringsUrl ?? undefined"
                             target="_blank"
                             rel="noopener"
                             >Öffnen</a
                         >
                     </div>
                     <img
-                        :src="offeringsQrUrl"
+                        :src="offeringsQrUrl ?? undefined"
                         alt="QR-Code für die öffentliche Opfererfassung"
                         class="offering-qr"
                     />
                 </div>
                 <FormInput
-                    v-model="myCity.iban"
+                    :model-value="myCity.iban ?? null"
                     name="iban"
                     label="Bankkonto (IBAN)"
+                    @update:model-value="myCity.iban = $event"
                 />
                 <FormInput
-                    v-model="myCity.bic"
+                    :model-value="myCity.bic ?? null"
                     name="bic"
                     label="Bankkonto (BIC)"
+                    @update:model-value="myCity.bic = $event"
                 />
             </Tab>
             <Tab
@@ -243,9 +257,10 @@
                 :active-tab="activeTab"
             >
                 <FormInput
-                    v-model="myCity.youtube_channel_url"
+                    :model-value="myCity.youtube_channel_url ?? null"
                     name="youtube_channel_url"
                     label="URL für den YouTube-Kanal"
+                    @update:model-value="myCity.youtube_channel_url = $event"
                 />
                 <FormSelectize
                     v-model="myCity.youtube_active_stream_id"
@@ -270,10 +285,11 @@
                     label="Sendungen als Kindersendungen markieren"
                 />
                 <FormInput
-                    v-model="myCity.youtube_cutoff_days"
+                    :model-value="myCity.youtube_cutoff_days ?? null"
                     type="number"
                     name="youtube_cutoff_days"
                     label="Aufzeichnungen auf Youtube nach __ Tagen automatisch auf privat schalten"
+                    @update:model-value="myCity.youtube_cutoff_days = $event"
                 />
             </Tab>
             <Tab
@@ -282,12 +298,12 @@
                 :active-tab="activeTab"
             >
                 <ModelIndexList
-                    :records="city.locations"
+                    :records="cityLocations"
                     :can-create="true"
                     title="Veranstaltungsorte"
                     label-by="name"
                     create-label="Neuer Veranstaltungsort"
-                    :create-route="route('admin.locations.create', { city: city.id })"
+                    :create-route="route('admin.locations.create', { city: city['id'] })"
                     delete-route-name="admin.location.destroy"
                     edit-route-name="admin.location.edit"
                     model-label="Veranstaltungsort"
@@ -299,12 +315,12 @@
                 :active-tab="activeTab"
             >
                 <ModelIndexList
-                    :records="city.parishes"
+                    :records="cityParishes"
                     :can-create="true"
                     title="Pfarrämter"
                     label-by="name"
                     create-label="Neues Pfarramt"
-                    :create-route="route('admin.parishes.create', { city: city.id })"
+                    :create-route="route('admin.parishes.create', { city: city['id'] })"
                     delete-route-name="admin.parish.destroy"
                     edit-route-name="admin.parish.edit"
                     model-label="Pfarramt"
@@ -359,16 +375,18 @@
                             <span class="badge bg-secondary">veranstaltungen.qr.delete</span>
                         </p>
                         <FormInput
-                            v-model="myCity.konfiapp_apikey"
+                            :model-value="myCity.konfiapp_apikey ?? null"
                             name="konfiapp_apikey"
                             label="API-Schlüssel für die KonfiApp"
+                            @update:model-value="myCity.konfiapp_apikey = $event"
                         />
                         <KonfiAppEventTypeSelect
                             v-if="myCity.konfiapp_apikey"
-                            v-model="myCity.konfiapp_default_type"
+                            :model-value="myCity.konfiapp_default_type ?? null"
                             name="konfiapp_event_type"
                             label="Veranstaltungsart in der KonfiApp"
                             :city="myCity"
+                            @update:model-value="myCity.konfiapp_default_type = $event"
                         />
                     </AccordionElement>
                     <AccordionElement
@@ -405,14 +423,16 @@
                             label="Zugangstoken für die CommuniApp"
                         />
                         <FormInput
-                            v-model="myCity.communiapp_default_group_id"
+                            :model-value="myCity.communiapp_default_group_id ?? null"
                             name="communiapp_default_group_id"
                             label="Gruppen-ID der Hauptgruppe"
+                            @update:model-value="myCity.communiapp_default_group_id = $event"
                         />
                         <FormInput
-                            v-model="myCity.communiapp_url"
+                            :model-value="myCity.communiapp_url ?? null"
                             name="communiapp_url"
                             label="URL der App"
+                            @update:model-value="myCity.communiapp_url = $event"
                         />
                     </AccordionElement>
                 </Accordion>
@@ -423,11 +443,11 @@
                 :active-tab="activeTab"
             >
                 <ModelIndexList
-                    :records="city.ad_channels"
+                    :records="cityAdChannels"
                     :can-create="true"
                     title="Werbekanäle"
                     create-label="Neuer Werbekanal"
-                    :create-route="route('admin.adchannels.create', { city: city.id })"
+                    :create-route="route('admin.adchannels.create', { city: city['id'] })"
                     delete-route-name="admin.adchannel.destroy"
                     edit-route-name="admin.adchannel.edit"
                     model-label="Werbekanal"
@@ -469,6 +489,43 @@ const emptyArrayDefault = () => []
  */
 const emptyObjectDefault = () => ({})
 
+/**
+ * Bearbeitbare Kirchengemeinde mit allen im Formular verwendeten Feldern.
+ *
+ * @typedef {Object} EditableCity
+ * @property {number|string} [id] Datenbankkennung der Gemeinde.
+ * @property {string} [name] Name der Kirchengemeinde.
+ * @property {string} [official_name] Offizielle Bezeichnung.
+ * @property {boolean} is_org Kennzeichen einer Sammelgemeinde.
+ * @property {{id: number|string}[]} children Zugehörige Einzelgemeinden.
+ * @property {(number|string)[]} childIds Ausgewählte Einzelgemeinden.
+ * @property {string} [homepage] Webseite der Gemeinde.
+ * @property {string} [logo] Logo der Gemeinde.
+ * @property {(number|string)[]} [default_ministries] Immer anzuzeigende Dienste.
+ * @property {string} [default_offering_goal] Standard-Opferzweck.
+ * @property {string} [default_offering_description] Standard-Opferbeschreibung.
+ * @property {string} [default_funeral_offering_goal] Opferzweck für Beerdigungen.
+ * @property {string} [default_funeral_offering_description] Opferbeschreibung für Beerdigungen.
+ * @property {string} [default_wedding_offering_goal] Opferzweck für Trauungen.
+ * @property {string} [default_wedding_offering_description] Opferbeschreibung für Trauungen.
+ * @property {string} [default_offering_url] Allgemeine Spendenseite.
+ * @property {string} [offering_certificate_email] Empfänger der Opferurkunde.
+ * @property {boolean} [electronic_offering_signatures] Elektronische Unterschriften erforderlich.
+ * @property {string} [iban] IBAN des Gemeindekontos.
+ * @property {string} [bic] BIC des Gemeindekontos.
+ * @property {string} [youtube_channel_url] URL des YouTube-Kanals.
+ * @property {string} [youtube_active_stream_id] Streamschlüssel der aktiven Sendung.
+ * @property {string} [youtube_passive_stream_id] Streamschlüssel inaktiver Sendungen.
+ * @property {boolean} [youtube_auto_startstop] Sendungen automatisch schalten.
+ * @property {boolean} [youtube_self_declared_for_children] Sendungen als Kindersendungen markieren.
+ * @property {number|string} [youtube_cutoff_days] Tage bis zur Privatschaltung.
+ * @property {string} [konfiapp_apikey] API-Schlüssel der KonfiApp.
+ * @property {string} [konfiapp_default_type] Standard-Veranstaltungsart in der KonfiApp.
+ * @property {string} [communiapp_token] Zugangstoken der CommuniApp.
+ * @property {string} [communiapp_default_group_id] Standardgruppe der CommuniApp.
+ * @property {string} [communiapp_url] URL der CommuniApp.
+ */
+
 export default {
     name: 'Editor',
     components: {
@@ -490,42 +547,42 @@ export default {
     },
     props: {
         city: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             default: emptyObjectDefault,
         },
         streams: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             default: emptyObjectDefault,
         },
         ministries: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             default: emptyObjectDefault,
         },
         tab: {
-            /** @type {import('vue').PropType<any>} */
+            /** @type {import('vue').PropType<string | null>} */
             type: String,
             default: null,
         },
         canDelete: {
-            /** @type {import('vue').PropType<any>} */
+            /** @type {import('vue').PropType<boolean>} */
             type: Boolean,
             default: false,
         },
         possibleChildren: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<unknown[]> } */
             type: Array,
             default: emptyArrayDefault,
         },
         offeringsUrl: {
-            /** @type {import('vue').PropType<any>} */
+            /** @type {import('vue').PropType<string | null>} */
             type: String,
             default: null,
         },
         offeringsQrUrl: {
-            /** @type {import('vue').PropType<any>} */
+            /** @type {import('vue').PropType<string | null>} */
             type: String,
             default: null,
         },
@@ -539,12 +596,16 @@ export default {
         }
 
         /** @type {Array<{ id: number | string }>} */
-        const children = this.city.children || []
-        const myCity = {
-            is_org: false,
-            children,
-            ...this.city,
-        }
+        const children = /** @type {Array<{ id: number | string }>} */ (
+            /** @type {unknown} */ (this.city['children'] || [])
+        )
+        const myCity = /** @type {EditableCity} */ (
+            /** @type {unknown} */ ({
+                is_org: false,
+                children,
+                ...this.city,
+            })
+        )
         /** @type {Array<number | string>} */
         const childIds = []
         children.forEach((child) => childIds.push(child.id))
@@ -562,6 +623,34 @@ export default {
             streamOptions: streamOptions,
         }
     },
+    computed: {
+        /**
+         * Liste der Veranstaltungsorte der Gemeinde.
+         *
+         * @returns {unknown[]} Veranstaltungsorte.
+         */
+        cityLocations() {
+            return /** @type {unknown[]} */ (/** @type {unknown} */ (this.city['locations'] || []))
+        },
+        /**
+         * Liste der Pfarrämter der Gemeinde.
+         *
+         * @returns {unknown[]} Pfarrämter.
+         */
+        cityParishes() {
+            return /** @type {unknown[]} */ (/** @type {unknown} */ (this.city['parishes'] || []))
+        },
+        /**
+         * Liste der Werbekanäle der Gemeinde.
+         *
+         * @returns {unknown[]} Werbekanäle.
+         */
+        cityAdChannels() {
+            return /** @type {unknown[]} */ (
+                /** @type {unknown} */ (this.city['ad_channels'] || [])
+            )
+        },
+    },
     created() {
         typedApi(this.$api)()
             .get(route('api.ministries.list'))
@@ -569,9 +658,11 @@ export default {
                 /** @type {Record<string, { category: string }>} */
                 const ministries = response.data
                 for (const ministryKey in ministries) {
+                    const ministry = ministries[ministryKey]
+                    if (!ministry) continue
                     this.myMinistries.push({
-                        id: ministries[ministryKey].category,
-                        name: ministries[ministryKey].category,
+                        id: ministry.category,
+                        name: ministry.category,
                     })
                 }
                 this.ministriesLoaded = true
@@ -579,25 +670,35 @@ export default {
     },
     methods: {
         getTitle() {
-            return this.city.id
-                ? 'Kirchengemeinde "' + this.city.name + '" bearbeiten'
+            return this.city['id']
+                ? 'Kirchengemeinde "' + String(this.city['name']) + '" bearbeiten'
                 : 'Neue Kirchengemeinde anlegen'
         },
         saveCity() {
+            const payload = /** @type {import('@inertiajs/core').RequestPayload} */ (
+                /** @type {unknown} */ (this.myCity)
+            )
             // new admin route
-            if (this.city.id) {
+            if (this.city['id']) {
                 this.$inertia.patch(
-                    route('admin.city.update', { modelId: this.city.id }),
-                    this.myCity,
+                    route('admin.city.update', { modelId: this.city['id'] }),
+                    payload,
                 )
             } else {
-                this.$inertia.post(route('admin.cities.store'), this.myCity)
+                this.$inertia.post(route('admin.cities.store'), payload)
             }
         },
         deleteCity() {
             if (!this.canDelete) return
             if (confirm('Willst du diese Kirchengemeinde wirklich unwiderruflich löschen?')) {
-                this.$inertia.delete(route('admin.city.destroy', this.city.id))
+                this.$inertia.delete(
+                    route(
+                        'admin.city.destroy',
+                        /** @type {Record<string, unknown>} */ (
+                            /** @type {unknown} */ (this.city['id'])
+                        ),
+                    ),
+                )
             }
         },
     },

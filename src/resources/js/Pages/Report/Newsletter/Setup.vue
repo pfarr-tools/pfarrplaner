@@ -44,8 +44,8 @@
             <CityLocationFilter
                 v-model:city-model-value="myForm.cities"
                 v-model:location-model-value="myForm.locations"
-                :cities="cities"
-                :locations="locations"
+                :cities="filterCities"
+                :locations="filterLocations"
                 city-label="Newsletter für folgende Kirchengemeinden erstellen"
                 location-label="Auf folgende Orte beschränken"
                 location-placeholder="Leer lassen für alle Orte"
@@ -71,18 +71,23 @@ import FormCsrfToken from '../../../components/Ui/forms/FormCsrfToken.vue'
 import FormDateRangePicker from '../../../components/Ui/forms/FormDateRangePicker.vue'
 import FormCheck from '../../../components/Ui/forms/FormCheck.vue'
 import CityLocationFilter from '../../../components/Reports/CityLocationFilter.vue'
+
+/** @typedef {string | number} FilterValue */
+/** @typedef {{ id?: FilterValue, city_id?: FilterValue, [key: string]: unknown }} FilterLocation */
+/** @typedef {{ id: FilterValue, [key: string]: unknown }} CityRecord */
+
 export default {
     name: 'Setup',
     components: { CityLocationFilter, FormCheck, FormDateRangePicker, FormCsrfToken, SaveButton },
     props: {
         cities: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<unknown[]> } */
             type: Array,
             /** Liefert eine leere Liste als Standardwert. */
             default: () => [],
         },
         locations: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<unknown[]> } */
             type: Array,
             /** Liefert eine leere Liste als Standardwert. */
             default: () => [],
@@ -91,16 +96,36 @@ export default {
     data() {
         const myStart = moment()
         const myEnd = moment().add(7, 'days')
+        const cities = /** @type {CityRecord[]} */ (/** @type {unknown} */ (this.cities))
+        const firstCityId = cities[0]?.id
 
         return {
             myForm: {
-                cities: this.cities.length ? [this.cities[0].id] : null,
+                cities: firstCityId === undefined ? null : [firstCityId],
                 locations: [],
                 start: myStart,
                 end: myEnd,
                 includeWeeklyVerse: false,
             },
         }
+    },
+    computed: {
+        /**
+         * Liefert die Gemeinden in der von CityLocationFilter erwarteten Struktur.
+         *
+         * @returns {FilterValue[]} Kennungen der Kirchengemeinden.
+         */
+        filterCities() {
+            return /** @type {FilterValue[]} */ (/** @type {unknown} */ (this.cities))
+        },
+        /**
+         * Liefert die Orte in der von CityLocationFilter erwarteten Struktur.
+         *
+         * @returns {FilterLocation[]} Orte der Auswahl.
+         */
+        filterLocations() {
+            return /** @type {FilterLocation[]} */ (/** @type {unknown} */ (this.locations))
+        },
     },
     methods: {
         renderReport() {

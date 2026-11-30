@@ -33,12 +33,12 @@ export default {
     name: 'Nl2br',
     props: {
         tag: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<string | null> } */
             type: String,
             default: 'span',
         },
         text: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<string | null> } */
             type: String,
             default: '',
         },
@@ -52,7 +52,7 @@ export default {
             if (i > 0) children.push(h('br'))
             children.push(line)
         })
-        return h(this.tag, children)
+        return h(this.tag ?? 'span', children)
     },
 }
 </script>

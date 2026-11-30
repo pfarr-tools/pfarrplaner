@@ -28,7 +28,7 @@
 
 <template>
     <div
-        :id="id"
+        :id="id ?? undefined"
         class="accordion"
     >
         <slot />
@@ -45,7 +45,7 @@ export default {
     },
     props: {
         id: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<string | null> } */
             type: String,
             required: true,
         },

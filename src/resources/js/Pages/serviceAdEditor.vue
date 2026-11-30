@@ -58,7 +58,7 @@
                 >
                     <InertiaLink
                         class="btn btn-outline-secondary"
-                        :href="route('service.edit', service.slug)"
+                        :href="route('service.edit', [adService.slug])"
                     >
                         <span class="mdi mdi-pencil me-1" /><span class="d-none d-xl-inline"
                             >Bearbeiten</span
@@ -66,7 +66,7 @@
                     </InertiaLink>
                     <InertiaLink
                         class="btn btn-outline-secondary"
-                        :href="route('liturgy.editor', service.slug)"
+                        :href="route('liturgy.editor', [adService.slug])"
                     >
                         <span class="mdi mdi-view-list me-1" /><span class="d-none d-xl-inline"
                             >Liturgie</span
@@ -74,7 +74,7 @@
                     </InertiaLink>
                     <InertiaLink
                         class="btn btn-outline-secondary"
-                        :href="route('service.sermon.editor', service.slug)"
+                        :href="route('service.sermon.editor', [adService.slug])"
                     >
                         <span class="mdi mdi-microphone me-1" /><span class="d-none d-xl-inline"
                             >Predigt</span
@@ -97,13 +97,15 @@
                     <div>
                         <h1 class="mb-1">Werbung bearbeiten</h1>
                         <p class="text-muted mb-0">
-                            {{ service.titleText || service.descriptionText || 'Veranstaltung' }}
+                            {{
+                                adService.titleText || adService.descriptionText || 'Veranstaltung'
+                            }}
                         </p>
                     </div>
-                    <span class="badge text-bg-light">{{ service.dateText || '' }}</span>
+                    <span class="badge text-bg-light">{{ adService.dateText || '' }}</span>
                 </div>
                 <AdsTab
-                    :service="service"
+                    :service="adService"
                     :config="adsConfig"
                     :ad-channels="adChannels"
                 />
@@ -116,40 +118,60 @@
 import { Link as InertiaLink } from '@inertiajs/vue3'
 import AdsTab from '../components/ServiceEditor/tabs/AdsTab.vue'
 
+/**
+ * @typedef {Object} AdService
+ * @property {string | number} slug Kennung der Veranstaltung.
+ * @property {string} [titleText] Angezeigter Titel.
+ * @property {string} [descriptionText] Angezeigte Beschreibung.
+ * @property {string} [dateText] Angezeigtes Datum.
+ * @property {string} [ad_text] Werbetext.
+ * @property {unknown} [ad_configs] Konfiguration der Werbekanäle.
+ */
+
 export default {
     name: 'ServiceAdEditor',
     components: { AdsTab, InertiaLink },
     props: {
         service: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             required: true,
         },
         backRoute: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<string | null> } */
             type: String,
             default: null,
         },
         adsConfig: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             required: true,
         },
         adChannels: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             required: true,
+        },
+    },
+    computed: {
+        /**
+         * Liefert die Veranstaltung mit den für die Werbung genutzten Feldern.
+         *
+         * @returns {AdService} Veranstaltung für die Werbebearbeitung.
+         */
+        adService() {
+            return /** @type {AdService} */ (this.service)
         },
     },
     methods: {
         /** Persist the advertising text and channel schedules. */
         saveAdvertising() {
             this.$inertia.patch(
-                route('service.update', this.service.slug),
-                {
-                    ad_text: this.service.ad_text,
-                    ad_configs: this.service.ad_configs,
-                },
+                route('service.update', [this.adService.slug]),
+                /** @type {import('@inertiajs/core').RequestPayload} */ ({
+                    ad_text: this.adService.ad_text,
+                    ad_configs: this.adService.ad_configs,
+                }),
                 { preserveState: true },
             )
         },
@@ -160,13 +182,14 @@ export default {
                     'Willst du dieses Formular wirklich schließen, ohne zu speichern? Alle deine Änderungen gehen dann verloren!',
                 )
             ) {
-                window.location.href = this.backRoute || route('service.edit', this.service.slug)
+                window.location.href =
+                    this.backRoute || route('service.edit', [this.adService.slug])
             }
         },
         /** Move the service to the recycle bin after confirmation. */
         deleteService() {
             if (confirm('Willst du diese Veranstaltung wirklich in den Papierkorb verschieben?')) {
-                this.$inertia.delete(route('service.destroy', this.service.slug))
+                this.$inertia.delete(route('service.destroy', [this.adService.slug]))
             }
         },
     },

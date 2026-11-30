@@ -44,8 +44,8 @@
             <CityLocationFilter
                 v-model:city-model-value="myCities"
                 v-model:location-model-value="myLocations"
-                :cities="cities"
-                :locations="locations"
+                :cities="cityOptions"
+                :locations="locationOptions"
                 city-label="Bericht für folgende Kirchengemeinden erstellen"
                 location-label="Auf folgende Orte beschränken"
                 location-placeholder="Leer lassen für alle Orte"
@@ -66,17 +66,21 @@ import FormCsrfToken from '../../../components/Ui/forms/FormCsrfToken.vue'
 import FormDateRangePicker from '../../../components/Ui/forms/FormDateRangePicker.vue'
 import CityLocationFilter from '../../../components/Reports/CityLocationFilter.vue'
 import { submitReportForm } from '../../../helpers/submitReportForm'
+
+/** @typedef {string | number} FilterValue */
+/** @typedef {{ id?: FilterValue, city_id?: FilterValue, [key: string]: unknown }} FilterLocation */
+
 export default {
     name: 'Setup',
     components: { CityLocationFilter, FormDateRangePicker, FormCsrfToken, SaveButton },
     props: {
         cities: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<unknown[]> } */
             type: Array,
             required: true,
         },
         locations: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<unknown[]> } */
             type: Array,
             required: true,
         },
@@ -84,13 +88,32 @@ export default {
     data() {
         const myStart = moment().startOf('year')
         const myEnd = moment().endOf('year')
+        const firstCity = /** @type {{ id: FilterValue } | undefined} */ (this.cities[0])
 
         return {
-            myCities: this.cities.length ? [this.cities[0].id] : null,
+            myCities: firstCity ? [firstCity.id] : null,
             myLocations: [],
             myStart,
             myEnd,
         }
+    },
+    computed: {
+        /**
+         * Liefert die Kirchengemeinden im Format des Stadt-Ort-Filters.
+         *
+         * @returns {FilterValue[]} Kirchengemeinden mit Kennungen.
+         */
+        cityOptions() {
+            return /** @type {FilterValue[]} */ (this.cities)
+        },
+        /**
+         * Liefert die Orte im Format des Stadt-Ort-Filters.
+         *
+         * @returns {FilterLocation[]} Orte mit Kennungen.
+         */
+        locationOptions() {
+            return /** @type {FilterLocation[]} */ (this.locations)
+        },
     },
     methods: {
         renderReport() {

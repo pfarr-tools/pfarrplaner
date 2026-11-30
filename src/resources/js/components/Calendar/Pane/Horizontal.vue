@@ -54,7 +54,7 @@
                         :key="city.loading + '_' + day.date + '_' + city.id"
                         :day="day"
                         :target-mode="targetMode"
-                        :target="target"
+                        :target="cellTarget"
                         :index="index"
                         :services="getServices(city, day)"
                         :city="city"
@@ -74,7 +74,7 @@ export default {
     components: { CalendarCell, CalendarDayHeader },
     props: {
         date: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<string | null> } */
             type: String,
             default: '',
         },
@@ -119,7 +119,8 @@ export default {
         const myDays = this.days
 
         for (const dayId in myDays) {
-            myDays[dayId].index = dayId
+            const day = myDays[dayId]
+            if (day) day['index'] = dayId
         }
         return {
             myDays: myDays,
@@ -128,6 +129,14 @@ export default {
     computed: {
         serviceCount() {
             return Object.keys(this.services).length
+        },
+        /**
+         * Stellt das Zuordnungsziel für die Kalenderzelle bereit.
+         *
+         * @returns {Record<string, unknown>} Zuordnungsziel der Zelle.
+         */
+        cellTarget() {
+            return /** @type {Record<string, unknown>} */ (/** @type {unknown} */ (this.target))
         },
     },
     methods: {
@@ -149,9 +158,9 @@ export default {
          */
         getServices(city, day) {
             const dayId = day.id ?? day.date
-            if (this.services[city.id] === undefined) return []
-            if (this.services[city.id][dayId] === undefined) return []
-            return this.services[city.id][dayId]
+            const cityServices = this.services[city.id]
+            if (!cityServices) return []
+            return cityServices[dayId] ?? []
         },
     },
 }

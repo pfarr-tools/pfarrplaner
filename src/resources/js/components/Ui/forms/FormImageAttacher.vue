@@ -40,7 +40,7 @@
                 <div v-if="myValue">
                     <img
                         class="img-fluid"
-                        :src="route('image', myValue.replace('attachments/', ''))"
+                        :src="route('image', { path: myValue.replace('attachments/', '') })"
                     />
                     <div>
                         <a
@@ -119,55 +119,55 @@ export default {
     components: { FormGroup, Modal, FormFileUpload, Cropper },
     props: {
         attachRoute: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<string | null> } */
             type: String,
             default: '',
         },
         detachRoute: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<string | null> } */
             type: String,
             default: '',
         },
         modelValue: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<string | null> } */
             type: String,
             default: '',
         },
         label: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<string | null> } */
             type: String,
             default: '',
         },
         help: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<string | null> } */
             type: String,
             default: '',
         },
         isCheckedItem: Boolean,
         handlePaste: Boolean,
         cropperCanvas: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             default: null,
         },
         cropperStencil: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             default: null,
         },
         width: {
-            /** @type {import('vue').PropType<any>} */
+            /** @type {import('vue').PropType<number | null>} */
             type: Number,
             default: null,
         },
         height: {
-            /** @type {import('vue').PropType<any>} */
+            /** @type {import('vue').PropType<number | null>} */
             type: Number,
             default: null,
         },
         noSource: Boolean,
         allowUncropped: {
-            /** @type {import('vue').PropType<any>} */
+            /** @type {import('vue').PropType<boolean>} */
             type: Boolean,
             default: null,
         },
@@ -223,7 +223,7 @@ export default {
 
             this.uploading = true
             axios
-                .post(this.attachRoute, fd, {
+                .post(this.attachRoute ?? '', fd, {
                     headers: {
                         'Content-Type': 'multipart/form-data',
                     },
@@ -245,7 +245,7 @@ export default {
             this.uploading = true
             this.info = data.info || null
             axios
-                .post(this.attachRoute, {
+                .post(this.attachRoute ?? '', {
                     uploadFromUrl: data.url,
                     attachment_text: data.description,
                 })
@@ -284,7 +284,7 @@ export default {
          */
         detachImage() {
             if (!confirm('Willst du dieses Bild wirklich löschen?')) return
-            axios.delete(this.detachRoute).then(() => {
+            axios.delete(this.detachRoute ?? '').then(() => {
                 this.myValue = ''
                 this.$emit('update:modelValue', '')
             })
@@ -318,7 +318,7 @@ export default {
          */
         cropImage() {
             const cropper = /** @type {{getResult: () => {canvas: HTMLCanvasElement|null}}} */ (
-                this.$refs.cropper
+                this.$refs['cropper']
             )
             const { canvas } = cropper.getResult()
             if (canvas) {
@@ -341,7 +341,7 @@ export default {
                     if (!blob) return
                     form.append('attachments[0]', blob)
                     form.append('legalInfo', JSON.stringify(this.info))
-                    axios.post(this.attachRoute, form).then((response) => {
+                    axios.post(this.attachRoute ?? '', form).then((response) => {
                         this.myValue = response.data.image
                         this.$emit('input', response.data.image.toString())
                         this.$emit('update:modelValue', response.data.image.toString())

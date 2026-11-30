@@ -243,7 +243,7 @@ export default {
                                 this.basicMinistryKeys
                             )
                             record['ministries'][ministryKey] =
-                                response.data[ministryKeys[ministryKey]] || []
+                                response.data[ministryKeys[ministryKey] ?? ''] || []
                         }
                     }
 

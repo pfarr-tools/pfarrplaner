@@ -337,7 +337,7 @@
                         anderen TOTP-App.
                     </p>
                     <p>
-                        Konto: <strong>{{ user.email }}</strong>
+                        Konto: <strong>{{ user['email'] }}</strong>
                     </p>
                     <img
                         v-if="qrCode"
@@ -512,17 +512,17 @@ export default {
     components: { Dataset, DatasetItem, OneTimeCodeInput },
     props: {
         user: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             required: true,
         },
         twoFactorEnabled: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<boolean> } */
             type: Boolean,
             default: false,
         },
         twoFactorPending: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<boolean> } */
             type: Boolean,
             default: false,
         },
@@ -631,7 +631,7 @@ export default {
                 this.newPasskeyName = ''
                 this.$emit('passkey-created')
                 this.passkeyNameModalOpen = false
-                this.$nextTick(() => this.focusRef(this.$refs.registerPasskeyTrigger))
+                this.$nextTick(() => this.focusRef(this.$refs['registerPasskeyTrigger']))
             } catch (error) {
                 this.passkeyError =
                     error instanceof Error
@@ -650,7 +650,7 @@ export default {
             this.newPasskeyName = ''
             this.passkeyError = ''
             this.passkeyNameModalOpen = true
-            this.$nextTick(() => this.focusRef(this.$refs.passkeyNameInput))
+            this.$nextTick(() => this.focusRef(this.$refs['passkeyNameInput']))
         },
         /**
          * Close the device-name dialog and restore focus to its trigger.
@@ -663,7 +663,7 @@ export default {
             this.passkeyNameModalOpen = false
             this.newPasskeyName = ''
             this.passkeyError = ''
-            this.$nextTick(() => this.focusRef(this.$refs.registerPasskeyTrigger))
+            this.$nextTick(() => this.focusRef(this.$refs['registerPasskeyTrigger']))
         },
         /**
          * Persist a changed display name for one owned passkey.
@@ -746,7 +746,7 @@ export default {
             this.clipboardError = ''
             this.twoFactor.error = ''
             this.twoFactor.code = ''
-            this.$nextTick(() => this.focusRef(this.$refs.setupTrigger))
+            this.$nextTick(() => this.focusRef(this.$refs['setupTrigger']))
         },
         /**
          * Keep keyboard focus inside the guided setup dialog.
@@ -825,7 +825,7 @@ export default {
                     this.twoFactor.code = ''
                     this.$emit('two-factor-enabled')
                     this.twoFactor.error = ''
-                    this.$nextTick(() => this.focusRef(this.$refs.setupTrigger))
+                    this.$nextTick(() => this.focusRef(this.$refs['setupTrigger']))
                 },
             )
         },

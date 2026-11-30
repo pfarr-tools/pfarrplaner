@@ -49,12 +49,23 @@
 
 <script>
 import FormCheck from '../../Ui/forms/FormCheck.vue'
+
+/**
+ * Konfigurationsfelder des Taufen-Reiters.
+ *
+ * @typedef {Object} BaptismsConfig
+ * @property {boolean} [mine] Nur eigene Taufen anzeigen.
+ * @property {boolean} [showRequests] Taufanfragen anzeigen.
+ * @property {boolean} [newestFirst] Späteste Termine zuerst anzeigen.
+ * @property {boolean} [excludeProcessed] Eingetragene Taufen ausblenden.
+ */
+
 export default {
     name: 'BaptismsTabConfig',
     components: { FormCheck },
     props: {
         tab: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             default: null,
         },
@@ -62,11 +73,12 @@ export default {
     /**
      * Stellt die Konfiguration des übergebenen Reiters als bearbeitbaren Zustand bereit.
      *
-     * @returns {{ myConfig: Record<string, unknown> }} Bearbeitbare Reiterkonfiguration.
+     * @returns {{ myConfig: BaptismsConfig }} Bearbeitbare Reiterkonfiguration.
      */
     data() {
-        const myConfig = /** @type {Record<string, unknown>} */ (
-            /** @type {unknown} */ (this.tab.config || {})
+        const tab = /** @type {Record<string, unknown>} */ (/** @type {unknown} */ (this.tab))
+        const myConfig = /** @type {BaptismsConfig} */ (
+            /** @type {unknown} */ (tab['config'] || {})
         )
         return { myConfig }
     },

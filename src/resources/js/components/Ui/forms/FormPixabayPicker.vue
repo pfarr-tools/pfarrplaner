@@ -178,7 +178,7 @@ export default {
             page: 1,
             pages: 0,
             token: /** @type {{data: {api_token?: string}}} */ (
-                /** @type {Record<string, unknown>} */ (this.$page.props).currentUser
+                /** @type {Record<string, unknown>} */ (this.$page.props)['currentUser']
             ).data.api_token,
             totalHits: 0,
             results: /** @type {PixabayResult[]} */ ([]),

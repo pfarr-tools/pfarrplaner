@@ -32,7 +32,7 @@
             v-if="services.length == 0"
             class="alert alert-info"
         >
-            Heute gibt es keine Gottesdienste mit QR-Codes in {{ city.name }}.
+            Heute gibt es keine Gottesdienste mit QR-Codes in {{ city['name'] }}.
         </div>
         <Accordion
             v-else
@@ -116,12 +116,19 @@ import FormSelectize from '../../../components/Ui/forms/FormSelectize.vue'
 /** @typedef {{ id?: string|number, slug?: string, timeText?: string, titleText?: string, locationText?: string, konfiapp_event_qr?: string|null, konfiapp_event_type?: string|number|null }} QrService */
 /** @typedef {{ id: string|number, punktzahl?: number, name?: string }} QrType */
 
+/**
+ * Gemeinde mit dem voreingestellten KonfiApp-Typ.
+ *
+ * @typedef {Object} QrCity
+ * @property {string|number|null} [konfiapp_default_type] Voreingestellter KonfiApp-Typ.
+ */
+
 export default {
     name: 'QR',
     components: { FormSelectize, AccordionElement, Accordion },
     props: {
         services: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<unknown[]> } */
             type: Array,
             /**
              * Liefert als Standardwert eine leere Liste.
@@ -129,12 +136,12 @@ export default {
             default: () => [],
         },
         city: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             default: null,
         },
         types: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<unknown[]> } */
             type: Array,
             /**
              * Liefert als Standardwert eine leere Liste.
@@ -142,7 +149,7 @@ export default {
             default: () => [],
         },
         servicesWithoutQR: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<unknown[]> } */
             type: Array,
             /**
              * Liefert als Standardwert eine leere Liste.
@@ -151,9 +158,11 @@ export default {
         },
     },
     data() {
+        /** @type {QrCity} */
+        const city = /** @type {QrCity} */ (/** @type {unknown} */ (this.city))
         const myServicesWithoutQR = /** @type {QrService[]} */ (this.servicesWithoutQR || [])
         myServicesWithoutQR.forEach((service) => {
-            service.konfiapp_event_type = this.city.konfiapp_default_type || null
+            service.konfiapp_event_type = city.konfiapp_default_type || null
         })
 
         return {
@@ -184,12 +193,13 @@ export default {
             const filtered = types.filter((item) => {
                 return String(item.id) === String(service.konfiapp_event_type)
             })
-            if (filtered.length === 0) return ''
+            const first = filtered[0]
+            if (!first) return ''
             return (
-                filtered[0]['punktzahl'] +
-                (Number(filtered[0]['punktzahl']) === 1 ? ' Punkt' : ' Punkte') +
+                first['punktzahl'] +
+                (Number(first['punktzahl']) === 1 ? ' Punkt' : ' Punkte') +
                 ' in der Kategorie ' +
-                filtered[0]['name']
+                first['name']
             )
         },
         /**

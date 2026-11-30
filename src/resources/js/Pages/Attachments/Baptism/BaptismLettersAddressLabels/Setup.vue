@@ -37,7 +37,7 @@ export default {
     components: { NavButton, FormSkipLabelsInput, FormSelectize, FormInput },
     props: {
         baptism: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             default: null,
         },
@@ -56,11 +56,19 @@ export default {
         },
     },
     methods: {
+        /**
+         * Baut die URL für den Download der Adressetiketten.
+         *
+         * @returns {void}
+         */
         download() {
+            const baptism = /** @type {{ id: string | number }} */ (
+                /** @type {unknown} */ (this.baptism)
+            )
             window.location.href = route('auto-attachment', {
                 type: 'baptism',
                 attachment: 'baptismLettersAddressLabels',
-                attachable: this.baptism.id,
+                attachable: baptism.id,
                 size: this.size / 10,
                 years: this.years,
                 skipLabels: this.skipLabels,

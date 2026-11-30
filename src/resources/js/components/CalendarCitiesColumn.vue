@@ -36,7 +36,7 @@
                 {{ city.name }}
             </td>
             <td
-                v-for="day in days"
+                v-for="day in dayItems"
                 :key="day.id"
             >
                 <CalendarDayEventsByCity
@@ -53,6 +53,7 @@ import CalendarDayEventsByCity from './CalendarDayEventsByCity.vue'
 import { typedApi } from './LiturgyEditor/Types/ApiClient.js'
 
 /** @typedef {import('./Calendar/calendarTypes').CalendarCity} CalendarCity */
+/** @typedef {{ id: import('./Calendar/calendarTypes').CalendarId, [key: string]: unknown }} CalendarDayRef */
 
 /**
  * Liefert ein leeres Array als Standardwert für Options-Properties.
@@ -66,7 +67,7 @@ export default {
     components: { CalendarDayEventsByCity },
     props: {
         days: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<unknown[]> } */
             type: Array,
             default: emptyArrayDefault,
         },
@@ -75,6 +76,17 @@ export default {
         return {
             cities: /** @type {CalendarCity[]} */ ([]),
         }
+    },
+
+    computed: {
+        /**
+         * Liefert die Kalendertage mit ihrer dokumentierten Kennung.
+         *
+         * @returns {CalendarDayRef[]} Kalendertage der aktuellen Ansicht.
+         */
+        dayItems() {
+            return /** @type {CalendarDayRef[]} */ (/** @type {unknown} */ (this.days))
+        },
     },
 
     created() {

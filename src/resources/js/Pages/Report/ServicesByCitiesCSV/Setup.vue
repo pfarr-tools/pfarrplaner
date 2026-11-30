@@ -70,6 +70,9 @@ import FormCsrfToken from '../../../components/Ui/forms/FormCsrfToken.vue'
 import FormDateRangePicker from '../../../components/Ui/forms/FormDateRangePicker.vue'
 import FormCheck from '../../../components/Ui/forms/FormCheck.vue'
 import { submitReportForm } from '../../../helpers/submitReportForm'
+
+/** @typedef {{ id: string | number, [key: string]: unknown }} CityRecord */
+
 export default {
     name: 'Setup',
     components: {
@@ -81,7 +84,7 @@ export default {
     },
     props: {
         cities: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<unknown[]> } */
             type: Array,
             /**
              * Liefert als Standardwert eine leere Liste.
@@ -92,11 +95,13 @@ export default {
     data() {
         const myStart = moment().startOf('month').add(1, 'month')
         const myEnd = moment().endOf('year')
+        const cities = /** @type {CityRecord[]} */ (/** @type {unknown} */ (this.cities))
+        const firstCityId = cities[0]?.id
 
         return {
             myStart,
             myEnd,
-            myCities: this.cities.length ? [this.cities[0].id] : [],
+            myCities: firstCityId === undefined ? [] : [firstCityId],
             myFullLocation: true,
         }
     },

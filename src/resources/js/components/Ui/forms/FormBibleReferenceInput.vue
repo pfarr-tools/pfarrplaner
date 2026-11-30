@@ -66,7 +66,7 @@
                             :key="optionIndex"
                             type="button"
                             class="dropdown-item"
-                            @click="setTextFromList(option.id)"
+                            @click="setTextFromList(option.id ?? '')"
                         >
                             {{ option.name }}
                         </button>
@@ -77,10 +77,10 @@
                     type="text"
                     class="form-control"
                     :class="{ 'is-invalid': field.error }"
-                    :aria-label="label"
+                    :aria-label="label ?? undefined"
                     :aria-invalid="field.error ? 'true' : 'false'"
                     :aria-describedby="field.describedBy || undefined"
-                    :name="name"
+                    :name="name ?? undefined"
                     :value="myReference"
                     :disabled="disabled"
                     :required="required"
@@ -155,17 +155,17 @@ export default {
     components: { FormGroup },
     props: {
         label: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<string | null> } */
             type: String,
             default: '',
         },
         id: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<string | null> } */
             type: String,
             default: '',
         },
         type: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<string | null> } */
             type: String,
             default: 'text',
         },
@@ -174,27 +174,27 @@ export default {
             default: false,
         },
         name: {
-            /** @type {import('vue').PropType<any>} */
+            /** @type {import('vue').PropType<string | null>} */
             type: String,
             default: '',
         },
         modelValue: {
-            /** @type {import('vue').PropType<any>} */
+            /** @type {import('vue').PropType<string | number | null>} */
             type: [String, Number],
             default: undefined,
         },
         value: {
-            /** @type {import('vue').PropType<any>} */
+            /** @type {import('vue').PropType<string | number | null>} */
             type: [String, Number],
             default: undefined,
         },
         help: {
-            /** @type {import('vue').PropType<any>} */
+            /** @type {import('vue').PropType<string | null>} */
             type: String,
             default: '',
         },
         placeholder: {
-            /** @type {import('vue').PropType<any>} */
+            /** @type {import('vue').PropType<string | null>} */
             type: String,
             default: '',
         },
@@ -208,7 +208,7 @@ export default {
             default: false,
         },
         sources: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             default() {
                 return {}
@@ -245,18 +245,22 @@ export default {
             myOptions.push({ id: sources[sourceKey], name: sourceKey + ': ' + sources[sourceKey] })
         }
 
-        const availableVersions = [...pageProps.bible.versions]
+        const availableVersions = [...(pageProps['bible']?.versions ?? [])]
         if (this.allowOwnVersion) {
             availableVersions.push('Eigener Text')
         }
 
         /** The current Bible reference including its selected translation version. */
-        let myValue = (this.modelValue !== undefined ? this.modelValue : this.value) || ''
+        const rawValue = this.modelValue !== undefined ? this.modelValue : this.value
+        let myValue = String(rawValue || '')
         if (!myValue.includes('['))
-            myValue += ' [' + (this.version || pageProps.bible.versions[0] || '') + ']'
+            myValue += ' [' + (this.version || pageProps['bible']?.versions[0] || '') + ']'
+        /** @type {string[]} Bestandteile von Referenz und Übersetzung. */
         const parts = myValue.split('[')
-        const myVersion = parts[1].replace(']', '').trim()
-        const myReference = parts[0].replace(/ $/, '')
+        /** @type {string} Gewählte Bibelübersetzung. */
+        const myVersion = (parts[1] ?? '').replace(']', '').trim()
+        /** @type {string} Bibelreferenz ohne Übersetzungsangabe. */
+        const myReference = (parts[0] ?? '').replace(/ $/, '')
 
         return {
             myId: this.id || uid(),
@@ -334,7 +338,7 @@ export default {
         setTextFromList(id) {
             this.myReference = id
             this.setNewValue()
-            const toggle = /** @type {HTMLElement|undefined} */ (this.$refs.sourceToggle)
+            const toggle = /** @type {HTMLElement|undefined} */ (this.$refs['sourceToggle'])
             toggle?.click()
         },
         /**
@@ -346,7 +350,7 @@ export default {
         setVersion(option) {
             this.myVersion = option
             this.setNewValue()
-            const toggle = /** @type {HTMLElement|undefined} */ (this.$refs.versionToggle)
+            const toggle = /** @type {HTMLElement|undefined} */ (this.$refs['versionToggle'])
             toggle?.click()
         },
         setNewValue(fetchBibleText = true) {

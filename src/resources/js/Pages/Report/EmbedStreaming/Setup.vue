@@ -55,21 +55,26 @@ import SaveButton from '../../../components/Ui/buttons/SaveButton.vue'
 import FormSelectize from '../../../components/Ui/forms/FormSelectize.vue'
 import FormInput from '../../../components/Ui/forms/FormInput.vue'
 
+/** @typedef {{ id: number | string, [key: string]: unknown }} CityOption */
+
 export default {
     name: 'Setup',
     components: { FormInput, FormSelectize, SaveButton },
     props: {
         cities: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<unknown[]> } */
             type: Array,
             /** Liefert eine leere Liste als Standardwert. */
             default: () => [],
         },
     },
     data() {
+        const cities = /** @type {CityOption[]} */ (/** @type {unknown} */ (this.cities))
+        const firstCity = cities[0]
+
         return {
             myForm: {
-                city: this.cities.length ? this.cities[0].id : null,
+                city: firstCity ? firstCity.id : null,
                 'cors-origin': null,
             },
         }

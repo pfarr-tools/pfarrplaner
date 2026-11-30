@@ -73,7 +73,7 @@ export default {
     },
     props: {
         locations: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<unknown[]> } */
             type: Array,
             /** Liefert eine leere Liste als Standardwert. */
             default: () => [],
@@ -82,11 +82,12 @@ export default {
     data() {
         const myStart = moment().startOf('month').add(1, 'month')
         const myEnd = moment().endOf('year')
+        const firstLocation = /** @type {{ id: number | string } | undefined} */ (this.locations[0])
 
         return {
             myStart,
             myEnd,
-            myLocation: this.locations.length ? this.locations[0].id : null,
+            myLocation: firstLocation ? firstLocation.id : null,
         }
     },
     methods: {

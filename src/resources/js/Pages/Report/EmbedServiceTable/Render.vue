@@ -40,7 +40,7 @@ export default {
     components: { EmbedCode },
     props: {
         html: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<string | null> } */
             type: String,
             default: '',
         },

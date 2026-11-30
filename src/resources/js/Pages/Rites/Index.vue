@@ -36,7 +36,7 @@
                 <span class="d-none d-md-inline">Zum Kalender</span></a
             >&nbsp;
             <inertia-link
-                v-if="config.wizardButtons == '1'"
+                v-if="config['wizardButtons'] == '1'"
                 class="btn btn-light"
                 :href="route('baptisms.create')"
             >
@@ -44,7 +44,7 @@
                 <span class="d-none d-md-inline">Taufe anlegen...</span> </inertia-link
             >&nbsp;
             <inertia-link
-                v-if="config.wizardButtons == '1'"
+                v-if="config['wizardButtons'] == '1'"
                 class="btn btn-light"
                 :href="route('funerals.wizard')"
             >
@@ -52,7 +52,7 @@
                 <span class="d-none d-md-inline">Beerdigung anlegen...</span> </inertia-link
             >&nbsp;
             <a
-                v-if="config.wizardButtons == '1'"
+                v-if="config['wizardButtons'] == '1'"
                 class="btn btn-light"
                 :href="route('weddings.wizard')"
                 ><span class="mdi mdi-ring" />
@@ -188,7 +188,7 @@ export default {
     components: { NavButton, Funeral, Wedding, Baptism, FakeTable, FormInput },
     props: {
         config: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             default: null,
         },

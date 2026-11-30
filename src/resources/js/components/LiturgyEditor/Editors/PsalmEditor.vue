@@ -30,8 +30,9 @@
     <div class="liturgy-item-psalm-editor">
         <FormInput
             id="psalmEditorTitle"
-            v-model="editedElement.title"
+            :model-value="editedElement.title ?? null"
             label="Titel im Ablaufplan"
+            @update:model-value="editedElement.title = $event"
         />
         <div v-if="psalms === null">Bitte warten, Liste der Psalmen wird geladen...</div>
         <div v-else>
@@ -46,8 +47,9 @@
             <div v-if="editedElement.data.psalm.id == -1 || editPsalm">
                 <FormInput
                     id="psalmTitle"
-                    v-model="editedElement.data.psalm.title"
+                    :model-value="editedElement.data.psalm.title ?? null"
                     label="Titel des Psalms"
+                    @update:model-value="editedElement.data.psalm.title = $event"
                 />
                 <FormTextarea
                     id="psalmIntro"
@@ -77,15 +79,19 @@
                     <div class="col-1">
                         <FormInput
                             id="psalmSongbookAbbreviation"
-                            v-model="editedElement.data.psalm.songbook_abbreviation"
+                            :model-value="editedElement.data.psalm.songbook_abbreviation ?? null"
                             label="Abkürzung"
+                            @update:model-value="
+                                editedElement.data.psalm.songbook_abbreviation = $event
+                            "
                         />
                     </div>
                 </div>
                 <FormInput
                     id="psalmReference"
-                    v-model="editedElement.data.psalm.reference"
+                    :model-value="editedElement.data.psalm.reference ?? null"
                     label="Liednummer"
+                    @update:model-value="editedElement.data.psalm.reference = $event"
                 />
                 <div class="form-group">
                     <button
@@ -132,7 +138,7 @@
                         :text="editedElement.data.psalm.text"
                     />
                 </div>
-                <TextStats :text="editedElement.data.psalm.text" />
+                <TextStats :text="editedElement.data.psalm.text ?? null" />
             </div>
         </div>
     </div>

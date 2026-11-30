@@ -171,17 +171,19 @@ export default {
                 /** @type {unknown} */ (this.service)
             )
         for (const ministryIndex in basicMinistries) {
+            const ministryLabel = basicMinistries[ministryIndex] ?? ''
             options.push({
                 id: 'ministry:' + ministryIndex,
-                name: basicMinistries[ministryIndex],
-                category: basicMinistries[ministryIndex],
+                name: ministryLabel,
+                category: ministryLabel,
                 type: 'users',
             })
-            serviceByMinistry[ministryIndex].forEach((person) => {
+            const ministryPeople = serviceByMinistry[ministryIndex] || []
+            ministryPeople.forEach((person) => {
                 options.push({
                     id: 'user:' + person.id,
                     name: person.name,
-                    category: basicMinistries[ministryIndex],
+                    category: ministryLabel,
                     type: 'user-check',
                 })
             })
@@ -216,7 +218,7 @@ export default {
             ) {
                 options.push({
                     id: item,
-                    name: item.includes(':') ? item.split(':')[1] : item,
+                    name: item.includes(':') ? (item.split(':')[1] ?? '') : item,
                     category: 'Eigene Eingaben',
                     type: 'user-times',
                 })

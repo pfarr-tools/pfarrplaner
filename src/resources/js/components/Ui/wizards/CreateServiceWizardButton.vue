@@ -44,27 +44,27 @@ export default {
     name: 'CreateServiceWizardButton',
     props: {
         cities: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<unknown[]> } */
             type: Array,
             default: emptyArrayDefault,
         },
         type: {
-            /** @type {import('vue').PropType<any>} */
+            /** @type {import('vue').PropType<string | null>} */
             type: String,
             default: null,
         },
         date: {
-            /** @type {import('vue').PropType<any>} */
+            /** @type {import('vue').PropType<string | null>} */
             type: String,
             default: null,
         },
         events: {
-            /** @type {import('vue').PropType<any>} */
+            /** @type {import('vue').PropType<boolean>} */
             type: Boolean,
             default: false,
         },
         title: {
-            /** @type {import('vue').PropType<any>} */
+            /** @type {import('vue').PropType<string | null>} */
             type: String,
             default: null,
         },
@@ -75,6 +75,16 @@ export default {
             myDate: moment(this.date).format('YYYY-MM-DD'),
             myTitle: this.title || (this.events ? 'Veranstaltung anlegen' : 'Gottesdienst anlegen'),
         }
+    },
+    computed: {
+        /**
+         * Liefert die Städte in der für die Auswahl benötigten Form.
+         *
+         * @returns {WizardCity[]} Auswählbare Städte.
+         */
+        typedCities() {
+            return /** @type {WizardCity[]} */ (this.cities)
+        },
     },
     methods: {
         /**
@@ -106,7 +116,7 @@ export default {
             class="btn me-1"
             :class="myClass"
             :title="myTitle"
-            :href="route('service.create', { city: cities[0].id, date: myDate })"
+            :href="route('service.create', { city: typedCities[0]?.id, date: myDate })"
         >
             <span class="mdi mdi-church" />
             <span class="d-none d-md-inline">{{ myTitle }}</span>
@@ -131,7 +141,7 @@ export default {
             </button>
             <div class="dropdown-menu p-1">
                 <button
-                    v-for="city in cities"
+                    v-for="city in typedCities"
                     :key="city.name + city.id"
                     type="button"
                     class="dropdown-item"

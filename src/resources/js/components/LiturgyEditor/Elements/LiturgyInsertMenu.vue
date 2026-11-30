@@ -33,7 +33,7 @@
             type="button"
             data-bs-toggle="dropdown"
             aria-expanded="false"
-            :title="label"
+            :title="label ?? undefined"
             @click.stop
         >
             <span class="mdi mdi-plus" />
@@ -87,7 +87,7 @@ export default {
     name: 'LiturgyInsertMenu',
     props: {
         label: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<string | null> } */
             type: String,
             default: 'Hier einfügen',
         },

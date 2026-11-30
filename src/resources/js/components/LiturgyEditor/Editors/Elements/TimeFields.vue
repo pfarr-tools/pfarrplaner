@@ -60,35 +60,52 @@
 
 <script>
 import FormInput from '../../../Ui/forms/FormInput.vue'
+
+/**
+ * @typedef {Object} TimeFieldData
+ * @property {string | number} time Benötigte Zeit im Format MM:SS.
+ * @property {string | number} wpm Abweichende Lesegeschwindigkeit.
+ */
+
+/**
+ * @typedef {Object} TimedElement
+ * @property {TimeFieldData} data Zeitangaben des Liturgieelements.
+ */
+
 export default {
     name: 'TimeFields',
     components: { FormInput },
     props: {
         service: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             /** Liefert ein leeres Objekt als Standardwert. */
             default: () => ({}),
         },
         element: {
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             /** Liefert ein leeres Objekt als Standardwert. */
             default: () => ({}),
         },
         agendaMode: {
-            /** @type {import('vue').PropType<any>} */
+            /** @type {import('vue').PropType<boolean>} */
             type: Boolean,
             default: false,
         },
     },
     data() {
-        const editedElement = this.element
-        editedElement.data.time = editedElement.data.time || ''
-        editedElement.data.wpm = editedElement.data.wpm || ''
+        const editedElement = /** @type {TimedElement} */ (/** @type {unknown} */ (this.element))
+        const data = /** @type {TimeFieldData} */ (
+            /** @type {unknown} */ (editedElement['data'] || {})
+        )
+        data['time'] = data['time'] || ''
+        data['wpm'] = data['wpm'] || ''
+        editedElement['data'] = data
 
         return {
             editedElement: editedElement,
-            open: editedElement.data.time || editedElement.data.wpm ? true : false,
+            open: Boolean(data['time'] || data['wpm']),
         }
     },
 }

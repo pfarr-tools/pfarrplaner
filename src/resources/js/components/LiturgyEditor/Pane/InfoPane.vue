@@ -111,29 +111,29 @@
                 <div class="row">
                     <div class="col-12 col-md-2">
                         <BibleReference
-                            :perikope="liturgy.Wochenspruch"
+                            v-bind="perikopeProps(liturgy.Wochenspruch)"
                             title="WSp"
                         />
                         <BibleReference
-                            :perikope="liturgy.Psalm"
+                            v-bind="perikopeProps(liturgy.Psalm)"
                             title="Ps"
                         />
                         <BibleReference
-                            :perikope="liturgy.Predigt"
+                            v-bind="perikopeProps(liturgy.Predigt)"
                             title="Pr"
                         />
                     </div>
                     <div class="col-12 col-md-2">
                         <BibleReference
-                            :perikope="liturgy.Perikopen?.['Altes Testament']"
+                            v-bind="perikopeProps(liturgy.Perikopen?.['Altes Testament'])"
                             title="AT"
                         />
                         <BibleReference
-                            :perikope="liturgy.Perikopen?.['Evangelium']"
+                            v-bind="perikopeProps(liturgy.Perikopen?.['Evangelium'])"
                             title="Ev"
                         />
                         <BibleReference
-                            :perikope="liturgy.Perikopen?.['Epistel']"
+                            v-bind="perikopeProps(liturgy.Perikopen?.['Epistel'])"
                             title="Ep"
                         />
                     </div>
@@ -141,7 +141,7 @@
                         <BibleReference
                             v-for="n in 3"
                             :key="'litTextsPerikope' + n"
-                            :perikope="liturgy.Perikopen?.[n]"
+                            v-bind="perikopeProps(liturgy.Perikopen?.[n])"
                             :title="romanize(n)"
                             :style="{ fontWeight: n == liturgy['Lesejahr'] ? 'bold' : 'normal' }"
                         />
@@ -150,7 +150,7 @@
                         <BibleReference
                             v-for="n in 3"
                             :key="'litTextsPerikope' + (n + 3)"
-                            :perikope="liturgy.Perikopen?.[n + 3]"
+                            v-bind="perikopeProps(liturgy.Perikopen?.[n + 3])"
                             :title="romanize(n + 3)"
                             :style="{
                                 fontWeight: n + 3 == liturgy['Lesejahr'] ? 'bold' : 'normal',
@@ -161,7 +161,7 @@
                         <BibleReference
                             v-for="pKey in morePericopes"
                             :key="'litTextsPerikope' + pKey"
-                            :perikope="liturgy.Perikopen?.[pKey]"
+                            v-bind="perikopeProps(liturgy.Perikopen?.[pKey])"
                             :title="pKey"
                         />
                     </div>
@@ -188,9 +188,9 @@
                 <div class="col-md-4 text-end">
                     <div class="text-start">
                         <PropriumSelect
-                            v-model="myService.alt_proprium"
+                            :model-value="myService.alt_proprium ?? null"
                             label="Proprium auswählen"
-                            @update:model-value="setAlternativeProprium"
+                            @update:model-value="updateAlternativeProprium"
                         />
                     </div>
                 </div>
@@ -247,7 +247,7 @@ export default {
             myService,
             liturgy,
             morePericopes: pKeys,
-            originalAltDate: this.service.alt_liturgy_date,
+            originalAltDate: this.service['alt_liturgy_date'],
         }
     },
     computed: {
@@ -262,6 +262,15 @@ export default {
         },
     },
     methods: {
+        /**
+         * Erzeugt BibleReference-Props und lässt eine fehlende Bibelstelle aus.
+         *
+         * @param {string | { Bibelstelle?: string, URL?: string | null } | undefined} perikope Bibelstelle.
+         * @returns {{ perikope?: string | { Bibelstelle?: string, URL?: string | null } }} Props der Bibelstelle.
+         */
+        perikopeProps(perikope) {
+            return perikope === undefined ? {} : { perikope }
+        },
         /**
          * Wandelt eine Zahl in römische Ziffern um.
          *
@@ -314,6 +323,18 @@ export default {
          *
          * @returns {void}
          */
+        /**
+         * Übernimmt das gewählte Proprium und speichert die Änderung.
+         *
+         * @param {string | number | null} value Gewähltes Proprium.
+         * @returns {void}
+         */
+        updateAlternativeProprium(value) {
+            this.myService.alt_proprium = /** @type {string | number} */ (
+                /** @type {unknown} */ (value)
+            )
+            this.setAlternativeProprium()
+        },
         setAlternativeProprium() {
             const record =
                 /** @type {Omit<import('../Types/LiturgyEditorTypes').Service, 'participants'> & { participants?: import('../Types/LiturgyEditorTypes').Person[] }} */ (

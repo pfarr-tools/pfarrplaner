@@ -54,22 +54,22 @@ export default {
     name: 'FileDragReceiver',
     props: {
         list: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<unknown[]> } */
             type: Array,
             required: true,
         },
         uploadRoute: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<string | null> } */
             type: String,
             required: true,
         },
         title: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<string | null> } */
             type: String,
             default: '',
         },
         multi: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<boolean> } */
             type: Boolean,
             default: false,
         },
@@ -98,7 +98,8 @@ export default {
                     this.upload(file)
                 })
             } else {
-                this.upload(files[0])
+                const firstFile = files[0]
+                if (firstFile) this.upload(firstFile)
             }
         },
         /**
@@ -128,7 +129,7 @@ export default {
 
             this.uploading = true
             axios
-                .post(this.uploadRoute, fd, {
+                .post(this.uploadRoute ?? '', fd, {
                     headers: {
                         'Content-Type': 'multipart/form-data',
                     },

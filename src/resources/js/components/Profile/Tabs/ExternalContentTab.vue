@@ -69,19 +69,29 @@
 <script>
 import FormInput from '../../Ui/forms/FormInput.vue'
 import FormCheck from '../../Ui/forms/FormCheck.vue'
+
+/**
+ * @typedef {Object} ExternalContent
+ * @property {string | null} own_website Adresse der eigenen Homepage.
+ * @property {string | null} own_podcast_title Titel des eigenen Podcasts.
+ * @property {string | null} own_podcast_url Adresse des eigenen Podcasts.
+ * @property {boolean} own_podcast_spotify Auf Spotify verfügbar.
+ * @property {boolean} own_podcast_itunes Auf iTunes verfügbar.
+ */
+
 export default {
     name: 'ExternalContentTab',
     components: { FormCheck, FormInput },
     props: {
         user: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             required: true,
         },
     },
     data() {
         return {
-            editedUser: this.user,
+            editedUser: /** @type {ExternalContent} */ (/** @type {unknown} */ (this.user)),
         }
     },
 }

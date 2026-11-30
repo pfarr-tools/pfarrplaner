@@ -35,8 +35,8 @@
                     label="Vorsitz"
                     :people="people"
                     :teams="teams"
-                    :include-teams-from-city="myService.city"
-                    :city="myService.city"
+                    :include-teams-from-city="serviceCity"
+                    :city="serviceCity"
                     @count="updatePeopleCounter"
                 />
             </div>
@@ -46,8 +46,8 @@
                     label="Schriftführung"
                     :people="people"
                     :teams="teams"
-                    :include-teams-from-city="myService.city"
-                    :city="myService.city"
+                    :include-teams-from-city="serviceCity"
+                    :city="serviceCity"
                     @count="updatePeopleCounter"
                 />
             </div>
@@ -81,8 +81,8 @@
                 :people="people"
                 :teams="teams"
                 :ministries="ministries"
-                :include-teams-from-city="myService.city"
-                :city="myService.city"
+                :include-teams-from-city="serviceCity"
+                :city="serviceCity"
                 @delete="deleteRow"
                 @count="updatePeopleCounter"
             />
@@ -108,12 +108,12 @@ export default {
     },
     props: {
         service: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             required: true,
         },
         locations: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<unknown[]> } */
             type: Array,
             /** Ohne übergebene Orte bleibt die Auswahl leer. */
             default: () => [],
@@ -141,11 +141,21 @@ export default {
     },
     emits: ['count'],
     data() {
-        const myService = /** @type {any} */ ({
+        /** @type {{ [key: string]: unknown, ministriesByCategory: Record<string, unknown[]> }} */
+        const myService = {
             ...this.service,
-            ministriesByCategory: { ...(this.service.ministriesByCategory || {}) },
-        })
-        if (myService.ministriesByCategory.length === 0) myService.ministriesByCategory = {}
+            ministriesByCategory: /** @type {Record<string, unknown[]>} */ (
+                /** @type {unknown} */ ({
+                    .../** @type {Record<string, unknown>} */ (
+                        /** @type {unknown} */ (this.service['ministriesByCategory'] || {})
+                    ),
+                })
+            ),
+        }
+        // Legacy-Daten können die Kategorien als Array liefern; dann neu aufbauen.
+        if (Array.isArray(myService.ministriesByCategory)) {
+            myService.ministriesByCategory = {}
+        }
         if (undefined === myService.ministriesByCategory['Vorsitz'])
             myService.ministriesByCategory['Vorsitz'] = []
         if (undefined === myService.ministriesByCategory['Protokoll'])
@@ -154,6 +164,24 @@ export default {
         return {
             myService,
         }
+    },
+    computed: {
+        /**
+         * Liefert die Gemeinde des Gottesdienstes für die Personenauswahl.
+         *
+         * @returns {Record<string, unknown>} Gemeinde des Gottesdienstes (zur Laufzeit auch null).
+         */
+        serviceCity() {
+            const city = this.myService['city']
+            // Die Produktivdaten enthalten bei Bedarf null; die Vue-Props sind
+            // dennoch als Objekt typisiert, daher wird der Wert hier dokumentiert übernommen.
+            const legacyCity = /** @type {Record<string, unknown>} */ (
+                /** @type {unknown} */ (
+                    city && typeof city === 'object' && !Array.isArray(city) ? city : null
+                )
+            )
+            return legacyCity
+        },
     },
     methods: {
         addRow() {

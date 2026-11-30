@@ -51,24 +51,35 @@
 import LiturgySheetConfigurationForm from './LiturgySheetConfigurationForm.vue'
 import FormCheck from '../../Ui/forms/FormCheck.vue'
 
+/**
+ * Konfiguration des Liederblatts.
+ *
+ * @typedef {Object} SongSheetConfig
+ * @property {boolean|number} [renderMusic] Noten abdrucken, wo möglich.
+ * @property {boolean|number} [mergeVerses] Verse beim Notendruck kombinieren.
+ */
+
 export default {
     name: 'SongSheetLiturgySheetConfiguration',
     components: { FormCheck, LiturgySheetConfigurationForm },
     props: {
         service: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             default: undefined,
         },
         sheet: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             default: undefined,
         },
     },
     data() {
+        const sheet = /** @type {{ config: SongSheetConfig }} */ (
+            /** @type {unknown} */ (this.sheet)
+        )
         return {
-            myConfig: this.sheet.config,
+            myConfig: sheet.config,
         }
     },
 }

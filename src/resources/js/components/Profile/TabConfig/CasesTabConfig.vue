@@ -30,7 +30,7 @@
     <div class="cases-tab-config">
         <FormInput
             label="Titel"
-            :model-value="myConfig.title"
+            :model-value="myConfig.title ?? null"
             @update:model-value="updateConfig('title', $event)"
         />
         <FormSelectize
@@ -47,12 +47,23 @@
 <script>
 import FormInput from '../../Ui/forms/FormInput.vue'
 import FormSelectize from '../../Ui/forms/FormSelectize.vue'
+
+/**
+ * Konfiguration des Kasualien-Tabs.
+ *
+ * @typedef {{
+ *   title?: string | null,
+ *   includeCities?: unknown[],
+ *   [key: string]: unknown,
+ * }} CasesTabConfiguration
+ */
+
 export default {
     name: 'CasesTabConfig',
     components: { FormSelectize, FormInput },
     props: {
         tab: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             /** Liefert ein leeres Objekt als Standardwert. */
             default: () => ({}),
@@ -68,14 +79,18 @@ export default {
         // Die Konfiguration wird lokal vorgehalten und über update:config nach oben
         // gemeldet; die Objektreferenz bleibt zur Wahrung des übergeordneten Zustands erhalten.
         return {
-            myConfig: this.tab.config || {},
+            myConfig: /** @type {CasesTabConfiguration} */ (
+                /** @type {unknown} */ (this.tab['config'] || {})
+            ),
         }
     },
     watch: {
         'tab.config': {
             deep: true,
             handler(config) {
-                this.myConfig = config || {}
+                this.myConfig = /** @type {CasesTabConfiguration} */ (
+                    /** @type {unknown} */ (config || {})
+                )
             },
         },
     },

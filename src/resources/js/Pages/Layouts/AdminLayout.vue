@@ -86,9 +86,9 @@
                 <slot name="before-flash" />
                 <transition name="fade">
                     <FlashMessage
-                        v-if="flash.message"
-                        :type="flash.type"
-                        :message="flash.message"
+                        v-if="flash['message']"
+                        :type="flash['type']"
+                        :message="flash['message']"
                     />
                 </transition>
                 <slot name="after-flash" />

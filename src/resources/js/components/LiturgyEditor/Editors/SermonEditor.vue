@@ -92,6 +92,12 @@ import FormInput from '../../Ui/forms/FormInput.vue'
 import FormSelectize from '../../Ui/forms/FormSelectize.vue'
 const axios = window.axios
 
+/**
+ * Ablaufelement mit garantiert gesetztem Titel für die Formularbindung.
+ *
+ * @typedef {import('../Types/LiturgyEditorTypes').LiturgyItem & { title: string | null }} EditableLiturgyItem
+ */
+
 export default {
     name: 'SermonEditor',
     components: { FormInput, FormSelectize },
@@ -113,7 +119,7 @@ export default {
         },
     },
     data() {
-        const e = this.element
+        const e = /** @type {EditableLiturgyItem} */ (/** @type {unknown} */ (this.element))
         return {
             editedElement: e,
             myService: this.service,
@@ -180,7 +186,11 @@ export default {
          * @returns {void}
          */
         setSermon(e) {
-            this.myService.sermon_id = e ?? undefined
+            if (e === null || e === undefined) {
+                delete this.myService.sermon_id
+            } else {
+                this.myService.sermon_id = e
+            }
             axios.patch(route('service.setsermon', [this.myService.slug]), {
                 sermon_id: e ?? null,
             })

@@ -69,7 +69,7 @@ export default {
     components: { DateRangeInput, NavButton, FormSelectize },
     props: {
         cities: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<unknown[]> } */
             type: Array,
             /**
              * Liefert als Standardwert eine leere Liste.
@@ -77,7 +77,7 @@ export default {
             default: () => [],
         },
         locations: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<unknown[]> } */
             type: Array,
             /**
              * Liefert als Standardwert eine leere Liste.
@@ -86,11 +86,12 @@ export default {
         },
     },
     data() {
+        const firstCity = /** @type {{ id: number | string } | undefined} */ (this.cities[0])
         return {
             setup: {
                 from: moment().format('DD.MM.YYYY'),
                 to: moment().add(1, 'months').format('DD.MM.YYYY'),
-                cities: this.cities.length ? [this.cities[0].id] : null,
+                cities: firstCity ? [firstCity.id] : null,
                 locations: [],
             },
         }

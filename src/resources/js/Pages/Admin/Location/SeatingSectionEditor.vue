@@ -73,6 +73,20 @@ import FormGroup from '../../../components/Ui/forms/FormGroup.vue'
 import NavButton from '../../../components/Ui/buttons/NavButton.vue'
 import SaveButton from '../../../components/Ui/buttons/SaveButton.vue'
 
+/**
+ * Bearbeitbarer Bereich eines Sitzplans.
+ *
+ * @typedef {{
+ *   id?: number | string,
+ *   title: string | null,
+ *   priority: number | string,
+ *   color?: string,
+ *   modelClass?: string,
+ *   seating_model?: string,
+ *   [key: string]: unknown,
+ * }} SeatingSection
+ */
+
 export default {
     name: 'SeatingRowEditor',
     components: {
@@ -83,13 +97,15 @@ export default {
     },
     props: {
         seatingSection: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             default: null,
         },
     },
     data() {
-        const mySection = this.seatingSection
+        const mySection = /** @type {SeatingSection} */ (
+            /** @type {unknown} */ (this.seatingSection)
+        )
         mySection.color = mySection.color ? fromString(mySection.color).toHexString() : '#000000'
         if (mySection.modelClass) mySection.seating_model = mySection.modelClass
 
@@ -101,16 +117,23 @@ export default {
         saveRow() {
             if (this.mySection.id) {
                 this.$inertia.patch(
-                    route('seatingSection.update', this.mySection.id),
-                    this.mySection,
+                    route('seatingSection.update', [this.mySection.id]),
+                    /** @type {import('@inertiajs/core').RequestPayload} */ (
+                        /** @type {unknown} */ (this.mySection)
+                    ),
                 )
             } else {
-                this.$inertia.post(route('seatingSection.store'), this.mySection)
+                this.$inertia.post(
+                    route('seatingSection.store'),
+                    /** @type {import('@inertiajs/core').RequestPayload} */ (
+                        /** @type {unknown} */ (this.mySection)
+                    ),
+                )
             }
         },
         deleteRow() {
             if (!confirm('Willst du diesen Bereich wirklich aus dem Sitzplan löschen?')) return
-            this.$inertia.delete(route('seatingSection.destroy', this.mySection.id))
+            this.$inertia.delete(route('seatingSection.destroy', [this.mySection.id]))
         },
     },
 }

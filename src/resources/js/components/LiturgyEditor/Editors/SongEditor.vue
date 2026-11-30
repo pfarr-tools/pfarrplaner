@@ -32,8 +32,9 @@
             <div class="col-md-6">
                 <FormInput
                     id="liturgySongEditorTitle"
-                    v-model="editedElement.title"
+                    :model-value="editedElement.title ?? null"
                     label="Titel im Ablaufplan"
+                    @update:model-value="editedElement.title = $event"
                 />
                 <div v-if="!injectedLists.songs || !injectedLists.songs.length">
                     <span class="mdi mdi-spin mdi-loading" /> Bitte warten, Liederliste wird
@@ -101,7 +102,7 @@
             </div>
             <div class="col-md-6">
                 <RichText
-                    :key="editedElement.data.song.song?.id"
+                    :key="editedElement.data.song.song?.id ?? -1"
                     :html="quote"
                     tag="div"
                     class="liturgical-text-quote"
@@ -184,7 +185,8 @@ export default {
         )
 
         const responsible = e.data.responsible || []
-        if (e.data.length === 0) e.data = { song: emptySong, verses: '', responsible: responsible }
+        if (e.data['length'] === 0)
+            e.data = { song: emptySong, verses: '', responsible: responsible }
         if (e.data === undefined || e.data === null)
             e.data = { song: emptySong, verses: '', responsible: responsible }
         if (typeof e.data !== 'object')
@@ -400,14 +402,16 @@ export default {
             range.split('+').forEach(function (subRange) {
                 if (subRange.indexOf('-') >= 0) {
                     const tmp = subRange.split('-')
-                    if (tmp[0] !== '' && tmp[1] !== '') {
-                        if (!Number.isNaN(Number(tmp[0])) && !Number.isNaN(Number(tmp[1]))) {
-                            for (let i = parseInt(tmp[0]); i <= parseInt(tmp[1]); i++) {
+                    const first = tmp[0] ?? ''
+                    const last = tmp[1] ?? ''
+                    if (first !== '' && last !== '') {
+                        if (!Number.isNaN(Number(first)) && !Number.isNaN(Number(last))) {
+                            for (let i = parseInt(first); i <= parseInt(last); i++) {
                                 verses.push(i.toString())
                             }
                         }
-                    } else if (tmp[0] !== '') {
-                        verses.push(tmp[0])
+                    } else if (first !== '') {
+                        verses.push(first)
                     }
                 } else {
                     if (subRange !== '') verses.push(subRange)

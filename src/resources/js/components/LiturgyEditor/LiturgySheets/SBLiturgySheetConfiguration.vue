@@ -52,6 +52,16 @@
 <script>
 import LiturgySheetConfigurationForm from './LiturgySheetConfigurationForm.vue'
 import FormCheck from '../../Ui/forms/FormCheck.vue'
+
+/**
+ * Konfigurationsfelder des Liturgieblatts für den Spendenbericht.
+ *
+ * @typedef {Object} SbSheetConfig
+ * @property {boolean} [includeJingleAndIntro] Platzhalter für Jingle und Intro anzeigen.
+ * @property {boolean} [includeCredits] Mitwirkende anzeigen.
+ * @property {boolean} [includeSongList] Liederliste am Anfang anzeigen.
+ */
+
 export default {
     name: 'SBLiturgySheetConfiguration',
     components: {
@@ -60,19 +70,19 @@ export default {
     },
     props: {
         service: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             required: true,
         },
         sheet: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             required: true,
         },
     },
     data() {
         return {
-            myConfig: this.sheet.config,
+            myConfig: /** @type {SbSheetConfig} */ (/** @type {unknown} */ (this.sheet['config'])),
         }
     },
 }

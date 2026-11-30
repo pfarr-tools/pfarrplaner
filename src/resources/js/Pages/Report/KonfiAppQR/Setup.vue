@@ -82,17 +82,24 @@ import { submitReportForm } from '../../../helpers/submitReportForm'
  */
 const emptyArrayDefault = () => []
 
+/**
+ * Kirchengemeinde in der Auswahlliste des QR-Code-Assistenten.
+ *
+ * @typedef {Object} SetupCity
+ * @property {number|string} id Kennung der Gemeinde.
+ */
+
 export default {
     name: 'Setup',
     components: { FormDateRangePicker, FormInput, FormCsrfToken, FormSelectize, SaveButton },
     props: {
         cities: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<unknown[]> } */
             type: Array,
             default: emptyArrayDefault,
         },
         start: {
-            /** @type {import('vue').PropType<any>} */
+            /** @type {import('vue').PropType<string | null>} */
             type: String,
             default: null,
         },
@@ -101,9 +108,10 @@ export default {
         const myStart = moment()
         const myEnd = moment().add(3, 'months')
         const myCopies = 1
+        const cities = /** @type {SetupCity[]} */ (/** @type {unknown} */ (this.cities))
 
         return {
-            myCity: this.cities.length ? this.cities[0].id : null,
+            myCity: cities.length ? (cities[0]?.id ?? null) : null,
             myStart,
             myEnd,
             myCopies,

@@ -50,7 +50,7 @@ export default {
     components: { FormSelectize },
     props: {
         location: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             required: true,
         },
@@ -59,27 +59,27 @@ export default {
             default: null,
         },
         label: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<string | null> } */
             type: String,
             default: '',
         },
         help: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<string | null> } */
             type: String,
             default: '',
         },
         name: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<string | null> } */
             type: String,
             default: '',
         },
         multiple: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<boolean> } */
             type: Boolean,
             default: false,
         },
         valueKey: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<string | null> } */
             type: String,
             default: '',
         },
@@ -94,7 +94,7 @@ export default {
                 searchField: ['title'],
             },
             myValue: this.multiple
-                ? this.modelValue
+                ? typeof this.modelValue === 'string'
                     ? this.modelValue.split(',')
                     : []
                 : this.modelValue,
@@ -102,8 +102,14 @@ export default {
         }
     },
     computed: {
+        /**
+         * Liefert die Sitzbereiche des Ortes als Liste.
+         *
+         * @returns {unknown[]} Sitzbereiche des Ortes.
+         */
         myItems() {
-            return this.myLocation.seating_sections || []
+            const sections = this.myLocation['seating_sections']
+            return Array.isArray(sections) ? sections : []
         },
     },
     methods: {

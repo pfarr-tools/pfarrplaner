@@ -16,6 +16,6 @@ import DOMPurify from 'dompurify'
  * @param {string | null | undefined} html - Rohes HTML aus einem Editor oder einer API-Antwort.
  * @returns {string} HTML ohne Skripte, Event-Handler und gefährliche URLs.
  */
-export function sanitizeHtml(html) {
+export function sanitizeHtml(html: string | null | undefined): string {
     return DOMPurify.sanitize(html ?? '')
 }

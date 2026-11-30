@@ -57,7 +57,7 @@ export default {
     props: {
         /** Spaltenbreiten der Kopfzeile als Anzahl der Bootstrap-Spalten. */
         columns: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<unknown[]> } */
             type: Array,
             /** Liefert eine leere Liste als Standardwert. */
             default: () => [],
@@ -70,7 +70,7 @@ export default {
         },
         /** Zusammengefasste Kopfzeile für schmale Bildschirme. */
         collapsedHeader: {
-            /** @type {import('vue').PropType<any>} */
+            /** @type {import('vue').PropType<string | null>} */
             type: String,
             default: '',
         },

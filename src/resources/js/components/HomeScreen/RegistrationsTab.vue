@@ -99,22 +99,22 @@ export default {
     components: { NavButton, DetailsInfo, FakeTable },
     props: {
         title: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<string | null> } */
             type: String,
             default: '',
         },
         description: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<string | null> } */
             type: String,
             default: '',
         },
         user: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             default: null,
         },
         settings: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             /** Ohne übergebene Einstellungen werden die Standardwerte verwendet. */
             default: () => ({}),
@@ -126,7 +126,7 @@ export default {
             default: () => [],
         },
         count: {
-            /** @type {import('vue').PropType<any>} */
+            /** @type {import('vue').PropType<number | null>} */
             type: Number,
             default: 0,
         },

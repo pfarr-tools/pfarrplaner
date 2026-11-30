@@ -34,22 +34,22 @@ export default {
     components: { FormGroup },
     props: {
         label: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<string | null> } */
             type: String,
             default: null,
         },
         labels: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<number | null> } */
             type: Number,
             default: null,
         },
         length: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<number | null> } */
             type: Number,
             default: null,
         },
         modelValue: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<number | null> } */
             type: Number,
             default: null,
         },
@@ -62,7 +62,7 @@ export default {
     },
     computed: {
         states() {
-            return Array.from({ length: this.labels }, (_, index) => index)
+            return Array.from({ length: this.labels ?? 0 }, (_, index) => index)
         },
     },
     watch: {
@@ -74,7 +74,7 @@ export default {
         /**
          * Persist a new skip label value.
          *
-         * @param {unknown} value Value selected by the user.
+         * @param {number} value Value selected by the user.
          * @returns {void}
          */
         setValue(value) {
@@ -101,16 +101,20 @@ export default {
                         type="button"
                         class="col-4 label p-3"
                         :class="
-                            labelIndex < myValue
+                            labelIndex < (myValue ?? 0)
                                 ? 'skipped'
-                                : labelIndex < myValue + length
+                                : labelIndex < (myValue ?? 0) + (length ?? 0)
                                   ? 'active'
                                   : 'empty'
                         "
                         :aria-selected="labelIndex === myValue ? 'true' : 'false'"
                         @click="setValue(labelIndex)"
                     >
-                        <span v-if="labelIndex >= myValue && labelIndex < myValue + length"
+                        <span
+                            v-if="
+                                labelIndex >= (myValue ?? 0) &&
+                                labelIndex < (myValue ?? 0) + (length ?? 0)
+                            "
                             >Dieses Etikett wird bedruckt.</span
                         >
                         <span

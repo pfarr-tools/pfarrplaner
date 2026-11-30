@@ -57,8 +57,9 @@
                 :active-tab="activeTab"
             >
                 <FormInput
-                    v-model="mySong.song.title"
+                    :model-value="mySong.song.title ?? null"
                     label="Titel des Lieds"
+                    @update:model-value="mySong.song.title = $event"
                 />
                 <FormTextarea
                     v-model="mySong.song.copyrights"
@@ -83,21 +84,21 @@
                     </div>
                 </div>
                 <div
-                    v-for="(verse, verseKey, verseIndex) in mySong.song.verses"
+                    v-for="(verse, verseKey) in mySong.song.verses"
                     :key="verseKey"
                     class="mb-2"
                 >
                     <div class="row">
                         <div class="col-1">
                             <FormInput
-                                :id="`songPaneVerseNumber${verseIndex}`"
+                                :id="`songPaneVerseNumber${verseKey}`"
                                 v-model="verse.number"
                                 label=""
                             />
                         </div>
                         <div class="col-10">
                             <FormTextarea
-                                :id="`songPaneVerseText${verseIndex}`"
+                                :id="`songPaneVerseText${verseKey}`"
                                 v-model="verse.text"
                                 label=""
                             />
@@ -157,27 +158,41 @@ import Tabs from '../../../Ui/tabs/tabs.vue'
 import Tab from '../../../Ui/tabs/tab.vue'
 import FormInput from '../../../Ui/forms/FormInput.vue'
 import FormTextarea from '../../../Ui/forms/FormTextarea.vue'
+
+/**
+ * Lied mit den im Editor bearbeiteten Feldern.
+ *
+ * @typedef {import('../../Types/LiturgyEditorTypes').Song & {
+ *   songbooks: import('../../Types/LiturgyEditorTypes').EditableSongbook[]
+ * }} EditableSong
+ */
+
+/**
+ * Datenstruktur des Lied-Editors.
+ *
+ * @typedef {{ song: EditableSong }} SongEditData
+ */
+
 export default {
     name: 'SongEditPane',
     components: { FormTextarea, FormInput, Tab, Tabs, TabHeader, TabHeaders, SongbookList },
     props: {
         song: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             required: true,
         },
     },
     data() {
-        const song = this.song
+        /** @type {SongEditData} */
+        const song = /** @type {SongEditData} */ (/** @type {unknown} */ (this.song))
         return {
             activeTab: 'home',
             mySong: {
                 ...song,
                 song: {
                     ...song.song,
-                    verses: (song.song.verses || []).map(
-                        (/** @type {Record<string, unknown>} */ verse) => ({ ...verse }),
-                    ),
+                    verses: (song.song.verses ?? []).map((verse) => ({ ...verse })),
                 },
             },
         }

@@ -41,61 +41,72 @@
             </NavButton>
         </template>
         <FormInput
-            v-model="myParish.name"
+            :model-value="myParish.name ?? null"
             name="name"
             label="Name"
+            @update:model-value="myParish.name = $event"
         />
         <FormInput
-            v-model="myParish.code"
+            :model-value="myParish.code ?? null"
             name="code"
             label="Bezeichnung in DaviP"
+            @update:model-value="myParish.code = $event"
         />
         <FormInput
-            v-model="myParish.congregation_name"
+            :model-value="myParish.congregation_name ?? null"
             name="congregation_name"
             label="Name der Teilkirchengemeinde"
             placeholder="Leer lassen, wenn keine Teilkirchengemeinde"
+            @update:model-value="myParish.congregation_name = $event"
         />
         <FormInput
-            v-model="myParish.congregation_url"
+            :model-value="myParish.congregation_url ?? null"
             name="congregation_url"
             label="Link zur Teilkirchengemeinde"
             placeholder="Leer lassen, wenn keine Teilkirchengemeinde"
+            @update:model-value="myParish.congregation_url = $event"
         />
         <FormInput
-            v-model="myParish.address"
+            :model-value="myParish.address ?? null"
             name="address"
             label="Straße"
+            @update:model-value="myParish.address = $event"
         />
         <FormInput
-            v-model="myParish.zip"
+            :model-value="myParish.zip ?? null"
             name="zip"
             label="Postleitzahl"
+            @update:model-value="myParish.zip = $event"
         />
         <FormInput
-            v-model="myParish.city"
+            :model-value="myParish.city ?? null"
             name="city"
             label="Ort"
+            @update:model-value="myParish.city = $event"
         />
         <FormInput
-            v-model="myParish.phone"
+            :model-value="myParish.phone ?? null"
             name="phone"
             label="Telefon"
+            @update:model-value="myParish.phone = $event"
         />
         <FormInput
-            v-model="myParish.email"
+            :model-value="myParish.email ?? null"
             name="email"
             label="E-Mailadresse"
+            @update:model-value="myParish.email = $event"
         />
         <FormInput
-            v-model="myParish.assistant"
+            :model-value="myParish.assistant ?? null"
             name="assistant"
             label="Assistenz im Büro"
+            @update:model-value="myParish.assistant = $event"
         />
         <FormInput
-            v-model="myParish.opening_hours"
+            :model-value="myParish.opening_hours ?? null"
             name="opening_hours"
             label="Öffnungszeiten"
+            @update:model-value="myParish.opening_hours = $event"
         />
         <FormTextarea
             v-model="myParish.csv"
@@ -134,7 +145,7 @@ export default {
         /** @type {import('./ParishTypes').Parish} */
         const myParish = this.parish
 
-        myParish.owningCity = myParish.city_id
+        myParish.owningCity = myParish.city_id ?? null
         myParish.csv = myParish.csv || ''
         return {
             myParish,

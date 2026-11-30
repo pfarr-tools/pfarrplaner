@@ -48,16 +48,17 @@
             </button>
         </template>
         <FormInput
-            v-model="myConnection.title"
+            :model-value="myConnection.title ?? null"
             name="title"
             label="Bezeichnung der Verbindung"
             autofocus
+            @update:model-value="myConnection.title = $event"
         />
         <fieldset>
             <legend>Inhalte</legend>
         </fieldset>
         <div
-            v-for="(city, key) in cities"
+            v-for="(city, key) in cityList"
             :key="key"
             class="row"
         >
@@ -66,7 +67,7 @@
             </div>
             <div class="col-md-8">
                 <FormSelectize
-                    v-model="myCitiesSync[city.id]['connection_type']"
+                    v-model="syncEntry(city.id).connection_type"
                     :options="myContentOptions"
                 />
             </div>
@@ -103,19 +104,20 @@ import FormCheck from '../../components/Ui/forms/FormCheck.vue'
 
 /** @typedef {{ id: number | string, name?: string, pivot?: { connection_type: number } }} CityConnectionItem */
 /** @typedef {Record<string, { connection_type: number }>} CitySyncMap */
+/** @typedef {{ id?: number | string, title?: string, cities?: unknown, include_vacations?: string | number | null, include_hidden?: boolean, include_alternate?: boolean, include_rite_anniversaries?: boolean, [key: string]: unknown }} CalendarConnectionRecord */
 
 export default {
     name: 'Setup',
     components: { FormCheck, FormSelectize, FormInput },
     props: {
         calendarConnection: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             /** Liefert ein leeres Objekt als Standardwert. */
             default: () => ({}),
         },
         cities: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<unknown[]> } */
             type: Array,
             /** Liefert eine leere Liste als Standardwert. */
             default: () => [],
@@ -125,17 +127,24 @@ export default {
         // get cities / pivot data
         /** @type {CitySyncMap} */
         const myCitiesSync = {}
-        this.cities.forEach((/** @type {CityConnectionItem} */ city) => {
+        const cityList = /** @type {CityConnectionItem[]} */ (/** @type {unknown} */ (this.cities))
+        const myConnection = /** @type {CalendarConnectionRecord} */ (
+            /** @type {unknown} */ (this.calendarConnection)
+        )
+        cityList.forEach((city) => {
             myCitiesSync[city.id] = { connection_type: 0 }
         })
-        this.calendarConnection.cities.forEach((/** @type {CityConnectionItem} */ city) => {
+        const connectedCities = /** @type {CityConnectionItem[]} */ (
+            /** @type {unknown} */ (myConnection['cities'] ?? [])
+        )
+        connectedCities.forEach((city) => {
             myCitiesSync[city.id] = {
                 connection_type: city.pivot ? city.pivot.connection_type : 0,
             }
         })
 
         return {
-            myConnection: this.calendarConnection,
+            myConnection,
             myContentOptions: [
                 { id: 0, name: 'keine Einträge' },
                 { id: 1, name: 'nur eigene Gottesdienste' },
@@ -148,17 +157,43 @@ export default {
             myCitiesSync: myCitiesSync,
         }
     },
+    computed: {
+        /**
+         * Stellt die Kirchengemeinden in einer konkret typisierten Form bereit.
+         *
+         * @returns {CityConnectionItem[]} Kirchengemeinden der Verbindung.
+         */
+        cityList() {
+            return /** @type {CityConnectionItem[]} */ (/** @type {unknown} */ (this.cities))
+        },
+    },
     methods: {
+        /**
+         * Liefert den Synchronisierungseintrag einer Kirchengemeinde und legt ihn bei Bedarf an.
+         *
+         * @param {number | string} cityId Kennung der Kirchengemeinde.
+         * @returns {{ connection_type: number }} Synchronisierungseintrag.
+         */
+        syncEntry(cityId) {
+            let entry = this.myCitiesSync[cityId]
+            if (!entry) {
+                entry = { connection_type: 0 }
+                this.myCitiesSync[cityId] = entry
+            }
+            return entry
+        },
         saveConnection() {
             this.myConnection.cities = this.myCitiesSync
             this.$inertia.patch(
-                route('calendarConnection.update', this.myConnection.id),
-                this.myConnection,
+                route('calendarConnection.update', [this.myConnection.id]),
+                /** @type {Record<string, import('@inertiajs/core').FormDataConvertible>} */ (
+                    /** @type {unknown} */ (this.myConnection)
+                ),
             )
         },
         deleteConnection() {
             if (!confirm('Willst du diese Verbindung wirklich löschen?')) return
-            this.$inertia.delete(route('calendarConnection.destroy', this.myConnection.id))
+            this.$inertia.delete(route('calendarConnection.destroy', [this.myConnection.id]))
         },
     },
 }

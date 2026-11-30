@@ -39,7 +39,7 @@
             v-if="uploadRoute"
             ref="uploader"
             :upload-route="uploadRoute"
-            :chunk-upload-route="chunkUploadRoute"
+            :chunk-upload-route="chunkUploadRoute || ''"
             :chunk-target="chunkTarget"
             :presets="presets"
             @drop.stop
@@ -80,8 +80,8 @@
                 </div>
             </div>
             <Attachment
-                v-for="attachment in attachments"
-                :key="attachment.id || attachment.file"
+                v-for="(attachment, attachmentIndex) in attachments"
+                :key="attachment.id || attachment.file || attachmentIndex"
                 :attachment="attachment"
                 :inline-lightbox="false"
                 allow-delete
@@ -126,43 +126,43 @@ export default {
             default: () => [],
         },
         deleteRouteName: {
-            /** @type {import('vue').PropType<any>} */
+            /** @type {import('vue').PropType<string | null>} */
             type: String,
             default: '',
         },
         emptyMessage: {
-            /** @type {import('vue').PropType<any>} */
+            /** @type {import('vue').PropType<string | null>} */
             type: String,
             default: '',
         },
         parentType: {
-            /** @type {import('vue').PropType<any>} */
+            /** @type {import('vue').PropType<string | null>} */
             type: String,
             default: '',
         },
         parentRouteKey: {
-            /** @type {import('vue').PropType<any>} */
+            /** @type {import('vue').PropType<string | null>} */
             type: String,
             default: 'id',
         },
         parentObject: {
-            /** @type {import('vue').PropType<any>} */
+            /** @type {import('vue').PropType<Record<string, unknown>>} */
             type: Object,
             default: null,
         },
         preventEmptyListMessage: Boolean,
         uploadRoute: {
-            /** @type {import('vue').PropType<any>} */
+            /** @type {import('vue').PropType<string | null>} */
             type: String,
             default: '',
         },
         chunkUploadRoute: {
-            /** @type {import('vue').PropType<any>} */
+            /** @type {import('vue').PropType<string | null>} */
             type: String,
             default: '',
         },
         chunkTarget: {
-            /** @type {import('vue').PropType<any>} */
+            /** @type {import('vue').PropType<Record<string, unknown>>} */
             type: Object,
             default: null,
         },
@@ -255,7 +255,7 @@ export default {
             this.dragging = false
             const files = Array.from(event.dataTransfer?.files || [])
             const uploader = /** @type {{addFile?: (files: File[]) => void}|undefined} */ (
-                this.$refs.uploader
+                this.$refs['uploader']
             )
             if (files.length && uploader?.addFile) uploader.addFile(files)
             else if (files.length) this.$emit('drop-files', files)

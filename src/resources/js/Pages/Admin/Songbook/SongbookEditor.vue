@@ -32,19 +32,22 @@
             <SaveButton @click="saveSongbook" />
         </template>
         <FormInput
-            v-model="mySongbook.name"
+            :model-value="mySongbook.name ?? null"
             label="Titel"
             name="name"
+            @update:model-value="mySongbook.name = $event"
         />
         <FormInput
-            v-model="mySongbook.code"
+            :model-value="mySongbook.code ?? null"
             label="Kürzel"
             name="code"
+            @update:model-value="mySongbook.code = $event"
         />
         <FormInput
-            v-model="mySongbook.isbn"
+            :model-value="mySongbook.isbn ?? null"
             label="ISBN"
             name="isbn"
+            @update:model-value="mySongbook.isbn = $event"
         />
         <FormTextarea
             v-model="mySongbook.description"
@@ -74,30 +77,49 @@ import SaveButton from '../../../components/Ui/buttons/SaveButton.vue'
 import FormInput from '../../../components/Ui/forms/FormInput.vue'
 import FormTextarea from '../../../components/Ui/forms/FormTextarea.vue'
 import FormImageAttacher from '../../../components/Ui/forms/FormImageAttacher.vue'
+
+/**
+ * Liederbuchdatensatz mit den vom Editor bearbeiteten Feldern.
+ *
+ * @typedef {Object} SongbookRecord
+ * @property {number|string} [id] Kennung des Liederbuchs.
+ * @property {string} [name] Titel des Liederbuchs.
+ * @property {string} [code] Kürzel des Liederbuchs.
+ * @property {string} [isbn] ISBN des Liederbuchs.
+ * @property {string} [description] Beschreibung des Liederbuchs.
+ * @property {string|null} image Titelbild des Liederbuchs.
+ */
+
 export default {
     name: 'SongbookEditor',
     components: { FormImageAttacher, FormTextarea, FormInput, SaveButton },
     props: {
         songbook: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             default: null,
         },
     },
     data() {
         return {
-            mySongbook: this.songbook,
+            mySongbook: /** @type {SongbookRecord} */ (/** @type {unknown} */ (this.songbook)),
         }
     },
     methods: {
+        /**
+         * Speichert das bearbeitete Liederbuch oder legt ein neues an.
+         *
+         * @returns {void}
+         */
         saveSongbook() {
+            /** @type {import('@inertiajs/core').RequestPayload} */
+            const payload = /** @type {import('@inertiajs/core').RequestPayload} */ (
+                /** @type {unknown} */ (this.mySongbook)
+            )
             if (this.mySongbook.id) {
-                this.$inertia.patch(
-                    route('admin.songbook.update', this.mySongbook.id),
-                    this.mySongbook,
-                )
+                this.$inertia.patch(route('admin.songbook.update', [this.mySongbook.id]), payload)
             } else {
-                this.$inertia.post(route('admin.songbooks.store'), this.mySongbook)
+                this.$inertia.post(route('admin.songbooks.store'), payload)
             }
         },
     },

@@ -124,7 +124,7 @@ export default {
 
         return {
             apiToken: pageProps.currentUser.data.api_token,
-            myCity: this.cities.length ? this.cities[0].id : null,
+            myCity: this.cities[0]?.id ?? null,
             servicesLoading: false,
             servicesLoaded: 0,
             lastServiceLoading: false,
@@ -195,7 +195,7 @@ export default {
                 )
                 .then((response) => {
                     this.services = response.data.services
-                    if (this.services.length) this.myService = this.services[0].id
+                    if (this.services.length) this.myService = this.services[0]?.id ?? null
                     this.servicesLoading = false
                     this.servicesLoaded++
                     return response.data.services
@@ -220,12 +220,13 @@ export default {
                 .then((response) => {
                     this.myLastServiceDays = response.data
                     if (this.myLastServiceDays.length)
-                        this.myLastServiceDay = this.myLastServiceDays[0].id
+                        this.myLastServiceDay = this.myLastServiceDays[0]?.id ?? null
                     this.lastServiceLoading = false
                     this.lastServiceDaysLoaded++
                     return response.data
                 })
-            if (this.myLastServiceDays.length) this.myLastServiceDay = this.myLastServiceDays[0].id
+            if (this.myLastServiceDays.length)
+                this.myLastServiceDay = this.myLastServiceDays[0]?.id ?? null
         },
         async getAmount() {
             if (!this.myCity || !this.myLastServiceDay) return []
@@ -251,7 +252,8 @@ export default {
                         currency: 'EUR',
                     }).format(response.data)
                 })
-            if (this.myLastServiceDays.length) this.myLastServiceDay = this.myLastServiceDays[0].id
+            if (this.myLastServiceDays.length)
+                this.myLastServiceDay = this.myLastServiceDays[0]?.id ?? null
         },
         /**
          * Übernimmt die ausgewählte Kirchengemeinde.

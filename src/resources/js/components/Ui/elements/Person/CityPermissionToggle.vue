@@ -91,7 +91,7 @@ export default {
     name: 'CityPermissionToggle',
     props: {
         modelValue: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<string | null> } */
             type: String,
             default: '',
         },

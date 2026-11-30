@@ -60,10 +60,8 @@
                         label="Veranstaltungsart in der KonfiApp"
                         :city="myService.city"
                         :help="
-                            service.konfiapp_event_qr
-                                ? 'Ein QR-Code mit der ID ' +
-                                  service.konfiapp_event_qr +
-                                  ' wurde angelegt.'
+                            konfiappEventQr
+                                ? 'Ein QR-Code mit der ID ' + konfiappEventQr + ' wurde angelegt.'
                                 : 'Es wurde noch kein QR-Code angelegt.'
                         "
                     />
@@ -147,7 +145,7 @@
                         :key="
                             myLocation && typeof myLocation === 'object'
                                 ? myLocation.id
-                                : myLocation
+                                : (myLocation ?? '')
                         "
                         name="location_id"
                         label="Ort"
@@ -288,6 +286,40 @@ import IconBlock from '../IconBlock.vue'
 import { VueDatePicker } from '@vuepic/vue-datepicker'
 import * as dateFnsLocales from 'date-fns/locale'
 
+/**
+ * Gottesdienst mit den Feldern, die der Startbildschirm des Editors bearbeitet.
+ *
+ * @typedef {{
+ *     city: { id: number | string, konfiapp_apikey?: string | null, [key: string]: unknown },
+ *     city_id?: number | string | null,
+ *     event_class: string,
+ *     hidden?: boolean | number | null,
+ *     konfiapp_event_type: string | number | Record<string, unknown> | null,
+ *     konfiapp_event_qr?: string | null,
+ *     title: string | null,
+ *     is_allday?: boolean | number | null,
+ *     date: string | number | null,
+ *     end?: string | Date | null,
+ *     alt_proprium: string | number | null,
+ *     controlled_access?: string | number | null,
+ *     related_cities?: unknown[],
+ *     baptism?: boolean | number | null,
+ *     eucharist?: boolean | number | null,
+ *     description: string | null,
+ *     internal_remarks?: string | null,
+ *     tags: unknown[],
+ *     service_groups: unknown[],
+ *     announcements?: string | null,
+ *     location?: unknown,
+ *     special_location?: string | null,
+ *     location_id?: number | string | null,
+ *     attachments?: import('../types').ServiceAttachment[],
+ *     [key: string]: unknown
+ * }} HomeService
+ */
+
+/** @typedef {{ id: number | string, name?: string, [key: string]: unknown } | string | null} HomeLocation */
+
 export default {
     name: 'HomeTab',
     components: {
@@ -307,7 +339,7 @@ export default {
     },
     props: {
         service: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             required: true,
         },
@@ -348,17 +380,19 @@ export default {
         },
     },
     data() {
-        const myService = this.service
+        const myService = /** @type {HomeService} */ (/** @type {unknown} */ (this.service))
         /** @type {import('../types').ServiceCity[]} */
         const relatableCities = []
         const cities = /** @type {import('../types').ServiceCity[]} */ (this.cities)
         cities.forEach((city) => {
-            if (String(city.id) !== String(this.service.city_id)) relatableCities.push(city)
+            if (String(city.id) !== String(myService.city_id)) relatableCities.push(city)
         })
         myService.event_class = myService.event_class || 'service'
         return {
             myService,
-            myLocation: this.service.location || this.service.special_location,
+            myLocation: /** @type {HomeLocation} */ (
+                /** @type {unknown} */ (myService.location || myService.special_location)
+            ),
             myDatePickerConfig: {
                 format: 'DD.MM.YYYY',
                 locale: 'de',
@@ -387,12 +421,20 @@ export default {
     computed: {
         hasAnnouncements() {
             let found = false
-            /** @type {import('../types').ServiceAttachment[]} */
-            const attachments = this.service.attachments || []
+            const attachments = this.myService.attachments || []
             attachments.forEach((attachment) => {
                 found = found || attachment.title === 'Bekanntgaben'
             })
             return found
+        },
+        /**
+         * Liefert die Kennung des bereits angelegten KonfiApp-QR-Codes.
+         *
+         * @returns {string | null} QR-Code-Kennung oder null.
+         */
+        konfiappEventQr() {
+            const qr = this.myService.konfiapp_event_qr
+            return typeof qr === 'string' ? qr : null
         },
         dpLocale() {
             return dateFnsLocales.de
@@ -408,7 +450,7 @@ export default {
         /**
          * Convert a stored date value into a date for the date picker.
          *
-         * @param {string | Date | null | undefined} value Stored date value.
+         * @param {string | number | Date | null | undefined} value Stored date value.
          * @returns {Date | null} Parsed date or null for invalid values.
          */
         toPickerDate(value) {
@@ -451,7 +493,7 @@ export default {
         /**
          * Apply a location or a free-text venue to the service.
          *
-         * @param {import('../types').ServiceCity | string | null | undefined} location Selected location.
+         * @param {HomeLocation | undefined} location Selected location.
          */
         setLocation(location) {
             this.locationUpdating = true

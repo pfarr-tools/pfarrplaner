@@ -90,7 +90,7 @@ export default {
     name: 'FormRadioGroup',
     props: {
         id: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<string | null> } */
             type: String,
             default: '',
         },
@@ -205,7 +205,7 @@ export default {
         changed(event) {
             const target = /** @type {HTMLInputElement & {value: string|string[]}} */ (event.target)
             /** @type {string|number} */
-            let result = Array.isArray(target.value) ? target.value[0] : target.value
+            let result = Array.isArray(target.value) ? (target.value[0] ?? '') : target.value
             if (result !== '' && !isNaN(Number(result))) result = parseInt(String(result))
             if (target.checked) {
                 this.myValue = result

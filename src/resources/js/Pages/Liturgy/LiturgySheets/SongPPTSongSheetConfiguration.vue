@@ -103,9 +103,10 @@
                     :options="myAlignmentOptions"
                 />
                 <FormInput
-                    v-model="myConfig.fontSize"
+                    :model-value="myConfig.fontSize ?? null"
                     label="Schrifgröße"
                     type="number"
+                    @update:model-value="myConfig.fontSize = $event"
                 />
             </Tab>
             <Tab id="content">
@@ -121,14 +122,16 @@
                 />
                 <template v-if="myConfig.slideBetweenElements === 'title'">
                     <FormInput
-                        v-model="myConfig.titleSlideTitle"
+                        :model-value="myConfig.titleSlideTitle ?? null"
                         label="Titel der Titelfolie"
                         name="config[titleSlideTitle]"
+                        @update:model-value="myConfig.titleSlideTitle = $event"
                     />
                     <FormInput
-                        v-model="myConfig.titleSlideSubtitle"
+                        :model-value="myConfig.titleSlideSubtitle ?? null"
                         label="Untertitel der Titelfolie"
                         name="config[titleSlideSubtitle]"
+                        @update:model-value="myConfig.titleSlideSubtitle = $event"
                     />
                     <input
                         v-model="myConfig.titleSlideAttachmentId"
@@ -220,12 +223,13 @@
                 />
                 <hr />
                 <FormInput
-                    v-model="myConfig.adLoopDelay"
+                    :model-value="myConfig.adLoopDelay ?? null"
                     label="Werbefolien nach ___ Sekunden weiterschalten"
                     name="config[adLoopDelay]"
                     type="number"
                     min="0"
                     help="Bei 0 erfolgt keine automatische Weiterschaltung"
+                    @update:model-value="myConfig.adLoopDelay = $event"
                 />
             </Tab>
             <Tab id="format">
@@ -340,7 +344,9 @@ export default {
             )
         blocks.forEach((block) => {
             block.items.forEach((item) => {
-                myItems.push({ id: item.id, name: item.title })
+                myItems.push(
+                    item.title === undefined ? { id: item.id } : { id: item.id, name: item.title },
+                )
             })
         })
 

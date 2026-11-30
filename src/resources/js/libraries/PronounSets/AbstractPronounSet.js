@@ -43,11 +43,11 @@ export class AbstractPronounSet {
         /** @type {Record<string, string>} */
         const dataset = {}
         for (const key in this.data) {
-            dataset[prefix + ':' + key] = this.data[key]
+            const value = this.data[key] ?? ''
+            dataset[prefix + ':' + key] = value
             if (key.charAt(0) === key.charAt(0).toLowerCase()) {
                 const key2 = key.charAt(0).toUpperCase() + key.slice(1)
-                dataset[prefix + ':' + key2] =
-                    this.data[key].charAt(0).toUpperCase() + this.data[key].slice(1)
+                dataset[prefix + ':' + key2] = value.charAt(0).toUpperCase() + value.slice(1)
             }
         }
         return dataset

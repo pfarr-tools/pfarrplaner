@@ -38,8 +38,8 @@
             </thead>
             <tbody>
                 <tr
-                    v-for="event in events"
-                    :key="event"
+                    v-for="(event, eventIndex) in calendarEvents"
+                    :key="eventIndex"
                 >
                     <td>
                         {{ moment(event.startDate).locale('de').format('DD.MM.YYYY') }}
@@ -59,13 +59,25 @@
 </template>
 
 <script>
+/** @typedef {{ startDate: string, endDate: string, title?: string, location?: string }} CalendarEventEntry */
+
 export default {
     name: 'Results',
     props: {
         events: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<unknown[]> } */
             type: Array,
             required: true,
+        },
+    },
+    computed: {
+        /**
+         * Stellt die Kalendertermine in einer konkret typisierten Form bereit.
+         *
+         * @returns {CalendarEventEntry[]} Termine des Geburtstagsbesuchs.
+         */
+        calendarEvents() {
+            return /** @type {CalendarEventEntry[]} */ (/** @type {unknown} */ (this.events))
         },
     },
 }

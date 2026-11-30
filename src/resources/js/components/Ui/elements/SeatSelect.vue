@@ -36,8 +36,8 @@
             title-key="title"
             :options="myItems"
             :settings="mySelectizeSettings"
-            :item-renderer="renderItem"
-            :option-renderer="renderItem"
+            :item-renderer="renderItemForSelectize"
+            :option-renderer="renderItemForSelectize"
             :value="myValue"
             @input="handleInput"
         />
@@ -87,37 +87,37 @@ export default {
     components: { FormSelectize },
     props: {
         location: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             default: emptyObjectDefault,
         },
         label: {
-            /** @type {import('vue').PropType<any>} */
+            /** @type {import('vue').PropType<string | null>} */
             type: String,
             default: null,
         },
         help: {
-            /** @type {import('vue').PropType<any>} */
+            /** @type {import('vue').PropType<string | null>} */
             type: String,
             default: null,
         },
         multiple: {
-            /** @type {import('vue').PropType<any>} */
+            /** @type {import('vue').PropType<boolean>} */
             type: Boolean,
             default: false,
         },
         name: {
-            /** @type {import('vue').PropType<any>} */
+            /** @type {import('vue').PropType<string | null>} */
             type: String,
             default: null,
         },
         excludeSections: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<unknown[]> } */
             type: Array,
             default: emptyArrayDefault,
         },
         modelValue: {
-            /** @type {import('vue').PropType<any>} */
+            /** @type {import('vue').PropType<string | null>} */
             type: String,
             default: null,
         },
@@ -221,6 +221,16 @@ export default {
                 (Number(item.seats) > 1 ? ' Plätze' : ' Platz') +
                 '</span></div>'
             )
+        },
+        /**
+         * Stellt den Sitzplatz-Renderer mit der von FormSelectize erwarteten Signatur bereit.
+         *
+         * @param {...unknown} args Von Selectize übergebene Argumente.
+         * @returns {unknown} Gerendertes Options-Markup.
+         */
+        renderItemForSelectize(...args) {
+            const [item, escape] = /** @type {[SeatItem, (value: string) => string]} */ (args)
+            return this.renderItem(item, escape)
         },
         /**
          * Emit the selected seats as a comma separated string.

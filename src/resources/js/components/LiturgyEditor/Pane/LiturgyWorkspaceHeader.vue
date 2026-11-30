@@ -95,7 +95,7 @@ export default {
          * @returns {string} Liturgische Bezeichnung.
          */
         liturgicalLabel() {
-            return this.service.liturgicalInfo?.Bezeichnung || ''
+            return this.service.liturgicalInfo?.['Bezeichnung'] || ''
         },
         /**
          * Erzeugt die Aufstellung der mitwirkenden Personen.

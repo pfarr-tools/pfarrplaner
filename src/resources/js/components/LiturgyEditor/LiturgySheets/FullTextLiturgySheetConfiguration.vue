@@ -49,7 +49,7 @@
                 name="config[includeRecipients]"
             />
             <FormCheck
-                v-if="service.city.konfiapp_apikey"
+                v-if="sheetService.city.konfiapp_apikey"
                 v-model="myConfig.includeFullReadings"
                 label="QR-Code für KonfiApp"
                 name="config[includeQR]"
@@ -69,12 +69,20 @@
 <script>
 import LiturgySheetConfigurationForm from './LiturgySheetConfigurationForm.vue'
 import FormCheck from '../../Ui/forms/FormCheck.vue'
+
+/**
+ * Gottesdienst im Sheet-Konfigurator.
+ *
+ * @typedef {Object} LiturgySheetService
+ * @property {{konfiapp_apikey?: string}} city Gemeinde des Gottesdienstes.
+ */
+
 export default {
     name: 'FullTextLiturgySheetConfiguration',
     components: { FormCheck, LiturgySheetConfigurationForm },
     props: {
         service: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             default: null,
         },
@@ -85,7 +93,10 @@ export default {
     },
     data() {
         return {
-            myConfig: this.sheet.config,
+            myConfig: this.sheet['config'],
+            sheetService: /** @type {LiturgySheetService} */ (
+                /** @type {unknown} */ (this.service)
+            ),
         }
     },
 }

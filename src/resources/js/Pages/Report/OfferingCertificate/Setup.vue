@@ -62,7 +62,7 @@ export default {
          */
         renderReport() {
             const form = /** @type {{ submit: () => void } | undefined} */ (
-                /** @type {unknown} */ (this.$refs.reportForm)
+                /** @type {unknown} */ (this.$refs['reportForm'])
             )
             if (form) form.submit()
         },

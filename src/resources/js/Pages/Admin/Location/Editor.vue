@@ -29,13 +29,15 @@
 <template>
     <admin-layout
         :title="
-            myLocation ? myLocation.name + ' bearbeiten' : 'Kirche / Gottesdienstort bearbeiten'
+            locationData.name
+                ? locationData.name + ' bearbeiten'
+                : 'Kirche / Gottesdienstort bearbeiten'
         "
     >
         <template #navbar-left>
             <SaveButton @click="saveLocation" />
             <NavButton
-                v-if="myLocation.id"
+                v-if="locationData.id"
                 title="Bereich hinzufügen"
                 class="ms-1"
                 type="success"
@@ -44,7 +46,7 @@
                 Bereich hinzufügen
             </NavButton>
             <NavButton
-                v-if="myLocation.id"
+                v-if="locationData.id"
                 title="Reihe hinzufügen"
                 class="ms-1"
                 type="success"
@@ -74,34 +76,38 @@
                 :active-tab="activeTab"
             >
                 <FormInput
-                    v-model="myLocation.name"
+                    :model-value="locationData.name ?? null"
                     name="name"
                     label="Name"
+                    @update:model-value="locationData.name = $event"
                 />
                 <FormInput
-                    v-model="myLocation.default_time"
+                    :model-value="locationData.default_time ?? null"
                     name="default_time"
                     label="Gottesdienst um"
+                    @update:model-value="locationData.default_time = $event"
                 />
                 <LocationSelect
-                    v-model="myLocation.alternate_location_id"
+                    v-model="locationData.alternate_location_id"
                     name="alternate_location_id"
                     label="Wenn parallel Kindergottesdienst stattfindet, dann normalerweise hier"
                     :locations="Object.values(alternateLocations)"
                 />
                 <FormInput
-                    v-model="myLocation.at_text"
+                    :model-value="locationData.at_text ?? null"
                     name="at_text"
                     label="Ortsangabe, wenn ein Gottesdienst hier stattfindet"
+                    @update:model-value="locationData.at_text = $event"
                 />
                 <FormInput
-                    v-model="myLocation.general_location_name"
+                    :model-value="locationData.general_location_name ?? null"
                     name="general_location_name"
                     label="Allgemeine Ortsangabe"
                     placeholder="z.B. in Tailfingen"
+                    @update:model-value="locationData.general_location_name = $event"
                 />
                 <FormTextarea
-                    v-model="myLocation.instructions"
+                    v-model="locationData.instructions"
                     name="instructions"
                     label="'Wichtige Informationen für Besucher"
                 />
@@ -222,6 +228,17 @@ import SaveButton from '../../../components/Ui/buttons/SaveButton.vue'
 import NavButton from '../../../components/Ui/buttons/NavButton.vue'
 import SeatingLabel from '../../../components/LocationEditor/SeatingLabel.vue'
 
+/**
+ * @typedef {Object} LocationData
+ * @property {string | number} [id] Kennung des Ortes.
+ * @property {string} [name] Name des Ortes.
+ * @property {string} [default_time] Standard-Gottesdienstzeit.
+ * @property {string | number} [alternate_location_id] Alternativer Ort.
+ * @property {string} [at_text] Ortsangabe im Gottesdienst.
+ * @property {string} [general_location_name] Allgemeine Ortsangabe.
+ * @property {string} [instructions] Hinweise für Besucher.
+ */
+
 export default {
     name: 'LocationEditor',
     components: {
@@ -243,65 +260,87 @@ export default {
     },
     props: {
         cities: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<unknown[]> } */
             type: Array,
             /** Liefert eine leere Liste als Standardwert. */
             default: () => [],
         },
         location: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             /** Liefert ein leeres Objekt als Standardwert. */
             default: () => ({}),
         },
         alternateLocations: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<unknown[]> } */
             type: Array,
             /** Liefert eine leere Liste als Standardwert. */
             default: () => [],
         },
         activeTab: {
-            /** @type {import('vue').PropType<any>} */
+            /** @type {import('vue').PropType<string | null>} */
             type: String,
             default: '',
         },
         seatingRows: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<unknown[]> } */
             type: Array,
             /** Liefert eine leere Liste als Standardwert. */
             default: () => [],
         },
     },
     data() {
-        const myLocation = this.location
-        if (myLocation.default_time) myLocation.default_time = myLocation.default_time.substr(0, 5)
+        const locationData = /** @type {LocationData} */ ({ ...this.location })
+        if (locationData.default_time)
+            locationData.default_time = locationData.default_time.slice(0, 5)
 
-        /** @type {Record<string, any>} */
+        /**
+         * @typedef {Object} SeatingSection
+         * @property {string} title Bezeichnung des Bereichs.
+         */
+
+        /**
+         * @typedef {Object} SeatingRow
+         * @property {SeatingSection} [seating_section] Zugehöriger Sitzplanbereich.
+         * @property {string} [sectionTitle] Bezeichnung des Bereichs für die Anzeige.
+         */
+
+        /** @type {Record<string, SeatingRow>} */
         const mySeatingRows = {}
-        for (const rowKey in this.seatingRows) {
+        const seatingRows = /** @type {SeatingRow[]} */ (this.seatingRows)
+        for (const rowKey in seatingRows) {
+            const row = seatingRows[rowKey]
+            if (!row) continue
             mySeatingRows[rowKey] = {
-                ...this.seatingRows[rowKey],
-                sectionTitle: this.seatingRows[rowKey].seating_section.title,
+                ...row,
+                sectionTitle: row.seating_section?.title || '',
             }
         }
 
         return {
-            myLocation,
+            locationData,
             mySeatingRows,
         }
     },
     methods: {
         saveLocation() {
-            this.myLocation.alternate_location_id = this.myLocation.alternate_location_id
-                ? String(this.myLocation.alternate_location_id)
+            this.locationData.alternate_location_id = this.locationData.alternate_location_id
+                ? String(this.locationData.alternate_location_id)
                 : ''
-            if (this.myLocation.id) {
+            if (this.locationData.id) {
                 this.$inertia.patch(
-                    route('admin.location.update', this.myLocation.id),
-                    this.myLocation,
+                    route('admin.location.update', [this.locationData.id]),
+                    /** @type {import('@inertiajs/core').RequestPayload} */ (
+                        /** @type {unknown} */ (this.locationData)
+                    ),
                 )
             } else {
-                this.$inertia.post(route('admin.locations.store'), this.myLocation)
+                this.$inertia.post(
+                    route('admin.locations.store'),
+                    /** @type {import('@inertiajs/core').RequestPayload} */ (
+                        /** @type {unknown} */ (this.locationData)
+                    ),
+                )
             }
         },
         addSection() {},
@@ -325,7 +364,7 @@ export default {
             this.$inertia.delete(route('seatingSection.destroy', [section.id]))
         },
         addRow() {
-            this.$inertia.get(route('seatingRow.create', this.myLocation.id))
+            this.$inertia.get(route('seatingRow.create', [this.locationData.id]))
         },
         /**
          * Öffnet den Editor für die gewählte Sitzreihe.

@@ -48,12 +48,15 @@
 
 <script>
 import FormCheck from '../../Ui/forms/FormCheck.vue'
+
+/** @typedef {{ mine?: boolean, newestFirst?: boolean, excludeProcessed?: boolean, [key: string]: unknown }} FuneralsConfig */
+
 export default {
     name: 'FuneralsTabConfig',
     components: { FormCheck },
     props: {
         tab: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             /** Liefert ein leeres Objekt als Standardwert. */
             default: () => ({}),
@@ -63,13 +66,23 @@ export default {
     data() {
         // Die Konfiguration wird lokal vorgehalten und über update:config nach oben
         // gemeldet; die Objektreferenz bleibt zur Wahrung des übergeordneten Zustands erhalten.
+        const config = /** @type {FuneralsConfig} */ (
+            /** @type {unknown} */ (this.tab['config'] || {})
+        )
+
         return {
-            myConfig: this.tab.config || {},
+            myConfig: config,
         }
     },
     watch: {
         'tab.config': {
             deep: true,
+            /**
+             * Übernimmt eine extern geänderte Konfiguration in die lokale Kopie.
+             *
+             * @param {FuneralsConfig} config Neue Konfiguration des Reiters.
+             * @returns {void}
+             */
             handler(config) {
                 this.myConfig = config || {}
             },

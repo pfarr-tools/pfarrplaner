@@ -55,11 +55,7 @@
                     v-model="myService.cc_location"
                     name="cc_location"
                     label="Ort der Kinderkirche"
-                    :help="
-                        service.location?.cc_default_location
-                            ? 'Leer lassen für: ' + service.location?.cc_default_location
-                            : ''
-                    "
+                    :help="ccDefaultLocation ? 'Leer lassen für: ' + ccDefaultLocation : ''"
                     :disabled="disabled"
                 />
             </div>
@@ -90,6 +86,18 @@ import FormInput from '../../Ui/forms/FormInput.vue'
 import FormTextarea from '../../Ui/forms/FormTextarea.vue'
 import FormCheck from '../../Ui/forms/FormCheck.vue'
 
+/**
+ * @typedef {Object} CCService
+ * @property {boolean | number} cc Gibt an, ob ein Kindergottesdienst stattfindet.
+ * @property {string | null} cc_alt_time Abweichende Uhrzeit.
+ * @property {string} timeText Angezeigte Uhrzeit des Gottesdienstes.
+ * @property {string | null} cc_location Ort der Kinderkirche.
+ * @property {string | null} cc_lesson Thema des Kindergottesdienstes.
+ * @property {string | null} cc_staff Mitarbeitende des Kindergottesdienstes.
+ *
+ * @typedef {{ cc_default_location?: string | null } | null | undefined} CCLocation
+ */
+
 export default {
     name: 'CCTab',
     components: {
@@ -99,14 +107,15 @@ export default {
     },
     props: {
         service: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             required: true,
         },
     },
     data() {
-        const myService = { ...this.service }
-        myService.cc_alt_time = myService.cc_alt_time ? myService.cc_alt_time.substr(0, 5) : null
+        const myService = /** @type {CCService} */ ({ ...this.service })
+        const altTime = myService.cc_alt_time
+        myService.cc_alt_time = altTime ? altTime.substr(0, 5) : null
 
         return {
             myService: myService,
@@ -115,6 +124,15 @@ export default {
     computed: {
         disabled() {
             return this.myService.cc === false || this.myService.cc === 0
+        },
+        /**
+         * Liefert den hinterlegten Standardort der Kinderkirche.
+         *
+         * @returns {string} Standardort oder ein leerer String.
+         */
+        ccDefaultLocation() {
+            const location = /** @type {CCLocation} */ (this.service['location'])
+            return location?.cc_default_location ?? ''
         },
     },
     methods: {},

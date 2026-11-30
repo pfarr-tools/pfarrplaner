@@ -35,10 +35,10 @@
                         autofocus
                     />
                     <div
-                        v-if="$page.props.errors?.code"
+                        v-if="$page.props.errors?.['code']"
                         class="text-danger mt-2"
                     >
-                        {{ $page.props.errors.code }}
+                        {{ $page.props.errors['code'] }}
                     </div>
                     <button
                         class="btn btn-primary mt-3"

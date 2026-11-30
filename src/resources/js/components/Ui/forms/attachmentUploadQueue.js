@@ -58,7 +58,7 @@ export function duplicateUploadItem(item, metadata = {}) {
     return createUploadItem(item.sourceFile || item.file, {
         ...item,
         ...metadata,
-        id: undefined,
+        id: nextId(),
         sourceId: item.sourceId,
         sourceFile: item.sourceFile || item.file,
         file: metadata.file || item.sourceFile || item.file,

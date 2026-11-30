@@ -38,7 +38,7 @@
             </div>
             <div v-if="!activator && activeBroadcasts.length == 1">
                 <ActiveBroadcast
-                    :broadcast="activeBroadcasts[0]"
+                    :broadcast="firstActiveBroadcast"
                     @wrong="showActivator = true"
                 />
             </div>
@@ -81,7 +81,7 @@
                 </button>
                 <StreamActivator
                     v-if="showOtherStreams"
-                    :broadcasts="inactiveBroadcasts"
+                    :broadcasts="inactiveStreams"
                     :city="city"
                     title="Livestreams ohne Gottesdienst"
                     @close="showActivator = false"
@@ -104,7 +104,7 @@ export default {
     components: { ActiveBroadcast, StreamActivator, ServiceActivator, Card, CardBody, CardHeader },
     props: {
         activeBroadcasts: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<unknown[]> } */
             type: Array,
             /**
              * Liefert als Standardwert eine leere Liste.
@@ -112,7 +112,7 @@ export default {
             default: () => [],
         },
         inactiveBroadcasts: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<unknown[]> } */
             type: Array,
             /**
              * Liefert als Standardwert eine leere Liste.
@@ -120,7 +120,7 @@ export default {
             default: () => [],
         },
         nextServicesWithStream: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<unknown[]> } */
             type: Array,
             /**
              * Liefert als Standardwert eine leere Liste.
@@ -128,7 +128,7 @@ export default {
             default: () => [],
         },
         nextServicesWithoutStream: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<unknown[]> } */
             type: Array,
             /**
              * Liefert als Standardwert eine leere Liste.
@@ -136,7 +136,7 @@ export default {
             default: () => [],
         },
         city: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             default: null,
         },
@@ -149,6 +149,26 @@ export default {
         }
     },
     computed: {
+        /**
+         * Liefert den einzigen aktiven Stream in der vom Detailfeld erwarteten Struktur.
+         *
+         * @returns {Record<string, unknown>} Aktiver Broadcast.
+         */
+        firstActiveBroadcast() {
+            return /** @type {Record<string, unknown>} */ (
+                /** @type {unknown} */ (this.activeBroadcasts[0])
+            )
+        },
+        /**
+         * Liefert die inaktiven Streams in der vom Aktivierer erwarteten Struktur.
+         *
+         * @returns {Array<{ id: number | string, service?: unknown, snippet: { scheduledStartTime?: string, title?: string }, [key: string]: unknown }>} Inaktive Streams.
+         */
+        inactiveStreams() {
+            return /** @type {Array<{ id: number | string, service?: unknown, snippet: { scheduledStartTime?: string, title?: string }, [key: string]: unknown }>} */ (
+                /** @type {unknown} */ (this.inactiveBroadcasts)
+            )
+        },
         activator() {
             return this.showActivator || this.activeBroadcasts.length !== 1
         },

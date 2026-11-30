@@ -70,17 +70,17 @@ export default {
     components: { FakeTable, Funeral },
     props: {
         title: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<string | null> } */
             type: String,
             default: '',
         },
         description: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<string | null> } */
             type: String,
             default: '',
         },
         user: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             /** Liefert ein leeres Objekt als Standardwert. */
             default: () => ({}),
@@ -102,7 +102,7 @@ export default {
             default: () => [],
         },
         count: {
-            /** @type {import('vue').PropType<any>} */
+            /** @type {import('vue').PropType<number | null>} */
             type: Number,
             default: 0,
         },

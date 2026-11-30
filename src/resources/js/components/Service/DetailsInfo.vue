@@ -29,22 +29,22 @@
 <template>
     <div class="details-info">
         <div
-            v-if="service.titleText != 'Gottesdienst'"
+            v-if="myService.titleText != 'Gottesdienst'"
             class="service-description"
         >
-            <b>{{ service.titleText }}</b>
+            <b>{{ myService.titleText }}</b>
         </div>
         <div
             v-if="
-                service.weddings.length > 0 &&
+                (myService.weddings ?? []).length > 0 &&
                 (can('gd-kasualien-lesen') || can('gd-kasualien-barbeiten'))
             "
             class="service-description"
         >
             <span class="mdi mdi-ring" />
             <CalendarServiceWedding
-                v-for="(wedding, index) in service.weddings"
-                :key="wedding.id"
+                v-for="(wedding, index) in myService.weddings ?? []"
+                :key="wedding.id ?? index"
                 :wedding="wedding"
                 trailer=", "
                 :trail="Number(index) > 0"
@@ -52,47 +52,47 @@
         </div>
         <div
             v-if="
-                service.funerals.length > 0 &&
+                (myService.funerals ?? []).length > 0 &&
                 (can('gd-kasualien-lesen') || can('gd-kasualien-barbeiten'))
             "
             class="service-description"
         >
             <span class="mdi mdi-grave-stone" />
             <CalendarServiceFuneral
-                v-for="(wedding, index) in service.weddings"
-                :key="wedding.id"
+                v-for="(wedding, index) in myService.weddings ?? []"
+                :key="wedding.id ?? index"
                 :wedding="wedding"
                 trailer=", "
                 :trail="Number(index) > 0"
             />
         </div>
         <div class="service-description">
-            <RichText :html="service.descriptionText" />
+            <RichText :html="myService.descriptionText ?? null" />
         </div>
         <div
-            v-if="service.internal_remarks"
+            v-if="myService.internal_remarks"
             class="service-description"
         >
             <span
                 class="mdi mdi-eye-off"
                 title="Anmerkung nur für den internen Gebrauch"
             />
-            {{ service.internal_remarks }}
+            {{ myService.internal_remarks }}
         </div>
 
         <CalendarServiceParticipants
-            :participants="service.pastors"
-            :category="labels.code_pastor"
-            :predicant="service.need_predicant"
+            :participants="myService.pastors ?? []"
+            :category="labels['code_pastor'] ?? ''"
+            :predicant="myService.need_predicant ?? false"
         />
         <CalendarServiceParticipants
-            :participants="service.organists"
-            :category="labels.code_organist"
+            :participants="myService.organists ?? []"
+            :category="labels['code_organist'] ?? ''"
             :predicant="0"
         />
         <CalendarServiceParticipants
-            :participants="service.sacristans"
-            :category="labels.code_sacristan"
+            :participants="myService.sacristans ?? []"
+            :category="labels['code_sacristan'] ?? ''"
             :predicant="0"
         />
         <CalendarServiceParticipants
@@ -104,14 +104,14 @@
         />
         <div v-if="can('gd-kasualien-lesen') || can('gd-kasualien-nur-statistik')">
             <div
-                v-if="service.baptisms.length > 0"
+                v-if="(myService.baptisms ?? []).length > 0"
                 class="service-description"
             >
                 <span
                     class="mdi mdi-water"
-                    :title="can('gd-kasualien-lesen') ? service.baptismsText : ''"
+                    :title="can('gd-kasualien-lesen') ? (myService.baptismsText ?? '') : ''"
                 />
-                {{ service.baptisms.length }}
+                {{ (myService.baptisms ?? []).length }}
             </div>
         </div>
     </div>
@@ -142,18 +142,28 @@ export default {
     },
     props: {
         service: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             default: emptyObjectDefault,
         },
     },
     data() {
-        const myService = this.service
-        if (Array.isArray(myService.ministriesByCategory)) myService.ministriesByCategory = {}
-        if (!myService.ministriesByCategory) myService.ministriesByCategory = {}
-        this.service.city.default_ministries.forEach((/** @type {string} */ ministry) => {
-            if (!myService.ministriesByCategory[ministry])
-                myService.ministriesByCategory[ministry] = []
+        /** @type {import('../Calendar/calendarTypes').CalendarService} */
+        const myService = /** @type {import('../Calendar/calendarTypes').CalendarService} */ (
+            /** @type {unknown} */ (this.service)
+        )
+        /** @type {Record<string, import('../Calendar/calendarTypes').CalendarPerson[]>} */
+        const ministries = Array.isArray(myService.ministriesByCategory)
+            ? {}
+            : (myService.ministriesByCategory ?? {})
+        myService.ministriesByCategory = ministries
+        /** @type {{ default_ministries?: string[] }} */
+        const city = /** @type {{ default_ministries?: string[] }} */ (
+            /** @type {unknown} */ (myService.city ?? {})
+        )
+        const defaultMinistries = city.default_ministries ?? []
+        defaultMinistries.forEach((ministry) => {
+            if (!ministries[ministry]) ministries[ministry] = []
         })
 
         return {

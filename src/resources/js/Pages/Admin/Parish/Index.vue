@@ -124,7 +124,7 @@ export default {
     },
     props: {
         parishes: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<unknown[]> } */
             type: Array,
             required: true,
         },

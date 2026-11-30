@@ -31,7 +31,7 @@
         <button
             class="btn btn-sm btn-outline-secondary dropdown-toggle"
             type="button"
-            :title="title"
+            :title="title ?? undefined"
             @click.prevent.stop="toggle"
         >
             <span
@@ -66,7 +66,7 @@ export default {
     name: 'QuillDropdown',
     props: {
         title: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<string | null> } */
             type: String,
             default: '',
         },

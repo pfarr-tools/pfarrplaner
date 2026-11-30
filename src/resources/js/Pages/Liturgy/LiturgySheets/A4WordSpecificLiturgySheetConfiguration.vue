@@ -28,9 +28,9 @@
 
 <template>
     <LiturgySheetConfigurationLayout
-        :title="sheetConfig.title"
-        :service="service"
-        :sheet-config="sheetConfig"
+        :title="mySheetConfig.title ?? null"
+        :service="configService"
+        :sheet-config="mySheetConfig"
     >
         <fieldset>
             <legend>Folgende Inhalte mit einschließen:</legend>
@@ -52,32 +52,43 @@
 import LiturgySheetConfigurationLayout from './LiturgySheetConfigurationLayout.vue'
 import FormCheck from '../../../components/Ui/forms/FormCheck.vue'
 
+/** @typedef {{ slug: string, [key: string]: unknown }} LiturgyConfigService */
+/** @typedef {import('../../../components/LiturgyEditor/Types/LiturgyEditorTypes').LiturgySheet} LiturgySheetConfig */
+/** @typedef {{ includeSongTexts?: boolean, includeFullReadings?: boolean, [key: string]: unknown }} SheetConfigValues */
+
 export default {
     name: 'A4WordSpecificLiturgySheetConfiguration',
     components: { FormCheck, LiturgySheetConfigurationLayout },
     props: {
         service: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             required: true,
         },
         sheetConfig: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             required: true,
         },
         config: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             required: true,
         },
     },
     data() {
         const recipients = /** @type {Array<{ id: number, name?: string }>} */ ([])
+        const config = /** @type {SheetConfigValues} */ (/** @type {unknown} */ (this.config))
+        const service = /** @type {LiturgyConfigService} */ (/** @type {unknown} */ (this.service))
+        const sheetConfig = /** @type {LiturgySheetConfig} */ (
+            /** @type {unknown} */ (this.sheetConfig)
+        )
 
         return {
-            myConfig: this.config,
+            myConfig: config,
             recipients: recipients,
+            configService: service,
+            mySheetConfig: sheetConfig,
         }
     },
 }

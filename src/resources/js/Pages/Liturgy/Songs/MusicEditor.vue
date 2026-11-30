@@ -235,10 +235,10 @@ import SaveButton from '../../../components/Ui/buttons/SaveButton.vue'
  * @property {string} [songbook_abbreviation] Kurzzeichen des Gesangbuchs.
  * @property {string} [reference] Liednummer.
  * @property {string} [copyrights] Urheberrechtshinweise.
- * @property {string} [measure] Taktangabe.
- * @property {string} [note_length] Notenlänge.
+ * @property {string} measure Taktangabe.
+ * @property {string} note_length Notenlänge.
  * @property {string} [prolog] Zusätzliche Kopfzeilen.
- * @property {string} [key] Tonart.
+ * @property {string} key Tonart.
  * @property {string} [notation] ABC-Notation der Strophen.
  * @property {string} [refrain] Kehrvers.
  * @property {string} [refrain_notation] ABC-Notation des Kehrverses.
@@ -257,12 +257,11 @@ export default {
         },
     },
     data() {
-        const mySong = /** @type {MusicSong} */ (this.setupSong(this.song))
+        const mySong = /** @type {MusicSong} */ (this['setupSong']?.(this.song) ?? this.song)
         const verseVisible = /** @type {Record<string | number, boolean>} */ ({})
-        for (const verseIndex in mySong.verses) {
-            mySong.verses[verseIndex].notation =
-                mySong.verses[verseIndex].notation || mySong.verses[verseIndex].text || ''
-            verseVisible[mySong.verses[verseIndex].number] = true
+        for (const verse of mySong.verses) {
+            verse.notation = verse.notation || verse.text || ''
+            verseVisible[verse.number] = true
         }
         mySong.refrain_text_notation = mySong.refrain_text_notation || mySong.refrain || ''
         return {
@@ -301,7 +300,7 @@ export default {
                 const lines = notation.trim().split('\n')
                 lines.forEach((line) => {
                     if (line.trim() !== '') {
-                        verseLines[verse.number].push('w:' + verse.number + '.~' + line)
+                        verseLines[verse.number]?.push('w:' + verse.number + '.~' + line)
                     }
                 })
             })
@@ -315,9 +314,8 @@ export default {
                     music += line + '\n'
                     this.mySong.verses.forEach((verse) => {
                         if (this.verseVisible[verse.number]) {
-                            music += verseLines[verse.number][lineCtr]
-                                ? verseLines[verse.number][lineCtr] + '\n'
-                                : ''
+                            const verseLine = verseLines[verse.number]?.[lineCtr]
+                            if (verseLine) music += verseLine + '\n'
                         }
                     })
                     lineCtr++

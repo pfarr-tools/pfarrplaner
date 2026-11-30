@@ -66,7 +66,7 @@
                         <span class="mdi mdi-calendar" />
                     </inertia-link>
                     <inertia-link
-                        v-if="service.isEditable"
+                        v-if="service['isEditable']"
                         class="btn btn-primary"
                         title="Gottesdienst bearbeiten"
                         :href="route('service.edit', { service: service.slug })"
@@ -74,7 +74,7 @@
                         <span class="mdi mdi-pencil" />
                     </inertia-link>
                     <inertia-link
-                        v-if="service.isEditable"
+                        v-if="service['isEditable']"
                         class="btn btn-light"
                         title="Liturgie bearbeiten"
                         :href="route('liturgy.editor', { service: service.slug })"
@@ -82,7 +82,7 @@
                         <span class="mdi mdi-view-list" />
                     </inertia-link>
                     <inertia-link
-                        v-if="service.isEditable"
+                        v-if="service['isEditable']"
                         class="btn btn-light"
                         title="Predigt bearbeiten"
                         :href="route('service.sermon.editor', { service: service.slug })"
@@ -106,22 +106,22 @@ export default {
     components: { BasicInfo, FakeTable, DetailsInfo, LiturgicalInfo },
     props: {
         title: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<string | null> } */
             type: String,
             default: null,
         },
         description: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<string | null> } */
             type: String,
             default: null,
         },
         user: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             default: undefined,
         },
         settings: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             default: undefined,
         },

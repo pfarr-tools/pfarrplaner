@@ -88,16 +88,18 @@ Befehle. Generierte Bundles unter `public/js/*.js` werden nicht analysiert.
 | Composer-Advisories | 0 |
 | npm-Schwachstellen | 0 |
 | Formatierungsverstöße | 0 |
-| TypeScript-Typfehler | 0 |
+| TypeScript-Typfehler | 0 (strict + zusätzliche Optionen) |
+| Geteilte Inertia-Props | Zentral typisiert (`inertia.d.ts`) |
 | ESLint-Fehler | 0 |
 | ESLint-Warnungen | 0 |
 | Knip-Befunde | 0 |
 | PHP-Dead-Code-Befunde | 0 (nur framework-dynamische Ausnahmen) |
 | SSRF-Schutz | Validierte Remote-Datei-Fetcher |
 | Barrierefreiheits-Altlasten (dokumentiert) | 57 |
-| JavaScript-Zeilenabdeckung | 26,17 % (Ratchet) |
+| JavaScript-Zeilenabdeckung | 26,12 % (Ratchet) |
+| `PropType<any>` | 0 |
 | PHP-Tests | 1274 bestanden, 5 übersprungen |
-| JavaScript-Tests | 549 bestanden |
+| JavaScript-Tests | 568 bestanden |
 
 Diese Werte sind bei jeder Änderung neu zu verifizieren. Eine Verschlechterung
 ist vor dem Merge nach `main` zu beheben.
@@ -124,6 +126,20 @@ deaktiviert beziehungsweise auf die bisherigen Werte gesetzt.
 Die PHPStan-Baseline ist leer. `@phpstan-ignore`, `@psalm-suppress` und
 `ignoreErrors` sind in `app`, `routes` und `database` nicht vorhanden; es gibt
 also keine unbegründeten Ausnahmen abzubauen.
+
+## Typisierung zwischen Backend und Frontend
+
+Die Anwendung bleibt bewusst bei JavaScript in den Vue-Komponenten; die
+Typprüfung erfolgt über `vue-tsc` mit `allowJs`/`checkJs` und JSDoc. Eine
+flächige Migration auf `<script lang="ts">` ist nicht vorgesehen, weil die
+bestehenden Komponenten vollständig über JSDoc-Verträge geprüft werden und eine
+Migration ohne fachlichen Gewinn das Review erschweren würde. Es gibt keine
+PHP-DTOs oder Enums, aus denen TypeScript-Typen generiert werden könnten;
+Payloads werden als Arrays und Resources übergeben. Der Vertrag für die
+geteilten Inertia-Props liegt daher zentral in `resources/js/types/inertia.d.ts`
+und wird durch einen PHP-Test gegen `HandleInertiaRequests::share()`
+abgesichert. Ziggy v1 kann keine Typen generieren; `route()` bleibt vorerst
+allgemein typisiert.
 
 ## Regeln für Entwicklung und KI-Agenten
 

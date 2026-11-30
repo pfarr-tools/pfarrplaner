@@ -78,11 +78,11 @@
         >
             <hr />
             <FormCheck
-                v-model="mySettings.homeScreenConfig.wizardButtons"
+                v-model="mySettings.homeScreenConfig['wizardButtons']"
                 label="Schaltflächen für das schnelle Erstellen von Kasualien anzeigen"
             />
             <FormCheck
-                v-model="mySettings.homeScreenConfig.showReplacements"
+                v-model="mySettings.homeScreenConfig['showReplacements']"
                 :label="
                     thirdParty
                         ? 'Aktuell von dieser Person vertretene Kolleg:innen anzeigen'
@@ -109,9 +109,9 @@
                                 </div>
                                 <div class="col-9">
                                     <div class="text-bold">
-                                        {{ tab.config.title || availableTabs[tab.type]?.title }}
+                                        {{ tab.config.title || availableTabs[tab.type]?.['title'] }}
                                     </div>
-                                    <div>{{ availableTabs[tab.type]?.description }}</div>
+                                    <div>{{ availableTabs[tab.type]?.['description'] }}</div>
                                     <div v-if="tab.configVisible">
                                         <hr />
                                         <component
@@ -163,8 +163,10 @@
                     class="available-tab btn btn-light mb-1 text-start"
                     @click="addTab(tab.type)"
                 >
-                    <div class="text-bold"><span class="mdi mdi-toy-brick" /> {{ tab.title }}</div>
-                    <div>{{ tab.description }}</div>
+                    <div class="text-bold">
+                        <span class="mdi mdi-toy-brick" /> {{ tab['title'] }}
+                    </div>
+                    <div>{{ tab['description'] }}</div>
                 </div>
             </div>
         </div>
@@ -292,12 +294,12 @@ export default {
             default: () => ({}),
         },
         settings: {
-            /** @type {import('vue').PropType<any>} */
+            /** @type {import('vue').PropType<Record<string, unknown>>} */
             type: Object,
             required: true,
         },
         thirdParty: {
-            /** @type {import('vue').PropType<any>} */
+            /** @type {import('vue').PropType<boolean | string | null>} */
             type: [Boolean, String],
             default: false,
         },
@@ -310,21 +312,24 @@ export default {
         },
     },
     data() {
+        const self = /** @type {{ normalizeTab: (tab: HomeScreenTab) => HomeScreenTab }} */ (
+            /** @type {unknown} */ (this)
+        )
         const tabsConfig = normalizeHomeScreenTabsConfig(this.homeScreenTabsConfig)
         tabsConfig.tabs = tabsConfig.tabs.map((tab) =>
-            this.normalizeTab(/** @type {HomeScreenTab} */ (tab)),
+            self.normalizeTab(/** @type {HomeScreenTab} */ (tab)),
         )
 
         const mySettings =
             /** @type {{ homeScreen?: string, homeScreenConfig: Record<string, any> }} */ ({
                 ...this.settings,
-                homeScreenConfig: { ...(this.settings.homeScreenConfig || {}) },
+                homeScreenConfig: { ...(this.settings['homeScreenConfig'] || {}) },
             })
         if (mySettings.homeScreen === undefined) mySettings.homeScreen = 'homescreen:configurable'
-        if (mySettings.homeScreenConfig.wizardButtons === undefined)
-            mySettings.homeScreenConfig.wizardButtons = false
-        if (mySettings.homeScreenConfig.showReplacements === undefined)
-            mySettings.homeScreenConfig.showReplacements = false
+        if (mySettings.homeScreenConfig['wizardButtons'] === undefined)
+            mySettings.homeScreenConfig['wizardButtons'] = false
+        if (mySettings.homeScreenConfig['showReplacements'] === undefined)
+            mySettings.homeScreenConfig['showReplacements'] = false
 
         return {
             mySettings,
@@ -339,8 +344,8 @@ export default {
          * @returns {HomeScreenTab} Normalisierter Reiter.
          */
         normalizeTab(tab) {
-            const defaultTab = this.availableTabs[tab.type] || {}
-            const defaultConfig = cloneConfig(defaultTab.config)
+            const defaultTab = this.availableTabs[tab.type]
+            const defaultConfig = cloneConfig(defaultTab?.config)
             const currentConfig = cloneConfig(tab.config)
 
             return {
@@ -359,12 +364,11 @@ export default {
          * @returns {void}
          */
         addTab(tabType) {
-            this.myTabs.push(
-                this.normalizeTab({
-                    type: tabType,
-                    config: this.availableTabs[tabType]?.config,
-                }),
-            )
+            /** @type {HomeScreenTab} */
+            const newTab = { type: tabType }
+            const defaultConfig = this.availableTabs[tabType]?.config
+            if (defaultConfig !== undefined) newTab.config = defaultConfig
+            this.myTabs.push(this.normalizeTab(newTab))
         },
         /**
          * Entfernt einen Reiter aus der Startseitenkonfiguration.
@@ -382,7 +386,8 @@ export default {
          * @returns {void}
          */
         toggleConfig(tabIndex) {
-            this.myTabs[tabIndex].configVisible = !this.myTabs[tabIndex].configVisible
+            const tab = this.myTabs[tabIndex]
+            if (tab) tab.configVisible = !tab.configVisible
             this.$forceUpdate()
         },
         /**

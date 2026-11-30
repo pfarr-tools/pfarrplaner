@@ -30,8 +30,9 @@
     <div class="liturgy-item-freetext-editor">
         <FormInput
             id="freetextEditorTitle"
-            v-model="editedElement.title"
+            :model-value="editedElement.title ?? null"
             label="Titel im Ablaufplan"
+            @update:model-value="editedElement.title = $event"
         />
 
         <LiturgyTextEditor
@@ -70,6 +71,20 @@ import FormTextarea from '../../Ui/forms/FormTextarea.vue'
 import RichTextEditor from './Elements/RichTextEditor.vue'
 import FormCheck from '../../Ui/forms/FormCheck.vue'
 
+/**
+ * @typedef {import('../Types/LiturgyEditorTypes').LiturgyItemData & {
+ *     description: string,
+ *     handoutText: string,
+ *     handoutSuppressTitle: boolean,
+ *     slideText: string
+ * }} NormalizedFreetextData
+ */
+/**
+ * @typedef {import('../Types/LiturgyEditorTypes').LiturgyItem & {
+ *     data: NormalizedFreetextData
+ * }} NormalizedFreetextItem
+ */
+
 export default {
     name: 'FreetextEditor',
     components: {
@@ -104,20 +119,22 @@ export default {
     data() {
         const e = this.element
 
-        e.data = {
-            description: '',
-            handoutText: '',
-            handoutSuppressTitle: false,
-            slideText: '',
+        /** @type {NormalizedFreetextData} */
+        const data = {
             ...e.data,
+            description: e.data.description ?? '',
+            handoutText: e.data.handoutText ?? '',
+            handoutSuppressTitle: e.data.handoutSuppressTitle ?? false,
+            slideText: e.data.slideText ?? '',
         }
+        e.data = data
 
         /** @type {import('../Types/LiturgyEditorTypes').ReplacementMenu[]} */
         const replacementMenus = []
 
         this.service.funerals.forEach((funeral) => {
-            replacementMenus.push({
-                title: funeral.buried_name,
+            /** @type {import('../Types/LiturgyEditorTypes').ReplacementMenu} */
+            const menu = {
                 icon: 'mdi mdi-grave-stone',
                 show: false,
                 items: {
@@ -136,14 +153,16 @@ export default {
                     Geburtsname: funeral.birth_name,
                     Rufname: funeral.spoken_name,
                 },
-            })
+            }
+            if (funeral.buried_name !== undefined) menu.title = funeral.buried_name
+            replacementMenus.push(menu)
         })
 
         return {
             apiToken: /** @type {import('../Types/LiturgyEditorTypes').LiturgyPageProps} */ (
                 /** @type {unknown} */ (this.$page.props)
             ).currentUser.data.api_token,
-            editedElement: e,
+            editedElement: /** @type {NormalizedFreetextItem} */ (e),
             selectedText: '',
             showTextDropdown: false,
             showBibleImportDropdown: false,

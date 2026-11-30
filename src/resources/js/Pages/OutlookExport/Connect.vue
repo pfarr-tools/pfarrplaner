@@ -118,12 +118,12 @@ export default {
     components: { FormCheck, FormSelectize },
     props: {
         calendarLinks: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<unknown[]> } */
             type: Array,
             required: true,
         },
         cities: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<unknown[]> } */
             type: Array,
             required: true,
         },
@@ -131,12 +131,14 @@ export default {
     data() {
         const calendarLinks = /** @type {CalendarLink[]} */ (this.calendarLinks || [])
         const cities = /** @type {CityOption[]} */ (this.cities || [])
+        const firstCalendarLink = calendarLinks[0]
+        const firstCity = cities[0]
         return {
-            myType: calendarLinks.length ? calendarLinks[0].id : null,
+            myType: firstCalendarLink ? firstCalendarLink.id : null,
             feedToken: /** @type {string | null} */ (null),
             creatingToken: false,
             myForm: /** @type {CalendarLinkForm} */ ({
-                cities: cities.length ? [cities[0].id] : [],
+                cities: firstCity ? [firstCity.id] : [],
                 includeHidden: false,
             }),
         }
@@ -168,10 +170,10 @@ export default {
                 key: this.link.id,
             }
             if (this.link.needs.includes('cities')) {
-                data.cities = this.myForm.cities.join(',')
+                data['cities'] = this.myForm.cities.join(',')
             }
             if (this.link.needs.includes('includeHidden')) {
-                data.includeHidden = this.myForm.includeHidden ? 1 : 0
+                data['includeHidden'] = this.myForm.includeHidden ? 1 : 0
             }
             return route('ical.export', data)
         },

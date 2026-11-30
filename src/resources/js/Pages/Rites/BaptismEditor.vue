@@ -27,7 +27,7 @@
   -->
 
 <template>
-    <admin-layout :title="'Taufe von ' + baptism.candidate_name">
+    <admin-layout :title="'Taufe von ' + baptismRecord.candidate_name">
         <template #after-flash>
             <AutoSaveNotice
                 :draft-available="Boolean(autoSaveDraft && !autoSaveDraftHandled)"
@@ -62,20 +62,22 @@
                     title="Allgemeines"
                     :active-tab="activeTab"
                     :is-checked-item="true"
-                    :check-value="!myBaptism.needs_dimissorial || myBaptism.dimissorial_received"
+                    :check-value="
+                        !myBaptism.needs_dimissorial || myBaptism.dimissorial_received ? 1 : 0
+                    "
                 />
                 <TabHeader
                     id="prep"
                     title="Vorbereitung"
                     :active-tab="activeTab"
                     :is-checked-item="true"
-                    :check-value="prepChecks()"
+                    :check-value="prepChecks() ? 1 : 0"
                 />
                 <TabHeader
                     id="attachments"
                     title="Dateien"
                     :active-tab="activeTab"
-                    :count="myBaptism.attachments.length + Object.keys(attachments).length"
+                    :count="myBaptism.attachments.length + Object.keys(autoAttachments).length"
                 />
             </TabHeaders>
         </template>
@@ -119,7 +121,7 @@
                             <FormGroup label="Zu verwendendes Pronomen">
                                 <div>
                                     <div
-                                        v-for="pronounSet in pronounSets"
+                                        v-for="pronounSet in pronounSetList"
                                         :key="'pronouns_' + pronounSet.key"
                                         class="form-check-inline"
                                     >
@@ -263,7 +265,7 @@
                     </div>
                     <div v-else>
                         <CheckedProcessItem
-                            check="1"
+                            :check="true"
                             positive="Anmeldedaten aufgenommen und Anmeldeformular erstellt"
                         />
                         <FormCheck
@@ -302,7 +304,7 @@
                 <fieldset>
                     <legend>Angehängte Dateien</legend>
                     <FakeAttachment
-                        v-for="(attachment, attachmentIndex) in attachments"
+                        v-for="(attachment, attachmentIndex) in autoAttachments"
                         :key="'_auto_attachment_' + attachmentIndex"
                         :title="attachment.title"
                         :icon="attachment.icon"
@@ -427,6 +429,16 @@ const emptyArrayDefault = () => []
  */
 const emptyObjectDefault = () => ({})
 
+/**
+ * @typedef {Object} AutoAttachment
+ * @property {string} title Angezeigter Name des generierten Anhangs.
+ * @property {string | null} icon Symbolklasse des Anhangs.
+ * @property {string | null} description Beschreibung des Anhangs.
+ * @property {string | null} extension Dateiendung des Anhangs.
+ * @property {boolean} hasSetup Zusätzliche Einstellungen vorhanden.
+ * @property {string | number} key Kennung für den Einstellungsaufruf.
+ */
+
 export default {
     name: 'BaptismEditor',
     components: {
@@ -449,27 +461,27 @@ export default {
     },
     props: {
         baptism: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             default: emptyObjectDefault,
         },
         services: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<unknown[]> } */
             type: Array,
             default: emptyArrayDefault,
         },
         cities: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<unknown[]> } */
             type: Array,
             default: emptyArrayDefault,
         },
         pronounSets: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<unknown[]> } */
             type: Array,
             default: emptyArrayDefault,
         },
         attachments: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<unknown[]> } */
             type: Array,
             default: emptyArrayDefault,
         },
@@ -478,12 +490,15 @@ export default {
         const pageProps = /** @type {import('../Inputs/Types/PageTypes').PageProps} */ (
             /** @type {unknown} */ (this.$page.props)
         )
+        const baptismData = /** @type {import('./Types/RiteTypes').BaptismFormData} */ (
+            /** @type {unknown} */ (this.baptism)
+        )
         const myBaptism = useForm(
-            formatBaptismForForm(this.baptism, pageProps.currentUser.data.name),
+            formatBaptismForForm(baptismData, pageProps.currentUser.data.name),
         )
         const autoSaveDraft =
             /** @type {import('./Types/RiteTypes').RiteDraft<import('./Types/RiteTypes').BaptismFormData> | null} */ (
-                getRiteDraft('baptisms', this.baptism.id)
+                getRiteDraft('baptisms', baptismData.id)
             )
         return {
             myDatePickerConfig: {
@@ -522,6 +537,34 @@ export default {
         }
     },
     computed: {
+        /**
+         * Liefert die Taufe mit dem Vertragstyp des Formulars.
+         *
+         * @returns {import('./Types/RiteTypes').BaptismFormData} Taufeintrag.
+         */
+        baptismRecord() {
+            return /** @type {import('./Types/RiteTypes').BaptismFormData} */ (
+                /** @type {unknown} */ (this.baptism)
+            )
+        },
+        /**
+         * Liefert die Fürwort-Sets als konkrete Datensätze.
+         *
+         * @returns {import('./Types/RiteTypes').PronounSet[]} Fürwort-Sets.
+         */
+        pronounSetList() {
+            return /** @type {import('./Types/RiteTypes').PronounSet[]} */ (
+                /** @type {unknown} */ (this.pronounSets)
+            )
+        },
+        /**
+         * Liefert die automatisch erzeugten Anhänge als konkrete Datensätze.
+         *
+         * @returns {AutoAttachment[]} Generierte Anhänge.
+         */
+        autoAttachments() {
+            return /** @type {AutoAttachment[]} */ (/** @type {unknown} */ (this.attachments))
+        },
         autoSaveSnapshot() {
             return JSON.stringify(this.prepareBaptismForm())
         },

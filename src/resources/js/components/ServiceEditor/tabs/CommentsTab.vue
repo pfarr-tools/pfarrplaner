@@ -29,9 +29,8 @@
 <template>
     <div class="comments-tab">
         <div
-            v-for="(comment, key, index) in service.comments"
+            v-for="(comment, key) in myService.comments"
             :key="key"
-            :index="index"
             class="alert alert-info"
         >
             <div class="row">
@@ -87,23 +86,39 @@
 import FormCheck from '../../Ui/forms/FormCheck.vue'
 import FormTextarea from '../../Ui/forms/FormTextarea.vue'
 const axios = window.axios
+
+/**
+ * @typedef {{
+ *   id: number | string,
+ *   user: { name: string, [key: string]: unknown },
+ *   private?: boolean,
+ *   created_at: string,
+ *   body: string,
+ *   [key: string]: unknown
+ * }} CommentRecord
+ */
+
+/** @typedef {{ comments: CommentRecord[], id?: number | string, [key: string]: unknown }} ServiceRecord */
+
 export default {
     name: 'CommentsTab',
     components: { FormTextarea, FormCheck },
     props: {
         service: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             required: true,
         },
     },
     data() {
+        const service = /** @type {ServiceRecord} */ (/** @type {unknown} */ (this.service))
+
         return {
-            myService: this.service,
+            myService: service,
             newComment: {
                 private: false,
                 body: '',
-                commentable_id: this.service.id,
+                commentable_id: service.id,
                 commentable_type: 'App\\Models\\Service',
             },
         }
@@ -116,7 +131,10 @@ export default {
                     headers: { Accept: 'application/json' },
                 })
                 .then((response) => {
-                    this.myService.comments.push(response.data)
+                    const comment = /** @type {CommentRecord} */ (
+                        /** @type {unknown} */ (response.data)
+                    )
+                    this.myService.comments.push(comment)
                     this.newComment.body = ''
                     this.newComment.private = false
                 })
@@ -130,7 +148,7 @@ export default {
         deleteComment(id, key) {
             if (!confirm('Willst du diesen Kommentar wirklich löschen?')) return
             axios.delete(route('comment.destroy', [id])).then(() => {
-                this.myService.comments.splice(key, 1)
+                this.myService.comments.splice(Number(key), 1)
             })
         },
     },

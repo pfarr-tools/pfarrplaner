@@ -37,7 +37,7 @@
                 class="col-6 liturgy-block-title"
                 @click="changeTitle"
             >
-                {{ block.title }}
+                {{ blockData.title }}
             </div>
             <div class="col-6 text-end">
                 <button
@@ -120,6 +120,22 @@
 <script>
 import draggable from 'vuedraggable'
 
+/**
+ * Element eines liturgischen Blocks.
+ *
+ * @typedef {{ title: string, [key: string]: unknown }} LiturgyItem
+ */
+
+/**
+ * Bearbeitbarer liturgischer Block.
+ *
+ * @typedef {{
+ *   title?: string | null,
+ *   items?: LiturgyItem[],
+ *   [key: string]: unknown,
+ * }} LiturgyBlockData
+ */
+
 export default {
     name: 'LiturgyBlock',
     components: {
@@ -127,21 +143,22 @@ export default {
     },
     props: {
         block: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             required: true,
         },
         index: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<number | null> } */
             type: Number,
             required: true,
         },
     },
     emits: ['delete-block', 'update-block'],
     data() {
+        const blockData = /** @type {LiturgyBlockData} */ (/** @type {unknown} */ (this.block))
         return {
-            blockData: this.block,
-            items: this.block.items || [],
+            blockData,
+            items: /** @type {LiturgyItem[]} */ (blockData.items || []),
             focused: false,
         }
     },
@@ -153,12 +170,15 @@ export default {
             this.$emit('delete-block')
         },
         changeTitle() {
-            this.blockData.title = prompt('Wie soll dieser Abschnitt heißen?', this.blockData.title)
+            this.blockData.title = prompt(
+                'Wie soll dieser Abschnitt heißen?',
+                /** @type {string | undefined} */ (/** @type {unknown} */ (this.blockData.title)),
+            )
             this.updateBlock()
         },
         addItem() {
             this.items.push({
-                title: 'Neues Element #' + (this.index + 1) + '.' + (this.items.length + 1),
+                title: 'Neues Element #' + ((this.index ?? 0) + 1) + '.' + (this.items.length + 1),
             })
             this.updateBlock()
         },

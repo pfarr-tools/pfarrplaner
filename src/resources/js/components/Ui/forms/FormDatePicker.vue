@@ -62,22 +62,31 @@ import FormGroup from './FormGroup.vue'
 import { uid } from '../../../libraries/uid'
 import { DateTime } from 'luxon'
 
+/**
+ * Konfiguration des Datumsauswahl-Feldes.
+ *
+ * @typedef {Object} DatePickerConfig
+ * @property {string} [locale] Gebietsschema für die Anzeige.
+ * @property {string} [format] Anzeigeformat im Moment-Stil.
+ * @property {boolean} [showClear] Löschen-Schaltfläche anzeigen.
+ */
+
 export default {
     name: 'FormDatePicker',
     components: { FormGroup },
     props: {
         label: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<string | null> } */
             type: String,
             default: '',
         },
         id: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<string | null> } */
             type: String,
             default: '',
         },
         type: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<string | null> } */
             type: String,
             default: 'text',
         },
@@ -86,32 +95,32 @@ export default {
             default: false,
         },
         name: {
-            /** @type {import('vue').PropType<any>} */
+            /** @type {import('vue').PropType<string | null>} */
             type: String,
             default: '',
         },
         modelValue: {
-            /** @type {import('vue').PropType<any>} */
+            /** @type {import('vue').PropType<string | number | null>} */
             type: [String, Number],
             default: undefined,
         },
         value: {
-            /** @type {import('vue').PropType<any>} */
+            /** @type {import('vue').PropType<string | number | null>} */
             type: [String, Number],
             default: undefined,
         },
         help: {
-            /** @type {import('vue').PropType<any>} */
+            /** @type {import('vue').PropType<string | null>} */
             type: String,
             default: '',
         },
         placeholder: {
-            /** @type {import('vue').PropType<any>} */
+            /** @type {import('vue').PropType<string | null>} */
             type: String,
             default: '',
         },
         preLabel: {
-            /** @type {import('vue').PropType<any>} */
+            /** @type {import('vue').PropType<string | null>} */
             type: String,
             default: '',
         },
@@ -121,7 +130,7 @@ export default {
             default: false,
         },
         handleInput: {
-            /** @type {import('vue').PropType<any>} */
+            /** @type {import('vue').PropType<Record<string, unknown>>} */
             type: Object,
             default: null,
         },
@@ -130,7 +139,7 @@ export default {
             default: false,
         },
         config: {
-            /** @type {import('vue').PropType<any>} */
+            /** @type {import('vue').PropType<Record<string, unknown>>} */
             type: Object,
             default: null,
         },
@@ -138,13 +147,15 @@ export default {
     },
     emits: ['input', 'update:modelValue', 'dp-update'],
     data() {
+        /** @type {DatePickerConfig} */
+        const myDatePickerConfig = /** @type {DatePickerConfig} */ (
+            /** @type {unknown} */ (
+                this.config || { locale: 'de', format: 'DD.MM.YYYY', showClear: true }
+            )
+        )
         return {
             myId: this.id || uid(),
-            myDatePickerConfig: this.config || {
-                locale: 'de',
-                format: 'DD.MM.YYYY',
-                showClear: true,
-            },
+            myDatePickerConfig,
         }
     },
     computed: {

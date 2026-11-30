@@ -119,18 +119,38 @@ import StarterKit from '@tiptap/starter-kit'
 import Underline from '@tiptap/extension-underline'
 import Placeholder from '@tiptap/extension-placeholder'
 
+/**
+ * Schaltflächen der Werkzeugleiste des Texteditors.
+ *
+ * @typedef {{
+ *   bold?: boolean,
+ *   italic?: boolean,
+ *   underline?: boolean,
+ *   header?: boolean,
+ *   blockquote?: boolean,
+ *   formats?: string[],
+ *   clean?: boolean,
+ * }} RichTextToolbarSettings
+ */
+
+/**
+ * Einstellungen des Texteditors.
+ *
+ * @typedef {{ toolbar?: RichTextToolbarSettings, [key: string]: unknown }} RichTextEditorSettings
+ */
+
 export default {
     name: 'RichTextEditor',
     components: { EditorContent },
     inject: ['lists'],
     props: {
         modelValue: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<string | null> } */
             type: String,
             default: '',
         },
         settings: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             default: null,
         },
@@ -151,7 +171,10 @@ export default {
                 formats: {},
             },
         }
-        const mySettings = { ...defaultSettings, ...this.settings }
+        const mySettings =
+            /** @type {RichTextEditorSettings & { toolbar: RichTextToolbarSettings }} */ (
+                /** @type {unknown} */ ({ ...defaultSettings, ...this.settings })
+            )
         const initContent = this.modelValue || ''
 
         return {

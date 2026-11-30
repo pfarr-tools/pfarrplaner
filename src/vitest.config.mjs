@@ -6,7 +6,7 @@ export default defineConfig({
     plugins: [vue()],
     resolve: {
         alias: { '@': path.resolve(__dirname, 'resources/js') },
-        extensions: ['.mjs', '.js', '.jsx', '.json', '.vue'],
+        extensions: ['.mjs', '.js', '.jsx', '.json', '.ts', '.vue'],
     },
     test: {
         environment: 'jsdom',

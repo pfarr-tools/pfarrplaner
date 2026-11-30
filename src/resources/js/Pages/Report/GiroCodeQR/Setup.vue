@@ -75,17 +75,24 @@ import FormCsrfToken from '../../../components/Ui/forms/FormCsrfToken.vue'
 import FormInput from '../../../components/Ui/forms/FormInput.vue'
 import FormDateRangePicker from '../../../components/Ui/forms/FormDateRangePicker.vue'
 import { submitReportForm } from '../../../helpers/submitReportForm'
+
+/**
+ * Kirchengemeinde mit ihrer Kennung für die GiroCode-Auswahl.
+ *
+ * @typedef {{ id: number | string, name?: string, [key: string]: unknown }} GiroCodeCity
+ */
+
 export default {
     name: 'Setup',
     components: { FormDateRangePicker, FormInput, FormCsrfToken, FormSelectize, SaveButton },
     props: {
         cities: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<unknown[]> } */
             type: Array,
             required: true,
         },
         start: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<string | null> } */
             type: String,
             default: '',
         },
@@ -96,7 +103,9 @@ export default {
         const myCopies = 1
 
         return {
-            myCity: this.cities.length ? this.cities[0].id : null,
+            myCity: this.cities.length
+                ? /** @type {GiroCodeCity} */ (/** @type {unknown} */ (this.cities[0])).id
+                : null,
             myStart,
             myEnd,
             myCopies,

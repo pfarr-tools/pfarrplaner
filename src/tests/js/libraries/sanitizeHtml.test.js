@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { sanitizeHtml } from '@/libraries/sanitizeHtml.js'
+import { sanitizeHtml } from '@/libraries/sanitizeHtml'
 
 describe('sanitizeHtml', () => {
     it('entfernt Skripte aus Rich-Text-HTML', () => {

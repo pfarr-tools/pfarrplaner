@@ -37,12 +37,12 @@
     >
         <template #navbar-left>
             <CalendarNavTop
-                :date="new Date(myDate)"
-                :years="years"
+                :date="new Date(myDate ?? 0)"
+                :years="typedYears"
                 :target-mode="targetMode"
                 :target="target"
                 :calendar-mode="calendarMode"
-                :writable-cities="writableCities"
+                :writable-cities="typedWritableCities"
                 :can-create="canCreate"
                 @toggle-target-mode="toggleTargetMode"
                 @navigate="navigateTo"
@@ -96,11 +96,11 @@
 
                 <CalendarCitySelect
                     v-if="calendarMode == 'services'"
-                    :cities="cities"
+                    :cities="typedCities"
                 />
                 <CalendarSelect
                     v-if="calendarMode == 'events'"
-                    :calendars="calendars"
+                    :calendars="typedCalendars"
                     :model-value="selectedCalendar"
                     @update:model-value="selectCalendar"
                 />
@@ -131,7 +131,7 @@
                     :key="selectedCalendar.join(',') + myDate"
                     :date="myDate"
                     :calendar="selectedCalendar"
-                    :writable-cities="writableCities"
+                    :writable-cities="typedWritableCities"
                 />
             </div>
         </div>
@@ -210,6 +210,18 @@ import { typedApi } from '../../components/LiturgyEditor/Types/ApiClient.js'
 /** @typedef {import('../../components/Calendar/calendarTypes').CalendarOption} CalendarOption */
 /** @typedef {import('../../components/Calendar/calendarTypes').CalendarTarget} CalendarTarget */
 
+/**
+ * Normalisiert die rohe Kalenderauswahl zu einer Liste von Kennungen.
+ *
+ * @param {unknown} value Rohe Kalenderauswahl aus den Nutzer-Einstellungen.
+ * @returns {CalendarId[]} Liste der ausgewählten Kalenderkennungen.
+ */
+function normalizeCalendarSelection(value) {
+    if (Array.isArray(value)) return /** @type {CalendarId[]} */ (value)
+    if (value === null || value === undefined || value === '') return []
+    return /** @type {CalendarId[]} */ ([value])
+}
+
 export default {
     components: {
         CalendarCitySelect,
@@ -229,42 +241,42 @@ export default {
     },
     props: {
         date: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<string | null> } */
             type: String,
             required: true,
         },
         cities: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<unknown[]> } */
             type: Array,
             required: true,
         },
         years: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<unknown[]> } */
             type: Array,
             required: true,
         },
         canCreate: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<boolean> } */
             type: Boolean,
             default: false,
         },
         ministries: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<unknown[]> } */
             type: Array,
             required: true,
         },
         writableCities: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<unknown[]> } */
             type: Array,
             required: true,
         },
         calendars: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<unknown[]> } */
             type: Array,
             required: true,
         },
         initialCalendarData: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             required: true,
         },
@@ -280,7 +292,7 @@ export default {
             cityList: /** @type {CalendarCity[]} */ (this.cities),
             settings: /** @type {CalendarPageProps['settings']} */ (pageProps.settings || {}),
             calendarMode: /** @type {'services' | 'events'} */ (
-                pageProps.settings.calendar_mode || 'services'
+                pageProps.settings['calendar_mode'] || 'services'
             ),
             targetMode: false,
             showTargetModeModal: false,
@@ -295,18 +307,50 @@ export default {
                 exclusive: false,
             }),
             calendarData: this.initialCalendarData,
-            selectedCalendar: this.normalizeSelectedCalendar(
-                pageProps.settings.calendar_select || this.calendars[0]?.id || null,
+            selectedCalendar: normalizeCalendarSelection(
+                /** @type {CalendarOption[]} */ (this.calendars)[0]?.id || null,
             ),
         }
     },
     computed: {
+        /**
+         * Hebt die rohen Städte auf die von den Kalenderkomponenten erwartete Struktur.
+         *
+         * @returns {CalendarCity[]} Städte als Kalenderstädte.
+         */
+        typedCities() {
+            return /** @type {CalendarCity[]} */ (this.cities)
+        },
+        /**
+         * Hebt die rohen Jahreswerte auf die erwartete Zahlenliste.
+         *
+         * @returns {number[]} Jahre als Zahlen.
+         */
+        typedYears() {
+            return /** @type {number[]} */ (this.years)
+        },
+        /**
+         * Hebt die rohen schreibbaren Städte auf die erwartete Kalenderstruktur.
+         *
+         * @returns {CalendarCity[]} Schreibbare Städte als Kalenderstädte.
+         */
+        typedWritableCities() {
+            return /** @type {CalendarCity[]} */ (this.writableCities)
+        },
+        /**
+         * Hebt die rohen Kalender auf die erwartete Auswahlstruktur.
+         *
+         * @returns {CalendarOption[]} Kalender als Auswahloptionen.
+         */
+        typedCalendars() {
+            return /** @type {CalendarOption[]} */ (this.calendars)
+        },
         pageTitle() {
             return dayjs(this.myDate).format('MMMM YYYY')
         },
     },
     created() {
-        if (undefined === this.settings.show_cc_details) this.settings.show_cc_details = 0
+        if (undefined === this.settings['show_cc_details']) this.settings['show_cc_details'] = 0
         this.navigateTo(dayjs(this.myDate).format('YYYY-MM'))
     },
     mounted() {
@@ -373,9 +417,7 @@ export default {
          * @returns {CalendarId[]} Liste der ausgewählten Kalenderkennungen.
          */
         normalizeSelectedCalendar(value) {
-            if (Array.isArray(value)) return /** @type {CalendarId[]} */ (value)
-            if (value === null || value === undefined || value === '') return []
-            return /** @type {CalendarId[]} */ ([value])
+            return normalizeCalendarSelection(value)
         },
         /**
          * Übernimmt die geänderte Kalenderauswahl und speichert sie.
@@ -414,9 +456,9 @@ export default {
                     .get(route('api.ministries.list'))
                     .then((response) => {
                         this.myMinistries = [
-                            { id: 'P', name: pageProps.labels.pastor },
-                            { id: 'O', name: pageProps.labels.organist },
-                            { id: 'M', name: pageProps.labels.sacristan },
+                            { id: 'P', name: pageProps.labels['pastor'] ?? '' },
+                            { id: 'O', name: pageProps.labels['organist'] ?? '' },
+                            { id: 'M', name: pageProps.labels['sacristan'] ?? '' },
                         ]
                         for (const ministryKey in response.data) {
                             this.myMinistries.push({

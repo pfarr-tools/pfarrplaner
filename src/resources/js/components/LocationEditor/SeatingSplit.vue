@@ -35,11 +35,11 @@
             <tr>
                 <td :colspan="divisions.length">
                     <span
-                        v-for="index in parseInt(value.seats)"
+                        v-for="index in parseInt(String(value['seats']))"
                         :key="'seat-' + index"
                         class="mdi mdi-sofa-single"
                     />
-                    ({{ value.seats }})
+                    ({{ value['seats'] }})
                 </td>
             </tr>
             <tr class="split">
@@ -64,14 +64,21 @@ export default {
     name: 'SeatingSplit',
     props: {
         value: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             default: undefined,
         },
     },
     computed: {
+        /**
+         * Zerlegt die Sitzplatzangabe in ihre Teilbereiche.
+         *
+         * @returns {string[]} Beschriftungen der Teilbereiche.
+         */
         divisions() {
-            return String(this.value.split).split(',')
+            const value = this.value
+            if (!value) return []
+            return String(value['split']).split(',')
         },
     },
 }

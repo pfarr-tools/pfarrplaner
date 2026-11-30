@@ -31,30 +31,30 @@
         <div v-if="myService.weddings.length > 0">
             <h3>Trauungen</h3>
             <Wedding
-                v-for="(wedding, key, index) in myService.weddings"
+                v-for="(wedding, key) in myService.weddings"
                 :key="key"
                 class="rite-wrapper"
-                :class="{ first: index != 0 }"
+                :class="{ first: true }"
                 :wedding="wedding"
             />
         </div>
         <div v-if="myService.baptisms.length > 0">
             <h3>Taufen</h3>
             <Baptism
-                v-for="(baptism, key, index) in myService.baptisms"
+                v-for="(baptism, key) in myService.baptisms"
                 :key="key"
                 class="rite-wrapper"
-                :class="{ first: index != 0 }"
+                :class="{ first: true }"
                 :baptism="baptism"
             />
         </div>
         <div v-if="myService.funerals.length > 0">
             <h3>Bestattungen</h3>
             <Funeral
-                v-for="(funeral, key, index) in myService.funerals"
+                v-for="(funeral, key) in myService.funerals"
                 :key="key"
                 class="rite-wrapper"
-                :class="{ first: index != 0 }"
+                :class="{ first: true }"
                 :funeral="funeral"
             />
         </div>
@@ -71,18 +71,18 @@
         <div id="rites-buttons">
             <a
                 class="btn btn-default btn-light btn-rite"
-                :href="route('wedding.add', service.id)"
+                :href="serviceRoute('wedding.add')"
                 >Trauung hinzufügen</a
             >
             <inertia-link
                 class="btn btn-default btn-light btn-rite"
-                :href="route('baptism.add', service.id)"
+                :href="serviceRoute('baptism.add')"
             >
                 Taufe hinzufügen
             </inertia-link>
             <a
                 class="btn btn-default btn-light btn-rite"
-                :href="route('funeral.add', service.id)"
+                :href="serviceRoute('funeral.add')"
                 >Bestattung hinzufügen</a
             >
         </div>
@@ -94,6 +94,17 @@ import Baptism from '../rites/Baptism.vue'
 import Wedding from '../rites/Wedding.vue'
 import Funeral from '../rites/Funeral.vue'
 
+/**
+ * Ziggy akzeptiert für Routen mit einem einzigen Parameter auch einen
+ * Skalarwert; die globale Typdeklaration ist enger als die Laufzeit-API.
+ */
+const routeWithScalar =
+    /** @type {(name: string, parameters?: Record<string, unknown> | readonly unknown[] | string | number) => string} */ (
+        /** @type {unknown} */ (route)
+    )
+
+/** @typedef {{ weddings: Record<string, unknown>[], baptisms: Record<string, unknown>[], funerals: Record<string, unknown>[], [key: string]: unknown }} RitesService Gottesdienst mit typisierten Kasualienlisten. */
+
 export default {
     name: 'RitesTab',
     components: {
@@ -103,17 +114,26 @@ export default {
     },
     props: {
         service: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             required: true,
         },
     },
     data() {
         return {
-            myService: this.service,
+            myService: /** @type {RitesService} */ (/** @type {unknown} */ (this.service)),
         }
     },
     methods: {
+        /**
+         * Baut die URL einer Kasualie-Route mit der Gottesdienstkennung.
+         *
+         * @param {string} name Routenname.
+         * @returns {string} Route-URL.
+         */
+        serviceRoute(name) {
+            return routeWithScalar(name, /** @type {string | number} */ (this.service['id']))
+        },
         editBaptism() {},
     },
 }

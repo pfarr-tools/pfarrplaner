@@ -35,7 +35,7 @@ export default {
     name: 'SermonEditor',
     props: {
         sermon: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             /**
              * Liefert ein leeres Predigt-Objekt als Standardwert.

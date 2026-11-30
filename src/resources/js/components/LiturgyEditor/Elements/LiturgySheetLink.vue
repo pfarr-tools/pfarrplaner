@@ -34,10 +34,10 @@
             @click.prevent="downloadSheet"
         >
             <span
-                v-if="sheet.icon"
-                :class="sheet.icon"
+                v-if="sheet['icon']"
+                :class="sheet['icon']"
             />
-            {{ sheet.title }}
+            {{ sheet['title'] }}
         </a>
     </div>
 </template>
@@ -47,12 +47,12 @@ export default {
     name: 'LiturgySheetLink',
     props: {
         service: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             required: true,
         },
         sheet: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             required: true,
         },
@@ -60,21 +60,24 @@ export default {
     emits: ['open'],
     methods: {
         downloadSheet() {
-            if (this.sheet.configurationComponent) {
+            if (this.sheet['configurationComponent']) {
                 this.$emit('open')
                 return
             }
 
-            if (this.sheet.configurationPage) {
+            if (this.sheet['configurationPage']) {
                 this.$inertia.visit(
-                    route('liturgy.configure', { service: this.service.slug, key: this.sheet.key }),
+                    route('liturgy.configure', {
+                        service: this.service['slug'],
+                        key: this.sheet['key'],
+                    }),
                 )
                 return
             }
 
             window.location.href = route('liturgy.download', {
-                service: this.service.slug,
-                key: this.sheet.key,
+                service: this.service['slug'],
+                key: this.sheet['key'],
             })
         },
     },

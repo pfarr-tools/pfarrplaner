@@ -55,12 +55,12 @@ export default {
     components: { NavButton, FormTextarea },
     props: {
         prompt: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<string | null> } */
             type: String,
             default: '',
         },
         service: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             /** Liefert ein leeres Objekt als Standardwert. */
             default: () => ({}),
@@ -74,7 +74,7 @@ export default {
     methods: {
         copyToClipboard() {
             const cb = navigator.clipboard
-            cb.writeText(this.myBody).then(() => {})
+            cb.writeText(this.myBody ?? '').then(() => {})
         },
     },
 }

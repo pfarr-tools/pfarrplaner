@@ -46,7 +46,7 @@
         <p>
             Der Quellcode von Pfarrplaner ist als Open Source auf
             <a
-                :href="repositoryUrl"
+                :href="repositoryUrl ?? undefined"
                 target="_blank"
                 >GitHub</a
             >
@@ -69,7 +69,7 @@
             </thead>
             <tbody>
                 <tr
-                    v-for="(service, name) in runtime.services"
+                    v-for="(service, name) in runtimeServices"
                     :key="name"
                 >
                     <td>{{ name }}</td>
@@ -84,7 +84,7 @@
         <hr class="my-3" />
         <VueMarkdown
             class="changelog"
-            :source="changelog"
+            :source="changelog ?? ''"
         />
     </admin-layout>
 </template>
@@ -99,47 +99,47 @@ export default {
 
     props: {
         version: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<string | null> } */
             type: String,
             default: null,
         },
         date: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<string | null> } */
             type: String,
             default: null,
         },
         changelog: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<string | null> } */
             type: String,
             default: null,
         },
         env: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<string | null> } */
             type: String,
             default: null,
         },
         phpVersion: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<string | null> } */
             type: String,
             default: null,
         },
         laravelVersion: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<string | null> } */
             type: String,
             default: null,
         },
         appName: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<string | null> } */
             type: String,
             default: null,
         },
         repositoryUrl: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<string | null> } */
             type: String,
             default: null,
         },
         runtime: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             default: undefined,
         },
@@ -147,6 +147,17 @@ export default {
     computed: {
         officialServer() {
             return window.location.href.includes('.pfarrplaner.de')
+        },
+        /**
+         * Liefert die Dienste aus den Laufzeit-Props mit geklärten Feldtypen.
+         *
+         * @returns {Record<string, { image: string, status: string }>} Dienste mit Image und Status.
+         */
+        runtimeServices() {
+            const runtime = /** @type {Record<string, unknown>} */ (this.runtime ?? {})
+            return /** @type {Record<string, { image: string, status: string }>} */ (
+                /** @type {unknown} */ (runtime['services'] ?? {})
+            )
         },
     },
 }

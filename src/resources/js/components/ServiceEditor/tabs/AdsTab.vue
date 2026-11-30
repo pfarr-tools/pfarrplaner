@@ -62,7 +62,7 @@
                                 ref="uploader"
                                 v-model="myService.attachments"
                                 :parent="myService"
-                                :upload-route="route('service.attach', myService.slug)"
+                                :upload-route="serviceAttachRoute()"
                                 :chunk-upload-route="route('api.attachment-uploads.start')"
                                 :chunk-target="{
                                     target_type: 'App\\Models\\Service',
@@ -344,6 +344,27 @@ import Tab from '../../Ui/tabs/tab.vue'
 import { createAdsImagePresets } from '../adsImagePresets.js'
 const axios = window.axios
 
+/**
+ * Ziggy akzeptiert für Routen mit einem einzigen Parameter auch einen
+ * Skalarwert; die globale Typdeklaration ist enger als die Laufzeit-API.
+ */
+const routeWithScalar =
+    /** @type {(name: string, parameters?: Record<string, unknown> | readonly unknown[] | string | number) => string} */ (
+        /** @type {unknown} */ (route)
+    )
+
+/**
+ * @typedef {{
+ *   slug: string | number,
+ *   id: string | number,
+ *   attachments: import('../types').ServiceAttachment[],
+ *   ad_text: string | null,
+ *   ad_configs: Record<string, import('../types').AdConfig>,
+ *   title: string | null,
+ *   [key: string]: unknown
+ * }} AdsService Gottesdienst mit den für Werbung genutzten Feldern.
+ */
+
 export default {
     name: 'AdsTab',
     components: {
@@ -356,17 +377,17 @@ export default {
     },
     props: {
         service: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             required: true,
         },
         config: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             required: true,
         },
         adChannels: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             required: true,
         },
@@ -381,7 +402,7 @@ export default {
          * blaettle - Blättle: Text
          */
 
-        const myService = this.service
+        const myService = /** @type {AdsService} */ (/** @type {unknown} */ (this.service))
         if (undefined === myService.ad_text) myService.ad_text = ''
         if (undefined === myService.ad_configs) myService.ad_configs = {}
 
@@ -389,9 +410,11 @@ export default {
         /** @type {Record<string, import('../types').AdConfig>} */
         const myAdConfigs = {}
         for (const adConfigKey in myService.ad_configs) {
-            myAdConfigs[myService.ad_configs[adConfigKey].slug] = {
-                offset: myService.ad_configs[adConfigKey].offset || null,
-                ad_text: myService.ad_configs[adConfigKey].ad_text || '',
+            const adConfig = myService.ad_configs[adConfigKey]
+            if (!adConfig || !adConfig.slug) continue
+            myAdConfigs[adConfig.slug] = {
+                offset: adConfig.offset || null,
+                ad_text: adConfig.ad_text || '',
             }
         }
         myService.ad_configs = myAdConfigs
@@ -419,7 +442,10 @@ export default {
     },
     computed: {
         imagePresets() {
-            return createAdsImagePresets(this.config?.images?.cuts, slug)
+            const config = /** @type {{ images?: { cuts?: Record<string, [number, number]> } }} */ (
+                /** @type {unknown} */ (this.config)
+            )
+            return createAdsImagePresets(config.images?.cuts ?? {}, slug)
         },
         sourceAttachments() {
             /** @type {import('../types').ServiceAttachment[]} */
@@ -441,12 +467,16 @@ export default {
             ]
             return cards.concat(
                 Object.entries(this.adChannels || {}).map(([key, channel]) => {
+                    const adChannel = /** @type {{ name: string }} */ (
+                        /** @type {unknown} */ (channel)
+                    )
                     const preset = this.presetForChannel(key)
-                    /** @type {import('../types').AdConfig} */
-                    const config = this.myService.ad_configs[key]
+                    const config = /** @type {import('../types').AdConfig} */ (
+                        this.myService.ad_configs[key]
+                    )
                     return {
                         key,
-                        name: channel.name,
+                        name: adChannel.name,
                         isGeneral: false,
                         preset,
                         config,
@@ -548,7 +578,13 @@ export default {
             }
             return (
                 this.imagePresets.find((preset) => preset.cut === preferredCuts[channelKey]) ||
-                this.imagePresets[0] || { cut: '', title: 'Kein Bild-Cut', width: 1, height: 1 }
+                this.imagePresets[0] || {
+                    cut: '',
+                    title: 'Kein Bild-Cut',
+                    width: 1,
+                    height: 1,
+                    aspectRatio: 1,
+                }
             )
         },
         /**
@@ -562,7 +598,7 @@ export default {
             )
             const uploader =
                 /** @type {{ reuseAttachment: (attachment: import('../types').ServiceAttachment, preset: import('../types').AdsImagePreset) => void } | undefined} */ (
-                    this.$refs.uploader
+                    this.$refs['uploader']
                 )
             if (preset && uploader) uploader.reuseAttachment(attachment, preset)
         },
@@ -594,7 +630,10 @@ export default {
         adConfigUpdateOffset(adChannelKey, e) {
             const target = /** @type {HTMLInputElement} */ (e.target)
             const offset = parseInt(target.value)
-            this.myService.ad_configs[adChannelKey].offset = offset > 0 ? offset : null
+            const config = /** @type {import('../types').AdConfig} */ (
+                this.myService.ad_configs[adChannelKey]
+            )
+            config.offset = offset > 0 ? offset : null
             this.adConfigsUpdated++
         },
         /**
@@ -605,7 +644,18 @@ export default {
          */
         adConfigUpdateText(adChannelKey, e) {
             const target = /** @type {HTMLTextAreaElement} */ (e.target)
-            this.myService.ad_configs[adChannelKey].ad_text = target.value
+            const config = /** @type {import('../types').AdConfig} */ (
+                this.myService.ad_configs[adChannelKey]
+            )
+            config.ad_text = target.value
+        },
+        /**
+         * Baut die Upload-Route für den aktuellen Gottesdienst.
+         *
+         * @returns {string} Upload-Route.
+         */
+        serviceAttachRoute() {
+            return routeWithScalar('service.attach', this.myService.slug)
         },
     },
 }

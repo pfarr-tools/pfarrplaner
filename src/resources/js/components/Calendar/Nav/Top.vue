@@ -189,7 +189,7 @@
             type="success"
             :cities="creatableCities"
             class="ms-2 me-2"
-            :date="date"
+            :date="date ? moment(date).format('YYYY-MM-DD') : null"
             :events="!(calendarMode == 'services')"
         />
 
@@ -237,7 +237,7 @@ export default {
     components: { CreateServiceWizardButton, NavButton },
     props: {
         date: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Date | null> } */
             type: Date,
             required: true,
         },
@@ -268,7 +268,7 @@ export default {
         },
         canCreate: Boolean,
         calendarMode: {
-            /** @type {import('vue').PropType<any>} */
+            /** @type {import('vue').PropType<string | null>} */
             type: String,
             default: null,
         },
@@ -293,9 +293,10 @@ export default {
          * Erzeugt die URL für einen Monat.
          *
          * @param {number} month Nummer des Monats.
-         * @returns {string} Ziel-URL.
+         * @returns {string} Ziel-URL oder ein leerer String ohne Datum.
          */
         monthLink: function (month) {
+            if (!this.date) return ''
             return route('calendar', {
                 date: this.date.getFullYear() + '-' + month,
             })
@@ -304,9 +305,10 @@ export default {
          * Erzeugt die URL für ein Jahr.
          *
          * @param {number} year Jahr, zu dem navigiert werden soll.
-         * @returns {string} Ziel-URL.
+         * @returns {string} Ziel-URL oder ein leerer String ohne Datum.
          */
         yearLink: function (year) {
+            if (!this.date) return ''
             return route('calendar', {
                 date: year + '-' + (this.date.getUTCMonth() + 1),
             })

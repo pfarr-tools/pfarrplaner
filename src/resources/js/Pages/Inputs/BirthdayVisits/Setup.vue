@@ -196,6 +196,30 @@ const emptyArrayDefault = () => []
  */
 const emptyObjectDefault = () => ({})
 
+/**
+ * Einstellungen für die Geburtstagsbesuche.
+ *
+ * @typedef {Object} BirthdaySetup
+ * @property {number|string} [calendar] Kalender-ID.
+ * @property {string} [password] Technisches Passwort.
+ * @property {number|string} [duration] Geplante Besuchsdauer.
+ * @property {string} [earliest] Frühester Beginn.
+ * @property {string} [latest] Spätester Beginn.
+ * @property {number|string} [preceding] Abstand zu vorherigen Terminen.
+ * @property {string} [pauseFrom] Beginn der Mittagspause.
+ * @property {string} [pauseTo] Ende der Mittagspause.
+ * @property {number|string} [trailing] Abstand zu folgenden Terminen.
+ * @property {Record<number, boolean>} [permitted] Erlaubte Wochentage.
+ * @property {number|boolean} [forceNext] Besuche frühestens am Folgetag.
+ */
+
+/**
+ * Kalenderverbindung in der Auswahlliste.
+ *
+ * @typedef {Object} CalendarConnection
+ * @property {number|string} id Kennung der Kalenderverbindung.
+ */
+
 export default {
     name: 'Setup',
     components: {
@@ -208,31 +232,37 @@ export default {
     },
     props: {
         calendarConnections: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<unknown[]> } */
             type: Array,
             default: emptyArrayDefault,
         },
         setup: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             default: emptyObjectDefault,
         },
     },
     data() {
+        /** @type {BirthdaySetup} */
+        const setup = /** @type {BirthdaySetup} */ (/** @type {unknown} */ (this.setup))
+        /** @type {CalendarConnection[]} */
+        const calendarConnections = /** @type {CalendarConnection[]} */ (
+            /** @type {unknown} */ (this.calendarConnections)
+        )
         return {
             file: /** @type {File | null} */ (null),
             uploading: false,
             mySetup: {
-                calendar: this.calendarConnections[0].id,
+                calendar: /** @type {CalendarConnection} */ (calendarConnections[0]).id,
                 password: '',
-                duration: this.setup.duration || 30,
-                earliest: this.setup.earliest || '10:00',
-                latest: this.setup.latest || '17:30',
-                preceding: this.setup.preceding || 30,
-                pauseFrom: this.setup.pauseFrom || '12:30',
-                pauseTo: this.setup.pauseTo || '14:30',
-                trailing: this.setup.trailing || 30,
-                permitted: this.setup.permitted || {
+                duration: setup.duration || 30,
+                earliest: setup.earliest || '10:00',
+                latest: setup.latest || '17:30',
+                preceding: setup.preceding || 30,
+                pauseFrom: setup.pauseFrom || '12:30',
+                pauseTo: setup.pauseTo || '14:30',
+                trailing: setup.trailing || 30,
+                permitted: setup.permitted || {
                     1: false,
                     2: false,
                     3: false,
@@ -241,7 +271,7 @@ export default {
                     6: true,
                     7: true,
                 },
-                forceNext: this.setup.forceNext || 0,
+                forceNext: setup.forceNext || 0,
             },
         }
     },
@@ -262,17 +292,17 @@ export default {
          */
         execute() {
             const fd = new FormData()
-            fd.append('setup[calendar]', this.mySetup.calendar)
+            fd.append('setup[calendar]', String(this.mySetup.calendar))
             fd.append('setup[password]', this.mySetup.password)
-            fd.append('setup[duration]', this.mySetup.duration)
+            fd.append('setup[duration]', String(this.mySetup.duration))
             fd.append('setup[earliest]', this.mySetup.earliest)
             fd.append('setup[latest]', this.mySetup.latest)
             fd.append('setup[pauseFrom]', this.mySetup.pauseFrom)
             fd.append('setup[pauseTo]', this.mySetup.pauseTo)
-            fd.append('setup[preceding]', this.mySetup.preceding)
-            fd.append('setup[trailing]', this.mySetup.trailing)
+            fd.append('setup[preceding]', String(this.mySetup.preceding))
+            fd.append('setup[trailing]', String(this.mySetup.trailing))
             fd.append('setup[permitted]', JSON.stringify(this.mySetup.permitted))
-            fd.append('setup[forceNext]', this.mySetup.forceNext)
+            fd.append('setup[forceNext]', String(this.mySetup.forceNext))
             if (this.file) fd.append('attachment', this.file)
 
             this.uploading = true

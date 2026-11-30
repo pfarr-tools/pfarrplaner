@@ -103,7 +103,7 @@
                 label="Empfänger"
                 :people="users"
                 :teams="myTeams"
-                :city="myCityObject"
+                :city="myCityObject ?? null"
             />
         </div>
 
@@ -193,6 +193,7 @@ export default {
             myMinistries.push({ id: id, name: this.ministries[id] })
         }
 
+        const firstCity = this.cities[0]
         return {
             from: moment().date(1).add(1, 'month'),
             to: moment().date(1).add(2, 'month').subtract(1, 'day'),
@@ -200,7 +201,7 @@ export default {
             myMinistry: null,
             onlyOpenServices: false,
             myLocations: /** @type {number[]} */ ([]),
-            myCities: this.cities.length ? [this.cities[0].id] : [],
+            myCities: firstCity ? [firstCity.id] : [],
             services:
                 /** @type {Array<{ id: number; checked: boolean; date: string; titleText: string; locationText: string }>} */ ([]),
             apiToken: pageProps.currentUser.data.api_token,
@@ -219,7 +220,8 @@ export default {
             /** @type {number[]} */
             const s = []
             for (const key in this.services) {
-                if (this.services[key].checked) s.push(this.services[key].id)
+                const service = this.services[key]
+                if (service?.checked) s.push(service.id)
             }
             return s
         },

@@ -28,9 +28,9 @@
 
 <template>
     <LiturgySheetConfigurationLayout
-        :title="sheetConfig.title"
-        :service="service"
-        :sheet-config="sheetConfig"
+        :title="typedTitle"
+        :service="typedService"
+        :sheet-config="typedSheetConfig"
     >
         <fieldset>
             <legend>Folgende Inhalte mit einschließen:</legend>
@@ -50,7 +50,7 @@
                 name="config[includeRecipients]"
             />
             <FormCheck
-                v-if="service.city.konfiapp_apikey && service.konfiapp_event_qr"
+                v-if="typedService.city?.konfiapp_apikey && typedService.konfiapp_event_qr"
                 v-model="myConfig.includeFullReadings"
                 label="QR-Code für KonfiApp"
                 name="config[includeQR]"
@@ -78,30 +78,85 @@ import FormCheck from '../../../components/Ui/forms/FormCheck.vue'
  */
 const emptyObjectDefault = () => ({})
 
+/**
+ * Gottesdienst mit der für den Download benötigten Kennung.
+ *
+ * @typedef {{
+ *   slug: string,
+ *   city?: { konfiapp_apikey?: unknown },
+ *   konfiapp_event_qr?: unknown,
+ *   [key: string]: unknown,
+ * }} LiturgyConfigService
+ */
+
+/**
+ * Liturgieblatt mit dem Schlüssel für den Download.
+ *
+ * @typedef {import('../../../components/LiturgyEditor/Types/LiturgyEditorTypes').LiturgySheet} LiturgySheet
+ */
+
+/**
+ * Einstellungen der Volltext-Liedblatt-Ausgabe.
+ *
+ * @typedef {{
+ *   includeSongTexts?: boolean,
+ *   includeFullReadings?: boolean,
+ *   includeRecipients?: boolean,
+ *   pageNumbers?: boolean,
+ *   [key: string]: unknown,
+ * }} FullTextSheetConfig
+ */
+
 export default {
     name: 'FullTextLiturgySheetConfiguration',
     components: { FormCheck, LiturgySheetConfigurationLayout },
     props: {
         service: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             default: emptyObjectDefault,
         },
         sheetConfig: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             default: emptyObjectDefault,
         },
         config: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             default: emptyObjectDefault,
         },
     },
     data() {
         return {
-            myConfig: this.config,
+            myConfig: /** @type {FullTextSheetConfig} */ (/** @type {unknown} */ (this.config)),
         }
+    },
+    computed: {
+        /**
+         * Gibt den Gottesdienst in der vom Layout erwarteten Struktur zurück.
+         *
+         * @returns {LiturgyConfigService} Gottesdienst mit Download-Kennung.
+         */
+        typedService() {
+            return /** @type {LiturgyConfigService} */ (/** @type {unknown} */ (this.service))
+        },
+        /**
+         * Gibt das Liturgieblatt in der vom Layout erwarteten Struktur zurück.
+         *
+         * @returns {LiturgySheet} Liturgieblatt mit Download-Schlüssel.
+         */
+        typedSheetConfig() {
+            return /** @type {LiturgySheet} */ (/** @type {unknown} */ (this.sheetConfig))
+        },
+        /**
+         * Gibt den Titel des Liturgieblatts für das Layout zurück.
+         *
+         * @returns {string | null} Titel des Ausgabeformats.
+         */
+        typedTitle() {
+            return /** @type {string | null} */ (/** @type {unknown} */ (this.sheetConfig['title']))
+        },
     },
 }
 </script>

@@ -55,6 +55,15 @@ import FormTextarea from '../../../components/Ui/forms/FormTextarea.vue'
 import NavButton from '../../../components/Ui/buttons/NavButton.vue'
 
 /**
+ * Ziggy akzeptiert für Routen mit einem einzigen Parameter auch einen
+ * Skalarwert; die globale Typdeklaration ist enger als die Laufzeit-API.
+ */
+const routeWithScalar =
+    /** @type {(name: string, parameters?: Record<string, unknown> | readonly unknown[] | string | number) => string} */ (
+        /** @type {unknown} */ (route)
+    )
+
+/**
  * Liefert ein leeres Array als Standardwert für Options-Properties.
  *
  * @returns {Array<unknown>} Ein neues, leeres Array.
@@ -73,22 +82,22 @@ export default {
     components: { NavButton, FormTextarea },
     props: {
         body: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<string | null> } */
             type: String,
             default: null,
         },
         subject: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<string | null> } */
             type: String,
             default: null,
         },
         recipients: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<unknown[]> } */
             type: Array,
             default: emptyArrayDefault,
         },
         service: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             default: emptyObjectDefault,
         },
@@ -101,10 +110,15 @@ export default {
     methods: {
         sendMail() {
             const cb = navigator.clipboard
-            cb.writeText(this.myBody)
+            cb.writeText(this.myBody ?? '')
             window.location.href =
                 'mailto:' + this.recipients.join(',') + '?subject=' + this.subject
-            this.$inertia.get(route('liturgy.editor', this.service.slug))
+            this.$inertia.get(
+                routeWithScalar(
+                    'liturgy.editor',
+                    /** @type {string | number} */ (this.service['slug']),
+                ),
+            )
         },
     },
 }

@@ -101,6 +101,21 @@ import FormInput from '../../Ui/forms/FormInput.vue'
 import FormTextarea from '../../Ui/forms/FormTextarea.vue'
 import FormRadioGroup from '../../Ui/forms/FormRadioGroup.vue'
 
+/**
+ * Opferbezogene Felder des Gottesdienstes, die dieser Tab bearbeitet.
+ *
+ * @typedef {{
+ *   offerings_counter1: string,
+ *   offerings_counter2: string,
+ *   offering_goal: string,
+ *   offering_description: string,
+ *   offering_type: string,
+ *   offering_text: string,
+ *   offering_amount: string | number,
+ *   attachments: import('../types').ServiceAttachment[]
+ * }} OfferingService
+ */
+
 export default {
     name: 'OfferingsTab',
     components: {
@@ -110,21 +125,24 @@ export default {
     },
     props: {
         service: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             required: true,
         },
     },
     data() {
+        /** @type {OfferingService} */
+        const myService = /** @type {OfferingService} */ (/** @type {unknown} */ (this.service))
         return {
-            myService: this.service,
+            myService,
         }
     },
     computed: {
         hasAnnouncements() {
             let found = false
-            /** @type {import('../types').ServiceAttachment[]} */
-            const attachments = this.service.attachments || []
+            const attachments = /** @type {import('../types').ServiceAttachment[]} */ (
+                /** @type {unknown} */ (this.service['attachments'] ?? [])
+            )
             attachments.forEach((attachment) => {
                 found = found || attachment.title === 'Bekanntgaben'
             })

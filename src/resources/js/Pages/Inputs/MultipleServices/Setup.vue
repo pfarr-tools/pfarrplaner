@@ -49,11 +49,11 @@
                 />
             </div>
             <div class="col-md-3">
-                <div v-if="eventTypes[location.city_id]">
+                <div v-if="location && eventTypes[location.city_id]">
                     <FormSelectize
                         v-model="setup.eventType"
                         label="KonfiApp"
-                        :options="eventTypes[location.city_id].types"
+                        :options="location ? (eventTypes[location.city_id]?.types ?? []) : []"
                     />
                 </div>
             </div>
@@ -204,7 +204,7 @@ export default {
     },
     props: {
         cities: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<unknown[]> } */
             type: Array,
             /** Liefert eine leere Liste als Standardwert. */
             default: () => [],
@@ -221,6 +221,7 @@ export default {
         },
     },
     data() {
+        const firstLocation = this.locations[0]
         return {
             myDatePickerConfig: {
                 locale: 'de',
@@ -233,15 +234,12 @@ export default {
             setup: {
                 from: moment().startOf('year').toISOString(),
                 to: moment().endOf('year').toISOString(),
-                location: this.locations.length ? this.locations[0].id : null,
-                time:
-                    this.locations.length && this.locations[0].default_time
-                        ? this.locations[0].default_time.substr(0, 5)
-                        : '',
+                location: firstLocation ? firstLocation.id : null,
+                time: firstLocation?.default_time ? firstLocation.default_time.substr(0, 5) : '',
                 title: '',
                 rhythm: 1,
                 weekDay: 0,
-                eventType: this.locations[0].city.konfiapp_default_type || null,
+                eventType: firstLocation?.city.konfiapp_default_type || null,
             },
             weekDays: [
                 { id: 0, name: 'Sonntag' },
@@ -292,7 +290,7 @@ export default {
                 })[0]
                 if (this.eventTypes[newVal] !== undefined && this.eventTypes[newVal] !== null) {
                     if (newCity !== oldCity) {
-                        this.setup.eventType = newCity.konfiapp_default_type || null
+                        this.setup.eventType = newCity?.konfiapp_default_type || null
                     }
                 } else {
                     this.setup.eventType = null
@@ -349,8 +347,8 @@ export default {
                 this.services.push({
                     date: moment(current),
                     time: this.setup.time || '',
-                    locationText: this.location.name,
-                    location: this.location.id,
+                    locationText: this.location?.name ?? '',
+                    location: this.location?.id ?? null,
                 })
                 current = current.add(7 * this.setup.rhythm, 'days')
             }
@@ -359,7 +357,7 @@ export default {
             this.$forceUpdate()
             this.$nextTick(() => {
                 const ds = /** @type {{ setActive: (page: number) => void } | undefined} */ (
-                    /** @type {unknown} */ (this.$refs.ds)
+                    /** @type {unknown} */ (this.$refs['ds'])
                 )
                 if (ds) ds.setActive(1)
             })

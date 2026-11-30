@@ -45,16 +45,16 @@
             class="form-control"
             :class="{ 'is-invalid': field.error, 'checked-input': isCheckedItem }"
             :type="inputType"
-            :autocomplete="autocomplete"
+            :autocomplete="autocomplete ?? undefined"
             :inputmode="inputMode"
-            :placeholder="placeholder"
+            :placeholder="placeholder ?? undefined"
             :autofocus="autofocus"
             :disabled="disabled"
             :required="required"
             :aria-required="required ? 'true' : 'false'"
             :aria-invalid="field.error ? 'true' : 'false'"
             :aria-describedby="field.describedBy || undefined"
-            :name="name"
+            :name="name ?? undefined"
             @input="onInput"
         />
     </FormGroup>
@@ -69,27 +69,27 @@ export default {
     components: { FormGroup },
     props: {
         label: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<string | null> } */
             type: String,
             default: '',
         },
         id: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<string | null> } */
             type: String,
             default: '',
         },
         type: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<string | null> } */
             type: String,
             default: 'text',
         },
         autocomplete: {
-            /** @type {import('vue').PropType<any>} */
+            /** @type {import('vue').PropType<string | null>} */
             type: String,
             default: '',
         },
         inputmode: {
-            /** @type {import('vue').PropType<any>} */
+            /** @type {import('vue').PropType<string | null>} */
             type: String,
             default: '',
         },
@@ -98,32 +98,32 @@ export default {
             default: false,
         },
         name: {
-            /** @type {import('vue').PropType<any>} */
+            /** @type {import('vue').PropType<string | null>} */
             type: String,
             default: '',
         },
         modelValue: {
-            /** @type {import('vue').PropType<any>} */
+            /** @type {import('vue').PropType<string | number | null>} */
             type: [String, Number],
             default: undefined,
         },
         value: {
-            /** @type {import('vue').PropType<any>} */
+            /** @type {import('vue').PropType<string | number | null>} */
             type: [String, Number],
             default: undefined,
         },
         help: {
-            /** @type {import('vue').PropType<any>} */
+            /** @type {import('vue').PropType<string | null>} */
             type: String,
             default: '',
         },
         placeholder: {
-            /** @type {import('vue').PropType<any>} */
+            /** @type {import('vue').PropType<string | null>} */
             type: String,
             default: '',
         },
         preLabel: {
-            /** @type {import('vue').PropType<any>} */
+            /** @type {import('vue').PropType<string | null>} */
             type: String,
             default: '',
         },
@@ -133,7 +133,7 @@ export default {
             default: false,
         },
         handleInput: {
-            /** @type {import('vue').PropType<any>} */
+            /** @type {import('vue').PropType<Record<string, unknown>>} */
             type: Object,
             default: null,
         },

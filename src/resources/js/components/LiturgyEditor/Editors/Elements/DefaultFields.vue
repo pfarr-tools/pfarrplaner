@@ -52,6 +52,12 @@
 import FormInput from '../../../Ui/forms/FormInput.vue'
 import FormTextarea from '../../../Ui/forms/FormTextarea.vue'
 
+/**
+ * Ablaufelement mit garantiert gesetztem Titel für die Formularbindung.
+ *
+ * @typedef {import('../../Types/LiturgyEditorTypes').LiturgyItem & { title: string | null }} EditableLiturgyItem
+ */
+
 export default {
     name: 'DefaultFields',
     components: { FormTextarea, FormInput },
@@ -72,9 +78,7 @@ export default {
         },
     },
     data() {
-        const e = /** @type {import('../../Types/LiturgyEditorTypes').LiturgyItem} */ (
-            /** @type {unknown} */ (this.element)
-        )
+        const e = /** @type {EditableLiturgyItem} */ (/** @type {unknown} */ (this.element))
         if (e.data === undefined || e.data === null) e.data = { responsible: [] }
         if (e.data.agenda_instructions === undefined || e.data.agenda_instructions === null)
             e.data.agenda_instructions = ''

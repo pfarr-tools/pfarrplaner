@@ -42,9 +42,10 @@
                 class="col-md-3"
             >
                 <FormInput
-                    v-model="myParent.dimissorial_issuer"
+                    :model-value="myParent.dimissorial_issuer ?? null"
                     name="dimissorial_issuer"
                     label="Zuständiges Pfarramt"
+                    @update:model-value="myParent.dimissorial_issuer = $event"
                 />
             </div>
             <div
@@ -52,10 +53,11 @@
                 class="col-md-3"
             >
                 <FormDatePicker
-                    v-model="myParent.dimissorial_requested"
+                    :model-value="myParent.dimissorial_requested ?? null"
                     name="dimissorial_requested"
                     label="Beantragt"
                     :is-checked-item="true"
+                    @update:model-value="myParent.dimissorial_requested = $event"
                 />
             </div>
             <div
@@ -63,16 +65,17 @@
                 class="col-md-3"
             >
                 <FormDatePicker
-                    v-model="myParent.dimissorial_received"
+                    :model-value="myParent.dimissorial_received ?? null"
                     name="dimissorial_received"
                     label="Erhalten"
                     :is-checked-item="true"
+                    @update:model-value="myParent.dimissorial_received = $event"
                 />
             </div>
         </div>
         <DimissorialUrl
             v-if="needed"
-            :url="myParent.dimissorialUrl"
+            :url="myParent.dimissorialUrl ?? null"
         />
     </fieldset>
 </template>
@@ -82,6 +85,17 @@ import FormCheck from '../Ui/forms/FormCheck.vue'
 import FormInput from '../Ui/forms/FormInput.vue'
 import FormDatePicker from '../Ui/forms/FormDatePicker.vue'
 import DimissorialUrl from './DimissorialUrl.vue'
+
+/**
+ * Elterndatensatz mit den Angaben zum Dimissoriale.
+ *
+ * @typedef {Object} DimissorialParent
+ * @property {string} [dimissorial_issuer] Zuständiges Pfarramt.
+ * @property {string|null|undefined} [dimissorial_requested] Beantragt-Datum.
+ * @property {string|null|undefined} [dimissorial_received] Erhalten-Datum.
+ * @property {string|null} [dimissorialUrl] Link zum Dimissoriale.
+ * @property {boolean|undefined} [needs_dimissorial] Ob ein Dimissoriale benötigt wird.
+ */
 
 /**
  * Normalisiert ein Datum aus dem Formular auf DD.MM.YYYY.
@@ -105,19 +119,23 @@ export default {
     components: { DimissorialUrl, FormDatePicker, FormInput, FormCheck },
     props: {
         parent: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             required: true,
         },
     },
     data() {
-        const myParent = this.parent
-        myParent.dimissorial_requested = normalizeDateValue(myParent.dimissorial_requested)
-        myParent.dimissorial_received = normalizeDateValue(myParent.dimissorial_received)
+        const myParent = /** @type {DimissorialParent} */ (/** @type {unknown} */ (this.parent))
+        myParent.dimissorial_requested = /** @type {string|null|undefined} */ (
+            normalizeDateValue(myParent.dimissorial_requested)
+        )
+        myParent.dimissorial_received = /** @type {string|null|undefined} */ (
+            normalizeDateValue(myParent.dimissorial_received)
+        )
 
         return {
             myParent: myParent,
-            needed: this.parent.needs_dimissorial,
+            needed: myParent.needs_dimissorial,
         }
     },
     watch: {

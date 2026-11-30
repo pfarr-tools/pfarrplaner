@@ -61,14 +61,14 @@
                     title="Brautpaar"
                     :active-tab="activeTab"
                     :is-checked-item="true"
-                    :check-value="permissionChecks()"
+                    :check-value="Number(permissionChecks())"
                 />
                 <TabHeader
                     id="prep"
                     title="Vorbereitung"
                     :active-tab="activeTab"
                     :is-checked-item="true"
-                    :check-value="prepChecks()"
+                    :check-value="Number(prepChecks())"
                 />
                 <TabHeader
                     id="attachments"
@@ -90,14 +90,17 @@
                         class="col-md-6"
                     >
                         <FormInput
-                            v-model="spouseFields[spouseKey(spouseIndex, 'name')]"
+                            :model-value="spouseFields[spouseKey(spouseIndex, 'name')] ?? null"
                             :name="spouseKey(spouseIndex, 'name')"
                             label="Name"
+                            @update:model-value="
+                                setSpouseField(spouseKey(spouseIndex, 'name'), $event)
+                            "
                         />
                         <FormGroup label="Zu verwendendes Pronomen">
                             <div>
                                 <div
-                                    v-for="pronounSet in pronounSets"
+                                    v-for="pronounSet in typedPronounSets"
                                     :key="'pronouns_' + pronounSet.key"
                                     class="form-check-inline"
                                 >
@@ -113,19 +116,30 @@
                             </div>
                         </FormGroup>
                         <FormInput
-                            v-model="spouseFields[spouseKey(spouseIndex, 'birth_name')]"
+                            :model-value="
+                                spouseFields[spouseKey(spouseIndex, 'birth_name')] ?? null
+                            "
                             :name="spouseKey(spouseIndex, 'birth_name')"
                             label="Evtl. Geburtsname"
+                            @update:model-value="
+                                setSpouseField(spouseKey(spouseIndex, 'birth_name'), $event)
+                            "
                         />
                         <FormInput
-                            v-model="spouseFields[spouseKey(spouseIndex, 'phone')]"
+                            :model-value="spouseFields[spouseKey(spouseIndex, 'phone')] ?? null"
                             :name="spouseKey(spouseIndex, 'phone')"
                             label="Telefon"
+                            @update:model-value="
+                                setSpouseField(spouseKey(spouseIndex, 'phone'), $event)
+                            "
                         />
                         <FormInput
-                            v-model="spouseFields[spouseKey(spouseIndex, 'email')]"
+                            :model-value="spouseFields[spouseKey(spouseIndex, 'email')] ?? null"
                             :name="spouseKey(spouseIndex, 'email')"
                             label="E-Mailadresse"
+                            @update:model-value="
+                                setSpouseField(spouseKey(spouseIndex, 'email'), $event)
+                            "
                         />
                         <FormCheck
                             v-model="spouseFields[spouseKey(spouseIndex, 'needs_dimissorial')]"
@@ -134,31 +148,52 @@
                         />
                         <div v-if="spouseFields[spouseKey(spouseIndex, 'needs_dimissorial')]">
                             <FormInput
-                                v-model="spouseFields[spouseKey(spouseIndex, 'dimissorial_issuer')]"
+                                :model-value="
+                                    spouseFields[spouseKey(spouseIndex, 'dimissorial_issuer')] ??
+                                    null
+                                "
                                 :name="spouseKey(spouseIndex, 'dimissorial_issuer')"
                                 label="Zuständiges Pfarramt"
                                 :is-checked-item="true"
+                                @update:model-value="
+                                    setSpouseField(
+                                        spouseKey(spouseIndex, 'dimissorial_issuer'),
+                                        $event,
+                                    )
+                                "
                             />
                             <FormDatePicker
-                                v-model="
-                                    spouseFields[spouseKey(spouseIndex, 'dimissorial_requested')]
+                                :model-value="
+                                    spouseFields[spouseKey(spouseIndex, 'dimissorial_requested')] ??
+                                    null
                                 "
                                 :name="spouseKey(spouseIndex, 'dimissorial_requested')"
                                 :is-checked-item="true"
                                 label="Dimissoriale beantragt am"
+                                @update:model-value="
+                                    setSpouseField(
+                                        spouseKey(spouseIndex, 'dimissorial_requested'),
+                                        $event,
+                                    )
+                                "
                             />
                             <FormDatePicker
-                                v-model="
-                                    spouseFields[spouseKey(spouseIndex, 'dimissorial_received')]
+                                :model-value="
+                                    spouseFields[spouseKey(spouseIndex, 'dimissorial_received')] ??
+                                    null
                                 "
                                 :name="spouseKey(spouseIndex, 'dimissorial_received')"
                                 :is-checked-item="true"
                                 label="Dimissoriale erhalten am"
+                                @update:model-value="
+                                    setSpouseField(
+                                        spouseKey(spouseIndex, 'dimissorial_received'),
+                                        $event,
+                                    )
+                                "
                             />
                             <div>
-                                <DimissorialUrl
-                                    :url="spouseFields['spouse' + spouseIndex + 'DimissorialUrl']"
-                                />
+                                <DimissorialUrl :url="dimissorialUrl(spouseIndex)" />
                             </div>
                         </div>
                     </div>
@@ -219,7 +254,7 @@
                         </div>
                         <div class="col-md-3 text-end">
                             <inertia-link
-                                :href="route('service.edit', wedding.service.slug)"
+                                :href="route('service.edit', { service: weddingService.slug })"
                                 title="Gottesdienst bearbeiten"
                                 class="btn btn-light"
                             >
@@ -227,7 +262,7 @@
                                 <span class="d-none d-md-inline">Gottesdienst</span>
                             </inertia-link>
                             <inertia-link
-                                :href="route('liturgy.editor', wedding.service.slug)"
+                                :href="route('liturgy.editor', { service: weddingService.slug })"
                                 title="Liturgie bearbeiten"
                                 class="btn btn-light"
                             >
@@ -235,7 +270,9 @@
                                 <span class="d-none d-md-inline">Liturgie</span>
                             </inertia-link>
                             <inertia-link
-                                :href="route('service.sermon.editor', wedding.service.slug)"
+                                :href="
+                                    route('service.sermon.editor', { service: weddingService.slug })
+                                "
                                 title="Predigt bearbeiten"
                                 class="btn btn-light"
                             >
@@ -331,7 +368,7 @@
                     </div>
                     <div v-else>
                         <CheckedProcessItem
-                            check="1"
+                            :check="true"
                             positive="Anmeldedaten aufgenommen und Anmeldeformular erstellt"
                         />
                         <FormCheck
@@ -494,28 +531,34 @@ export default {
     },
     props: {
         wedding: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             /** Liefert ein leeres Objekt als Standardwert. */
             default: () => ({}),
         },
         tab: {
-            /** @type {import('vue').PropType<any>} */
+            /** @type {import('vue').PropType<string | null>} */
             type: String,
             default: '',
         },
         pronounSets: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<unknown[]> } */
             type: Array,
             /** Liefert eine leere Liste als Standardwert. */
             default: () => [],
         },
     },
     data() {
-        const myWedding = useForm(formatWeddingForForm(this.wedding))
+        const myWedding = useForm(
+            formatWeddingForForm(
+                /** @type {import('./Types/RiteTypes').WeddingFormData} */ (
+                    /** @type {unknown} */ (this.wedding)
+                ),
+            ),
+        )
         const autoSaveDraft =
             /** @type {import('./Types/RiteTypes').RiteDraft<import('./Types/RiteTypes').WeddingFormData> | null} */ (
-                getRiteDraft('weddings', this.wedding.id)
+                getRiteDraft('weddings', /** @type {string | number} */ (this.wedding['id']))
             )
 
         return {
@@ -556,16 +599,38 @@ export default {
         }
     },
     computed: {
+        /**
+         * Liefert die Fürwort-Sets mit konkretem Elementtyp.
+         *
+         * @returns {import('./Types/RiteTypes').PronounSet[]} Fürwort-Sets.
+         */
+        typedPronounSets() {
+            return /** @type {import('./Types/RiteTypes').PronounSet[]} */ (
+                /** @type {unknown} */ (this.pronounSets)
+            )
+        },
+        /**
+         * Liefert den Gottesdienst der Trauung einschließlich seines Slugs.
+         *
+         * @returns {{ slug: string }} Gottesdienst der Trauung.
+         */
+        weddingService() {
+            return /** @type {{ slug: string }} */ (
+                /** @type {unknown} */ (this.wedding['service'])
+            )
+        },
         autoSaveSnapshot() {
             return JSON.stringify(this.prepareWeddingForm())
         },
         /**
          * Ermöglicht den dynamischen Zugriff auf die Felder der Ehepartner:innen.
          *
-         * @returns {Record<string, unknown>} Formulardaten als Schlüssel-Wert-Zuordnung.
+         * @returns {Record<string, string | number | null>} Formulardaten als Schlüssel-Wert-Zuordnung.
          */
         spouseFields() {
-            return /** @type {Record<string, unknown>} */ (/** @type {unknown} */ (this.myWedding))
+            return /** @type {Record<string, string | number | null>} */ (
+                /** @type {unknown} */ (this.myWedding)
+            )
         },
         /**
          * Liefert die Beschriftungen aus den Inertia-Seiten-Props.
@@ -761,6 +826,16 @@ export default {
             return name[1] + ' ' + name[0]
         },
         /**
+         * Liefert die Dimissoriale-URL einer Ehepartner:in als Zeichenkette.
+         *
+         * @param {number} index Nummer der Ehepartner:in.
+         * @returns {string | null} Dimissoriale-URL, sofern vorhanden.
+         */
+        dimissorialUrl(index) {
+            const value = this.spouseFields['spouse' + index + 'DimissorialUrl']
+            return typeof value === 'string' ? value : null
+        },
+        /**
          * Bildet den Formularfeldnamen einer Ehepartner:in.
          *
          * @param {number} index Nummer der Ehepartner:in.
@@ -769,6 +844,16 @@ export default {
          */
         spouseKey(index, key) {
             return 'spouse' + index + '_' + key
+        },
+        /**
+         * Setzt einen Formularwert einer Ehepartner:in.
+         *
+         * @param {string} key Formularfeldname.
+         * @param {string | number | null} value Neuer Feldwert.
+         * @returns {void}
+         */
+        setSpouseField(key, value) {
+            this.spouseFields[key] = value
         },
         /**
          * Bereitet die Formulardaten für das Speichern vor.
@@ -796,7 +881,7 @@ export default {
             ].forEach((item) => {
                 result[item] = formatDateValue(result[item])
             })
-            result.appointment = formatDateTimeValue(result.appointment)
+            result['appointment'] = formatDateTimeValue(result['appointment'])
 
             return result
         },

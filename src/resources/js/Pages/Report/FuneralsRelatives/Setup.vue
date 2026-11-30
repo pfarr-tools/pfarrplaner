@@ -73,20 +73,21 @@ export default {
     components: { FormDatePicker, FormCsrfToken, FormSelectize, SaveButton },
     props: {
         cities: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<unknown[]> } */
             type: Array,
             /** Liefert eine leere Liste als Standardwert. */
             default: () => [],
         },
         start: {
-            /** @type {import('vue').PropType<any>} */
+            /** @type {import('vue').PropType<string | null>} */
             type: String,
             default: '',
         },
     },
     data() {
+        const firstCity = /** @type {{ id: number | string } | undefined} */ (this.cities[0])
         return {
-            myCity: this.cities.length ? this.cities[0].id : null,
+            myCity: firstCity ? firstCity.id : null,
             myStart: this.start,
         }
     },

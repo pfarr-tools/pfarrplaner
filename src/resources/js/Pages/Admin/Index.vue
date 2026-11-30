@@ -30,7 +30,7 @@
     <admin-layout title="Administration">
         <div class="admin-index">
             <div
-                v-for="(groupModules, groupName) in modules"
+                v-for="(groupModules, groupName) in groupedModules"
                 :key="groupName"
             >
                 <h3
@@ -78,18 +78,39 @@
 </template>
 
 <script>
+/**
+ * Ein Eintrag im Administrationsmenü.
+ *
+ * @typedef {Object} AdminModule
+ * @property {string} url Ziel-URL des Eintrags.
+ * @property {string} text Angezeigter Text des Eintrags.
+ * @property {string} [icon] CSS-Klasse des Symbols.
+ */
+
 export default {
     name: 'Index',
     props: {
         modules: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             required: true,
         },
         canCreateCities: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<boolean> } */
             type: Boolean,
             default: false,
+        },
+    },
+    computed: {
+        /**
+         * Liefert die Menüeinträge mit konkreten Feldtypen je Gruppe.
+         *
+         * @returns {Record<string, AdminModule[]>} Module je Gruppenname.
+         */
+        groupedModules() {
+            return /** @type {Record<string, AdminModule[]>} */ (
+                /** @type {unknown} */ (this.modules)
+            )
         },
     },
 }

@@ -74,15 +74,16 @@ export default {
     components: { FormInput, FormSelectize, SaveButton },
     props: {
         cities: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<unknown[]> } */
             type: Array,
             default: emptyArrayDefault,
         },
     },
     data() {
+        const firstCity = /** @type {{ id: string | number } | undefined} */ (this.cities[0])
         return {
             myForm: {
-                cities: this.cities.length ? [this.cities[0].id] : null,
+                cities: firstCity ? [firstCity.id] : null,
                 numDays: 8,
                 'cors-origin': null,
             },

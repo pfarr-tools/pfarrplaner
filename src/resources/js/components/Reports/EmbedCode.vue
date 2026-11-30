@@ -81,12 +81,12 @@ export default {
     components: { NavButton, FormTextarea },
     props: {
         html: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<string | null> } */
             type: String,
             default: '',
         },
         title: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<string | null> } */
             type: String,
             default: '',
         },
@@ -97,7 +97,7 @@ export default {
     methods: {
         copyToClipboard() {
             const cb = navigator.clipboard
-            cb.writeText(this.myHtml).then(() => {})
+            cb.writeText(this.myHtml ?? '').then(() => {})
         },
     },
 }

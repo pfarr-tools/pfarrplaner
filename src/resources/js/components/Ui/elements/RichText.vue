@@ -20,13 +20,13 @@ export default {
     props: {
         /** Rohes HTML aus einem Rich-Text-Feld. */
         html: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<string | null> } */
             type: String,
             default: '',
         },
         /** HTML-Tag, in dem der bereinigte Inhalt ausgegeben wird. */
         tag: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<string | null> } */
             type: String,
             default: '',
         },

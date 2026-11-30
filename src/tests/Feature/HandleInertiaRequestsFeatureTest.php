@@ -54,6 +54,45 @@ class HandleInertiaRequestsFeatureTest extends TestCase
     }
 
     /**
+     * The guest contract matches the central TypeScript definition.
+     */
+    public function test_guest_shared_props_keys_match_frontend_contract(): void
+    {
+        $expected = [
+            'activeTab', 'appName', 'appProvider', 'bible', 'csrfToken', 'currentRoute',
+            'demo', 'dev', 'errors', 'flash', 'helpPage', 'labels', 'manualBaseUrl',
+            'package', 'pixabayEnabled', 'route', 'version',
+        ];
+        sort($expected);
+
+        $actual = array_keys($this->sharedProps());
+        sort($actual);
+
+        $this->assertSame($expected, $actual);
+    }
+
+    /**
+     * The authenticated contract matches the central TypeScript definition.
+     */
+    public function test_authenticated_shared_props_keys_match_frontend_contract(): void
+    {
+        $this->actingAs(User::factory()->create());
+
+        $expected = [
+            'activeTab', 'adminUserSwitchBack', 'appName', 'appProvider', 'bible', 'csrfToken',
+            'currentRoute', 'currentUser', 'demo', 'dev', 'errors', 'flash', 'helpPage',
+            'interstitials', 'labels', 'manualBaseUrl', 'menu', 'package', 'pixabayEnabled',
+            'route', 'sessionId', 'settings', 'version',
+        ];
+        sort($expected);
+
+        $actual = array_keys($this->sharedProps());
+        sort($actual);
+
+        $this->assertSame($expected, $actual);
+    }
+
+    /**
      * Flash messages stored in the session appear in the shared flash prop.
      */
     public function test_flash_messages_are_shared(): void

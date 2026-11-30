@@ -42,13 +42,13 @@
             {{ liturgy['litProfileTitle'] }}
         </h4>
         <h5>Kernaussage</h5>
-        <p><RichText :html="liturgy['litProfileGist']" /></p>
+        <p><RichText :html="liturgy['litProfileGist'] ?? null" /></p>
         <h5>{{ liturgy['litDetailsHeadline'] }}</h5>
-        <p><RichText :html="liturgy['litDetailsTeaser']" /></p>
-        <p><RichText :html="liturgy['litDetailsText']" /></p>
+        <p><RichText :html="liturgy['litDetailsTeaser'] ?? null" /></p>
+        <p><RichText :html="liturgy['litDetailsText'] ?? null" /></p>
         <h5>{{ liturgy['litRitesTitle'] }}</h5>
-        <p><RichText :html="liturgy['litRitesTeaser']" /></p>
-        <div><RichText :html="liturgy['litRitesText']" /></div>
+        <p><RichText :html="liturgy['litRitesTeaser'] ?? null" /></p>
+        <div><RichText :html="liturgy['litRitesText'] ?? null" /></div>
         <hr />
         <small
             >Quelle:
@@ -67,12 +67,19 @@
 <script>
 import Modal from '../../Ui/modals/Modal.vue'
 import RichText from '@/components/Ui/elements/RichText.vue'
+
+/**
+ * Liturgische Angaben, die im Informationsfenster dargestellt werden.
+ *
+ * @typedef {import('../Types/LiturgyEditorTypes').LiturgicalInfo} LiturgicalInfo
+ */
+
 export default {
     name: 'InfoWindow',
     components: { Modal, RichText },
     props: {
         service: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             /** Liefert ein leeres Objekt als Standardwert. */
             default: () => ({}),
@@ -80,8 +87,12 @@ export default {
     },
     emits: ['close'],
     data() {
+        /** @type {LiturgicalInfo} */
+        const liturgy = /** @type {LiturgicalInfo} */ (
+            /** @type {unknown} */ (this.service['liturgicalInfo'])
+        )
         return {
-            liturgy: this.service.liturgicalInfo,
+            liturgy,
         }
     },
 }

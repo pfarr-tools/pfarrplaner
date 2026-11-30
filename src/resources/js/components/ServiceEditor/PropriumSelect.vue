@@ -34,7 +34,7 @@ export default {
     components: { FormSelectize },
     props: {
         modelValue: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<string | number | null> } */
             type: [String, Number],
             default: null,
         },

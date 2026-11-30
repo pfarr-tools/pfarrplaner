@@ -10,7 +10,7 @@
         >
             <h1>Schütze dein Konto zusätzlich</h1>
             <p class="lead">
-                Willkommen, {{ user.firstName }}. Dein Konto ist derzeit nur durch den Link in
+                Willkommen, {{ user['firstName'] }}. Dein Konto ist derzeit nur durch den Link in
                 deiner E-Mail geschützt. Mit einem Passkey oder einer Authenticator-App wird es
                 deutlich schwerer, dass jemand anderes Zugriff erhält.
             </p>
@@ -75,22 +75,22 @@ export default {
     components: { InertiaHead, SecurityTab, FormCsrfToken },
     props: {
         user: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             required: true,
         },
         twoFactorEnabled: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<boolean> } */
             type: Boolean,
             default: false,
         },
         twoFactorPending: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<boolean> } */
             type: Boolean,
             default: false,
         },
         passkeys: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<unknown[]> } */
             type: Array,
             default: undefined,
         },
@@ -98,7 +98,7 @@ export default {
     /** Track whether this session may navigate past the security reminder. */
     data() {
         return {
-            continueAvailable: this.twoFactorEnabled || this.passkeys.length > 0,
+            continueAvailable: this.twoFactorEnabled || (this.passkeys?.length ?? 0) > 0,
         }
     },
     /** Reveal normal application navigation after either factor is enrolled. */

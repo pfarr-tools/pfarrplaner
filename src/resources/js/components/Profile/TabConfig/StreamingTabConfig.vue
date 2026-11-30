@@ -33,7 +33,7 @@
             multiple
             :options="locations"
             :settings="{ searchField: ['name'] }"
-            :model-value="myConfig.locations"
+            :model-value="myConfig['locations']"
             @update:model-value="updateConfig('locations', $event)"
         />
     </div>
@@ -53,12 +53,12 @@ export default {
     components: { FormSelectize },
     props: {
         tab: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<string | null> } */
             type: String,
             default: null,
         },
         locations: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<unknown[]> } */
             type: Array,
             default: emptyArrayDefault,
         },
@@ -67,8 +67,11 @@ export default {
     data() {
         // Die Konfiguration wird lokal vorgehalten und über update:config nach oben
         // gemeldet; die Objektreferenz bleibt zur Wahrung des übergeordneten Zustands erhalten.
+        const tab = /** @type {{ config?: Record<string, unknown> } | null} */ (
+            /** @type {unknown} */ (this.tab)
+        )
         return {
-            myConfig: this.tab.config || {},
+            myConfig: /** @type {Record<string, unknown>} */ (tab?.config || {}),
         }
     },
     watch: {

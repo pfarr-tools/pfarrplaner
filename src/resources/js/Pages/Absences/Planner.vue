@@ -35,8 +35,8 @@
     >
         <template #navbar-left>
             <AbsenceNav
-                :year="year"
-                :month="month"
+                :year="year ?? 0"
+                :month="month ?? 0"
                 :years="years"
             />
         </template>
@@ -386,27 +386,40 @@ import {
     serializePlannerDateToUtc,
 } from '../../helpers/plannerDates'
 
+/**
+ * @typedef {{
+ *   pastorPluralLabel: () => string,
+ *   normalizeOpenSections: (sectionConfig: import('./PlannerTypes').PlannerOpenSections | null | undefined, defaults: import('./PlannerTypes').PlannerOpenSections) => import('./PlannerTypes').PlannerOpenSections
+ * }} PlannerDataMethods Methoden, die beim Initialisieren der Daten verfügbar sind.
+ */
+
+/**
+ * Datumswert aus den Inertia-Props, der zusätzlich ein numerisches Datum sein kann.
+ *
+ * @typedef {import('./PlannerTypes').PlannerDate | number} PlannerPropDate
+ */
+
 export default {
     name: 'Planner',
     components: { AbsenceNav, Card, CardBody, DateRangeInput, Modal },
     props: {
         start: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<string | number | null> } */
             type: [String, Number],
             default: null,
         },
         end: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<string | number | null> } */
             type: [String, Number],
             default: null,
         },
         year: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<number | null> } */
             type: Number,
             required: true,
         },
         month: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<number | null> } */
             type: Number,
             required: true,
         },
@@ -426,7 +439,7 @@ export default {
             default: () => [],
         },
         now: {
-            /** @type {import('vue').PropType<any>} */
+            /** @type {import('vue').PropType<string | Date | null>} */
             type: [String, Date],
             default: null,
         },
@@ -473,11 +486,12 @@ export default {
         },
     },
     data() {
+        const self = /** @type {PlannerDataMethods} */ (/** @type {unknown} */ (this))
         /** @type {import('./PlannerTypes').PlannerOpenSections} */
         const mask = {
             'Eigenes Konto': true,
         }
-        mask[this.pastorPluralLabel()] = true
+        mask[self.pastorPluralLabel()] = true
         mask['Mitarbeitende'] = true
         const pageProps = /** @type {{ currentUser: { data: { isPastor: boolean } } }} */ (
             /** @type {unknown} */ (this.$page.props)
@@ -495,7 +509,7 @@ export default {
             loadingUserDays: {},
             /** @type {string[]} */
             sections: [],
-            openSections: this.normalizeOpenSections(this.sectionConfig, mask),
+            openSections: self.normalizeOpenSections(this.sectionConfig, mask),
             pinnedUsers: this.pinList || [],
             pinnedPastors: this.pastorPinList === null ? null : this.pastorPinList || [],
             /** @type {import('./PlannerTypes').PlannerUser[]} */
@@ -624,7 +638,7 @@ export default {
         /**
          * Normalisiert einen Planer-Datumswert auf die Zeitzone Europe/Berlin.
          *
-         * @param {import('./PlannerTypes').PlannerDate} value Datumswert.
+         * @param {PlannerPropDate} value Datumswert.
          * @returns {import('luxon').DateTime | null} Normalisiertes Datum oder null.
          */
         plannerDateTime(value) {
@@ -647,7 +661,7 @@ export default {
         /**
          * Formatiert einen Planer-Datumswert.
          *
-         * @param {import('./PlannerTypes').PlannerDate} value Datumswert.
+         * @param {PlannerPropDate} value Datumswert.
          * @param {string} format Luxon-Format.
          * @returns {string} Formatiertes Datum oder ein leerer String.
          */
@@ -658,7 +672,7 @@ export default {
         /**
          * Liefert den ISO-Wochentag eines Datumswerts.
          *
-         * @param {import('./PlannerTypes').PlannerDate} value Datumswert.
+         * @param {PlannerPropDate} value Datumswert.
          * @returns {number | null} Wochentag (1–7) oder null.
          */
         plannerIsoWeekday(value) {
@@ -741,11 +755,12 @@ export default {
          * @returns {import('./PlannerTypes').PlannerRange} Zeitraum des Entwurfs.
          */
         draftAbsenceRange(user) {
-            if (!this.draftAbsenceRanges[user.id]) {
-                this.draftAbsenceRanges[user.id] = this.defaultPlannerRange()
-            }
+            const existing = this.draftAbsenceRanges[user.id]
+            if (existing) return existing
 
-            return this.draftAbsenceRanges[user.id]
+            const range = this.defaultPlannerRange()
+            this.draftAbsenceRanges[user.id] = range
+            return range
         },
         /**
          * Speichert den Entwurf eines Abwesenheitszeitraums.
@@ -764,11 +779,12 @@ export default {
          * @returns {import('./PlannerTypes').PlannerRange} Zeitraum des Entwurfs.
          */
         draftPoolmasterRange(user) {
-            if (!this.draftPoolmasterRanges[user.id]) {
-                this.draftPoolmasterRanges[user.id] = this.defaultPlannerRange()
-            }
+            const existing = this.draftPoolmasterRanges[user.id]
+            if (existing) return existing
 
-            return this.draftPoolmasterRanges[user.id]
+            const range = this.defaultPlannerRange()
+            this.draftPoolmasterRanges[user.id] = range
+            return range
         },
         /**
          * Speichert den Entwurf eines Poolmaster-Zeitraums.
@@ -787,11 +803,12 @@ export default {
          * @returns {number | string} Kennung des gewählten Pools.
          */
         selectedPoolId(user) {
-            if (!this.selectedPoolIds[user.id]) {
-                this.selectedPoolIds[user.id] = this.availablePools(user)[0]?.id ?? ''
-            }
+            const existing = this.selectedPoolIds[user.id]
+            if (existing) return existing
 
-            return this.selectedPoolIds[user.id]
+            const poolId = this.availablePools(user)[0]?.id ?? ''
+            this.selectedPoolIds[user.id] = poolId
+            return poolId
         },
         /**
          * Speichert den für eine Person gewählten Pool.
@@ -1192,7 +1209,7 @@ export default {
          */
         colspan(user, day) {
             if (undefined === this.userDays[user.id]) return this.calendarDays.length
-            return this.userDays[user.id][day.day].duration || 1
+            return this.userDays[user.id]?.[day.day]?.duration || 1
         },
         /**
          * Sort visible users into the planner sections, including configured pool groups.
@@ -1300,7 +1317,11 @@ export default {
                     }
                     if (user.show_absences_with_services || user.pinned) {
                         user.pinned = true
-                        sortedUsers['Mitarbeitende'].push(user)
+                        const mitarbeitende =
+                            /** @type {import('./PlannerTypes').PlannerUser[]} */ (
+                                sortedUsers['Mitarbeitende']
+                            )
+                        mitarbeitende.push(user)
                         usedIds.push(user.id)
                     }
                 })
@@ -1311,7 +1332,10 @@ export default {
                     if (usedIds.includes(user.id)) return
                     if (user.isPastor) return
                     user.pinned = true
-                    sortedUsers['Mitarbeitende'].push(user)
+                    const mitarbeitende = /** @type {import('./PlannerTypes').PlannerUser[]} */ (
+                        sortedUsers['Mitarbeitende']
+                    )
+                    mitarbeitende.push(user)
                 })
             }
 

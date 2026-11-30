@@ -69,22 +69,23 @@ export default {
     components: { DateRangeInput, NavButton, FormSelectize },
     props: {
         cities: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<unknown[]> } */
             type: Array,
             required: true,
         },
         locations: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<unknown[]> } */
             type: Array,
             required: true,
         },
     },
     data() {
+        const firstCity = /** @type {{ id: string | number } | undefined} */ (this.cities[0])
         return {
             setup: {
                 from: moment().startOf('year').format('DD.MM.YYYY'),
                 to: moment().endOf('year').format('DD.MM.YYYY'),
-                cities: this.cities.length ? [this.cities[0].id] : null,
+                cities: firstCity ? [firstCity.id] : null,
                 locations: [],
             },
         }

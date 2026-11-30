@@ -36,7 +36,7 @@
                 parent-type="service"
                 parent-route-key="slug"
                 :parent-object="myService"
-                :upload-route="route('service.attach', myService.slug)"
+                :upload-route="route('service.attach', { service: myService.slug })"
                 chunk-upload-route="/api/attachment-uploads"
                 :chunk-target="{ target_type: 'App\\Models\\Service', target_id: myService.id }"
                 :auto-attachments="autoAttachments"
@@ -80,6 +80,38 @@ import SongMailLiturgySheetDialog from '../../LiturgyEditor/LiturgySheets/SongMa
 import AIPromptLiturgySheetDialog from '../../LiturgyEditor/LiturgySheets/AIPromptLiturgySheetDialog.vue'
 const axios = window.axios
 
+/**
+ * Gottesdienst mit den vom Anhang-Reiter verwendeten Feldern.
+ *
+ * @typedef {Object} ServiceWithAttachments
+ * @property {string} slug Slug des Gottesdienstes.
+ * @property {number|string} id Kennung des Gottesdienstes.
+ * @property {import('../../Ui/elements/attachmentTypes').AttachmentRecord[]} attachments Anhänge.
+ * @property {string} event_class Ereignistyp des Gottesdienstes.
+ * @property {unknown[]} liturgy_blocks Liturgieblöcke des Gottesdienstes.
+ * @property {string|null} [konfiapp_event_qr] QR-Code für Konfis.
+ */
+
+/**
+ * Formulardaten der Anhangsliste.
+ *
+ * @typedef {Object} AttachmentFiles
+ * @property {string[]} attachment_text Beschreibungstexte der Anhänge.
+ * @property {Array<import('../../Ui/elements/attachmentTypes').AttachmentRecord|null>} attachments Anhänge der Liste.
+ */
+
+/**
+ * Liefert die Liturgieblätter mit konkretem Elementtyp.
+ *
+ * @param {Record<string, unknown>} sheets Rohe Liturgieblätter aus den Props.
+ * @returns {Record<string, import('../types').LiturgySheet>} Typisierte Liturgieblätter.
+ */
+function typedLiturgySheets(sheets) {
+    return /** @type {Record<string, import('../types').LiturgySheet>} */ (
+        /** @type {unknown} */ (sheets)
+    )
+}
+
 export default {
     name: 'AttachmentsTab',
     components: {
@@ -97,37 +129,47 @@ export default {
     },
     props: {
         service: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             required: true,
         },
         liturgySheets: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             required: true,
         },
         files: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             required: true,
         },
         offeringCertificate: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             default: null,
         },
     },
     emits: ['update:files'],
     data() {
+        const createDialogs =
+            /** @type {(sheets: Record<string, import('../types').LiturgySheet>) => Record<string, boolean>} */ (
+                /** @type {unknown} */ (this['createDialogs'])
+            )
+        /** @type {ServiceWithAttachments} */
+        const myService = /** @type {ServiceWithAttachments} */ (
+            /** @type {unknown} */ (this.service)
+        )
         return {
-            myService: this.service,
+            myService,
             uploading: false,
-            dialogs: this.createDialogs(this.liturgySheets),
+            dialogs: createDialogs(typedLiturgySheets(this.liturgySheets)),
         }
     },
     computed: {
         downloadableLiturgySheets() {
-            return Object.values(this.liturgySheets).filter((sheet) => sheet && !sheet.isNotAFile)
+            return Object.values(typedLiturgySheets(this.liturgySheets)).filter(
+                (sheet) => sheet && !sheet.isNotAFile,
+            )
         },
         configurableLiturgySheets() {
             return this.downloadableLiturgySheets.filter((sheet) => sheet.configurationComponent)
@@ -138,8 +180,7 @@ export default {
         hasAnnouncements() {
             if (this.myService.event_class !== 'service') return false
             let found = false
-            /** @type {import('../types').ServiceAttachment[]} */
-            const attachments = this.service.attachments || []
+            const attachments = this.myService.attachments || []
             attachments.forEach((attachment) => {
                 found = found || attachment.title === 'Bekanntgaben'
             })
@@ -184,10 +225,14 @@ export default {
     },
     watch: {
         liturgySheets(newSheets) {
-            const newDialogs = this.createDialogs(newSheets)
+            const newDialogs = this.createDialogs(typedLiturgySheets(newSheets))
             Object.keys(this.dialogs).forEach((key) => {
-                if (Object.prototype.hasOwnProperty.call(newDialogs, key))
-                    newDialogs[key] = this.dialogs[key]
+                const dialogState = this.dialogs[key]
+                if (
+                    dialogState !== undefined &&
+                    Object.prototype.hasOwnProperty.call(newDialogs, key)
+                )
+                    newDialogs[key] = dialogState
             })
             this.dialogs = newDialogs
         },
@@ -225,11 +270,11 @@ export default {
         downloadSheet(sheet) {
             if (sheet.configurationPage) {
                 this.$inertia.visit(
-                    route('liturgy.configure', { service: this.service.slug, key: sheet.key }),
+                    route('liturgy.configure', { service: this.myService.slug, key: sheet.key }),
                 )
             } else {
                 window.location.href = route('liturgy.download', {
-                    service: this.service.slug,
+                    service: this.myService.slug,
                     key: sheet.key,
                 })
             }
@@ -312,10 +357,12 @@ export default {
             return this.downloadSheet(attachment)
         },
         newRow() {
+            /** @type {AttachmentFiles} */
+            const files = /** @type {AttachmentFiles} */ (/** @type {unknown} */ (this.files))
             this.$emit('update:files', {
                 ...this.files,
-                attachment_text: [...this.files.attachment_text, ''],
-                attachments: [...this.files.attachments, null],
+                attachment_text: [...files.attachment_text, ''],
+                attachments: [...files.attachments, null],
             })
             this.$forceUpdate()
         },
@@ -360,7 +407,7 @@ export default {
 
             this.uploading = true
             axios
-                .post(route('service.attach', this.service.slug), fd, {
+                .post(route('service.attach', { service: this.myService.slug }), fd, {
                     headers: {
                         'Content-Type': 'multipart/form-data',
                     },

@@ -106,6 +106,20 @@ import FormInput from '../../Ui/forms/FormInput.vue'
 import FormTextarea from '../../Ui/forms/FormTextarea.vue'
 import FormSelectize from '../../Ui/forms/FormSelectize.vue'
 
+/**
+ * Gottesdienst mit den im Register „Spezielles“ bearbeiteten Feldern.
+ *
+ * @typedef {Object} SpecialService
+ * @property {unknown} baptism Kennzeichen eines Taufgottesdienstes.
+ * @property {unknown} eucharist Kennzeichen eines Abendmahlsgottesdienstes.
+ * @property {string | number | null} title Abweichender Titel für öffentliche Listen.
+ * @property {string | number | null} description Anmerkungen für öffentliche Listen.
+ * @property {unknown} announcements Zusätzliche Bekanntgaben.
+ * @property {unknown} internal_remarks Interne Anmerkungen.
+ * @property {unknown} tags Kennzeichnungen des Gottesdienstes.
+ * @property {unknown} service_groups Zugeordnete Gottesdienstgruppen.
+ */
+
 export default {
     name: 'SpecialTab',
     components: {
@@ -116,12 +130,12 @@ export default {
     },
     props: {
         service: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             required: true,
         },
         tags: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<unknown[]> } */
             type: Array,
             /** Standardwert für die Liste der Schlagwörter. */
             default: () => [],
@@ -135,7 +149,7 @@ export default {
     emits: ['update:service'],
     data() {
         return {
-            myService: { ...this.service },
+            myService: /** @type {SpecialService} */ (/** @type {unknown} */ ({ ...this.service })),
         }
     },
     watch: {

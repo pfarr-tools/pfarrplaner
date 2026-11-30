@@ -209,7 +209,7 @@
                 :width="editingItem.preset?.width || width"
                 :height="editingItem.preset?.height || height"
                 :preset="editingItem.preset"
-                :presets="presets"
+                :presets="availablePresets"
                 :allow-free-crop="!single"
                 :initial-transform="editingItem.transform"
                 @apply="applyEditorResult"
@@ -267,7 +267,7 @@ export default {
     components: { Modal, FormFileUpload, AttachmentImageEditor },
     props: {
         parent: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             default: null,
         },
@@ -280,12 +280,12 @@ export default {
             default: '',
         },
         cropperCanvas: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             default: null,
         },
         cropperStencil: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             default: null,
         },
@@ -298,7 +298,7 @@ export default {
             default: null,
         },
         presets: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<unknown[]> } */
             type: Array,
             /**
              * Liefert als Standardwert eine leere Liste.
@@ -310,7 +310,7 @@ export default {
             default: '',
         },
         chunkTarget: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             default: null,
         },
@@ -431,7 +431,7 @@ export default {
                 if (this.title) item.title = this.title
                 item.preset =
                     metadata.preset ||
-                    (this.availablePresets.length === 1 ? this.availablePresets[0] : null)
+                    (this.availablePresets.length === 1 ? (this.availablePresets[0] ?? null) : null)
                 item.cut = item.preset?.cut || metadata.cut || null
             })
             this.queue.push(...newItems)
@@ -702,7 +702,7 @@ export default {
             const target = /** @type {Record<string, unknown>} */ (this.chunkTarget || {})
             return uploadFileInChunks(item.file, {
                 chunkSize: this.chunkSize || 5 * 1024 * 1024,
-                session: item.uploadSession,
+                ...(item.uploadSession ? { session: item.uploadSession } : {}),
                 /**
                  * Startet den Chunk-Upload mit den übergebenen Metadaten.
                  */
@@ -798,8 +798,10 @@ export default {
                 })
                 .catch(() => {
                     const [item] = this.addFile(new File([], 'URL-Datei'))
-                    item.status = 'error'
-                    item.error = 'Die Datei konnte von der URL nicht geladen werden.'
+                    if (item) {
+                        item.status = 'error'
+                        item.error = 'Die Datei konnte von der URL nicht geladen werden.'
+                    }
                     this.editingItem = null
                 })
         },
@@ -825,8 +827,10 @@ export default {
                 })
                 .catch(() => {
                     const [item] = this.addFile(new File([], inboxFile.name))
-                    item.status = 'error'
-                    item.error = 'Die Datei aus der Ablage konnte nicht geladen werden.'
+                    if (item) {
+                        item.status = 'error'
+                        item.error = 'Die Datei aus der Ablage konnte nicht geladen werden.'
+                    }
                 })
         },
         /**

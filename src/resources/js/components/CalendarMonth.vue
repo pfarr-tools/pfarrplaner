@@ -63,12 +63,12 @@ export default {
     components: { RichText },
     props: {
         year: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<string | number | null> } */
             type: [String, Number],
             default: null,
         },
         month: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<string | number | null> } */
             type: [String, Number],
             default: null,
         },
@@ -83,9 +83,9 @@ export default {
         this.getData()
     },
     beforeMount() {
-        this.days.forEach((day, idx) => {
-            this.days[idx]['collapsed'] = day.day_type === 1
-            this.days[idx]['foo'] = 'bar'
+        this.days.forEach((day) => {
+            day['collapsed'] = day.day_type === 1
+            day['foo'] = 'bar'
         })
     },
 

@@ -49,13 +49,13 @@
                 </div>
                 <div class="col-md-4">
                     <div v-if="can('gd-opfer-lesen') || can('gd-opfer-bearbeiten')">
-                        <div>{{ service.offering_goal }}</div>
+                        <div>{{ service['offering_goal'] }}</div>
                         <div
-                            v-if="service.offerings_counter1 || service.offerings_counter2"
+                            v-if="service['offerings_counter1'] || service['offerings_counter2']"
                             style="font-size: 0.8em"
                         >
-                            <div>{{ service.offerings_counter1 }}</div>
-                            <div>{{ service.offerings_counter2 }}</div>
+                            <div>{{ service['offerings_counter1'] }}</div>
+                            <div>{{ service['offerings_counter2'] }}</div>
                         </div>
                     </div>
                 </div>
@@ -90,17 +90,17 @@ export default {
     components: { BasicInfo, FakeTable, DetailsInfo },
     props: {
         title: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<string | null> } */
             type: String,
             default: '',
         },
         description: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<string | null> } */
             type: String,
             default: '',
         },
         user: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             /** Liefert ein leeres Objekt als Standardwert. */
             default: () => ({}),

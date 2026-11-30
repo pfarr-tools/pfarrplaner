@@ -1,7 +1,7 @@
 <template>
     <main class="container py-3 offerings-page">
         <header class="mb-4 text-center">
-            <h1>{{ city.official_name || city.name }}</h1>
+            <h1>{{ city['official_name'] || city['name'] }}</h1>
             <p class="lead mb-0">Opfer erfassen</p>
         </header>
 
@@ -210,9 +210,10 @@
                             data-testid="signature-field"
                         >
                             <SignaturePad
-                                v-model="form.signatures[entry.index]"
+                                :model-value="form.signatures[entry.index] ?? null"
                                 :label="entry.name"
                                 :required="true"
+                                @update:model-value="setSignature(entry.index, $event)"
                             />
                         </div>
                     </div>
@@ -249,6 +250,28 @@ function defaultNearbyServices() {
 }
 
 /**
+ * Build editable offering form data for a service.
+ *
+ * @param {object} denominations Available offering denominations.
+ * @param {OfferingService} [service] Service with previously recorded values.
+ * @returns {OfferingForm} Editable form data.
+ */
+function buildForm(denominations, service) {
+    /** @type {Record<string, number>} */
+    const counts = {}
+    Object.keys(denominations).forEach((cents) => {
+        counts[cents] = service?.offering_denominations?.[cents] ?? 0
+    })
+    return {
+        offering_amount: String(service?.offering_amount ?? ''),
+        offering_denominations: counts,
+        offerings_counter1: service?.offerings_counter1 ?? '',
+        offerings_counter2: service?.offerings_counter2 ?? '',
+        signatures: ['', ''],
+    }
+}
+
+/**
  * Mobile public page for recording offerings through a signed city link.
  */
 export default {
@@ -256,7 +279,7 @@ export default {
     components: { SignaturePad },
     props: {
         city: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             required: true,
         },
@@ -268,12 +291,12 @@ export default {
             default: () => [],
         },
         nearbyServices: {
-            /** @type {import('vue').PropType<any>} */
+            /** @type {import('vue').PropType<unknown[]>} */
             type: Array,
             default: defaultNearbyServices,
         },
         fallback: {
-            /** @type {import('vue').PropType<any>} */
+            /** @type {import('vue').PropType<boolean>} */
             type: Boolean,
             default: false,
         },
@@ -285,7 +308,7 @@ export default {
             default: () => ({}),
         },
         electronicSignatures: {
-            /** @type {import('vue').PropType<any>} */
+            /** @type {import('vue').PropType<boolean>} */
             type: Boolean,
             default: false,
         },
@@ -295,7 +318,7 @@ export default {
             denominationsExpanded: false,
             confirmationDismissed: false,
             nearbyServicesExpanded: false,
-            form: this.createForm(),
+            form: buildForm(this.denominations),
             selectedServiceId: /** @type {string|number|null} */ (null),
         }
     },
@@ -434,18 +457,7 @@ export default {
          * @returns {OfferingForm} Editable form data.
          */
         createForm(service) {
-            /** @type {Record<string, number>} */
-            const counts = {}
-            Object.keys(this.denominations).forEach((cents) => {
-                counts[cents] = service?.offering_denominations?.[cents] ?? 0
-            })
-            return {
-                offering_amount: String(service?.offering_amount ?? ''),
-                offering_denominations: counts,
-                offerings_counter1: service?.offerings_counter1 ?? '',
-                offerings_counter2: service?.offerings_counter2 ?? '',
-                signatures: ['', ''],
-            }
+            return buildForm(this.denominations, service)
         },
         /**
          * Select a service and load its existing offering values.
@@ -527,13 +539,23 @@ export default {
             })
         },
         /**
+         * Store a captured signature for the signer at the given index.
+         *
+         * @param {number} index Index of the signer in the signature list.
+         * @param {string|null} image Captured signature image, or null when cleared.
+         * @returns {void}
+         */
+        setSignature(index, image) {
+            this.form.signatures[index] = image ?? ''
+        },
+        /**
          * Preserve the signature query parameters from the public page.
          *
          * @returns {string} Signed save URL.
          */
         signedSaveUrl() {
             const saveUrl = new window.URL(
-                window.route('offerings.save', { city: this.city.id }),
+                window.route('offerings.save', { city: this.city['id'] }),
                 window.location.origin,
             )
             const currentUrl = new window.URL(window.location.href)

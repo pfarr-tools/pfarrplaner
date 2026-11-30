@@ -72,11 +72,20 @@
 </template>
 
 <script>
+/**
+ * Livestream aus der Liste des Troubleshooters.
+ *
+ * @typedef {Object} Broadcast
+ * @property {number|string} id Kennung des Streams.
+ * @property {unknown} [service] Zugeordneter Gottesdienst.
+ * @property {{scheduledStartTime?: string, title?: string}} snippet Metadaten des Streams.
+ */
+
 export default {
     name: 'StreamActivator',
     props: {
         broadcasts: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Broadcast[]> } */
             type: Array,
             /**
              * Liefert als Standardwert eine leere Liste.
@@ -88,24 +97,35 @@ export default {
             default: '',
         },
         city: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             default: null,
         },
     },
     emits: ['close'],
+    computed: {
+        /**
+         * Liefert den kleingeschriebenen Gemeindenamen für die Aktivierungsroute.
+         *
+         * @returns {string} Gemeindename in Kleinbuchstaben.
+         */
+        cityName() {
+            const city = /** @type {{ name: string }} */ (/** @type {unknown} */ (this.city))
+            return city.name.toLowerCase()
+        },
+    },
     methods: {
         /**
          * Aktiviert einen ausgewählten Livestream.
          *
-         * @param {{ id: number | string, service?: unknown, snippet?: { scheduledStartTime?: string, title?: string } }} broadcast Zu aktivierender Stream.
+         * @param {Broadcast} broadcast Zu aktivierender Stream.
          * @returns {void}
          */
         activateBroadcast(broadcast) {
             this.$emit('close')
             this.$inertia.post(
                 route('streaming.troubleshooter.activateBroadcast', {
-                    city: this.city.name.toLowerCase(),
+                    city: this.cityName,
                     broadcast: broadcast.id,
                 }),
                 { preserveState: false },

@@ -225,17 +225,17 @@ export default {
     name: 'AttachmentImageEditor',
     props: {
         file: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<File | null> } */
             type: File,
             required: true,
         },
         width: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<number | null> } */
             type: Number,
             default: null,
         },
         height: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<number | null> } */
             type: Number,
             default: null,
         },
@@ -258,7 +258,7 @@ export default {
             default: null,
         },
         allowFreeCrop: {
-            /** @type {import('vue').PropType<any>} */
+            /** @type {import('vue').PropType<boolean>} */
             type: Boolean,
             default: true,
         },
@@ -266,16 +266,21 @@ export default {
     emits: ['apply', 'cancel'],
     data() {
         const initialKey = this.preset?.cut || 'free'
+        const createState = /** @type {(transform?: ImageTransform | null) => ImageTransform} */ (
+            /** @type {unknown} */ (this['createState'])
+        )
         return {
             previewUrl:
-                typeof URL.createObjectURL === 'function' ? URL.createObjectURL(this.file) : '',
+                typeof URL.createObjectURL === 'function' && this.file
+                    ? URL.createObjectURL(this.file)
+                    : '',
             imageReady: false,
             sourceImage: /** @type {HTMLImageElement | null} */ (null),
             selectedTargets: this.preset?.cut ? [this.preset.cut] : [],
             isFreeCropSelected: this.allowFreeCrop && !this.preset?.cut && !this.presets.length,
             activeTargetKey: initialKey,
             targetStates: /** @type {Record<string, ImageTransform>} */ ({
-                [initialKey]: this.createState(this.initialTransform),
+                [initialKey]: createState(this.initialTransform),
             }),
             dragState: /** @type {DragState | null} */ (null),
         }
@@ -570,7 +575,7 @@ export default {
          */
         renderVariant(target) {
             const image = /** @type {HTMLImageElement | null} */ (
-                this.sourceImage || this.$refs.image
+                this.sourceImage || this.$refs['image']
             )
             if (!image || !this.imageReady)
                 return Promise.reject(new Error('Bildzuschnitt ist nicht verfügbar.'))
@@ -596,7 +601,7 @@ export default {
             const context = canvas.getContext('2d')
             if (!context)
                 return Promise.reject(new Error('Canvas-Kontext konnte nicht erstellt werden.'))
-            const outputType = this.file.type === 'image/png' ? 'image/png' : 'image/jpeg'
+            const outputType = this.file?.type === 'image/png' ? 'image/png' : 'image/jpeg'
             if (outputType === 'image/jpeg') {
                 context.fillStyle = '#ffffff'
                 context.fillRect(0, 0, width, height)
@@ -635,7 +640,7 @@ export default {
                         resolve(
                             new File(
                                 [blob],
-                                `${this.file.name.replace(/\.[^.]+$/, '')}${suffix}.${extension}`,
+                                `${(this.file?.name ?? '').replace(/\.[^.]+$/, '')}${suffix}.${extension}`,
                                 { type: blob.type || type },
                             ),
                         )

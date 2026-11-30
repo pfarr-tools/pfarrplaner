@@ -127,7 +127,9 @@ export default {
     },
     data() {
         return {
-            dialogs: /** @type {Record<string, boolean>} */ (this.createDialogs(this.sheets)),
+            dialogs: /** @type {Record<string, boolean>} */ (
+                this['createDialogs']?.(this.sheets) ?? {}
+            ),
         }
     },
     computed: {
@@ -155,7 +157,7 @@ export default {
             const newDialogs = this.createDialogs(newSheets)
             Object.keys(this.dialogs).forEach((key) => {
                 if (Object.prototype.hasOwnProperty.call(newDialogs, key))
-                    newDialogs[key] = this.dialogs[key]
+                    newDialogs[key] = this.dialogs[key] ?? false
             })
             this.dialogs = newDialogs
         },

@@ -39,9 +39,10 @@
             </button>
         </template>
         <FormInput
-            v-model="myPool.name"
+            :model-value="myPool.name ?? null"
             label="Bezeichnung des Pools"
             autofocus
+            @update:model-value="myPool.name = $event"
         />
         <FormCheck
             v-model="myPool.groupable"
@@ -67,20 +68,24 @@
             hinterlegt werden. Diese sind dann nicht mit einem Benutzer verknüpft.
         </p>
         <FormInput
-            v-model="myPool.contact"
+            :model-value="myPool.contact ?? null"
             label="Ansprechperson"
+            @update:model-value="myPool.contact = $event"
         />
         <FormInput
-            v-model="myPool.office"
+            :model-value="myPool.office ?? null"
             label="Institution/Amt"
+            @update:model-value="myPool.office = $event"
         />
         <FormInput
-            v-model="myPool.phone"
+            :model-value="myPool.phone ?? null"
             label="Telefon"
+            @update:model-value="myPool.phone = $event"
         />
         <FormInput
-            v-model="myPool.email"
+            :model-value="myPool.email ?? null"
             label="E-Mailadresse"
+            @update:model-value="myPool.email = $event"
         />
     </admin-layout>
 </template>
@@ -91,37 +96,67 @@ import FormCheck from '../../../components/Ui/forms/FormCheck.vue'
 import FormSelectize from '../../../components/Ui/forms/FormSelectize.vue'
 import PeopleSelect from '../../../components/Ui/elements/PeopleSelect.vue'
 
+/**
+ * @typedef {Object} PoolData
+ * @property {number | string | null} [id] Kennung des Pools.
+ * @property {string} [name] Bezeichnung des Pools.
+ * @property {boolean} [groupable] Gruppierbar im Urlaubsplaner.
+ * @property {string} [contact] Ansprechperson.
+ * @property {string} [office] Institution oder Amt.
+ * @property {string} [phone] Telefonnummer.
+ * @property {string} [email] E-Mailadresse.
+ * @property {Array<number | string>} [cities] Zugehörige Kirchengemeinden.
+ * @property {Array<number | string | { id: number | string }>} [users] Zugehörige Personen.
+ */
+
+/**
+ * Normalisiert eine Personenauswahl zu einer Kennung.
+ *
+ * @param {number | string | { id: number | string }} user Ausgewählte Person.
+ * @returns {number | string} Kennung der Person.
+ */
+function userId(user) {
+    if (isNaN(Number(user))) {
+        return /** @type {{ id: number | string }} */ (user).id
+    }
+    return /** @type {number | string} */ (user)
+}
+
 export default {
     name: 'Editor',
     components: { PeopleSelect, FormSelectize, FormInput, FormCheck },
     props: {
         pool: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             required: true,
         },
         cities: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<unknown[]> } */
             type: Array,
             required: true,
         },
         people: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<unknown[]> } */
             type: Array,
             required: true,
         },
     },
     data() {
+        const pool = /** @type {PoolData} */ (this.pool)
+        const cities = /** @type {Array<{ id: number | string }>} */ (
+            /** @type {unknown} */ (pool['cities'] || [])
+        )
+        const users = /** @type {Array<{ id: number | string }>} */ (
+            /** @type {unknown} */ (pool['users'] || [])
+        )
+
         return {
-            myPool: this.pool
+            myPool: pool.id
                 ? {
-                      ...this.pool,
-                      cities: this.pool.cities.map(
-                          (/** @type {{ id: number | string }} */ city) => city.id,
-                      ),
-                      users: this.pool.users.map(
-                          (/** @type {{ id: number | string }} */ user) => user.id,
-                      ),
+                      ...pool,
+                      cities: cities.map((city) => city.id),
+                      users: users.map((user) => user.id),
                   }
                 : {
                       id: null,
@@ -142,26 +177,26 @@ export default {
             return 'Pool "' + this.myPool.name + '" bearbeiten'
         },
         savePool() {
+            const payload = {
+                ...this.myPool,
+                users: /** @type {Array<number | string | { id: number | string }>} */ (
+                    this.myPool.users || []
+                ).map(userId),
+            }
             if (!this.myPool.id) {
-                this.$inertia.post(route('admin.pools.store'), {
-                    ...this.myPool,
-                    users: this.myPool.users.map(
-                        (/** @type {number | string | { id: number | string }} */ user) =>
-                            isNaN(Number(user))
-                                ? /** @type {{ id: number | string }} */ (user).id
-                                : user,
+                this.$inertia.post(
+                    route('admin.pools.store'),
+                    /** @type {import('@inertiajs/core').RequestPayload} */ (
+                        /** @type {unknown} */ (payload)
                     ),
-                })
+                )
             } else {
-                this.$inertia.patch(route('admin.pool.update', { modelId: this.myPool.id }), {
-                    ...this.myPool,
-                    users: this.myPool.users.map(
-                        (/** @type {number | string | { id: number | string }} */ user) =>
-                            isNaN(Number(user))
-                                ? /** @type {{ id: number | string }} */ (user).id
-                                : user,
+                this.$inertia.patch(
+                    route('admin.pool.update', { modelId: this.myPool.id }),
+                    /** @type {import('@inertiajs/core').RequestPayload} */ (
+                        /** @type {unknown} */ (payload)
                     ),
-                })
+                )
             }
         },
     },

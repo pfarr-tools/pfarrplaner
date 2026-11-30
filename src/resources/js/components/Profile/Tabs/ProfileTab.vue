@@ -31,34 +31,40 @@
         <div class="row">
             <div class="col-md-8">
                 <FormInput
-                    v-model="myUser.first_name"
+                    :model-value="myUser.first_name ?? null"
                     name="first_name"
                     label="Vorname"
+                    @update:model-value="myUser.first_name = $event"
                 />
                 <FormInput
-                    v-model="myUser.last_name"
+                    :model-value="myUser.last_name ?? null"
                     name="last_name"
                     label="Nachname"
+                    @update:model-value="myUser.last_name = $event"
                 />
                 <FormInput
-                    v-model="myUser.email"
+                    :model-value="myUser.email ?? null"
                     name="email"
                     label="E-Mailadresse"
+                    @update:model-value="myUser.email = $event"
                 />
                 <FormInput
-                    v-model="myUser.office"
+                    :model-value="myUser.office ?? null"
                     name="office"
                     label="Pfarramt/Büro"
+                    @update:model-value="myUser.office = $event"
                 />
                 <FormTextarea
-                    v-model="myUser.address"
+                    :model-value="myUser.address ?? null"
                     name="address"
                     label="Adresse"
+                    @update:model-value="myUser.address = $event"
                 />
                 <FormInput
-                    v-model="myUser.phone"
+                    :model-value="myUser.phone ?? null"
                     name="phone"
                     label="Telefon"
+                    @update:model-value="myUser.phone = $event"
                 />
             </div>
             <div class="col-md-4">
@@ -69,8 +75,8 @@
                     label="Benutzerbild"
                     :allow-uncropped="false"
                     :cropper-stencil="{ aspectRatio: 1 }"
-                    :attach-route="route('user.attach', { model: user.id })"
-                    :detach-route="route('user.detach', { model: user.id })"
+                    :attach-route="route('user.attach', { model: myUser.id })"
+                    :detach-route="route('user.detach', { model: myUser.id })"
                 />
             </div>
         </div>
@@ -82,19 +88,33 @@ import FormInput from '../../Ui/forms/FormInput.vue'
 import FormTextarea from '../../Ui/forms/FormTextarea.vue'
 import FormImageAttacher from '../../Ui/forms/FormImageAttacher.vue'
 
+/**
+ * Benutzerdatensatz, der im Profil bearbeitet wird.
+ *
+ * @typedef {Object} ProfileUser
+ * @property {number|string} id Kennung des Benutzers.
+ * @property {string} [first_name] Vorname.
+ * @property {string} [last_name] Nachname.
+ * @property {string} [email] E-Mail-Adresse.
+ * @property {string} [office] Pfarramt oder Büro.
+ * @property {string} [address] Adresse.
+ * @property {string} [phone] Telefonnummer.
+ * @property {string|null} image Pfad zum Benutzerbild.
+ */
+
 export default {
     name: 'ProfileTab',
     components: { FormImageAttacher, FormTextarea, FormInput },
     props: {
         user: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             default: undefined,
         },
     },
     data() {
         return {
-            myUser: this.user,
+            myUser: /** @type {ProfileUser} */ (/** @type {unknown} */ (this.user)),
         }
     },
 }

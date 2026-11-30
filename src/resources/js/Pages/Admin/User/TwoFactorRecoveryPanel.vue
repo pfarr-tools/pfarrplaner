@@ -114,12 +114,12 @@ export default {
     name: 'TwoFactorRecoveryPanel',
     props: {
         canRecover: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<boolean> } */
             type: Boolean,
             default: false,
         },
         unavailableReason: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<string | null> } */
             type: String,
             default: '',
         },
@@ -133,7 +133,7 @@ export default {
             },
         },
         recoveryRoute: {
-            /** @type {import('vue').PropType<any>} */
+            /** @type {import('vue').PropType<string | null>} */
             type: String,
             required: true,
         },
@@ -187,7 +187,7 @@ export default {
             this.error = ''
             const panel = this
             this.$inertia.post(
-                this.recoveryRoute,
+                this.recoveryRoute ?? '',
                 {
                     code: this.code,
                     support_reference: this.supportReference,

@@ -47,12 +47,15 @@
 
 <script>
 import FormSelectize from '../../Ui/forms/FormSelectize.vue'
+
+/** @typedef {{ ministries?: Array<string | number>, locations?: Array<string | number> }} MissingEntriesConfig */
+
 export default {
     name: 'MissingEntriesTabConfig',
     components: { FormSelectize },
     props: {
         tab: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             required: true,
         },
@@ -75,7 +78,7 @@ export default {
         })
         return {
             myMinistries: myMinistries,
-            myConfig: this.tab.config,
+            myConfig: /** @type {MissingEntriesConfig} */ (this.tab['config'] || {}),
         }
     },
 }

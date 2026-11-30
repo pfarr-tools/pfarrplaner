@@ -32,6 +32,11 @@ import { AbstractPronounSet } from './AbstractPronounSet'
  *
  */
 export class ErPronounSet extends AbstractPronounSet {
+    /**
+     * Ersatzwörter für männliche Personen in liturgischen Textvorlagen.
+     *
+     * @override
+     */
     data = {
         er: 'er',
         seiner: 'seiner',

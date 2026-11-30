@@ -66,7 +66,7 @@
                                 :key="stream.service.id"
                                 class="my-1"
                             >
-                                <div>{{ stream.service.titleText || '' }}</div>
+                                <div>{{ stream.service['titleText'] || '' }}</div>
                                 <div>
                                     {{ moment(stream.service.date).locale('de').format('LLLL') }}
                                 </div>
@@ -75,21 +75,29 @@
                         </div>
                         <div class="col-md-6">
                             <div
-                                v-if="localStreams.streams.length == 1"
+                                v-if="activeStream(localStreams.streams)"
                                 class="mb-1"
                             >
                                 <a
                                     class="btn btn-light"
-                                    :href="localStreams.streams[0].service.youtube_url || undefined"
+                                    :href="
+                                        activeStream(localStreams.streams)?.service.youtube_url ||
+                                        undefined
+                                    "
                                     target="_blank"
                                     title="Gehe zum Livestream auf YouTube"
                                     ><span class="mdi mdi-youtube" />
                                     <span class="d-none d-md-inline">Video</span>
                                 </a>
                                 <a
-                                    v-if="dashboardUrl(localStreams.streams[0].service)"
+                                    v-if="
+                                        activeStream(localStreams.streams)?.service &&
+                                        dashboardUrl(activeStream(localStreams.streams)?.service)
+                                    "
                                     class="btn btn-light"
-                                    :href="dashboardUrl(localStreams.streams[0].service)"
+                                    :href="
+                                        dashboardUrl(activeStream(localStreams.streams)?.service)
+                                    "
                                     target="_blank"
                                     title="Gehe zum Live Dashboard auf YouTube"
                                     ><span class="mdi mdi-video" />
@@ -98,7 +106,7 @@
                                     class="btn btn-light"
                                     :href="
                                         route('broadcast.refresh', [
-                                            localStreams.streams[0].service.id,
+                                            activeStream(localStreams.streams)?.service.id,
                                         ])
                                     "
                                     title="Beschreibung auf YouTube erneuern"
@@ -217,7 +225,7 @@ export default {
     components: { NavButton, CheckedProcessItem, DetailsInfo, FakeTable },
     props: {
         title: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<string | null> } */
             type: String,
             default: '',
         },
@@ -262,6 +270,15 @@ export default {
     },
     methods: {
         /**
+         * Liefert den einzigen aktiven Stream einer Ortsgruppe.
+         *
+         * @param {import('./homeScreenTypes').ActiveStream[]} streams Streams der Ortsgruppe.
+         * @returns {import('./homeScreenTypes').ActiveStream | undefined} Aktiver Stream.
+         */
+        activeStream(streams) {
+            return streams.length === 1 ? streams[0] : undefined
+        },
+        /**
          * Löscht einen Livestream nach Rückfrage.
          *
          * @param {import('./homeScreenTypes').HomeScreenService} service Gottesdienst mit Stream.
@@ -276,11 +293,11 @@ export default {
         /**
          * Erzeugt die URL zum YouTube-Live-Dashboard, sofern ein Stream existiert.
          *
-         * @param {import('./homeScreenTypes').HomeScreenService} service Gottesdienst mit Stream.
+         * @param {import('./homeScreenTypes').HomeScreenService | undefined} service Gottesdienst mit Stream.
          * @returns {string | undefined} URL des Dashboards.
          */
         dashboardUrl(service) {
-            if (!service.city?.youtube_channel_url) return undefined
+            if (!service?.city?.youtube_channel_url) return undefined
             if (!service.youtube_url) return undefined
             const videoId = service.youtube_url
                 .replace('https://youtu.be/', '')

@@ -95,23 +95,28 @@ export default {
     },
     props: {
         cities: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<unknown[]> } */
             type: Array,
             /** Liefert eine leere Liste als Standardwert. */
             default: () => [],
         },
         locations: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<unknown[]> } */
             type: Array,
             /** Liefert eine leere Liste als Standardwert. */
             default: () => [],
         },
     },
     data() {
+        /** @type {Array<{ id: number | string }>} */
+        const cities = /** @type {Array<{ id: number | string }>} */ (this.cities)
+        /** @type {Array<{ id: number | string }>} */
+        const locations = /** @type {Array<{ id: number | string }>} */ (this.locations)
+
         return {
             myForm: {
-                cities: this.cities.length ? [this.cities[0].id] : [],
-                locations: this.locations.length ? [this.locations[0].id] : [],
+                cities: cities.length ? [cities[0]?.id ?? null] : [],
+                locations: locations.length ? [locations[0]?.id ?? null] : [],
                 maxBaptisms: 3,
                 limit: 5,
                 listType: 'table-cities',

@@ -108,12 +108,12 @@ export default {
     name: 'Modal',
     props: {
         title: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<string | null> } */
             type: String,
             default: '',
         },
         allowCancel: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<boolean> } */
             type: Boolean,
             default: true,
         },
@@ -146,12 +146,12 @@ export default {
             default: '90vw',
         },
         minHeight: {
-            /** @type {import('vue').PropType<any>} */
+            /** @type {import('vue').PropType<string | null>} */
             type: String,
             default: '',
         },
         maxHeight: {
-            /** @type {import('vue').PropType<any>} */
+            /** @type {import('vue').PropType<string | null>} */
             type: String,
             default: '',
         },
@@ -164,7 +164,7 @@ export default {
     },
     mounted() {
         document.body.classList.add('modal-open')
-        this.$emit('shown', this.$refs.body)
+        this.$emit('shown', this.$refs['body'])
     },
     methods: {
         closeModal() {

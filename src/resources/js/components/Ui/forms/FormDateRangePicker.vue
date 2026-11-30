@@ -53,12 +53,12 @@
         />
         <input
             type="hidden"
-            :name="nameFrom"
+            :name="nameFrom ?? undefined"
             :value="hiddenFrom"
         />
         <input
             type="hidden"
-            :name="nameTo"
+            :name="nameTo ?? undefined"
             :value="hiddenTo"
         />
     </FormGroup>
@@ -89,27 +89,27 @@ export default {
             default: null,
         },
         label: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<string | null> } */
             type: String,
             default: '',
         },
         nameFrom: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<string | null> } */
             type: String,
             default: '',
         },
         nameTo: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<string | null> } */
             type: String,
             default: '',
         },
         isoDate: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<boolean> } */
             type: Boolean,
             default: false,
         },
         disabled: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<boolean> } */
             type: Boolean,
             default: false,
         },

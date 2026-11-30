@@ -30,8 +30,9 @@
     <div class="liturgy-item-reading-editor">
         <FormInput
             id="readingEditorTitle"
-            v-model="editedElement.title"
+            :model-value="editedElement.title ?? null"
             label="Titel im Ablaufplan"
+            @update:model-value="editedElement.title = $event"
         />
         <FormTextarea
             v-model="editedElement.data.intro"
@@ -39,9 +40,10 @@
             class="mb-1"
         />
         <FormBibleReferenceInput
-            v-model="editedElement.data.reference"
+            :model-value="editedElement.data.reference ?? null"
             :sources="textSources"
             :allow-own-version="true"
+            @update:model-value="editedElement.data.reference = $event"
         />
         <div
             v-if="
@@ -56,8 +58,9 @@
                 label="Eigener Text"
             />
             <FormInput
-                v-model="editedElement.data.customSource"
+                :model-value="editedElement.data.customSource ?? null"
                 label="Eigene Quellenangabe"
+                @update:model-value="editedElement.data.customSource = $event"
             />
         </div>
         <FormCheck
@@ -145,8 +148,8 @@ export default {
                 return
             }
             const parts = ref.split('[')
-            const myReference = parts[0].trim()
-            const myVersion = parts.length > 1 ? parts[1].replace(']', '').trim() : ''
+            const myReference = parts[0]?.trim() ?? ''
+            const myVersion = parts.length > 1 ? (parts[1]?.replace(']', '').trim() ?? '') : ''
             axios
                 .get(route('bible.text', { reference: myReference, version: myVersion }))
                 .then((result) => {

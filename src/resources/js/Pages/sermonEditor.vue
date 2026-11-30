@@ -663,7 +663,7 @@ export default {
             this.editorText
                 .chain()
                 .focus()
-                .insertContent(funeral.life || '')
+                .insertContent(funeral['life'] || '')
                 .run()
         },
     },

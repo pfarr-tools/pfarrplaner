@@ -80,13 +80,13 @@ export default {
     },
     props: {
         people: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<unknown[]> } */
             type: Array,
             /** Liefert eine leere Liste als Standardwert. */
             default: () => [],
         },
         cities: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<unknown[]> } */
             type: Array,
             /** Liefert eine leere Liste als Standardwert. */
             default: () => [],
@@ -95,9 +95,10 @@ export default {
     data() {
         const myStart = moment().startOf('year')
         const myEnd = moment().endOf('year')
+        const firstCity = /** @type {{ id: string | number } | undefined} */ (this.cities[0])
 
         return {
-            myCities: this.cities.length ? [this.cities[0].id] : null,
+            myCities: firstCity ? [firstCity.id] : null,
             myPeople: [],
             myStart,
             myEnd,

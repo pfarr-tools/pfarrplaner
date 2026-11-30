@@ -44,8 +44,8 @@
             <CityLocationFilter
                 v-model:city-model-value="myCities"
                 v-model:location-model-value="myLocations"
-                :cities="cities"
-                :locations="locations"
+                :cities="filterCities"
+                :locations="filterLocations"
                 city-label="Plan für folgende Kirchengemeinden erstellen"
                 location-label="Auf folgende Orte beschränken"
                 location-placeholder="Leer lassen für alle Orte"
@@ -104,6 +104,10 @@ const emptyArrayDefault = () => []
  */
 const emptyObjectDefault = () => ({})
 
+/** @typedef {string | number} FilterValue */
+/** @typedef {{ id?: FilterValue, city_id?: FilterValue, [key: string]: unknown }} FilterLocation */
+/** @typedef {{ id: FilterValue, [key: string]: unknown }} CityOption */
+
 export default {
     name: 'Setup',
     components: {
@@ -117,17 +121,17 @@ export default {
     },
     props: {
         cities: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<unknown[]> } */
             type: Array,
             default: emptyArrayDefault,
         },
         locations: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<unknown[]> } */
             type: Array,
             default: emptyArrayDefault,
         },
         ministries: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             default: emptyObjectDefault,
         },
@@ -137,6 +141,8 @@ export default {
         for (const key in this.ministries) {
             myMinistries.push({ id: key, name: this.ministries[key] })
         }
+
+        const cities = /** @type {CityOption[]} */ (/** @type {unknown} */ (this.cities))
 
         const pageProps = /** @type {import('../../Inputs/Types/PageTypes').PageProps} */ (
             /** @type {unknown} */ (this.$page.props)
@@ -148,11 +154,29 @@ export default {
             myEnd: moment().endOf('year'),
             myMinistries,
             mySelectedMinistries: ['P'],
-            myCities: this.cities.length > 0 ? [this.cities[0].id] : [],
+            myCities: cities.length > 0 && cities[0] ? [cities[0].id] : [],
             myLocations: [],
             myFileFormat: 'pdf',
             includeHeader: true,
         }
+    },
+    computed: {
+        /**
+         * Liefert die Kirchengemeinden in der vom Filter erwarteten Struktur.
+         *
+         * @returns {FilterValue[]} Kennungen der Kirchengemeinden.
+         */
+        filterCities() {
+            return /** @type {FilterValue[]} */ (/** @type {unknown} */ (this.cities))
+        },
+        /**
+         * Liefert die Orte in der vom Filter erwarteten Struktur.
+         *
+         * @returns {FilterLocation[]} Orte mit ihren Kennungen.
+         */
+        filterLocations() {
+            return /** @type {FilterLocation[]} */ (/** @type {unknown} */ (this.locations))
+        },
     },
     methods: {
         renderReport() {

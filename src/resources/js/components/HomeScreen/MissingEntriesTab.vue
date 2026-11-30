@@ -83,22 +83,22 @@ export default {
     components: { BasicInfo, DetailsInfo, FakeTable },
     props: {
         title: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<string | null> } */
             type: String,
             default: '',
         },
         description: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<string | null> } */
             type: String,
             default: '',
         },
         user: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             default: null,
         },
         settings: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             /** Ohne übergebene Einstellungen werden die Standardwerte verwendet. */
             default: () => ({}),
@@ -110,7 +110,7 @@ export default {
             default: () => [],
         },
         count: {
-            /** @type {import('vue').PropType<any>} */
+            /** @type {import('vue').PropType<number | null>} */
             type: Number,
             default: 0,
         },
@@ -138,13 +138,13 @@ export default {
             ministries.forEach((ministry) => {
                 let examine = null
                 switch (ministry) {
-                    case labels.pastor:
+                    case labels['pastor']:
                         examine = service.pastors
                         break
-                    case labels.organist:
+                    case labels['organist']:
                         examine = service.organists
                         break
-                    case labels.sacristan:
+                    case labels['sacristan']:
                         examine = service.sacristans
                         break
                     default:

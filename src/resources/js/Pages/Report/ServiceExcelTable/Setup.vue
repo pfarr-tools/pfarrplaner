@@ -27,8 +27,8 @@
             <CityLocationFilter
                 v-model:city-model-value="myCities"
                 v-model:location-model-value="myLocations"
-                :cities="cities"
-                :locations="locations"
+                :cities="filterCities"
+                :locations="filterLocations"
                 city-label="Tabelle für folgende Kirchengemeinden erstellen"
                 location-label="Auf folgende Orte beschränken"
                 location-placeholder="Leer lassen für alle Orte"
@@ -71,6 +71,10 @@ import FormDateRangePicker from '../../../components/Ui/forms/FormDateRangePicke
 import CityLocationFilter from '../../../components/Reports/CityLocationFilter.vue'
 import { submitReportForm } from '../../../helpers/submitReportForm'
 
+/** @typedef {string | number} FilterValue */
+/** @typedef {{ id?: FilterValue, city_id?: FilterValue, [key: string]: unknown }} FilterLocation */
+/** @typedef {{ id: FilterValue, [key: string]: unknown }} CityRecord */
+
 export default {
     name: 'Setup',
     components: {
@@ -83,7 +87,7 @@ export default {
     },
     props: {
         cities: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<unknown[]> } */
             type: Array,
             /**
              * Liefert als Standardwert eine leere Liste.
@@ -91,7 +95,7 @@ export default {
             default: () => [],
         },
         locations: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<unknown[]> } */
             type: Array,
             /**
              * Liefert als Standardwert eine leere Liste.
@@ -99,7 +103,7 @@ export default {
             default: () => [],
         },
         ministries: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<unknown[]> } */
             type: Array,
             /**
              * Liefert als Standardwert eine leere Liste.
@@ -107,7 +111,7 @@ export default {
             default: () => [],
         },
         savedMinistries: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<unknown[]> } */
             type: Array,
             /**
              * Liefert als Standardwert eine leere Liste.
@@ -115,7 +119,7 @@ export default {
             default: () => [],
         },
         readableHeaders: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<unknown[]> } */
             type: Array,
             /**
              * Liefert als Standardwert eine leere Liste.
@@ -136,15 +140,36 @@ export default {
         },
     },
     data() {
+        const cities = /** @type {CityRecord[]} */ (/** @type {unknown} */ (this.cities))
+        const firstCityId = cities[0]?.id
+
         return {
             myMinistries: this.savedMinistries || [],
-            myCities: this.cities.length > 0 ? [this.cities[0].id] : [],
+            myCities: firstCityId === undefined ? [] : [firstCityId],
             myLocations: [],
             myReadableHeaders: this.readableHeaders || 0,
             myServicesOnly: this.servicesOnly ?? 1,
             myStart: this.start,
             myEnd: this.end,
         }
+    },
+    computed: {
+        /**
+         * Liefert die Kirchengemeinden in der von CityLocationFilter erwarteten Struktur.
+         *
+         * @returns {FilterValue[]} Kennungen der Kirchengemeinden.
+         */
+        filterCities() {
+            return /** @type {FilterValue[]} */ (/** @type {unknown} */ (this.cities))
+        },
+        /**
+         * Liefert die Orte in der von CityLocationFilter erwarteten Struktur.
+         *
+         * @returns {FilterLocation[]} Orte der Auswahl.
+         */
+        filterLocations() {
+            return /** @type {FilterLocation[]} */ (/** @type {unknown} */ (this.locations))
+        },
     },
     methods: {
         renderReport() {

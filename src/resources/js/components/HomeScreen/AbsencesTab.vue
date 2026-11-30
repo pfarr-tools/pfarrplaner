@@ -76,7 +76,7 @@
                     <div class="col-md-3 text-end">
                         <a
                             class="btn btn-primary"
-                            :href="route('absence.edit', [absence.id])"
+                            :href="route('absence.edit', [absence['id']])"
                             title="Eintrag bearbeiten"
                         >
                             <span class="mdi mdi-pencil" />
@@ -103,7 +103,7 @@
                                     :href="
                                         route('reports.render', {
                                             report: 'leaveRequestForm',
-                                            absence: absence.id,
+                                            absence: absence['id'],
                                         })
                                     "
                                 >
@@ -115,7 +115,7 @@
                                     :href="
                                         route('reports.render', {
                                             report: 'travelRequestForm',
-                                            absence: absence.id,
+                                            absence: absence['id'],
                                         })
                                     "
                                 >
@@ -216,12 +216,12 @@ export default {
     components: { FakeTable },
     props: {
         title: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<string | null> } */
             type: String,
             default: null,
         },
         description: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<string | null> } */
             type: String,
             default: null,
         },
@@ -231,7 +231,7 @@ export default {
             required: true,
         },
         settings: {
-            /** @type {import('vue').PropType<any>} */
+            /** @type {import('vue').PropType<Record<string, unknown>>} */
             type: Object,
             default: emptyObjectDefault,
         },
@@ -252,12 +252,12 @@ export default {
             default: () => [],
         },
         count: {
-            /** @type {import('vue').PropType<any>} */
+            /** @type {import('vue').PropType<number | null>} */
             type: Number,
             default: null,
         },
         config: {
-            /** @type {import('vue').PropType<any>} */
+            /** @type {import('vue').PropType<Record<string, unknown>>} */
             type: Object,
             default: emptyObjectDefault,
         },

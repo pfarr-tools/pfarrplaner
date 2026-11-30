@@ -32,6 +32,11 @@ import { AbstractPronounSet } from './AbstractPronounSet'
  *
  */
 export class SiePronounSet extends AbstractPronounSet {
+    /**
+     * Setzt die "Sie"-Form der Pronomen und Verwandtschaftsbezeichnungen.
+     *
+     * @override
+     */
     data = {
         er: 'sie',
         seiner: 'ihrer',

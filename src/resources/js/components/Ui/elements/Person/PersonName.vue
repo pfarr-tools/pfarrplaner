@@ -43,25 +43,31 @@ export default {
     name: 'PersonName',
     props: {
         person: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             default: undefined,
         },
         lastFirst: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<boolean> } */
             type: Boolean,
             default: false,
         },
         lastBold: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<boolean> } */
             type: Boolean,
             default: false,
         },
     },
     data() {
+        const person = /** @type {{ first_name?: string, last_name?: string, name?: string }} */ (
+            this.person || {}
+        )
+        /** @type {string[]} Einzelteile des Anzeigenamens. */
+        const nameParts = (person['name'] || '').split(' ')
+
         return {
-            first: this.person.first_name || this.person.name.split(' ')[0],
-            last: this.person.last_name || this.person.name.split(' ')[1],
+            first: person['first_name'] || nameParts[0] || '',
+            last: person['last_name'] || nameParts[1] || '',
         }
     },
 }

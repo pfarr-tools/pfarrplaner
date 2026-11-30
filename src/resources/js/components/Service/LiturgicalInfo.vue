@@ -32,7 +32,7 @@
             {{ liturgy.Bezeichnung }}
         </span>
         <span
-            v-if="service.isAlternateProprium"
+            v-if="isAlternateProprium"
             class="mdi mdi-calendar text-warning"
             :title="'In den Gottesdiensteinstellungen wurde ein vom normalen Kalender abweichendes Proprium festgelegt.'"
         />
@@ -42,13 +42,13 @@
         <div>
             <span
                 class="mdi mdi-view-list indicator"
-                :class="{ 'indicator-active': service.hasLiturgy }"
-                :title="(service.hasLiturgy ? '' : 'keine ') + 'Liturgie vorhanden'"
+                :class="{ 'indicator-active': hasLiturgy }"
+                :title="(hasLiturgy ? '' : 'keine ') + 'Liturgie vorhanden'"
             />
             <span
                 class="mdi mdi-microphone indicator"
-                :class="{ 'indicator-active': service.hasSermon }"
-                :title="(service.hasSermon ? '' : 'keine ') + 'Predigt vorhanden'"
+                :class="{ 'indicator-active': hasSermon }"
+                :title="(hasSermon ? '' : 'keine ') + 'Predigt vorhanden'"
             />
         </div>
     </div>
@@ -57,20 +57,52 @@
 <script>
 import BibleReference from '../LiturgyEditor/Elements/BibleReference.vue'
 
+/**
+ * @typedef {Object} LiturgicalInfo
+ * @property {string} [Bezeichnung] Bezeichnung des Propriums.
+ * @property {string | { Bibelstelle?: string, URL?: string | null }} [Predigt] Predigttext.
+ */
+
 export default {
     name: 'LiturgicalInfo',
     components: { BibleReference },
     props: {
         service: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             default: null,
         },
     },
     data() {
         return {
-            liturgy: this.service.liturgicalInfo,
+            liturgy: /** @type {LiturgicalInfo} */ (this.service['liturgicalInfo'] || {}),
         }
+    },
+    computed: {
+        /**
+         * Zeigt an, ob ein abweichendes Proprium festgelegt wurde.
+         *
+         * @returns {boolean} Ob ein abweichendes Proprium vorliegt.
+         */
+        isAlternateProprium() {
+            return Boolean(this.service['isAlternateProprium'])
+        },
+        /**
+         * Zeigt an, ob eine Liturgie vorhanden ist.
+         *
+         * @returns {boolean} Ob eine Liturgie vorhanden ist.
+         */
+        hasLiturgy() {
+            return Boolean(this.service['hasLiturgy'])
+        },
+        /**
+         * Zeigt an, ob eine Predigt vorhanden ist.
+         *
+         * @returns {boolean} Ob eine Predigt vorhanden ist.
+         */
+        hasSermon() {
+            return Boolean(this.service['hasSermon'])
+        },
     },
 }
 </script>

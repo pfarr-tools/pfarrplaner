@@ -43,27 +43,27 @@ export default {
     name: 'TextStats',
     props: {
         text: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<string | null> } */
             type: String,
             default: '',
         },
         timeOnly: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<boolean> } */
             type: Boolean,
             default: false,
         },
         hideHours: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<boolean> } */
             type: Boolean,
             default: false,
         },
         wpm: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<number | null> } */
             type: Number,
             default: 0,
         },
         speechTimeLabel: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<string | null> } */
             type: String,
             default: '',
         },
@@ -75,7 +75,7 @@ export default {
          * @returns {number} Anzahl der Wörter.
          */
         wordCount() {
-            return this.text.trim().split(/\s+/).length
+            return (this.text || '').trim().split(/\s+/).length
         },
         /**
          * Formatiert eine Zeitangabe im Format HH:MM:SS.

@@ -51,7 +51,7 @@ export default {
     name: 'NavButton',
     props: {
         type: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<string | null> } */
             type: String,
             default: 'light',
         },

@@ -72,17 +72,17 @@ export default {
     components: { FormGroup, Multiselect },
     props: {
         label: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<string | null> } */
             type: String,
             default: '',
         },
         id: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<string | null> } */
             type: String,
             default: '',
         },
         name: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<string | null> } */
             type: String,
             default: '',
         },
@@ -95,23 +95,23 @@ export default {
             default: null,
         },
         help: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<string | null> } */
             type: String,
             default: '',
         },
         placeholder: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<string | null> } */
             type: String,
             default: '',
         },
         locations: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<unknown[]> } */
             type: Array,
             /** Ohne übergebene Orte steht keine Auswahl zur Verfügung. */
             default: () => [],
         },
         error: {
-            /** @type {import('vue').PropType<any>} */
+            /** @type {import('vue').PropType<string | null>} */
             type: String,
             default: '',
         },
@@ -151,13 +151,13 @@ export default {
                 cityGroups[cityName].push(item)
             })
 
-            /** @type {Array<{label: string, options: unknown[]}>} */
+            /** @type {Array<{label: string, options: Array<{id: number|string, name?: string}>}>} */
             const groupedOptions = Object.keys(cityGroups).map((cityName) => ({
                 label: cityName,
-                options: cityGroups[cityName],
+                options: cityGroups[cityName] ?? [],
             }))
 
-            /** @type {Array<{id: unknown, name: unknown}>} */
+            /** @type {Array<{id: number|string, name?: string}>} */
             const freiOptions = []
             const currentValues = this.multiple
                 ? Array.isArray(this.myValue)
@@ -171,7 +171,8 @@ export default {
                     String(value).trim() !== '' &&
                     isNaN(Number(value))
                 ) {
-                    freiOptions.push({ id: value, name: value })
+                    const freeText = /** @type {string} */ (/** @type {unknown} */ (value))
+                    freiOptions.push({ id: freeText, name: freeText })
                 }
             })
 

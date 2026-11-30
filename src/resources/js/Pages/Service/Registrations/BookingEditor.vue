@@ -30,11 +30,11 @@
     <admin-layout
         :title="
             'Neue Anmeldung für: ' +
-            service.titleText +
+            serviceInfo.titleText +
             ' am ' +
-            moment(service.date).locale('de').format('DD.MM.YYYY') +
+            moment(serviceInfo.date).locale('de').format('DD.MM.YYYY') +
             ' um ' +
-            moment(service.date).locale('de').format('HH:mm') +
+            moment(serviceInfo.date).locale('de').format('HH:mm') +
             ' Uhr'
         "
     >
@@ -46,15 +46,17 @@
             @submit.prevent="register"
         >
             <FormInput
-                v-model="record.name"
+                :model-value="record.name ?? null"
                 name="name"
                 label="Nachname"
                 required
+                @update:model-value="record.name = $event"
             />
             <FormInput
-                v-model="record.first_name"
+                :model-value="record.first_name ?? null"
                 name="first_name"
                 label="Vorname"
+                @update:model-value="record.first_name = $event"
             />
             <FormTextarea
                 v-model="record.contact"
@@ -63,15 +65,17 @@
                 required
             />
             <FormInput
-                v-model="record.email"
+                :model-value="record.email ?? null"
                 name="email"
                 label="E-Mailadresse"
+                @update:model-value="record.email = $event"
             />
             <FormInput
-                v-model="record.number"
+                :model-value="record.number ?? null"
                 name="number"
                 label="Anzahl Personen"
                 type="number"
+                @update:model-value="record.number = $event"
             />
             <hr />
             <h3>Manuelle Platzierung</h3>
@@ -82,21 +86,24 @@
                 Felder einfach leer, um automatisch eine Position für diese Anmeldung zu finden.
             </p>
             <FormInput
-                v-model="record.fixed_seat"
+                :model-value="record.fixed_seat ?? null"
                 name="fixed_seat"
                 label="Fester Sitzplatz"
                 placeholder="z.B. 1 für ganze Reihe 1, 1A für Platz 1A"
+                @update:model-value="record.fixed_seat = $event"
             />
             <FormInput
-                v-model="record.override_seats"
+                :model-value="record.override_seats ?? null"
                 name="override_seats"
                 label="Abweichende Platzzahl an diesem Platz"
                 type="number"
+                @update:model-value="record.override_seats = $event"
             />
             <FormInput
-                v-model="record.override_split"
+                :model-value="record.override_split ?? null"
                 name="override_split"
                 label="Abweichende Aufteilung der betroffenen Reihe"
+                @update:model-value="record.override_split = $event"
             />
         </form>
     </admin-layout>
@@ -107,32 +114,71 @@ import SaveButton from '../../../components/Ui/buttons/SaveButton.vue'
 import FormInput from '../../../components/Ui/forms/FormInput.vue'
 import FormTextarea from '../../../components/Ui/forms/FormTextarea.vue'
 
+/**
+ * Gottesdienst, für den die Anmeldung erfasst wird.
+ *
+ * @typedef {Object} ServiceInfo
+ * @property {string} [titleText] Angezeigter Titel des Gottesdienstes.
+ * @property {string} [date] Datum und Uhrzeit des Gottesdienstes.
+ */
+
+/**
+ * Anmeldung mit den Feldern der manuellen Platzierung.
+ *
+ * @typedef {Object} BookingRecord
+ * @property {number|string} [id] Kennung der Anmeldung.
+ * @property {string} [name] Nachname.
+ * @property {string} [first_name] Vorname.
+ * @property {string} [contact] Kontaktdaten.
+ * @property {string} [email] E-Mail-Adresse.
+ * @property {number|string} [number] Anzahl Personen.
+ * @property {string} [fixed_seat] Fester Sitzplatz.
+ * @property {number|string} [override_seats] Abweichende Platzzahl.
+ * @property {string} [override_split] Abweichende Aufteilung der Reihe.
+ */
+
 export default {
     name: 'BookingEditor',
     components: { FormTextarea, FormInput, SaveButton },
     props: {
         service: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             default: undefined,
         },
         booking: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             default: undefined,
         },
     },
     data() {
         return {
-            record: this.booking,
+            record: /** @type {BookingRecord} */ (/** @type {unknown} */ (this.booking)),
+            serviceInfo: /** @type {ServiceInfo} */ (/** @type {unknown} */ (this.service)),
         }
     },
     methods: {
+        /**
+         * Speichert die Anmeldung neu oder aktualisiert sie.
+         *
+         * @returns {void}
+         */
         register() {
             if (this.record.id) {
-                this.$inertia.patch(route('booking.update', this.record.id), this.record)
+                this.$inertia.patch(
+                    route('booking.update', [this.record.id]),
+                    /** @type {import('@inertiajs/core').RequestPayload} */ (
+                        /** @type {unknown} */ (this.record)
+                    ),
+                )
             } else {
-                this.$inertia.post(route('booking.store'), this.record)
+                this.$inertia.post(
+                    route('booking.store'),
+                    /** @type {import('@inertiajs/core').RequestPayload} */ (
+                        /** @type {unknown} */ (this.record)
+                    ),
+                )
             }
         },
     },

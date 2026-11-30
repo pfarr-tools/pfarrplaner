@@ -30,7 +30,7 @@
     <div class="dimissorial-url">
         <b>Link zum automatischen Erteilen des Dimissoriale:</b>
         <a
-            :href="url"
+            :href="url ?? undefined"
             target="_blank"
             >{{ url }}</a
         >
@@ -47,7 +47,7 @@ export default {
     name: 'DimissorialUrl',
     props: {
         url: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<string | null> } */
             type: String,
             required: true,
         },
@@ -55,7 +55,7 @@ export default {
     methods: {
         copyToClipboard() {
             const cb = navigator.clipboard
-            cb.writeText(this.url).then(() => {})
+            cb.writeText(this.url ?? '').then(() => {})
         },
     },
 }

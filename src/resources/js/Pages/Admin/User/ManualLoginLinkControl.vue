@@ -76,7 +76,7 @@ export default {
     name: 'ManualLoginLinkControl',
     props: {
         userId: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<number | null> } */
             type: Number,
             required: true,
         },
@@ -149,7 +149,7 @@ export default {
                 this.copyStatus = 'Anmeldelink wurde kopiert.'
             } catch {
                 const input = /** @type {HTMLInputElement | null | undefined} */ (
-                    this.$refs.linkInput
+                    this.$refs['linkInput']
                 )
                 input?.focus()
                 input?.select()

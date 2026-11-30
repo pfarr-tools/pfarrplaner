@@ -48,7 +48,7 @@
             collapsed-header="Backups"
         >
             <div
-                v-for="backup in backups"
+                v-for="backup in backupStatuses"
                 :key="backup.disk"
                 class="row"
             >
@@ -91,12 +91,26 @@
 import FakeTable from '../Ui/FakeTable.vue'
 import CheckedProcessItem from '../Ui/elements/CheckedProcessItem.vue'
 
+/**
+ * Status eines Backup-Ziels, wie er vom HomeScreen-Tab geliefert wird.
+ *
+ * @typedef {{
+ *     disk: string,
+ *     diskCheck: boolean,
+ *     reachable: boolean,
+ *     healthy: boolean,
+ *     amount: number | string,
+ *     newest: string | null,
+ *     usedStorage: string | null
+ * }} BackupStatus
+ */
+
 export default {
     name: 'AdminBackupTab',
     components: { CheckedProcessItem, FakeTable },
     props: {
         backups: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<unknown[]> } */
             type: Array,
             /**
              * Liefert als Standardwert eine leere Liste.
@@ -106,6 +120,16 @@ export default {
     },
     data() {
         return {}
+    },
+    computed: {
+        /**
+         * Liefert die Backup-Statuseinträge mit ihrer dokumentierten Struktur.
+         *
+         * @returns {BackupStatus[]} Typisierte Backup-Statuseinträge.
+         */
+        backupStatuses() {
+            return /** @type {BackupStatus[]} */ (/** @type {unknown} */ (this.backups))
+        },
     },
 }
 </script>

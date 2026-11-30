@@ -154,6 +154,21 @@ import FormCheck from '../../Ui/forms/FormCheck.vue'
 import MinistryRow from '../../Ui/elements/MinistryRow.vue'
 import FormRadioGroup from '../../Ui/forms/FormRadioGroup.vue'
 
+/**
+ * Service fields used by the people editor.
+ *
+ * @typedef {Object} PeopleService
+ * @property {import('../types').ServicePerson[]} pastors Assigned pastors.
+ * @property {import('../types').ServicePerson[]} organists Assigned organists.
+ * @property {import('../types').ServicePerson[]} sacristans Assigned sacristans.
+ * @property {import('../types').MinistryCategories} ministriesByCategory People grouped by ministry.
+ * @property {Record<string, unknown>} city City of the service.
+ * @property {boolean | number} need_predicant Whether a predicant is required.
+ * @property {string} wtc_category WTC category of the service.
+ * @property {string | null} [location] Regular location of the service.
+ * @property {string | null} [special_location] Special location of the service.
+ */
+
 export default {
     name: 'PeopleTab',
     components: {
@@ -164,7 +179,7 @@ export default {
     },
     props: {
         service: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             required: true,
         },
@@ -206,13 +221,18 @@ export default {
     },
     emits: ['count'],
     data() {
-        const myService = this.service
-        if (!myService.ministriesByCategory || myService.ministriesByCategory.length === 0)
+        const myService = /** @type {PeopleService} */ (this.service)
+        const ministriesByCategory =
+            /** @type {import('../types').MinistryCategories & {length?: number}} */ (
+                myService.ministriesByCategory
+            )
+        if (!ministriesByCategory || ministriesByCategory.length === 0)
             myService.ministriesByCategory = {}
         if (Array.isArray(myService.ministriesByCategory)) myService.ministriesByCategory = {}
         if (!myService.ministriesByCategory) myService.ministriesByCategory = {}
         /** @type {string[]} */
-        const defaultMinistries = this.service.city.default_ministries || []
+        const defaultMinistries =
+            /** @type {string[]} */ (myService.city['default_ministries']) || []
         defaultMinistries.forEach((ministry) => {
             if (
                 myService.ministriesByCategory[ministry] === undefined ||
@@ -223,7 +243,7 @@ export default {
 
         return {
             myService,
-            myLocation: this.service.location || this.service.special_location,
+            myLocation: myService.location || myService.special_location,
             locationUpdating: false,
             creditsCopied: false,
         }
@@ -259,29 +279,33 @@ export default {
             const credits = { Liturgie: [], Orgel: [] }
             const sacristanKey = this.labels.sacristan.replaceAll(':in', '')
             credits[sacristanKey] = []
+            const liturgyCredits = credits['Liturgie'] ?? []
+            const organCredits = credits['Orgel'] ?? []
+            const sacristanCredits = credits[sacristanKey] ?? []
 
             /** @type {import('../types').ServicePerson[]} */
             const pastors = this.myService.pastors || []
             pastors.forEach((person) => {
-                credits.Liturgie.push(person.name)
+                liturgyCredits.push(person.name)
             })
             /** @type {import('../types').ServicePerson[]} */
             const organists = this.myService.organists || []
             organists.forEach((person) => {
-                credits.Orgel.push(person.name)
+                organCredits.push(person.name)
             })
             /** @type {import('../types').MinistryCategories} */
             const ministriesByCategory = this.myService.ministriesByCategory || {}
             Object.entries(ministriesByCategory).forEach(([category, people]) => {
-                if (!credits[category]) credits[category] = []
+                const names = credits[category] ?? []
+                credits[category] = names
                 people.forEach((person) => {
-                    credits[category].push(person.name)
+                    names.push(person.name)
                 })
             })
             /** @type {import('../types').ServicePerson[]} */
             const sacristans = this.myService.sacristans || []
             sacristans.forEach((person) => {
-                credits[sacristanKey].push(person.name)
+                sacristanCredits.push(person.name)
             })
 
             /** @type {string[]} */

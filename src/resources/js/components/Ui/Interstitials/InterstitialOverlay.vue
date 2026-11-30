@@ -148,7 +148,7 @@ export default {
          */
         interstitials() {
             const props = /** @type {Record<string, unknown>} */ (this.$page.props)
-            return /** @type {Interstitial[]} */ (props.interstitials || [])
+            return /** @type {Interstitial[]} */ (props['interstitials'] || [])
         },
         /**
          * First interstitial that has not been handled yet.
@@ -163,7 +163,7 @@ export default {
                         !this.deferredKeys.includes(item.key) &&
                         !(
                             this.deferredUntil[item.key] &&
-                            Date.parse(this.deferredUntil[item.key]) > this.currentTime
+                            Date.parse(this.deferredUntil[item.key] ?? '') > this.currentTime
                         )
                     )
                 }) || null
@@ -273,8 +273,8 @@ export default {
                     }
                 } else {
                     this.dismissedKeys.push(key)
-                    this.$settings.interstitials = {
-                        ...(this.$settings.interstitials || {}),
+                    this.$settings['interstitials'] = {
+                        ...(this.$settings['interstitials'] || {}),
                         [key]: { status: action },
                     }
                 }

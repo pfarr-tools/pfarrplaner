@@ -32,31 +32,31 @@
             v-if="showService"
             class="col-md-2"
         >
-            {{ moment(funeral.service.date).format('DD.MM.YYYY') }}<br />
-            {{ funeral.service.timeText }}<br />
-            {{ funeral.service.locationText }}
+            {{ moment(funeralData.service.date).format('DD.MM.YYYY') }}<br />
+            {{ funeralData.service.timeText }}<br />
+            {{ funeralData.service.locationText }}
             <div v-if="showPastor">
-                <Participants :participants="funeral.service.pastors" />
+                <Participants :participants="funeralData.service.pastors ?? []" />
             </div>
         </div>
         <div class="col-md-2">
-            <b>{{ funeral.buried_name }}</b
+            <b>{{ funeralData.buried_name }}</b
             ><br />
             <div
-                v-if="funeral.dob && funeral.dod"
+                v-if="funeralData.dob && funeralData.dod"
                 style="font-size: 0.8em"
             >
-                {{ moment(funeral.dob).format('DD.MM.YYYY') }} -
-                {{ moment(funeral.dod).format('DD.MM.YYYY') }} ({{ funeral.age }})
+                {{ moment(String(funeralData.dob)).format('DD.MM.YYYY') }} -
+                {{ moment(String(funeralData.dod)).format('DD.MM.YYYY') }} ({{ funeralData.age }})
             </div>
             <div style="font-size: 0.8em">
-                {{ funeral.type }}
+                {{ funeralData.type }}
             </div>
         </div>
         <div class="col-md-4">
             <div>
                 <CheckedProcessItem
-                    :check="funeral.appointment"
+                    :check="Boolean(funeralData.appointment)"
                     negative="Trauergespräch noch nicht vereinbart"
                 >
                     <template #positive>
@@ -66,7 +66,7 @@
                         >
                             <span class="mdi mdi-calendar" /> Trauergespräch am
                             {{
-                                DateTime.fromISO(funeral.appointment)
+                                DateTime.fromISO(funeralData.appointment)
                                     .setZone('Europe/Berlin', { keepLocalTime: true })
                                     .setLocale('de')
                                     .toLocaleString(DateTime.DATETIME_SHORT)
@@ -77,30 +77,30 @@
                 </CheckedProcessItem>
                 <DimissorialCheckItem :parent="funeral" />
                 <CheckedProcessItem
-                    :check="funeral.text"
+                    :check="Boolean(funeralData.text)"
                     negative="Predigttext noch nicht eingetragen"
                 >
                     <template #positive>
                         <BibleReference
                             title="Predigttext:"
-                            :perikope="{ Bibelstelle: funeral.text }"
+                            :perikope="{ Bibelstelle: funeralData.text }"
                             inline="1"
                         />
                     </template>
                 </CheckedProcessItem>
                 <CheckedProcessItem
-                    :check="funeral.announcement"
+                    :check="Boolean(funeralData.announcement)"
                     negative="Abkündigungstermin noch nicht festgelegt"
                 >
                     <template #positive>
                         Abkündigung im GD am
-                        {{ moment(funeral.announcement).locale('de').format('LL') }}
+                        {{ moment(String(funeralData.announcement)).locale('de').format('LL') }}
                     </template>
                 </CheckedProcessItem>
             </div>
             <div>
                 <CheckedProcessItem
-                    :check="funeral.processed"
+                    :check="funeralData.processed"
                     positive="Ins Kirchenbuch eingetragen"
                     negative="Noch nicht ins Kirchenbuch eingetragen"
                 />
@@ -108,19 +108,19 @@
         </div>
         <div class="col-md-3">
             <FileDragReceiver
-                :key="Object.keys(myFuneral.attachments).length"
-                :list="myFuneral.attachments"
+                :key="Object.keys(funeralData.attachments).length"
+                :list="funeralData.attachments"
                 multi
-                :upload-route="route('funeral.attach', funeral.id)"
-                @input="myFuneral.attachments = $event"
+                :upload-route="attachmentRoute(funeralData.id)"
+                @input="setAttachments"
             >
                 <Attachment
-                    v-for="(attachment, key) in funeral.attachments"
+                    v-for="(attachment, key) in funeralData.attachments"
                     :key="'attachment_' + key"
                     :attachment="attachment"
                 />
                 <FakeAttachment
-                    :href="route('funeral.form', { funeral: funeral.id })"
+                    :href="route('funeral.form', { funeral: funeralData.id })"
                     title="Formular für Kirchenregisteramt"
                     extension="pdf"
                     icon="mdi mdi-file-pdf-box"
@@ -132,7 +132,7 @@
             <a
                 class="btn btn-sm btn-light"
                 title="Bestattung bearbeiten"
-                :href="route('funerals.edit', { modelId: funeral.id })"
+                :href="route('funerals.edit', { modelId: funeralData.id })"
                 ><span class="mdi mdi-pencil"
             /></a>
             <button
@@ -156,6 +156,26 @@ import BibleReference from '../../LiturgyEditor/Elements/BibleReference.vue'
 import DimissorialCheckItem from '../../RiteEditors/DimissorialCheckItem.vue'
 import { DateTime } from 'luxon'
 
+/**
+ * Bestattung mit den Feldern, die für Anzeige und Bearbeitung genutzt werden.
+ *
+ * @typedef {{
+ *   id: string | number,
+ *   service: import('../../Calendar/calendarTypes').CalendarService,
+ *   buried_name: string,
+ *   dob: string | null,
+ *   dod: string | null,
+ *   age: string | number | null,
+ *   type: string,
+ *   appointment: string,
+ *   text: string,
+ *   announcement: string,
+ *   processed: boolean,
+ *   attachments: import('../../Ui/elements/attachmentTypes').AttachmentRecord[],
+ *   [key: string]: unknown
+ * }} FuneralView
+ */
+
 export default {
     name: 'Funeral',
     components: {
@@ -169,7 +189,7 @@ export default {
     },
     props: {
         funeral: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             default: null,
         },
@@ -183,12 +203,89 @@ export default {
         },
     },
     data() {
+        const source = /** @type {Record<string, unknown>} */ (
+            /** @type {unknown} */ (this.funeral)
+        )
+        /** @type {Record<string, unknown> & { attachments: unknown[] }} */
+        const myFuneral = {
+            ...source,
+            attachments: Array.isArray(source['attachments']) ? source['attachments'] : [],
+        }
+
         return {
-            myFuneral: this.funeral,
             DateTime: DateTime,
+            myFuneral,
         }
     },
+    computed: {
+        /**
+         * Normalisiert die Bestattungsdaten für das Template und die Methoden.
+         *
+         * @returns {FuneralView} Bestattung mit geklärten Feldtypen.
+         */
+        funeralData() {
+            const source = this.myFuneral
+            const service = source['service']
+            const attachments = source['attachments']
+            const buriedName = source['buried_name']
+            const dob = source['dob']
+            const dod = source['dod']
+            const age = source['age']
+            const type = source['type']
+            return /** @type {FuneralView} */ ({
+                ...source,
+                id: source['id'] ?? '',
+                buried_name: typeof buriedName === 'string' ? buriedName : '',
+                dob: typeof dob === 'string' ? dob : null,
+                dod: typeof dod === 'string' ? dod : null,
+                age: typeof age === 'string' || typeof age === 'number' ? age : null,
+                type: typeof type === 'string' ? type : '',
+                service: /** @type {import('../../Calendar/calendarTypes').CalendarService} */ (
+                    /** @type {unknown} */ (
+                        service && typeof service === 'object' && !Array.isArray(service)
+                            ? service
+                            : {}
+                    )
+                ),
+                appointment: typeof source['appointment'] === 'string' ? source['appointment'] : '',
+                text: typeof source['text'] === 'string' ? source['text'] : '',
+                announcement:
+                    typeof source['announcement'] === 'string' ? source['announcement'] : '',
+                processed: Boolean(source['processed']),
+                attachments: Array.isArray(attachments)
+                    ? /** @type {import('../../Ui/elements/attachmentTypes').AttachmentRecord[]} */ (
+                          /** @type {unknown} */ (attachments)
+                      )
+                    : [],
+            })
+        },
+    },
     methods: {
+        /**
+         * Baut die Upload-Route für die Anhänge einer Bestattung.
+         *
+         * @param {string | number} id Kennung der Bestattung.
+         * @returns {string} Upload-Route.
+         */
+        attachmentRoute(id) {
+            return route(
+                'funeral.attach',
+                /** @type {Record<string, unknown>} */ (/** @type {unknown} */ (id)),
+            )
+        },
+        /**
+         * Übernimmt die vom Upload zurückgegebenen Anhänge in die Bestattung.
+         *
+         * @param {unknown} attachments Neue Anhangliste aus dem Upload.
+         * @returns {void}
+         */
+        setAttachments(attachments) {
+            this.myFuneral['attachments'] = /** @type {unknown[]} */ (
+                /** @type {import('../../Ui/elements/attachmentTypes').AttachmentRecord[]} */ (
+                    /** @type {unknown} */ (attachments)
+                )
+            )
+        },
         deleteFuneral() {
             if (
                 !confirm(
@@ -196,12 +293,15 @@ export default {
                 )
             )
                 return
-            this.$inertia.delete(route('funerals.destroy', { modelId: this.funeral.id }), {
-                preserveState: false,
-            })
+            this.$inertia.delete(
+                route('funerals.destroy', { modelId: String(this.funeralData.id) }),
+                {
+                    preserveState: false,
+                },
+            )
         },
         downloadForm() {
-            window.location.href = route('funeral.form', { funeral: this.funeral.id })
+            window.location.href = route('funeral.form', { funeral: this.funeralData.id })
         },
     },
 }

@@ -38,7 +38,7 @@
             v-model="record.user2"
             :options="people"
             name="user2"
-            :label="'Alle Daten für Benutzer ' + user.name + ' umschreiben auf:'"
+            :label="'Alle Daten für Benutzer ' + selectedUser.name + ' umschreiben auf:'"
         />
     </admin-layout>
 </template>
@@ -46,25 +46,31 @@
 <script>
 import FormSelectize from '../../../components/Ui/forms/FormSelectize.vue'
 import SaveButton from '../../../components/Ui/buttons/SaveButton.vue'
+
+/** @typedef {{ id: number | string, name: string, [key: string]: unknown }} JoinUser */
+
 export default {
     name: 'Join',
     components: { SaveButton, FormSelectize },
     props: {
         user: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             required: true,
         },
         people: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<unknown[]> } */
             type: Array,
             required: true,
         },
     },
     data() {
+        const selectedUser = /** @type {JoinUser} */ (/** @type {unknown} */ (this.user))
+
         return {
+            selectedUser,
             record: {
-                user1: this.user.id,
+                user1: selectedUser.id,
                 user2: '',
             },
         }

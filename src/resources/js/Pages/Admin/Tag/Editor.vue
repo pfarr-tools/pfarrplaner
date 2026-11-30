@@ -53,19 +53,27 @@
 import FormInput from '../../../components/Ui/forms/FormInput.vue'
 import SaveButton from '../../../components/Ui/buttons/SaveButton.vue'
 import NavButton from '../../../components/Ui/buttons/NavButton.vue'
+
+/**
+ * Editierbare Kennzeichnung mit den vom Formular beschriebenen Feldern.
+ *
+ * @typedef {{ id: number | string | null, name: string, code: string }} EditableTag
+ */
+
 export default {
     name: 'Editor',
     components: { NavButton, SaveButton, FormInput },
     props: {
         tag: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             /** Liefert ein leeres Objekt als Standardwert. */
             default: () => ({}),
         },
     },
     data() {
-        let myTag = this.tag
+        /** @type {EditableTag} */
+        let myTag = /** @type {EditableTag} */ (/** @type {unknown} */ (this.tag))
         if (undefined === myTag) myTag = { id: null, name: '', code: '' }
 
         return {
@@ -75,14 +83,14 @@ export default {
     methods: {
         saveTag() {
             if (this.myTag.id) {
-                this.$inertia.patch(route('admin.tag.update', this.myTag.id), this.myTag)
+                this.$inertia.patch(route('admin.tag.update', [this.myTag.id]), this.myTag)
             } else {
                 this.$inertia.post(route('admin.tags.store'), this.myTag)
             }
         },
         deleteTag() {
             if (!confirm('Willst du diese Kennzeichnung wirklich komplett löschen?')) return
-            this.$inertia.delete(route('admin.tag.destroy', this.myTag.id))
+            this.$inertia.delete(route('admin.tag.destroy', [this.myTag.id]))
         },
     },
 }

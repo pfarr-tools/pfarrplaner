@@ -286,15 +286,17 @@ function normalizeSidebarItem(item) {
     }
 
     const source = /** @type {Record<string, unknown>} */ (item)
-    return {
-        text: typeof source.text === 'string' ? source.text : undefined,
-        inertia: Boolean(source.inertia),
-        active: Boolean(source.active),
-        url: typeof source.url === 'string' ? source.url : '',
-        icon: typeof source.icon === 'string' ? source.icon : undefined,
-        profile: Boolean(source.profile),
-        icon_color: typeof source.icon_color === 'string' ? source.icon_color : undefined,
+    /** @type {SidebarItem} */
+    const result = {
+        inertia: Boolean(source['inertia']),
+        active: Boolean(source['active']),
+        url: typeof source['url'] === 'string' ? source['url'] : '',
+        profile: Boolean(source['profile']),
     }
+    if (typeof source['text'] === 'string') result.text = source['text']
+    if (typeof source['icon'] === 'string') result.icon = source['icon']
+    if (typeof source['icon_color'] === 'string') result.icon_color = source['icon_color']
+    return result
 }
 
 export default {
@@ -387,7 +389,7 @@ export default {
             const target = /** @type {Node | null} */ (event.target)
             const clickedButton = this.supportMenuButton?.contains(target)
             const popup = /** @type {HTMLElement | undefined} */ (
-                /** @type {unknown} */ (this.$refs.supportPopup)
+                /** @type {unknown} */ (this.$refs['supportPopup'])
             )
             const clickedPopup = popup?.contains(target)
 

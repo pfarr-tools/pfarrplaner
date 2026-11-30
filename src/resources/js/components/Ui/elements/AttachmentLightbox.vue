@@ -44,7 +44,9 @@
             </div>
             <figcaption>
                 <strong>{{ current.title }}</strong>
-                <span class="lightbox-counter">{{ index + 1 }} / {{ attachments.length }}</span>
+                <span class="lightbox-counter"
+                    >{{ (index ?? 0) + 1 }} / {{ attachments.length }}</span
+                >
                 <span
                     class="lightbox-controls"
                     aria-label="Bildzoom"
@@ -122,7 +124,7 @@ export default {
             default: () => [],
         },
         index: {
-            /** @type {import('vue').PropType<any>} */
+            /** @type {import('vue').PropType<number | null>} */
             type: Number,
             default: 0,
         },
@@ -138,7 +140,9 @@ export default {
          * @returns {AttachmentRecord}
          */
         current() {
-            return this.attachments[this.index] || this.attachments[0] || { title: '', file: '' }
+            return (
+                this.attachments[this.index ?? 0] || this.attachments[0] || { title: '', file: '' }
+            )
         },
     },
     watch: {

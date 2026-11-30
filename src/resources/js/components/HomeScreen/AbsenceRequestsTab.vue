@@ -126,7 +126,7 @@
                             {{ moment(absence.to).locale('de').format('DD.MM.YYYY') }}
                         </div>
                         <div class="col-md-3">
-                            <CheckedProcessItem check="1">
+                            <CheckedProcessItem :check="true">
                                 <template #positive>
                                     Überprüft
                                     <span v-if="absence.checked_at">
@@ -187,23 +187,23 @@ export default {
     components: { CheckedProcessItem, NavButton, FakeTable },
     props: {
         title: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<string | null> } */
             type: String,
             default: '',
         },
         description: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<string | null> } */
             type: String,
             default: '',
         },
         user: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             /** Liefert ein leeres Objekt als Standardwert. */
             default: () => ({}),
         },
         settings: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             /** Liefert ein leeres Objekt als Standardwert. */
             default: () => ({}),
@@ -227,12 +227,12 @@ export default {
             default: () => [],
         },
         count: {
-            /** @type {import('vue').PropType<any>} */
+            /** @type {import('vue').PropType<number | null>} */
             type: Number,
             default: 0,
         },
         config: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             /** Liefert ein leeres Objekt als Standardwert. */
             default: () => ({}),
@@ -242,12 +242,12 @@ export default {
         const myCheckableAbsences = this.check
         const myApprovableAbsences = this.approve
 
-        for (const id in myCheckableAbsences) {
-            myCheckableAbsences[id].checking = false
-        }
-        for (const id in myApprovableAbsences) {
-            myApprovableAbsences[id].approving = false
-        }
+        myCheckableAbsences.forEach((absence) => {
+            absence.checking = false
+        })
+        myApprovableAbsences.forEach((absence) => {
+            absence.approving = false
+        })
 
         return {
             myCheckableAbsences,

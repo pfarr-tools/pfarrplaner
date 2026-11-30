@@ -73,7 +73,7 @@
                             :city="city"
                             :services="getServices(city, dayDate)"
                             :target-mode="targetMode"
-                            :target="target"
+                            :target="typedTarget"
                             :loading="loading"
                             @deleted="removeService"
                         />
@@ -93,7 +93,7 @@ export default {
     components: { CalendarCell, CalendarDayHeader },
     props: {
         date: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<string | null> } */
             type: String,
             required: true,
         },
@@ -132,10 +132,14 @@ export default {
         },
     },
     data() {
+        const methods =
+            /** @type {{ createMonthShell: (targetDate: string) => Record<string, import('../calendarTypes').CalendarDayData> }} */ (
+                /** @type {unknown} */ (this)
+            )
         /** @type {Record<string, import('../calendarTypes').CalendarDayData>} */
         const data =
             this.initialData?.data ||
-            this.createMonthShell(this.initialData?.loadedDate || this.date)
+            methods.createMonthShell(this.initialData?.loadedDate || this.date || '')
         return {
             loading: false,
             data,
@@ -146,7 +150,15 @@ export default {
     },
     computed: {
         monthDays() {
-            return this.data || this.createMonthShell(this.date)
+            return this.data || this.createMonthShell(this.date || '')
+        },
+        /**
+         * Stellt das Zuordnungsziel für die Kalenderzellen als allgemeines Objekt bereit.
+         *
+         * @returns {Record<string, unknown>} Ziel der schnellen Zuordnung.
+         */
+        typedTarget() {
+            return /** @type {Record<string, unknown>} */ (/** @type {unknown} */ (this.target))
         },
     },
     watch: {
@@ -209,10 +221,10 @@ export default {
         loadServices(preserveScroll = false) {
             if (this.loading && this.loadingRequestDate === this.date) return
 
-            const requestDate = this.date
+            const requestDate = this.date || ''
             const scrollContainer = preserveScroll
                 ? /** @type {HTMLElement | null} */ (
-                      /** @type {unknown} */ (this.$refs.calendarGridWrapper)
+                      /** @type {unknown} */ (this.$refs['calendarGridWrapper'])
                   )
                 : null
             const scrollTop = scrollContainer?.scrollTop || 0

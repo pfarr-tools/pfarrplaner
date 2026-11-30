@@ -94,60 +94,69 @@
                 <div class="row">
                     <div class="col-md-2">
                         <FormInput
-                            v-model="myUser.title"
+                            :model-value="formTextValue(myUser['title'])"
                             name="title"
                             label="Titel"
+                            @update:model-value="myUser['title'] = $event"
                         />
                     </div>
                     <div class="col-md-5">
                         <FormInput
-                            v-model="myUser.first_name"
+                            :model-value="formTextValue(myUser['first_name'])"
                             name="first_name"
                             label="Vorname"
+                            @update:model-value="myUser['first_name'] = $event"
                         />
                     </div>
                     <div class="col-md-5">
                         <FormInput
-                            v-model="myUser.last_name"
+                            :model-value="formTextValue(myUser['last_name'])"
                             name="last_name"
                             label="Nachname"
+                            @update:model-value="myUser['last_name'] = $event"
                         />
                     </div>
                 </div>
                 <div class="row">
                     <div class="col-md-7">
                         <FormInput
-                            v-model="myUser.office"
+                            :model-value="formTextValue(myUser['office'])"
                             name="office"
                             label="Dienststelle"
+                            @update:model-value="myUser['office'] = $event"
                         />
                         <FormTextarea
-                            v-model="myUser.address"
+                            v-model="myUser['address']"
                             name="address"
                             label="Adresse"
                         />
                         <FormInput
-                            v-model="myUser.phone"
+                            :model-value="formTextValue(myUser['phone'])"
                             name="phone"
                             label="Telefonnummer"
                             help="Nur Zahlen und Leerzeichen erlaubt"
+                            @update:model-value="myUser['phone'] = $event"
                         />
                         <FormInput
-                            v-model="myUser.email"
+                            :model-value="myUser.email ?? null"
                             type="email"
                             name="email"
                             label="E-Mailadresse"
                             :required="Boolean(myUser.isOfficialUser)"
+                            @update:model-value="myUser.email = $event"
                         />
                     </div>
                     <div class="col-md-5">
                         <FormImageAttacher
                             v-if="myUser.id"
-                            v-model="myUser.image"
+                            :model-value="
+                                typeof myUser['image'] === 'string' ? myUser['image'] : null
+                            "
                             name="image"
                             label="Benutzerbild"
                             :attach-route="route('user.attach', { model: myUser.id })"
                             :detach-route="route('user.detach', { model: myUser.id })"
+                            @update:model-value="myUser['image'] = $event"
                         />
                         <div v-else>
                             <label>Benutzerbild</label>
@@ -203,17 +212,17 @@
                 </div>
                 <TwoFactorRecoveryPanel
                     v-if="
-                        twoFactorRecovery?.canRecover ||
-                        twoFactorRecovery?.history?.length ||
-                        twoFactorRecovery?.unavailableReason
+                        twoFactorRecoveryState.canRecover ||
+                        twoFactorRecoveryState.history.length ||
+                        twoFactorRecoveryState.unavailableReason
                     "
-                    :can-recover="twoFactorRecovery.canRecover"
-                    :history="twoFactorRecovery.history"
-                    :unavailable-reason="twoFactorRecovery.unavailableReason"
+                    :can-recover="twoFactorRecoveryState.canRecover"
+                    :history="twoFactorRecoveryState.history"
+                    :unavailable-reason="twoFactorRecoveryState.unavailableReason"
                     :recovery-route="route('user.two-factor.recover', [myUser.id])"
                 />
                 <ManualLoginLinkControl
-                    v-if="canManageAccount && myUser.isOfficialUser && !myUser.isLocked"
+                    v-if="canManageAccount && myUser.isOfficialUser && !myUser['isLocked']"
                     :user-id="Number(myUser.id)"
                 />
                 <section
@@ -222,7 +231,7 @@
                 >
                     <h3>Kontosicherheit</h3>
                     <p
-                        v-if="myUser.isLocked"
+                        v-if="myUser['isLocked']"
                         class="alert alert-warning"
                     >
                         Dieses Konto ist gesperrt und kann sich nicht im Web anmelden. DAV-Zugriff
@@ -232,9 +241,9 @@
                         <button
                             type="button"
                             class="btn btn-outline-warning"
-                            @click="setAccountLock(!myUser.isLocked)"
+                            @click="setAccountLock(!myUser['isLocked'])"
                         >
-                            {{ myUser.isLocked ? 'Konto entsperren' : 'Konto sperren' }}
+                            {{ myUser['isLocked'] ? 'Konto entsperren' : 'Konto sperren' }}
                         </button>
                         <button
                             type="button"
@@ -279,7 +288,7 @@
                     class="border-bottom"
                 >
                     <div
-                        v-for="city in adminCities"
+                        v-for="city in adminCityList"
                         :key="city.id"
                         class="row p-1 mb-3 border-top"
                     >
@@ -287,7 +296,7 @@
                             {{ city.name }}
                         </div>
                         <div class="col-md-4">
-                            <CityPermissionToggle v-model="cityPermission[city.id].permission" />
+                            <CityPermissionToggle v-model="permissionFor(city.id).permission" />
                         </div>
                         <div class="col-md-4">
                             <FormGroup
@@ -299,7 +308,7 @@
                             >
                                 <select
                                     :id="field.fieldId"
-                                    v-model="mySubscriptions[city.id].subscription_type"
+                                    v-model="subscriptionFor(city.id).subscription_type"
                                     class="form-control"
                                     :aria-describedby="field.describedBy || undefined"
                                 >
@@ -325,7 +334,7 @@
                     Hier können im Menü für diese Person einzelne Module an und abgeschaltet werden.
                 </p>
                 <div
-                    v-for="(moduleGroup, moduleGroupTitle) in modules"
+                    v-for="(moduleGroup, moduleGroupTitle) in moduleGroupList"
                     :key="moduleGroupTitle"
                     class="border-bottom"
                 >
@@ -365,14 +374,14 @@
                 :active-tab="activeTab"
             >
                 <HomeScreenConfigurationTab
-                    :available-tabs="availableTabs"
+                    :available-tabs="homeScreenTabConfig"
                     :cities="cities"
-                    :home-screen-tabs-config="mySettings.homeScreenTabsConfig"
+                    :home-screen-tabs-config="mySettings.homeScreenTabsConfig ?? null"
                     :locations="locations"
                     :ministries="ministries"
                     :settings="mySettings"
                     third-party="1"
-                    :module-groups="modules"
+                    :module-groups="moduleGroupList"
                 />
             </Tab>
             <Tab
@@ -483,7 +492,7 @@
                         :people="users"
                     />
                     <FormSelectize
-                        v-if="!myUser.isPastorOrDeacon"
+                        v-if="!myUser['isPastorOrDeacon']"
                         v-model="myUser.visible_pools"
                         name="visible_pools[]"
                         multiple
@@ -535,6 +544,30 @@ const emptyArrayDefault = () => []
  */
 const emptyObjectDefault = () => ({})
 
+/** @typedef {{ id: number | string, name?: string }} AdminCityEntry */
+/** @typedef {{ createdAt: string, actor: { name: string, id: number | string }, supportReference: string }} RecoveryHistoryEntry */
+/** @typedef {{ key: string, icon?: string, color?: string, title?: string }} ModuleEntry */
+/** @typedef {{ type: string, title?: string, description?: string, config?: Record<string, unknown>, configVisible?: boolean, [key: string]: unknown }} AvailableHomeScreenTab */
+
+/**
+ * Reduziert Auswahlwerte auf ihre Kennungen.
+ *
+ * @param {Array<number | string | { id: number | string }> | null | undefined} records Benutzer, Rollen oder Kirchengemeinden.
+ * @returns {Array<number | string>} Kennungen der übergebenen Datensätze.
+ */
+function toIds(records) {
+    /** @type {Array<number | string>} */
+    const ids = []
+    ;(records || []).forEach((record) => {
+        if (record && !isNaN(Number(record))) {
+            ids.push(/** @type {number | string} */ (record))
+        } else if (record && typeof record === 'object' && record.id) {
+            ids.push(record.id)
+        }
+    })
+    return ids
+}
+
 export default {
     name: 'UserEditor',
     components: {
@@ -560,82 +593,82 @@ export default {
     },
     props: {
         user: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             default: emptyObjectDefault,
         },
         cities: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<unknown[]> } */
             type: Array,
             default: emptyArrayDefault,
         },
         adminCities: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<unknown[]> } */
             type: Array,
             default: emptyArrayDefault,
         },
         homescreen: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             default: emptyObjectDefault,
         },
         roles: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<unknown[]> } */
             type: Array,
             default: emptyArrayDefault,
         },
         parishes: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<unknown[]> } */
             type: Array,
             default: emptyArrayDefault,
         },
         users: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<unknown[]> } */
             type: Array,
             default: emptyArrayDefault,
         },
         activeTab: {
-            /** @type {import('vue').PropType<any>} */
+            /** @type {import('vue').PropType<string | null>} */
             type: String,
             default: null,
         },
         subscriptions: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<unknown[]> } */
             type: Array,
             default: emptyArrayDefault,
         },
         settings: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             default: emptyObjectDefault,
         },
         availableTabs: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<unknown[]> } */
             type: Array,
             default: emptyArrayDefault,
         },
         locations: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<unknown[]> } */
             type: Array,
             default: emptyArrayDefault,
         },
         ministries: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             default: emptyObjectDefault,
         },
         modules: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             default: emptyObjectDefault,
         },
         pools: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<unknown[]> } */
             type: Array,
             default: emptyArrayDefault,
         },
         twoFactorRecovery: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             default: emptyObjectDefault,
         },
@@ -657,15 +690,15 @@ export default {
         /** @type {import('./UserTypes').EditorUser} */
         const myUser = { ...this.user }
 
-        myUser.home_cities = this.reduceToIds(myUser.home_cities)
-        myUser.parishes = this.reduceToIds(myUser.parishes)
-        myUser.roles = this.reduceToIds(myUser.roles)
-        myUser.cities = this.reduceToIds(myUser.cities)
-        myUser.writable_cities = this.reduceToIds(myUser.writable_cities)
-        myUser.admin_cities = this.reduceToIds(myUser.admin_cities)
-        myUser.vacation_admins = this.reduceToIds(myUser.vacation_admins)
-        myUser.vacation_approvers = this.reduceToIds(myUser.vacation_approvers)
-        myUser.visible_pools = this.reduceToIds(myUser.visible_pools)
+        myUser.home_cities = toIds(myUser.home_cities)
+        myUser.parishes = toIds(myUser.parishes)
+        myUser.roles = toIds(myUser.roles)
+        myUser.cities = toIds(myUser.cities)
+        myUser.writable_cities = toIds(myUser.writable_cities)
+        myUser.admin_cities = toIds(myUser.admin_cities)
+        myUser.vacation_admins = toIds(myUser.vacation_admins)
+        myUser.vacation_approvers = toIds(myUser.vacation_approvers)
+        myUser.visible_pools = toIds(myUser.visible_pools)
 
         const raw = this.settings
         // Normalize: treat null/undefined/[] as "no settings"
@@ -697,7 +730,9 @@ export default {
             mySettings.modules = {}
             for (const group in this.modules) {
                 /** @type {Array<{ key: string }>} */
-                const groupModules = this.modules[group] || []
+                const groupModules = /** @type {Array<{ key: string }>} */ (
+                    /** @type {unknown} */ (this.modules[group] ?? [])
+                )
                 groupModules.forEach((module) => {
                     if (mySettings.modules) mySettings.modules[module.key] = 1
                 })
@@ -756,6 +791,51 @@ export default {
         }
     },
     computed: {
+        /**
+         * Stellt die Admin-Kirchengemeinden in einer konkret typisierten Form bereit.
+         *
+         * @returns {AdminCityEntry[]} Kirchengemeinden mit Verwaltungsrechten.
+         */
+        adminCityList() {
+            return /** @type {AdminCityEntry[]} */ (/** @type {unknown} */ (this.adminCities))
+        },
+        /**
+         * Stellt die Modulgruppen in einer konkret typisierten Form bereit.
+         *
+         * @returns {Record<string, ModuleEntry[]>} Gruppen der schaltbaren Module.
+         */
+        moduleGroupList() {
+            return /** @type {Record<string, ModuleEntry[]>} */ (
+                /** @type {unknown} */ (this.modules)
+            )
+        },
+        /**
+         * Stellt die verfügbaren Startseiten-Reiter für die Konfiguration bereit.
+         *
+         * @returns {Record<string, AvailableHomeScreenTab>} Reiterkonfiguration.
+         */
+        homeScreenTabConfig() {
+            return /** @type {Record<string, AvailableHomeScreenTab>} */ (
+                /** @type {unknown} */ (this.availableTabs)
+            )
+        },
+        /**
+         * Normalisiert die Angaben zur Zwei-Faktor-Wiederherstellung.
+         *
+         * @returns {{ canRecover: boolean, history: RecoveryHistoryEntry[], unavailableReason: string | null }} Aufbereitete Wiederherstellungsdaten.
+         */
+        twoFactorRecoveryState() {
+            const recovery = this.twoFactorRecovery
+            const rawHistory = recovery['history']
+            const rawReason = recovery['unavailableReason']
+            return {
+                canRecover: recovery['canRecover'] === true,
+                history: /** @type {RecoveryHistoryEntry[]} */ (
+                    Array.isArray(rawHistory) ? rawHistory : []
+                ),
+                unavailableReason: typeof rawReason === 'string' ? rawReason : null,
+            }
+        },
         /** Determine whether the current Super-Admin may manage this account. */
         canManageAccount() {
             const pageProps =
@@ -787,6 +867,43 @@ export default {
         },
     },
     methods: {
+        /**
+         * Normalisiert einen Textwert aus den Benutzerdaten für Formulareingaben.
+         *
+         * @param {unknown} value Rohwert aus dem Benutzereintrag.
+         * @returns {string} Darstellbarer Textwert; fehlt der Wert, ein leerer Text.
+         */
+        formTextValue(value) {
+            return value === null || value === undefined ? '' : String(value)
+        },
+        /**
+         * Liefert den Berechtigungseintrag einer Kirchengemeinde und legt ihn bei Bedarf an.
+         *
+         * @param {number | string} cityId Kennung der Kirchengemeinde.
+         * @returns {import('./UserTypes').CityPermissionValue} Berechtigungseintrag.
+         */
+        permissionFor(cityId) {
+            let entry = this.cityPermission[cityId]
+            if (!entry) {
+                entry = { permission: 'n' }
+                this.cityPermission[cityId] = entry
+            }
+            return entry
+        },
+        /**
+         * Liefert den Benachrichtigungseintrag einer Kirchengemeinde und legt ihn bei Bedarf an.
+         *
+         * @param {number | string} cityId Kennung der Kirchengemeinde.
+         * @returns {import('./UserTypes').SubscriptionValue} Benachrichtigungseintrag.
+         */
+        subscriptionFor(cityId) {
+            let entry = this.mySubscriptions[cityId]
+            if (!entry) {
+                entry = { subscription_type: 0 }
+                this.mySubscriptions[cityId] = entry
+            }
+            return entry
+        },
         /**
          * Submit an account lock or unlock request after confirmation.
          * @param {boolean} locked Whether the account should be locked.
@@ -876,13 +993,13 @@ export default {
             /** @type {Record<string, string>} */
             const permissions = {}
             for (const city in this.cityPermission) {
-                permissions[city] = this.cityPermission[city].permission
+                permissions[city] = this.permissionFor(city).permission
             }
 
             /** @type {Record<string, number | string>} */
             const subscriptions = {}
             for (const city in this.mySubscriptions) {
-                subscriptions[city] = this.mySubscriptions[city].subscription_type
+                subscriptions[city] = this.subscriptionFor(city).subscription_type
             }
 
             const record = {
@@ -905,14 +1022,13 @@ export default {
             }
         },
         deleteUser() {
+            const name = typeof this.user['name'] === 'string' ? this.user['name'] : ''
             if (
                 window.confirm(
-                    'Möchtest du ' +
-                        this.user.name +
-                        ' wirklich endgültig und unwiderruflich löschen?',
+                    'Möchtest du ' + name + ' wirklich endgültig und unwiderruflich löschen?',
                 )
             ) {
-                this.$inertia.delete(window.route('user.destroy', [this.user.id]))
+                this.$inertia.delete(window.route('user.destroy', [this.user['id']]))
             }
         },
         /**
@@ -922,16 +1038,7 @@ export default {
          * @returns {Array<number | string>} Kennungen der übergebenen Datensätze.
          */
         reduceToIds(records) {
-            /** @type {Array<number | string>} */
-            const ids = []
-            ;(records || []).forEach((record) => {
-                if (record && !isNaN(Number(record))) {
-                    ids.push(/** @type {number | string} */ (record))
-                } else if (record && typeof record === 'object' && record.id) {
-                    ids.push(record.id)
-                }
-            })
-            return ids
+            return toIds(records)
         },
         /**
          * Entfernt eine Einstellung.

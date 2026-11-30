@@ -56,7 +56,7 @@
             />
             <div class="row">
                 <div
-                    v-for="format in formats"
+                    v-for="format in formatList"
                     :key="format"
                     class="col-6"
                 >
@@ -87,12 +87,30 @@ import FormCsrfToken from '../../../components/Ui/forms/FormCsrfToken.vue'
 import FormDateRangePicker from '../../../components/Ui/forms/FormDateRangePicker.vue'
 import { kebabCase } from 'lodash'
 import { submitReportForm } from '../../../helpers/submitReportForm'
+
+/**
+ * Normalisiert die gelieferten Berichtsformate zu einer Liste von Namen.
+ *
+ * @param {Record<string, unknown> | null | undefined} formats Gelieferte Formate.
+ * @returns {string[]} Verfügbare Formatsnamen.
+ */
+function normalizeFormats(formats) {
+    if (!formats || !Array.isArray(formats)) return []
+
+    /** @type {string[]} */
+    const names = []
+    for (const format of formats) {
+        if (typeof format === 'string') names.push(format)
+    }
+    return names
+}
+
 export default {
     name: 'Setup',
     components: { FormDateRangePicker, FormCsrfToken, FormSelectize, SaveButton },
     props: {
         cities: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<unknown[]> } */
             type: Array,
             /**
              * Liefert als Standardwert eine leere Liste.
@@ -100,18 +118,35 @@ export default {
             default: () => [],
         },
         formats: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             default: null,
         },
     },
     data() {
+        const firstCity = this.cities[0]
+        const firstCityId =
+            firstCity && typeof firstCity === 'object' && 'id' in firstCity
+                ? firstCity.id
+                : undefined
+        const formats = normalizeFormats(this.formats)
+
         return {
-            myCities: this.cities.length ? [this.cities[0].id] : null,
+            myCities: firstCityId !== undefined ? [firstCityId] : null,
             myStart: moment().date(1).add(1, 'months'),
             myEnd: moment().date(1).add(4, 'months').subtract(1, 'day'),
-            myFormat: this.formats.length ? this.formats[0] : null,
+            myFormat: formats.length ? formats[0] : null,
         }
+    },
+    computed: {
+        /**
+         * Liefert die verfügbaren Berichtsformate für die Auswahl.
+         *
+         * @returns {string[]} Formatsnamen.
+         */
+        formatList() {
+            return normalizeFormats(this.formats)
+        },
     },
     methods: {
         renderReport() {

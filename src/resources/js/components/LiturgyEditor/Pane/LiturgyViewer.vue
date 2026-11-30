@@ -121,7 +121,7 @@
                             v-if="
                                 item.data_type == 'song' &&
                                 item.data.song &&
-                                item.data.song.notation
+                                item.data.song['notation']
                             "
                             class="mdi mdi-music text-success"
                             title="Zu diesem Lied sind Noten vorhanden."
@@ -263,7 +263,7 @@ export default {
             default: () => [],
         },
         markers: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             default: null,
         },
@@ -274,14 +274,13 @@ export default {
         const myBlocks = /** @type {import('../Types/LiturgyEditorTypes').LiturgyBlock[]} */ ([
             ...(myService.liturgy_blocks || []),
         ])
-        myBlocks.forEach(function (val, idx) {
-            myBlocks[idx].data_type = 'block'
-            myBlocks[idx].typeDescription = 'Abschnitt'
-            myBlocks[idx].editing = false
-            myBlocks[idx].items.forEach(function (val2, idx2) {
-                myBlocks[idx].items[idx2].editing = false
-                if (myBlocks[idx].items[idx2].data.responsible === undefined)
-                    myBlocks[idx].items[idx2].data.responsible = []
+        myBlocks.forEach((block) => {
+            block.data_type = 'block'
+            block.typeDescription = 'Abschnitt'
+            block.editing = false
+            block.items.forEach((item) => {
+                item.editing = false
+                if (item.data.responsible === undefined) item.data.responsible = []
             })
         })
 
@@ -420,7 +419,7 @@ export default {
             typedApi(this.$api)()
                 .delete(
                     route('api.liturgy.block.destroy', {
-                        block: this.blocks[index].id,
+                        block: this.blocks[index]?.id,
                     }),
                 )
                 .then((_response) => {
@@ -457,6 +456,8 @@ export default {
          */
         addItem(blockIndex, type) {
             if (!this.editable) return false
+            const block = this.blocks[blockIndex]
+            if (!block) return false
             let obj
             switch (type) {
                 case 'Freetext':
@@ -495,7 +496,7 @@ export default {
             typedApi(this.$api)()
                 .post(
                     route('api.liturgy.item.store', {
-                        block: this.blocks[blockIndex].id,
+                        block: block.id,
                     }),
                     obj,
                 )
@@ -503,7 +504,7 @@ export default {
                     const item = response.data.item
                     if (item.data.length === 0) item.data = {}
                     if (item.data.responsible === undefined) item.data.responsible = []
-                    const itemIndex = this.blocks[blockIndex].items.push(item)
+                    const itemIndex = block.items.push(item)
                     this.focusItem(blockIndex, itemIndex - 1)
                 })
             //var index = this.blocks[blockIndex].items.push(obj);
@@ -519,11 +520,11 @@ export default {
             typedApi(this.$api)()
                 .delete(
                     route('api.liturgy.item.destroy', {
-                        item: this.blocks[blockIndex].items[itemIndex].id,
+                        item: this.blocks[blockIndex]?.items[itemIndex]?.id,
                     }),
                 )
                 .then((_response) => {
-                    this.blocks[blockIndex].items.splice(itemIndex, 1)
+                    this.blocks[blockIndex]?.items.splice(itemIndex, 1)
                 })
         },
         /**
@@ -534,15 +535,17 @@ export default {
          */
         focusBlock(blockIndex) {
             if (!this.editable) return false
+            const block = this.blocks[blockIndex]
+            if (!block) return false
             if (this.focusedBlock === blockIndex) {
-                this.blocks[blockIndex].editing = false
+                block.editing = false
                 this.focusOff()
             } else {
                 this.focusOff()
-                this.blocks[blockIndex].editing = true
+                block.editing = true
                 this.focusedBlock = blockIndex
                 this.focusedItem = null
-                this.updateFocus(this.blocks[blockIndex])
+                this.updateFocus(block)
                 this.scrollToRef('block' + blockIndex)
             }
         },
@@ -555,15 +558,17 @@ export default {
          */
         focusItem(blockIndex, itemIndex) {
             if (!this.editable) return false
+            const item = this.blocks[blockIndex]?.items[itemIndex]
+            if (!item) return false
             if (this.focusedBlock === blockIndex && this.focusedItem === itemIndex) {
-                this.blocks[blockIndex].items[itemIndex].editing = false
+                item.editing = false
                 this.focusOff()
             } else {
                 this.focusOff()
-                this.blocks[blockIndex].items[itemIndex].editing = true
+                item.editing = true
                 this.focusedBlock = blockIndex
                 this.focusedItem = itemIndex
-                this.updateFocus(this.blocks[blockIndex].items[itemIndex])
+                this.updateFocus(item)
             }
         },
         /**
@@ -615,8 +620,8 @@ export default {
                     if (item.data.song === undefined) return ''
                     if (item.data.song.song === undefined) return ''
                     let title = item.data.song.song.title || ''
-                    if (item.data.song.altEG) {
-                        title = '(EG ' + item.data.song.altEG + ') ' + title
+                    if (item.data.song['altEG']) {
+                        title = '(EG ' + item.data.song['altEG'] + ') ' + title
                     }
                     if (item.data.song.reference) {
                         title = item.data.song.reference + ' ' + title
@@ -658,14 +663,13 @@ export default {
                 this.blocks = data.tree
             }
 
-            for (const idx in this.blocks) {
-                this.blocks[idx].data_type = 'block'
-                this.blocks[idx].typeDescription = 'Abschnitt'
-                this.blocks[idx].editing = false
-                for (const idx2 in this.blocks[idx].items) {
-                    this.blocks[idx].items[idx2].editing = false
-                    if (this.blocks[idx].items[idx2].data.responsible === undefined)
-                        this.blocks[idx].items[idx2].data.responsible = []
+            for (const block of this.blocks) {
+                block.data_type = 'block'
+                block.typeDescription = 'Abschnitt'
+                block.editing = false
+                for (const item of block.items) {
+                    item.editing = false
+                    if (item.data.responsible === undefined) item.data.responsible = []
                 }
             }
 
@@ -769,13 +773,13 @@ export default {
                 )
             const relevantEvents = serviceByType[String(item.data.needs_replacement) + 's'] || []
             relevantEvents.forEach((obj) => {
-                if (String(obj.id) === String(item.data.replacement)) replacerObject = obj
+                if (String(obj.id) === String(item.data['replacement'])) replacerObject = obj
             })
-            if (null === replacerObject) item.data.replacement = null
+            if (null === replacerObject) item.data['replacement'] = null
             switch (item.data.needs_replacement) {
                 case 'funeral':
                     t += 'für eine Bestattung'
-                    if (!item.data.replacement) {
+                    if (!item.data['replacement']) {
                         error = 'Es ist noch keine Bestattung ausgewählt!'
                         if (this.myService.funerals.length === 0)
                             error += ' Dem Gottesdienst sind keine Bestattungen zugeordnet!'
@@ -785,7 +789,7 @@ export default {
                     break
                 case 'baptism':
                     t += 'für eine Taufe'
-                    if (!item.data.replacement) {
+                    if (!item.data['replacement']) {
                         3
                         error = 'Es ist noch keine Taufe ausgewählt!'
                         if (this.myService.baptisms.length === 0)
@@ -796,7 +800,7 @@ export default {
                     break
                 case 'wedding':
                     t += 'für eine Trauung'
-                    if (!item.data.replacement) {
+                    if (!item.data['replacement']) {
                         error = 'Es ist noch keine Trauung ausgewählt!'
                         if (this.myService.weddings.length === 0)
                             error += ' Dem Gottesdienst sind keine Trauungen zugeordnet!'
@@ -821,7 +825,7 @@ export default {
          */
         dataReplacerClass(item) {
             if (!item.data.needs_replacement) return ''
-            if (!item.data.replacement) return 'badge-danger'
+            if (!item.data['replacement']) return 'badge-danger'
             return 'badge-success'
         },
         /**
@@ -849,21 +853,23 @@ export default {
          * @returns {void}
          */
         cancelEditing(item, blockIndex, itemIndex = null) {
+            const block = this.blocks[blockIndex]
+            if (!block) return
             if (null !== itemIndex) {
                 const editedItem =
                     /** @type {import('../Types/LiturgyEditorTypes').LiturgyItem} */ (
                         /** @type {unknown} */ (item)
                     )
                 if (editedItem.data.responsible === undefined) editedItem.data.responsible = []
-                this.blocks[blockIndex].items[itemIndex] = editedItem
-                this.blocks[blockIndex].items[itemIndex].editing = false
+                block.items[itemIndex] = editedItem
+                editedItem.editing = false
             } else {
                 const editedBlock =
                     /** @type {import('../Types/LiturgyEditorTypes').LiturgyBlock} */ (
                         /** @type {unknown} */ (item)
                     )
                 this.blocks[blockIndex] = editedBlock
-                this.blocks[blockIndex].editing = false
+                editedBlock.editing = false
             }
             this.treeState = Math.random().toString(36).substr(2, 9)
             this.$forceUpdate()

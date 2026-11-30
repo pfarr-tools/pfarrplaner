@@ -33,10 +33,10 @@
         data-bs-toggle="dropdown"
         aria-haspopup="true"
         aria-expanded="false"
-        :title="menu.title"
+        :title="menuData.title"
         @click="toggleMenu"
     >
-        <span :class="menu.icon" /> {{ menu.title }}
+        <span :class="menuData.icon" /> {{ menuData.title }}
     </button>
 </template>
 
@@ -45,7 +45,7 @@ export default {
     name: 'ReplacementMenuButton',
     props: {
         menu: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             required: true,
         },
@@ -59,9 +59,26 @@ export default {
          */
         toggle: (show) => typeof show === 'boolean',
     },
+    computed: {
+        /**
+         * Normalisiert die Menüfelder für Template und Ereignisbehandlung.
+         *
+         * @returns {{ title: string, icon: string, show: boolean }} Menüdaten mit geklärten Typen.
+         */
+        menuData() {
+            const menu = this.menu
+            const title = menu['title']
+            const icon = menu['icon']
+            return {
+                title: typeof title === 'string' ? title : '',
+                icon: typeof icon === 'string' ? icon : '',
+                show: Boolean(menu['show']),
+            }
+        },
+    },
     methods: {
         toggleMenu() {
-            this.$emit('toggle', !this.menu.show)
+            this.$emit('toggle', !this.menuData.show)
         },
     },
 }

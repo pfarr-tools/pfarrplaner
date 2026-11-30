@@ -54,16 +54,16 @@ export function getTextSources(service) {
     const data = /** @type {TextSourceService} */ (/** @type {unknown} */ (service ?? {}))
     const liturgicalInfo = data.liturgicalInfo
 
-    if (liturgicalInfo && liturgicalInfo.Bezeichnung !== undefined) {
+    if (liturgicalInfo && liturgicalInfo['Bezeichnung'] !== undefined) {
         ;['Predigt', 'Wochenspruch', 'Psalm'].forEach((key) => {
-            if (liturgicalInfo.key !== undefined) {
+            if (liturgicalInfo['key'] !== undefined) {
                 const entry = /** @type {LiturgicalText|undefined} */ (liturgicalInfo[key])
                 if (typeof entry?.Bibelstelle === 'string') textSources[key] = entry.Bibelstelle
             }
         })
 
         const perikopen = /** @type {Record<string, LiturgicalText>|undefined} */ (
-            liturgicalInfo.Perikopen
+            liturgicalInfo['Perikopen']
         )
         if (perikopen) {
             for (const key in perikopen) {

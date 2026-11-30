@@ -48,12 +48,22 @@
 import FormInput from '../../Ui/forms/FormInput.vue'
 import FormTextarea from '../../Ui/forms/FormTextarea.vue'
 
+/**
+ * Bearbeitbare Vorlageninformationen.
+ *
+ * @typedef {Object} EditableTemplateInfo
+ * @property {string|null} title Titel der Vorlage.
+ * @property {string|null} description Beschreibung der Vorlage.
+ * @property {string|null} special_location Quelle der Vorlage.
+ * @property {number|string} [id] Datenbankkennung der Vorlage.
+ */
+
 export default {
     name: 'InfoPane',
     components: { FormTextarea, FormInput },
     props: {
         modelValue: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             /** Liefert ein leeres Objekt als Standardwert. */
             default: () => ({}),
@@ -62,7 +72,9 @@ export default {
     emits: ['update:modelValue'],
     data() {
         return {
-            myTemplate: this.modelValue,
+            myTemplate: /** @type {EditableTemplateInfo} */ (
+                /** @type {unknown} */ (this.modelValue)
+            ),
             editing: false,
         }
     },
@@ -79,14 +91,26 @@ export default {
             this.editing = true
         },
         saveTemplateInfo() {
+            const payload = /** @type {import('@inertiajs/core').RequestPayload} */ (
+                /** @type {unknown} */ (this.myTemplate)
+            )
             if (this.myTemplate.id === undefined) {
-                this.$inertia.post(route('template.store'), this.myTemplate, {
+                this.$inertia.post(route('template.store'), payload, {
                     preserveState: false,
                 })
             } else {
-                this.$inertia.patch(route('template.update', this.myTemplate.id), this.myTemplate, {
-                    preserveState: false,
-                })
+                this.$inertia.patch(
+                    route(
+                        'template.update',
+                        /** @type {Record<string, unknown>} */ (
+                            /** @type {unknown} */ (this.myTemplate.id)
+                        ),
+                    ),
+                    payload,
+                    {
+                        preserveState: false,
+                    },
+                )
             }
         },
     },

@@ -132,7 +132,7 @@ export default {
         },
     },
     data() {
-        const myStart = moment().startOf('isoWeek').add(6, 'days')
+        const myStart = moment().startOf('isoWeek').add(6, 'days').toISOString()
 
         const pageProps = /** @type {import('../../Inputs/Types/PageTypes').PageProps} */ (
             /** @type {unknown} */ (this.$page.props)
@@ -168,7 +168,7 @@ export default {
         availableParishes() {
             /** @type {Array<{ id: number; users: Array<{ id: number }> }>} */
             let p = []
-            this.myCities.forEach((city) => (p = p.concat(this.parishes[city])))
+            this.myCities.forEach((city) => (p = p.concat(this.parishes[city] ?? [])))
             return p
         },
         /**

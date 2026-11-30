@@ -59,7 +59,7 @@ export default {
         const hiddenCities = Object.values(pageProps.currentUser.data.hiddenCities || {})
         /** @type {{ show_cc_details?: boolean | number }} */
         const settings = /** @type {{ show_cc_details?: boolean | number }} */ (
-            /** @type {unknown} */ (this.injectedSettings)
+            /** @type {unknown} */ (this['injectedSettings'])
         )
         return {
             settings,

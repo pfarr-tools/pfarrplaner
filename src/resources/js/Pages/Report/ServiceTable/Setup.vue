@@ -44,8 +44,8 @@
             <CityLocationFilter
                 v-model:city-model-value="myCities"
                 v-model:location-model-value="myLocations"
-                :cities="cities"
-                :locations="locations"
+                :cities="filterCities"
+                :locations="filterLocations"
                 city-label="Jahresplan für folgende Kirchengemeinden erstellen"
                 location-label="Auf folgende Orte beschränken"
                 location-placeholder="Leer lassen für alle Orte"
@@ -80,22 +80,27 @@ import FormCsrfToken from '../../../components/Ui/forms/FormCsrfToken.vue'
 import FormInput from '../../../components/Ui/forms/FormInput.vue'
 import CityLocationFilter from '../../../components/Reports/CityLocationFilter.vue'
 import { submitReportForm } from '../../../helpers/submitReportForm'
+
+/** @typedef {{ id: string | number, name?: string, [key: string]: unknown }} CityRecord */
+/** @typedef {string | number} FilterValue */
+/** @typedef {{ id?: FilterValue, city_id?: FilterValue, [key: string]: unknown }} FilterLocation */
+
 export default {
     name: 'Setup',
     components: { CityLocationFilter, FormInput, FormCsrfToken, FormSelectize, SaveButton },
     props: {
         cities: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<unknown[]> } */
             type: Array,
             required: true,
         },
         locations: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<unknown[]> } */
             type: Array,
             required: true,
         },
         ministries: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<unknown[]> } */
             type: Array,
             required: true,
         },
@@ -110,16 +115,35 @@ export default {
         const pageProps = /** @type {import('../../Inputs/Types/PageTypes').PageProps} */ (
             /** @type {unknown} */ (this.$page.props)
         )
+        const cities = /** @type {CityRecord[]} */ (/** @type {unknown} */ (this.cities))
 
         return {
             myUser: pageProps.currentUser.data.id,
             myMinistries: [],
-            myCities: this.cities.length > 0 ? [this.cities[0].id] : [],
+            myCities: cities[0] ? [cities[0].id] : [],
             myLocations: [],
             myYear: moment().format('YYYY'),
             nameFormats,
             myNameFormat: 3,
         }
+    },
+    computed: {
+        /**
+         * Gibt die Gemeinden als Kennungen an den Filter weiter.
+         *
+         * @returns {FilterValue[]} Gemeindekennungen.
+         */
+        filterCities() {
+            return /** @type {FilterValue[]} */ (/** @type {unknown} */ (this.cities))
+        },
+        /**
+         * Gibt die Orte als Filterdatensätze an den Filter weiter.
+         *
+         * @returns {FilterLocation[]} Ortsdatensätze.
+         */
+        filterLocations() {
+            return /** @type {FilterLocation[]} */ (/** @type {unknown} */ (this.locations))
+        },
     },
     methods: {
         renderReport() {

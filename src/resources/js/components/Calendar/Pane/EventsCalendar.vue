@@ -86,7 +86,7 @@
                 <div class="events-weeks">
                     <div
                         v-for="week in weeks"
-                        :key="'week_' + week.weekNumber + '_' + week.days[0].key"
+                        :key="'week_' + week.weekNumber + '_' + week.days[0]?.key"
                         class="events-week-row"
                     >
                         <div class="week-number-cell">
@@ -152,7 +152,7 @@
                                                     <span class="mdi mdi-pencil" />
                                                 </button>
                                                 <button
-                                                    v-if="event.raw?.event_class == 'service'"
+                                                    v-if="event.raw?.['event_class'] == 'service'"
                                                     type="button"
                                                     class="btn btn-light btn-sm"
                                                     title="Liturgie bearbeiten"
@@ -170,7 +170,7 @@
                                                     <span class="mdi mdi-view-list" />
                                                 </button>
                                                 <button
-                                                    v-if="event.raw?.event_class == 'service'"
+                                                    v-if="event.raw?.['event_class'] == 'service'"
                                                     type="button"
                                                     class="btn btn-light btn-sm"
                                                     title="Predigt bearbeiten"
@@ -273,7 +273,8 @@
                                                         </button>
                                                         <button
                                                             v-if="
-                                                                event.raw?.event_class == 'service'
+                                                                event.raw?.['event_class'] ==
+                                                                'service'
                                                             "
                                                             type="button"
                                                             class="btn btn-light btn-sm"
@@ -293,7 +294,8 @@
                                                         </button>
                                                         <button
                                                             v-if="
-                                                                event.raw?.event_class == 'service'
+                                                                event.raw?.['event_class'] ==
+                                                                'service'
                                                             "
                                                             type="button"
                                                             class="btn btn-light btn-sm"
@@ -409,7 +411,7 @@ export default {
     },
     props: {
         date: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<string | null> } */
             type: String,
             default: '',
         },
@@ -486,8 +488,8 @@ export default {
             const weeks = []
             for (let i = 0; i < days.length; i += 7) {
                 weeks.push({
-                    key: days[i].key,
-                    weekNumber: days[i].date.isoWeek(),
+                    key: days[i]?.key ?? '',
+                    weekNumber: days[i]?.date.isoWeek() ?? 0,
                     days: days.slice(i, i + 7),
                 })
             }
@@ -909,8 +911,12 @@ export default {
          * @returns {import('../calendarTypes').NormalizedCalendarEvent | null} Zugeschnittenes Segment.
          */
         createWeekSpanSegment(event, week) {
-            const weekStart = week.days[0].date.startOf('day')
-            const weekEnd = week.days[6].date.startOf('day')
+            const firstWeekDay = week.days[0]
+            const lastWeekDay = week.days[6]
+            if (!firstWeekDay || !lastWeekDay) return null
+
+            const weekStart = firstWeekDay.date.startOf('day')
+            const weekEnd = lastWeekDay.date.startOf('day')
             const firstEventDay = event.segment.firstEventDay
             const lastEventDay = event.segment.lastEventDay
 

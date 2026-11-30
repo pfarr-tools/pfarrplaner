@@ -138,10 +138,11 @@
                     >
                         <FormInput
                             v-if="['text', 'number', 'password'].includes(field.type)"
-                            v-model="myForm.options[fieldKey]"
+                            :model-value="myForm.options[fieldKey] ?? null"
                             :name="'options[' + fieldKey + ']'"
                             :label="field.label"
                             :type="field.type"
+                            @update:model-value="myForm.options[fieldKey] = $event"
                         />
                     </div>
                 </div>
@@ -218,7 +219,7 @@ export default {
             required: true,
         },
         tags: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<unknown[]> } */
             type: Array,
             /**
              * Liefert als Standardwert eine leere Liste.
@@ -231,27 +232,33 @@ export default {
         const myLayouts = []
 
         for (const layoutKey in this.layouts) {
-            myLayouts.push({ id: this.layouts[layoutKey].id, name: this.layouts[layoutKey].name })
-            for (const templateKey in this.layouts[layoutKey].templates) {
+            const layout = this.layouts[layoutKey]
+            if (!layout) continue
+            myLayouts.push({ id: layout.id, name: layout.name })
+            for (const templateKey in layout.templates) {
+                const template = layout.templates[templateKey]
+                if (!template) continue
                 myTemplates.push({
-                    id: this.layouts[layoutKey].id + '.' + templateKey,
-                    layout: this.layouts[layoutKey].id,
-                    layoutName: this.layouts[layoutKey].name,
-                    ...this.layouts[layoutKey].templates[templateKey],
+                    id: layout.id + '.' + templateKey,
+                    layout: layout.id,
+                    layoutName: layout.name,
+                    ...template,
                 })
             }
         }
 
+        const firstCity = this.cities[0]
+        const firstTemplate = myTemplates[0]
         return {
             myForm: {
-                cities: this.cities.length ? [this.cities[0].id] : [],
+                cities: firstCity ? [firstCity.id] : [],
                 eventClass: '*',
                 adChannelCode: '',
                 locations: [],
                 tags: [],
                 maxDays: 8,
                 limit: null,
-                template: myTemplates.length ? myTemplates[0].id : null,
+                template: firstTemplate ? firstTemplate.id : null,
                 'cors-origin': /** @type {string | null} */ (null),
                 options: /** @type {Record<string, string | number>} */ ({}),
             },

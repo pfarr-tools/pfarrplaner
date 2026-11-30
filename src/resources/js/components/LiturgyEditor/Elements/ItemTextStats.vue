@@ -67,11 +67,11 @@ export function speechTimeInSeconds(item, service, rounded, wpm) {
                 const tmp = subRange.split('-')
                 if (tmp[0] !== '' && tmp[1] !== '') {
                     if (!Number.isNaN(Number(tmp[0])) && !Number.isNaN(Number(tmp[1]))) {
-                        for (let i = parseInt(tmp[0]); i <= parseInt(tmp[1]); i++)
+                        for (let i = parseInt(tmp[0] ?? ''); i <= parseInt(tmp[1] ?? ''); i++)
                             verses.push(i.toString())
                     }
                 } else if (tmp[0] !== '') {
-                    verses.push(tmp[0])
+                    verses.push(tmp[0] ?? '')
                 }
             } else {
                 if (subRange !== '') verses.push(subRange)
@@ -253,12 +253,12 @@ export default {
                     const tmp = subRange.split('-')
                     if (tmp[0] !== '' && tmp[1] !== '') {
                         if (!Number.isNaN(Number(tmp[0])) && !Number.isNaN(Number(tmp[1]))) {
-                            for (let i = parseInt(tmp[0]); i <= parseInt(tmp[1]); i++) {
+                            for (let i = parseInt(tmp[0] ?? ''); i <= parseInt(tmp[1] ?? ''); i++) {
                                 verses.push(i.toString())
                             }
                         }
                     } else if (tmp[0] !== '') {
-                        verses.push(tmp[0])
+                        verses.push(tmp[0] ?? '')
                     }
                 } else {
                     if (subRange !== '') verses.push(subRange)

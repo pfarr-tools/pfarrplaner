@@ -27,7 +27,9 @@
   -->
 
 <template>
-    <admin-layout :title="'Willkommen, ' + (user.first_name ? user.first_name : user.name) + '!'">
+    <admin-layout
+        :title="'Willkommen, ' + (user['first_name'] ? user['first_name'] : user['name']) + '!'"
+    >
         <template #navbar-left>
             <div class="btn-group me-1">
                 <inertia-link
@@ -167,13 +169,15 @@
 
         <template #before-flash>
             <div
-                v-if="mySettings.homeScreenConfig.showReplacements && replacements.length > 0"
+                v-if="
+                    mySettings['homeScreenConfig'].showReplacements && typedReplacements.length > 0
+                "
                 class="alert alert-info"
             >
                 <div class="text-bold">Du vertrittst aktuell:</div>
                 <ul>
                     <li
-                        v-for="replacement in replacements"
+                        v-for="replacement in typedReplacements"
                         :key="replacement.id"
                     >
                         {{ replacement.absence.user.name }} ({{ replacement.absence.reason }},
@@ -193,16 +197,16 @@
             </div>
             <div
                 v-if="
-                    mySettings.homeScreenConfig.showReplacements &&
-                    masteredPools &&
-                    masteredPools.length > 0
+                    mySettings['homeScreenConfig'].showReplacements &&
+                    typedMasteredPools &&
+                    typedMasteredPools.length > 0
                 "
                 class="alert alert-info"
             >
                 <div class="text-bold">Du bist aktuell Poolmaster:in für folgende Pools:</div>
                 <ul>
                     <li
-                        v-for="masteredPool in masteredPools"
+                        v-for="masteredPool in typedMasteredPools"
                         :key="masteredPool.pool.id"
                     >
                         <b>{{ masteredPool.pool.name }}</b> ({{
@@ -302,7 +306,7 @@
                     v-bind="screenTab"
                     :user="user"
                     :settings="mySettings"
-                    :config="mySettings.homeScreenTabsConfig.tabs[screenTab.index].config"
+                    :config="mySettings['homeScreenTabsConfig']['tabs'][screenTab.index]?.config"
                 />
                 <div
                     v-else
@@ -382,6 +386,18 @@ import dayjs from 'dayjs'
  */
 
 /**
+ * Vertretung mit den Angaben zur zugehörigen Abwesenheit.
+ *
+ * @typedef {{ id: number|string, from: string, to: string, absence: { user: { name: string }, reason: string, replacement_notes?: string | null }, [key: string]: unknown }} HomeReplacement
+ */
+
+/**
+ * Poolmaster-Einsatz mit den aktuell zu vertretenden Abwesenheiten.
+ *
+ * @typedef {{ id: number|string, start: string, end: string, pool: { id: number|string, name: string }, current_replacements?: HomeReplacement[], [key: string]: unknown }} MasteredPool
+ */
+
+/**
  * Stellt sicher, dass die Tab-Konfiguration immer ein Array enthält.
  *
  * @param {unknown} config Rohwert aus den Inertia-Props.
@@ -393,8 +409,8 @@ function normalizeHomeScreenTabsConfig(config) {
     }
 
     const source = /** @type {Record<string, unknown>} */ (config)
-    const tabs = Array.isArray(source.tabs)
-        ? source.tabs.filter(
+    const tabs = Array.isArray(source['tabs'])
+        ? source['tabs'].filter(
               (tab) =>
                   Boolean(tab) &&
                   typeof tab === 'object' &&
@@ -424,11 +440,11 @@ function normalizeHomeScreenConfig(config) {
 
     const source = /** @type {Record<string, unknown>} */ (config)
     const wizardButtons =
-        typeof source.wizardButtons === 'string' || typeof source.wizardButtons === 'boolean'
-            ? source.wizardButtons
+        typeof source['wizardButtons'] === 'string' || typeof source['wizardButtons'] === 'boolean'
+            ? source['wizardButtons']
             : false
     const showReplacements =
-        typeof source.showReplacements === 'boolean' ? source.showReplacements : false
+        typeof source['showReplacements'] === 'boolean' ? source['showReplacements'] : false
 
     return {
         ...source,
@@ -464,42 +480,42 @@ export default {
     },
     props: {
         user: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             required: true,
         },
         settings: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             required: true,
         },
         activeTab: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<string | null> } */
             type: String,
             default: '',
         },
         replacements: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<unknown[]> } */
             type: Array,
             required: true,
         },
         tab: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<string | null> } */
             type: String,
             default: '',
         },
         tabTitles: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             required: true,
         },
         cities: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<unknown[]> } */
             type: Array,
             required: true,
         },
         masteredPools: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<unknown[]> } */
             type: Array,
             required: true,
         },
@@ -509,7 +525,11 @@ export default {
      *
      * @returns {{
      *   myUser: unknown,
-     *   mySettings: Record<string, any>,
+     *   mySettings: {
+     *     homeScreenConfig: HomeScreenConfig,
+     *     homeScreenTabsConfig: HomeScreenTabsConfig,
+     *     [key: string]: unknown
+     *   },
      *   config: HomeScreenConfig,
      *   myTabNames: string[],
      *   myTabsConfig: HomeScreenTabsConfig,
@@ -524,11 +544,11 @@ export default {
      * }}
      */
     data() {
-        const myTabNames = this.settings.homeScreenTabs
-            ? String(this.settings.homeScreenTabs).split(',')
+        const myTabNames = this.settings['homeScreenTabs']
+            ? String(this.settings['homeScreenTabs']).split(',')
             : []
-        const homeScreenConfig = normalizeHomeScreenConfig(this.settings.homeScreenConfig)
-        const tabsConfig = normalizeHomeScreenTabsConfig(this.settings.homeScreenTabsConfig)
+        const homeScreenConfig = normalizeHomeScreenConfig(this.settings['homeScreenConfig'])
+        const tabsConfig = normalizeHomeScreenTabsConfig(this.settings['homeScreenTabsConfig'])
 
         return {
             myUser: this.user,
@@ -562,6 +582,36 @@ export default {
          */
         quickPickerMonthText() {
             return this.myQuickPickViewDate.locale('de').format('MMMM YYYY')
+        },
+        /**
+         * Liefert die Vertretungen mit konkretem Elementtyp für die Anzeige.
+         *
+         * @returns {HomeReplacement[]} Vertretungen aus den Inertia-Props.
+         */
+        typedReplacements() {
+            return /** @type {HomeReplacement[]} */ (
+                this.replacements.filter(
+                    (replacement) =>
+                        Boolean(replacement) &&
+                        typeof replacement === 'object' &&
+                        !Array.isArray(replacement),
+                )
+            )
+        },
+        /**
+         * Liefert die Poolmaster-Einsätze mit konkretem Elementtyp für die Anzeige.
+         *
+         * @returns {MasteredPool[]} Poolmaster-Einsätze aus den Inertia-Props.
+         */
+        typedMasteredPools() {
+            return /** @type {MasteredPool[]} */ (
+                this.masteredPools.filter(
+                    (masteredPool) =>
+                        Boolean(masteredPool) &&
+                        typeof masteredPool === 'object' &&
+                        !Array.isArray(masteredPool),
+                )
+            )
         },
     },
     created() {

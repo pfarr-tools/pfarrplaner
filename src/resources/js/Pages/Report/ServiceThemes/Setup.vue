@@ -44,8 +44,8 @@
             <CityLocationFilter
                 v-model:city-model-value="myCities"
                 v-model:location-model-value="myLocations"
-                :cities="cities"
-                :locations="locations"
+                :cities="filterCities"
+                :locations="filterLocations"
                 city-label="Themenplan für folgende Kirchengemeinden erstellen"
                 location-label="Auf folgende Orte beschränken"
                 location-placeholder="Leer lassen für alle Orte"
@@ -66,12 +66,16 @@ import FormCsrfToken from '../../../components/Ui/forms/FormCsrfToken.vue'
 import FormInput from '../../../components/Ui/forms/FormInput.vue'
 import CityLocationFilter from '../../../components/Reports/CityLocationFilter.vue'
 import { submitReportForm } from '../../../helpers/submitReportForm'
+
+/** @typedef {string | number} FilterValue */
+/** @typedef {{ id?: FilterValue, city_id?: FilterValue, [key: string]: unknown }} FilterLocation */
+
 export default {
     name: 'Setup',
     components: { CityLocationFilter, FormInput, FormCsrfToken, SaveButton },
     props: {
         cities: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<unknown[]> } */
             type: Array,
             /**
              * Liefert als Standardwert eine leere Liste.
@@ -79,7 +83,7 @@ export default {
             default: () => [],
         },
         locations: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<unknown[]> } */
             type: Array,
             /**
              * Liefert als Standardwert eine leere Liste.
@@ -91,13 +95,32 @@ export default {
         const pageProps = /** @type {import('../../Inputs/Types/PageTypes').PageProps} */ (
             /** @type {unknown} */ (this.$page.props)
         )
+        const firstCity = /** @type {{ id: FilterValue } | undefined} */ (this.cities[0])
 
         return {
             myUser: pageProps.currentUser.data.id,
-            myCities: this.cities.length > 0 ? [this.cities[0].id] : [],
+            myCities: firstCity ? [firstCity.id] : [],
             myLocations: [],
             myYear: moment().format('YYYY'),
         }
+    },
+    computed: {
+        /**
+         * Stellt die Städte in der vom Filter erwarteten Form bereit.
+         *
+         * @returns {FilterValue[]} Städte des Filters.
+         */
+        filterCities() {
+            return /** @type {FilterValue[]} */ (this.cities)
+        },
+        /**
+         * Stellt die Orte in der vom Filter erwarteten Form bereit.
+         *
+         * @returns {FilterLocation[]} Orte des Filters.
+         */
+        filterLocations() {
+            return /** @type {FilterLocation[]} */ (this.locations)
+        },
     },
     methods: {
         renderReport() {

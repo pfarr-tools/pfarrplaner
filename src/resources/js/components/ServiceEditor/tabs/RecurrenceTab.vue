@@ -289,25 +289,32 @@ import FormInput from '../../Ui/forms/FormInput.vue'
  */
 const emptyObjectDefault = () => ({})
 
+/**
+ * @typedef {(service: import('../types').RecurrentService) => import('../types').RecurrenceOptions} RecurrenceParser
+ */
+
 export default {
     name: 'RecurrenceTab',
     components: { FormInput, FormDatePicker, FormCheck, FormGroup },
     props: {
         service: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             default: emptyObjectDefault,
         },
     },
     data() {
-        const myService = this.service
+        const myService = /** @type {import('../types').RecurrentService} */ (
+            /** @type {unknown} */ (this.service)
+        )
         myService.rrule = myService.rrule || ''
         const recurring = myService.rrule !== ''
+        const parse = /** @type {RecurrenceParser} */ (this['parse'])
 
         return {
             myService,
             recurring,
-            recurrOptions: this.parse(myService),
+            recurrOptions: parse(myService),
             freqDropdown: false,
         }
     },
@@ -335,17 +342,18 @@ export default {
 
             switch (this.recurrOptions.freq) {
                 case 'WEEKLY':
-                    if (this.recurrOptions.byday) rruleConditions.BYDAY = this.recurrOptions.byday
+                    if (this.recurrOptions.byday)
+                        rruleConditions['BYDAY'] = this.recurrOptions.byday
                     break
                 case 'MONTHLY':
                     switch (this.recurrOptions.monthMode) {
                         case 'dayNo':
-                            rruleConditions.BYMONTHDAY = this.recurrOptions.bymonthday
+                            rruleConditions['BYMONTHDAY'] = this.recurrOptions.bymonthday
                             break
                         case 'rule':
-                            rruleConditions.BYSETPOS = this.recurrOptions.bysetpos
+                            rruleConditions['BYSETPOS'] = this.recurrOptions.bysetpos
                             if (this.recurrOptions.byday)
-                                rruleConditions.BYDAY = this.recurrOptions.byday
+                                rruleConditions['BYDAY'] = this.recurrOptions.byday
                             break
                     }
                     break
@@ -354,11 +362,11 @@ export default {
             switch (this.recurrOptions.repeatMode) {
                 case 'until':
                     delete rruleConditions['COUNT']
-                    rruleConditions.UNTIL = this.recurrOptions.until
+                    rruleConditions['UNTIL'] = this.recurrOptions.until
                     break
                 case 'count':
                     delete rruleConditions['UNTIL']
-                    rruleConditions.COUNT = this.recurrOptions.count
+                    rruleConditions['COUNT'] = this.recurrOptions.count
                     break
                 case 'always':
                     delete rruleConditions['COUNT']
@@ -384,9 +392,10 @@ export default {
                 case 'WEEKLY':
                 case 'MONTHLY':
                     if (!this.recurrOptions.byday)
-                        this.recurrOptions.byday = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'][
-                            moment(this.myService.date).day()
-                        ]
+                        this.recurrOptions.byday =
+                            ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'][
+                                moment(this.myService.date).day()
+                            ] ?? ''
                     break
             }
         },
@@ -416,7 +425,7 @@ export default {
                 until: moment(service.date).add(1, 'year').toISOString(),
                 count: 12,
                 interval: 1,
-                byday: ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'][moment(service.date).day()],
+                byday: ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'][moment(service.date).day()] ?? '',
                 byyearday: null,
                 bymonth: null,
                 bymonthday: moment(service.date).date(),
@@ -437,8 +446,9 @@ export default {
             const parsed = {}
             const parts = service.rrule.replace('RRULE:', '').split(';')
             for (const key in parts) {
-                const pSet = parts[key].split('=')
-                parsed[pSet[0].toLowerCase()] = pSet[1]
+                /** @type {string[]} Schlüssel-Wert-Paar der RRULE. */
+                const pSet = (parts[key] ?? '').split('=')
+                parsed[(pSet[0] ?? '').toLowerCase()] = pSet[1] ?? ''
             }
             if (parsed['count']) parsed['repeatMode'] = 'count'
             if (parsed['until']) parsed['repeatMode'] = 'until'

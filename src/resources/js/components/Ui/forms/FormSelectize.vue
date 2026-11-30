@@ -59,12 +59,11 @@
             :no-results-text="{ de: 'Keine Ergebnisse gefunden', en: 'No results found' }"
             :no-options-text="{ de: 'Die Liste ist leer', en: 'The list is empty' }"
             :groups="isGrouped"
-            :group-label="isGrouped ? '_groupLabel' : undefined"
-            :group-options="isGrouped ? '_groupOptions' : undefined"
+            v-bind="groupProps"
             @change="changed"
         >
             <template
-                v-if="$slots.option"
+                v-if="$slots['option']"
                 #option="slotProps"
             >
                 <slot
@@ -73,7 +72,7 @@
                 />
             </template>
             <template
-                v-if="$slots.singlelabel"
+                v-if="$slots['singlelabel']"
                 #singlelabel="slotProps"
             >
                 <slot
@@ -82,7 +81,7 @@
                 />
             </template>
             <template
-                v-if="$slots.tag"
+                v-if="$slots['tag']"
                 #tag="slotProps"
             >
                 <slot
@@ -129,22 +128,22 @@ export default {
     components: { FormGroup, Multiselect },
     props: {
         label: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<string | null> } */
             type: String,
             default: null,
         },
         id: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<string | null> } */
             type: String,
             default: null,
         },
         type: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<string | null> } */
             type: String,
             default: '',
         },
         name: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<string | null> } */
             type: String,
             default: null,
         },
@@ -157,32 +156,32 @@ export default {
             default: null,
         },
         items: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<unknown[]> } */
             type: Array,
             default: emptyArrayDefault,
         },
         idKey: {
-            /** @type {import('vue').PropType<any>} */
+            /** @type {import('vue').PropType<string | null>} */
             type: String,
             default: 'id',
         },
         titleKey: {
-            /** @type {import('vue').PropType<any>} */
+            /** @type {import('vue').PropType<string | null>} */
             type: String,
             default: 'name',
         },
         help: {
-            /** @type {import('vue').PropType<any>} */
+            /** @type {import('vue').PropType<string | null>} */
             type: String,
             default: null,
         },
         placeholder: {
-            /** @type {import('vue').PropType<any>} */
+            /** @type {import('vue').PropType<string | null>} */
             type: String,
             default: null,
         },
         error: {
-            /** @type {import('vue').PropType<any>} */
+            /** @type {import('vue').PropType<string | null>} */
             type: String,
             default: null,
         },
@@ -195,27 +194,27 @@ export default {
             default: () => ({}),
         },
         preLabel: {
-            /** @type {import('vue').PropType<any>} */
+            /** @type {import('vue').PropType<string | null>} */
             type: String,
             default: null,
         },
         multiple: {
-            /** @type {import('vue').PropType<any>} */
+            /** @type {import('vue').PropType<boolean>} */
             type: Boolean,
             default: false,
         },
         canClear: {
-            /** @type {import('vue').PropType<any>} */
+            /** @type {import('vue').PropType<boolean>} */
             type: Boolean,
             default: true,
         },
         canDeselect: {
-            /** @type {import('vue').PropType<any>} */
+            /** @type {import('vue').PropType<boolean>} */
             type: Boolean,
             default: true,
         },
         disabled: {
-            /** @type {import('vue').PropType<any>} */
+            /** @type {import('vue').PropType<boolean>} */
             type: Boolean,
             default: false,
         },
@@ -227,13 +226,13 @@ export default {
             default: () => [],
         },
         itemRenderer: {
-            /** @type {import('vue').PropType<any>} */
-            type: Function,
+            /** @type {import('vue').PropType<(...args: unknown[]) => unknown>} */
+            type: /** @type {import('vue').PropType<(...args: unknown[]) => unknown>} */ (Function),
             default: null,
         },
         optionRenderer: {
-            /** @type {import('vue').PropType<any>} */
-            type: Function,
+            /** @type {import('vue').PropType<(...args: unknown[]) => unknown>} */
+            type: /** @type {import('vue').PropType<(...args: unknown[]) => unknown>} */ (Function),
             default: null,
         },
         isCheckedItem: { type: Boolean },
@@ -241,9 +240,12 @@ export default {
     emits: ['input', 'update:modelValue'],
     data() {
         const initialValue = this.modelValue !== undefined ? this.modelValue : this.value
+        const methods = /** @type {{ normalizeValue: (value: unknown) => unknown }} */ (
+            /** @type {unknown} */ (this)
+        )
         return {
             myId: this.id || uid(),
-            myValue: this.normalizeValue(initialValue),
+            myValue: methods.normalizeValue(initialValue),
         }
     },
     computed: {
@@ -257,6 +259,20 @@ export default {
         },
         isGrouped() {
             return !!(this.settings && this.settings.optgroupField)
+        },
+        /**
+         * Liefert die Gruppierungseigenschaften nur für gruppierte Optionen.
+         *
+         * @returns {{ groupLabel?: string, groupOptions?: string }} Gruppierungsprops des Multiselect.
+         */
+        groupProps() {
+            /** @type {{ groupLabel?: string, groupOptions?: string }} */
+            const props = {}
+            if (this.isGrouped) {
+                props.groupLabel = '_groupLabel'
+                props.groupOptions = '_groupOptions'
+            }
+            return props
         },
         hasNativeSupport() {
             return !!this.name

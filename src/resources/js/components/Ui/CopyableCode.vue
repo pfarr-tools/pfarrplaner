@@ -58,7 +58,7 @@ export default {
     components: { NavButton },
     props: {
         content: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<string | null> } */
             type: String,
             required: true,
         },
@@ -71,7 +71,7 @@ export default {
     methods: {
         copyCode() {
             const cb = navigator.clipboard
-            cb.writeText(this.content).then(() => {
+            cb.writeText(this.content ?? '').then(() => {
                 this.copied = true
             })
         },

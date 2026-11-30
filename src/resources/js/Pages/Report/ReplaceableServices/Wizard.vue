@@ -27,7 +27,7 @@
   -->
 
 <template>
-    <admin-layout :title="'Vertretungen für ' + user.name + ' bearbeiten'">
+    <admin-layout :title="'Vertretungen für ' + userName + ' bearbeiten'">
         <template #after-flash>
             <div
                 v-if="saving"
@@ -74,7 +74,7 @@
                                                 v-model="row.service.ministries[row.category]"
                                                 :label="ministryText(row.category)"
                                                 :people="people"
-                                                :teams="teams"
+                                                :teams="typedTeams"
                                                 :include-teams-from-city="row.service.city"
                                                 :city="row.service.city"
                                                 @input="updateService(row.service, row.category)"
@@ -146,6 +146,21 @@ import DatasetShow from '../../../components/Ui/dataset/DatasetShow.vue'
 const axios = window.axios
 import PeopleSelect from '../../../components/Ui/elements/PeopleSelect.vue'
 
+/**
+ * @typedef {Object} WizardService
+ * @property {Record<string, unknown[]>} ministries Zugeordnete Personen je Dienst.
+ * @property {unknown[]} [pastors] Pfarrer des Gottesdienstes.
+ * @property {unknown[]} [organists] Organisten des Gottesdienstes.
+ * @property {unknown[]} [sacristans] Küster des Gottesdienstes.
+ * @property {Record<string, unknown[]>} ministriesByCategory Personen nach Dienstschlüssel.
+ */
+
+/**
+ * @typedef {Object} WizardRow
+ * @property {string} category Dienst-Schlüssel der Zeile.
+ * @property {WizardService} service Gottesdienst der Zeile.
+ */
+
 export default {
     name: 'Wizard',
     components: {
@@ -159,31 +174,31 @@ export default {
     },
     props: {
         user: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             /** Liefert ein leeres Objekt als Standardwert. */
             default: () => ({}),
         },
         services: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<unknown[]> } */
             type: Array,
             /** Liefert eine leere Liste als Standardwert. */
             default: () => [],
         },
         ministries: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             /** Liefert ein leeres Objekt als Standardwert. */
             default: () => ({}),
         },
         people: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<unknown[]> } */
             type: Array,
             /** Liefert eine leere Liste als Standardwert. */
             default: () => [],
         },
         teams: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             /** Liefert ein leeres Objekt als Standardwert. */
             default: () => ({}),
@@ -193,7 +208,7 @@ export default {
         const pageProps = /** @type {import('../../Inputs/Types/PageTypes').PageProps} */ (
             /** @type {unknown} */ (this.$page.props)
         )
-        const myServices = this.services
+        const myServices = /** @type {WizardRow[]} */ (this.services)
         const basicMinistryKeys = {
             P: 'pastors',
             O: 'organists',
@@ -201,9 +216,11 @@ export default {
             A: 'otherParticipants',
         }
         for (const myServiceId in myServices) {
-            myServices[myServiceId]['service']['ministries'] = {}
-            myServices[myServiceId]['service']['ministries'][myServices[myServiceId].category] =
-                this.getMembers(myServices[myServiceId])
+            const currentRow = myServices[myServiceId]
+            if (!currentRow) continue
+            currentRow.service.ministries = {}
+            currentRow.service.ministries[currentRow.category] =
+                this['getMembers']?.(currentRow) ?? []
         }
 
         return {
@@ -215,6 +232,24 @@ export default {
             apiToken: pageProps.currentUser.data.api_token,
         }
     },
+    computed: {
+        /**
+         * Liefert den Anzeigenamen des bearbeiteten Benutzers.
+         *
+         * @returns {string} Anzeigename.
+         */
+        userName() {
+            return /** @type {string} */ (this.user['name'])
+        },
+        /**
+         * Stellt die Teams in der von PeopleSelect erwarteten Form bereit.
+         *
+         * @returns {unknown[]} Verfügbare Teams.
+         */
+        typedTeams() {
+            return /** @type {unknown[]} */ (/** @type {unknown} */ (this.teams))
+        },
+    },
     methods: {
         /**
          * Liefert die Beschriftung eines Dienstes.
@@ -223,7 +258,7 @@ export default {
          * @returns {string} Beschriftung des Dienstes.
          */
         ministryText(/** @type {string} */ category) {
-            return this.ministries[category] || category
+            return /** @type {string} */ (this.ministries[category]) || category
         },
         /**
          * Liefert die einem Gottesdienst in einer Kategorie zugeordneten Personen.

@@ -41,7 +41,7 @@
                     >
                         <option value="">Alle Typen</option>
                         <option
-                            v-for="type in types"
+                            v-for="type in typeOptions"
                             :key="type.value"
                             :value="type.value"
                         >
@@ -56,7 +56,7 @@
                     >
                         <option value="">Alle Orte</option>
                         <option
-                            v-for="city in cities"
+                            v-for="city in cityOptions"
                             :key="city"
                             :value="city"
                         >
@@ -143,6 +143,12 @@ import DatasetInfo from '../../../components/Ui/dataset/DatasetInfo.vue'
 import DatasetPager from '../../../components/Ui/dataset/DatasetPager.vue'
 import DatasetShow from '../../../components/Ui/dataset/DatasetShow.vue'
 
+/**
+ * Auswahlmöglichkeit des Typfilters im Papierkorb.
+ *
+ * @typedef {{ value: string, label: string }} TrashTypeOption
+ */
+
 export default {
     name: 'Index',
     components: {
@@ -155,25 +161,25 @@ export default {
     },
     props: {
         records: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<unknown[]> } */
             type: Array,
             /** Liefert eine leere Liste als Standardwert. */
             default: () => [],
         },
         types: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<unknown[]> } */
             type: Array,
             /** Liefert eine leere Liste als Standardwert. */
             default: () => [],
         },
         cities: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<unknown[]> } */
             type: Array,
             /** Liefert eine leere Liste als Standardwert. */
             default: () => [],
         },
         retentionDays: {
-            /** @type {import('vue').PropType<any>} */
+            /** @type {import('vue').PropType<number | null>} */
             type: Number,
             default: 0,
         },
@@ -185,6 +191,22 @@ export default {
         }
     },
     computed: {
+        /**
+         * Gibt die Typfilter in ihrer konkreten Struktur zurück.
+         *
+         * @returns {TrashTypeOption[]} Auswahlmöglichkeiten des Typfilters.
+         */
+        typeOptions() {
+            return /** @type {TrashTypeOption[]} */ (/** @type {unknown} */ (this.types))
+        },
+        /**
+         * Gibt die Ortsnamen für den Ortfilter zurück.
+         *
+         * @returns {string[]} Namen der Gemeinden.
+         */
+        cityOptions() {
+            return /** @type {string[]} */ (/** @type {unknown} */ (this.cities))
+        },
         filterFields() {
             return {
                 type: this.selectedType || '',

@@ -138,7 +138,7 @@ export default {
         },
         allowDelete: Boolean,
         inlineLightbox: {
-            /** @type {import('vue').PropType<any>} */
+            /** @type {import('vue').PropType<boolean>} */
             type: Boolean,
             default: true,
         },

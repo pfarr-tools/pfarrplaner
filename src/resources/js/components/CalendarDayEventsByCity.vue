@@ -56,12 +56,12 @@ export default {
     components: { CalendarService },
     props: {
         day: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             default: undefined,
         },
         city: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             default: undefined,
         },
@@ -87,7 +87,10 @@ export default {
         getData(api_url) {
             const url =
                 api_url ||
-                route('api.services.byDayAndCity', { day: this.day.id, city: this.city.id })
+                route('api.services.byDayAndCity', {
+                    day: this.day?.['id'],
+                    city: this.city?.['id'],
+                })
             typedApi(this.$api)()
                 .get(url)
                 .then((response) => {
@@ -96,7 +99,10 @@ export default {
                 })
         },
         serviceAddRoute: function () {
-            return route('services.add', { day: this.day.id, city: this.city.id })
+            return route('services.add', {
+                day: this.day?.['id'],
+                city: this.city?.['id'],
+            })
         },
     },
 }

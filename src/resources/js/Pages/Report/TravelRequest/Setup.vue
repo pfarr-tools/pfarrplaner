@@ -66,20 +66,30 @@ export default {
     components: { FormCsrfToken, FormSelectize, SaveButton },
     props: {
         absences: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<unknown[]> } */
             type: Array,
             required: true,
         },
     },
     data() {
-        const myAbsences = this.absences
+        /** @type {Record<string, unknown>[]} */
+        const myAbsences = []
+        this.absences.forEach((absence) => {
+            if (absence && typeof absence === 'object' && !Array.isArray(absence)) {
+                myAbsences.push(
+                    /** @type {Record<string, unknown>} */ (/** @type {unknown} */ (absence)),
+                )
+            }
+        })
 
-        for (const key in myAbsences) {
-            myAbsences[key].name = myAbsences[key].durationText + ' ' + myAbsences[key].reason
-        }
+        myAbsences.forEach((absence) => {
+            absence['name'] =
+                String(absence['durationText'] ?? '') + ' ' + String(absence['reason'] ?? '')
+        })
 
+        const firstAbsence = myAbsences[0]
         return {
-            myAbsence: myAbsences.length ? myAbsences[0].id : null,
+            myAbsence: firstAbsence ? (firstAbsence['id'] ?? null) : null,
             myAbsences,
         }
     },

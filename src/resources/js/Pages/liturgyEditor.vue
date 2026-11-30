@@ -47,7 +47,7 @@
                 :service="service"
                 :sheets="templateMode ? {} : liturgySheets"
                 :block-count="blockCount"
-                :show-privileged="service.isEditable"
+                :show-privileged="Boolean(service.isEditable)"
             />
             <span v-if="!templateMode">
                 <a
@@ -129,16 +129,21 @@
             #control-sidebar
         >
             <FormCheck
-                v-model="$settings.liturgy_times_rounded"
+                v-model="$settings['liturgy_times_rounded']"
                 label="Zeitangaben runden"
                 @input="setLiturgyTimesRounded"
             />
             <FormInput
-                v-model="$settings.wpm"
+                :model-value="
+                    typeof $settings['wpm'] === 'string' || typeof $settings['wpm'] === 'number'
+                        ? $settings['wpm']
+                        : null
+                "
                 class="mt-2"
                 label="Sprechgeschwindigkeit"
                 help="Wörter pro Minute"
                 @input="setWPM"
+                @update:model-value="$settings['wpm'] = $event"
             />
             <button
                 class="btn btn-sm btn-primary"
@@ -151,7 +156,7 @@
             <LiturgyWorkspaceHeader
                 :service="service"
                 :template-mode="templateMode"
-                :editable="service.isEditable"
+                :editable="Boolean(service.isEditable)"
                 :block-count="blockCount"
             />
             <InfoPane
@@ -173,7 +178,7 @@
                 :auto-focus-block="autoFocusBlock"
                 :auto-focus-item="autoFocusItem"
                 :ministries="ministries"
-                :markers="markers"
+                :markers="markersForTree"
                 @update-focus="updateFocus"
                 @update-block-count="updateBlockCount"
             />
@@ -261,20 +266,20 @@ export default {
             default: () => [],
         },
         markers: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown> | null> } */
             type: Object,
             default: null,
         },
         liturgyInfo: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<unknown[]> } */
             type: Array,
             default: emptyArrayDefault,
         },
     },
     data() {
-        if (this.$settings.liturgy_times_rounded === undefined)
-            this.$settings.liturgy_times_rounded = false
-        if (this.$settings.wpm === undefined) this.$settings.wpm = 110
+        if (this.$settings['liturgy_times_rounded'] === undefined)
+            this.$settings['liturgy_times_rounded'] = false
+        if (this.$settings['wpm'] === undefined) this.$settings['wpm'] = 110
 
         return {
             blockIndex: /** @type {number | null} */ (null),
@@ -282,10 +287,20 @@ export default {
             element: /** @type {LiturgyItem | LiturgyBlock | null} */ (null),
             infoWindow: false,
             showModal: false,
-            templateMode: !!this.service.isTemplate,
+            templateMode: !!this.service['isTemplate'],
             myService: this.service,
             blockCount: (this.service.liturgy_blocks || []).length,
         }
+    },
+    computed: {
+        /**
+         * Gibt die Markierungen in der vom Liturgiebaum erwarteten Form weiter.
+         *
+         * @returns {Record<string, unknown>} Markierungen des Gottesdienstes.
+         */
+        markersForTree() {
+            return /** @type {Record<string, unknown>} */ (/** @type {unknown} */ (this.markers))
+        },
     },
     methods: {
         /**
@@ -340,7 +355,7 @@ export default {
                     key: 'liturgy_times_rounded',
                 }),
                 {
-                    value: /** @type {boolean} */ (this.$settings.liturgy_times_rounded),
+                    value: /** @type {boolean} */ (this.$settings['liturgy_times_rounded']),
                 },
             )
             window.location.reload()
@@ -354,7 +369,7 @@ export default {
             const user = /** @type {LiturgyPageProps} */ (/** @type {unknown} */ (this.$page.props))
                 .currentUser
             this.$inertia.post(route('setting.set', { user: user.data.id, key: 'wpm' }), {
-                value: /** @type {number} */ (this.$settings.wpm),
+                value: /** @type {number} */ (this.$settings['wpm']),
             })
         },
         /**
@@ -372,7 +387,7 @@ export default {
          */
         openImport() {
             const tree = /** @type {{ openImportModal: () => void } | undefined} */ (
-                /** @type {unknown} */ (this.$refs.liturgyTree)
+                /** @type {unknown} */ (this.$refs['liturgyTree'])
             )
             tree?.openImportModal()
         },

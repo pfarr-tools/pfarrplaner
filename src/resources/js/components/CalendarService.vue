@@ -57,11 +57,11 @@
             :title="ccInfo()"
         />
         <div class="service-team service-pastor">
-            <span class="designation">{{ labels.code_pastor }}: </span>
+            <span class="designation">{{ labels['code_pastor'] }}: </span>
             <span
                 v-if="service.need_predicant"
                 class="need-predicant"
-                >{{ labels.predicant }} benötigt</span
+                >{{ labels['predicant'] }} benötigt</span
             >
             <span
                 v-for="person in service.pastors"
@@ -70,7 +70,7 @@
             </span>
         </div>
         <div class="service-team service-organist">
-            <span class="designation">{{ labels.code_organist }}: </span>
+            <span class="designation">{{ labels['code_organist'] }}: </span>
             <span
                 v-for="person in service.organists"
                 :key="person.id"
@@ -78,7 +78,7 @@
             </span>
         </div>
         <div class="service-team service-sacristan">
-            <span class="designation">{{ labels.code_sacristan }}: </span>
+            <span class="designation">{{ labels['code_sacristan'] }}: </span>
             <span
                 v-for="person in service.sacristans"
                 :key="person.id"
@@ -86,7 +86,7 @@
             </span>
         </div>
         <RichText
-            :html="service.descriptionText"
+            :html="service.descriptionText ?? null"
             tag="div"
             class="service-description"
         />
@@ -112,7 +112,7 @@ export default {
     components: { RichText },
     props: {
         serviceId: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<string | number | null> } */
             type: [String, Number],
             default: null,
         },

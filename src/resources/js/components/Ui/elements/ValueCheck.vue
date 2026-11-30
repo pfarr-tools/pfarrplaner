@@ -35,7 +35,7 @@ export default {
     name: 'ValueCheck',
     props: {
         value: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<boolean | number | string | null> } */
             type: [Boolean, Number, String],
             default: false,
         },

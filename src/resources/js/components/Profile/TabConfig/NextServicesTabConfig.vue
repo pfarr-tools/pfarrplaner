@@ -37,19 +37,26 @@
 
 <script>
 import FormCheck from '../../Ui/forms/FormCheck.vue'
+
+/**
+ * Konfiguration des Tabs für die nächsten Gottesdienste.
+ *
+ * @typedef {{ mine?: boolean, [key: string]: unknown }} NextServicesConfig
+ */
+
 export default {
     name: 'NextServicesTabConfig',
     components: { FormCheck },
     props: {
         tab: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             default: null,
         },
     },
     data() {
         return {
-            myConfig: this.tab?.config ?? {},
+            myConfig: /** @type {NextServicesConfig} */ (this.tab?.['config'] ?? {}),
         }
     },
 }

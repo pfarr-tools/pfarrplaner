@@ -39,7 +39,7 @@ export default {
     components: { RichText },
     props: {
         sermon: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             required: true,
         },
@@ -53,6 +53,24 @@ export default {
     computed: {
         activeHighlightNumber() {
             return this.activeHighlightIndex >= 0 ? this.activeHighlightIndex + 1 : 0
+        },
+        /**
+         * Liefert den Predigttitel als Text.
+         *
+         * @returns {string} Titel der Predigt.
+         */
+        sermonTitle() {
+            const title = this.sermon['title']
+            return typeof title === 'string' ? title : ''
+        },
+        /**
+         * Liefert den Predigttext als HTML-Zeichenfolge.
+         *
+         * @returns {string | null} HTML-Text der Predigt.
+         */
+        sermonText() {
+            const text = this.sermon['text']
+            return typeof text === 'string' ? text : null
         },
     },
     methods: {
@@ -86,7 +104,7 @@ export default {
          */
         getHighlights() {
             const reader = /** @type {HTMLElement | undefined} */ (
-                /** @type {unknown} */ (this.$refs.reader)
+                /** @type {unknown} */ (this.$refs['reader'])
             )
             return reader ? Array.from(reader.querySelectorAll('mark.highlighted-text')) : []
         },
@@ -251,7 +269,7 @@ export default {
 
             this.activeHighlightIndex = index
             if (shouldScroll) {
-                highlights[index].scrollIntoView({
+                highlights[index]?.scrollIntoView({
                     behavior: 'smooth',
                     block: 'center',
                 })
@@ -349,7 +367,7 @@ export default {
 </script>
 
 <template>
-    <admin-layout :title="sermon.title + ' :: Leseansicht'">
+    <admin-layout :title="sermonTitle + ' :: Leseansicht'">
         <template #navbar-right>
             <div
                 class="btn-group"
@@ -386,7 +404,7 @@ export default {
             class="reader"
             @click.stop="highlight"
         >
-            <RichText :html="sermon.text" />
+            <RichText :html="sermonText" />
         </div>
     </admin-layout>
 </template>

@@ -55,6 +55,18 @@ import LocationSelect from '../Ui/elements/LocationSelect.vue'
 /** @typedef {string | number} FilterValue */
 /** @typedef {{ id?: FilterValue, city_id?: FilterValue, [key: string]: unknown }} FilterLocation */
 
+/**
+ * Normalisiert einen Einzelwert oder eine Liste zu einem Array.
+ *
+ * @param {unknown} value Rohe Auswahl.
+ * @returns {FilterValue[]} Array der ausgewählten Kennungen.
+ */
+function toFilterArray(value) {
+    if (Array.isArray(value)) return /** @type {FilterValue[]} */ ([...value])
+    if (value === null || value === undefined || value === '') return []
+    return /** @type {FilterValue[]} */ ([value])
+}
+
 export default {
     name: 'CityLocationFilter',
     components: { LocationSelect, FormSelectize },
@@ -109,10 +121,8 @@ export default {
     emits: ['update:cityModelValue', 'update:locationModelValue'],
     data() {
         return {
-            myCities: /** @type {FilterValue[]} */ (this.normalizeToArray(this.cityModelValue)),
-            myLocations: /** @type {FilterValue[]} */ (
-                this.normalizeToArray(this.locationModelValue)
-            ),
+            myCities: /** @type {FilterValue[]} */ (toFilterArray(this.cityModelValue)),
+            myLocations: /** @type {FilterValue[]} */ (toFilterArray(this.locationModelValue)),
         }
     },
     computed: {
@@ -191,9 +201,7 @@ export default {
          * @returns {FilterValue[]} Array der ausgewählten Kennungen.
          */
         normalizeToArray(value) {
-            if (Array.isArray(value)) return /** @type {FilterValue[]} */ ([...value])
-            if (value === null || value === undefined || value === '') return []
-            return /** @type {FilterValue[]} */ ([value])
+            return toFilterArray(value)
         },
         /**
          * Vergleicht zwei Auswahllisten elementweise.

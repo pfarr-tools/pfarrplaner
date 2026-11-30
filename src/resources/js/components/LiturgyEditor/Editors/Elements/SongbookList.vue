@@ -44,7 +44,7 @@
                     >
                         <SongbookSelect
                             :songbooks="allSongbooks"
-                            :model-value="mySongbooks[songbookIndex]"
+                            :model-value="songbook"
                             :pivot="songbook.pivot"
                             @update:model-value="updateSongbook(songbookIndex, $event)"
                         />

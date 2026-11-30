@@ -68,29 +68,29 @@ export default {
             default: () => ({ locale: 'de', format: 'DD.MM.YYYY' }),
         },
         disabled: {
-            /** @type {import('vue').PropType<any>} */
+            /** @type {import('vue').PropType<boolean>} */
             type: Boolean,
             default: false,
         },
         isoDate: {
-            /** @type {import('vue').PropType<any>} */
+            /** @type {import('vue').PropType<boolean>} */
             type: Boolean,
             default: false,
         },
     },
     emits: ['update:modelValue', 'input'],
     data() {
-        return { internalDate: this.parseInput(this.modelValue) }
+        return { internalDate: this['parseInput']?.(this.modelValue) ?? null }
     },
     computed: {
         momentFormat() {
-            return (this.config && this.config.format) || 'DD.MM.YYYY'
+            return (this.config && this.config['format']) || 'DD.MM.YYYY'
         },
         dpFormat() {
             return this.momentFormat.replace(/DD/g, 'dd').replace(/YYYY/g, 'yyyy')
         },
         localeString() {
-            return (this.config && this.config.locale) || 'de'
+            return (this.config && this.config['locale']) || 'de'
         },
         locale() {
             const key = this.localeString.replace('-', '')
@@ -103,7 +103,7 @@ export default {
             return this.momentFormat.includes('HH')
         },
         showClear() {
-            return !!(this.config && this.config.showClear)
+            return !!(this.config && this.config['showClear'])
         },
         textInputConfig() {
             return {
@@ -119,7 +119,7 @@ export default {
     },
     methods: {
         getLuxonFormat() {
-            return ((this.config && this.config.format) || 'DD.MM.YYYY')
+            return ((this.config && this.config['format']) || 'DD.MM.YYYY')
                 .replace(/DD/g, 'dd')
                 .replace(/YYYY/g, 'yyyy')
         },

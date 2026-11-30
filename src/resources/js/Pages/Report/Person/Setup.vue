@@ -75,7 +75,7 @@ export default {
     components: { FormDateRangePicker, FormCsrfToken, FormSelectize, SaveButton },
     props: {
         users: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<unknown[]> } */
             type: Array,
             default: emptyArrayDefault,
         },

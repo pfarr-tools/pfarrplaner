@@ -44,22 +44,25 @@
             v-model="myRow.seating_section_id"
             label="Bereich"
             value-key="id"
-            :location="location"
+            :location="locationRecord"
         />
         <FormInput
-            v-model="myRow.title"
+            :model-value="myRow.title ?? null"
             name="title"
             label="Bezeichnung"
+            @update:model-value="myRow.title = $event"
         />
         <FormInput
-            v-model="myRow.seats"
+            :model-value="myRow.seats ?? null"
             name="seats"
             label="Max. Anzahl Sitzplätze"
+            @update:model-value="myRow.seats = $event"
         />
         <FormInput
-            v-model="myRow.split"
+            :model-value="myRow.split ?? null"
             name="split"
             label="Teilmöglichkeit"
+            @update:model-value="myRow.split = $event"
         />
         <SeatingSplit
             v-if="myRow.split"
@@ -87,6 +90,18 @@ import SaveButton from '../../../components/Ui/buttons/SaveButton.vue'
 import SeatingSplit from '../../../components/LocationEditor/SeatingSplit.vue'
 import SectionSelect from '../../../components/Ui/elements/SectionSelect.vue'
 
+/**
+ * Bearbeitbare Sitzreihe mit den vom Formular verwendeten Feldern.
+ *
+ * @typedef {Object} EditableSeatingRow
+ * @property {number|string} [id] Datenbankkennung der Reihe.
+ * @property {string} [title] Bezeichnung der Reihe.
+ * @property {number|string} [seating_section_id] Zugehöriger Sitzbereich.
+ * @property {number|string} [seats] Maximale Anzahl der Sitzplätze.
+ * @property {string} [split] Kennzeichen für teilbare Reihen.
+ * @property {string} [color] Farbe der Reihe.
+ */
+
 export default {
     name: 'SeatingRowEditor',
     components: {
@@ -99,7 +114,7 @@ export default {
     },
     props: {
         seatingRow: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             default: null,
         },
@@ -109,24 +124,43 @@ export default {
         },
     },
     data() {
-        const myRow = this.seatingRow
+        const myRow = /** @type {EditableSeatingRow} */ (/** @type {unknown} */ (this.seatingRow))
         myRow.color = myRow.color ? fromString(myRow.color).toHexString() : '#000000'
 
         return {
             myRow,
+            locationRecord: /** @type {Record<string, unknown>} */ (
+                /** @type {unknown} */ (this.location)
+            ),
         }
     },
     methods: {
         saveRow() {
+            const payload = /** @type {import('@inertiajs/core').RequestPayload} */ (
+                /** @type {unknown} */ (this.myRow)
+            )
             if (this.myRow.id) {
-                this.$inertia.patch(route('seatingRow.update', this.myRow.id), this.myRow)
+                this.$inertia.patch(
+                    route(
+                        'seatingRow.update',
+                        /** @type {Record<string, unknown>} */ (
+                            /** @type {unknown} */ (this.myRow.id)
+                        ),
+                    ),
+                    payload,
+                )
             } else {
-                this.$inertia.post(route('seatingRow.store'), this.myRow)
+                this.$inertia.post(route('seatingRow.store'), payload)
             }
         },
         deleteRow() {
             if (!confirm('Willst du diese Reihe wirklich aus dem Sitzplan löschen?')) return
-            this.$inertia.delete(route('seatingRow.destroy', this.myRow.id))
+            this.$inertia.delete(
+                route(
+                    'seatingRow.destroy',
+                    /** @type {Record<string, unknown>} */ (/** @type {unknown} */ (this.myRow.id)),
+                ),
+            )
         },
     },
 }

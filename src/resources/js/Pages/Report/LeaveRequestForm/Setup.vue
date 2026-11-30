@@ -68,25 +68,33 @@ import { submitReportForm } from '../../../helpers/submitReportForm'
  */
 const emptyArrayDefault = () => []
 
+/**
+ * Abwesenheitseintrag in der Auswahl des Urlaubsantrags.
+ *
+ * @typedef {{ id: number | string, name?: string, durationText: string, reason: string, [key: string]: unknown }} AbsenceOption
+ */
+
 export default {
     name: 'Setup',
     components: { FormCsrfToken, FormSelectize, SaveButton },
     props: {
         absences: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<unknown[]> } */
             type: Array,
             default: emptyArrayDefault,
         },
     },
     data() {
-        const myAbsences = this.absences
+        const myAbsences = /** @type {AbsenceOption[]} */ (this.absences)
 
         for (const key in myAbsences) {
-            myAbsences[key].name = myAbsences[key].durationText + ' ' + myAbsences[key].reason
+            const absence = myAbsences[key]
+            if (!absence) continue
+            absence.name = absence.durationText + ' ' + absence.reason
         }
 
         return {
-            myAbsence: myAbsences.length ? myAbsences[0].id : null,
+            myAbsence: myAbsences.length ? (myAbsences[0]?.id ?? null) : null,
             myAbsences,
         }
     },

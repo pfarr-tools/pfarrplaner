@@ -34,7 +34,7 @@
             :headers="['Kirchengemeinde', 'Benachrichtigungseinstellungen']"
         >
             <div
-                v-for="(city, cityKey) in cities"
+                v-for="(city, cityKey) in typedCities"
                 :key="cityKey"
                 class="row p-2"
             >
@@ -57,12 +57,19 @@
 <script>
 import FakeTable from '../../Ui/FakeTable.vue'
 import FormSelectize from '../../Ui/forms/FormSelectize.vue'
+
+/**
+ * Kirchengemeinde mit den für die Benachrichtigungen genutzten Feldern.
+ *
+ * @typedef {{ id: number | string, name: string, [key: string]: unknown }} SubscriptionCity
+ */
+
 export default {
     name: 'SubscriptionsTab',
     components: { FormSelectize, FakeTable },
     props: {
         subscriptions: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<unknown[]> } */
             type: Array,
             /**
              * Liefert als Standardwert eine leere Liste.
@@ -70,7 +77,7 @@ export default {
             default: () => [],
         },
         cities: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<unknown[]> } */
             type: Array,
             /**
              * Liefert als Standardwert eine leere Liste.
@@ -83,7 +90,9 @@ export default {
         return {
             // Die Zuordnungen werden lokal vorgehalten und über update:subscriptions
             // nach oben gemeldet; die Objektreferenz bleibt zum Erhalt des Zustands erhalten.
-            mySubscriptions: this.subscriptions || {},
+            mySubscriptions: /** @type {Record<string, unknown>} */ (
+                /** @type {unknown} */ (this.subscriptions || {})
+            ),
             mySubScriptionOptions: [
                 { id: 0, name: 'keine Benachrichtigungen' },
                 { id: 1, name: 'nur eigene Gottesdienste' },
@@ -92,11 +101,27 @@ export default {
             ],
         }
     },
+    computed: {
+        /**
+         * Liefert die Gemeinden mit konkretem Elementtyp für die Anzeige.
+         *
+         * @returns {SubscriptionCity[]} Gefilterte Gemeinden.
+         */
+        typedCities() {
+            return /** @type {SubscriptionCity[]} */ (
+                this.cities.filter(
+                    (city) => Boolean(city) && typeof city === 'object' && !Array.isArray(city),
+                )
+            )
+        },
+    },
     watch: {
         subscriptions: {
             deep: true,
             handler(subscriptions) {
-                this.mySubscriptions = subscriptions || {}
+                this.mySubscriptions = /** @type {Record<string, unknown>} */ (
+                    /** @type {unknown} */ (subscriptions || {})
+                )
             },
         },
     },

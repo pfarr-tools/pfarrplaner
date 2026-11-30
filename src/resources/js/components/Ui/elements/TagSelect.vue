@@ -68,32 +68,32 @@ export default {
     components: { FormSelectize },
     props: {
         tags: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<unknown[]> } */
             type: Array,
             default: emptyArrayDefault,
         },
         name: {
-            /** @type {import('vue').PropType<any>} */
+            /** @type {import('vue').PropType<string | null>} */
             type: String,
             default: null,
         },
         label: {
-            /** @type {import('vue').PropType<any>} */
+            /** @type {import('vue').PropType<string | null>} */
             type: String,
             default: null,
         },
         help: {
-            /** @type {import('vue').PropType<any>} */
+            /** @type {import('vue').PropType<string | null>} */
             type: String,
             default: null,
         },
         modelValue: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<unknown[]> } */
             type: Array,
             default: emptyArrayDefault,
         },
         return: {
-            /** @type {import('vue').PropType<any>} */
+            /** @type {import('vue').PropType<string | null>} */
             type: String,
             default: null,
         },
@@ -110,14 +110,14 @@ export default {
         }
 
         /** @type {Tag[]} */
-        const myTags = this.tags
+        const myTags = /** @type {Tag[]} */ (this.tags)
         const myReturnProperty = this.return || ''
 
         return {
             myValue: myValue,
             mySelectizeSettings: {
                 options: myTags,
-                create: this.addTag,
+                create: this['addTag'],
                 render: {
                     option_create: function (
                         /** @type {{input: string}} */ data,
@@ -139,11 +139,13 @@ export default {
         /**
          * Render the selectize option for a tag.
          *
-         * @param {{name: string}} item Tag to render.
-         * @param {(value: string) => string} escape HTML escaper.
+         * @param {unknown} itemValue Tag to render.
+         * @param {unknown} escapeValue HTML escaper.
          * @returns {string} Rendered option markup.
          */
-        renderOption(item, escape) {
+        renderOption(itemValue, escapeValue) {
+            const item = /** @type {{name: string}} */ (itemValue)
+            const escape = /** @type {(value: string) => string} */ (escapeValue)
             return (
                 '<div class="item" style="padding-left: 3px;"><span class="mdi mdi-tag"></span> ' +
                 escape(item.name) +

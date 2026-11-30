@@ -44,7 +44,7 @@
                     </thead>
                     <tbody>
                         <tr
-                            v-for="(listedToken, key) in tokens"
+                            v-for="(listedToken, key) in listedTokens"
                             :key="key"
                         >
                             <td>{{ listedToken.name }}</td>
@@ -63,14 +63,14 @@
                         </tr>
                     </tbody>
                 </table>
-                <div v-if="token">
+                <div v-if="newToken">
                     <hr />
-                    <h3>Neues Token "{{ token.accessToken.name }}" hinzugefügt.</h3>
+                    <h3>Neues Token "{{ newToken.accessToken.name }}" hinzugefügt.</h3>
                     <p>
                         Das folgende Token wird einmalig hier angezeigt. Bitte kopiere den Inhalt an
                         einen sicheren Ort:
                     </p>
-                    <pre>{{ token.plainTextToken }}</pre>
+                    <pre>{{ newToken.plainTextToken }}</pre>
                 </div>
                 <hr />
                 <h3>Neues Token hinzufügen</h3>
@@ -103,18 +103,24 @@ import FormInput from '../components/Ui/forms/FormInput.vue'
  * @typedef {{ id: number, name: string, created_at: string, [key: string]: unknown }} ApiToken
  */
 
+/**
+ * Antwort nach dem Anlegen eines Tokens.
+ *
+ * @typedef {{ accessToken: ApiToken, plainTextToken: string }} NewTokenResponse
+ */
+
 export default {
     name: 'Tokens',
     components: { FormInput, CardHeader, CardBody, Card },
     props: {
         tokens: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<unknown[]> } */
             type: Array,
             /** Liefert eine leere Liste als Standardwert. */
             default: () => [],
         },
         token: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             default: null,
         },
@@ -123,6 +129,25 @@ export default {
         return {
             newTokenTitle: '',
         }
+    },
+    computed: {
+        /**
+         * Gibt die gespeicherten Tokens in ihrer konkreten Struktur zurück.
+         *
+         * @returns {ApiToken[]} Liste der gespeicherten Tokens.
+         */
+        listedTokens() {
+            return /** @type {ApiToken[]} */ (/** @type {unknown} */ (this.tokens))
+        },
+        /**
+         * Gibt die Antwort des zuletzt angelegten Tokens zurück.
+         *
+         * @returns {NewTokenResponse | null} Neu angelegter Token oder null.
+         */
+        newToken() {
+            const token = this.token
+            return token ? /** @type {NewTokenResponse} */ (/** @type {unknown} */ (token)) : null
+        },
     },
     methods: {
         addToken() {

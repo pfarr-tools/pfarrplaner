@@ -143,7 +143,7 @@
                                 <td>
                                     <Avatar
                                         :name="displayName(person)"
-                                        :image-src="person.image"
+                                        v-bind="person.image ? { imageSrc: person.image } : {}"
                                     />
                                 </td>
                                 <td class="text-start">
@@ -324,22 +324,22 @@ export default {
     components: { NavButton, Modal, FormInput, FormGroup, Multiselect, Avatar },
     props: {
         label: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<string | null> } */
             type: String,
             default: '',
         },
         id: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<string | null> } */
             type: String,
             default: '',
         },
         type: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<string | null> } */
             type: String,
             default: 'text',
         },
         name: {
-            /** @type {import('vue').PropType<any>} */
+            /** @type {import('vue').PropType<string | null>} */
             type: String,
             default: '',
         },
@@ -353,27 +353,27 @@ export default {
             default: () => [],
         },
         help: {
-            /** @type {import('vue').PropType<any>} */
+            /** @type {import('vue').PropType<string | null>} */
             type: String,
             default: '',
         },
         placeholder: {
-            /** @type {import('vue').PropType<any>} */
+            /** @type {import('vue').PropType<string | null>} */
             type: String,
             default: '',
         },
         error: {
-            /** @type {import('vue').PropType<any>} */
+            /** @type {import('vue').PropType<string | null>} */
             type: String,
             default: '',
         },
         people: {
-            /** @type {import('vue').PropType<any>} */
+            /** @type {import('vue').PropType<unknown[]>} */
             type: Array,
             required: true,
         },
         includeTeamsFromCity: {
-            /** @type {import('vue').PropType<any>} */
+            /** @type {import('vue').PropType<Record<string, unknown>>} */
             type: Object,
             default: null,
         },
@@ -385,7 +385,7 @@ export default {
             },
         },
         city: {
-            /** @type {import('vue').PropType<any>} */
+            /** @type {import('vue').PropType<Record<string, unknown> | null>} */
             type: Object,
             default: null,
         },
@@ -407,7 +407,9 @@ export default {
         /** @type {Record<string, SelectTeam>} */
         const myTeamReference = {}
         const pageProps = /** @type {Record<string, {data: SelectPerson}>} */ (this.$page.props)
-        const currentUser = pageProps.currentUser.data
+        const currentUser = /** @type {{data: SelectPerson}} */ (
+            /** @type {unknown} */ (pageProps['currentUser'])
+        ).data
         /** @type {SelectPerson[]} */
         const myPeople = /** @type {SelectPerson[]} */ (this.people || []).filter(
             (person) => String(person.id) !== String(currentUser.id),
@@ -579,7 +581,7 @@ export default {
             const component = this
             this.showNewPersonModal = false
             axios
-                .post(route('users.add'), { ...this.newPerson, city_id: this.city?.id })
+                .post(route('users.add'), { ...this.newPerson, city_id: this.city?.['id'] })
                 .then((response) => response.data)
                 .then((data) => {
                     data.type = 'mdi mdi-account'
@@ -615,7 +617,7 @@ export default {
             this.duplicatePerson = null
             this.$nextTick(() => {
                 const emailInput = /** @type {{$el?: HTMLElement}|undefined} */ (
-                    this.$refs.newPersonEmail
+                    this.$refs['newPersonEmail']
                 )
                 emailInput?.$el?.focus()
             })
@@ -635,7 +637,7 @@ export default {
                 resolveApiClient(this.$api).post(
                     route('api.people.activate', {
                         user: person.id,
-                        city: this.city.id,
+                        city: this.city['id'],
                     }),
                 )
             }
@@ -676,7 +678,7 @@ export default {
          */
         addPerson(item) {
             const tmp = item.split(' ')
-            const firstName = tmp[0]
+            const firstName = tmp[0] ?? ''
             const lastName = tmp[1]
             this.newPerson = {
                 name: item,

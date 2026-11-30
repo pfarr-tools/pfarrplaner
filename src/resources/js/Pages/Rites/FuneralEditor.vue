@@ -133,14 +133,18 @@
                     title="Allgemeines"
                     :active-tab="activeTab"
                     :is-checked-item="true"
-                    :check-value="!myFuneral.needs_dimissorial || myFuneral.dimissorial_received"
+                    :check-value="
+                        !myFuneral.needs_dimissorial || myFuneral.dimissorial_received ? 1 : null
+                    "
                 />
                 <TabHeader
                     id="funeral"
                     title="Bestattung"
                     :active-tab="activeTab"
                     :is-checked-item="true"
-                    :check-value="myFuneral.text && myFuneral.announcement && myFuneral.processed"
+                    :check-value="
+                        myFuneral.text && myFuneral.announcement && myFuneral.processed ? 1 : null
+                    "
                 />
                 <TabHeader
                     id="family"
@@ -969,6 +973,10 @@ export default {
         },
     },
     data() {
+        const self =
+            /** @type {{ getLocalStorage: () => { funerals: Record<string, unknown> } }} */ (
+                /** @type {unknown} */ (this)
+            )
         const myFuneral = useForm(
             formatFuneralForForm(
                 /** @type {import('./Types/RiteTypes').FuneralFormData} */ (
@@ -977,7 +985,7 @@ export default {
             ),
         )
 
-        const ls = this.getLocalStorage()
+        const ls = self.getLocalStorage()
         const inLocalStorage = undefined !== ls.funerals[this.funeral.id]
         const autoSaveDraft =
             /** @type {import('./Types/RiteTypes').RiteDraft<import('./Types/RiteTypes').FuneralFormData> | null} */ (
@@ -1141,7 +1149,7 @@ export default {
          */
         openImport() {
             const input = /** @type {{ click: () => void }} */ (
-                /** @type {unknown} */ (this.$refs.funeralImport)
+                /** @type {unknown} */ (this.$refs['funeralImport'])
             )
             input.click()
         },
@@ -1345,7 +1353,7 @@ export default {
             ].forEach((key) => {
                 record[key] = formatDateValue(record[key])
             })
-            record.appointment = formatDateTimeValue(record.appointment)
+            record['appointment'] = formatDateTimeValue(record['appointment'])
 
             return record
         },
@@ -1459,7 +1467,7 @@ export default {
         saveInLocalStorage() {
             const ls = this.getLocalStorage()
             ls.funerals[this.myFuneral.id] = this.myFuneral.data()
-            localStorage.pfarrplaner = JSON.stringify(ls)
+            localStorage['pfarrplaner'] = JSON.stringify(ls)
             this.inLocalStorage = true
         },
         /**
@@ -1498,7 +1506,7 @@ export default {
         deleteFromLocalStorage() {
             const ls = this.getLocalStorage()
             if (ls.funerals[this.myFuneral.id]) delete ls.funerals[this.myFuneral.id]
-            localStorage.pfarrplaner = JSON.stringify(ls)
+            localStorage['pfarrplaner'] = JSON.stringify(ls)
             this.inLocalStorage = false
         },
         /**

@@ -96,17 +96,17 @@ export default {
     components: { DateRangeInput, NavButton, FormSelectize },
     props: {
         cities: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<unknown[]> } */
             type: Array,
             default: emptyArrayDefault,
         },
         ministries: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             default: emptyObjectDefault,
         },
         locations: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<unknown[]> } */
             type: Array,
             default: emptyArrayDefault,
         },
@@ -116,12 +116,16 @@ export default {
         for (const ministryKey in this.ministries) {
             myMinistries.push({ id: ministryKey, name: this.ministries[ministryKey] })
         }
+        /** @type {{ id: number | string } | undefined} */
+        const firstCity = /** @type {{ id: number | string } | undefined} */ (
+            /** @type {unknown} */ (this.cities[0])
+        )
         return {
             myMinistries: myMinistries,
             setup: {
                 from: moment().format('DD.MM.YYYY'),
                 to: moment().add(1, 'months').format('DD.MM.YYYY'),
-                cities: this.cities.length ? [this.cities[0].id] : null,
+                cities: firstCity ? [firstCity.id] : null,
                 locations: [],
                 ministries: ['P'],
             },

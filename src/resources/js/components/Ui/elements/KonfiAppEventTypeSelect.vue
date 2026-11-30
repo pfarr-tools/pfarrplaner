@@ -50,33 +50,33 @@ export default {
     components: { FormSelectize },
     props: {
         city: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             /** Liefert ein leeres Objekt als Standardwert. */
             default: () => ({}),
         },
         name: {
-            /** @type {import('vue').PropType<any>} */
+            /** @type {import('vue').PropType<string | null>} */
             type: String,
             default: '',
         },
         modelValue: {
-            /** @type {import('vue').PropType<any>} */
+            /** @type {import('vue').PropType<string | number | Record<string, unknown> | null>} */
             type: [String, Number, Object],
             default: undefined,
         },
         value: {
-            /** @type {import('vue').PropType<any>} */
+            /** @type {import('vue').PropType<number | null>} */
             type: Number,
             default: null,
         },
         label: {
-            /** @type {import('vue').PropType<any>} */
+            /** @type {import('vue').PropType<string | null>} */
             type: String,
             default: '',
         },
         help: {
-            /** @type {import('vue').PropType<any>} */
+            /** @type {import('vue').PropType<string | null>} */
             type: String,
             default: '',
         },
@@ -90,7 +90,7 @@ export default {
     },
     created() {
         resolveApiClient(this.$api)
-            .get('/api/city/' + this.city?.id + '/konfiapp-types')
+            .get('/api/city/' + String(this.city?.['id']) + '/konfiapp-types')
             .then((response) => {
                 return response.data
             })

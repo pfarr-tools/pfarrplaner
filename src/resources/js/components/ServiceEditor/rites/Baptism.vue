@@ -32,66 +32,67 @@
             v-if="showService"
             class="col-md-2"
         >
-            {{ moment(baptism.service.date).format('DD.MM.YYYY') }}<br />
-            {{ baptism.service.timeText }}<br />
-            {{ baptism.service.locationText }}
+            {{ moment(myBaptism.service.date).format('DD.MM.YYYY') }}<br />
+            {{ myBaptism.service.timeText }}<br />
+            {{ myBaptism.service.locationText }}
             <div v-if="showPastor">
-                <Participants :participants="baptism.service.pastors" />
+                <Participants :participants="myBaptism.service.pastors ?? []" />
             </div>
         </div>
         <div class="col-md-2">
-            {{ baptism.candidate_name }}<br />
+            {{ myBaptism.candidate_name }}<br />
             <small
-                >Fon {{ baptism.candidate_phone }}<br />E-Mail {{ baptism.candidate_email }}</small
+                >Fon {{ myBaptism.candidate_phone }}<br />E-Mail
+                {{ myBaptism.candidate_email }}</small
             >
         </div>
         <div class="col-md-4">
             <CheckedProcessItem
-                :check="baptism.first_contact_on && baptism.first_contact_with"
+                :check="Boolean(myBaptism.first_contact_on && myBaptism.first_contact_with)"
                 negative="Erstkontakt nicht dokumentiert"
             >
                 <template #positive>
                     Erstkontakt dokumentiert:
-                    <span v-if="baptism.first_contact_on"
-                        >{{ moment(baptism.first_contact_on).format('DD.MM.YYYY') }},
+                    <span v-if="myBaptism.first_contact_on"
+                        >{{ moment(myBaptism.first_contact_on).format('DD.MM.YYYY') }},
                     </span>
-                    {{ baptism.first_contact_with }}
+                    {{ myBaptism.first_contact_with }}
                 </template>
             </CheckedProcessItem>
             <div>
                 <CheckedProcessItem
-                    :check="baptism.appointment"
+                    :check="Boolean(myBaptism.appointment)"
                     negative="Taufgespräch noch nicht vereinbart"
                 >
                     <template #positive>
                         Taufgespräch am
-                        {{ moment(baptism.appointment).locale('de').format('LLLL') }} Uhr
+                        {{ moment(myBaptism.appointment).locale('de').format('LLLL') }} Uhr
                     </template>
                 </CheckedProcessItem>
             </div>
             <DimissorialCheckItem :parent="baptism" />
             <div>
                 <CheckedProcessItem
-                    :check="baptism.hasRegistrationForm"
+                    :check="Boolean(myBaptism.hasRegistrationForm)"
                     positive="Anmeldung aufgenommen und Anmeldeformular erstellt"
                     negative="Anmeldeformular noch nicht erstellt"
                 />
                 <CheckedProcessItem
-                    :check="baptism.signed"
+                    :check="Boolean(myBaptism.signed)"
                     positive="Anmeldung unterschrieben"
                     negative="Anmeldung noch nicht unterschrieben"
                 />
             </div>
             <div>
                 <CheckedProcessItem
-                    :check="baptism.text"
+                    :check="Boolean(myBaptism.text)"
                     positive="Taufspruch"
                     negative="Taufspruch noch nicht eingetragen"
                 >
                     <template #positive>
                         <BibleReference
                             title="Taufspruch:"
-                            :perikope="{ Bibelstelle: myBaptism.text }"
+                            :perikope="myBaptism.text ? { Bibelstelle: myBaptism.text } : {}"
                             inline="1"
                         />
                     </template>
@@ -99,20 +100,20 @@
             </div>
             <div>
                 <CheckedProcessItem
-                    :check="baptism.docs_ready"
+                    :check="Boolean(myBaptism.docs_ready)"
                     positive="Urkunden erstellt"
                     negative="Urkunden noch nicht erstellt"
                 >
                     <template #positive>
-                        Urkunden erstellt<small v-if="baptism.docs_where"
-                            ><br />Hinterlegt: {{ baptism.docs_where }}</small
+                        Urkunden erstellt<small v-if="myBaptism.docs_where"
+                            ><br />Hinterlegt: {{ myBaptism.docs_where }}</small
                         >
                     </template>
                 </CheckedProcessItem>
             </div>
             <div>
                 <CheckedProcessItem
-                    :check="baptism.processed"
+                    :check="Boolean(myBaptism.processed)"
                     positive="Ins Kirchenbuch eingetragen"
                     negative="Noch nicht ins Kirchenbuch eingetragen"
                 />
@@ -123,8 +124,8 @@
                 :key="Object.keys(myBaptism.attachments).length"
                 :list="myBaptism.attachments"
                 multi
-                :upload-route="route('baptism.attach', myBaptism.id)"
-                @input="myBaptism.attachments = $event"
+                :upload-route="route('baptism.attach', [myBaptism.id])"
+                @input="setAttachments"
             >
                 <Attachment
                     v-for="(attachment, key) in myBaptism.attachments"
@@ -137,7 +138,7 @@
             <inertia-link
                 class="btn btn-sm btn-light"
                 title="Taufe bearbeiten"
-                :href="route('baptisms.edit', { modelId: baptism.id })"
+                :href="route('baptisms.edit', { modelId: myBaptism.id })"
             >
                 <span class="mdi mdi-pencil" />
             </inertia-link>
@@ -160,6 +161,29 @@ import FileDragReceiver from '../../Ui/elements/FileDragReceiver.vue'
 import BibleReference from '../../LiturgyEditor/Elements/BibleReference.vue'
 import DimissorialCheckItem from '../../RiteEditors/DimissorialCheckItem.vue'
 
+/**
+ * Taufeintrag mit den Feldern, die für die Anzeige und Bearbeitung genutzt werden.
+ *
+ * @typedef {{
+ *   id: number | string,
+ *   service: import('../../Calendar/calendarTypes').CalendarService,
+ *   candidate_name?: string | null,
+ *   candidate_phone?: string | null,
+ *   candidate_email?: string | null,
+ *   first_contact_on?: string | null,
+ *   first_contact_with?: string | null,
+ *   appointment?: string | null,
+ *   hasRegistrationForm?: boolean,
+ *   signed?: boolean,
+ *   text?: string | null,
+ *   docs_ready?: boolean,
+ *   docs_where?: string | null,
+ *   processed?: boolean,
+ *   attachments: import('../../Ui/elements/attachmentTypes').AttachmentRecord[],
+ *   [key: string]: unknown
+ * }} BaptismView
+ */
+
 export default {
     name: 'Baptism',
     components: {
@@ -172,12 +196,12 @@ export default {
     },
     props: {
         baptism: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             required: true,
         },
         showService: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<boolean> } */
             type: Boolean,
             default: false,
         },
@@ -188,10 +212,27 @@ export default {
     },
     data() {
         return {
-            myBaptism: this.baptism,
+            myBaptism: /** @type {BaptismView} */ (this.baptism),
         }
     },
     methods: {
+        /**
+         * Übernimmt die vom Upload zurückgegebenen Anhänge in den Taufeintrag.
+         *
+         * @param {unknown} attachments Neue Anhangliste aus dem Upload.
+         * @returns {void}
+         */
+        setAttachments(attachments) {
+            this.myBaptism.attachments =
+                /** @type {import('../../Ui/elements/attachmentTypes').AttachmentRecord[]} */ (
+                    attachments
+                )
+        },
+        /**
+         * Verschiebt den Taufeintrag nach Bestätigung in den Papierkorb.
+         *
+         * @returns {void}
+         */
         deleteBaptism() {
             if (
                 !confirm(
@@ -199,7 +240,7 @@ export default {
                 )
             )
                 return
-            this.$inertia.delete(route('baptisms.destroy', { modelId: this.baptism.id }), {
+            this.$inertia.delete(route('baptisms.destroy', { modelId: this.myBaptism.id }), {
                 preserveState: false,
             })
         },

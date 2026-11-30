@@ -74,6 +74,9 @@ import FormCsrfToken from '../../../components/Ui/forms/FormCsrfToken.vue'
 import FormDateRangePicker from '../../../components/Ui/forms/FormDateRangePicker.vue'
 import FormCheck from '../../../components/Ui/forms/FormCheck.vue'
 import { submitReportForm } from '../../../helpers/submitReportForm'
+
+/** @typedef {{ id: string | number, name?: string, [key: string]: unknown }} CityOption */
+
 export default {
     name: 'Setup',
     components: {
@@ -85,7 +88,7 @@ export default {
     },
     props: {
         cities: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<unknown[]> } */
             type: Array,
             required: true,
         },
@@ -93,9 +96,10 @@ export default {
     data() {
         const myStart = moment().startOf('month').add(1, 'month')
         const myEnd = moment().startOf('month').add(2, 'months').subtract(1, 'day')
+        const cities = /** @type {CityOption[]} */ (/** @type {unknown} */ (this.cities))
 
         return {
-            myCity: this.cities.length ? this.cities[0].id : null,
+            myCity: cities[0]?.id ?? null,
             myStart,
             myEnd,
             mixOutlook: false,

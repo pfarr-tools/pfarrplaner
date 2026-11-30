@@ -242,6 +242,21 @@ const emptyArrayDefault = () => []
  */
 const emptyObjectDefault = () => ({})
 
+/**
+ * Editierbarer Gottesdienstort mit den vom Formular beschriebenen Feldern.
+ *
+ * @typedef {{
+ *   id: number | string | null,
+ *   name: string,
+ *   city_id: number | string | null,
+ *   default_time: string | null,
+ *   alternate_location_id: number | string | null,
+ *   at_text: string | null,
+ *   general_location_name: string | null,
+ *   instructions: string | null
+ * }} EditableLocation
+ */
+
 export default {
     name: 'LocationEditor',
     components: {
@@ -264,34 +279,36 @@ export default {
     },
     props: {
         cities: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<unknown[]> } */
             type: Array,
             default: emptyArrayDefault,
         },
         location: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             default: emptyObjectDefault,
         },
         alternateLocations: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<unknown[]> } */
             type: Array,
             default: emptyArrayDefault,
         },
         activeTab: {
-            /** @type {import('vue').PropType<any>} */
+            /** @type {import('vue').PropType<string | null>} */
             type: String,
             default: null,
         },
         seatingRows: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<unknown[]> } */
             type: Array,
             default: emptyArrayDefault,
         },
     },
     data() {
-        const myLocation = this.location
-        if (myLocation.default_time) myLocation.default_time = myLocation.default_time.substr(0, 5)
+        /** @type {EditableLocation} */
+        const myLocation = /** @type {EditableLocation} */ (/** @type {unknown} */ (this.location))
+        if (typeof myLocation.default_time === 'string')
+            myLocation.default_time = myLocation.default_time.substr(0, 5)
 
         const mySeatingRows = /** @type {any[]} */ (this.seatingRows).map((row) => ({
             ...row,
@@ -309,7 +326,7 @@ export default {
                 ? String(this.myLocation.alternate_location_id)
                 : ''
             if (this.myLocation.id) {
-                this.$inertia.patch(route('location.update', this.myLocation.id), this.myLocation)
+                this.$inertia.patch(route('location.update', [this.myLocation.id]), this.myLocation)
             } else {
                 this.$inertia.post(route('location.store'), this.myLocation)
             }
@@ -335,7 +352,7 @@ export default {
             this.$inertia.delete(route('seatingSection.destroy', [section.id]))
         },
         addRow() {
-            this.$inertia.get(route('seatingRow.create', this.myLocation.id))
+            this.$inertia.get(route('seatingRow.create', [this.myLocation.id]))
         },
         /**
          * Öffnet den Editor für die gewählte Sitzreihe.

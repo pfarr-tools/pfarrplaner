@@ -100,25 +100,25 @@ export default {
     components: { PeopleSelect, FormInput, LocationSelect, FormGroup, FormSelectize },
     props: {
         cities: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<unknown[]> } */
             type: Array,
             /** Liefert eine leere Liste als Standardwert. */
             default: () => [],
         },
         locations: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<unknown[]> } */
             type: Array,
             /** Liefert eine leere Liste als Standardwert. */
             default: () => [],
         },
         people: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<unknown[]> } */
             type: Array,
             /** Liefert eine leere Liste als Standardwert. */
             default: () => [],
         },
         user: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             /** Liefert ein leeres Objekt als Standardwert. */
             default: () => ({}),
@@ -136,7 +136,7 @@ export default {
                 location: /** @type {number | null} */ (null),
                 spouse1_name: null,
                 spouse2_name: null,
-                pastor: [this.user.id],
+                pastor: [this.user['id']],
             },
         }
     },
@@ -163,8 +163,18 @@ export default {
         setLocation(e) {
             this.wedding.location = e
         },
+        /**
+         * Sendet die erfassten Angaben zur Trauung an den Wizard-Endpunkt.
+         *
+         * @returns {void}
+         */
         createWedding() {
-            this.$inertia.post(route('weddings.wizard.save'), this.wedding)
+            this.$inertia.post(
+                route('weddings.wizard.save'),
+                /** @type {import('@inertiajs/core').RequestPayload} */ (
+                    /** @type {unknown} */ (this.wedding)
+                ),
+            )
         },
     },
 }

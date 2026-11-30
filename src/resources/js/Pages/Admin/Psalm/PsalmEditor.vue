@@ -94,10 +94,10 @@
                     <Nl2br
                         v-if="myPsalm.text"
                         tag="p"
-                        :text="myPsalm.text"
+                        :text="myPsalm.text ?? ''"
                     />
                 </div>
-                <TextStats :text="myPsalm.text" />
+                <TextStats :text="myPsalm.text ?? ''" />
             </div>
         </div>
     </admin-layout>
@@ -111,6 +111,20 @@ import TextStats from '../../../components/LiturgyEditor/Elements/TextStats.vue'
 import Nl2br from '../../../components/Ui/Nl2br.vue'
 import NavButton from '../../../components/Ui/buttons/NavButton.vue'
 
+/**
+ * Datensatz eines Psalms mit den vom Editor bearbeiteten Feldern.
+ *
+ * @typedef {Object} PsalmRecord
+ * @property {number|string} id Kennung des Psalms.
+ * @property {string|null} title Titel des Psalms.
+ * @property {string|null} intro Einleitende Worte.
+ * @property {string|null} text Text des Psalms.
+ * @property {string|null} copyrights Copyright-Hinweise.
+ * @property {string|null} songbook Name des Liederbuchs.
+ * @property {string|null} songbook_abbreviation Abkürzung des Liederbuchs.
+ * @property {string|null} reference Liednummer.
+ */
+
 export default {
     name: 'SongEditor',
     components: {
@@ -123,35 +137,55 @@ export default {
     },
     props: {
         psalm: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             default: null,
         },
     },
     data() {
         return {
-            myPsalm: this.psalm,
+            myPsalm: /** @type {PsalmRecord} */ (/** @type {unknown} */ (this.psalm)),
             activeTab: 'home',
         }
     },
     methods: {
+        /**
+         * Speichert den bearbeiteten Psalm oder legt eine Kopie an.
+         *
+         * @returns {void}
+         */
         savePsalm() {
             if (this.myPsalm.id) {
-                this.$inertia.patch(route('admin.psalm.update', this.myPsalm.id), this.myPsalm)
+                this.$inertia.patch(
+                    route('admin.psalm.update', [this.myPsalm.id]),
+                    /** @type {import('@inertiajs/core').RequestPayload} */ (
+                        /** @type {unknown} */ (this.myPsalm)
+                    ),
+                )
             } else {
                 this.saveAsCopy()
             }
         },
+        /**
+         * Legt eine eigenständige Kopie des Psalms an.
+         *
+         * @returns {void}
+         */
         saveAsCopy() {
-            this.$inertia.post(route('admin.psalms.store'), {
-                title: this.myPsalm.title,
-                copyrights: this.myPsalm.copyrights,
-                intro: this.myPsalm.intro,
-                songbook: this.myPsalm.songbook,
-                songbook_abbreviation: this.myPsalm.songbook_abbreviation,
-                reference: this.myPsalm.reference,
-                text: this.myPsalm.text,
-            })
+            this.$inertia.post(
+                route('admin.psalms.store'),
+                /** @type {import('@inertiajs/core').RequestPayload} */ (
+                    /** @type {unknown} */ ({
+                        title: this.myPsalm.title,
+                        copyrights: this.myPsalm.copyrights,
+                        intro: this.myPsalm.intro,
+                        songbook: this.myPsalm.songbook,
+                        songbook_abbreviation: this.myPsalm.songbook_abbreviation,
+                        reference: this.myPsalm.reference,
+                        text: this.myPsalm.text,
+                    })
+                ),
+            )
         },
     },
 }

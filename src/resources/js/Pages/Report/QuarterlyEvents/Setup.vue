@@ -157,7 +157,7 @@ export default {
     },
     props: {
         locations: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<unknown[]> } */
             type: Array,
             /** Liefert eine leere Liste als Standardwert. */
             default: () => [],
@@ -179,20 +179,26 @@ export default {
         const pageProps = /** @type {import('../../Inputs/Types/PageTypes').PageProps} */ (
             /** @type {unknown} */ (this.$page.props)
         )
+        /** @type {{ id: number | string } | undefined} */
+        const firstLocation = /** @type {{ id: number | string } | undefined} */ (
+            /** @type {unknown} */ (this.locations[0])
+        )
 
         return {
-            myTitle: /** @type {string} */ (pageProps.settings.quarterly_events_report_title ?? ''),
-            myLocation: this.locations.length ? this.locations[0].id : null,
+            myTitle: /** @type {string} */ (
+                pageProps.settings['quarterly_events_report_title'] ?? ''
+            ),
+            myLocation: firstLocation ? firstLocation.id : null,
             myUser: pageProps.currentUser.data.id,
             myStart: moment(),
             myEnd: moment().endOf('year'),
             quarters,
-            myQuarter: quarters[0].id,
+            myQuarter: quarters[0]?.id ?? '',
             myNotes1: /** @type {string} */ (
-                pageProps.settings.quarterly_events_report_notes1 ?? ''
+                pageProps.settings['quarterly_events_report_notes1'] ?? ''
             ),
             myNotes2: /** @type {string} */ (
-                pageProps.settings.quarterly_events_report_notes2 ?? ''
+                pageProps.settings['quarterly_events_report_notes2'] ?? ''
             ),
             myIncludeContact: true,
             includePastor: true,

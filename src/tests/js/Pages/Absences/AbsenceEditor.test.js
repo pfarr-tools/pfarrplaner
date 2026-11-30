@@ -4,6 +4,12 @@ import PoolmasterEditor from '@/Pages/Admin/Poolmaster/Editor.vue'
 describe('AbsenceEditor ISO submission', () => {
     it('stores ISO timestamps when the date range changes', () => {
         const ctx = {
+            /**
+             * Liefert das Formular des Testkontexts.
+             *
+             * @returns {object} Formular des Testkontexts.
+             */
+            typedForm: () => ctx.form,
             serializePlannerDate: AbsenceEditor.methods.serializePlannerDate,
             form: {
                 from: null,
@@ -22,6 +28,12 @@ describe('AbsenceEditor ISO submission', () => {
 
     it('prepares replacement ranges as ISO timestamps', () => {
         const ctx = {
+            /**
+             * Liefert das Formular des Testkontexts.
+             *
+             * @returns {object} Formular des Testkontexts.
+             */
+            typedForm: () => ctx.form,
             maySelfAdminister: false,
             role: 'editor',
             serializePlannerDate: AbsenceEditor.methods.serializePlannerDate,
@@ -47,6 +59,12 @@ describe('AbsenceEditor ISO submission', () => {
 
     it('prepares main absence range as ISO timestamps even from naive local strings', () => {
         const ctx = {
+            /**
+             * Liefert das Formular des Testkontexts.
+             *
+             * @returns {object} Formular des Testkontexts.
+             */
+            typedForm: () => ctx.form,
             maySelfAdminister: false,
             role: 'editor',
             serializePlannerDate: AbsenceEditor.methods.serializePlannerDate,
@@ -67,6 +85,12 @@ describe('AbsenceEditor ISO submission', () => {
 
     it('treats self-administered absences as self-editor and allows deletion', () => {
         const ctx = {
+            /**
+             * Liefert das Formular des Testkontexts.
+             *
+             * @returns {object} Formular des Testkontexts.
+             */
+            typedForm: () => ctx.form,
             maySelfAdminister: true,
             mayApprove: false,
             mayCheck: false,
@@ -86,18 +110,34 @@ describe('AbsenceEditor ISO submission', () => {
     })
 
     it('only shows the workflow alert when a workflow is configured', () => {
-        expect(AbsenceEditor.computed.hasApprovalWorkflow.call({
-            form: { user: { vacation_admins: [], vacation_approvers: [] } },
-        })).toBe(false)
+        expect(
+            AbsenceEditor.computed.hasApprovalWorkflow.call({
+                typedForm() {
+                    return this.form
+                },
+                form: { user: { vacation_admins: [], vacation_approvers: [] } },
+            }),
+        ).toBe(false)
 
-        expect(AbsenceEditor.computed.hasApprovalWorkflow.call({
-            form: { user: { vacation_admins: [{ id: 2 }], vacation_approvers: [] } },
-        })).toBe(true)
+        expect(
+            AbsenceEditor.computed.hasApprovalWorkflow.call({
+                typedForm() {
+                    return this.form
+                },
+                form: { user: { vacation_admins: [{ id: 2 }], vacation_approvers: [] } },
+            }),
+        ).toBe(true)
     })
 
     it('submits the persisted absence to the delete endpoint', () => {
         const deleteRequest = vi.fn()
         const ctx = {
+            /**
+             * Liefert das Formular des Testkontexts.
+             *
+             * @returns {object} Formular des Testkontexts.
+             */
+            typedForm: () => ctx.form,
             form: { id: 7, from: '2026-08-02T00:00:00.000Z' },
             $inertia: { delete: deleteRequest },
         }
@@ -107,16 +147,25 @@ describe('AbsenceEditor ISO submission', () => {
         expect(deleteRequest).toHaveBeenCalledWith(
             '/absence.destroy',
             expect.objectContaining({
-                data: expect.objectContaining({ month: expect.any(String), year: expect.any(String) }),
+                data: expect.objectContaining({
+                    month: expect.any(String),
+                    year: expect.any(String),
+                }),
             }),
         )
     })
 
     it('detects unsaved absences by missing id', () => {
         const unsaved = AbsenceEditor.computed.isPersisted.call({
+            typedForm() {
+                return this.form
+            },
             form: { id: null },
         })
         const saved = AbsenceEditor.computed.isPersisted.call({
+            typedForm() {
+                return this.form
+            },
             form: { id: 12 },
         })
 
@@ -126,6 +175,12 @@ describe('AbsenceEditor ISO submission', () => {
 
     it('adds a replacement row using the current absence range', () => {
         const ctx = {
+            /**
+             * Liefert das Formular des Testkontexts.
+             *
+             * @returns {object} Formular des Testkontexts.
+             */
+            typedForm: () => ctx.form,
             form: {
                 replacements: [],
                 from: '2026-08-01T22:00:00.000Z',

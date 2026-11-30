@@ -75,7 +75,7 @@ export default {
     components: { FormDatePicker, FormInput, FormSelectize, SaveButton },
     props: {
         cities: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<unknown[]> } */
             type: Array,
             /**
              * Liefert als Standardwert eine leere Liste.
@@ -84,9 +84,13 @@ export default {
         },
     },
     data() {
+        const cities = /** @type {Array<{ id: string | number, [key: string]: unknown }>} */ (
+            /** @type {unknown} */ (this.cities)
+        )
+
         return {
             myForm: {
-                includeCities: this.cities.length ? [this.cities[0].id] : null,
+                includeCities: cities.length && cities[0] ? [cities[0].id] : null,
                 singleDay: null,
                 singleService: null,
                 'cors-origin': null,

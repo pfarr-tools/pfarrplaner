@@ -82,19 +82,28 @@ import { submitReportForm } from '../../../helpers/submitReportForm'
  */
 const emptyArrayDefault = () => []
 
+/**
+ * Kirchengemeinde in der Auswahlliste.
+ *
+ * @typedef {Object} CityOption
+ * @property {number|string} id Kennung der Kirchengemeinde.
+ */
+
 export default {
     name: 'Setup',
     components: { FormDateRangePicker, FormCsrfToken, FormSelectize, SaveButton },
     props: {
         cities: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<unknown[]> } */
             type: Array,
             default: emptyArrayDefault,
         },
     },
     data() {
+        /** @type {CityOption[]} */
+        const cities = /** @type {CityOption[]} */ (/** @type {unknown} */ (this.cities))
         return {
-            myCities: this.cities.length ? [this.cities[0].id] : null,
+            myCities: cities.length ? [/** @type {CityOption} */ (cities[0]).id] : null,
             myStart: moment().subtract(3, 'month').startOf('month'),
             myEnd: moment().startOf('month').subtract(1, 'day'),
             myBaptismDatesStart: moment().startOf('month').add(1, 'month'),

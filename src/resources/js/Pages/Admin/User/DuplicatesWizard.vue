@@ -253,7 +253,6 @@ export default {
                 person.duplicates.push({
                     ...user,
                     selected: true,
-                    fullNameText: user.fullNameText,
                     duplicates: [],
                 })
             }

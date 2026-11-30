@@ -36,7 +36,7 @@
         <span
             v-if="predicant"
             class="need-predicant"
-            >{{ labels.predicant }} benötigt</span
+            >{{ labels['predicant'] }} benötigt</span
         >
         <template v-if="text">
             <span>{{ text }}</span>
@@ -70,7 +70,7 @@ export default {
             default: '',
         },
         predicant: {
-            /** @type {import('vue').PropType<any>} */
+            /** @type {import('vue').PropType<boolean | number | null>} */
             type: [Boolean, Number],
             default: false,
         },

@@ -63,12 +63,20 @@ import FormSelectize from '../../../components/Ui/forms/FormSelectize.vue'
 import FormCsrfToken from '../../../components/Ui/forms/FormCsrfToken.vue'
 import FormDateRangePicker from '../../../components/Ui/forms/FormDateRangePicker.vue'
 import { submitReportForm } from '../../../helpers/submitReportForm'
+
+/**
+ * Kirchengemeinde in der Auswahlliste.
+ *
+ * @typedef {Object} CityOption
+ * @property {number|string} id Kennung der Kirchengemeinde.
+ */
+
 export default {
     name: 'Setup',
     components: { FormDateRangePicker, FormCsrfToken, FormSelectize, SaveButton },
     props: {
         cities: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<unknown[]> } */
             type: Array,
             /**
              * Liefert als Standardwert eine leere Liste.
@@ -77,8 +85,10 @@ export default {
         },
     },
     data() {
+        /** @type {CityOption[]} */
+        const cities = /** @type {CityOption[]} */ (/** @type {unknown} */ (this.cities))
         return {
-            myCity: this.cities.length ? this.cities[0].id : null,
+            myCity: cities.length ? /** @type {CityOption} */ (cities[0]).id : null,
             from: moment().date(1).add(1, 'month'),
             to: moment().date(1).add(4, 'months'),
         }

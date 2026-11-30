@@ -28,7 +28,7 @@
 
 <template>
     <div
-        :id="id"
+        :id="id != null ? String(id) : undefined"
         role="tabpanel"
         class="tab-pane fade"
         :class="{
@@ -46,17 +46,17 @@ export default {
     name: 'Tab',
     props: {
         id: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<string | number | null> } */
             type: [String, Number],
             default: '',
         },
         active: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<boolean> } */
             type: Boolean,
             default: false,
         },
         activeTab: {
-            /** @type { import('vue').PropType<any> } */
+            /** @type { import('vue').PropType<string | number | null> } */
             type: [String, Number],
             default: '',
         },

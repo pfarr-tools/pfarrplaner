@@ -155,8 +155,9 @@ export default {
             </NavButton>
         </template>
         <FormInput
-            v-model="myText.title"
+            :model-value="myText.title ?? null"
             label="Titel"
+            @update:model-value="myText.title = $event"
         />
         <FormGroup label="Text">
             <EditorContent
