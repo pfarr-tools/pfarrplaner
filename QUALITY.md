@@ -28,6 +28,7 @@ Merge nach `main` frisch und erfolgreich auszuführen:
 | PHP-Tests | `./planer dev test --no-browser --no-js` | 0 Fehler |
 | Migrationstests | `./planer dev migration:test` | 0 Fehler |
 | Dokumentenvalidierung | `./planer dev documents:check` | 0 Fehler |
+| Octane-Integration | `./planer dev octane:check` | 0 Fehler |
 | JavaScript-Tests | `./planer dev npm run test:js:run` | 0 Fehler |
 
 `./planer dev quality` bündelt die Prüfungen einschließlich der
@@ -50,8 +51,15 @@ fehlt im App-Container noch ein Coverage-Treiber.
 `./planer dev documents:check` validiert generierte Dokumente ohne externe
 Dienste: DOCX und XLSX werden als ZIP-Archive mit ihren Pflichtbestandteilen
 und wieder eingelesenen Zellwerten geprüft, PDF-Reports über ihr HTML-Rendering
-( ohne Chromium). Bei DOCX wird zusätzlich auf unverfälschte UTF-8-Zeichen
+(ohne Chromium). Bei DOCX wird zusätzlich auf unverfälschte UTF-8-Zeichen
 geprüft.
+
+`./planer dev octane:check` prüft den Vertrag des Long-Running-Servers:
+Swoole als Standardtreiber, String-basierte Trust-Proxies, aktive
+State-Reset-Listener und der Austausch des Request-Bindings zwischen
+aufeinanderfolgenden Requests. Es wird kein echter Swoole-/RoadRunner-Server
+gestartet; die bestehenden Shell-Regressionstests für den Betrieb bleiben
+davon unberührt.
 
 Knip erkennt ungenutzte Dateien, Exports und Abhängigkeiten. In `src/knip.json`
 sind nur bewusste Ausnahmen hinterlegt: `@vue/compiler-sfc`, `autoprefixer`,
@@ -75,7 +83,7 @@ Befehle. Generierte Bundles unter `public/js/*.js` werden nicht analysiert.
 | ESLint-Warnungen | 0 |
 | Knip-Befunde | 0 |
 | JavaScript-Zeilenabdeckung | 26,17 % (Ratchet) |
-| PHP-Tests | 1261 bestanden, 5 übersprungen |
+| PHP-Tests | 1268 bestanden, 5 übersprungen |
 | JavaScript-Tests | 549 bestanden |
 
 Diese Werte sind bei jeder Änderung neu zu verifizieren. Eine Verschlechterung

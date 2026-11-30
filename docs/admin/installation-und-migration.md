@@ -262,6 +262,13 @@ führt die Architekturtests mit derselben Isolation aus.
 Für beide Fälle ist `./planer dev test` zu verwenden.
 `./planer dev fresh` benötigt zusätzlich `--force`.
 
+`./planer dev octane:check` prüft die Anwendungsebene des Long-Running-
+Servers ohne einen echten Swoole-/RoadRunner-Prozess zu starten: geprüft
+werden der Konfigurationsvertrag (Swoole, Trust-Proxies als String), die
+registrierten State-Reset-Listener und der Austausch des Request-Bindings
+zwischen aufeinanderfolgenden Requests. Die betrieblichen
+Shell-Regressionstests für Octane und Trust-Proxies bleiben bestehen.
+
 `./planer dev documents:check` validiert generierte Dokumente: DOCX- und
 XLSX-Dateien werden als ZIP-Archive auf ihre Pflichtbestandteile geprüft und
 XLSX-Daten wieder eingelesen; PDF-Reports werden über ihr HTML-Rendering
