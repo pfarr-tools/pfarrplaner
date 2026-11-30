@@ -51,6 +51,14 @@ begrenzt. Wegen der Laufzeit ist es ein eigenständiges, vor dem Merge
 auszuführendes Gate und nicht Teil von `./planer dev quality`. PHP-Seitig
 fehlt im App-Container noch ein Coverage-Treiber.
 
+Die Autorisierungstests kombinieren positive und negative Policy-Prüfungen mit
+HTTP-Regressionstests für sensible Endpunkte. Für Gottesdienste und
+Benutzerverwaltung sind Gemeindegrenzen, Les-/Schreibstufen und die
+Super-Admin-Ausnahme zusätzlich in
+`docs/manual/technikhandbuch/sicherheitsaudit.md` zusammengefasst. Diese
+repräsentative Matrix ersetzt noch keine vollständige Prüfung aller Rollen,
+Ressourcen und Authentifizierungswege.
+
 `./planer dev documents:check` validiert generierte Dokumente ohne externe
 Dienste: DOCX und XLSX werden als ZIP-Archive mit ihren Pflichtbestandteilen
 und wieder eingelesenen Zellwerten geprüft, PDF-Reports über ihr HTML-Rendering

@@ -14,6 +14,7 @@
 namespace Tests\Unit\Policies;
 
 use App\Models\People\User;
+use App\Models\Places\City;
 use App\Models\Service;
 use App\Policies\ServicePolicy;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -87,5 +88,28 @@ class ServicePolicyUnitTest extends TestCase
         $user = User::factory()->create();
         $user->givePermissionTo('gd-bearbeiten');
         $this->assertTrue($this->policy->viewAny($user));
+    }
+
+    /** A write permission for another city must not authorize service changes here. */
+    public function test_city_writer_cannot_update_service_from_another_city(): void
+    {
+        $user = User::factory()->create();
+        $user->givePermissionTo('gd-bearbeiten');
+        $authorizedCity = City::factory()->create();
+        $service = Service::factory()->create();
+        $user->writableCities()->attach($authorizedCity->getKey(), ['permission' => 'w']);
+
+        $this->assertFalse($this->policy->update($user, $service));
+    }
+
+    /** A read-only city grant must not authorize changes to a service. */
+    public function test_city_reader_cannot_update_service(): void
+    {
+        $user = User::factory()->create();
+        $user->givePermissionTo('gd-bearbeiten');
+        $service = Service::factory()->create();
+        $user->cities()->attach($service->city_id, ['permission' => 'r']);
+
+        $this->assertFalse($this->policy->update($user, $service));
     }
 }

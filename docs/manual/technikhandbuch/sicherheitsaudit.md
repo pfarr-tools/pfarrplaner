@@ -184,6 +184,39 @@ Diese Endpunkte bleiben öffentlich, weil sie Produktfunktion sind:
 
 Die Verwaltungs-, Bearbeitungs- und API-Oberflächen für Benutzer, Dienste, Kasualien, Liturgie, Urlaub, Teams, Orte, Rollen und Konfiguration sind auf Authentifizierung begrenzt und wurden in den kritischen Sonderaktionen zusätzlich gegen fehlende Objektberechtigung geprüft.
 
+### Rollen- und Gemeinderechte
+
+Die globale Rollenkonfiguration liegt in `src/config/roles.php`. Sie definiert
+die Rollen Super-Administrator:in, Administrator:in, Pfarrer:in,
+Prädikant:in und weitere fachliche Rollen wie Gemeindesekretär:in,
+Kirchenpflege, Gottesdienstbearbeiter:in, Urlaubsbearbeiter:in, KGR,
+Opferverwaltung und Streaming-Bearbeiter:in. Die jeweiligen globalen
+Berechtigungen wie `gd-bearbeiten` oder `benutzer-bearbeiten` stehen dort; diese
+Datei bleibt die einzige Quelle für die Rollenzuordnung. Zusätzlich speichert
+die Beziehung zwischen Benutzer:in und Gemeinde eine gemeindebezogene Stufe:
+`r` für Lesen, `w` für Bearbeiten und `a` für Verwaltung. Eine globale
+Fachberechtigung ersetzt die erforderliche Gemeindezuordnung bei
+gemeindebezogenen Schreibaktionen nicht.
+
+Die folgenden Tests sichern repräsentative positive und negative Regeln ab;
+die Matrix ist kein Ersatz für die noch offenen Prüfungen aller Rollen,
+Ressourcen und Authentifizierungswege:
+
+| Zugriff | Erlaubt | Abgelehnt | Testnachweis |
+| --- | --- | --- | --- |
+| Gottesdienst bearbeiten | `gd-bearbeiten` und Schreibzugriff auf die zugehörige Gemeinde; zugewiesene Pfarrer:innen haben die in der Policy definierte Ausnahme | Gemeinde-Schreibrecht für eine andere Gemeinde oder nur Leserecht | `ServicePolicyUnitTest`, `ServiceFeatureTest` |
+| Benutzerkonto gemeindebezogen verwalten | `benutzer-bearbeiten` und übereinstimmende verwaltete Gemeinde; Verwalter:innen können kein Super-Admin-Konto ändern oder löschen | fremde Heimatgemeinde ohne globale Administratorrolle | `UserPolicyUnitTest` |
+| Administrations-Sonderaktionen | Super-Administrator:in für die dafür vorgesehenen Aktionen | Gast oder angemeldete Person ohne Super-Admin-Recht | `SecurityAdminEndpointAuthorizationFeatureTest`, `UserPolicyUnitTest` |
+
+Pfarrer:innen können zusätzlich aufgrund einer Dienstzuweisung bearbeiten;
+Prädikant:innen nutzen die dafür vorgesehenen Selbstzuweisungsregeln. Diese
+Ausnahmen sind ressourcengebunden und vergeben keine allgemeine
+Gemeindeschreibberechtigung.
+
+Die Zuordnung einzelner Rollen zu globalen Berechtigungen bleibt ausschließlich
+in `roles.php` gepflegt; Tests und Handbuch duplizieren diese Konfiguration
+nicht als zweite ausführbare Rollenquelle.
+
 ## Wichtige behobene Schwachstellen
 
 ### 1. Öffentliche Mutationen
