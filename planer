@@ -6,6 +6,28 @@ cd "$ROOT"
 source "$ROOT/scripts/quality-files.sh"
 
 compose() { docker compose -f "$ROOT/compose.yaml" "$@"; }
+format_root_yaml() {
+  local operation="$1"
+  local prettier_arguments=()
+  local volume_arguments=()
+  local file
+  local root_format_files="${ROOT_FORMAT_FILES:-$(git diff --name-only HEAD; git ls-files --others --exclude-standard)}"
+  while IFS= read -r file; do
+    [[ "$file" == src/* || "$file" == /* || "$file" == ../* || "$file" == */../* \
+      || ! "$file" =~ \.ya?ml$ || ! -f "$ROOT/$file" ]] && continue
+    prettier_arguments+=("/workspace/$file")
+    if [[ "$operation" == write ]]; then
+      volume_arguments+=(--volume "$ROOT/$file:/workspace/$file")
+    else
+      volume_arguments+=(--volume "$ROOT/$file:/workspace/$file:ro")
+    fi
+  done < <(printf '%s\n' "$root_format_files" | sort -u)
+  ((${#prettier_arguments[@]})) || return 0
+  local prettier_flag=--check
+  [[ "$operation" == write ]] && prettier_flag=--write
+  compose run --rm "${volume_arguments[@]}" vite npx prettier "$prettier_flag" \
+    --config /app/.prettierrc.json "${prettier_arguments[@]}"
+}
 repair_dev_query_log_permissions() {
   compose exec -T -u 0 app sh -c \
     'if [ -e storage/logs/query.log ]; then chmod 666 storage/logs/query.log; fi'
@@ -42,6 +64,7 @@ Entwicklung:
   ./planer dev artisan <Befehl>
   ./planer dev test [Datei|Verzeichnis] [Testoptionen]
   ./planer dev migration:test
+  ./planer dev backup:restore:test
   ./planer dev documents:check
   ./planer dev octane:check
   ./planer dev a11y:check
@@ -140,11 +163,16 @@ EOF
     composer) compose exec --user www-data app composer "$@" ;;
     npm) compose run --rm vite npm "$@" ;;
     pint) compose exec --user www-data app ./vendor/bin/pint "$@" ;;
-    format) compose exec --user www-data app composer format; compose run --rm vite npm run format ;;
+    format)
+      compose exec --user www-data app composer format
+      compose run --rm vite npm run format
+      format_root_yaml write
+      ;;
     format:check)
       compose exec --user www-data app composer format:check
       compose run --rm vite npm run format:check
       compose run --rm vite npm run format:blade:check
+      format_root_yaml check
       ;;
     analyse) compose exec --user www-data app composer analyse ;;
     taint:check) compose exec --user www-data app composer taint:check ;;
@@ -154,6 +182,7 @@ EOF
       run_dev test tests/Unit/Database/MigrationConventionsTest.php --no-browser --no-js
       run_dev test tests/Feature/MigrationIntegrityTest.php --no-browser --no-js
       ;;
+    backup:restore:test) "$ROOT/scripts/backup-restore-test.sh" ;;
     documents:check)
       run_dev test tests/Unit/Documents/GeneratedDocumentValidationUnitTest.php --no-browser --no-js
       run_dev test tests/Feature/GeneratedPdfDocumentValidationFeatureTest.php --no-browser --no-js
@@ -174,10 +203,13 @@ EOF
     coverage:check) compose run --rm -T vite npm run coverage:check ;;
     mutation:check) compose run --rm -T vite npm run mutation:check ;;
     quality)
-      local quality_files=''
-      quality_files="$(git diff --name-only "${QUALITY_BASE_REF:-origin/main}...HEAD" 2>/dev/null || git diff --name-only HEAD~1)"
-      quality_files+=$'\n'"$(git diff --name-only HEAD)"
-      quality_files+=$'\n'"$(git ls-files --others --exclude-standard)"
+      local changed_quality_files=''
+      changed_quality_files="$(git diff --name-only "${QUALITY_BASE_REF:-origin/main}...HEAD" 2>/dev/null || git diff --name-only HEAD~1)"
+      changed_quality_files+=$'\n'"$(git diff --name-only HEAD)"
+      changed_quality_files+=$'\n'"$(git ls-files --others --exclude-standard)"
+      local root_format_quality_files=''
+      root_format_quality_files="$(printf '%s\n' "$changed_quality_files" | sed '/^$/d' | awk '!/^src\// && /\.ya?ml$/')"
+      local quality_files="$changed_quality_files"
       quality_files="$(printf '%s\n' "$quality_files" | sed '/^$/d; s#^src/##' | while IFS= read -r file; do
         if [[ -f "$ROOT/src/$file" ]]; then
           printf '%s\n' "$file"
@@ -187,7 +219,7 @@ EOF
       format_quality_files="$(quality_format_files "$quality_files")"
       local js_quality_files=''
       js_quality_files="$(quality_js_files "$format_quality_files")"
-      QUALITY_FILES="$format_quality_files" run_dev format:check
+      ROOT_FORMAT_FILES="$root_format_quality_files" QUALITY_FILES="$format_quality_files" run_dev format:check
       run_dev analyse
       run_dev taint:check
       run_dev architecture:check
@@ -259,7 +291,7 @@ run_production() {
       ;;
     install|bootstrap) exec "$ROOT/scripts/bootstrap.sh" "$@" ;;
     help|--help|-h) usage ;;
-  test|composer|npm|pint|format|format:check|analyse|taint:check|architecture:check|migration:test|documents:check|octane:check|typecheck|security:audit|docs:check|a11y:check|lint|lint:fix|deadcode:check|coverage:check|mutation:check|quality|complexity:check|fresh)
+  test|composer|npm|pint|format|format:check|analyse|taint:check|architecture:check|migration:test|backup:restore:test|documents:check|octane:check|typecheck|security:audit|docs:check|a11y:check|lint|lint:fix|deadcode:check|coverage:check|mutation:check|quality|complexity:check|fresh)
       echo "Fehler: '$command' ist ein Entwicklungsbefehl. Verwende ./planer dev $command ..." >&2
       exit 2
       ;;

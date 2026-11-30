@@ -1,0 +1,50 @@
+services:
+  mariadb:
+    image: mariadb:11
+    environment:
+      MARIADB_DATABASE: pfarrplaner_restore_test
+      MARIADB_USER: restore_test
+      MARIADB_PASSWORD: restore_test_password
+      MARIADB_ROOT_PASSWORD: restore_test_root_password
+    healthcheck:
+      test:
+        [
+          'CMD-SHELL',
+          'mariadb-admin ping -h localhost -u root -p"$$MARIADB_ROOT_PASSWORD" --silent',
+        ]
+      interval: 3s
+      timeout: 5s
+      retries: 30
+    volumes:
+      - mariadb_data:/var/lib/mysql
+
+  minio:
+    image: ghcr.io/coollabsio/minio:latest
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: restore_test
+      MINIO_ROOT_PASSWORD: restore_test_object_password
+    volumes:
+      - minio_data:/data
+
+  backup:
+    build:
+      context: ../../..
+      dockerfile: docker/backup/Dockerfile
+    environment:
+      BACKUP_CONFIG: /run/test-config/backup.yaml
+      COMPOSE_PROJECT_NAME: ${COMPOSE_PROJECT_NAME}
+    volumes:
+      - ${BACKUP_TEST_DIR}/config:/run/test-config:ro
+      - ${BACKUP_TEST_DIR}:/run/test
+      - ${BACKUP_TEST_DIR}/staging:/workspace/test-staging
+      - ${BACKUP_TEST_DIR}/backups:/backups
+    depends_on:
+      mariadb:
+        condition: service_healthy
+      minio:
+        condition: service_started
+
+volumes:
+  mariadb_data:
+  minio_data:

@@ -45,6 +45,9 @@ jobs:
       - name: Qualitätsgates ausführen
         run: ./planer dev quality
 
+      - name: Backup-Wiederherstellung isoliert prüfen
+        run: ./planer dev backup:restore:test
+
       - name: Umgebung beenden
         if: always()
         run: ./planer dev down -v

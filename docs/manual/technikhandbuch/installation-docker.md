@@ -51,6 +51,7 @@ Der Root-Befehl wählt ohne Unterbefehl den Produktionskontext. Für Entwicklung
 | Handbücher | `./planer dev manual build`, `dusk`, `site`, `all`, `deploy`, `source-publish` |
 | Produktion vorbereiten | `./planer install` bzw. `./planer bootstrap`, `./planer build`, `./planer release`, `./planer update`, `./planer migrate legacy` |
 | Daten und Sicherungen | `./planer backup create`, `list`, `verify`, `restore`, `prune`, `check`, `init`; `./planer data` |
+| Backup-Restore-Test | `./planer dev backup:restore:test` |
 
 Unterbefehle und Optionen werden an `./planer` weitergereicht. Für die Manual-Befehle ist auch die Kurzform `./planer dev manual:site` beziehungsweise die entsprechende `manual:*`-Variante verfügbar. `./planer dev fresh --force` setzt die lokale Entwicklungsdatenbank vollständig zurück und darf nicht gegen eine produktive Umgebung verwendet werden.
 
@@ -198,6 +199,14 @@ Vor produktivem Betrieb werden `backup.yaml` und die geschützten Dateien unter 
 ```
 
 Backups benötigen einen Host-Timer oder eine andere verlässliche regelmäßige Ausführung. Ein Restore wird zunächst in ein separates Ziel geschrieben. Das Überschreiben einer produktiven Umgebung erfordert ausdrücklich `--apply --yes`, ein geprüftes Backup und einen dokumentierten Rückfallweg.
+
+Der Ende-zu-Ende-Test `./planer dev backup:restore:test` prüft den Restore mit
+synthetischen Daten in einem eigenständigen Compose-Projekt. Er startet eine
+temporäre MariaDB und MinIO-Instanz, erstellt und verifiziert ein lokales
+Restic-Backup, verändert die Testdaten und wendet das Backup anschließend an.
+Der Test vergleicht den restaurierten Stand und die Vor-Restore-Sicherung. Er
+verwendet weder die lokale `backup.yaml` noch bestehende Compose-Volumes und
+räumt seine Testressourcen auch bei einem Fehler wieder auf.
 
 ## 8. Sichere Befehlsgrenzen
 

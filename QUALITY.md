@@ -30,6 +30,7 @@ Merge nach `main` frisch und erfolgreich auszuführen:
 | Migrationstests | `./planer dev migration:test` | 0 Fehler |
 | Dokumentenvalidierung | `./planer dev documents:check` | 0 Fehler |
 | Octane-Integration | `./planer dev octane:check` | 0 Fehler |
+| Backup-Wiederherstellung | `./planer dev backup:restore:test` | Datenbank, Objekte und Vor-Restore-Sicherung korrekt wiederhergestellt |
 | JavaScript-Tests | `./planer dev npm run test:js:run` | 0 Fehler |
 
 `./planer dev quality` bündelt die Prüfungen einschließlich der
@@ -69,6 +70,13 @@ State-Reset-Listener und der Austausch des Request-Bindings zwischen
 aufeinanderfolgenden Requests. Es wird kein echter Swoole-/RoadRunner-Server
 gestartet; die bestehenden Shell-Regressionstests für den Betrieb bleiben
 davon unberührt.
+
+`./planer dev backup:restore:test` erstellt ein synthetisches Backup in einem
+eigenständigen Compose-Projekt und stellt es auf temporärer MariaDB und MinIO
+wieder her. Der Test prüft die gesicherten Daten und die Vor-Restore-Sicherung;
+sein `trap` entfernt nur dieses Compose-Projekt, dessen Volumes und sein
+temporäres Verzeichnis. Er läuft zusätzlich zu den Qualitätsgates auf jedem
+Pull Request.
 
 Knip erkennt ungenutzte Dateien, Exports und Abhängigkeiten. In `src/knip.json`
 sind nur bewusste Ausnahmen hinterlegt: `@vue/compiler-sfc`, `autoprefixer`,
