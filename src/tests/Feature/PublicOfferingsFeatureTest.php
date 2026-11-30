@@ -82,6 +82,34 @@ class PublicOfferingsFeatureTest extends TestCase
     }
 
     /**
+     * An expired temporary signature cannot access the public page.
+     */
+    public function test_guest_cannot_view_the_page_with_an_expired_signature(): void
+    {
+        $city = City::factory()->create();
+        $expiredUrl = URL::temporarySignedRoute(
+            'offerings.public',
+            Carbon::now()->subMinute(),
+            ['city' => $city],
+        );
+
+        $this->get($expiredUrl)
+            ->assertForbidden();
+    }
+
+    /**
+     * A valid public offerings link can be reused by multiple visitors.
+     */
+    public function test_guest_can_reuse_a_valid_signature(): void
+    {
+        $city = City::factory()->create();
+        $signedUrl = URL::signedRoute('offerings.public', ['city' => $city]);
+
+        $this->get($signedUrl)->assertOk();
+        $this->get($signedUrl)->assertOk();
+    }
+
+    /**
      * A nearby service is offered when the current day has no service.
      */
     public function test_nearby_services_are_offered_when_today_is_empty(): void
