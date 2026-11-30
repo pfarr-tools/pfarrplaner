@@ -209,7 +209,7 @@ class Announcements
      */
     protected static function defaultCallback(int|string $key, array $items)
     {
-        return count($items) ? implode("\n", $items)."\n" : '';
+        return count($items) > 0 ? implode("\n", $items)."\n" : '';
     }
 
     /**
@@ -226,12 +226,12 @@ class Announcements
 
         $result = [];
         foreach ($data as $key => $items) {
-            if (! in_array($key, $remove)) {
-                $result[$key] = $callback ? $callback($key, $items) : static::defaultCallback($key, $items);
+            if (! in_array($key, $remove, true)) {
+                $result[$key] = $callback !== null ? $callback($key, $items) : static::defaultCallback($key, $items);
             }
         }
 
-        return $separator ? self::stringify(collect($result)->reject(function ($item) {
+        return $separator !== null && $separator !== '' ? self::stringify(collect($result)->reject(function ($item) {
             return $item == '';
         })->join($separator)) : $result;
     }
@@ -308,11 +308,11 @@ class Announcements
         ])->merge(
             $this->funerals->map(function ($funeral) {
                 $funeralService = $funeral->service;
-                if (! $funeralService) {
+                if ($funeralService === null) {
                     return '';
                 }
                 $funeralLocation = $funeralService->location;
-                if ($funeralLocation) {
+                if ($funeralLocation !== null) {
                     $location = (self::stringify($funeralLocation->at_text) ?: 'auf dem Friedhof').' '
                     .(self::stringify($funeralLocation->general_location_name) ?: 'in '.self::stringify($funeralLocation->city?->name));
                 } else {
@@ -325,8 +325,8 @@ class Announcements
 
                 return 'Am '.($funeral->dod?->isoFormat('D. MMMM') ?? '').' ist '
                     .$buriedName
-                    .($buriedAddress ? ', '.$buriedAddress.',' : '')
-                    .($funeral->age ? ' im Alter von '.$funeral->age.' Jahren' : '')
+                    .($buriedAddress !== '' ? ', '.$buriedAddress.',' : '')
+                    .(! empty($funeral->age) ? ' im Alter von '.$funeral->age.' Jahren' : '')
                     .' verstorben. Die '.self::stringify($funeral->type)
                     .($funeralDate < $this->service->date ? ' fand bereits am ' : ' findet am ')
                     .($funeralDate?->isoFormat('dddd, DD. MMMM') ?? '').', um '.$funeralService->timeText()
@@ -418,14 +418,14 @@ class Announcements
         }
         $afterAnnouncements = false;
         $finalSong = $liturgy->filter(function ($item) use (&$afterAnnouncements) {
-            if (in_array($item->title, ['Abkündigungen', 'Ankündigungen', 'Bekanntgaben', 'Bekanntmachungen'])) {
+            if (in_array($item->title, ['Abkündigungen', 'Ankündigungen', 'Bekanntgaben', 'Bekanntmachungen'], true)) {
                 $afterAnnouncements = true;
             }
 
             return $afterAnnouncements && ($item->data_type == 'song');
         })->first();
 
-        if (! $finalSong) {
+        if ($finalSong === null) {
             return [];
         }
 
@@ -433,7 +433,7 @@ class Announcements
         $helper = $finalSong->getHelper();
         $titleText = ($helper instanceof SongItemHelper || $helper instanceof PsalmItemHelper) ? $helper->getTitleText() : '';
 
-        return ['Wir singen:', $titleText.($verses ? ', '.$verses : '')];
+        return ['Wir singen:', $titleText.($verses !== '' ? ', '.$verses : '')];
     }
 
     /**
@@ -499,7 +499,8 @@ class Announcements
     {
         $music = $this->service->organists;
         foreach (['Musik', 'Band', 'Klavier', 'Schlagzeug', 'Cajon', 'Bass'] as $instrument) {
-            if ($people = $this->service->participantsByCategory($instrument)) {
+            $people = $this->service->participantsByCategory($instrument);
+            if ($people->isNotEmpty()) {
                 $music->merge($people);
             }
         }
@@ -536,19 +537,19 @@ class Announcements
             $paragraphs[] = (string) $day;
             foreach ($events as $event) {
                 $eventService = $event->event;
-                if (! $eventService) {
+                if ($eventService === null) {
                     continue;
                 }
                 $pastors = $eventService->pastors;
                 $paragraphs[] = ($eventService->is_allday ? '' : $eventService->timeText().$this->tab())
                     .Str::replace('&', '&amp;', self::stringify($eventService->titleText(false, false)))
-                    .(count($pastors ?? []) ?
+                    .(count($pastors ?? []) > 0 ?
                         ' mit '.$pastors->map(function ($pastor) {
                             return NameService::fromUser($pastor)->format(NameService::TITLE_FIRST_LAST);
                         })->join(', ')
                         : '')
                     .' ('.self::stringify($eventService->locationTextWithCity).')'
-                    .($eventService->description ? "\n".self::stringify($eventService->description) : '');
+                    .(($eventService->description ?? '') !== '' ? "\n".self::stringify($eventService->description) : '');
             }
         }
 
@@ -575,7 +576,7 @@ class Announcements
         foreach ($this->featuredEvents as $event) {
             $eventService = $event->event;
             $eventOccurenceService = $event->service;
-            if (! $eventService || ! $eventOccurenceService) {
+            if ($eventService === null || $eventOccurenceService === null) {
                 continue;
             }
             $start = $event->start;
@@ -605,10 +606,11 @@ class Announcements
     public function getEventsExtroArray(): array
     {
         $sources = collect(['in den Aushängen']);
-        if ($this->service->city?->homepage) {
+        $city = $this->service->city;
+        if ($city !== null && $city->homepage !== null && $city->homepage !== '') {
             $sources->push('auf unserer Homepage');
         }
-        if ($this->service->city?->communiapp_token) {
+        if ($city !== null && $city->communiapp_token !== null && $city->communiapp_token !== '') {
             $sources->push('in unserer App');
         }
 
@@ -639,7 +641,7 @@ class Announcements
     public function getLastOfferingsArray(string $lastService = '', string $offerings = ''): array
     {
         $paragraphs = [];
-        if ($lastService) {
+        if ($lastService !== '') {
             $lastService = Carbon::parse($lastService);
             if ($offerings == "0,00\u{A0}€") {
                 $offerings = '';
@@ -671,9 +673,10 @@ class Announcements
             $paragraphs[] = 'Das Opfer heute erbitten wir für die vielfältigen Aufgaben in unserer Kirchengemeinde.';
         }
 
-        if ($this->service->offering_text) {
+        $offeringText = $this->service->offering_text ?? '';
+        if ($offeringText !== '') {
             $paragraphs[] = '';
-            $paragraphs[] = $this->service->offering_text;
+            $paragraphs[] = $offeringText;
             $paragraphs[] = '';
         }
         $paragraphs[] = 'Herzlichen Dank für alles, was Sie geben.';
@@ -689,6 +692,11 @@ class Announcements
         return implode($separator, $this->getOfferingsArray($lastService, $offerings));
     }
 
+    /**
+     * Gibt den zugehörigen Gottesdienst zurück.
+     *
+     * @return Service Zugehöriger Gottesdienst.
+     */
     public function getService(): Service
     {
         return $this->service;
@@ -730,11 +738,21 @@ class Announcements
         return $this->weddings;
     }
 
+    /**
+     * Gibt die zugehörige Gemeinde zurück.
+     *
+     * @return City Zugehörige Gemeinde.
+     */
     public function getCity(): City
     {
         return $this->city;
     }
 
+    /**
+     * Gibt an, ob die Tab-Darstellung aktiv ist.
+     *
+     * @return bool Ob Tabs verwendet werden.
+     */
     public function isUseTabs(): bool
     {
         return $this->useTabs;
@@ -748,6 +766,11 @@ class Announcements
         $this->useTabs = $useTabs;
     }
 
+    /**
+     * Gibt das Format des Veranstaltungslisten-Schlüssels zurück.
+     *
+     * @return string Schlüsselformat.
+     */
     public function getEventListKeyFormat(): string
     {
         return $this->eventListKeyFormat;
@@ -771,7 +794,7 @@ class Announcements
         $extra = collect();
         foreach ($events as $event) {
             $eventService = $event->event;
-            if (! $eventService || ! $eventService->is_allday) {
+            if ($eventService === null || ! $eventService->is_allday) {
                 continue;
             }
             if ($event->start->setTimezone('Europe/Berlin')->format('Ymd') == $event->end->setTimezone('Europe/Berlin')->format('Ymd')) {

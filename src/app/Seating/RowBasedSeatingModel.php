@@ -44,7 +44,7 @@ class RowBasedSeatingModel extends AbstractSeatingModel
     public function rowCapacity(SeatingRow $row)
     {
         // check if we still have space in this row
-        if ($x = count($row->bookings)) {
+        if (($x = count($row->bookings)) !== 0) {
             // all divided seats booked?
             if ($x >= $row->divides_into) {
                 return 0;
@@ -70,7 +70,7 @@ class RowBasedSeatingModel extends AbstractSeatingModel
         }
 
         // check if we still have space in this row
-        if ($x = count($row->bookings)) {
+        if (($x = count($row->bookings)) !== 0) {
             // partially booked -> no more than two people possible
             if ($number > 2) {
                 return -1;
@@ -88,7 +88,7 @@ class RowBasedSeatingModel extends AbstractSeatingModel
         if (($row->divides_into > 1) && ($number <= 2)) {
             $remaining = ($row->divides_into - 1) * 2;
 
-            return $row->seats - $remaining;
+            return ($row->seats ?? 0) - $remaining;
         } else {
             return $row->seats ?? 0;
         }
@@ -107,7 +107,7 @@ class RowBasedSeatingModel extends AbstractSeatingModel
      */
     public function isAvailable(SeatingRow $row)
     {
-        if ($x = count($row->bookings)) {
+        if (($x = count($row->bookings)) !== 0) {
             if ($x >= $row->divides_into) {
                 return false;
             }

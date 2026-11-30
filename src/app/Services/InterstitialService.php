@@ -69,12 +69,12 @@ class InterstitialService
 
             $state = $states[$key] ?? [];
             if (($state['status'] ?? null) === self::ACTION_DISMISS
-                && ($item['dismissible'] ?? true)) {
+                && (bool) ($item['dismissible'] ?? true)) {
                 continue;
             }
 
             $snoozedUntil = $state['snoozed_until'] ?? null;
-            if (($item['repeatable'] ?? false)
+            if ((bool) ($item['repeatable'] ?? false)
                 && ($state['status'] ?? null) === self::ACTION_LATER
                 && (is_string($snoozedUntil) || $snoozedUntil instanceof \DateTimeInterface)
                 && now()->lt($snoozedUntil)) {
@@ -115,13 +115,13 @@ class InterstitialService
             ]);
         }
 
-        if (! in_array($action, [self::ACTION_DISMISS, self::ACTION_LATER])) {
+        if (! in_array($action, [self::ACTION_DISMISS, self::ACTION_LATER], true)) {
             throw ValidationException::withMessages([
                 'action' => 'Ungültige Interstitial-Aktion.',
             ]);
         }
 
-        if ($action === self::ACTION_DISMISS && ! ($items[$key]['dismissible'] ?? true)) {
+        if ($action === self::ACTION_DISMISS && ! (bool) ($items[$key]['dismissible'] ?? true)) {
             throw ValidationException::withMessages([
                 'action' => 'Dieser Hinweis muss bis zur Einrichtung eines zusätzlichen Faktors wiederholt werden.',
             ]);
@@ -132,7 +132,7 @@ class InterstitialService
             'status' => $action,
             'updated_at' => now()->toIso8601String(),
         ];
-        if ($action === self::ACTION_LATER && ($items[$key]['repeatable'] ?? false)) {
+        if ($action === self::ACTION_LATER && (bool) ($items[$key]['repeatable'] ?? false)) {
             /** @var int $snoozeDays */
             $snoozeDays = $items[$key]['snooze_days'] ?? 21;
             $states[$key]['snoozed_until'] = now()->addDays(max(1, (int) $snoozeDays))->toIso8601String();

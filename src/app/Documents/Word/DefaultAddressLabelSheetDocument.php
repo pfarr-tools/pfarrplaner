@@ -80,19 +80,20 @@ class DefaultAddressLabelSheetDocument extends DefaultLabelSheetDocument
         $user = Auth::user();
         $fromAddressData = is_array($fromAddress) ? $fromAddress : [];
         $fromParts = collect();
-        if ($x = $fromAddressData['office'] ?? $user?->office) {
+        if ((bool) ($x = $fromAddressData['office'] ?? $user?->office)) {
             $fromParts->push($x);
         }
         if (isset($fromAddressData['address'])) {
             $fromParts->push($fromAddressData['address']);
             $zip = $this->asString($fromAddressData['zip'] ?? '');
             $city = $this->asString($fromAddressData['city'] ?? '');
-            if ($x = trim($zip.' '.$city)) {
+            if (($x = trim($zip.' '.$city)) !== '') {
                 $fromParts->push($x);
             }
         } else {
-            if ($user?->address) {
-                foreach (explode("\n", $user->address) as $x) {
+            $userAddress = $user?->address;
+            if ($userAddress !== null && $userAddress !== '') {
+                foreach (explode("\n", $userAddress) as $x) {
                     $fromParts->push(trim($x));
                 }
             }
@@ -135,7 +136,7 @@ class DefaultAddressLabelSheetDocument extends DefaultLabelSheetDocument
             'spaceAfter' => 60,
         ];
 
-        if ($this->fromAddress) {
+        if ($this->fromAddress !== '') {
             $cell->addText($this->fromAddress, static::FONT6, array_merge($pStyle, [
                 'spaceBefore' => Converter::cmToTwip(0.7),
                 'borderBottomSize' => Converter::pointToTwip(.25),
@@ -146,12 +147,12 @@ class DefaultAddressLabelSheetDocument extends DefaultLabelSheetDocument
         if (isset($address['info'])) {
             $cell->addText($this->asString($address['info']), static::FONT6, array_merge($pStyle, [
                 'align' => 'right',
-                'spaceBefore' => $this->fromAddress ? 0 : Converter::cmToTwip(0.7),
+                'spaceBefore' => $this->fromAddress !== '' ? 0 : Converter::cmToTwip(0.7),
             ]));
         }
 
         $run = $cell->addTextRun(array_merge($pStyle, [
-            'spaceBefore' => $this->fromAddress || isset($address['info']) ? 0 : Converter::cmToTwip(0.7),
+            'spaceBefore' => $this->fromAddress !== '' || isset($address['info']) ? 0 : Converter::cmToTwip(0.7),
         ]));
         $run->addText($this->asString($address['name']), static::FONT10);
         $run->addTextBreak();

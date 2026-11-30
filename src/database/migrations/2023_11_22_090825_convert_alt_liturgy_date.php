@@ -20,7 +20,7 @@ return new class extends Migration
             ->whereNotNull('alt_liturgy_date')->whereNull('liturgy_info_id')->get() as $service) {
             /** @var Collection<int, object{id: int}> $x */
             $x = LiturgyService::getLiturgyInfoByDate((string) ($service->alt_liturgy_date ?? $service->date));
-            if (count($x)) {
+            if (count($x) > 0) {
                 $liturgyInfo = $x->first();
                 if ($liturgyInfo !== null) {
                     $service->update(['liturgy_info_id' => $liturgyInfo->id]);

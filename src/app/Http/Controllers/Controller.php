@@ -62,42 +62,42 @@ class Controller extends BaseController
 
         // default routes
         if (method_exists($class, 'index')) {
-            Route::get(($urlPrefix ? '/'.$urlPrefix : '').'/'.$localizedPlural, $className.'@index')->name(
-                ($prefix ? $prefix.'.' : '').$key.'.index'
+            Route::get(($urlPrefix !== '' ? '/'.$urlPrefix : '').'/'.$localizedPlural, $className.'@index')->name(
+                ($prefix !== '' ? $prefix.'.' : '').$key.'.index'
             );
         }
         if (method_exists($class, 'create')) {
-            Route::get(($urlPrefix ? '/'.$urlPrefix : '').'/'.$localizedKey.'/neu', $className.'@create')->name(
-                ($prefix ? $prefix.'.' : '').$key.'.create'
+            Route::get(($urlPrefix !== '' ? '/'.$urlPrefix : '').'/'.$localizedKey.'/neu', $className.'@create')->name(
+                ($prefix !== '' ? $prefix.'.' : '').$key.'.create'
             );
         }
         if (method_exists($class, 'store')) {
-            Route::post(($urlPrefix ? '/'.$urlPrefix : '').'/'.$localizedPlural, $className.'@store')->name(
-                ($prefix ? $prefix.'.' : '').$key.'.store'
+            Route::post(($urlPrefix !== '' ? '/'.$urlPrefix : '').'/'.$localizedPlural, $className.'@store')->name(
+                ($prefix !== '' ? $prefix.'.' : '').$key.'.store'
             );
         }
         if (method_exists($class, 'show')) {
-            Route::get(($urlPrefix ? '/'.$urlPrefix : '').'/'.$localizedKey.'/{'.$key.'}', $className.'@show')->name(
-                ($prefix ? $prefix.'.' : '').$key.'.show'
+            Route::get(($urlPrefix !== '' ? '/'.$urlPrefix : '').'/'.$localizedKey.'/{'.$key.'}', $className.'@show')->name(
+                ($prefix !== '' ? $prefix.'.' : '').$key.'.show'
             );
         }
         if (method_exists($class, 'edit')) {
             Route::get(
-                ($urlPrefix ? '/'.$urlPrefix : '').'/'.$localizedKey.'/{'.$key.'}/edit',
+                ($urlPrefix !== '' ? '/'.$urlPrefix : '').'/'.$localizedKey.'/{'.$key.'}/edit',
                 $className.'@edit'
-            )->name(($prefix ? $prefix.'.' : '').$key.'.edit');
+            )->name(($prefix !== '' ? $prefix.'.' : '').$key.'.edit');
         }
         if (method_exists($class, 'update')) {
             Route::patch(
-                ($urlPrefix ? '/'.$urlPrefix : '').'/'.$localizedKey.'/{'.$key.'}',
+                ($urlPrefix !== '' ? '/'.$urlPrefix : '').'/'.$localizedKey.'/{'.$key.'}',
                 $className.'@update'
-            )->name(($prefix ? $prefix.'.' : '').$key.'.update');
+            )->name(($prefix !== '' ? $prefix.'.' : '').$key.'.update');
         }
         if (method_exists($class, 'delete')) {
             Route::delete(
-                ($urlPrefix ? '/'.$urlPrefix : '').'/'.$localizedKey.'/{'.$key.'}',
+                ($urlPrefix !== '' ? '/'.$urlPrefix : '').'/'.$localizedKey.'/{'.$key.'}',
                 $className.'@destroy'
-            )->name(($prefix ? $prefix.'.' : '').$key.'.destroy');
+            )->name(($prefix !== '' ? $prefix.'.' : '').$key.'.destroy');
         }
     }
 }

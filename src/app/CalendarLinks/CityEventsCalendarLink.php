@@ -109,7 +109,7 @@ class CityEventsCalendarLink extends AbstractCalendarLink
             ->startingFrom(Carbon::now()->subYear())
             ->whereHas('event', function ($query) use ($hidden) {
                 $query->inCities($this->data['cities']);
-                if (! $hidden) {
+                if (! (bool) $hidden) {
                     $query->notHidden();
                 }
             })

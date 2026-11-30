@@ -327,7 +327,7 @@ class ServiceTableReport extends AbstractExcelDocumentReport
                     $fontSize = 9;
                 } elseif ($column == $this->columnAddress('J', $cities)) {
                     $fontSize = 6;
-                } elseif (in_array($column, [$this->columnAddress('H', $cities), $this->columnAddress('J', $cities)])) {
+                } elseif (in_array($column, [$this->columnAddress('H', $cities), $this->columnAddress('J', $cities)], true)) {
                     $fontSize = 8;
                 } else {
                     $fontSize = 10;
@@ -399,7 +399,7 @@ class ServiceTableReport extends AbstractExcelDocumentReport
                     for ($thisRow = $row; $thisRow <= $maxRow; $thisRow++) {
                         $style = $sheet->getStyle("{$column}{$thisRow}");
                         for ($i = 6; $i <= 8; $i++) {
-                            if (in_array($column, $fontSizes[$i])) {
+                            if (in_array($column, $fontSizes[$i], true)) {
                                 $fontSize = $i;
                             }
                         }
@@ -438,7 +438,7 @@ class ServiceTableReport extends AbstractExcelDocumentReport
                     $this->cellAddress('G', $row, $cities),
                     $this->peopleListFormatted($service->participantsByCategory('O'), $nameFormat)
                 );
-                $sheet->setCellValue($this->cellAddress('H', $row, $cities), $service->eucharist ? 'X' : '');
+                $sheet->setCellValue($this->cellAddress('H', $row, $cities), $service->eucharist === true ? 'X' : '');
                 $sheet->setCellValue(
                     $this->cellAddress('I', $row, $cities),
                     $this->peopleListFormatted($service->participantsByCategory('A'), $nameFormat)
@@ -487,7 +487,7 @@ class ServiceTableReport extends AbstractExcelDocumentReport
                     );
                 }
 
-                if ($service->offeringDescription()) {
+                if ($service->offeringDescription() !== '') {
                     $sheet->getStyle($this->cellAddress('L', $row, $cities))->getFill()->setFillType(Fill::FILL_SOLID)
                         ->getStartColor()->setARGB('ffffc000');
                 }

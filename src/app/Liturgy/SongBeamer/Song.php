@@ -66,11 +66,11 @@ class Song extends AbstractSngFile
             'CCLI' => '-',
         ]);
 
-        if ($author = $this->helper->getTextAuthor()) {
+        if (($author = $this->helper->getTextAuthor()) !== '') {
             $this->addHeader('Author', $author);
         }
 
-        if ($composer = $this->helper->getComposer()) {
+        if (($composer = $this->helper->getComposer()) !== '') {
             $this->addHeader('Melody', $composer);
         }
 
@@ -82,7 +82,7 @@ class Song extends AbstractSngFile
 
         $refrain = $songDetails['refrain'] ?? '';
         $refrain = is_string($refrain) ? $refrain : '';
-        if ($refrain) {
+        if ($refrain !== '') {
             $text .= $this->line('---')
                 .$this->line('Refrain')
                 .$this->wordWrap($refrain);
@@ -126,12 +126,12 @@ class Song extends AbstractSngFile
     {
         $order = [];
         foreach ($this->helper->getActiveVerses() as $verse) {
-            if ($verse['refrain_before']) {
+            if ((bool) $verse['refrain_before']) {
                 $order[] = 'Refrain';
             }
             $number = $verse['number'] ?? '';
             $order[] = 'Vers '.(is_scalar($number) ? (string) $number : '');
-            if ($verse['refrain_after']) {
+            if ((bool) $verse['refrain_after']) {
                 $order[] = 'Refrain';
             }
         }
@@ -159,7 +159,7 @@ class Song extends AbstractSngFile
         $verses = $this->item->data['verses'] ?? '';
         $verses = is_scalar($verses) ? (string) $verses : '';
 
-        return $this->item->title.': '.$this->getTitle().($verses ? ', '.$verses : '');
+        return $this->item->title.': '.$this->getTitle().($verses !== '' ? ', '.$verses : '');
     }
 
     /**

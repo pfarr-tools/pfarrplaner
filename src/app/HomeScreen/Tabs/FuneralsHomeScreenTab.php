@@ -61,7 +61,7 @@ class FuneralsHomeScreenTab extends AbstractHomeScreenTab
      */
     public function getTitle(): string
     {
-        if ($this->config['mine']) {
+        if ((bool) $this->config['mine']) {
             return 'Meine Beerdigungen';
         }
 
@@ -113,13 +113,13 @@ class FuneralsHomeScreenTab extends AbstractHomeScreenTab
         $start = Carbon::now()->setTime(0, 0, 0);
         $end = Carbon::now()->addMonth();
 
-        $order = $this->config['newestFirst'] ? 'desc' : 'asc';
+        $order = (bool) $this->config['newestFirst'] ? 'desc' : 'asc';
 
         $query = Funeral::with(['service'])
             ->select('funerals.*')
             ->join('services', 'funerals.service_id', 'services.id')
             ->whereHas('service', function ($service) {
-                if (! $this->config['excludeProcessed']) {
+                if (! (bool) $this->config['excludeProcessed']) {
                     $service->startingFrom(Carbon::now()->subWeeks(2));
                 } else {
                     $service->where(function ($q) {
@@ -127,7 +127,7 @@ class FuneralsHomeScreenTab extends AbstractHomeScreenTab
                         $q->orWhere('funerals.processed', '!=', 1);
                     });
                 }
-                if ($this->config['mine']) {
+                if ((bool) $this->config['mine']) {
                     $service->whereHas(
                         'participants',
                         function ($query) {

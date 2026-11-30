@@ -186,7 +186,7 @@ class EmbedWebBuilderReport extends AbstractEmbedReport
                     continue;
                 }
                 $rules = $field['rules'] ?? false;
-                if (is_string($rules) && $rules) {
+                if (is_string($rules) && $rules !== '') {
                     $validationRules[($addOptions ? 'options.' : '').$fieldKey] = $rules;
                 }
             }
@@ -200,7 +200,7 @@ class EmbedWebBuilderReport extends AbstractEmbedReport
      */
     public function embed(Request $request)
     {
-        if (! $request->hasValidSignatureWhileIgnoring(['cors-origin'])) {
+        if (! (bool) $request->hasValidSignatureWhileIgnoring(['cors-origin'])) {
             abort(401);
         }
 
@@ -262,11 +262,12 @@ class EmbedWebBuilderReport extends AbstractEmbedReport
                 }
             })->orderBy('start');
 
-        if ($data['limit'] ?? null) {
+        if (($data['limit'] ?? null) !== null) {
             $eventQuery->limit($data['limit']);
         }
-        if ($data['adChannelCode'] ?? false) {
-            $eventQuery->adRunningAt($data['adChannelCode'], $start);
+        $adChannelCode = $data['adChannelCode'] ?? null;
+        if ($adChannelCode !== null && $adChannelCode !== '') {
+            $eventQuery->adRunningAt($adChannelCode, $start);
         }
 
         $viewPath = ViewFacade::getFinder()->find('embed.webbuilder.'.$data['template']);

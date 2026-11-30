@@ -119,7 +119,7 @@ class Booking extends AbstractModel
         $name = is_scalar($this->name) ? (string) $this->name : '';
         $firstName = is_scalar($this->first_name) ? (string) $this->first_name : '';
 
-        return trim($name.($firstName ? ', '.$firstName : ''));
+        return trim($name.($firstName !== '' ? ', '.$firstName : ''));
     }
 
     public function fillDefaults(): array

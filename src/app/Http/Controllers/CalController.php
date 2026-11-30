@@ -99,10 +99,10 @@ class CalController extends Controller
     public function index(Request $request, ?string $date = null, ?string $month = null): Response
     {
         RedirectorService::saveCurrentRoute();
-        if ($month) {
+        if ($month !== null && $month !== '') {
             $date .= '-'.$month;
         }
-        $date = ($date ? new Carbon($date.'-01') : Carbon::now())->setTime(0, 0, 0);
+        $date = ($date !== null && $date !== '' ? new Carbon($date.'-01') : Carbon::now())->setTime(0, 0, 0);
         if ($date->format('Ym') < 201801) {
             abort(404);
         }
@@ -123,7 +123,7 @@ class CalController extends Controller
         /** @var Collection<int, City> $sortedCities */
         $sortedCities = $user->getSortedCities();
         $cities = array_values($sortedCities->map(function (City $city) {
-            $city->setAttribute('childIds', $city->is_org ? $city->children->pluck('id')->toArray() : []);
+            $city->setAttribute('childIds', $city->is_org === true ? $city->children->pluck('id')->toArray() : []);
 
             return $city;
         })->all());

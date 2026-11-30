@@ -64,7 +64,7 @@ class UpdateReplacement extends AbstractUpdateAction implements UpdatesReplaceme
         /** @var array<string, mixed> $input */
         $input = Validator::make($input, Replacement::$validationRules)->validateWithBag('updateReplacement');
         $replacement->update($input);
-        if ($users) {
+        if ($users !== []) {
             $replacement->users()->sync($users);
         }
         UpdatedReplacement::dispatch($user, $replacement);

@@ -58,7 +58,7 @@ class QueryLogService
         if (self::$logFile != '') {
             $file = self::$logFile;
         } else {
-            $file = self::$logFile = storage_path('/logs/query.log'.($log ? '.'.$log : ''));
+            $file = self::$logFile = storage_path('/logs/query.log'.($log !== '' ? '.'.$log : ''));
         }
 
         return $file;
@@ -94,7 +94,7 @@ class QueryLogService
         $lines = explode(self::SEPARATOR, File::get(self::file()));
         $queries = [];
         foreach ($lines as $line) {
-            if (trim($line)) {
+            if (trim($line) !== '') {
                 $t = explode('|||||||', $line);
                 $queries[] = [
                     'time' => Carbon::createFromTimestamp($t[0]),

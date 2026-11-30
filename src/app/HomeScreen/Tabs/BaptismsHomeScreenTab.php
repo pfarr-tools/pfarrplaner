@@ -70,7 +70,7 @@ class BaptismsHomeScreenTab extends AbstractHomeScreenTab
      */
     public function getTitle(): string
     {
-        if ($this->config['mine']) {
+        if ((bool) $this->config['mine']) {
             return 'Meine Taufen';
         }
 
@@ -130,13 +130,13 @@ class BaptismsHomeScreenTab extends AbstractHomeScreenTab
         $start = Carbon::now()->setTime(0, 0, 0);
         $end = Carbon::now()->addMonth();
 
-        $order = $this->config['newestFirst'] ? 'desc' : 'asc';
+        $order = (bool) $this->config['newestFirst'] ? 'desc' : 'asc';
 
         $this->baptismQuery = Baptism::with(['service'])
             ->select('baptisms.*')
             ->join('services', 'baptisms.service_id', 'services.id')
             ->whereHas('service', function ($service) {
-                if (! $this->config['excludeProcessed']) {
+                if (! (bool) $this->config['excludeProcessed']) {
                     $service->startingFrom(Carbon::now()->subWeeks(2));
                 } else {
                     $service->where(function ($q) {
@@ -144,7 +144,7 @@ class BaptismsHomeScreenTab extends AbstractHomeScreenTab
                         $q->orWhere('baptisms.processed', '!=', 1);
                     });
                 }
-                if ($this->config['mine']) {
+                if ((bool) $this->config['mine']) {
                     $service->whereHas(
                         'participants',
                         function ($query) {
@@ -156,7 +156,7 @@ class BaptismsHomeScreenTab extends AbstractHomeScreenTab
                 }
             })->orderBy('services.date', $order);
 
-        if ($this->config['excludeProcessed']) {
+        if ((bool) $this->config['excludeProcessed']) {
             $this->baptismQuery->where('processed', '!=', 1);
         }
 

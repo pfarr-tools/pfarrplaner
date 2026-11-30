@@ -378,7 +378,7 @@ class PPTUnitsHelper
                 $candidates[] = $pos + 1;
             }
         }
-        if (! $candidates) {
+        if ($candidates === []) {
             foreach ($secondary as $p) {
                 $pos = mb_strrpos($text, $p);
                 if ($pos !== false) {
@@ -387,7 +387,7 @@ class PPTUnitsHelper
             }
         }
 
-        if (! $candidates) {
+        if ($candidates === []) {
             return null;
         }
 
@@ -398,7 +398,7 @@ class PPTUnitsHelper
         $len = mb_strlen($text);
         while ($splitPos < $len) {
             $ch = mb_substr($text, $splitPos, 1);
-            if (! preg_match('/\s/u', $ch)) {
+            if (preg_match('/\s/u', $ch) !== 1) {
                 break;
             }
             $splitPos++;

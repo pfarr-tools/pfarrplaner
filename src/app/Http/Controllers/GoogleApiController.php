@@ -113,7 +113,7 @@ class GoogleApiController extends Controller
                 }
 
             }
-            if (! $client->getAccessToken()) {
+            if (! (bool) $client->getAccessToken()) {
                 $auth_url = $client->createAuthUrl();
 
                 return redirect($auth_url);
@@ -151,7 +151,7 @@ class GoogleApiController extends Controller
     {
         $broadcast = Broadcast::create($service);
         $service->update(['youtube_url' => $broadcast->getSharerUrl()]);
-        if ($request->input('json', false)) {
+        if ((bool) $request->input('json', false)) {
             return response()->json(
                 ['url' => $broadcast->getSharerUrl(), 'liveDashboard' => $broadcast->getLiveDashboardUrl()]
             );

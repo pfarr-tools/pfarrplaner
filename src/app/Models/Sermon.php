@@ -131,7 +131,7 @@ class Sermon extends Model
         foreach ($sermons as $sermon) {
             foreach ($sermon->services as $service) {
                 $sermon->setAttribute('name', $service->oneLiner().' "'.$sermon->title
-                    .($sermon->subtitle ? ': '.$sermon->subtitle : '')
+                    .($sermon->subtitle !== null && $sermon->subtitle !== '' ? ': '.$sermon->subtitle : '')
                     .'" ('.$sermon->reference.')');
                 $list[$service->dateTime()->format('YmdHi')] = $sermon;
             }
@@ -149,7 +149,7 @@ class Sermon extends Model
      */
     public function getFullTitleAttribute(): string
     {
-        return $this->title.($this->subtitle ? ': '.$this->subtitle : '');
+        return $this->title.($this->subtitle !== null && $this->subtitle !== '' ? ': '.$this->subtitle : '');
     }
 
     /**

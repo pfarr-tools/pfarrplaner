@@ -77,7 +77,7 @@ class UserRequest extends FormRequest
             'last_name' => 'required|string',
             'title' => 'nullable|string',
             // add an exception to "unique" when an existing user account is updated
-            'email' => 'nullable|string|email|max:255|unique:users,email'.(($user && $user->id) ? ','.$user->id : ''),
+            'email' => 'nullable|string|email|max:255|unique:users,email'.(($user !== null && $user->id !== 0) ? ','.$user->id : ''),
             'isOfficialUser' => 'sometimes|boolean',
             'is_official_user' => 'sometimes|boolean',
             'office' => 'nullable|string',
@@ -162,7 +162,7 @@ class UserRequest extends FormRequest
         $adminRole = Role::where('name', RoleService::ROLE_ADMIN)->firstOrFail()->id;
 
         $roles = collect($this->getRelationIdsForSync('roles'));
-        if (! count($roles)) {
+        if (count($roles) === 0) {
             return [];
         }
 

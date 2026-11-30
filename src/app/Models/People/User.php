@@ -214,7 +214,7 @@ class User extends Authenticatable implements PasskeyUser, TwoFactorAuthenticata
         $permissions = [];
         $currentUser = Auth::user();
         foreach (Permission::all() as $permission) {
-            if ($currentUser?->can($permission->name)) {
+            if ($currentUser?->can($permission->name) === true) {
                 $permissions[] = $permission->name;
             }
         }
@@ -278,7 +278,7 @@ class User extends Authenticatable implements PasskeyUser, TwoFactorAuthenticata
      */
     public function lastName($withTitle = false)
     {
-        return ($withTitle ? ($this->title ? $this->title.' ' : '') : '').$this->last_name;
+        return ($withTitle ? (is_string($this->title) && $this->title !== '' ? $this->title.' ' : '') : '').$this->last_name;
     }
 
     /** Return the family-name-first sorting label.
@@ -286,7 +286,7 @@ class User extends Authenticatable implements PasskeyUser, TwoFactorAuthenticata
      */
     public function getSortNameAttribute()
     {
-        return $this->last_name.($this->first_name ? ', '.$this->first_name : '');
+        return $this->last_name.(is_string($this->first_name) && $this->first_name !== '' ? ', '.$this->first_name : '');
     }
 
     /**
@@ -294,7 +294,7 @@ class User extends Authenticatable implements PasskeyUser, TwoFactorAuthenticata
      */
     public function getWritableCitiesAttribute()
     {
-        if (Auth::user()?->hasRole(AuthServiceProvider::SUPER)) {
+        if (Auth::user()?->hasRole(AuthServiceProvider::SUPER) === true) {
             return City::all();
         }
         $writableCities = $this->writableCities()->get();
@@ -551,10 +551,10 @@ class User extends Authenticatable implements PasskeyUser, TwoFactorAuthenticata
      */
     public function canEdit($area)
     {
-        if (in_array($area, ['general', 'church'])) {
+        if (in_array($area, ['general', 'church'], true)) {
             $property = ucfirst($area);
 
-            return $this->isAdmin || $this->$property;
+            return $this->isAdmin || (bool) $this->$property;
         } else {
             return $this->canEditField($area);
         }
@@ -566,7 +566,7 @@ class User extends Authenticatable implements PasskeyUser, TwoFactorAuthenticata
      */
     public function canEditField($field)
     {
-        return $this->isAdmin || in_array($field, $this->getEditableFields() ?: []);
+        return $this->isAdmin || in_array($field, $this->getEditableFields() ?: [], true);
     }
 
     /**
@@ -692,8 +692,8 @@ class User extends Authenticatable implements PasskeyUser, TwoFactorAuthenticata
      */
     public function initialedName($withTitle = false)
     {
-        return ($withTitle ? ($this->title ? $this->title.' ' : '') : '')
-            .($this->first_name ? substr($this->first_name, 0, 1).'app ' : '')
+        return ($withTitle ? (is_string($this->title) && $this->title !== '' ? $this->title.' ' : '') : '')
+            .(is_string($this->first_name) && $this->first_name !== '' ? substr($this->first_name, 0, 1).'app ' : '')
             .$this->last_name;
     }
 
@@ -747,7 +747,9 @@ class User extends Authenticatable implements PasskeyUser, TwoFactorAuthenticata
 
             return City::whereIn('id', $ids)->get()->sortBy(
                 function ($model) use ($ids) {
-                    return array_search($model->getKey(), $ids);
+                    $key = $model->getKey();
+
+                    return array_search(is_scalar($key) ? (string) $key : '', $ids, true);
                 }
             );
         } else {
@@ -840,7 +842,7 @@ class User extends Authenticatable implements PasskeyUser, TwoFactorAuthenticata
     public function getViewableAbsenceUsers()
     {
         // (C) Users without the manage_absences flag see nothing at all
-        if (! $this->manage_absences) {
+        if (! (bool) $this->manage_absences) {
             return new Collection;
         }
 
@@ -931,7 +933,7 @@ class User extends Authenticatable implements PasskeyUser, TwoFactorAuthenticata
      */
     public function isAbsent($date, $returnAbsence = false)
     {
-        if (! $this->manage_absences) {
+        if (! (bool) $this->manage_absences) {
             return $returnAbsence ? null : false;
         }
         if (! $date instanceof Carbon) {
@@ -967,7 +969,7 @@ class User extends Authenticatable implements PasskeyUser, TwoFactorAuthenticata
             }
         )->get();
 
-        return count($services) ? ($returnServices ? $services : null) : ($services ? null : false);
+        return count($services) > 0 ? ($returnServices ? $services : null) : ($services->isNotEmpty() ? null : false);
     }
 
     /**
@@ -979,7 +981,7 @@ class User extends Authenticatable implements PasskeyUser, TwoFactorAuthenticata
      */
     public function isReplacement($date, $returnAbsence = false)
     {
-        if (! $this->manage_absences) {
+        if (! (bool) $this->manage_absences) {
             return $returnAbsence ? null : false;
         }
         if (! $date instanceof Carbon) {
@@ -1207,7 +1209,7 @@ class User extends Authenticatable implements PasskeyUser, TwoFactorAuthenticata
         // check user rights, remove entries for cities without admin rights
         foreach ($permissions as $cityId => $permission) {
             $city = City::find($cityId);
-            if (! $city || ! $city->administeredBy($actingUser)) {
+            if ($city === null || ! $city->administeredBy($actingUser)) {
                 unset($permissions[$cityId]);
             }
         }
@@ -1230,12 +1232,12 @@ class User extends Authenticatable implements PasskeyUser, TwoFactorAuthenticata
         /** @var string $sortedCities */
         $sortedCities = $this->getSetting('sorted_cities', '');
         $thisPref = explode(',', $sortedCities);
-        if (! count($thisPref)) {
+        if (count($thisPref) === 0) {
             /** @var array<string> $thisPref */
             $thisPref = $result['attached'];
         } else {
             foreach ($thisPref as $key => $city) {
-                if (in_array($city, $result['detached'])) {
+                if (in_array((int) $city, $result['detached'], true)) {
                     unset($thisPref[$key]);
                 }
             }
@@ -1248,7 +1250,7 @@ class User extends Authenticatable implements PasskeyUser, TwoFactorAuthenticata
         // update the user's subscriptions (remove cities which are not allowed)
         $subscriptions = $this->subscriptions;
         foreach ($subscriptions as $subscription) {
-            if (in_array($subscription->city_id, $result['detached'])) {
+            if (in_array($subscription->city_id, $result['detached'], true)) {
                 $subscription->delete();
             }
         }

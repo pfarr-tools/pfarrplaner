@@ -129,12 +129,12 @@ class BekanntgabenReplacer extends AbstractReplacer
                     $place = $event['place'] ?? '';
                     $eventPlace = is_scalar($place) ? (string) $place : '';
                 }
-                $dateFormat = $ctr ? 'dddd, D. MMMM' : 'dddd, D. MMMM YYYY';
+                $dateFormat = $ctr > 0 ? 'dddd, D. MMMM' : 'dddd, D. MMMM YYYY';
                 $done = false;
 
                 if (is_array($event)) {
                     if ($service->trueDate()->format('Ymd') == $eventStart->format('Ymd')) {
-                        if ($event['allDay'] ?? false) {
+                        if ((bool) ($event['allDay'] ?? false)) {
                             $text .= $this->renderParagraph($eventTitle);
                             $done = true;
                         }
@@ -157,14 +157,14 @@ class BekanntgabenReplacer extends AbstractReplacer
                     if (is_array($event)) {
                         $eventTime = Carbon::parse($eventStart)->setTimezone('Europe/Berlin')->format('H.i').' Uhr';
                         $text .= $this->renderParagraph(
-                            (isset($event['allDay']) && $event['allDay']) ? '' : $eventTime."\t".trim(
+                            (isset($event['allDay']) && (bool) $event['allDay']) ? '' : $eventTime."\t".trim(
                                 StringTool::sanitizeXMLString($eventTitle).' ('.StringTool::sanitizeXMLString($eventPlace).')'
                             )
                         );
                     } else {
                         $description = $event->descriptionText();
                         $description = is_scalar($description) ? (string) $description : '';
-                        $description = $description ? ' mit '.$description : '';
+                        $description = $description !== '' ? ' mit '.$description : '';
                         // take care of ampersands
                         $description = (string) preg_replace('/&(?![A-Za-z0-9#]{1,7};)/', '&amp;', $description);
                         $timeText = $event->timeText(true, '.');
@@ -179,7 +179,7 @@ class BekanntgabenReplacer extends AbstractReplacer
                         );
 
                         // add children's church
-                        if ($event->cc) {
+                        if ((bool) $event->cc) {
                             $startTime = $event->cc_alt_time ?? $event->time;
                             $startTime = is_scalar($startTime) ? (string) $startTime : '';
                             $childChurchStart = Carbon::createFromFormat(
@@ -196,7 +196,7 @@ class BekanntgabenReplacer extends AbstractReplacer
                         }
                     }
 
-                    if ((isset($event['allDay']) && $event['allDay'])) {
+                    if ((isset($event['allDay']) && (bool) $event['allDay'])) {
                         $text .= $this->renderParagraph();
                     }
 

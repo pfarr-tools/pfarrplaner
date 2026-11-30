@@ -51,7 +51,7 @@ class CreatePoolmaster extends AbstractCreateAction implements CreatesPoolmaster
      */
     public function redirectTo(): string
     {
-        return route('absences.index', $this->poolmaster ? ['year' => Carbon::parse($this->poolmaster->start)->year, 'month' => Carbon::parse($this->poolmaster->start)->month] : null);
+        return route('absences.index', $this->poolmaster !== null ? ['year' => Carbon::parse($this->poolmaster->start)->year, 'month' => Carbon::parse($this->poolmaster->start)->month] : null);
     }
 
     /**

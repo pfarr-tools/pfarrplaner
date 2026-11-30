@@ -154,7 +154,7 @@ class SettingsService
         }
         $this->cacheSettings($user);
 
-        return $this->settings[$user->id] ? $this->settings[$user->id]->map(function ($item) {
+        return $this->settings[$user->id]->isNotEmpty() ? $this->settings[$user->id]->map(function ($item) {
             /** @var UserSetting $item */
             return $item->value;
         }) : [];

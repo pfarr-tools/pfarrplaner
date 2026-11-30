@@ -40,7 +40,7 @@ class RecoverUserTwoFactor
         }
 
         $sessionConnection = config('session.connection');
-        if ($sessionConnection && $sessionConnection !== config('database.default')) {
+        if (! empty($sessionConnection) && $sessionConnection !== config('database.default')) {
             throw new ServiceUnavailableHttpException(
                 null,
                 'Die Session- und Anwendungsdatenbank müssen für eine atomare Wiederherstellung dieselbe Verbindung verwenden.',
@@ -60,7 +60,7 @@ class RecoverUserTwoFactor
             /** @var User $lockedActor */
             $lockedActor = User::query()->lockForUpdate()->findOrFail($actor->getKey());
             $attemptedAt = $lockedActor->two_factor_recovery_attempted_at;
-            $attempts = $attemptedAt && Carbon::parse($attemptedAt)->greaterThan(now()->subMinute())
+            $attempts = $attemptedAt !== null && Carbon::parse($attemptedAt)->greaterThan(now()->subMinute())
                 ? (int) $lockedActor->two_factor_recovery_attempts
                 : 0;
 

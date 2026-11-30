@@ -67,7 +67,7 @@ class SendApprovalNotification
         $users = clone $owner->approvers;
         $users->push($owner);
 
-        if (config('app.dev')) {
+        if ((bool) config('app.dev')) {
             foreach ($users as $user) {
                 $user->email = 'chris@toph.de';
             }

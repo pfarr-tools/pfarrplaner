@@ -66,7 +66,7 @@ class Vacations
 
         foreach ($vacationData as $key => $datum) {
             if (($date >= $datum['start']) && ($date <= $datum['end'])) {
-                if (preg_match('/(?:U:|FB:) (\w*)/', $datum['title'], $tmp)) {
+                if (preg_match('/(?:U:|FB:) (\w*)/', $datum['title'], $tmp) === 1) {
                     $vacationers[$tmp[1]] = $tmp[0];
                 }
             }

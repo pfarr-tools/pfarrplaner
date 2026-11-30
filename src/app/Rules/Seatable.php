@@ -51,7 +51,7 @@ class Seatable implements DataAwareRule, ValidationRule
         $service = Service::findOrFail($data['service_id']);
         $seatFinder = $service->getSeatFinder();
 
-        if ($this->bookingIdKey && isset($data[$this->bookingIdKey])) {
+        if ($this->bookingIdKey !== null && $this->bookingIdKey !== '' && isset($data[$this->bookingIdKey])) {
             /** @var int|string $bookingId ID der zu ändernden Buchung. */
             $bookingId = $data[$this->bookingIdKey];
             $booking = Booking::find((int) $bookingId);

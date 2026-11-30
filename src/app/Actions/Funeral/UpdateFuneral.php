@@ -54,7 +54,7 @@ class UpdateFuneral extends AbstractUpdateAction implements UpdatesFunerals
         $validated = Validator::make($input, Funeral::$validationRules)->validateWithBag('updateFuneral');
 
         $funeral->update($this->normalizeValidatedInput($validated));
-        if ($funeral->service) {
+        if ($funeral->service !== null) {
             $funeral->service->setDefaultOfferingValues();
             $funeral->service->save();
             ServiceUpdated::dispatch($funeral->service, $funeral->service->participants);

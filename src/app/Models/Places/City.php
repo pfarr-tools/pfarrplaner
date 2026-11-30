@@ -251,7 +251,7 @@ class City extends AbstractModel
             return true;
         }
         $city = $user->cities->where('id', $this->id)->first();
-        if ($city && ($city->pivot->permission == 'a')) {
+        if ($city !== null && ($city->pivot->permission == 'a')) {
             return true;
         }
 
@@ -272,12 +272,12 @@ class City extends AbstractModel
         foreach ($channelsConfig as $key => $channelConfig) {
             /** @var string $dependsOn */
             $dependsOn = $channelConfig['depends_on'] ?? '';
-            if ($dependsOn) {
+            if ($dependsOn !== '') {
                 /*
                     some adChannels have a dependency on a specific property of the City model
                     e.g. a CommuniApp AdChannel will only be shown if the city has a communiapp_token
                 */
-                if ($this->{$dependsOn}) {
+                if ((bool) $this->{$dependsOn}) {
                     $channels[$key] = $channelConfig;
                 }
             } else {
@@ -359,7 +359,7 @@ class City extends AbstractModel
         $this->children()->update(['parent_id' => null]);
         /** @var array<int, int> $childIds */
         $childIds = $input['childIds'] ?? [];
-        if (count($childIds)) {
+        if (count($childIds) !== 0) {
             City::whereIn('id', $childIds)->update(['parent_id' => $this->id]);
         }
 

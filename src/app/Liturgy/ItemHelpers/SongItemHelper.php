@@ -72,7 +72,7 @@ class SongItemHelper extends AbstractItemHelper
      */
     public function getRights(): string
     {
-        if (! count($this->info)) {
+        if (count($this->info) === 0) {
             $this->extractInfo();
         }
 
@@ -84,7 +84,7 @@ class SongItemHelper extends AbstractItemHelper
      */
     public function getTextAuthor(): string
     {
-        if (! count($this->info)) {
+        if (count($this->info) === 0) {
             $this->extractInfo();
         }
 
@@ -96,7 +96,7 @@ class SongItemHelper extends AbstractItemHelper
      */
     public function getComposer(): string
     {
-        if (! count($this->info)) {
+        if (count($this->info) === 0) {
             $this->extractInfo();
         }
 
@@ -150,7 +150,7 @@ class SongItemHelper extends AbstractItemHelper
             return '';
         }
         $code = $this->getCodeText();
-        $title = ($code ? $code.' ' : '').(string) $songTitle;
+        $title = ($code !== '' ? $code.' ' : '').(string) $songTitle;
 
         return trim(str_replace('  ', ' ', $title));
     }

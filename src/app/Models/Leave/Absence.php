@@ -171,7 +171,7 @@ class Absence extends Model implements HasDAVCalendarItems
      */
     protected function formatReplacementText(string $prefix = ''): string
     {
-        $prefix = $prefix ? $prefix.' ' : '';
+        $prefix = $prefix !== '' ? $prefix.' ' : '';
         $r = [];
         /** @var Replacement $replacement */
         foreach ($this->replacements as $replacement) {
@@ -395,7 +395,7 @@ class Absence extends Model implements HasDAVCalendarItems
     public function fullDescription()
     {
         $t = $this->formatReplacementText();
-        if ($t) {
+        if ($t !== '') {
             $t = ' [V: '.$t.']';
         }
 
@@ -432,7 +432,7 @@ class Absence extends Model implements HasDAVCalendarItems
     public function setupReplacements(User $user, $data)
     {
         $this->load('replacements');
-        if (count($this->replacements)) {
+        if (count($this->replacements) > 0) {
             /** @var DeletesReplacements $deleter */
             $deleter = app(Replacement::getContractName('delete'));
             foreach ($this->replacements as $replacement) {
@@ -459,7 +459,7 @@ class Absence extends Model implements HasDAVCalendarItems
      */
     protected function normalizePlannerDateValue(mixed $value, bool $endOfDay = false): Carbon
     {
-        if (is_string($value) && preg_match('/^\d{2}\.\d{2}\.\d{4}$/', trim($value))) {
+        if (is_string($value) && preg_match('/^\d{2}\.\d{2}\.\d{4}$/', trim($value)) === 1) {
             $date = Carbon::createFromFormat('d.m.Y', trim($value), 'Europe/Berlin');
             if ($date === null) {
                 throw new \InvalidArgumentException('Invalid absence date.');
@@ -470,7 +470,7 @@ class Absence extends Model implements HasDAVCalendarItems
                 ->setTimezone('UTC');
         }
 
-        if (is_string($value) && preg_match('/^\d{4}-\d{2}-\d{2}$/', trim($value))) {
+        if (is_string($value) && preg_match('/^\d{4}-\d{2}-\d{2}$/', trim($value)) === 1) {
             $date = Carbon::createFromFormat('Y-m-d', trim($value), 'Europe/Berlin');
             if ($date === null) {
                 throw new \InvalidArgumentException('Invalid absence date.');
@@ -481,7 +481,7 @@ class Absence extends Model implements HasDAVCalendarItems
                 ->setTimezone('UTC');
         }
 
-        if (is_string($value) && preg_match('/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/', trim($value))) {
+        if (is_string($value) && preg_match('/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/', trim($value)) === 1) {
             $date = Carbon::createFromFormat('Y-m-d H:i:s', trim($value), 'Europe/Berlin');
             if ($date === null) {
                 throw new \InvalidArgumentException('Invalid absence date.');
@@ -491,7 +491,7 @@ class Absence extends Model implements HasDAVCalendarItems
                 ->setTimezone('UTC');
         }
 
-        if (is_string($value) && preg_match('/T.*(?:Z|[+\-]\d{2}:\d{2})$/', trim($value))) {
+        if (is_string($value) && preg_match('/T.*(?:Z|[+\-]\d{2}:\d{2})$/', trim($value)) === 1) {
             return Carbon::parse($value)->setTimezone('UTC');
         }
 
@@ -578,7 +578,7 @@ class Absence extends Model implements HasDAVCalendarItems
      */
     protected function normalizeDateAttribute($value): ?string
     {
-        if (! $value) {
+        if (! (bool) $value) {
             return null;
         }
 
@@ -602,7 +602,7 @@ class Absence extends Model implements HasDAVCalendarItems
                     '>',
                     0
                 )->get();
-                if ($moreCalendars) {
+                if ($moreCalendars->isNotEmpty()) {
                     $calendars = $calendars->merge($moreCalendars);
                 }
             }
@@ -702,12 +702,12 @@ class Absence extends Model implements HasDAVCalendarItems
                      .' '.$replacement->users->map(
                          function (User $item) {
                              return trim($item->formatName(NameService::TITLE_FIRST_LAST)
-                                         .($item->phone ? ' (Telefon '.$item->phone.')' : ''));
+                                         .($item->phone !== null && $item->phone !== '' ? ' (Telefon '.$item->phone.')' : ''));
                          }
                      )->join(', ', ' und ')
             );
         }
-        if ($replaceCtr) {
+        if ($replaceCtr > 0) {
             $line .= ' Die Vertretung '.($replaceCtr > 1 ? 'übernehmen' : 'übernimmt').' '
                 .trim($replacements->join('; ', ' und ')).'.';
         }
@@ -729,11 +729,11 @@ class Absence extends Model implements HasDAVCalendarItems
         $records = [];
         foreach ($this->replacements as $replacement) {
             $users = $replacement->toUserArray();
-            if (! $users) {
+            if ($users === []) {
             }
             $records = array_merge($users, $records);
         }
-        if (! count($records)) {
+        if (count($records) === 0) {
             $records = [
                 $this->from->format('Ymd').$this->to->format('Ymd') => [
                     'from' => $this->from,

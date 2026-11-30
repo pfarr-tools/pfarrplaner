@@ -59,7 +59,7 @@ class InstallAdmin extends Command
      */
     public function handle(RoleConfigurationSynchronizer $synchronizer): int
     {
-        if (User::where('last_name', 'Admin')->whereNull('first_name')->count()) {
+        if (User::where('last_name', 'Admin')->whereNull('first_name')->count() > 0) {
             $this->line('<error>ERROR</error> Admin user already exists.');
 
             return Command::FAILURE;

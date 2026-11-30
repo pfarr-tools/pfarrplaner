@@ -65,7 +65,7 @@ class CalendarMonthServiceResource extends JsonResource
             'locationText' => $service->locationText(),
             'locationTextWithCity' => $service->locationTextWithCity,
             'timeText' => $service->timeText(),
-            'isSpecialTime' => $service->location && $service->location->default_time && $service->date
+            'isSpecialTime' => $service->location !== null && $service->location->default_time !== null && $service->location->default_time !== '' && $service->date !== null
                 ? $service->date->format('H:i') !== substr($service->location->default_time, 0, 5)
                 : true,
             'isSpecialLocation' => $service->location === null,

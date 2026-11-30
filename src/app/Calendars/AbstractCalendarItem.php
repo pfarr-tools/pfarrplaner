@@ -101,7 +101,7 @@ class AbstractCalendarItem
     protected function setPropertiesFromArray(array $data): void
     {
         foreach ($data as $key => $val) {
-            if (in_array($key, $this->dates)) {
+            if (in_array($key, $this->dates, true)) {
                 /** @var \DateTimeInterface|float|int|string|null $date */
                 $date = $val;
                 $val = new Carbon($date);
@@ -282,6 +282,6 @@ class AbstractCalendarItem
      */
     public function isDateField($field): bool
     {
-        return in_array($field, $this->dates);
+        return in_array($field, $this->dates, true);
     }
 }

@@ -53,7 +53,7 @@ class SermonController extends Controller
         $services = [];
         $isPrivate = false;
         foreach ($sermon->services as $service) {
-            $isPrivate = $isPrivate || (count($service->funerals) || count($service->weddings));
+            $isPrivate = $isPrivate || (count($service->funerals) > 0 || count($service->weddings) > 0);
             if (($service->date <= Carbon::now()) || ($includePreview)) {
                 $services[] = [
                     /** @var Service $service */
@@ -131,10 +131,10 @@ class SermonController extends Controller
         foreach ($tmpSermons as $sermon) {
             $key = $sermon->latestService();
             $sermon = $this->transformSermon($sermon, false);
-            if (! $includeText) {
+            if (! (bool) $includeText) {
                 $sermon->text = '';
             }
-            if (count($sermon->services)) {
+            if (count($sermon->services) > 0) {
                 $sermons[$key] = $sermon;
             }
             unset($sermon->services);
@@ -155,7 +155,7 @@ class SermonController extends Controller
         if (is_numeric($sermonId)) {
             $sermon = Sermon::findOrFail($sermonId);
         } else {
-            $sermon = Sermon::where('slug', $sermonId)->first() or abort(404);
+            $sermon = Sermon::where('slug', $sermonId)->first() ?? abort(404);
         }
 
         return response()->json($this->transformSermon($sermon, true));

@@ -48,7 +48,7 @@ class InstallInitialAdmin extends Command
         }
 
         $existing = User::query()->where('email', $email)->first();
-        if ($existing) {
+        if ($existing !== null) {
             $this->synchronizer->synchronize();
             $existing->assignRole(RoleService::ROLE_SUPER_ADMIN);
             $this->components->info("Super-Administrator {$email} ist bereits vorhanden.");

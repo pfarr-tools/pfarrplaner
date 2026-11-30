@@ -14,7 +14,7 @@ return new class extends Migration
             ->chunkById(100, function ($users): void {
                 foreach ($users as $user) {
                     $token = $user->api_token;
-                    if (! is_string($token) || $token === '' || preg_match('/\A[a-f0-9]{64}\z/', $token)) {
+                    if (! is_string($token) || $token === '' || preg_match('/\A[a-f0-9]{64}\z/', $token) === 1) {
                         continue;
                     }
 

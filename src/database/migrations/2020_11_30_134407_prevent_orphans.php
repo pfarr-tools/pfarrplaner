@@ -46,7 +46,7 @@ class PreventOrphans extends Migration
 
         $col = collect($columns)->firstWhere('name', $column);
 
-        if (! $col) {
+        if ($col === null) {
             throw new InvalidArgumentException("Column {$column} not found on table {$table}");
         }
 
@@ -66,7 +66,7 @@ class PreventOrphans extends Migration
     {
         $existingConstraints = $this->listTableForeignKeys($tableName);
         $constraint = $tableName.'_'.$foreignKey.'_foreign';
-        if (in_array($constraint, $existingConstraints)) {
+        if (in_array($constraint, $existingConstraints, true)) {
             // drop existing foreign key constraint
             Schema::table($tableName, function (Blueprint $table) use ($constraint) {
                 $table->dropForeign($constraint);

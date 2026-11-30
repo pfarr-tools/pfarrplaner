@@ -20,7 +20,7 @@ return new class extends Migration
             /** @var Carbon\Carbon $listStart */
             $listStart = is_object($attribute) ? $attribute : Carbon\Carbon::parse($attribute);
             $diff = (int) ($listStart->diffInDays($date));
-            if ($diff) {
+            if ($diff !== 0) {
                 AdConfig::updateOrCreate(['service_id' => $service->id, 'slug' => 'communiapp'], [
                     'service_id' => $service->id,
                     'slug' => 'communiapp',

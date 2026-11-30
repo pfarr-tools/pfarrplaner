@@ -25,10 +25,10 @@ class AuthenticateDavApiToken
             : null;
 
         $tokenUser = ApiTokenAuthenticator::findUser($token);
-        if (! $user
-            || ! $tokenUser
+        if ($user === null
+            || $tokenUser === null
             || $tokenUser->getKey() !== $user->getKey()
-            || $user->two_factor_recovery_required_at) {
+            || ($user->two_factor_recovery_required_at ?? '') !== '') {
             $appName = config('app.name');
 
             return response('Unauthorized', Response::HTTP_UNAUTHORIZED)

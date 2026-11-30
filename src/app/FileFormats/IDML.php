@@ -269,7 +269,7 @@ class IDML
     protected function deleteFolder($dirname)
     {
         $dir_handle = is_dir($dirname) ? opendir($dirname) : false;
-        if (! $dir_handle) {
+        if ($dir_handle === false) {
             return false;
         }
         while ($file = readdir($dir_handle)) {

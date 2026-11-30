@@ -107,7 +107,7 @@ class AbstractCRUDController extends Controller
      */
     protected function getSingleModel(Request $request, $modelId = null, $relations = []): AbstractModel
     {
-        if (! ($id = $modelId)) {
+        if (! (bool) ($id = $modelId)) {
             if (! $request->has($this->modelName())) {
                 abort(404);
             }

@@ -196,7 +196,7 @@ class ImageHelper
     public static function getEmbeddedLicenseString($image, $withUrl = false)
     {
         $iptc = self::IPTC($image);
-        if (! count($iptc)) {
+        if (count($iptc) === 0) {
             return '';
         }
         if (! isset($iptc[self::IPTC_COPYRIGHT_STRING])) {

@@ -172,7 +172,7 @@ class PowerPoint extends AbstractZIPBasedFileFormat
                     $already = true;
                 }
                 $id = $rel->getAttribute('Id'); // rIdN
-                if (preg_match('/^rId(\d+)$/', $id, $m)) {
+                if (preg_match('/^rId(\d+)$/', $id, $m) === 1) {
                     $maxId = max($maxId, (int) $m[1]);
                 }
             }
@@ -265,7 +265,7 @@ class PowerPoint extends AbstractZIPBasedFileFormat
             $imagePaths = [];
             for ($index = 0; $index < $this->zip->numFiles; $index++) {
                 $path = $this->zip->getNameIndex($index);
-                if (is_string($path) && preg_match('#^ppt/media/[^/]+$#', $path)) {
+                if (is_string($path) && preg_match('#^ppt/media/[^/]+$#', $path) === 1) {
                     $imagePaths[] = $path;
                 }
             }
@@ -490,7 +490,7 @@ class PowerPoint extends AbstractZIPBasedFileFormat
         $slidePaths = [];
         for ($index = 0; $index < $this->zip->numFiles; $index++) {
             $path = $this->zip->getNameIndex($index);
-            if (is_string($path) && preg_match('#^ppt/slides/slide\d+\.xml$#', $path)) {
+            if (is_string($path) && preg_match('#^ppt/slides/slide\d+\.xml$#', $path) === 1) {
                 $slidePaths[] = $path;
             }
         }

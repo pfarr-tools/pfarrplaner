@@ -34,7 +34,7 @@ class DeleteFuneral extends AbstractDeleteAction implements DeletesFunerals
     {
         Gate::forUser($user)->authorize('delete', $funeral);
 
-        $redirect = $funeral->service
+        $redirect = $funeral->service !== null
             ? route('service.edit', ['service' => $this->getServiceSlug($funeral->service), 'tab' => 'rites'])
             : route('home');
         $result = $funeral->delete();

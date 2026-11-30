@@ -82,7 +82,7 @@ class SongReference extends Model
         if ($this->songbook->code == 'EG') {
             return '';
         }
-        if ($this->song->alt_eg) {
+        if (($this->song->alt_eg ?? '') !== '') {
             return (string) $this->song->alt_eg;
         }
         foreach ($this->song->songbooks as $songbook) {

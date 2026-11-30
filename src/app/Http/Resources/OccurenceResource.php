@@ -50,7 +50,7 @@ class OccurenceResource extends JsonResource
      */
     protected function getBackgroundColor()
     {
-        if ($this->event->hidden) {
+        if ($this->event->hidden !== null && $this->event->hidden !== 0) {
             return 'lightgray';
         }
         if ($this->event->event_class != 'service') {
@@ -60,7 +60,7 @@ class OccurenceResource extends JsonResource
 
             return 'burlywood';
         }
-        if (count($this->event->funerals)) {
+        if (count($this->event->funerals) > 0) {
             if ($this->event->isMine) {
                 return 'seagreen';
             }
@@ -79,7 +79,7 @@ class OccurenceResource extends JsonResource
      */
     protected function getColor()
     {
-        if (count($this->event->funerals)) {
+        if (count($this->event->funerals) > 0) {
             return 'white';
         }
 
@@ -91,7 +91,7 @@ class OccurenceResource extends JsonResource
      */
     protected function getBorderColor()
     {
-        if (count($this->event->funerals) && $this->event->isMine) {
+        if (count($this->event->funerals) > 0 && $this->event->isMine) {
             return 'rgb(19, 185, 85)';
         }
 

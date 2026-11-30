@@ -53,7 +53,7 @@ class ServiceRealtimeChanged implements ShouldBroadcast, ShouldDispatchAfterComm
         $this->change = $change;
         $serviceKey = $service->getKey();
         $this->serviceId = is_int($serviceKey) || is_string($serviceKey) ? (int) $serviceKey : 0;
-        $this->cityId = $service->city_id ? (int) $service->city_id : null;
+        $this->cityId = $service->city_id !== null && $service->city_id !== 0 ? (int) $service->city_id : null;
         $this->date = $service->date?->copy()->setTimezone('Europe/Berlin')->toDateString();
         $this->oldCityId = $oldCityId;
         $this->oldDate = $oldDate;

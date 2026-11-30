@@ -58,10 +58,10 @@ class BibleController extends Controller
 
         foreach ($bibleText as $range) {
             foreach ($range['text'] as $verse) {
-                $text .= ($showVerseNumbers ? $verse['verse'].' ' : '').$verse['text'].' ';
+                $text .= ((bool) $showVerseNumbers ? $verse['verse'].' ' : '').$verse['text'].' ';
             }
         }
-        if (($text) && ($showReference)) {
+        if ($text !== '' && (bool) $showReference) {
             $text .= ' ('.$reference.')';
         }
 

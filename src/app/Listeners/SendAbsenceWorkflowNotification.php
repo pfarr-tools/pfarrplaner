@@ -69,7 +69,7 @@ class SendAbsenceWorkflowNotification
         }
 
         // do nothing, if no workflow is defined
-        if ((! $user->vacationAdmins->count()) && ! $user->vacationApprovers->count()) {
+        if ($user->vacationAdmins->count() === 0 && $user->vacationApprovers->count() === 0) {
             Log::debug('SendAbsenceWorkflowNotification abgebrochen, weil kein Workflow definiert ist.');
 
             return;
@@ -109,7 +109,7 @@ class SendAbsenceWorkflowNotification
 
         // dd($recipients, $event->absence, $event->absence->user->vacationAdmins);
 
-        if ($recipients->count() && ($message !== null)) {
+        if ($recipients->count() > 0 && ($message !== null)) {
             $emails = $recipients->pluck('email')->unique()->join(', ');
             Log::debug('SendAbsenceWorkflowNotification: Sende Workflow-Update ('
                        .get_class($message)

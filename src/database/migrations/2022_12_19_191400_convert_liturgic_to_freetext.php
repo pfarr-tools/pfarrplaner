@@ -57,7 +57,7 @@ return new class extends Migration
             $data['text'] = str_replace('[taufe:taeufling_', '[taufe:', $data['text']);
             $item->data = $data;
 
-            if ($item->block && $item->block->service) {
+            if ($item->block !== null && $item->block->service !== null) {
                 $newItem = new Item([
                     'title' => $item->title,
                     'data_type' => 'freetext',
@@ -130,12 +130,12 @@ return new class extends Migration
                             'bestattung:vorname' => trim($firstName),
                             'bestattung:lastname' => trim($lastName),
                             'bestattung:name' => trim($firstName).' '.trim($lastName),
-                            'bestattung:todesdatum' => $funeral->dod ? $funeral->dod->format(
+                            'bestattung:todesdatum' => $funeral->dod !== null ? $funeral->dod->format(
                                 'd.m.Y'
                             ) : 'bestattung:todesdatum',
-                            'bestattung:todesdatum:relativ' => $funeral->dod ? ''
+                            'bestattung:todesdatum:relativ' => $funeral->dod !== null ? ''
                                     : 'bestattung:todesdatum:relativ',
-                            'bestattung:geburtsdatum' => $funeral->dob ? $funeral->dob->format(
+                            'bestattung:geburtsdatum' => $funeral->dob !== null ? $funeral->dob->format(
                                 'd.m.Y'
                             ) : 'bestattung:geburtsdatum',
 

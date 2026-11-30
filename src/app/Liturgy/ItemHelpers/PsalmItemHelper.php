@@ -89,7 +89,7 @@ class PsalmItemHelper extends AbstractItemHelper
                 $indent = (substr($line, 0, 1) == "\t");
             }
         }
-        if (count($verse)) {
+        if (count($verse) > 0) {
             $verses[] = $verse;
         }
 

@@ -61,7 +61,7 @@ class AbstractHomeScreenTab
      */
     public function __construct($config = [])
     {
-        if (! count($config)) {
+        if (count($config) === 0) {
             $this->setConfig($config);
         }
     }
@@ -227,7 +227,7 @@ class AbstractHomeScreenTab
      */
     public function configKey($name = '', bool $isArray = false)
     {
-        return 'settings[homeScreenTabsConfig]['.$this->getKey().']'.($name ? '['.$name.']' : '').($isArray ? '[]' : '');
+        return 'settings[homeScreenTabsConfig]['.$this->getKey().']'.($name !== '' ? '['.$name.']' : '').($isArray ? '[]' : '');
     }
 
     /**

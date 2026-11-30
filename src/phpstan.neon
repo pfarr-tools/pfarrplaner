@@ -39,6 +39,9 @@ parameters:
         allRules: false
         strictArrayFilter: true
         switchConditionsMatchingType: true
+        strictFunctionCalls: true
+        numericOperandsInArithmeticOperators: true
+        booleansInConditions: true
 
     # PhpSpreadsheet marks its whole 2.x-4.x line as deprecated. Release 5 is
     # currently affected by 12 security advisories, so upgrading would break

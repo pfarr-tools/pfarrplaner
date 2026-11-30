@@ -41,7 +41,7 @@ class ServiceUpdatedListener
      */
     public function handle(ServiceUpdated $event)
     {
-        if (! $event->service->konfiapp_event_type) {
+        if ($event->service->konfiapp_event_type === null || $event->service->konfiapp_event_type === 0) {
             return;
         }
         $city = $event->service->city;

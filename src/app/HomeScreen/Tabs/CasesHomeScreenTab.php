@@ -63,7 +63,7 @@ class CasesHomeScreenTab extends AbstractHomeScreenTab
     {
         $title = $this->config['title'];
 
-        return is_string($title) && $title ? $title : $this->title;
+        return is_string($title) && $title !== '' ? $title : $this->title;
     }
 
     /**

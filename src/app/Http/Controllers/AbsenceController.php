@@ -161,7 +161,7 @@ class AbsenceController extends Controller
 
         event(new AbsenceUpdated($absence));
 
-        if ($request->input('noRedirect', false)) {
+        if ((bool) $request->input('noRedirect', false)) {
             $absence->refresh();
             $absence->load(['replacements', 'attachments', 'user', 'checkedBy', 'approvedBy']);
 
@@ -171,7 +171,7 @@ class AbsenceController extends Controller
             ]);
         }
 
-        if ($url = $request->input('redirectTo', false)) {
+        if ((bool) ($url = $request->input('redirectTo', false))) {
             /** @var string $redirectTo */
             $redirectTo = $url;
 
@@ -197,7 +197,7 @@ class AbsenceController extends Controller
             if (($user->id == $authUser->id)
                 || ($authUser->hasPermissionTo('fremden-urlaub-bearbeiten')
                     && (! $user->hasRole('Pfarrer:in'))
-                    && (count($authUser->writableCities->intersect($user->homeCities))))
+                    && (count($authUser->writableCities->intersect($user->homeCities)) > 0))
             ) {
                 $user->canEdit = true;
             }
@@ -335,7 +335,7 @@ class AbsenceController extends Controller
             }
 
             $segments = $updatedSegments;
-            if (! $segments) {
+            if ($segments === []) {
                 break;
             }
         }
@@ -408,10 +408,10 @@ class AbsenceController extends Controller
             $startMonth = $request->input('startMonth');
             [$month, $year] = explode('-', $startMonth);
         }
-        if (! $year) {
+        if ($year === null || $year === '') {
             $year = date('Y');
         }
-        if (! $month) {
+        if ($month === null || $month === '') {
             $year = date('m');
         }
         $users = User::visibleFor($authUser)->get();
@@ -430,7 +430,7 @@ class AbsenceController extends Controller
         $fromDate = $request->query('fromDate');
         $toDate = $request->query('toDate');
 
-        if ($fromDate && $toDate) {
+        if ((bool) $fromDate && (bool) $toDate) {
             $from = Carbon::createFromFormat('Y-m-d', $fromDate, 'Europe/Berlin');
             $to = Carbon::createFromFormat('Y-m-d', $toDate, 'Europe/Berlin');
             if (! $from instanceof Carbon || ! $to instanceof Carbon) {
@@ -471,10 +471,10 @@ class AbsenceController extends Controller
 
         event(new AbsenceUpdated($absence));
 
-        if ($request->input('noRedirect', false)) {
+        if ((bool) $request->input('noRedirect', false)) {
             return response()->json();
         }
-        if ($url = $request->input('redirectTo', false)) {
+        if ((bool) ($url = $request->input('redirectTo', false))) {
             /** @var string $redirectTo */
             $redirectTo = $url;
 
@@ -496,7 +496,7 @@ class AbsenceController extends Controller
     {
         event(new AbsenceBeforeDelete($absence));
 
-        if ($request->input('sendRejectionMail', false)) {
+        if ((bool) $request->input('sendRejectionMail', false)) {
             $absenceUser = $absence->user;
             abort_unless($absenceUser instanceof User, 404);
             $authUser = Auth::user();
@@ -548,7 +548,7 @@ class AbsenceController extends Controller
             $month = 12;
         }
 
-        if ((! $year) || (! $month) || (! is_numeric($month)) || (! is_numeric($year)) || (! checkdate($month, 1, $year))) {
+        if ($year === 0 || $month === 0 || (! is_numeric($month)) || (! is_numeric($year)) || (! checkdate($month, 1, $year))) {
             $year = $defaultYear;
             $month = $defaultMonth;
         }
@@ -559,7 +559,7 @@ class AbsenceController extends Controller
 
         $data = compact('month', 'year');
         $slave = $request->input('slave', 0);
-        if ($slave) {
+        if ((bool) $slave) {
             $data = array_merge($data, compact('slave'));
         }
 

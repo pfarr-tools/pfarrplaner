@@ -80,7 +80,7 @@ class PushToCommuniApp extends Command
                     ->whereHas('service', function ($q) use ($city) {
                         $q->inCity($city)->notHidden()->displayable(Carbon::now());
                     })->get();
-                if ($events->count()) {
+                if ($events->count() > 0) {
                     $communiApp = CommuniAppIntegration::get($city);
                     foreach ($events as $event) {
                         $service = $event->service;

@@ -84,7 +84,7 @@ class TermineReplacer extends AbstractReplacer
             foreach ($eventsArray as $event) {
                 /** @var Carbon $eventStart */
                 $eventStart = is_array($event) ? $event['start'] : $event->trueDate();
-                $dateFormat = $ctr ? 'dddd, D. MMMM' : 'dddd, D. MMMM YYYY';
+                $dateFormat = $ctr !== 0 ? 'dddd, D. MMMM' : 'dddd, D. MMMM YYYY';
                 $done = false;
 
                 if (is_array($event)) {
@@ -120,7 +120,7 @@ class TermineReplacer extends AbstractReplacer
                         );
                     } else {
                         $description = $event->descriptionText();
-                        $description = $description ? ' mit '.$description : '';
+                        $description = $description !== '' ? ' mit '.$description : '';
                         // take care of ampersands
                         $description = (string) preg_replace('/&(?![A-Za-z0-9#]{1,7};)/', '&amp;', $description);
                         $text .= $this->renderParagraph(
@@ -130,7 +130,7 @@ class TermineReplacer extends AbstractReplacer
                         );
 
                         // add children's church
-                        if ($event->cc) {
+                        if ($event->cc === true) {
                             $childChurchStart = Carbon::createFromFormat(
                                 'Y-m-d H:i',
                                 $event->trueDate()->format('Y-m-d').' '.(string) ($event->cc_alt_time ?? $event->time)
@@ -143,7 +143,7 @@ class TermineReplacer extends AbstractReplacer
                         }
                     }
 
-                    if ((isset($event['allDay']) && $event['allDay'])) {
+                    if ((isset($event['allDay']) && (bool) $event['allDay'])) {
                         $text .= $this->renderParagraph();
                     }
 

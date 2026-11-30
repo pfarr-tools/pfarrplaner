@@ -219,7 +219,7 @@ class SingleMinistryReport extends AbstractPDFDocumentReport
             ->setEvenFooter('&CAusdruck vom &D, &T');
 
         $row = 1;
-        if ($data['includeHeader']) {
+        if ((bool) $data['includeHeader']) {
             // title row
             $sheet->getRowDimension(1)->setRowHeight(21);
             $sheet->setCellValue('A1', 'Dienstplan für '.implode(', ', $ministries))

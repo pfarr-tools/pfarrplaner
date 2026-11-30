@@ -292,7 +292,7 @@ class ODP extends AbstractZIPBasedFileFormat
             $xp->registerNamespace('manifest', 'urn:oasis:names:tc:opendocument:xmlns:manifest:1.0');
 
             $root = $doc->documentElement;
-            if (! $root) {
+            if ($root === null) {
                 throw new RuntimeException('Invalid manifest.xml (no root)');
             }
 
@@ -356,7 +356,7 @@ class ODP extends AbstractZIPBasedFileFormat
 
             // Root <office:document-content>
             $root = $doc->documentElement;
-            if (! $root || $root->namespaceURI !== $OFFICE_NS || $root->localName !== 'document-content') {
+            if ($root === null || $root->namespaceURI !== $OFFICE_NS || $root->localName !== 'document-content') {
                 throw new RuntimeException('content.xml: unexpected root element');
             }
 

@@ -55,7 +55,7 @@ class ZVStudyHelper extends AbstractStudyHelper
 
         foreach ($matches[1] ?? [] as $index => $li) {
             if (Str::substr($li, 0, 2) == '<a') {
-                if (preg_match('/href="(.*?)">(.*?)<\/a> \| (\d\d\.\d\d\.\d\d\d\d) \| (.*)/', $li, $parts)) {
+                if (preg_match('/href="(.*?)">(.*?)<\/a> \| (\d\d\.\d\d\.\d\d\d\d) \| (.*)/', $li, $parts) === 1) {
                     if (! isset($this->records[$parts[3]])) {
                         $this->records[$parts[3]] = [];
                     }

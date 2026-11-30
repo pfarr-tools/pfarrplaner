@@ -64,11 +64,11 @@ class SongBeamerLiturgySheet extends AbstractLiturgySheet
     {
         $songBeamerSchedule = new ImportableSchedule;
 
-        if ($this->config['includeSongList'] ?? false) {
+        if ((bool) ($this->config['includeSongList'] ?? false)) {
             $this->renderSongListSlide($service, $songBeamerSchedule);
         }
 
-        if ($this->config['includeJingleAndIntro'] ?? false) {
+        if ((bool) ($this->config['includeJingleAndIntro'] ?? false)) {
             $songBeamerSchedule->addImport('Jingle', base_path('assets/jingle.mp4'));
             $songBeamerSchedule->addGeneralItem('Intro hier einfügen');
         }
@@ -78,7 +78,7 @@ class SongBeamerLiturgySheet extends AbstractLiturgySheet
             $lastItem = null;
 
             foreach ($block->items as $item) {
-                if ($lastItem
+                if ($lastItem !== null
                     && ($lastItem->data_type == 'psalm')
                     && ($item->data_type == 'freetext')
                     && ($item->title == 'Ehr sei dem Vater')
@@ -100,7 +100,7 @@ class SongBeamerLiturgySheet extends AbstractLiturgySheet
         }
 
         // add credits
-        if ($this->config['includeCredits'] ?? false) {
+        if ((bool) ($this->config['includeCredits'] ?? false)) {
             $songBeamerSchedule->addSimpleTextItem(
                 'Mitwirkende',
                 '$$M=Mitwirkende'
@@ -115,7 +115,7 @@ class SongBeamerLiturgySheet extends AbstractLiturgySheet
             );
         }
 
-        if ($this->config['includeJingleAndIntro'] ?? false) {
+        if ((bool) ($this->config['includeJingleAndIntro'] ?? false)) {
             $songBeamerSchedule->addImport('Jingle', base_path('assets/jingle.mp4'), false);
         }
 
@@ -196,7 +196,7 @@ class SongBeamerLiturgySheet extends AbstractLiturgySheet
                     }
 
                     /** @var string|null $songbookImage */
-                    $songbookImage = $songbook ? $songbook->image : null;
+                    $songbookImage = $songbook !== null ? $songbook->image : null;
                     $listItems[] = [
                         'ref' => $psalm['reference'] ?? '',
                         'verses' => $psalm['title'] ?? '',
@@ -209,9 +209,9 @@ class SongBeamerLiturgySheet extends AbstractLiturgySheet
             }
         }
 
-        if (count($listItems)) {
+        if (count($listItems) > 0) {
             foreach ($listItems as $listItem) {
-                if ($listItem['color']) {
+                if ($listItem['color'] !== '') {
                     $slideText .= '<posx:70><bgcolor:'.$listItem['color'].'><&nbsp></bgcolor></posx>';
                 }
                 $slideText .= '<posx:100>'.$listItem['code'].'</posx>';

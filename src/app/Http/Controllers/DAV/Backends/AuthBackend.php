@@ -51,14 +51,14 @@ class AuthBackend extends AbstractBasic
             ->where('is_official_user', true)
             ->whereHas('calendarConnections')
             ->first();
-        if (! $user) {
+        if ($user === null) {
             return false;
         }
 
         $tokenUser = ApiTokenAuthenticator::findUser($token);
-        if (! $tokenUser
+        if ($tokenUser === null
             || $tokenUser->getKey() !== $user->getKey()
-            || $user->two_factor_recovery_required_at) {
+            || $user->two_factor_recovery_required_at !== null) {
             return false;
         }
         Auth::login($user);

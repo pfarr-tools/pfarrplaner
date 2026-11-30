@@ -99,7 +99,7 @@ class OPEventsImport
                 $locationTitle = $myEvent['locationtitle'] ?? '';
                 $locationLocation = $myEvent['locationlocation'] ?? null;
                 $myEvent['place'] = (is_scalar($locationTitle) ? (string) $locationTitle : '')
-                    .(is_scalar($locationLocation) && $locationLocation ? ', '.(string) $locationLocation : '');
+                    .(is_scalar($locationLocation) && ! empty($locationLocation) ? ', '.(string) $locationLocation : '');
 
                 // check for existing events
                 $startKey = $eventStart->format('YmdHis');
@@ -181,7 +181,7 @@ class OPEventsImport
             $event['start']->setTimeFromTimeString((string) $timeStart);
         }
         $endDate = $event['enddate'] ?? null;
-        if ($endDate && is_scalar($endDate)) {
+        if (! empty($endDate) && is_scalar($endDate)) {
             $event['end'] = new Carbon((string) $endDate, 'Europe/Berlin');
         }
         $timeEnd = $event['timeend'] ?? null;

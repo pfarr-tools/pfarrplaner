@@ -97,7 +97,8 @@ class CalendarService
                 /** @var array<int, string> $filteredLocations */
                 $filteredLocations = (clone $possibleLocations)->filter(
                     function ($location) use ($filterLocation) {
-                        return in_array($location->id, explode(',', $filterLocation));
+                        // Die Filter-IDs kommen als kommaseparierter String aus dem Request.
+                        return in_array((string) $location->id, explode(',', $filterLocation), true);
                     }
                 )->pluck('id')->toArray();
             }
@@ -163,7 +164,7 @@ class CalendarService
         if ($year instanceof Carbon) {
             return $year->setDay(1)->setTime(0, 0, 0);
         }
-        if (! $month) {
+        if ($month === null || $month === 0) {
             [$year, $month] = explode('-', (string) $year);
         }
 

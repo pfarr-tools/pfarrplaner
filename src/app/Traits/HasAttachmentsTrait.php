@@ -64,7 +64,7 @@ trait HasAttachmentsTrait
     {
         /** @var Attachment $attachment */
         foreach ($this->attachments()->get() as $attachment) {
-            if ($attachment->file && Attachment::where('file', $attachment->file)->count() === 1) {
+            if ($attachment->file !== '' && Attachment::where('file', $attachment->file)->count() === 1) {
                 Storage::delete($attachment->file);
             }
 

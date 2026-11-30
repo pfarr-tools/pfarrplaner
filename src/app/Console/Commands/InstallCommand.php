@@ -351,7 +351,7 @@ class InstallCommand extends Command
     {
         $host = parse_url($appUrl, PHP_URL_HOST);
 
-        if (! $host) {
+        if ($host === false || $host === null || $host === '') {
             return 'noreply@example.com';
         }
 
@@ -384,7 +384,7 @@ class InstallCommand extends Command
         $defaults = [];
 
         foreach (preg_split('/\r\n|\r|\n/', $template) ?: [] as $line) {
-            if ((! $line) || Str::startsWith(trim($line), '#') || ! str_contains($line, '=')) {
+            if ($line === '' || Str::startsWith(trim($line), '#') || ! str_contains($line, '=')) {
                 continue;
             }
 

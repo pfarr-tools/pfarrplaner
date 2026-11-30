@@ -40,7 +40,7 @@ class ImageService
     public static function sampleAverageRgb(string $jpgPath, int $x, int $y, int $w, int $h, int $step = 6): array
     {
         $im = imagecreatefromjpeg($jpgPath);
-        if (! $im) {
+        if ($im === false) {
             throw new \RuntimeException("Cannot load jpg: $jpgPath");
         }
 

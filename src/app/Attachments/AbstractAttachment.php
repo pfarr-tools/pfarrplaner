@@ -104,7 +104,7 @@ abstract class AbstractAttachment
      */
     public function getFileName()
     {
-        return trim((static::$callSign ? static::$callSign.'_' : '').static::$fileTitle).'.'.static::$extension;
+        return trim((static::$callSign !== '' ? static::$callSign.'_' : '').static::$fileTitle).'.'.static::$extension;
     }
 
     /**

@@ -224,7 +224,7 @@ class Baptism extends AbstractModel implements HasDAVCalendarItems
      */
     public function getAdditionalEvents(array $config = [])
     {
-        if (! $this->appointment) {
+        if ($this->appointment === null) {
             return null;
         }
 
@@ -244,10 +244,10 @@ class Baptism extends AbstractModel implements HasDAVCalendarItems
         $candidateEmail = $this->candidate_email;
         /** @var list<string> $contacts */
         $contacts = [];
-        if ($candidatePhone) {
+        if (($candidatePhone ?? '') !== '') {
             $contacts[] = $candidatePhone;
         }
-        if ($candidateEmail) {
+        if (($candidateEmail ?? '') !== '') {
             $contacts[] = $candidateEmail;
         }
 
@@ -265,7 +265,7 @@ class Baptism extends AbstractModel implements HasDAVCalendarItems
             'description' => '<p>Taufe am '.$serviceDate->format('d.m.Y').' um '.$service->timeText(
             ).' ('.$service->locationText().')</p>'
                 .'<p><a href="'.route('baptisms.edit', $this->id).'">Taufe im Pfarrplaner öffnen</a></p>'
-                .(count($contacts) ? '<p>Kontakt: '.implode(', ', $contacts).'</p>' : '')
+                .(count($contacts) > 0 ? '<p>Kontakt: '.implode(', ', $contacts).'</p>' : '')
                 .AbstractSyncEngine::AUTO_WARNING,
             'location' => $candidateAddress.', '.$candidateZip.' '.$candidateCity,
             'categories' => ['Pfarrplaner', 'Taufgespräch', 'Amtskalender: Amtshandlungen'],

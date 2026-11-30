@@ -104,7 +104,7 @@ trait HandlesAttachedImageTrait
             return response()->json();
         }
         $existingPath = $modelObject->$imageField;
-        if ($existingPath && is_string($existingPath)) {
+        if ((bool) $existingPath && is_string($existingPath)) {
             Storage::delete($existingPath);
             $modelObject->update([$imageField => '']);
         }

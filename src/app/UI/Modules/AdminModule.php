@@ -50,7 +50,7 @@ class AdminModule extends AbstractModule
 
     public function addItems(array $items): array
     {
-        if (count(self::modules())) {
+        if (count(self::modules()) > 0) {
             $items[] = [
                 'text' => 'Administration',
                 'icon' => 'mdi mdi-shield-account',
@@ -146,7 +146,7 @@ class AdminModule extends AbstractModule
                 'inertia' => true,
             ];
         }
-        if ($config = PapierkorbController::getAdminModuleConfig()) {
+        if (($config = PapierkorbController::getAdminModuleConfig()) !== false && $config !== []) {
             $adminMenu[] = $config;
         }
 

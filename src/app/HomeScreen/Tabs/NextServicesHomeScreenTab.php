@@ -60,7 +60,7 @@ class NextServicesHomeScreenTab extends AbstractHomeScreenTab
 
     public function getTitle(): string
     {
-        if ($this->config['mine']) {
+        if ((bool) $this->config['mine']) {
             return 'Meine Gottesdienste';
         }
 
@@ -110,7 +110,7 @@ class NextServicesHomeScreenTab extends AbstractHomeScreenTab
             Service::with(['baptisms', 'weddings', 'funerals', 'location'])
                 ->between($start, $end)
                 ->ordered();
-        if ($this->config['mine']) {
+        if ((bool) $this->config['mine']) {
             $query->whereHas(
                 'participants',
                 function ($query) {

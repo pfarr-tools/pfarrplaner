@@ -20,7 +20,7 @@ class PhoneNumber implements ValidationRule
 {
     public function validate(string $attribute, mixed $value, Closure $fail): void
     {
-        if (! is_string($value) || ! preg_match('/^([0-9s(+][0-9\.-\/ ()]{7,})$/i', $value)) {
+        if (! is_string($value) || preg_match('/^([0-9s(+][0-9\.-\/ ()]{7,})$/i', $value) !== 1) {
             $fail('validation.phone_number')->translate();
         }
     }

@@ -95,7 +95,7 @@ class WeddingController extends AbstractCRUDController
      */
     protected function getResourcesForEditor(Request $request, $wedding = null): array
     {
-        if ($wedding?->service) {
+        if ($wedding?->service !== null) {
             $wedding->service->setAppends(['pastors', 'locationText', 'timeText']);
         }
         $pronounSets = PronounSets::toArray();
@@ -163,10 +163,10 @@ class WeddingController extends AbstractCRUDController
             $time = $date->format('H:i');
             $ccLocation = $request->input('cc_location') ?: '';
         } else {
-            if ($data['location']) {
+            if ((bool) $data['location']) {
                 $location = Location::query()->whereKey($data['location'])->firstOrFail();
                 $time = $date->format('H:i');
-                $ccLocation = $request->input('cc_location') ?: ($request->input(
+                $ccLocation = $request->input('cc_location') ?: ((bool) $request->input(
                     'cc'
                 ) ? $location->cc_default_location : '');
             } else {
@@ -178,7 +178,7 @@ class WeddingController extends AbstractCRUDController
         $service = Service::create(
             [
                 'date' => $date,
-                'location_id' => ($location ? $location->id : null),
+                'location_id' => ($location !== null ? $location->id : null),
                 'special_location' => $specialLocation ?? null,
                 'city_id' => $city->id,
                 'others' => '',

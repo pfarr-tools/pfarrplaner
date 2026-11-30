@@ -85,7 +85,7 @@ class MaximumBasedSeatFinder extends AbstractSeatFinder
             $name = $booking->name;
             /** @var string|null $firstName Vorname der Buchung. */
             $firstName = $booking->first_name;
-            $sortKey = $name.($firstName ? ', '.$firstName : '');
+            $sortKey = $name.($firstName !== null && $firstName !== '' ? ', '.$firstName : '');
             $final[$sortKey] = ['booking' => $booking, 'row' => new SeatingRow(['title' => ''])];
         }
         ksort($final);

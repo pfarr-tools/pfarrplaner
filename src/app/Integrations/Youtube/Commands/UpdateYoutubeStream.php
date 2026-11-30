@@ -192,7 +192,7 @@ class UpdateYoutubeStream extends Command
             'id,contentDetails',
             ['id' => YoutubeHelper::getCode($service->youtube_url ?? '')]);
 
-        if (count($broadcasts->getItems())) {
+        if (count($broadcasts->getItems()) > 0) {
             /** @var \Google_Service_YouTube_LiveBroadcast $broadcast */
             $broadcast = $broadcasts->getItems()[0];
             $contentDetails = $broadcast->getContentDetails();
@@ -204,7 +204,7 @@ class UpdateYoutubeStream extends Command
             } else {
                 $this->output('Stream is not set to '.($active ? 'passive' : 'active').' key, but to '.$contentDetails->getBoundStreamId().' --> leaving it alone.');
             }
-            if ($city->youtube_auto_startstop) {
+            if ($city->youtube_auto_startstop === true) {
                 if (($contentDetails->getEnableAutoStart() != $autoStartStop) || ($contentDetails->getEnableAutoStop() != $autoStartStop)) {
                     $this->output('Enabling auto start/stop for service #'.$service->id);
                     $contentDetails->setEnableAutoStart((bool) $autoStartStop);

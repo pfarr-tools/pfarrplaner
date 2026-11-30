@@ -100,7 +100,9 @@ class LeaveRequestFormReport extends AbstractPDFDocumentReport
         $absence = Absence::findOrFail((int) $absenceId);
         $data['absence'] = $absence;
 
-        $data['duration'] = $absence->to->diff($absence->from)->days + 1;
+        $days = $absence->to->diff($absence->from)->days;
+        // Bei einem unvollständigen Zeitraum zählt die Abwesenheit als ein Tag.
+        $data['duration'] = ($days === false ? 0 : $days) + 1;
 
         $packageContents = file_get_contents(base_path('package.json'));
         if ($packageContents === false) {

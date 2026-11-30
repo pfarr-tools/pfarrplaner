@@ -106,7 +106,7 @@ class ReportsController extends Controller
     {
         $report = $this->resolveReport($report);
         abort_unless(
-            preg_match('/^[A-Za-z][A-Za-z0-9_]*$/', $step)
+            preg_match('/^[A-Za-z][A-Za-z0-9_]*$/', $step) === 1
             && ! in_array($step, ['setup', 'render', 'embed', 'isActive', 'renderView', 'renderSetupView'], true)
             && method_exists($report, $step),
             404

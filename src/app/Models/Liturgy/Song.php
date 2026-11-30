@@ -193,7 +193,7 @@ class Song extends AbstractModel
         $songbooks = $data['songbooks'];
         foreach ($songbooks as $item) {
             $songbookId = $item['pivot']['songbook_id'] ?? null;
-            if (! $songbookId) {
+            if ($songbookId === null || $songbookId === 0 || $songbookId === '') {
                 continue;
             }
 

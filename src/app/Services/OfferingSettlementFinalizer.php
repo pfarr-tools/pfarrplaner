@@ -127,10 +127,11 @@ class OfferingSettlementFinalizer
      */
     public function verify(OfferingSettlement $settlement): bool
     {
-        if ($settlement->status !== 'finalized' || ! $settlement->pdf_path || ! Storage::exists($settlement->pdf_path)) {
+        $pdfPath = $settlement->pdf_path;
+        if ($settlement->status !== 'finalized' || ! is_string($pdfPath) || $pdfPath === '' || ! Storage::exists($pdfPath)) {
             return false;
         }
-        $pdf = Storage::get($settlement->pdf_path);
+        $pdf = Storage::get($pdfPath);
         if (! is_string($pdf) || hash('sha256', $pdf) !== $settlement->pdf_hash) {
             return false;
         }

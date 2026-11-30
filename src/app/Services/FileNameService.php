@@ -53,7 +53,7 @@ class FileNameService
             $extension = '.'.$extension;
         }
         $date = null;
-        if ($dates) {
+        if ((bool) $dates) {
             if (! is_array($dates)) {
                 $dates = [$dates];
             }
@@ -67,7 +67,7 @@ class FileNameService
             $date = implode('-', $dates).' ';
         }
 
-        if ($person) {
+        if ((bool) $person) {
             $name = ($person instanceof User ? NameService::fromUser($person) : NameService::fromName($person))->format(NameService::LAST_COMMA_FIRST).' ';
         } else {
             $name = '';
@@ -78,7 +78,7 @@ class FileNameService
 
         $callSign = is_string($callSign) ? $callSign : '';
 
-        return ($callSign ? $callSign.($date ? '_' : '') : '')
+        return ((bool) $callSign ? $callSign.($date !== null ? '_' : '') : '')
             .($date ?? ' ').$name.$title.($extension ?: '');
 
     }

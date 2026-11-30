@@ -41,7 +41,7 @@ class ApiTokenAuthenticator
             })
             ->first();
 
-        if ($user) {
+        if ($user !== null) {
             return $user;
         }
 

@@ -54,7 +54,8 @@ class GiroCodeService
     ): string {
         // Grundvalidierungen
         $iban = strtoupper(str_replace(' ', '', $iban));
-        $bic = $bic ? strtoupper(trim($bic)) : '';
+        $bic = trim((string) ($bic ?? ''));
+        $bic = $bic !== '' ? strtoupper($bic) : '';
 
         // Betrag formatieren (falls vorhanden)
         $amountLine = '';

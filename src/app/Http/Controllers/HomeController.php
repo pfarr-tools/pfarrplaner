@@ -69,7 +69,7 @@ class HomeController extends Controller
      */
     public function index(Request $request, string $activeTab = ''): RedirectResponse|Response
     {
-        if (! Auth::user()) {
+        if (Auth::user() === null) {
             return redirect()->route('login');
         }
 
@@ -93,8 +93,8 @@ class HomeController extends Controller
         $homeScreenConfig = $settings['homeScreenConfig'] ?? [];
         $showReplacements = $homeScreenConfig['showReplacements'] ?? false;
 
-        $replacements = $showReplacements ? $user->currentReplacements() : [];
-        $masteredPools = $showReplacements ? $user->currentlyMasteredPools() : [];
+        $replacements = (bool) $showReplacements ? $user->currentReplacements() : [];
+        $masteredPools = (bool) $showReplacements ? $user->currentlyMasteredPools() : [];
 
         $activeTabIndex = filter_var($activeTab, FILTER_SANITIZE_NUMBER_INT) ?: 0;
         /** @var array<string, mixed> $config */

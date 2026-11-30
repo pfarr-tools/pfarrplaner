@@ -64,7 +64,7 @@ class UpdateAttachment extends AbstractUpdateAction implements UpdatesAttachment
                 continue;
             }
 
-            if ($cut) {
+            if ($cut !== null && $cut !== '') {
                 $path = $file->storeAs(
                     'attachments',
                     'zuschnitt-'.$attachment->attachable_id.'-'.$cut.'.'.$file->getClientOriginalExtension()

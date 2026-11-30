@@ -16,7 +16,7 @@ class RequireTwoFactorRecovery
         $user = $request->user()
             ?? $request->user('api')
             ?? $request->user('sanctum');
-        if (! $user instanceof User || ! $user->two_factor_recovery_required_at) {
+        if (! $user instanceof User || ($user->two_factor_recovery_required_at ?? '') === '') {
             /** @var Response $response */
             $response = $next($request);
 

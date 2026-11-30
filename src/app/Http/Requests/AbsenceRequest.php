@@ -245,7 +245,7 @@ class AbsenceRequest extends FormRequest
 
         $value = trim($value);
 
-        if (preg_match('/T.*(?:Z|[+\-]\d{2}:\d{2})$/', $value)) {
+        if (preg_match('/T.*(?:Z|[+\-]\d{2}:\d{2})$/', $value) === 1) {
             return Carbon::parse($value)->setTimezone('UTC');
         }
 
@@ -271,15 +271,15 @@ class AbsenceRequest extends FormRequest
         }
 
         $value = trim($value);
-        if (preg_match('/^\d{2}\.\d{2}\.\d{4}$/', $value)) {
+        if (preg_match('/^\d{2}\.\d{2}\.\d{4}$/', $value) === 1) {
             return Carbon::createFromFormat('d.m.Y', $value, 'Europe/Berlin');
         }
 
-        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $value)) {
+        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $value) === 1) {
             return Carbon::createFromFormat('Y-m-d', $value, 'Europe/Berlin');
         }
 
-        if (preg_match('/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/', $value)) {
+        if (preg_match('/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/', $value) === 1) {
             return Carbon::createFromFormat('Y-m-d H:i:s', $value, 'Europe/Berlin');
         }
 

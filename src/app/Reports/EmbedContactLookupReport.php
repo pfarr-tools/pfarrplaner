@@ -156,7 +156,7 @@ class EmbedContactLookupReport extends AbstractEmbedReport
             $parish = Parish::findOrFail(is_numeric($parishId) ? (int) $parishId : 0);
         } elseif (($street != '') && ($number != '')) {
             $parish = Parish::byAddress($street, (int) $number)->inCities($cities)->first();
-        } elseif ($request->cookie('parish')) {
+        } elseif ((bool) $request->cookie('parish')) {
             $parish = Parish::findOrFail((int) $request->cookie('parish'));
         }
 

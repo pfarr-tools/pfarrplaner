@@ -64,7 +64,7 @@ class SeatingRowController extends AbstractCRUDController
     protected function getResourcesForEditor(Request $request, $model = null): array
     {
         $data = parent::getResourcesForEditor($request, $model);
-        $data['location'] = $model ? $model->seatingSection?->location : $request->route('location');
+        $data['location'] = $model !== null ? $model->seatingSection?->location : $request->route('location');
 
         return $data;
     }

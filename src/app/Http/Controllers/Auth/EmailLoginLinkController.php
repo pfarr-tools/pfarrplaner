@@ -54,7 +54,7 @@ class EmailLoginLinkController extends Controller
                 ->whereNull('consumed_at')->where('expires_at', '>', now())->first()
             : null;
 
-        if (! $link) {
+        if ($link === null) {
             return redirect()->route('login')->with('status', 'Dieser Anmeldelink ist ungültig oder abgelaufen. Bitte fordern Sie einen neuen Link an.');
         }
 
@@ -67,7 +67,7 @@ class EmailLoginLinkController extends Controller
     public function showConfirmation(Request $request): HttpResponse
     {
         $linkId = $request->session()->get('login.link.confirmation_id');
-        $valid = $linkId && DB::table('passwordless_login_links')->where('id', $linkId)
+        $valid = (bool) $linkId && DB::table('passwordless_login_links')->where('id', $linkId)
             ->whereNull('consumed_at')->where('expires_at', '>', now())->exists();
         if (! $valid) {
             $request->session()->forget('login.link.confirmation_id');
@@ -96,8 +96,8 @@ class EmailLoginLinkController extends Controller
     {
         $linkId = $request->session()->get('login.link.confirmation_id');
         $result = DB::transaction(function () use ($linkId): array {
-            $link = $linkId ? DB::table('passwordless_login_links')->where('id', $linkId)->lockForUpdate()->first() : null;
-            if (! $link || $link->consumed_at) {
+            $link = (bool) $linkId ? DB::table('passwordless_login_links')->where('id', $linkId)->lockForUpdate()->first() : null;
+            if ($link === null || (bool) $link->consumed_at) {
                 return ['state' => 'invalid'];
             }
             /** @var string $expiresAt */
@@ -107,7 +107,7 @@ class EmailLoginLinkController extends Controller
             }
 
             $user = User::query()->lockForUpdate()->whereKey($link->user_id)->first();
-            if (! $user || ! $user->isOfficialUser || $user->isLocked) {
+            if ($user === null || ! $user->isOfficialUser || $user->isLocked) {
                 DB::table('passwordless_login_links')->where('id', $link->id)->update([
                     'consumed_at' => now(),
                     'updated_at' => now(),
@@ -146,7 +146,7 @@ class EmailLoginLinkController extends Controller
         $onboarding->recordEmailLinkLogin($user);
         Auth::guard()->login($user);
 
-        if ($user->two_factor_recovery_required_at) {
+        if (($user->two_factor_recovery_required_at ?? '') !== '') {
             return redirect()->route('user.two-factor.recovery');
         }
 

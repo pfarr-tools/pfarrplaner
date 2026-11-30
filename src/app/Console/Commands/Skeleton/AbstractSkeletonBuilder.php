@@ -70,7 +70,7 @@ abstract class AbstractSkeletonBuilder extends GeneratorCommand
     protected function getDefaultNamespace($rootNamespace)
     {
         return $rootNamespace.'\\'.Str::studly(Str::plural($this->type)).'\\'
-            .(count($this->namespaceAdditions) ? implode('\\', $this->namespaceAdditions).'\\' : '')
+            .(count($this->namespaceAdditions) !== 0 ? implode('\\', $this->namespaceAdditions).'\\' : '')
             .str_replace(Str::studly($this->verb), '', $this->getBaseName($this->getNameInput()));
     }
 

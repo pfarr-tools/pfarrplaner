@@ -247,7 +247,7 @@ class CalendarConnection extends Model
         /** @var Collection<int, Absence> $absences */
         $absences = collect([]);
 
-        if (! $this->include_vacations) {
+        if ($this->include_vacations !== true) {
             return $absences;
         }
 

@@ -268,7 +268,7 @@ class Wedding extends AbstractModel implements HasDAVCalendarItems
      */
     public function getAdditionalEvents(array $config = [])
     {
-        if (! $this->appointment) {
+        if ($this->appointment === null) {
             return null;
         }
         $service = $this->service;
@@ -307,7 +307,7 @@ class Wedding extends AbstractModel implements HasDAVCalendarItems
             'location' => '',
             'categories' => ['Pfarrplaner', 'Traugespräch', 'Amtskalender: Amtshandlungen'],
         ];
-        if ($config['include_rite_anniversaries'] ?? false) {
+        if ((bool) ($config['include_rite_anniversaries'] ?? false)) {
             $records['wedding_anniversary_'.$this->id] = [
                 'startDate' => $service->trueDate()->copy()->addYears(1),
                 'endDate' => $service->trueDate()->copy()->addYears(1),

@@ -119,7 +119,7 @@ class UserController extends Controller
             ->orderBy('email');
 
         if (! $authUser->isAdmin) {
-            if ($authUser->adminCities->count()) {
+            if ($authUser->adminCities->count() > 0) {
                 // Local admin: can see anyone from his/her admin'd cities and people without homeCities
                 $userQuery->where(function ($q) use ($authUser) {
                     $q->whereHas('homeCities', function ($q2) use ($authUser) {
@@ -237,7 +237,7 @@ class UserController extends Controller
         $data = $request->validated();
         $user = User::create($data);
         $this->updateUserDataFromRequest($request, $user);
-        if ($user->isOfficialUser && $user->email) {
+        if ($user->isOfficialUser && $user->email !== null && $user->email !== '') {
             Mail::to($user->email)->queue(new AccountData($user, $authUser));
         }
 
@@ -306,7 +306,7 @@ class UserController extends Controller
             && Auth::id() !== $user['id'];
         $sessionConnection = config('session.connection');
         $sessionRevocationSupported = config('session.driver') === 'database'
-            && (! $sessionConnection || $sessionConnection === config('database.default'));
+            && (! (bool) $sessionConnection || $sessionConnection === config('database.default'));
         $actorHasTwoFactor = $actor->hasTwoFactorEnabled();
         $twoFactorRecovery = [
             'canRecover' => $canViewRecoveryHistory
@@ -749,7 +749,7 @@ class UserController extends Controller
                 }
 
                 $lockedUser->confirmTwoFactor($code);
-                if ($lockedUser->two_factor_recovery_required_at) {
+                if ($lockedUser->two_factor_recovery_required_at !== null && $lockedUser->two_factor_recovery_required_at !== '') {
                     $lockedUser->forceFill(['two_factor_recovery_required_at' => null])->save();
                 }
                 RateLimiter::hit($rateLimitKey, 60);
@@ -902,7 +902,7 @@ class UserController extends Controller
         $wasOfficialUser = $user->isOfficialUser;
         $data = $request->validated();
         $user->update($data);
-        if (! $wasOfficialUser && $user->isOfficialUser && $user->email) {
+        if (! $wasOfficialUser && $user->isOfficialUser && $user->email !== null && $user->email !== '') {
             Mail::to($user->email)->queue(new AccountData($user, $authUser));
         }
         $this->updateUserDataFromRequest($request, $user);
@@ -1099,7 +1099,7 @@ class UserController extends Controller
             'first_name' => 'nullable|string',
             'last_name' => 'required|string|max:255',
             'title' => 'nullable|string',
-            'email' => 'nullable|string|email|max:255|unique:users,email'.($user ? ','.$user->id : ''),
+            'email' => 'nullable|string|email|max:255|unique:users,email'.($user !== null ? ','.$user->id : ''),
             'isOfficialUser' => 'sometimes|boolean',
             'office' => 'nullable|string',
             'address' => 'nullable|string',
@@ -1186,7 +1186,8 @@ class UserController extends Controller
         // This catches cases where the name field was auto-generated differently (e.g. title included).
         $keyIndex = [];
         foreach ($allUsers as $user) {
-            if ($user->first_name && $user->last_name) {
+            if ($user->first_name !== null && $user->first_name !== ''
+                && $user->last_name !== null && $user->last_name !== '') {
                 $keyIndex['fl:'.mb_strtolower(trim($user->first_name)).'|'.mb_strtolower(trim($user->last_name))][] = $user->id;
             }
         }
@@ -1210,7 +1211,9 @@ class UserController extends Controller
                     $b = $userById[$userIds[$j]];
                     abort_unless($a instanceof User && $b instanceof User, 500);
                     // Different non-empty emails are a strong indicator these are distinct people
-                    if ($a->email && $b->email && $a->email !== $b->email) {
+                    if ($a->email !== null && $a->email !== ''
+                        && $b->email !== null && $b->email !== ''
+                        && $a->email !== $b->email) {
                         continue;
                     }
                     $px = $find($userIds[$i]);

@@ -63,13 +63,13 @@ class CityLocalEventCalendar extends AbstractLocalEventCalendar
         $data = parent::presetData($data);
 
         $city = City::find($this->id);
-        if (! $city) {
+        if ($city === null) {
             return $data;
         }
         $data['city_id'] = $this->id;
 
         $location = $city->locations->first();
-        if (! $location) {
+        if ($location === null) {
             return $data;
         }
 
@@ -77,7 +77,7 @@ class CityLocalEventCalendar extends AbstractLocalEventCalendar
 
         /** @var Carbon $date */
         $date = $data['date'] ?? Carbon::parse('next Sunday');
-        if ($location->default_time) {
+        if ($location->default_time !== null && $location->default_time !== '') {
             $data['date'] ??= Carbon::parse($date->format('Y-m-d').' '.$location->default_time, 'Europe/Berlin');
         } else {
             $data['date'] ??= Carbon::parse($date->format('Y-m-d').' 10:00:00', 'Europe/Berlin');

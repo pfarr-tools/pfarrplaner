@@ -93,7 +93,7 @@ class SongMailLiturgySheet extends AbstractLiturgySheet
             'dddd, DD. MMMM YYYY'
         )
             .', '.$service->timeText().
-            (($service->location && $service->location->at_text) ? ' '.$service->location->at_text : ', '.$service->locationText())
+            (($service->location !== null && $service->location->at_text !== null && $service->location->at_text !== '') ? ' '.$service->location->at_text : ', '.$service->locationText())
             .','.PHP_EOL.PHP_EOL.'Hier der geplante Ablauf für den Gottesdienst:'.PHP_EOL.PHP_EOL;
         foreach ($service->liturgyBlocks as $block) {
             foreach ($block->items as $item) {
@@ -103,12 +103,13 @@ class SongMailLiturgySheet extends AbstractLiturgySheet
 
                 $responsible = $data['responsible'] ?? null;
                 if (is_array($responsible)) {
-                    $concernsOrganists = in_array('ministry:organists', $responsible);
+                    $concernsOrganists = in_array('ministry:organists', $responsible, true);
                     if (! $concernsOrganists) {
                         foreach ($service->organists as $organist) {
                             $concernsOrganists = $concernsOrganists || in_array(
                                 'user:'.$organist->id,
-                                $responsible
+                                $responsible,
+                                true
                             );
                         }
                     }
@@ -132,7 +133,7 @@ class SongMailLiturgySheet extends AbstractLiturgySheet
                         .(($altEg !== null && is_scalar($altEg)) ? '(EG '.(string) $altEg.') ' : '')
                         .(is_scalar($songTitle) ? (string) $songTitle : '')
                         .$helper->forceVerseString(', ')
-                        .($verseCount ? ' ('.$verseCount.')' : '')
+                        .((bool) $verseCount ? ' ('.$verseCount.')' : '')
                         .PHP_EOL;
                 } elseif ($item->data_type == 'psalm') {
                     if (isset($data['psalm'])) {

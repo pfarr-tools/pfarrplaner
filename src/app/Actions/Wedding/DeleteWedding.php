@@ -34,7 +34,7 @@ class DeleteWedding extends AbstractDeleteAction implements DeletesWeddings
     {
         Gate::forUser($user)->authorize('delete', $wedding);
 
-        $redirect = $wedding->service
+        $redirect = $wedding->service !== null
             ? route('service.edit', ['service' => $this->getServiceSlug($wedding->service), 'tab' => 'rites'])
             : route('home');
         $result = $wedding->delete();

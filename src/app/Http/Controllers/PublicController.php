@@ -77,7 +77,7 @@ class PublicController extends Controller
     public function childrensChurch(Request $request, $city)
     {
         $city = City::where('name', 'like', '%'.$city.'%')->first();
-        if (! $city) {
+        if ($city === null) {
             return redirect()->route('home');
         }
 
@@ -99,7 +99,7 @@ class PublicController extends Controller
         $count = count($serviceList);
         $serviceList = $serviceList->groupBy('key_date');
 
-        if ($count) {
+        if ($count !== 0) {
             $firstService = Service::with(['location', 'day'])
                 ->between($minDate, $maxDate)
                 ->where('cc', 1)
@@ -153,14 +153,14 @@ class PublicController extends Controller
             $cities = explode(',', $city);
             foreach ($cities as $cityName) {
                 $city = City::where('name', 'like', '%'.trim($cityName).'%')->first();
-                if ($city) {
+                if ($city !== null) {
                     $cityIds[] = $city->id;
                 }
             }
         } else {
             $cityIds = [$city->id];
         }
-        if (! count($cityIds)) {
+        if (count($cityIds) === 0) {
             abort(404);
         }
 
@@ -169,13 +169,13 @@ class PublicController extends Controller
             ->where('youtube_url', '!=', '')
             ->ordered()
             ->first();
-        if (! $service) {
+        if ($service === null) {
             // get the last available service with a stream
             $service = Service::inCities($cityIds)
                 ->where('youtube_url', '!=', '')
                 ->ordered('DESC')
                 ->first();
-            if (! $service) {
+            if ($service === null) {
                 abort(404);
             }
         }
@@ -191,7 +191,7 @@ class PublicController extends Controller
      */
     public function ministryRequest(Request $request, $ministry, User $user, $services, $sender = null)
     {
-        if (! $request->hasValidSignature()) {
+        if (! (bool) $request->hasValidSignature()) {
             abort(401);
         }
         $services = Service::whereIn('services.id', explode(',', $services))
@@ -214,7 +214,7 @@ class PublicController extends Controller
      */
     public function ministryRequestFilled(Request $request, $ministry, User $user, $services, $sender = null)
     {
-        if (! $request->hasValidSignature()) {
+        if (! (bool) $request->hasValidSignature()) {
             abort(401);
         }
         $allowedServiceIds = collect(explode(',', $services))
@@ -224,7 +224,7 @@ class PublicController extends Controller
         /** @var array<array-key, mixed> $requestedServices */
         $requestedServices = $request->input('services', []);
         foreach ($requestedServices as $key => $service) {
-            if ($service && $allowedServiceIds->contains((int) $key)) {
+            if ((bool) $service && $allowedServiceIds->contains((int) $key)) {
                 $selectedServiceIds[] = (int) $key;
             }
         }
@@ -254,7 +254,7 @@ class PublicController extends Controller
     public function ministryPlan($cityName, $ministry)
     {
         $city = City::where('name', 'like', $cityName)->first();
-        if (! $city) {
+        if ($city === null) {
             abort(404);
         }
 
@@ -315,10 +315,10 @@ class PublicController extends Controller
      */
     public function showDimissorial(Request $request, $type, $id)
     {
-        if (! $request->hasValidSignature()) {
+        if (! (bool) $request->hasValidSignature()) {
             abort(401);
         }
-        if (! $rite = $this->getRite($type, $id)) {
+        if (($rite = $this->getRite($type, $id)) === null) {
             abort(404);
         }
 
@@ -329,12 +329,12 @@ class PublicController extends Controller
             $spouse = $request->input('spouse');
             abort_unless(is_string($spouse) || is_int($spouse), 404);
             $method = 'spouse'.$spouse.'_needs_dimissorial';
-            if (! $rite->getAttribute($method)) {
+            if (! (bool) $rite->getAttribute($method)) {
                 abort(403);
             }
             $dimissorialReceived = (bool) $rite->{'spouse'.$spouse.'_dimissorial_received'};
         } else {
-            if (! $rite->getAttribute('needs_dimissorial')) {
+            if (! (bool) $rite->getAttribute('needs_dimissorial')) {
                 abort(403);
             }
             $spouse = null;
@@ -354,10 +354,10 @@ class PublicController extends Controller
      */
     public function grantDimissorial(Request $request, $type, $id)
     {
-        if (! $request->hasValidSignature()) {
+        if (! (bool) $request->hasValidSignature()) {
             abort(401);
         }
-        if (! $rite = $this->getRite($type, $id)) {
+        if (($rite = $this->getRite($type, $id)) === null) {
             abort(404);
         }
         $rite->load(['service']);
@@ -368,12 +368,12 @@ class PublicController extends Controller
             $spouse = $request->input('spouse');
             abort_unless(is_string($spouse) || is_int($spouse), 404);
             $method = 'spouse'.$spouse.'_needs_dimissorial';
-            if (! $rite->getAttribute($method)) {
+            if (! (bool) $rite->getAttribute($method)) {
                 abort(403);
             }
             $rite->update(['spouse'.$spouse.'_dimissorial_received' => Carbon::now()]);
         } else {
-            if (! $rite->getAttribute('needs_dimissorial')) {
+            if (! (bool) $rite->getAttribute('needs_dimissorial')) {
                 abort(403);
             }
             $rite->update(['dimissorial_received' => Carbon::now()]);
@@ -413,7 +413,7 @@ class PublicController extends Controller
             ],
         ]);
         $captchaResult = json_decode($response->getBody(), true);
-        if (! is_array($captchaResult) || ! ($captchaResult['success'] ?? false)) {
+        if (! is_array($captchaResult) || ! (bool) ($captchaResult['success'] ?? false)) {
             abort(403);
         }
 

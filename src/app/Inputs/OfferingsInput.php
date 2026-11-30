@@ -99,7 +99,7 @@ class OfferingsInput extends AbstractInput
         $cityIds = collect();
         foreach (City::query()->whereIn('id', $setup['cities'])->get() as $city) {
             $cityIds->push($city->id);
-            if ($city->is_org) {
+            if ($city->is_org === true) {
                 $cityIds = $cityIds->merge($city->children->pluck('id'));
             }
         }
@@ -140,7 +140,7 @@ class OfferingsInput extends AbstractInput
 
         /** @var array<int, int|string> $locations */
         $locations = $setup['locations'] ?? [];
-        if (count($locations)) {
+        if (count($locations) > 0) {
             $query->whereIn('services.location_id', $locations);
         }
 
@@ -167,7 +167,7 @@ class OfferingsInput extends AbstractInput
             'offering_amount' => 'nullable|string',
         ]);
         $service = Service::query()->whereKey($data['id'])->first();
-        if (! $service) {
+        if ($service === null) {
             abort(404);
         }
         unset($data['id']);

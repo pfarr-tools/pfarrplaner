@@ -54,7 +54,7 @@ class EventController
         $end = Carbon::parse(Str::beforeLast($end, '('));
 
         $calendars = explode(',', $calendar);
-        if (! count($calendars)) {
+        if (count($calendars) === 0) {
             return new JsonResource([]);
         }
 

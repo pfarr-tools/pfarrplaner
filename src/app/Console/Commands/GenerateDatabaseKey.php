@@ -141,7 +141,7 @@ class GenerateDatabaseKey extends Command
             $contents = '';
         }
 
-        if ($this->environmentFileWithExists()) {
+        if ($this->environmentFileWithExists() !== false) {
             file_put_contents($environmentFilePath, preg_replace(
                 $this->keyReplacementPattern(),
                 'DATABASE_KEY='.$key,

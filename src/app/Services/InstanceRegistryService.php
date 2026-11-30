@@ -51,7 +51,7 @@ class InstanceRegistryService
      */
     public static function ping($debug = false)
     {
-        if (Env::get('NO_PING')) {
+        if ((bool) Env::get('NO_PING')) {
             return;
         }
 

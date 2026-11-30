@@ -62,7 +62,7 @@ class FlashMessages
         $msg = [];
 
         foreach (['success', 'error', 'warning', 'info'] as $class) {
-            if (Session::get($class)) {
+            if ((bool) Session::get($class)) {
                 $messages = Session::get($class);
                 $messages = is_array($messages) ? $messages : [$messages];
             } else {

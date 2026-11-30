@@ -63,7 +63,7 @@ class SettingsController extends Controller
         $data = $request->validate(['value' => 'nullable']);
         $userSetting = Settings::set($user, $key, $data['value']);
 
-        if ($request->header('x-inertia')) {
+        if ((bool) $request->header('x-inertia')) {
             return redirect()->back();
         } else {
             return response()->json($userSetting->only(['key', 'value']), 200);

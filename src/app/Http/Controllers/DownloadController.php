@@ -91,7 +91,7 @@ class DownloadController extends Controller
         $this->authorize('update', $attachment);
         $prettyName = is_string($prettyName) ? $prettyName : '';
 
-        $downloadName = $prettyName ? $this->normalizeDownloadFilename($prettyName) :
+        $downloadName = $prettyName !== '' ? $this->normalizeDownloadFilename($prettyName) :
             $this->normalizeDownloadFilename($attachment->title).'.'.pathinfo(
                 $attachment->file,
                 PATHINFO_EXTENSION
@@ -113,13 +113,13 @@ class DownloadController extends Controller
     {
         abort_unless(is_string($path), 404);
         $prettyName = is_string($prettyName) ? $prettyName : '';
-        if (! Auth::check() && ! request()->hasValidSignature()) {
+        if (! Auth::check() && ! (bool) request()->hasValidSignature()) {
             abort(401);
         }
         if ((pathinfo($path, PATHINFO_EXTENSION) == '') && (pathinfo($prettyName, PATHINFO_EXTENSION) != '')) {
             $path .= '.'.pathinfo($prettyName, PATHINFO_EXTENSION);
         }
-        $downloadName = $prettyName ? $this->normalizeDownloadFilename($prettyName) : basename($path);
+        $downloadName = $prettyName !== '' ? $this->normalizeDownloadFilename($prettyName) : basename($path);
         if (Storage::exists('attachments/'.$path)) {
             return Storage::download('attachments/'.$path, $downloadName);
         }
@@ -144,9 +144,9 @@ class DownloadController extends Controller
         if ((pathinfo($path, PATHINFO_EXTENSION) == '') && (pathinfo($prettyName, PATHINFO_EXTENSION) != '')) {
             $path .= '.'.pathinfo($prettyName, PATHINFO_EXTENSION);
         }
-        $prettyName = $prettyName ? FileHelper::normalizeFilename($prettyName) : basename($path);
+        $prettyName = $prettyName !== '' ? FileHelper::normalizeFilename($prettyName) : basename($path);
         if (Storage::exists('attachments/'.$path)) {
-            return $request->input('download', false) ? Storage::download('attachments/'.$path) : Storage::response('attachments/'.$path);
+            return (bool) $request->input('download', false) ? Storage::download('attachments/'.$path) : Storage::response('attachments/'.$path);
         }
         abort(404);
     }

@@ -61,7 +61,7 @@ class OfferingCertificateMail extends Mailable implements ShouldQueue
             ->latest('revision')
             ->first();
         if (
-            $settlement
+            $settlement !== null
             && is_string($settlement->pdf_path)
             && app(OfferingSettlementFinalizer::class)->verify($settlement)
         ) {

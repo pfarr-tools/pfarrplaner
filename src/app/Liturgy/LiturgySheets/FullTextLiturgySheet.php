@@ -109,7 +109,7 @@ class FullTextLiturgySheet extends AbstractLiturgySheet
         $this->setProperties($doc);
 
         // page numbers
-        if ($this->config['pageNumbers']) {
+        if ((bool) $this->config['pageNumbers']) {
             /** @var PhpWord $phpWord */
             $phpWord = $doc->getPhpWord();
             $phpWord?->getSettings()->setEvenAndOddHeaders(true);
@@ -151,7 +151,7 @@ class FullTextLiturgySheet extends AbstractLiturgySheet
             foreach ($block->items as $item) {
                 $run = new TextRun($docConfig['styles']['paragraphs']['titles'][2] ?? null);
                 $run->addText($item->title, $docConfig['styles']['fonts']['titles'][2] ?? []);
-                if ($this->config['includeRecipients']) {
+                if ((bool) $this->config['includeRecipients']) {
                     $run->addText(
                         "\t".implode(', ', $item->recipients()),
                         ['name' => 'Sarabun Light', 'size' => 8, 'bold' => false, 'italic' => true]
@@ -166,7 +166,7 @@ class FullTextLiturgySheet extends AbstractLiturgySheet
         }
 
         $city = $service->city;
-        if ($this->config['includeQR'] && (! empty($this->service->konfiapp_event_qr)) && $city !== null) {
+        if ((bool) $this->config['includeQR'] && (! empty($this->service->konfiapp_event_qr)) && $city !== null) {
             /** @var Section $section */
             $section = $doc->getSection();
 
@@ -188,7 +188,7 @@ class FullTextLiturgySheet extends AbstractLiturgySheet
                     $text = $punktzahl.' '.($punktzahl == 1 ? 'Punkt' : 'Punkte').' in der Kategorie "'.$name.'"';
                 }
             }
-            if ($text) {
+            if ($text !== '') {
                 $doc->renderNormalText($text);
             }
             $doc->renderNormalText(
@@ -235,13 +235,13 @@ class FullTextLiturgySheet extends AbstractLiturgySheet
 
     public function getFileTitle(): string
     {
-        if (! $this->service) {
+        if ($this->service === null) {
             return 'Volltext';
         }
 
         return $this->service->titleText(
             false
-        ).($this->service->sermon ? ' - '.$this->service->sermon->title : '');
+        ).($this->service->sermon !== null ? ' - '.$this->service->sermon->title : '');
     }
 
     /**
@@ -252,7 +252,7 @@ class FullTextLiturgySheet extends AbstractLiturgySheet
      */
     protected function renderFreetextItem(DefaultWordDocument $doc, Item $item): void
     {
-        if (! $item->data['description']) {
+        if (! (bool) $item->data['description']) {
             return;
         }
         /** @var FreetextItemHelper $helper */
@@ -271,7 +271,7 @@ class FullTextLiturgySheet extends AbstractLiturgySheet
         if ($this->service->sermon === null) {
             $doc->renderNormalText('Für diesen Gottesdienst wurde noch keine Predigt angelegt.', ['italic' => true]);
         } else {
-            if (! $this->service->sermon->text) {
+            if ($this->service->sermon->text === null || $this->service->sermon->text === '') {
                 return;
             }
             $text = strtr($this->service->sermon->text, [
@@ -282,7 +282,7 @@ class FullTextLiturgySheet extends AbstractLiturgySheet
             ]);
             $dom = DefaultWordDocument::createDomDocumentFromHtml($text);
             $body = $dom->getElementsByTagName('body')->item(0);
-            if (! $body) {
+            if ($body === null) {
                 return;
             }
             $section = $doc->getSection();
@@ -319,7 +319,7 @@ class FullTextLiturgySheet extends AbstractLiturgySheet
     {
         $psalm = $item->data['psalm'] ?? null;
         $text = is_array($psalm) ? ($psalm['text'] ?? null) : null;
-        if (! is_scalar($text) || ! $text) {
+        if (! is_scalar($text) || ! (bool) $text) {
             return;
         }
         /** @var PsalmItemHelper $helper */
@@ -346,24 +346,24 @@ class FullTextLiturgySheet extends AbstractLiturgySheet
         $songDetails = $song['song'] ?? null;
         $songDetails = is_array($songDetails) ? $songDetails : [];
         $copyrights = $songDetails['copyrights'] ?? null;
-        if (is_scalar($copyrights) && $copyrights) {
+        if (is_scalar($copyrights) && (bool) $copyrights) {
             $doc->renderNormalText((string) $copyrights, ['size' => 8]);
         }
-        if (! $this->config['includeSongTexts']) {
+        if (! (bool) $this->config['includeSongTexts']) {
             return;
         }
 
         $refrain = $songDetails['refrain'] ?? '';
         $refrain = is_scalar($refrain) ? (string) $refrain : '';
         foreach ($helper->getActiveVerses() as $verse) {
-            if ($verse['refrain_before']) {
+            if ((bool) $verse['refrain_before']) {
                 $doc->renderNormalText($refrain, ['italic' => true]);
             }
             $number = $verse['number'] ?? '';
             $verseText = $verse['text'] ?? '';
             $doc->renderNormalText((is_scalar($number) ? (string) $number : '').'. '
                 .(is_scalar($verseText) ? (string) $verseText : ''));
-            if ($verse['refrain_after']) {
+            if ((bool) $verse['refrain_after']) {
                 $doc->renderNormalText($refrain, ['italic' => true]);
             }
         }
@@ -377,7 +377,7 @@ class FullTextLiturgySheet extends AbstractLiturgySheet
      */
     protected function renderReadingItem(DefaultWordDocument $doc, Item $item): void
     {
-        if (! $item->data['reference']) {
+        if (! (bool) $item->data['reference']) {
             return;
         }
 

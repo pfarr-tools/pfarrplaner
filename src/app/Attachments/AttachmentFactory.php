@@ -47,7 +47,7 @@ class AttachmentFactory
      */
     public static function getList(string $type): array|Collection
     {
-        if (! in_array($type, ['baptism', 'funeral', 'wedding'])) {
+        if (! in_array($type, ['baptism', 'funeral', 'wedding'], true)) {
             return [];
         }
 
@@ -82,7 +82,7 @@ class AttachmentFactory
         $item = collect(static::getList($type))->first(function ($item) use ($key) {
             return is_array($item) && ($item['key'] ?? null) == $key;
         });
-        if (! $item) {
+        if ($item === null) {
             return null;
         }
 

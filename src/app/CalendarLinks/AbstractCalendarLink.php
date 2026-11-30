@@ -81,7 +81,7 @@ class AbstractCalendarLink
     public function __construct()
     {
         $this->data['key'] = $this->getKey();
-        if ($x = request()->input('includeHidden', 0)) {
+        if ((bool) ($x = request()->input('includeHidden', 0))) {
             $this->data['includeHidden'] = $x;
         }
         if (Auth::user() !== null) {

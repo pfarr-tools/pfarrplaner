@@ -63,10 +63,10 @@ class BookingController extends AbstractCRUDController
     {
         /** @var Booking|null $model */
         $service = $model?->service;
-        if (! $service && $request->has('service_id')) {
+        if ($service === null && $request->has('service_id')) {
             $service = Service::findOrFail($request->integer('service_id'));
         }
-        if ($service) {
+        if ($service !== null) {
             $service->setAppends([]);
         }
 
@@ -75,7 +75,7 @@ class BookingController extends AbstractCRUDController
 
     public function index(Request $request, ?Service $service = null)
     {
-        abort_if(! $service, 404);
+        abort_if($service === null, 404);
         Gate::authorize('update', $service);
 
         return response()->json($service->bookings()->get());
@@ -111,7 +111,7 @@ class BookingController extends AbstractCRUDController
 
         $participants = [];
         foreach ($service->participants as $participant) {
-            $participants[] = $participant->first_name ? $participant->last_name.', '.$participant->first_name : $participant->fullName(
+            $participants[] = ($participant->first_name ?? '') !== '' ? $participant->last_name.', '.$participant->first_name : $participant->fullName(
             );
         }
         $participants = array_unique($participants);

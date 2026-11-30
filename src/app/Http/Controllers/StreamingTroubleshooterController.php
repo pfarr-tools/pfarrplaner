@@ -55,11 +55,11 @@ class StreamingTroubleshooterController extends Controller
     public function index(Request $request, string $city): Response
     {
         $selectedCity = City::where('name', $city)->first();
-        if (! $selectedCity) {
+        if ($selectedCity === null) {
             abort(404);
         }
 
-        if (! $request->hasValidSignature()) {
+        if (! (bool) $request->hasValidSignature()) {
             abort(401);
         }
 
@@ -121,7 +121,7 @@ class StreamingTroubleshooterController extends Controller
     public function activateBroadcast(string $city, string $broadcast): RedirectResponse
     {
         $selectedCity = City::where('name', $city)->first();
-        if (! $selectedCity) {
+        if ($selectedCity === null) {
             abort(404);
         }
 

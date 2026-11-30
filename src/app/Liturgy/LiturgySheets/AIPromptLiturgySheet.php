@@ -66,10 +66,10 @@ class AIPromptLiturgySheet extends AbstractLiturgySheet
         $liturgy = $service->liturgical_info;
         $liturgy = is_array($liturgy) ? $liturgy : [];
         $prompt = 'Am '.$service->trueDate()->isoFormat('dddd, DD. MMMM YYYY').', '.$service->timeText().
-            (($service->location && $service->location->at_text) ? ' '.$service->location->at_text : ', '.$service->locationText(
+            (($service->location !== null && ($service->location->at_text ?? '') !== '') ? ' '.$service->location->at_text : ', '.$service->locationText(
             ));
         $bezeichnung = $liturgy['Bezeichnung'] ?? null;
-        if (is_scalar($bezeichnung) && $bezeichnung) {
+        if (is_scalar($bezeichnung) && (bool) $bezeichnung) {
             $wochenspruch = $liturgy['Wochenspruch'] ?? [];
             $wochenspruch = is_array($wochenspruch) ? $wochenspruch : [];
             $spruchText = $wochenspruch['Text'] ?? '';
@@ -106,7 +106,7 @@ class AIPromptLiturgySheet extends AbstractLiturgySheet
 
                     $prompt .= '  -> '.$item->title.': '.$code.' '.$reference.' '.$altEGText.$songTitle
                         .$helper->forceVerseString(', ')
-                        .($verseCount ? ' ('.$verseCount.')' : '')
+                        .((bool) $verseCount ? ' ('.$verseCount.')' : '')
                         .PHP_EOL;
                 } elseif ($item->data_type == 'psalm') {
                     if (isset($item->data['psalm'])) {

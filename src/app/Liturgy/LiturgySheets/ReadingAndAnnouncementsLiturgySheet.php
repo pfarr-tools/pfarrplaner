@@ -82,7 +82,7 @@ class ReadingAndAnnouncementsLiturgySheet extends AbstractLiturgySheet
         $doc->renderServiceTitleHeading($this->service);
 
         foreach (['P', 'O', 'M', 'Schriftlesung'] as $category) {
-            if (count($this->service->participantsByCategory($category))) {
+            if (count($this->service->participantsByCategory($category)) > 0) {
                 $doc->getSection()->addText(MinistryService::title($category).":\t"
                                             .$this->renderParticipantRow($category)."\n");
             }
@@ -92,7 +92,7 @@ class ReadingAndAnnouncementsLiturgySheet extends AbstractLiturgySheet
         // collect items for this user
         foreach ($this->service->liturgyBlocks as $block) {
             foreach ($block->items as $item) {
-                if (in_array($item->data_type, ['reading', 'freeText'])) {
+                if (in_array($item->data_type, ['reading', 'freeText'], true)) {
                     if (method_exists($this, ($method = 'render'.ucfirst($item->data_type.'Item')))) {
                         $this->$method($doc, $item);
                     }
@@ -152,7 +152,7 @@ class ReadingAndAnnouncementsLiturgySheet extends AbstractLiturgySheet
 
     public function getFileTitle(): string
     {
-        return 'Gottesdienst'.(($this->service) && ($this->service->sermon) ? ' - '.$this->service->sermon->title : '');
+        return 'Gottesdienst'.($this->service !== null && $this->service->sermon !== null ? ' - '.$this->service->sermon->title : '');
     }
 
     /**
@@ -188,7 +188,7 @@ class ReadingAndAnnouncementsLiturgySheet extends AbstractLiturgySheet
     protected function renderFreetextItemRow(DefaultWordDocument $doc, Table $table, Item $item)
     {
         $text = '';
-        if ($item->data['description']) {
+        if ((bool) $item->data['description']) {
             /** @var FreetextItemHelper $helper */
             $helper = $item->getHelper();
             $text = Replacement::replaceAll($helper->getText(), $this->service);
@@ -242,7 +242,7 @@ class ReadingAndAnnouncementsLiturgySheet extends AbstractLiturgySheet
      */
     protected function renderFreetextItem(DefaultWordDocument $doc, Item $item)
     {
-        if (! $item->data['description']) {
+        if (! (bool) $item->data['description']) {
             return;
         }
         if ((! str_contains(strtolower($item->title), 'bekanntgabe')) && (! str_contains(strtolower($item->title), 'abkündigung'))) {
@@ -274,7 +274,7 @@ class ReadingAndAnnouncementsLiturgySheet extends AbstractLiturgySheet
      */
     protected function renderReadingItem(DefaultWordDocument $doc, Item $item)
     {
-        if (! $item->data['reference']) {
+        if (! (bool) $item->data['reference']) {
             return;
         }
 

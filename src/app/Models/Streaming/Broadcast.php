@@ -277,8 +277,9 @@ class Broadcast
         $status->setSelfDeclaredMadeForKids(false);
 
         $contentDetails = new \Google_Service_YouTube_LiveBroadcastContentDetails;
-        if ($city->youtube_passive_stream_id) {
-            $contentDetails->setBoundStreamId($city->youtube_passive_stream_id);
+        $boundStreamId = $city->youtube_passive_stream_id ?? '';
+        if ($boundStreamId !== '') {
+            $contentDetails->setBoundStreamId($boundStreamId);
         }
 
         // Create the API request that inserts the liveBroadcast resource.
@@ -346,7 +347,7 @@ class Broadcast
      */
     public function getSharerUrl()
     {
-        return $this->liveBroadcast ? 'https://youtu.be/'.$this->liveBroadcast->getId() : '';
+        return is_object($this->liveBroadcast) ? 'https://youtu.be/'.$this->liveBroadcast->getId() : '';
     }
 
     /**
@@ -356,7 +357,7 @@ class Broadcast
      */
     public function getLiveDashboardUrl()
     {
-        return $this->liveBroadcast ? 'https://studio.youtube.com/video/'
+        return is_object($this->liveBroadcast) ? 'https://studio.youtube.com/video/'
             .$this->liveBroadcast->getId()
             .'/livestreaming' : '';
     }
@@ -423,7 +424,7 @@ class Broadcast
      */
     public static function getActive(City $city): array
     {
-        if (! $city->youtube_active_stream_id || ! YoutubeIntegration::isConfigured()) {
+        if (($city->youtube_active_stream_id ?? '') === '' || ! YoutubeIntegration::isConfigured()) {
             return [];
         }
         $instance = new Broadcast;
@@ -460,7 +461,7 @@ class Broadcast
      */
     public static function getInactive(City $city)
     {
-        if (! $city->youtube_active_stream_id || ! YoutubeIntegration::isConfigured()) {
+        if (($city->youtube_active_stream_id ?? '') === '' || ! YoutubeIntegration::isConfigured()) {
             return [];
         }
         $instance = new Broadcast;
@@ -511,7 +512,7 @@ class Broadcast
         /** @var LiveBroadcast $broadcast */
         $broadcast = $broadcastsResponse->getItems()[0];
 
-        if ($city->youtube_auto_startstop) {
+        if ($city->youtube_auto_startstop === true) {
             $contentDetails = $broadcast->getContentDetails();
             if ((! $contentDetails->getEnableAutoStart()) || (! $contentDetails->getEnableAutoStop())) {
                 $contentDetails->setEnableAutoStart(true);

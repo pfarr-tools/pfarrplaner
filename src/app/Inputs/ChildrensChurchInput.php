@@ -99,7 +99,7 @@ class ChildrensChurchInput extends AbstractInput
             ->inCities($setup['cities'])
             ->ordered();
 
-        if (count($setup['locations'] ?? [])) {
+        if (count($setup['locations'] ?? []) > 0) {
             $query->whereIn('services.location_id', $setup['locations']);
         }
 
@@ -123,11 +123,11 @@ class ChildrensChurchInput extends AbstractInput
             'cc_staff' => 'nullable|string',
         ]);
         $service = Service::query()->whereKey($data['id'])->first();
-        if (! $service) {
+        if ($service === null) {
             abort(404);
         }
         unset($data['id']);
-        if (! $data['cc']) {
+        if (! (bool) $data['cc']) {
             $data['cc_location'] = '';
             $data['cc_alt_time'] = '';
             $data['cc_lesson'] = '';

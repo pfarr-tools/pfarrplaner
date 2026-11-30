@@ -89,7 +89,7 @@ abstract class AbstractHomeScreen
      */
     public function renderView(string $viewName, array $data)
     {
-        if ($this->user()->manage_absences) {
+        if ($this->user()->manage_absences === true) {
             $data = array_merge($data, $this->getAbsences());
         }
 

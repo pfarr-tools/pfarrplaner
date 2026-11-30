@@ -172,7 +172,7 @@ class EventCalendarImport
             }
 
             if (($startDate >= $weekStart) and ($startDate <= $weekEnd)) {
-                if (! ($event['allDay'] && ($event['place'] == ''))) {
+                if (! ((bool) $event['allDay'] && ($event['place'] == ''))) {
                     if ((! $removeServices) || ((strtoupper(substr($event['title'], 0, 2)) != 'GD')
                             && (strtoupper(substr($event['title'], 0, 13)) != 'GOTTESDIENST ')
                             && (strtoupper($event['title']) != 'GOTTESDIENST'))) {
@@ -209,7 +209,7 @@ class EventCalendarImport
         foreach (['P', 'O', 'M', 'L'] as $function) {
             $regex = '/'.$function.':\s?(\w*)/';
             preg_match($regex, $title, $tmp);
-            if (count($tmp)) {
+            if (count($tmp) !== 0) {
                 $event[$function] = $tmp[1];
                 $title = str_replace($tmp[0], '', $title);
             }

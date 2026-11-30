@@ -213,11 +213,11 @@ class KonfiAppIntegration extends AbstractIntegration
             return false;
         }
 
-        if ((! $response) || $response->getStatusCode() != 200) {
+        if ($response->getStatusCode() != 200) {
             Log::debug('KonfiApp: KonfiApp returns error response', [
                 'requestType' => $this->lastRequestType,
                 'endpoint' => $this->lastEndpoint,
-                'status' => $response ? $response->getStatusCode() : null,
+                'status' => $response->getStatusCode(),
             ]);
 
             return false;
@@ -278,7 +278,7 @@ class KonfiAppIntegration extends AbstractIntegration
     {
         Log::debug('Updating service #'.$service->id.', no KonfiApp QR set yet.');
         $code = $this->createQRCode($service);
-        if (! $code) {
+        if ($code === null || $code === '') {
             Log::warning('KonfiApp: Kein QR-Code fuer Gottesdienst erzeugt.', ['service' => $service->id]);
 
             return $service;
@@ -306,7 +306,7 @@ class KonfiAppIntegration extends AbstractIntegration
         Log::debug('Deleting old KonfiApp QR code '.$service->konfiapp_event_qr);
         $this->deleteQRCodeByCode($service->konfiapp_event_qr, $service->konfiapp_event_type);
         $code = $this->createQRCode($service, $eventType);
-        if (! $code) {
+        if ($code === null || $code === '') {
             Log::warning('KonfiApp: QR-Code fuer Gottesdienst nach Typwechsel nicht neu erzeugt.', [
                 'service' => $service->id,
                 'eventType' => $eventType,

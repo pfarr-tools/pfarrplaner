@@ -74,7 +74,7 @@ class EventRecurrenceObserver
         //        }
 
         $date = $service->date;
-        if (! $date) {
+        if ($date === null) {
             return;
         }
 
@@ -86,7 +86,7 @@ class EventRecurrenceObserver
         ]);
 
         //        if (($service->rrule) && ($service->getOriginal('rrule') != $service->rrule)) {
-        if ($service->rrule) {
+        if ($service->rrule !== null && $service->rrule !== '') {
             try {
                 $rrule = new Rule($service->rrule);
             } catch (InvalidRRule $exception) {
@@ -98,7 +98,7 @@ class EventRecurrenceObserver
             $rrule->setEndDate($date->copy()->setTimezone('Europe/Berlin')->addMinutes($service->duration)->toDateTime());
 
             // sanity check: no more than 5 years, no more than 5000 occurrences
-            if ((! $rrule->getCount()) && (! $rrule->getUntil())) {
+            if (($rrule->getCount() === null || $rrule->getCount() === 0) && $rrule->getUntil() === null) {
                 $rrule->setUntil(Carbon::now()->startOfYear()->addYears(5));
             }
 

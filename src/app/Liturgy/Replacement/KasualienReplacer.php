@@ -93,7 +93,7 @@ class KasualienReplacer extends AbstractReplacer
         $text = '';
 
         // Baptisms
-        if (count($baptisms)) {
+        if (count($baptisms) > 0) {
             $baptismArray = [];
             foreach ($baptisms as $baptism) {
                 if ($baptism->service === null) {
@@ -135,7 +135,7 @@ class KasualienReplacer extends AbstractReplacer
         }
 
         // weddings
-        if (count($weddings)) {
+        if (count($weddings) > 0) {
             $weddingArray = [];
             foreach ($weddings as $wedding) {
                 if ($wedding->service === null) {
@@ -176,7 +176,7 @@ class KasualienReplacer extends AbstractReplacer
 
         // funerals
 
-        if (count($funerals)) {
+        if (count($funerals) > 0) {
             $funeralArray = ['past' => [], 'future' => []];
             foreach ($funerals as $funeral) {
                 if ($funeral->service === null) {
@@ -186,7 +186,7 @@ class KasualienReplacer extends AbstractReplacer
                 $funeralArray[$key][] = $funeral;
             }
 
-            if (count($funeralArray['past'])) {
+            if (count($funeralArray['past']) > 0) {
                 ksort($funeralArray['past']);
                 $text .= $this->renderParagraph('Aus unserer Gemeinde '.StringTool::pluralString(
                     count($funeralArray['past']),
@@ -204,14 +204,14 @@ class KasualienReplacer extends AbstractReplacer
                     /** @var string $buriedAddress */
                     $buriedAddress = $funeral->buried_address;
                     $text .= $this->renderParagraph($this->renderName($buriedName).', '.$buriedAddress
-                                .($funeral->age ? ', '.$funeral->age.' Jahre' : '').'.');
+                                .((bool) $funeral->age ? ', '.$funeral->age.' Jahre' : '').'.');
                 }
-                if (count($funeralArray['future'])) {
+                if (count($funeralArray['future']) > 0) {
                     $text .= $this->renderParagraph();
                 }
             }
 
-            if (count($funeralArray['future'])) {
+            if (count($funeralArray['future']) > 0) {
                 ksort($funeralArray['future']);
                 $text .= $this->renderParagraph('Aus unserer Gemeinde '.StringTool::pluralString(
                     count($funeralArray['future']),
@@ -232,7 +232,7 @@ class KasualienReplacer extends AbstractReplacer
                     $buriedAddress = $funeral->buried_address;
                     $text .= $this->renderParagraph($this->renderName($buriedName).', '
                                 .$buriedAddress
-                                .($funeral->age ? ', '.$funeral->age.' Jahre' : '')
+                                .((bool) $funeral->age ? ', '.$funeral->age.' Jahre' : '')
                                 .'. Die '.$mode.' findet am '.$funeral->service->trueDate()->isoFormat(
                                     'dddd, DD. MMMM'
                                 )

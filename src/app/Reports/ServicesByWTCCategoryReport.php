@@ -241,7 +241,7 @@ class ServicesByWTCCategoryReport extends AbstractExcelDocumentReport
                 $sheet->getStyle("K{$rowCtr}:N{$rowCtr}")->setConditionalStyles([$conditionalNegative, $conditionalPositive]);
                 $rowCtr++;
             }
-            if (! count($record['categories'])) {
+            if (count($record['categories']) === 0) {
                 $rowCtr++;
             }
         }

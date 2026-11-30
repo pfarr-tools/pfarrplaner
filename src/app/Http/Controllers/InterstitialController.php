@@ -62,7 +62,7 @@ class InterstitialController extends Controller
         abort_unless($user instanceof User, 401);
         $result = $interstitialService->remember($user, $key, $data['action']);
 
-        if ($request->header('x-inertia')) {
+        if (($request->header('x-inertia') ?? '') !== '') {
             return redirect()->back();
         }
 

@@ -123,7 +123,7 @@ class CityController extends AbstractCRUDController
         abort_unless($user instanceof User, 401);
         $data['canDelete'] = $user->can('delete', $model);
         /** @var \Illuminate\Database\Eloquent\Collection<int, City> $children */
-        $children = $model ? $model->children : collect();
+        $children = $model !== null ? $model->children : collect();
         $data['possibleChildren'] = City::where('is_org', '!=', 1)
             ->whereNull('parent_id')
             ->get()
@@ -132,7 +132,7 @@ class CityController extends AbstractCRUDController
             ->sortBy('name');
         $data['streams'] = [];
         $data['activeTab'] = 'home';
-        if ($model) {
+        if ($model !== null) {
             $data['offeringsUrl'] = URL::signedRoute('offerings.public', ['city' => $model]);
             $data['offeringsQrUrl'] = route('offerings.qr', ['city' => $model]);
         }
@@ -271,7 +271,7 @@ class CityController extends AbstractCRUDController
             }
         });
 
-        if ($city->offering_certificate_email) {
+        if ($city->offering_certificate_email !== null && $city->offering_certificate_email !== '') {
             Mail::to($city->offering_certificate_email)->queue(new OfferingCertificateMail($service->refresh()));
         }
 
@@ -524,7 +524,7 @@ class CityController extends AbstractCRUDController
      */
     private function normalizeOfferingAmount(?string $amount): ?string
     {
-        if ($amount === null || trim($amount) === '' || ! preg_match('/^\d{1,3}(?:[. ]?\d{3})*(?:,\d{1,2}|\.\d{1,2})?$/', trim($amount))) {
+        if ($amount === null || trim($amount) === '' || preg_match('/^\d{1,3}(?:[. ]?\d{3})*(?:,\d{1,2}|\.\d{1,2})?$/', trim($amount)) !== 1) {
             return null;
         }
 

@@ -76,7 +76,7 @@ class PrincipalBackend implements BackendInterface
         $prefixPath = Str::finish($prefixPath, '/');
 
         return array_filter($this->getPrincipals(), function ($principal) use ($prefixPath) {
-            return ! $prefixPath || strpos($principal['uri'], $prefixPath) == 0;
+            return $prefixPath === '' || strpos($principal['uri'], $prefixPath) == 0;
         });
     }
 
@@ -120,7 +120,7 @@ class PrincipalBackend implements BackendInterface
     {
         $result = [];
         $principals = $this->getPrincipalsByPrefix($prefixPath);
-        if (! $principals) {
+        if ($principals === []) {
             return $result;
         }
 
@@ -169,7 +169,7 @@ class PrincipalBackend implements BackendInterface
     public function getGroupMemberSet($principal): array
     {
         $principal = $this->getPrincipalByPath($principal);
-        if (! $principal) {
+        if ($principal === []) {
             return [];
         }
 

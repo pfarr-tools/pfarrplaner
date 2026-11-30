@@ -46,8 +46,8 @@ class PoolmasterController extends AbstractCRUDController
 
     protected function getResourcesForEditor(Request $request, $model = null): array
     {
-        $user = $request->input('user', $model ? $model->user_id : null);
-        if (! $user) {
+        $user = $request->input('user', $model !== null ? $model->user_id : null);
+        if (! (bool) $user) {
             abort(404);
         }
 

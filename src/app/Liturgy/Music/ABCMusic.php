@@ -130,8 +130,9 @@ class ABCMusic
         foreach ($headers as $key => $header) {
             $music .= $key.':'.$header."\n";
         }
-        if ($song->prolog) {
-            $music .= trim($song->prolog)."\n";
+        $prolog = $song->prolog ?? '';
+        if ($prolog !== '') {
+            $music .= trim($prolog)."\n";
         }
         $music .= 'K:'.$song->key."\n";
 
@@ -302,7 +303,7 @@ class ABCMusic
                 continue;
             }
 
-            if ($verse->refrain_before) {
+            if ($verse->refrain_before === true) {
                 $images = self::makeRefrain($song, $images, $verseNumber, $colors, 'before');
             }
 
@@ -311,7 +312,7 @@ class ABCMusic
                 $images[$verseNumber.'-'.$i] = self::renderToFile($song, $verse->number, $music, $colors, $i);
             }
 
-            if ($verse->refrain_after) {
+            if ($verse->refrain_after === true) {
                 $images = self::makeRefrain($song, $images, $verseNumber, $colors, 'after');
             }
 
@@ -365,8 +366,8 @@ class ABCMusic
                 continue;
             }
             $verses[] = $verse;
-            $refrainBefore = $refrainBefore || $verse->refrain_before;
-            $refrainAfter = $refrainAfter || $verse->refrain_after;
+            $refrainBefore = $refrainBefore || $verse->refrain_before === true;
+            $refrainAfter = $refrainAfter || $verse->refrain_after === true;
         }
         if ($verse === null) {
             return $images;

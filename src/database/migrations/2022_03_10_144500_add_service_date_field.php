@@ -52,7 +52,7 @@ return new class extends Migration
         // every query by that column.
         foreach (Service::withoutGlobalScope(ServicesOnlyScope::class)->get() as $service) {
             $date = $service->day?->date?->format('Y-m-d') ?? date('Y-m-d');
-            if ($service->time) {
+            if ((bool) $service->time) {
                 $date .= ' '.trim($service->time);
             }
             $date = Carbon\Carbon::parse($date, 'Europe/Berlin')->setTimezone('UTC')->setSeconds(0);

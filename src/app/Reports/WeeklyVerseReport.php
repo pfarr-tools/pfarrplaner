@@ -84,7 +84,7 @@ class WeeklyVerseReport extends AbstractCSVReport
             /** @var array<int, array<string, mixed>> $liturgyInfo */
             $liturgyInfo = LiturgyService::getLiturgyInfoByDate($currentDate);
             $dayData = $liturgyInfo[0] ?? [];
-            if (count($dayData)) {
+            if (count($dayData) > 0) {
                 $records[$currentDate->format('Y-m-d')] = $dayData;
             }
             $currentDate->addDay();
@@ -123,7 +123,7 @@ class WeeklyVerseReport extends AbstractCSVReport
                     /** @var string $dateKey */
                     $dateKey = $key;
 
-                    return (Carbon::parse($dateKey)->weekday()) ? 'Für diesen besonderen Tag' : 'Für die neue Woche';
+                    return (Carbon::parse($dateKey)->weekday() !== 0) ? 'Für diesen besonderen Tag' : 'Für die neue Woche';
                 },
                 'Wochenspruch' => function ($item, $key) {
                     /** @var array{Wochenspruch: array{Text: string}} $entry */

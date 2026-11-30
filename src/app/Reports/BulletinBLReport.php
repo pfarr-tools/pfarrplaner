@@ -210,7 +210,7 @@ class BulletinBLReport extends AbstractPDFDocumentReport
                     ->displayable()
                     ->whereDate('date', $day)
                     ->get();
-                if (! count($service)) {
+                if (count($service) === 0) {
                     // check if there is a replacement
                     $replacement = '';
                     if ($location->alternateLocation !== null) {
@@ -218,7 +218,7 @@ class BulletinBLReport extends AbstractPDFDocumentReport
                             ->displayable()
                             ->whereDate('date', $day)
                             ->get();
-                        if (count($service)) {
+                        if (count($service) > 0) {
                             $serviceInstance = $service->firstOrFail();
                             $replacement = 'Gottesdienst '.$serviceInstance->timeText(
                                 true,
@@ -339,7 +339,7 @@ class BulletinBLReport extends AbstractPDFDocumentReport
                 ->whereHas('serviceGroups')
                 ->ordered()
                 ->get();
-            if (count($svc)) {
+            if (count($svc) > 0) {
                 $specialServices[$group->name]['services'] = $svc;
             }
         }
@@ -403,7 +403,7 @@ class BulletinBLReport extends AbstractPDFDocumentReport
             } else {
                 $location = $locationsTemp->splice(0, 1)->first();
                 $text = $location->name ?? '';
-                if ($location?->default_time) {
+                if ($location?->default_time !== null && $location->default_time !== '') {
                     $text .= (strlen($text) < 28) ? $this->idml->BR() : ' - ';
                     $text .= StringTool::timeString($location->default_time, true, '.');
                 }
@@ -488,14 +488,14 @@ class BulletinBLReport extends AbstractPDFDocumentReport
                             }
                         }
                     }
-                    if ($service->eucharist) {
+                    if ($service->eucharist === true) {
                         $tags[] = 'abendmahl';
                     }
                     $baptisms = $service->baptisms;
-                    if ($service->baptism || (is_countable($baptisms) && count($baptisms) > 0)) {
+                    if ($service->baptism === true || (is_countable($baptisms) && count($baptisms) > 0)) {
                         $tags[] = 'taufe';
                     }
-                    if ($service->cc) {
+                    if ($service->cc === true) {
                         $tags[] = 'kiki';
                     }
                     $spreadCode .= $this->setTags($col, $rowCtr, $tags);

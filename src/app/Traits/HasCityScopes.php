@@ -56,7 +56,7 @@ trait HasCityScopes
         foreach ($cityList as $key => $city) {
             $cityList[$key] = $city = ($city instanceof City ? $city : City::query()->findOrFail((int) $city));
             $cityIds->push($city->id);
-            if ($city->is_org) {
+            if ((bool) $city->is_org) {
                 $cityIds = $cityIds->merge($city->children->pluck('id'));
             }
         }
@@ -76,7 +76,7 @@ trait HasCityScopes
     public function scopeInCity(Builder $query, $city)
     {
         $city = $city instanceof City ? $city : City::query()->findOrFail((int) $city);
-        if ($city->is_org) {
+        if ((bool) $city->is_org) {
             return $this->scopeInCities($query, [$city->id]);
         }
 

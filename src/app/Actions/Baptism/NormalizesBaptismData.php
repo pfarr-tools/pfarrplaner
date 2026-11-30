@@ -51,7 +51,7 @@ trait NormalizesBaptismData
 
         if (! isset($input['city_id']) && ! empty($input['service_id']) && is_scalar($input['service_id'])) {
             $service = Service::find((int) $input['service_id']);
-            if ($service) {
+            if ($service !== null) {
                 $input['city_id'] = $service->city_id;
             }
         }
@@ -140,7 +140,7 @@ trait NormalizesBaptismData
      */
     protected function parseDate($value): ?Carbon
     {
-        if (! $value) {
+        if (empty($value)) {
             return null;
         }
         if ($value instanceof Carbon) {
@@ -148,7 +148,7 @@ trait NormalizesBaptismData
         }
 
         /** @var string|int|float|DateTimeInterface $value */
-        if (is_scalar($value) && preg_match('/^\d{2}\.\d{2}\.\d{4}$/', (string) $value)) {
+        if (is_scalar($value) && preg_match('/^\d{2}\.\d{2}\.\d{4}$/', (string) $value) === 1) {
             return Carbon::createFromFormat('d.m.Y', (string) $value);
         }
 
@@ -160,7 +160,7 @@ trait NormalizesBaptismData
      */
     protected function parseDateTime($value): ?Carbon
     {
-        if (! $value) {
+        if (empty($value)) {
             return null;
         }
         if ($value instanceof Carbon) {
@@ -168,7 +168,7 @@ trait NormalizesBaptismData
         }
 
         /** @var string|int|float|DateTimeInterface $value */
-        if (is_scalar($value) && preg_match('/^\d{2}\.\d{2}\.\d{4} \d{2}:\d{2}$/', (string) $value)) {
+        if (is_scalar($value) && preg_match('/^\d{2}\.\d{2}\.\d{4} \d{2}:\d{2}$/', (string) $value) === 1) {
             $parsed = Carbon::createFromFormat('d.m.Y H:i', (string) $value, 'Europe/Berlin');
 
             return ($parsed ?: Carbon::parse($value, 'Europe/Berlin'))->setTimezone('UTC');

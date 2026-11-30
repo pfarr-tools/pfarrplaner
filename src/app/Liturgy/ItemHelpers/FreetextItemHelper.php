@@ -65,7 +65,7 @@ class FreetextItemHelper extends AbstractItemHelper
     public function getText(int|false $shorten = false): string
     {
         $value = $this->item->data[$this->field];
-        if (! $value) {
+        if (! (bool) $value) {
             return '';
         }
         $s = strtr(is_scalar($value) ? (string) $value : '', [
@@ -76,7 +76,7 @@ class FreetextItemHelper extends AbstractItemHelper
             '<p>' => '',
             '&nbsp;' => ' ',
         ]);
-        if ($shorten) {
+        if ($shorten !== false && $shorten !== 0) {
             return Str::limit($s, $shorten, '...', true);
         }
 

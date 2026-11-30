@@ -159,10 +159,10 @@ class AbstractLiturgySheet
      */
     public function getFileSignature(Service $service)
     {
-        if ($service->funerals->count()) {
+        if ($service->funerals->count() > 0) {
             return '51.6';
         }
-        if ($service->weddings->count()) {
+        if ($service->weddings->count() > 0) {
             return '51.5';
         }
 
@@ -177,7 +177,7 @@ class AbstractLiturgySheet
     {
         return FileNameService::make(
             ($title ?? $this->getFileTitle()),
-            ($this->extension ? '.'.$this->extension : ''),
+            ($this->extension !== '' ? '.'.$this->extension : ''),
             $this->getFileSignature($service),
             $service->date,
             true

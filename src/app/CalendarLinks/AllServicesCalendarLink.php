@@ -96,7 +96,7 @@ class AllServicesCalendarLink extends AbstractCalendarLink
         $cityIds = explode('-', is_string($cities) ? $cities : '');
         $serviceQuery = Service::with(['location'])
             ->inCities($cityIds)->startingFrom(Carbon::now()->subYears(1)->startOfYear());
-        if (! $request->input('includeHidden', 0)) {
+        if (! (bool) $request->input('includeHidden', 0)) {
             $serviceQuery->notHidden();
         }
 

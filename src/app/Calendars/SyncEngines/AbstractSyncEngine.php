@@ -124,30 +124,31 @@ abstract class AbstractSyncEngine
             'categories' => ['Pfarrplaner', 'Gottesdienst'],
         ];
 
-        if (count($service->funerals)) {
+        if (count($service->funerals) > 0) {
             $record['categories'][] = 'Amtskalender: Seelsorge/Diakonie';
         } else {
             $record['categories'][] = 'Amtskalender: Gottesdienst/Taufe/Abendmahl';
         }
 
         $item = null;
-        if ($entry = CalendarConnectionEntry::where('service_id', $service->id)->where(
+        $entry = CalendarConnectionEntry::where('service_id', $service->id)->where(
             'calendar_connection_id',
             $this->calendarConnection->id
-        )->first()) {
+        )->first();
+        if ($entry !== null) {
             Log::debug('Found entry reference #'.$entry->id.' --> external calendar event #'.$entry->foreign_id);
             $item = $this->calendar->find($entry->foreign_id);
         }
 
         /** @var AbstractCalendarItem $item */
-        if ($item) {
+        if ($item !== null) {
             /** @var int|string $itemId */
             $itemId = $item->getID();
             Log::debug('Updating existing external calendar event #'.$itemId, [$item]);
             $item->update($record);
         } else {
             // obsolete entry? (there's no associated item on the server)
-            if ($entry) {
+            if ($entry !== null) {
                 Log::error(
                     'Existing external calendar event #'.$entry->foreign_id.' not found, deleting reference'
                 );
@@ -157,7 +158,7 @@ abstract class AbstractSyncEngine
                 'Creating new calendar item for service #'.$service->id.' on CalendarConnection #'.$this->calendarConnection->id
             );
             $item = $this->calendar->create($record);
-            if ($item) {
+            if ($item !== null) {
                 $entry = CalendarConnectionEntry::create(
                     [
                         'calendar_connection_id' => $this->calendarConnection->id,
@@ -180,12 +181,12 @@ abstract class AbstractSyncEngine
         // sync alternate (prep) dates:
         if ($this->calendarConnection->include_alternate) {
             foreach ([$service->weddings, $service->funerals, $service->baptisms] as $collection) {
-                if (count($collection)) {
+                if (count($collection) > 0) {
                     foreach ($collection as $collectionItem) {
                         $result = $collectionItem->getAdditionalEvents([
                             'include_rite_anniversaries' => $this->calendarConnection->include_rite_anniversaries,
                         ]);
-                        if ($result) {
+                        if ($result !== null) {
                             foreach ($result as $prepKey => $prepEvent) {
                                 /** @var array<string, mixed> $prepEvent */
                                 $this->syncSingleAlternateEvent($prepKey, $prepEvent);
@@ -210,14 +211,14 @@ abstract class AbstractSyncEngine
      */
     public function syncSingleAlternateEvent($key, $record)
     {
-        if ($entry = CalendarConnectionEntry::where('calendar_connection_id', $this->calendarConnection->id)
-            ->where('alternate_key', $key)->first()
-        ) {
+        $entry = CalendarConnectionEntry::where('calendar_connection_id', $this->calendarConnection->id)
+            ->where('alternate_key', $key)->first();
+        if ($entry !== null) {
             $item = $this->calendar->find($entry->foreign_id);
         } else {
             $item = null;
         }
-        if ($item) {
+        if ($item !== null) {
             $item->update($record);
             /** @var int|string $itemId */
             $itemId = $item->getID();
@@ -225,7 +226,7 @@ abstract class AbstractSyncEngine
                 'Updated record #'.$itemId.' for alternate event #'.$key.' on CalendarConnection '.$this->calendarConnection->id
             );
         } else {
-            if ($entry) {
+            if ($entry !== null) {
                 Log::error(
                     'Existing external calendar event #'.$entry->foreign_id.' not found, deleting reference'
                 );
@@ -233,7 +234,7 @@ abstract class AbstractSyncEngine
             }
 
             $item = $this->calendar->create($record);
-            if ($item) {
+            if ($item !== null) {
                 $entry = CalendarConnectionEntry::create(
                     [
                         'calendar_connection_id' => $this->calendarConnection->id,
@@ -264,7 +265,7 @@ abstract class AbstractSyncEngine
      */
     public function deleteSingleEntry(CalendarConnectionEntry $entry)
     {
-        if ($entry->service) {
+        if ($entry->service !== null) {
             $this->deleteSingleService($entry->service);
         } elseif ($entry->alternate_key !== null) {
             $this->deleteSingleAlternateEvent($entry->alternate_key);
@@ -282,16 +283,17 @@ abstract class AbstractSyncEngine
         Log::debug(
             'Trying to delete service #'.$service->id.' on CalendarConnection #'.$this->calendarConnection->id
         );
-        if ($entry = CalendarConnectionEntry::where('service_id', $service->id)->where(
+        $entry = CalendarConnectionEntry::where('service_id', $service->id)->where(
             'calendar_connection_id',
             $this->calendarConnection->id
-        )->first()) {
+        )->first();
+        if ($entry !== null) {
             Log::debug(
                 'Found entry reference #'.$entry->id.' --> external calendar event #'.$entry->foreign_id
             );
             /** @var AbstractCalendarItem $item */
             $item = $this->calendar->find($entry->foreign_id);
-            if ($item) {
+            if ($item !== null) {
                 Log::debug('Deleting existing external calendar event #'.$entry->foreign_id);
                 $item->delete();
                 $entry->delete();
@@ -308,12 +310,12 @@ abstract class AbstractSyncEngine
         // delete alternate (prep) dates:
         if ($this->calendarConnection->include_alternate) {
             foreach ([$service->weddings, $service->funerals, $service->baptisms] as $collection) {
-                if (count($collection)) {
+                if (count($collection) > 0) {
                     foreach ($collection as $collectionItem) {
                         $result = $collectionItem->getAdditionalEvents([
                             'include_rite_anniversaries' => $this->calendarConnection->include_rite_anniversaries,
                         ]);
-                        if ($result) {
+                        if ($result !== null) {
                             foreach ($result as $prepKey => $prepEvent) {
                                 $this->deleteSingleAlternateEvent($prepKey);
                             }
@@ -333,8 +335,9 @@ abstract class AbstractSyncEngine
      */
     public function deleteSingleAlternateEvent($key)
     {
-        if ($entry = CalendarConnectionEntry::where('calendar_connection_id', $this->calendarConnection->id)
-            ->where('alternate_key', $key)->first()) {
+        $entry = CalendarConnectionEntry::where('calendar_connection_id', $this->calendarConnection->id)
+            ->where('alternate_key', $key)->first();
+        if ($entry !== null) {
             $this->calendar->delete($entry->foreign_id);
         }
     }

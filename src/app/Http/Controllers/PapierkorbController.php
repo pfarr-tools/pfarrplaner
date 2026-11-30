@@ -81,7 +81,7 @@ class PapierkorbController extends Controller
         DB::transaction(function () use ($request, $type, $model) {
             if (in_array($type, ['baptism', 'funeral', 'wedding'], true)) {
                 $service = $model->getAttribute('service');
-                if ($service instanceof Model && method_exists($service, 'trashed') && method_exists($service, 'restore') && $service->trashed()) {
+                if ($service instanceof Model && method_exists($service, 'trashed') && method_exists($service, 'restore') && (bool) $service->trashed()) {
                     Gate::forUser($request->user())->authorize('restore', $service);
                     $service->restore();
                 }
@@ -110,7 +110,7 @@ class PapierkorbController extends Controller
     public static function getAdminModuleConfig()
     {
         $user = auth()->user();
-        if (! $user || ! self::hasAdminModuleAccess($user)) {
+        if ($user === null || ! self::hasAdminModuleAccess($user)) {
             return false;
         }
 
@@ -205,7 +205,7 @@ class PapierkorbController extends Controller
         if (in_array($type, ['baptism', 'funeral', 'wedding'], true)) {
             /** @var Service|null $service */
             $service = $model->getAttribute('service');
-            if ($service?->trashed()) {
+            if ($service?->trashed() === true) {
                 $warning = 'Dabei wird auch der zugehörige Gottesdienst wiederhergestellt.';
             }
         }

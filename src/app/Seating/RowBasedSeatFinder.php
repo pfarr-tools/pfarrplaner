@@ -245,7 +245,7 @@ class RowBasedSeatFinder extends AbstractSeatFinder
         // book automatically assigned seats
         foreach ($autoBookings as $booking) {
             $success = $this->getSeating($booking);
-            if (! $success) {
+            if ($success === false) {
                 $this->setError(
                     'number',
                     $booking->number == 1 ? 'Es konnte kein Sitzplatz in diesem Gottesdienst reserviert werden.' : 'Es konnten keine '.$booking->number.' zusammenhängenden Sitzplätze in diesem Gottesdienst reserviert werden.'
@@ -301,7 +301,7 @@ class RowBasedSeatFinder extends AbstractSeatFinder
                     'fixed_seat',
                     'Der gewünschte Platz '.$rowKey.' ist bereits für '
                     .$existingName
-                    .($existingFirstName ? ', '.$existingFirstName : '')
+                    .($existingFirstName !== '' ? ', '.$existingFirstName : '')
                     .' reserviert.'
                 );
 
@@ -431,7 +431,7 @@ class RowBasedSeatFinder extends AbstractSeatFinder
                     && ($searchKey > $key)
                     && ($searchPlace['booking']->number > $found)
                     && ($searchPlace['booking']->number <= $split)
-                    && (! in_array($searchKey, $moved))
+                    && (! in_array($searchKey, $moved, true))
                 ) {
                     $found = $searchPlace['booking']->number;
                     $foundKey = $searchKey;
@@ -444,7 +444,7 @@ class RowBasedSeatFinder extends AbstractSeatFinder
             }
         }
 
-        if ($do && count($moved)) {
+        if ($do && count($moved) > 0) {
             $this->splitRow($key);
             $grid = $this->grid;
             foreach ($moved as $target => $src) {
@@ -489,7 +489,7 @@ class RowBasedSeatFinder extends AbstractSeatFinder
                 $bookingName = $place['booking']->name;
                 /** @var string $bookingFirstName */
                 $bookingFirstName = $place['booking']->first_name;
-                $sortKey = $bookingName.($bookingFirstName ? ', '.$bookingFirstName : '');
+                $sortKey = $bookingName.($bookingFirstName !== '' ? ', '.$bookingFirstName : '');
                 $number += $place['booking']->number;
                 while (isset($final[$sortKey])) {
                     $sortKey .= '_';
@@ -520,13 +520,13 @@ class RowBasedSeatFinder extends AbstractSeatFinder
                 $candidates[$impact][] = $key;
             }
         }
-        if (! count($candidates)) {
+        if (count($candidates) === 0) {
             return false;
         }
         ksort($candidates);
         $targetImpact = array_key_first($candidates);
         $candidates = $candidates[$targetImpact];
-        if (count($candidates)) {
+        if (count($candidates) > 0) {
             $target = $candidates[0];
             $this->capacity -= $targetImpact;
             $this->seat($target, $booking);
@@ -578,7 +578,8 @@ class RowBasedSeatFinder extends AbstractSeatFinder
         $this->splitRow($key);
 
         // 3. place booking
-        $this->grid[$key.chr(65 + $targetSplit)]['booking'] = $booking;
+        // Ohne passenden Split wird der erste Teil des aufgeteilten Platzes verwendet.
+        $this->grid[$key.chr(65 + ($targetSplit ?? 0))]['booking'] = $booking;
     }
 
     /**
@@ -711,7 +712,7 @@ class RowBasedSeatFinder extends AbstractSeatFinder
             $forgetSections = [];
             /** @var SeatingSection $section */
             foreach ($sections as $key => $section) {
-                if (in_array(strtolower($section->title), $excludedSections)) {
+                if (in_array(strtolower($section->title), $excludedSections, true)) {
                     $forgetSections[] = $key;
                 }
             }
@@ -751,8 +752,9 @@ class RowBasedSeatFinder extends AbstractSeatFinder
         }
 
         // see if any rows should be kept back
-        if ($this->service->reserved_places) {
-            foreach (explode(',', $this->service->reserved_places) as $reservedPlace) {
+        $reservedPlaces = $this->service->reserved_places ?? '';
+        if ($reservedPlaces !== '') {
+            foreach (explode(',', $reservedPlaces) as $reservedPlace) {
                 if (! is_numeric($reservedPlace)) {
                     $rowNumber = str_pad((string) preg_replace('/[^0-9]/', '', $reservedPlace), 2, '0', STR_PAD_LEFT);
                     $placeLetter = preg_replace('/[0-9]/', '', $reservedPlace);
@@ -803,9 +805,9 @@ class RowBasedSeatFinder extends AbstractSeatFinder
     {
         $capacity = 0;
         foreach ($this->getAllRows() as $seatingRow) {
-            $capacity += $seatingRow->seats;
+            $capacity += $seatingRow->seats ?? 0;
         }
-        if ($this->service->registration_max) {
+        if ($this->service->registration_max > 0) {
             $capacity = min($capacity, $this->service->registration_max);
         }
 
@@ -824,12 +826,12 @@ class RowBasedSeatFinder extends AbstractSeatFinder
         $seated = 0;
         foreach ($this->grid as $key => $place) {
             if ($place['booking'] === null) {
-                $capacity += $place['row']->seats;
+                $capacity += $place['row']->seats ?? 0;
             } else {
                 $seated += $place['booking']->number;
             }
         }
-        if ($this->service->registration_max) {
+        if ($this->service->registration_max > 0) {
             $capacity = min($capacity, $this->service->registration_max - $seated);
         }
 

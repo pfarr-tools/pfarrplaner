@@ -153,7 +153,7 @@ class LiturgicalTextsController extends Controller
                         $record['needs_replacement'] = $keyCode;
                     }
                 }
-                if (trim($record['text'])) {
+                if (trim($record['text']) !== '') {
                     $records[] = Text::create($record);
                 }
                 $record = $newRecord;

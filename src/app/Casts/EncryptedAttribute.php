@@ -53,7 +53,12 @@ class EncryptedAttribute implements CastsAttributes
     private static function parseKey($key)
     {
         if (Str::startsWith($key, 'base64:')) {
-            return base64_decode(Str::after($key, 'base64:'));
+            $decoded = base64_decode(Str::after($key, 'base64:'), true);
+            if ($decoded === false) {
+                throw new \RuntimeException('Ungueltiger base64-kodierter Anwendungsschluessel.');
+            }
+
+            return $decoded;
         }
 
         return $key;
@@ -64,7 +69,7 @@ class EncryptedAttribute implements CastsAttributes
      */
     public static function getEncrypter()
     {
-        if (! self::$encrypter) {
+        if (self::$encrypter === null) {
             /** @var string $key */
             $key = config('database.key');
             /** @var string $cipher */
@@ -85,7 +90,12 @@ class EncryptedAttribute implements CastsAttributes
             return false;
         }
 
-        $payload = json_decode(base64_decode($string), true);
+        // Strenges Decoding entspricht dem Verhalten von Encrypter::decryptString().
+        $decoded = base64_decode($string, true);
+        if ($decoded === false) {
+            return false;
+        }
+        $payload = json_decode($decoded, true);
 
         return is_array($payload) && isset($payload['mac']);
     }

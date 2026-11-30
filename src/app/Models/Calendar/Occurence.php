@@ -134,7 +134,7 @@ class Occurence extends Model
      */
     public function getLiturgicalInfoAttribute(): array
     {
-        if (! $this->event) {
+        if ($this->event === null) {
             return [];
         }
         if ($this->event->isAlternateProprium) {
@@ -166,7 +166,7 @@ class Occurence extends Model
     public function getAdText(string $adChannelKey, string $defaultTo = ''): string
     {
         $adConfig = $this->getAdConfig($adChannelKey);
-        if ($adConfig) {
+        if ($adConfig !== null) {
             $adText = $adConfig->ad_text ?? '';
         }
 

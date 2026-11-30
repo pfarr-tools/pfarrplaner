@@ -86,7 +86,7 @@ return new class extends Migration
     {
         $songbooks = [];
         foreach (Song::all() as $song) {
-            if ($song->songbook_abbreviation) {
+            if (($song->songbook_abbreviation ?? '') !== '') {
                 $songbooks[$song->songbook_abbreviation] = $song->songbook;
             }
         }
@@ -115,9 +115,9 @@ return new class extends Migration
                     echo 'Found duplicate for Song #'.$song->id.' ('
                         .$song->songbook_abbreviation.' '.$song->reference.' '.$song->title
                         .'): #'.$duplicate->id.' ('.$duplicate->songbook_abbreviation.' '.$duplicate->reference.")\n";
-                    if ($duplicate->songbook_abbreviation) {
+                    if (($duplicate->songbook_abbreviation ?? '') !== '') {
                         $sb2 = Songbook::where('code', $duplicate->songbook_abbreviation)->first();
-                        if ($sb2) {
+                        if ($sb2 !== null) {
                             echo "Attaching songbook {$sb2->id} ({$sb2->code}), {$duplicate->reference} to song #{$song->id}\n";
                             if (! $song->songbooks->pluck('code')->contains($sb2->code)) {
                                 $song->songbooks()->attach([$sb2->id => ['reference' => $duplicate->reference, 'code' => $duplicate->songbook_abbreviation]]);
@@ -148,11 +148,11 @@ return new class extends Migration
                 $song = $data['song'];
                 $reference = SongReference::where('code', $song['songbook_abbreviation'])
                     ->where('reference', $song['reference'])->first();
-                if ($reference) {
+                if ($reference !== null) {
                     $data['song'] = json_decode((string) json_encode($reference), true);
                     $item->update(['serialized_data' => serialize($data)]);
                 } else {
-                    if (trim($song['songbook_abbreviation'].$song['reference'])) {
+                    if (trim($song['songbook_abbreviation'].$song['reference']) !== '') {
                         echo "No reference found for LiturgyItem #{$item->id}: {$song['songbook_abbreviation']} {$song['reference']}\n";
                     }
                 }

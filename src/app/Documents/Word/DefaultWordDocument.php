@@ -246,7 +246,7 @@ class DefaultWordDocument
                     $textRun->addText($item, $block[1] ?? []);
                     $ct++;
                 }
-                if (isset($block[2]) && $block[2]) {
+                if (isset($block[2]) && (bool) $block[2]) {
                     $textRun->addTextBreak();
                 }
             }
@@ -353,12 +353,12 @@ class DefaultWordDocument
             } else {
                 preg_match('/\[(.*)?]/', $paragraph, $matches);
                 $keyWord = '';
-                if (count($matches)) {
+                if (count($matches) > 0) {
                     $keyWord = $matches[1] ?? '';
                     $paragraph = trim(str_replace('['.$keyWord.']', '', $paragraph));
                     $paragraph = strtr($paragraph, ["\r" => '', "\n" => '', '>>' => "\t"]);
                 }
-                if (trim($keyWord) && ($keyWord == $this->recipient)) {
+                if (trim($keyWord) !== '' && ($keyWord == $this->recipient)) {
                     // highlight for current recipient
                     $textRun->addText(
                         $keyWord."\t",
@@ -367,7 +367,7 @@ class DefaultWordDocument
                 } else {
                     $textRun->addText($keyWord."\t", ['size' => 8, 'italic' => true, 'bold' => false]);
                 }
-                if (trim($paragraph)) {
+                if (trim($paragraph) !== '') {
                     $this->renderWithLineBreaks($textRun, $paragraph, $fontOption);
                 }
             }
@@ -416,7 +416,7 @@ class DefaultWordDocument
             $text .= self::extractTextWithBreaksFromDomNode($childNode);
         }
 
-        if (in_array($node->nodeName, ['p', 'div', 'blockquote', 'li', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6'])) {
+        if (in_array($node->nodeName, ['p', 'div', 'blockquote', 'li', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6'], true)) {
             $text = trim($text);
             if ($text === '') {
                 return '';

@@ -80,7 +80,8 @@ class GetLiturgyInfo extends Command
             }
         }
 
-        $only = $this->option('only') ? explode(',', $this->option('only')) : [];
+        $onlyOption = $this->option('only') ?? '';
+        $only = $onlyOption !== '' ? explode(',', $onlyOption) : [];
 
         $this->getOutput()->section('Verzeichnisse lesen');
 

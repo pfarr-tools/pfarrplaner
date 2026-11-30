@@ -171,13 +171,13 @@ class LiturgyService
     public static function getLiturgyByAltPropriumCode($code)
     {
         [$subCode, $year] = explode('-', $code);
-        if (! $year) {
+        if ($year === '') {
             return [];
         }
-        if (! $subCode) {
+        if ($subCode === '') {
             return [];
         }
-        if ($lectionaryYear = static::getLectionaryYear($year)) {
+        if (($lectionaryYear = static::getLectionaryYear($year)) !== []) {
             /** @var array<string, mixed> $lectionaryData */
             $lectionaryData = $lectionaryYear[$subCode] ?? [];
 

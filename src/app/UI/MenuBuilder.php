@@ -86,7 +86,7 @@ class MenuBuilder
                     $items = $module->addItems($items);
                 }
             }
-            if (count($items)) {
+            if (count($items) > 0) {
                 if ($groupTitle != 'default') {
                     $menu[] = $groupTitle;
                 }

@@ -125,7 +125,7 @@ class NameService
             }
 
             $contextResult = self::identifyFromContext($result['input'], $lookupCandidates);
-            if ($contextResult) {
+            if ($contextResult !== null) {
                 $results[$key] = $contextResult;
             }
         }
@@ -359,7 +359,7 @@ class NameService
 
         while (count($parts) > 1) {
             $candidate = $parts[0];
-            if (! preg_match('/\.$/u', $candidate)) {
+            if (preg_match('/\.$/u', $candidate) !== 1) {
                 break;
             }
             $title[] = array_shift($parts);
@@ -474,7 +474,7 @@ class NameService
         }
 
         $matchedCandidate = self::matchContextCandidate($cleanedInput, $candidates);
-        if (! $matchedCandidate) {
+        if ($matchedCandidate === null) {
             return null;
         }
 
@@ -515,7 +515,7 @@ class NameService
         }
 
         $scoredMatches = self::findScoredContextMatches($input, $parsed, $candidates);
-        if (! $scoredMatches) {
+        if ($scoredMatches === []) {
             return null;
         }
 
@@ -551,20 +551,20 @@ class NameService
     {
         $normalized = self::normalizeName($input);
         $parts = preg_split('/\s+/u', $normalized);
-        if (! $parts || (count($parts) > 2)) {
+        if ($parts === false || $parts === [] || count($parts) > 2) {
             return [];
         }
 
         $firstInitial = '';
         $lastName = '';
 
-        if ((count($parts) === 2) && preg_match('/^[[:alpha:]]\.$/u', $parts[0])) {
+        if ((count($parts) === 2) && preg_match('/^[[:alpha:]]\.$/u', $parts[0]) === 1) {
             $firstInitial = mb_substr($parts[0], 0, 1);
             $lastName = $parts[1];
-        } elseif ((count($parts) === 2) && preg_match('/^[[:alpha:]]\.$/u', $parts[1])) {
+        } elseif ((count($parts) === 2) && preg_match('/^[[:alpha:]]\.$/u', $parts[1]) === 1) {
             $firstInitial = mb_substr($parts[1], 0, 1);
             $lastName = $parts[0];
-        } elseif ((count($parts) === 1) && preg_match('/^([[:alpha:]])\.\s*([[:alpha:]\-]+)$/u', $normalized, $matches)) {
+        } elseif ((count($parts) === 1) && preg_match('/^([[:alpha:]])\.\s*([[:alpha:]\-]+)$/u', $normalized, $matches) === 1) {
             $firstInitial = $matches[1];
             $lastName = $matches[2];
         }

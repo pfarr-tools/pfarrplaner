@@ -443,7 +443,7 @@ class Funeral extends AbstractModel implements HasDAVCalendarItems
      */
     public function getAgeAttribute()
     {
-        if (($this->dob) && ($this->dod)) {
+        if ($this->dob !== null && $this->dod !== null) {
             return abs((int) $this->dod->diffInYears($this->dob));
         }
 
@@ -502,7 +502,7 @@ class Funeral extends AbstractModel implements HasDAVCalendarItems
             ];
         }
 
-        if ($config['include_rite_anniversaries']) {
+        if ((bool) ($config['include_rite_anniversaries'] ?? false)) {
             $date = $service?->date;
             if ($date === null) {
                 return $records;

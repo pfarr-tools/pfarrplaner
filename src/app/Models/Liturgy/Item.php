@@ -141,7 +141,7 @@ class Item extends Model
             } else {
                 continue;
             }
-            if ((! $type) || (! $id)) {
+            if (! (bool) $type || ! (bool) $id) {
                 continue;
             }
             if (! is_string($id) && ! is_int($id)) {
@@ -203,7 +203,7 @@ class Item extends Model
         }
         $bible = new BibleText;
         $bibleText = [];
-        if ($reference) {
+        if ($reference !== '') {
             /** @var array{parsed: array<int, array<string, mixed>>} $parsedReference */
             $parsedReference = ReferenceParser::getInstance()->parse($reference);
             $bibleText = $bible->get($parsedReference);
@@ -216,7 +216,7 @@ class Item extends Model
                 $text .= $verse['verse'].' '.$verse['text'].' ';
             }
         }
-        $data['text'] = trim($text) ? trim($text).' ('.$reference.')' : '';
+        $data['text'] = trim($text) !== '' ? trim($text).' ('.$reference.')' : '';
         $this->data = $data;
     }
 

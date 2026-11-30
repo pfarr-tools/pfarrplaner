@@ -63,9 +63,9 @@ class SermonTextLiturgySheet extends AbstractLiturgySheet
 
         // heading
 
-        if ($this->service->sermon) {
+        if ($this->service->sermon !== null) {
             $doc->getSection()->addTitle($this->service->sermon->title, 1);
-            if ($this->service->sermon->subtitle) {
+            if ($this->service->sermon->subtitle !== null && $this->service->sermon->subtitle !== '') {
                 $doc->getSection()->addTitle($this->service->sermon->subtitle, 2);
             }
             $doc->getSection()->addTextBreak();
@@ -79,7 +79,7 @@ class SermonTextLiturgySheet extends AbstractLiturgySheet
             }
         }
 
-        return $doc->sendToBrowser($this->getFileName($service, ($this->service->sermon ? ' - '.$this->service->sermon->title : '')));
+        return $doc->sendToBrowser($this->getFileName($service, ($this->service->sermon !== null ? ' - '.$this->service->sermon->title : '')));
     }
 
     /**
@@ -112,7 +112,7 @@ class SermonTextLiturgySheet extends AbstractLiturgySheet
         if ($this->service->sermon === null) {
             $doc->renderNormalText('Für diesen Gottesdienst wurde noch keine Predigt angelegt.', ['italic' => true]);
         } else {
-            if (! $this->service->sermon->text) {
+            if ($this->service->sermon->text === null || $this->service->sermon->text === '') {
                 return;
             }
             $text = strtr($this->service->sermon->text, [
@@ -123,7 +123,7 @@ class SermonTextLiturgySheet extends AbstractLiturgySheet
             ]);
             $dom = DefaultWordDocument::createDomDocumentFromHtml($text);
             $body = $dom->getElementsByTagName('body')->item(0);
-            if (! $body) {
+            if ($body === null) {
                 return;
             }
             $nodes = [];

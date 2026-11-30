@@ -98,7 +98,7 @@ class ICalController extends Controller
     protected function checkToken($token)
     {
         $tokenUser = ApiTokenAuthenticator::findUser((string) $token);
-        if (! $tokenUser || $tokenUser->two_factor_recovery_required_at) {
+        if ($tokenUser === null || $tokenUser->two_factor_recovery_required_at !== null) {
             abort(401);
         }
         $this->user = $tokenUser;
@@ -229,9 +229,9 @@ class ICalController extends Controller
     public function export(Request $request, User $user, string $token, string $key)
     {
         $tokenUser = ApiTokenAuthenticator::findUser((string) $token);
-        if (! $tokenUser
+        if ($tokenUser === null
             || $tokenUser->getKey() !== $user->getKey()
-            || $tokenUser->two_factor_recovery_required_at) {
+            || $tokenUser->two_factor_recovery_required_at !== null) {
             return abort(403);
         }
 

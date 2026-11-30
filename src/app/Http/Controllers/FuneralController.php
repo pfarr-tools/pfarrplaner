@@ -159,13 +159,13 @@ class FuneralController extends AbstractCRUDController
             $time = $date->format('H:i');
             $ccLocation = $request->input('cc_location') ?: '';
         } else {
-            if ($data['location']) {
+            if ($data['location'] !== 0) {
                 $location = Location::find((int) $data['location']);
                 abort_unless($location instanceof Location, 404);
                 $time = $date->format('H:i');
-                $ccLocation = $request->input('cc_location') ?: ($request->input(
-                    'cc'
-                ) ? $location->cc_default_location : '');
+                $ccLocationInput = $request->input('cc_location');
+                $cc = $request->input('cc');
+                $ccLocation = (bool) $ccLocationInput ? $ccLocationInput : ((bool) $cc ? $location->cc_default_location : '');
             } else {
                 $time = $date->format('H:i');
                 $ccLocation = $request->input('cc_location') ?: '';
@@ -175,7 +175,7 @@ class FuneralController extends AbstractCRUDController
         $service = Service::create(
             [
                 'date' => $date,
-                'location_id' => ($location ? $location->id : null),
+                'location_id' => ($location !== null ? $location->id : null),
                 'special_location' => $specialLocation ?? null,
                 'city_id' => $city->id,
                 'others' => '',
@@ -227,7 +227,7 @@ class FuneralController extends AbstractCRUDController
      */
     protected function getResourcesForEditor(Request $request, $funeral = null): array
     {
-        if ($funeral?->service) {
+        if ($funeral?->service !== null) {
             $funeral->service->setAppends(['pastors', 'locationText', 'timeText']);
         }
         $pronounSets = PronounSets::toArray();

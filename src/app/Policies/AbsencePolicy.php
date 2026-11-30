@@ -68,7 +68,7 @@ class AbsencePolicy
             return true;
         }
 
-        return $user->manage_absences || $user->hasPermissionTo('fremden-urlaub-bearbeiten');
+        return (bool) $user->manage_absences || $user->hasPermissionTo('fremden-urlaub-bearbeiten');
     }
 
     /**

@@ -135,7 +135,7 @@ class BaptismController extends AbstractCRUDController
             ->inCities($user->cities)
             ->startingFrom(Carbon::now())
             ->ordered();
-        if ($baptism?->service_id) {
+        if ($baptism !== null && $baptism->service_id !== null && $baptism->service_id !== 0) {
             $baptismalServicesQuery->orWhere('services.id', (int) $baptism->service_id);
         }
         $baptismalServices = $baptismalServicesQuery->get();
@@ -163,7 +163,7 @@ class BaptismController extends AbstractCRUDController
                     ).' Uhr ('.$service->locationText().'), '
                         .($service->titleText() == 'GD' ? '' : $service->titleText(false).', ')
                         .$service->participantsText('P')
-                        .(count($service->baptisms) ? ' [bisherige Taufen: '.count($service->baptisms).']' : ''),
+                        .(count($service->baptisms) > 0 ? ' [bisherige Taufen: '.count($service->baptisms).']' : ''),
                     'category' => $category,
                 ];
             }

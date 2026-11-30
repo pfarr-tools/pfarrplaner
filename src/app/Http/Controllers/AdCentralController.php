@@ -46,7 +46,7 @@ class AdCentralController extends Controller
     public function stories(Request $request): View
     {
         $userId = null;
-        if (! $request->user()) {
+        if ($request->user() === null) {
             if ($request->has('user')) {
                 $userId = $request->input('user');
             }

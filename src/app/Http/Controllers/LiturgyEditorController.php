@@ -114,7 +114,7 @@ class LiturgyEditorController extends Controller
      */
     public function download(Request $request, Service $service, string $key)
     {
-        if (! Auth::check() && ! $request->hasValidSignature()) {
+        if (! Auth::check() && ! (bool) $request->hasValidSignature()) {
             abort(401);
         }
 
@@ -216,10 +216,10 @@ class LiturgyEditorController extends Controller
         $services = [];
         foreach ($services3 as $service) {
             $service->load(['day', 'location']);
-            if ($service->day !== null && $service->date !== null) {
+            if ($service->day !== null) {
                 $services[$service->dateTime->timestamp.$service->id] = [
                     'id' => $service->id,
-                    'text' => trim(($service->day ? $service->date->format('d.m.Y') : '').' '.$service->timeText().' '.$service->titleText().' ('.$service->locationText().')'),
+                    'text' => trim(($service->date?->format('d.m.Y') ?? '').' '.$service->timeText().' '.$service->titleText().' ('.$service->locationText().')'),
                 ];
             }
         }

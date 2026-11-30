@@ -43,14 +43,14 @@ class CommentPolicy
     {
         $service = $this->resolveOwningService($owner);
 
-        return $service ? $user->can('update', $service) : false;
+        return $service !== null ? $user->can('update', $service) : false;
     }
 
     public function delete(User $user, Comment $comment): bool
     {
         $service = $this->resolveOwningService($comment->commentable);
 
-        return $service ? $user->can('update', $service) : false;
+        return $service !== null ? $user->can('update', $service) : false;
     }
 
     protected function resolveOwningService(mixed $owner): ?Service

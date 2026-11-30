@@ -41,7 +41,7 @@ class PoolmasterPolicy
         }
 
         $poolmasterUser = $poolmaster->user;
-        if (! $poolmasterUser) {
+        if ($poolmasterUser === null) {
             return false;
         }
 

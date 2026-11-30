@@ -172,7 +172,7 @@ class FirstRunInstallerService
         $line = $key.'='.$this->formatEnvironmentValue($value);
         $pattern = '/^'.preg_quote($key, '/').'=.*$/m';
 
-        if (preg_match($pattern, $template)) {
+        if (preg_match($pattern, $template) === 1) {
             return preg_replace($pattern, $line, $template, 1) ?? $template;
         }
 
@@ -192,7 +192,7 @@ class FirstRunInstallerService
             return '';
         }
 
-        if (preg_match('/[\s#"\']/', $value)) {
+        if (preg_match('/[\s#"\']/', $value) === 1) {
             return '"'.addcslashes($value, '\\"').'"';
         }
 

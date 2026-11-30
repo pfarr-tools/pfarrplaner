@@ -231,7 +231,7 @@ class RitesReport extends AbstractWordDocumentReport
      */
     public function renderBaptisms(Section $section, Collection $baptisms): void
     {
-        if (! count($baptisms)) {
+        if (count($baptisms) === 0) {
             return;
         }
         $this->heading($section, 'Getauft wurden:');
@@ -254,7 +254,7 @@ class RitesReport extends AbstractWordDocumentReport
      */
     public function renderWeddings(Section $section, Collection $weddings): void
     {
-        if (! count($weddings)) {
+        if (count($weddings) === 0) {
             return;
         }
         $this->heading($section, 'Kirchlich getraut wurden:');
@@ -275,7 +275,7 @@ class RitesReport extends AbstractWordDocumentReport
                     /** @var string|null $birthName */
                     $birthName = $wedding->$nameField;
 
-                    $partners[] = $name->format(NameService::FIRST_LAST).($birthName ? ', geb. '.$birthName : '');
+                    $partners[] = $name->format(NameService::FIRST_LAST).($birthName !== null && $birthName !== '' ? ', geb. '.$birthName : '');
                 }
                 $run->addText(implode(' und ', $partners));
                 $run->addTextBreak();
@@ -288,7 +288,7 @@ class RitesReport extends AbstractWordDocumentReport
      */
     public function renderBaptismDates(Section $section, Collection $baptismalServices): void
     {
-        if (! count($baptismalServices)) {
+        if (count($baptismalServices) === 0) {
             return;
         }
         $this->heading($section, 'Nächste Tauftermine:');
@@ -316,7 +316,7 @@ class RitesReport extends AbstractWordDocumentReport
      */
     public function renderFunerals(Section $section, Collection $funerals): void
     {
-        if (! count($funerals)) {
+        if (count($funerals) === 0) {
             return;
         }
         $this->heading($section, 'Bestattet wurden:');
@@ -331,7 +331,7 @@ class RitesReport extends AbstractWordDocumentReport
                 $name = NameService::fromName($buriedName);
                 $run->addText(
                     $name->format(NameService::FIRST_LAST)
-                    .($funeral->birthName ? ', geb. '.$funeral->birthName : '')
+                    .($funeral->birthName !== null && $funeral->birthName !== '' ? ', geb. '.$funeral->birthName : '')
                     .', '.$funeral->age.' Jahre'
                 );
                 $run->addTextBreak();

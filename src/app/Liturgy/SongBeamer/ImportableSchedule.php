@@ -191,7 +191,7 @@ class ImportableSchedule
         $zipPath = tempnam(sys_get_temp_dir(), 'pp_sb_');
         $zip = new ZipArchive;
         $res = $zip->open($zipPath, ZipArchive::CREATE);
-        if (! $res) {
+        if ($res !== true) {
             throw new ErrorException('Could not create ZIP file at '.$zipPath);
         }
 

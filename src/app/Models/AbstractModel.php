@@ -122,10 +122,10 @@ class AbstractModel extends Model
      */
     public static function getAdminModuleConfig()
     {
-        if (! static::$adminIcon) {
+        if (static::$adminIcon === '') {
             return false;
         }
-        if (! Auth::user() || ! Auth::user()->can('index', get_called_class())) {
+        if (Auth::user() === null || ! Auth::user()->can('index', get_called_class())) {
             return false;
         }
 
@@ -210,7 +210,7 @@ class AbstractModel extends Model
      */
     public static function getVuePath(string $page)
     {
-        return (static::$path ? Str::ucfirst(static::$path).'/' : '')
+        return (static::$path !== '' ? Str::ucfirst(static::$path).'/' : '')
             .Str::ucfirst(static::relatedName('###/'.Str::ucfirst($page)));
     }
 
@@ -250,10 +250,10 @@ class AbstractModel extends Model
 
             foreach ($records as $routeKey => $routeData) {
                 $routeClassPrefix = $routeClassPrefixes[$routeClass] ?? $routeClass;
-                $keyPrefix = $routeClassPrefix ? str_replace('/', '.', $routeClassPrefix).'.' : '';
+                $keyPrefix = $routeClassPrefix !== '' ? str_replace('/', '.', $routeClassPrefix).'.' : '';
                 $fullRouteName = $keyPrefix.(Str::contains($routeData[1], '#p#') ? static::pluralKey(
                 ) : static::singularKey()).'.'.$routeKey;
-                $routeData[1] = '/'.($routeClassPrefix ? $routeClassPrefix.'/' : '').static::relatedUrl(
+                $routeData[1] = '/'.($routeClassPrefix !== '' ? $routeClassPrefix.'/' : '').static::relatedUrl(
                     $routeData[1]
                 );
                 $myRoutes[$routeClass][$fullRouteName] = [
@@ -296,7 +296,7 @@ class AbstractModel extends Model
     {
         $routeName = static::getSingleRouteName($routeClass, $verb);
 
-        return $routeName ? route($routeName) : '';
+        return $routeName !== '' ? route($routeName) : '';
     }
 
     /**

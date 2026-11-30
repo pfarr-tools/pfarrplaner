@@ -23,12 +23,12 @@ trait TracksDeletedByTrait
     public static function bootTracksDeletedByTrait(): void
     {
         static::deleted(function (Model $model): void {
-            if (method_exists($model, 'isForceDeleting') && $model->isForceDeleting()) {
+            if (method_exists($model, 'isForceDeleting') && (bool) $model->isForceDeleting()) {
                 return;
             }
 
             $deletedBy = Auth::id();
-            if (! $deletedBy) {
+            if ($deletedBy === null || $deletedBy === 0 || $deletedBy === '') {
                 return;
             }
 

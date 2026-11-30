@@ -80,7 +80,7 @@ class LiturgyItemController extends Controller
         abort_unless((int) $item->liturgy_block_id === (int) $block->id, 404);
         $data = $this->validateRequest($request);
         $item->update($data);
-        if ($data['data']) {
+        if ((bool) $data['data']) {
             /** @var array<string, mixed> $itemData */
             $itemData = $data['data'];
             $item->data = $itemData;

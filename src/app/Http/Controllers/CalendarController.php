@@ -112,7 +112,7 @@ class CalendarController extends Controller
             ->visibleForCities($cities)
             ->get();
 
-        if (! count($days)) {
+        if (count($days) === 0) {
             $days = CalendarService::initializeMonth($year, $month);
         }
 
@@ -153,7 +153,7 @@ class CalendarController extends Controller
             ->inCities($cities->pluck('id'))
             ->orderBy('time');
 
-        if (count($filteredLocations)) {
+        if (count($filteredLocations) > 0) {
             $serviceQuery->whereIn('location_id', $filteredLocations);
         }
 
@@ -168,7 +168,7 @@ class CalendarController extends Controller
         $highlight = $request->input('highlight', 0);
 
         // save current display settings for slave displays to follow
-        if (! $slave) {
+        if (! (bool) $slave) {
             $currentDisplayMonth = $user->getSetting('display-month', 999);
             $currentDisplayYear = $user->getSetting('display-year', 999);
             if (($month != $currentDisplayMonth) || ($year != $currentDisplayYear)) {
@@ -230,7 +230,7 @@ class CalendarController extends Controller
             $month = 12;
         }
 
-        if ((! $year) || (! $month) || (! is_numeric($month)) || (! is_numeric($year)) || (! checkdate($month, 1, $year))) {
+        if (($year === 0) || ($month === 0) || (! is_numeric($month)) || (! is_numeric($year)) || (! checkdate($month, 1, $year))) {
             $year = $defaultYear;
             $month = $defaultMonth;
         }
@@ -241,7 +241,7 @@ class CalendarController extends Controller
 
         $data = compact('month', 'year');
         $slave = $request->input('slave', 0);
-        if ($slave) {
+        if ((bool) $slave) {
             $data = array_merge($data, compact('slave'));
         }
 

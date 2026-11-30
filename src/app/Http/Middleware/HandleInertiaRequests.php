@@ -90,7 +90,7 @@ class HandleInertiaRequests extends Middleware
                 'warning' => fn () => $request->session()->get('warning'),
                 'error' => fn () => $request->session()->get('error'),
             ],
-            'dev' => config('app.dev') ? true : false,
+            'dev' => (bool) config('app.dev'),
             'demo' => config('app.demo_mode'),
             'package' => fn () => PackageService::info(),
             'route' => fn () => Route::currentRouteName(),
@@ -106,9 +106,9 @@ class HandleInertiaRequests extends Middleware
             ],
         ]);
 
-        if ($user = Auth::user()) {
+        if (($user = Auth::user()) !== null) {
             $data = array_merge($data, [
-                'currentUser' => fn () => $request->user()
+                'currentUser' => fn () => $request->user() !== null
                     ? new UserResource($request->user())
                     : null,
                 'sessionId' => fn () => $request->session()->getId(),
@@ -129,7 +129,7 @@ class HandleInertiaRequests extends Middleware
      */
     private function resolveHelpPage(?string $routeName): string
     {
-        if (! $routeName) {
+        if ($routeName === null || $routeName === '') {
             return 'benutzerhandbuch';
         }
         /** @var array<string, mixed> $manualConfig */

@@ -48,8 +48,8 @@ class AttachmentUploadService
     {
         $targetType = $input['target_type'] ?? '';
         $targetClass = is_string($targetType) ? (self::TARGETS[$targetType] ?? null) : null;
-        $target = $targetClass ? $targetClass::query()->whereKey($input['target_id'])->firstOrFail() : null;
-        if (! $target) {
+        $target = $targetClass !== null ? $targetClass::query()->whereKey($input['target_id'])->firstOrFail() : null;
+        if ($target === null) {
             throw ValidationException::withMessages(['target_type' => 'Ungültiges Uploadziel.']);
         }
         Gate::forUser($user)->authorize('update', $target);
@@ -103,7 +103,7 @@ class AttachmentUploadService
         if (strlen($content) !== $expectedLength) {
             throw ValidationException::withMessages(['chunk' => 'Die Chunk-Größe ist ungültig.']);
         }
-        if (! $checksum || ! hash_equals(strtolower($checksum), hash('sha256', $content))) {
+        if (! is_string($checksum) || $checksum === '' || ! hash_equals(strtolower($checksum), hash('sha256', $content))) {
             throw ValidationException::withMessages(['checksum' => 'Die Chunk-Prüfsumme ist ungültig.']);
         }
 
@@ -123,7 +123,7 @@ class AttachmentUploadService
     {
         $this->assertOwner($user, $session);
         $this->authorizeTarget($user, $session);
-        if ($session->attachment_id) {
+        if ($session->attachment_id !== null) {
             return $session->attachment()->firstOrFail();
         }
         abort_unless($session->expires_at->isFuture(), 404);
@@ -143,12 +143,12 @@ class AttachmentUploadService
             $lockedSession = AttachmentUploadSession::query()->lockForUpdate()->findOrFail($session->id);
             $this->assertOwner($user, $lockedSession);
             $this->authorizeTarget($user, $lockedSession);
-            if ($lockedSession->attachment_id) {
+            if ($lockedSession->attachment_id !== null) {
                 Storage::delete($path);
 
                 return $lockedSession->attachment()->firstOrFail();
             }
-            if ($lockedSession->cut) {
+            if (($lockedSession->cut ?? '') !== '') {
                 Attachment::query()
                     ->where('attachable_type', $lockedSession->attachable_type)
                     ->where('attachable_id', $lockedSession->attachable_id)
@@ -206,7 +206,7 @@ class AttachmentUploadService
     private function assertSession(User $user, AttachmentUploadSession $session): void
     {
         $this->assertOwner($user, $session);
-        abort_unless(! $session->completed_at && $session->expires_at->isFuture(), 404);
+        abort_unless($session->completed_at === null && $session->expires_at->isFuture(), 404);
     }
 
     /** Assert that a session belongs to the current user. */
@@ -219,11 +219,11 @@ class AttachmentUploadService
     private function authorizeTarget(User $user, AttachmentUploadSession $session): Model
     {
         $targetClass = self::TARGETS[$session->attachable_type] ?? null;
-        if (! $targetClass) {
+        if ($targetClass === null) {
             abort(404);
         }
         $target = $targetClass::find($session->attachable_id);
-        if (! $target) {
+        if ($target === null) {
             abort(404);
         }
         Gate::forUser($user)->authorize('update', $target);

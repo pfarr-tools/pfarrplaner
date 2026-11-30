@@ -49,11 +49,11 @@ class AttachmentPolicy
     {
         $attachable = $attachment->resolveAttachableIncludingTrashed();
 
-        if (! $attachable) {
+        if ($attachable === null) {
             return false;
         }
 
-        if (method_exists($attachable, 'trashed') && $attachable->trashed()) {
+        if (method_exists($attachable, 'trashed') && $attachable->trashed() === true) {
             return false;
         }
 
@@ -62,12 +62,12 @@ class AttachmentPolicy
             $service = $attachable;
         } elseif (method_exists($attachable, 'service')) {
             $service = $attachable->getRelationValue('service');
-            if (($service === null) && isset($attachable->service_id) && $attachable->service_id) {
+            if (($service === null) && ! empty($attachable->service_id)) {
                 $service = Service::withTrashed()->find($attachable->service_id);
             }
         }
 
-        if ($service instanceof Model && method_exists($service, 'trashed') && $service->trashed()) {
+        if ($service instanceof Model && method_exists($service, 'trashed') && $service->trashed() === true) {
             return false;
         }
 

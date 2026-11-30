@@ -50,7 +50,7 @@ class UpdateWedding extends AbstractUpdateAction implements UpdatesWeddings
         $validated = Validator::make($input, Wedding::$validationRules)->validateWithBag('updateWedding');
 
         $wedding->update($this->normalizeValidatedInput($validated));
-        if ($wedding->service) {
+        if ($wedding->service !== null) {
             $wedding->service->setDefaultOfferingValues();
             $wedding->service->save();
             ServiceUpdated::dispatch($wedding->service, $wedding->service->participants);

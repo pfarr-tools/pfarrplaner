@@ -54,7 +54,8 @@ class ServiceRequest extends FormRequest
             return false;
         }
 
-        if ($service = $this->route('service')) {
+        $service = $this->route('service');
+        if ($service !== null && $service !== '') {
             return $actor->can('update', $service);
         } else {
             return $actor->can('create', Service::class);
@@ -146,7 +147,7 @@ class ServiceRequest extends FormRequest
 
         if (isset($data['location_id']) || isset($data['special_location'])) {
             // set location
-            if ($data['special_location'] ?? false) {
+            if ((bool) ($data['special_location'] ?? false)) {
                 $data['location_id'] = null;
             } else {
                 $location = Location::query()->whereKey($data['location_id'])->first();
@@ -157,14 +158,15 @@ class ServiceRequest extends FormRequest
             }
 
             // set time and place
-            if ($data['special_location'] = ($data['special_location'] ?? '')) {
+            $data['special_location'] = $data['special_location'] ?? '';
+            if ((bool) $data['special_location']) {
                 $data['location_id'] = 0;
                 $data['time'] = $data['time'] ?: '';
                 $data['cc_location'] = $data['cc_location'] ?: '';
             } elseif (isset($data['location_id'])) {
                 /** @var int|string $locationId */
                 $locationId = $data['location_id'] ?: 0;
-                if ($locationId) {
+                if ($locationId !== 0 && $locationId !== '') {
                     $location = Location::query()->whereKey($locationId)->first();
                     if ($location === null) {
                         $data['special_location'] = (string) $locationId;
@@ -176,7 +178,7 @@ class ServiceRequest extends FormRequest
                     }
                     $data['location_id'] = $locationId;
                     $data['time'] = $data['time'] ?: $location->default_time;
-                    $data['cc_location'] = $data['cc_location'] ?? ($data['cc'] ? $location->cc_default_location : '');
+                    $data['cc_location'] = $data['cc_location'] ?? ((bool) $data['cc'] ? $location->cc_default_location : '');
                 } else {
                     $data['time'] = $data['time'] ?: '';
                     $data['cc_location'] = $data['cc_location'] ?: '';

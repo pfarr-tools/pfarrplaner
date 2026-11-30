@@ -142,7 +142,7 @@ HTML;
      */
     protected static function applyDefaultPdfTitle(string $html, string $viewName): string
     {
-        if (preg_match('/<title\\b[^>]*>(.*?)<\\/title>/is', $html, $matches)
+        if (preg_match('/<title\\b[^>]*>(.*?)<\\/title>/is', $html, $matches) === 1
             && trim(strip_tags($matches[1])) !== '') {
             return $html;
         }
@@ -155,7 +155,7 @@ HTML;
         );
         $titleTag = '<title>'.$title.'</title>';
 
-        if (preg_match('/<title\\b[^>]*>.*?<\\/title>/is', $html)) {
+        if (preg_match('/<title\\b[^>]*>.*?<\\/title>/is', $html) === 1) {
             return (string) preg_replace('/<title\\b[^>]*>.*?<\\/title>/is', $titleTag, $html, 1);
         }
 

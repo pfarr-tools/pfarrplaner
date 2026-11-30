@@ -19,7 +19,7 @@ class PasskeyLoginResponse implements PasskeyLoginResponseContract
         $guard = config('passkeys.guard');
         $user = Auth::guard(is_string($guard) ? $guard : null)->user();
 
-        if ($user?->two_factor_recovery_required_at) {
+        if ($user?->two_factor_recovery_required_at !== null) {
             $target = route('user.two-factor.recovery');
         } else {
             $target = redirect()->intended(config('passkeys.redirect', '/'))->getTargetUrl();

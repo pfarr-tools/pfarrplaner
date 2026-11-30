@@ -131,7 +131,7 @@ class Location extends AbstractModel
      */
     public function getFullNameAttribute()
     {
-        if (! $this->city) {
+        if ($this->city === null) {
             return '';
         }
         $name = $this->name;

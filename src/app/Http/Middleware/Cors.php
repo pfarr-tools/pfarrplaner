@@ -52,7 +52,7 @@ class Cors
         /** @var Response|JsonResponse $response */
         $response = $next($request);
 
-        if ($corsOrigin) {
+        if ((bool) $corsOrigin) {
             abort_unless(is_string($corsOrigin), 400);
 
             return $response

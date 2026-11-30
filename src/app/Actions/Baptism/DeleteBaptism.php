@@ -56,7 +56,7 @@ class DeleteBaptism extends AbstractDeleteAction implements DeletesBaptisms
     {
         Gate::forUser($user)->authorize('delete', $baptism);
 
-        $redirect = $baptism->service
+        $redirect = $baptism->service !== null
             ? route('service.edit', ['service' => $this->getServiceSlug($baptism->service), 'tab' => 'rites'])
             : route('home');
         $result = $baptism->delete();

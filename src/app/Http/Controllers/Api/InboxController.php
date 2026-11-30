@@ -49,7 +49,7 @@ class InboxController extends Controller
         }
 
         $files = collect(glob(storage_path($inboxPath.'/*')) ?: [])->filter(function (string $item) {
-            return is_file($item) && in_array(pathinfo($item, PATHINFO_EXTENSION), self::ALLOWED_EXTENSIONS);
+            return is_file($item) && in_array(pathinfo($item, PATHINFO_EXTENSION), self::ALLOWED_EXTENSIONS, true);
         })->map(function ($item) {
             $extension = strtolower(pathinfo($item, PATHINFO_EXTENSION));
             $size = filesize($item);
@@ -77,10 +77,10 @@ class InboxController extends Controller
         $directory = is_string($inboxPath) && $inboxPath !== '' ? realpath(storage_path($inboxPath)) : false;
         $basename = basename($filename);
         $extension = strtolower(pathinfo($basename, PATHINFO_EXTENSION));
-        $path = $directory ? realpath($directory.'/'.$basename) : false;
+        $path = $directory !== false ? realpath($directory.'/'.$basename) : false;
 
         abort_unless(
-            $directory && $path && str_starts_with($path, $directory.DIRECTORY_SEPARATOR)
+            $directory !== false && $path !== false && str_starts_with($path, $directory.DIRECTORY_SEPARATOR)
                 && in_array($extension, self::ALLOWED_EXTENSIONS, true),
             404
         );

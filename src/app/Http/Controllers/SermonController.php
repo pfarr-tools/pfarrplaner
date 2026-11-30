@@ -66,7 +66,7 @@ class SermonController extends Controller
     {
         Gate::authorize('update', $service);
         $sermon = $service->sermon;
-        if ($sermon) {
+        if ($sermon !== null) {
             $services = $sermon->services;
         } else {
             $services = collect([$service]);
@@ -156,7 +156,7 @@ class SermonController extends Controller
     public function readerByService(Service $service): Response
     {
         Gate::authorize('update', $service);
-        if (! $service->sermon_id) {
+        if ($service->sermon_id === null || $service->sermon_id === 0) {
             abort(404);
         }
 

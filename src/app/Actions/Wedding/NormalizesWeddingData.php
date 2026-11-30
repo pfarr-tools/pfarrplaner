@@ -56,7 +56,7 @@ trait NormalizesWeddingData
     {
         if (! empty($serviceId) && ! $user->isAdmin) {
             $service = Service::find($serviceId);
-            $allowed = $service && $user->writableCities->pluck('id')->contains((int) $service->city_id);
+            $allowed = $service !== null && $user->writableCities->pluck('id')->contains((int) $service->city_id);
             if (! $allowed) {
                 throw ValidationException::withMessages(['service_id' => 'Für diesen Gottesdienst fehlen Schreibrechte.']);
             }
@@ -87,14 +87,14 @@ trait NormalizesWeddingData
      */
     protected function parseDate($value): ?Carbon
     {
-        if (! $value) {
+        if (empty($value)) {
             return null;
         }
         if ($value instanceof Carbon) {
             return $value;
         }
         /** @var string|int|float|DateTimeInterface $value */
-        if (is_scalar($value) && preg_match('/^\d{2}\.\d{2}\.\d{4}$/', (string) $value)) {
+        if (is_scalar($value) && preg_match('/^\d{2}\.\d{2}\.\d{4}$/', (string) $value) === 1) {
             return Carbon::createFromFormat('d.m.Y', (string) $value);
         }
 
@@ -106,14 +106,14 @@ trait NormalizesWeddingData
      */
     protected function parseDateTime($value): ?Carbon
     {
-        if (! $value) {
+        if (empty($value)) {
             return null;
         }
         if ($value instanceof Carbon) {
             return $value;
         }
         /** @var string|int|float|DateTimeInterface $value */
-        if (is_scalar($value) && preg_match('/^\d{2}\.\d{2}\.\d{4} \d{2}:\d{2}$/', (string) $value)) {
+        if (is_scalar($value) && preg_match('/^\d{2}\.\d{2}\.\d{4} \d{2}:\d{2}$/', (string) $value) === 1) {
             $parsed = Carbon::createFromFormat('d.m.Y H:i', (string) $value, 'Europe/Berlin');
 
             return ($parsed ?: Carbon::parse($value, 'Europe/Berlin'))->setTimezone('UTC');

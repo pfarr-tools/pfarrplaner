@@ -57,7 +57,7 @@ class WeddingsHomeScreenTab extends AbstractHomeScreenTab
 
     public function getTitle(): string
     {
-        if ($this->config['mine']) {
+        if ((bool) $this->config['mine']) {
             return 'Meine Trauungen';
         }
 
@@ -103,13 +103,13 @@ class WeddingsHomeScreenTab extends AbstractHomeScreenTab
         $start = Carbon::now()->setTime(0, 0, 0);
         $end = Carbon::now()->addMonths(2);
 
-        $order = $this->config['newestFirst'] ? 'desc' : 'asc';
+        $order = (bool) $this->config['newestFirst'] ? 'desc' : 'asc';
 
         $query = Wedding::with(['service'])
             ->select('weddings.*')
             ->join('services', 'weddings.service_id', 'services.id')
             ->whereHas('service', function ($service) {
-                if (! $this->config['excludeProcessed']) {
+                if (! (bool) $this->config['excludeProcessed']) {
                     $service->startingFrom(Carbon::now()->subWeeks(2));
                 } else {
                     $service->where(function ($q) {
@@ -117,7 +117,7 @@ class WeddingsHomeScreenTab extends AbstractHomeScreenTab
                         $q->orWhere('weddings.processed', '!=', 1);
                     });
                 }
-                if ($this->config['mine']) {
+                if ((bool) $this->config['mine']) {
                     $service->whereHas(
                         'participants',
                         function ($query) {
@@ -129,7 +129,7 @@ class WeddingsHomeScreenTab extends AbstractHomeScreenTab
                 }
             })->orderBy('services.date', $order);
 
-        if ($this->config['excludeProcessed']) {
+        if ((bool) $this->config['excludeProcessed']) {
             $query->where('processed', '!=', 1);
         }
 

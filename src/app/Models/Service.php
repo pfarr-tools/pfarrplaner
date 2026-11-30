@@ -346,7 +346,7 @@ class Service extends Model implements HasDAVCalendarItems
         } else {
             $litInfo = (LiturgyService::getLiturgyByAltPropriumCode((string) $this->alt_proprium) ?? []);
         }
-        if ($litInfo) {
+        if ($litInfo !== []) {
             $this->cachedLiturgicalInfo = $litInfo;
         }
 
@@ -390,7 +390,7 @@ class Service extends Model implements HasDAVCalendarItems
         }
 
         $city = $this->relationLoaded('city') ? $this->city : $this->city()->first();
-        if ((! $city) || (! KonfiAppIntegration::isActive($city))) {
+        if (($city === null) || (! KonfiAppIntegration::isActive($city))) {
             return $value;
         }
 
@@ -528,18 +528,22 @@ class Service extends Model implements HasDAVCalendarItems
     public function getCreditsAttribute()
     {
         $credits = [];
-        if ($t = $this->participantsText('P', true, true)) {
+        $t = $this->participantsText('P', true, true);
+        if ($t !== '') {
             $credits['Liturgie'] = 'Liturgie: '.$t;
         }
-        if ($t = $this->participantsText('O', true, true)) {
+        $t = $this->participantsText('O', true, true);
+        if ($t !== '') {
             $credits['Orgel'] = 'Orgel: '.$t;
         }
         foreach ($this->ministries() as $ministry => $people) {
-            if ($t = $this->participantsText((string) $ministry, true, true)) {
+            $t = $this->participantsText((string) $ministry, true, true);
+            if ($t !== '') {
                 $credits[$ministry] = $ministry.': '.$t;
             }
         }
-        if ($t = $this->participantsText('M', true, true)) {
+        $t = $this->participantsText('M', true, true);
+        if ($t !== '') {
             $credits[self::stringify(config('labels.sacristan'))] = 'Mesnerdienst: '.$t;
         }
         $separator = mb_convert_encoding(' '.chr(183).' ', 'UTF-8', 'ISO-8859-1');
@@ -607,21 +611,21 @@ class Service extends Model implements HasDAVCalendarItems
     protected function formatDescriptionText($exclude = [], $excludeBaptismIfNoCandidates = false)
     {
         $desc = [];
-        if ($this->needs_reservations) {
-            $desc['needs_reservations'] = ($this->registration_online_end ? 'Anmeldung nötig bis '.$this->registration_online_end->setTimezone(
+        if ((bool) $this->needs_reservations) {
+            $desc['needs_reservations'] = ($this->registration_online_end !== null ? 'Anmeldung nötig bis '.$this->registration_online_end->setTimezone(
                 'Europe/Berlin'
             )->format(
                 'd.m.Y, H:i'
             ).' Uhr' : 'Anmeldung nötig');
         }
-        if ($this->baptism) {
+        if ($this->baptism === true) {
             if (! Str::contains(Str::lower($this->formatTitleText()), 'tauf')) {
-                if ((! $excludeBaptismIfNoCandidates) || ($this->baptisms->count())) {
-                    $desc['baptism'] = $this->baptisms->count() ? 'mit Taufen' : 'möglicher Taufgottesdienst';
+                if ((! $excludeBaptismIfNoCandidates) || ($this->baptisms->count() > 0)) {
+                    $desc['baptism'] = $this->baptisms->count() > 0 ? 'mit Taufen' : 'möglicher Taufgottesdienst';
                 }
             }
         }
-        if ($this->eucharist) {
+        if ($this->eucharist === true) {
             if (! Str::contains(Str::lower($this->formatTitleText()), 'abendmahl')) {
                 $desc['eucharist'] = 'mit Abendmahl';
             }
@@ -685,9 +689,9 @@ class Service extends Model implements HasDAVCalendarItems
             /** @var string $spouse2 */
             $spouse2 = NameService::fromName(self::stringify($wedding->spouse2_name))->format(NameService::FIRST_LAST);
             $weddings[] = 'Trauung von '.$spouse1
-                .($wedding->spouse1_birth_name ? ' ('.self::stringify($wedding->spouse1_birth_name).')' : '')
+                .((bool) $wedding->spouse1_birth_name ? ' ('.self::stringify($wedding->spouse1_birth_name).')' : '')
                 .' und '.$spouse2
-                .($wedding->spouse2_birth_name ? ' ('.self::stringify($wedding->spouse2_birth_name).')' : '');
+                .((bool) $wedding->spouse2_birth_name ? ' ('.self::stringify($wedding->spouse2_birth_name).')' : '');
         }
 
         return implode('; ', $weddings);
@@ -719,7 +723,7 @@ class Service extends Model implements HasDAVCalendarItems
      */
     public function getDurationAttribute()
     {
-        if (! $this->end) {
+        if ($this->end === null) {
             return 60;
         }
 
@@ -743,7 +747,7 @@ class Service extends Model implements HasDAVCalendarItems
      */
     public function getSeatFinder()
     {
-        if ($this->seatFinder) {
+        if ($this->seatFinder !== null) {
             return $this->seatFinder;
         }
         if (is_object($this->location) && (count($this->location->seatingSections) > 0)) {
@@ -758,7 +762,8 @@ class Service extends Model implements HasDAVCalendarItems
      */
     public function getImageCutUrl(string $cut): string
     {
-        if ($attachment = $this->attachments()->firstWhere('cut', Str::slug($cut))) {
+        $attachment = $this->attachments()->firstWhere('cut', Str::slug($cut));
+        if ($attachment !== null) {
             return route('image', Str::replace('attachments/', '', (string) $attachment->file));
         }
 
@@ -770,7 +775,8 @@ class Service extends Model implements HasDAVCalendarItems
      */
     public function getImageCutPath(string $cut): string
     {
-        if ($attachment = $this->attachments()->firstWhere('cut', Str::slug($cut))) {
+        $attachment = $this->attachments()->firstWhere('cut', Str::slug($cut));
+        if ($attachment !== null) {
             return StoragePath::for($attachment->file);
         }
 
@@ -829,10 +835,11 @@ class Service extends Model implements HasDAVCalendarItems
             return '';
         }
 
-        return $this->city->youtube_channel_url ? YoutubeHelper::getLiveDashboardUrl(
-            $this->city,
-            (string) $this->youtube_url
-        ) : '';
+        return ($this->city->youtube_channel_url !== null && $this->city->youtube_channel_url !== '')
+            ? YoutubeHelper::getLiveDashboardUrl(
+                $this->city,
+                (string) $this->youtube_url
+            ) : '';
     }
 
     /**
@@ -884,7 +891,7 @@ class Service extends Model implements HasDAVCalendarItems
      */
     public function getOfferingsUrlAttribute()
     {
-        return self::stringify($this->attributes['offerings_url'] ?: ($this->city ? $this->city->default_offering_url : ''));
+        return self::stringify($this->attributes['offerings_url'] ?: ($this->city !== null ? $this->city->default_offering_url : ''));
     }
 
     /**
@@ -1253,7 +1260,7 @@ class Service extends Model implements HasDAVCalendarItems
             /** @var City $city */
             $city = $item instanceof City ? $item : City::query()->findOrFail($item);
             $cityIds->push($city->id);
-            if ($city->is_org) {
+            if ((bool) $city->is_org) {
                 $cityIds = $cityIds->merge($city->children->pluck('id'));
             }
         }
@@ -1426,7 +1433,7 @@ class Service extends Model implements HasDAVCalendarItems
     {
         return $query->whereHas('participants', function ($query2) use ($user, $category) {
             $query2->where('user_id', $user->id);
-            if ($category) {
+            if ($category !== null && $category !== '') {
                 $query2->where('category', $category);
             }
         });
@@ -1603,7 +1610,7 @@ class Service extends Model implements HasDAVCalendarItems
         }
 
         return $this->serviceDate()->copy()->setTimeZone('Europe/Berlin')->format('Ymd-Hi').'-'.$this->id
-            .($this->city ? '-'.Str::slug($this->city->name) : '');
+            .($this->city !== null ? '-'.Str::slug($this->city->name) : '');
     }
 
     /**
@@ -1663,7 +1670,7 @@ class Service extends Model implements HasDAVCalendarItems
         foreach ($requestParticipants as $category => $participantList) {
             /** @var array<int, int|string> $participantList */
             foreach ($participantList as $participant) {
-                if ($participant) {
+                if ($participant !== 0 && $participant !== '0' && $participant !== '') {
                     $participant = User::createIfNotExists($participant);
                     $participants[$category][$participant]['category'] = $category;
                 }
@@ -1675,7 +1682,7 @@ class Service extends Model implements HasDAVCalendarItems
         foreach ($ministries as $ministry) {
             if (isset($ministry['people'])) {
                 foreach ($ministry['people'] as $participant) {
-                    if ($participant) {
+                    if ($participant !== 0 && $participant !== '0' && $participant !== '') {
                         $participant = User::createIfNotExists($participant);
                         $participants[$ministry['description']][$participant]['category'] = $ministry['description'];
                     }
@@ -1693,9 +1700,9 @@ class Service extends Model implements HasDAVCalendarItems
     public function syncParticipantsFromArray($participants)
     {
         $this->participants()->sync([]);
-        if (count($participants)) {
+        if (count($participants) > 0) {
             foreach ($participants as $category => $participant) {
-                if ($category) {
+                if ($category !== '') {
                     $this->participants()->attach($participant);
                 }
             }
@@ -1848,7 +1855,7 @@ class Service extends Model implements HasDAVCalendarItems
      */
     public function checkIfPredicantNeeded()
     {
-        if (count($this->pastors)) {
+        if (count($this->pastors) > 0) {
             $this->need_predicant = false;
             $this->save();
         }
@@ -2054,7 +2061,7 @@ class Service extends Model implements HasDAVCalendarItems
      */
     public function hasNonStandardCCLocation()
     {
-        if ($this->special_location) {
+        if ($this->special_location !== null && $this->special_location !== '') {
             return true;
         } else {
             return $this->cc_location != $this->location?->cc_default_location;
@@ -2105,7 +2112,7 @@ class Service extends Model implements HasDAVCalendarItems
      */
     public function offeringText()
     {
-        return $this->offeringGoal().($this->offering_type ? ' ('.$this->offering_type.')' : '');
+        return $this->offeringGoal().($this->offering_type !== null && $this->offering_type !== '' ? ' ('.$this->offering_type.')' : '');
     }
 
     /**
@@ -2327,7 +2334,9 @@ class Service extends Model implements HasDAVCalendarItems
             if (! $userCityIds->contains($item)) {
                 return true;
             }
-            if (in_array($item, $cityIds)) {
+            // Stadt-IDs aus dem Request können je nach Client als Integer oder als String ankommen.
+            $cityIdStrings = array_map(static fn ($value): string => is_scalar($value) ? (string) $value : '', $cityIds);
+            if (is_scalar($item) && in_array((string) $item, $cityIdStrings, true)) {
                 return true;
             }
         });

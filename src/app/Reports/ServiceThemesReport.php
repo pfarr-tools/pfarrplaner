@@ -230,7 +230,7 @@ class ServiceThemesReport extends AbstractExcelDocumentReport
         $row = 2;
         foreach ($serviceList as $myKey => $services) {
             foreach ($services as $service) {
-                if ($service->funerals()->count()) {
+                if ($service->funerals()->count() > 0) {
                     continue;
                 }
                 $row++;
@@ -264,14 +264,14 @@ class ServiceThemesReport extends AbstractExcelDocumentReport
                 $sheet->setCellValue($this->cellAddress('E', $row), $service->timeText(false));
                 $sheet->setCellValue($this->cellAddress('F', $row), $service->locationText());
                 $sheet->setCellValue($this->cellAddress('G', $row), $liturgicalInfo['push_text'] ?? '');
-                if ($liturgicalInfo['litTextsWeeklyQuoteText'] ?? false) {
+                if ((bool) ($liturgicalInfo['litTextsWeeklyQuoteText'] ?? false)) {
                     /** @var string $weeklyQuoteText */
                     $weeklyQuoteText = $liturgicalInfo['litTextsWeeklyQuoteText'];
                     /** @var string $weeklyQuote */
                     $weeklyQuote = $liturgicalInfo['litTextsWeeklyQuote'];
                     $sheet->setCellValue($this->cellAddress('H', $row), $weeklyQuoteText.' ('.$weeklyQuote.')');
                 }
-                if ($liturgicalInfo['perikope'] ?? false) {
+                if ((bool) ($liturgicalInfo['perikope'] ?? false)) {
                     /** @var int|string $perikope */
                     $perikope = $liturgicalInfo['perikope'];
                     /** @var string $perikopeText */
@@ -280,7 +280,7 @@ class ServiceThemesReport extends AbstractExcelDocumentReport
                 }
 
                 // liturgical color
-                if ($liturgicalInfo['litColor'] ?? false) {
+                if ((bool) ($liturgicalInfo['litColor'] ?? false)) {
                     /** @var string $litColor */
                     $litColor = $liturgicalInfo['litColor'];
                     $sheet->getStyle($this->cellAddress('B', $row))->getFill()->setFillType(Fill::FILL_SOLID)

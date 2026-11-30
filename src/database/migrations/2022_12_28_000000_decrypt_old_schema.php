@@ -150,7 +150,7 @@ return new class extends Migration
                     }
                 }
 
-                if (count($model['encrypted'])) {
+                if (count($model['encrypted']) > 0) {
                     $models[] = $model;
                 }
             }

@@ -127,13 +127,13 @@ class SongSheetLiturgySheet extends AbstractLiturgySheet
      */
     protected function renderFreeTextItem(DefaultWordDocument $doc, Item $item): void
     {
-        if (! ($item->data['handoutText'] ?? false)) {
+        if (! (bool) ($item->data['handoutText'] ?? false)) {
             return;
         }
         /** @var FreetextItemHelper $helper */
         $helper = $item->getHelper();
         $helper->setField('handoutText');
-        if (! ($item->data['handoutSuppressTitle'] ?? false)) {
+        if (! (bool) ($item->data['handoutSuppressTitle'] ?? false)) {
             $doc->getSection()->addTitle($item->title, 3);
         }
         $doc->renderNormalText(Replacement::replaceAll($helper->getText(), $this->service));
@@ -150,7 +150,7 @@ class SongSheetLiturgySheet extends AbstractLiturgySheet
         if (! isset($item->data['reference'])) {
             return;
         }
-        if (! ($item->data['showInHandouts'] ?? false)) {
+        if (! (bool) ($item->data['showInHandouts'] ?? false)) {
             return;
         }
         $helper = new ReadingItemHelper($item);
@@ -167,7 +167,7 @@ class SongSheetLiturgySheet extends AbstractLiturgySheet
     {
         $psalm = $item->data['psalm'] ?? null;
         $text = is_array($psalm) ? ($psalm['text'] ?? null) : null;
-        if (! is_scalar($text) || ! $text) {
+        if (! is_scalar($text) || ! (bool) $text) {
             return;
         }
         /** @var PsalmItemHelper $helper */
@@ -197,11 +197,11 @@ class SongSheetLiturgySheet extends AbstractLiturgySheet
         $songDetails = $songData['song'] ?? null;
         $songDetails = is_array($songDetails) ? $songDetails : [];
         $copyrights = $songDetails['copyrights'] ?? null;
-        if (is_scalar($copyrights) && $copyrights) {
+        if (is_scalar($copyrights) && (bool) $copyrights) {
             $doc->renderNormalText((string) $copyrights, ['size' => 8]);
         }
 
-        if ($this->config['renderMusic'] && isset($songDetails['notation'])) {
+        if ((bool) $this->config['renderMusic'] && isset($songDetails['notation'])) {
             $songId = $songData['song_id'] ?? null;
             $song = Song::findOrFail(is_scalar($songId) ? (int) $songId : 0);
             /** @var array<int, string>|string $verses */
@@ -220,7 +220,7 @@ class SongSheetLiturgySheet extends AbstractLiturgySheet
             $refrain = $songDetails['refrain'] ?? '';
             $refrain = is_scalar($refrain) ? (string) $refrain : '';
             foreach ($helper->getActiveVerses() as $verse) {
-                if ($verse['refrain_before']) {
+                if ((bool) $verse['refrain_before']) {
                     $doc->renderNormalText($refrain, ['italic' => true]);
                 }
                 $number = $verse['number'] ?? '';
@@ -229,7 +229,7 @@ class SongSheetLiturgySheet extends AbstractLiturgySheet
                     (is_scalar($number) ? (string) $number : '').'. '
                     .(is_scalar($verseText) ? (string) $verseText : '')
                 );
-                if ($verse['refrain_after']) {
+                if ((bool) $verse['refrain_after']) {
                     $doc->renderNormalText($refrain, ['italic' => true]);
                 }
             }

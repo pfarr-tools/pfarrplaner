@@ -49,7 +49,7 @@ class MinistryService
             ->pluck('category')
             ->unique()
             ->reject(function ($item) {
-                return in_array($item, ['P', 'O', 'M', 'A']) || is_numeric($item);
+                return in_array($item, ['P', 'O', 'M', 'A'], true) || is_numeric($item);
             })
             ->sort();
 

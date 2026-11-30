@@ -130,7 +130,7 @@ class UnpublishYoutubeBroadcasts extends Command
 
                     continue;
                 }
-                if ($broadcastRecord) {
+                if ($broadcastRecord !== null) {
                     $broadcast = $broadcastRecord->getLiveBroadcast();
                     $pubDate = (new Carbon($broadcast->getSnippet()->getScheduledStartTime()))
                         ->shiftTimezone('UTC')->setTimezone('Europe/Berlin');

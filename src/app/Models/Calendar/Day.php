@@ -125,7 +125,7 @@ class Day extends Model
     public function scopeVisibleForCities(Builder $query, $cities)
     {
         $firstCity = $cities->first();
-        if (count($cities) && is_object($firstCity) && isset($firstCity->id)) {
+        if (count($cities) > 0 && is_object($firstCity) && isset($firstCity->id)) {
             $cities = $cities->pluck('id');
         }
 

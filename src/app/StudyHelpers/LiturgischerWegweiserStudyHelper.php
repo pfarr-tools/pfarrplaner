@@ -56,7 +56,7 @@ class LiturgischerWegweiserStudyHelper extends AbstractStudyHelper
 
         foreach ($matches[0] as $index => $match) {
             $title = $matches[2][$index];
-            if (preg_match('/(?:.*?)\– (.*)/', $title, $parts)) {
+            if (preg_match('/(?:.*?)\– (.*)/', $title, $parts) === 1) {
                 $title = $parts[1];
             }
             $this->records[$title] = ['[Liturgischer Wegweiser] '.$matches[2][$index] => 'https://www.liturgischer-wegweiser.de'.$matches[1][$index]];
@@ -70,7 +70,7 @@ class LiturgischerWegweiserStudyHelper extends AbstractStudyHelper
         preg_match_all('/<a href="(.*?)">(.*?)<\/a>/', $content, $matches);
         foreach ($matches[0] as $index => $match) {
             $title = $matches[2][$index];
-            if (preg_match('/^([^–]+?)+/', $title, $parts)) {
+            if (preg_match('/^([^–]+?)+/', $title, $parts) === 1) {
                 $title = trim($parts[0]);
             }
             $this->records[$title] = ['[Liturgischer Wegweiser] '.$matches[2][$index] => 'https://www.liturgischer-wegweiser.de'.$matches[1][$index]];

@@ -85,7 +85,7 @@ class MigrateHomescreentabsSetting extends Migration
         foreach (User::all() as $user) {
             /** @var array<string, mixed>|null $setting */
             $setting = $user->getSetting('homeScreenTabsConfig', null);
-            if ($setting && is_array($setting)) {
+            if ($setting !== null && is_array($setting)) {
                 if (! isset($setting['migrated'])) {
                     echo 'Migrating User #'.$user->id.'... ';
                     $user->setSetting('homeScreenTabsConfig', $this->migrateHomeScreenTabConfig($setting));
@@ -105,7 +105,7 @@ class MigrateHomescreentabsSetting extends Migration
         foreach (User::all() as $user) {
             /** @var array<string, mixed>|null $setting */
             $setting = $user->getSetting('homeScreenTabsConfig', null);
-            if ($setting && is_array($setting)) {
+            if ($setting !== null && is_array($setting)) {
                 if (isset($setting['migrated'])) {
                     echo 'Migrating User #'.$user->id.' back... ';
                     $user->setSetting('homeScreenTabsConfig', $this->migrateBack($setting));

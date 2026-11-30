@@ -23,7 +23,7 @@ class ProcessPasswordlessLoginLinkRequest
             ->where('is_official_user', true)
             ->where('is_locked', false)
             ->first();
-        if (! $user) {
+        if ($user === null) {
             return;
         }
 

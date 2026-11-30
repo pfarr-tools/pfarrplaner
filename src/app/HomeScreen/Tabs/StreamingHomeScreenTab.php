@@ -88,7 +88,7 @@ class StreamingHomeScreenTab extends AbstractHomeScreenTab
         $data['streams'] = [];
 
         foreach ($this->user()->cities as $city) {
-            if ($city->youtube_active_stream_id) {
+            if (($city->youtube_active_stream_id ?? '') !== '') {
                 $data['streams'][] = [
                     'city' => $city->name,
                     'streams' => Broadcast::getActive($city),

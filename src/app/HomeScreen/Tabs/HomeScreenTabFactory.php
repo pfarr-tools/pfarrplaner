@@ -69,7 +69,7 @@ class HomeScreenTabFactory
         foreach ($homeScreenTabs as $tab) {
             $tabs[$tab->getKey()] = $tab;
         }
-        if (count($filter)) {
+        if (count($filter) > 0) {
             $allTabs = $tabs;
             $tabs = [];
             foreach ($filter as $tab) {

@@ -88,9 +88,9 @@ class SongController extends AbstractApiCRUDController
         $songs = Song::setEagerLoads([])->with('songbooks')->select(['id', 'title', 'alt_eg'])->get();
         $listed = [];
         foreach ($songs as $song) {
-            if (count($song->songbooks)) {
+            if (count($song->songbooks) > 0) {
                 $alt_eg = $song->alt_eg;
-                if (! $alt_eg) {
+                if ($alt_eg === null || $alt_eg === '') {
                     foreach ($song->songbooks as $songbook) {
                         if ($songbook->code == 'EG') {
                             $alt_eg = $songbook->pivot->reference;
@@ -101,7 +101,7 @@ class SongController extends AbstractApiCRUDController
                     $listed[] = [
                         'id' => $songbook->pivot->id,
                         'name' => ($songbook->code ?: $songbook->name).' '.$songbook->pivot->reference.' '
-                            .(($alt_eg && ($songbook->code != 'EG')) ? '(EG '.$alt_eg.') ' : '')
+                            .(($alt_eg !== null && $alt_eg !== '' && ($songbook->code != 'EG')) ? '(EG '.$alt_eg.') ' : '')
                             .$song->title,
                     ];
                 }
@@ -128,7 +128,7 @@ class SongController extends AbstractApiCRUDController
     public function single($songReferenceId)
     {
         $songReference = SongReference::find($songReferenceId);
-        if (! $songReference) {
+        if ($songReference === null) {
             $song = Song::findOrFail($songReferenceId - 1000000);
             $songReference = [
                 'id' => 1000000 + $song->id, // fake an id

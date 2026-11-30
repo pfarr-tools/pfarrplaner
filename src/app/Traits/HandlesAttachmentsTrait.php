@@ -56,7 +56,7 @@ trait HandlesAttachmentsTrait
             $descriptions = (array) $request->input('attachment_text', []);
             /** @var string $cut */
             $cut = $request->input('cut');
-            if (count($files) === 1 && $cut) {
+            if (count($files) === 1 && $cut !== '') {
                 $this->replaceAttachmentCut($object, $cut);
             }
             foreach ($files as $key => $file) {

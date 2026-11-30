@@ -284,8 +284,8 @@ class ServiceController extends Controller
 
         DB::transaction(function () use ($service, $user) {
             $service = Service::query()->lockForUpdate()->findOrFail($service->id);
-            abort_unless($service->date?->isToday() || $service->date?->isFuture(), 422);
-            abort_unless($service->need_predicant && ! $service->pastors()->exists(), 422);
+            abort_unless($service->date?->isToday() === true || $service->date?->isFuture() === true, 422);
+            abort_unless($service->need_predicant === true && ! $service->pastors()->exists(), 422);
 
             $service->pastors()->attach($user->id, ['category' => 'P']);
             $service->update(['need_predicant' => false]);

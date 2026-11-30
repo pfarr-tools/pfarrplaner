@@ -110,18 +110,18 @@ class ServiceController extends Controller
     protected function presetDataForNewService($date = null, ?City $city = null): array
     {
         $data = [];
-        $location = $city ? $city->locations->first() : null;
-        $date = $date ? Carbon::parse($date) : Carbon::parse('next Sunday');
-        if ($location && $location->default_time) {
+        $location = $city !== null ? $city->locations->first() : null;
+        $date = ($date ?? '') !== '' ? Carbon::parse($date) : Carbon::parse('next Sunday');
+        if ($location !== null && ($location->default_time ?? '') !== '') {
             $date = Carbon::parse($date->format('Y-m-d').' '.$location->default_time, 'Europe/Berlin');
         } else {
             $date = Carbon::parse($date->format('Y-m-d').' 10:00:00', 'Europe/Berlin');
         }
 
         return [
-            'city_id' => $city ? $city->id : null,
+            'city_id' => $city !== null ? $city->id : null,
             'date' => $date->setTimezone('UTC'),
-            'location_id' => $location ? $location->id : null,
+            'location_id' => $location !== null ? $location->id : null,
         ];
     }
 
@@ -250,7 +250,7 @@ class ServiceController extends Controller
             ->first();
         $offeringCertificate = null;
         if (
-            $settlement
+            $settlement !== null
             && is_string($settlement->pdf_path)
             && app(OfferingSettlementFinalizer::class)->verify($settlement)
         ) {
@@ -323,10 +323,10 @@ class ServiceController extends Controller
         }
 
         $closeAfterSaving = $request->input('closeAfterSaving', 1);
-        if ($closeAfterSaving) {
+        if ((bool) $closeAfterSaving) {
             /** @var string $route */
             $route = $request->input('routeBack') ?: '';
-            if ($route) {
+            if ($route !== '') {
                 return redirect($route)->with('success', $success);
             } else {
                 if (RedirectorService::backRoute() == route('calendar')) {
@@ -375,7 +375,7 @@ class ServiceController extends Controller
             'location_id' => $city->locations->first()?->id,
         ];
 
-        if ($city->konfiapp_default_type) {
+        if (($city->konfiapp_default_type ?? '') !== '') {
             $data['konfiapp_event_type'] = $city->konfiapp_default_type;
         }
 
@@ -532,16 +532,16 @@ class ServiceController extends Controller
 
         if ($request->has('fields')) {
             $fields = $this->arrayFromRequest($request, 'fields');
-            if (! in_array('id', $fields)) {
+            if (! in_array('id', $fields, true)) {
                 $fields[] = 'id';
             }
-            if (! in_array('date', $fields)) {
+            if (! in_array('date', $fields, true)) {
                 $fields[] = 'date';
             }
             $serviceQuery->select($fields);
         }
         $service = $serviceQuery->first();
-        if (! $service) {
+        if ($service === null) {
             return response()->json(null);
         }
         Gate::authorize('view', $service);
@@ -585,7 +585,8 @@ class ServiceController extends Controller
         Gate::authorize('update', $service);
         $city = $service->city;
         abort_unless($city instanceof City, 404);
-        if (! $city->konfiapp_apikey) {
+        $apiKey = $city->konfiapp_apikey ?? '';
+        if ($apiKey === '') {
             abort(404);
         }
 
@@ -593,11 +594,11 @@ class ServiceController extends Controller
         $validated = $request->validate(['type' => 'nullable|int']);
         /** @var int|null $type */
         $type = $validated['type'] ?? $city->konfiapp_default_type ?? null;
-        if (! $type) {
+        if ($type === null || $type === 0) {
             abort(403);
         }
 
-        $konfiApp = new KonfiAppIntegration($city->konfiapp_apikey);
+        $konfiApp = new KonfiAppIntegration($apiKey);
         $service->konfiapp_event_type = $type;
         $service->konfiapp_event_qr = $konfiApp->createQRCode($service);
         $service->save();
@@ -614,7 +615,8 @@ class ServiceController extends Controller
     {
         $city = $service->city;
         abort_unless($city instanceof City, 404);
-        if (! $city->iban) {
+        $iban = $city->iban ?? '';
+        if ($iban === '') {
             abort(404);
         }
 
@@ -622,7 +624,7 @@ class ServiceController extends Controller
 
         return redirect()->route('qrcode', GiroCodeService::codeValue(
             $city->official_name ?: 'Evang. Kirchengemeinde '.$city->name,
-            $city->iban,
+            $iban,
             null, // empty amount
             'Spende: '.$purpose,
             $city->bic ?? null,

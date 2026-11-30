@@ -135,7 +135,7 @@ class ReadingItemHelper extends AbstractItemHelper
         }
         /** @var array{styles: array{paragraphs: array{default: array{spaceAfter: int}}}} $docConfig */
         $docConfig = $doc->getConfig();
-        if ($this->reference['versionCopyrights']) {
+        if ($this->reference['versionCopyrights'] !== '') {
             $doc->renderNormalText(
                 $this->reference['versionCopyrights'],
                 ['size' => 8],
@@ -145,7 +145,7 @@ class ReadingItemHelper extends AbstractItemHelper
 
         // Include intro to reading?
         $intro = $includeIntro ? ($this->item->data['intro'] ?? '') : '';
-        if (is_scalar($intro) && $intro) {
+        if (is_scalar($intro) && (bool) $intro) {
             foreach (explode("\n", (string) $intro) as $line) {
                 $doc->renderParagraph(DefaultWordDocument::NORMAL, [[$line, ['italic' => true]]]);
             }
@@ -163,7 +163,7 @@ class ReadingItemHelper extends AbstractItemHelper
                 if (! is_array($verse)) {
                     continue;
                 }
-                if ($range['verse'] ?? false) {
+                if ((bool) ($range['verse'] ?? false)) {
                     $verseNumber = $verse['verse'] ?? '';
                     $run[] = [(is_scalar($verseNumber) ? (string) $verseNumber : '').' ', ['superScript' => true]];
                 }
