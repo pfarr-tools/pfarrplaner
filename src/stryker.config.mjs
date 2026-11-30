@@ -9,7 +9,7 @@ export default {
     mutate: [
         'resources/js/helpers/plannerDates.js',
         'resources/js/libraries/NameService.js',
-        'resources/js/libraries/sanitizeHtml.js',
+        'resources/js/libraries/sanitizeHtml.ts',
     ],
     thresholds: { high: 80, low: 60, break: 50 },
     vitest: {

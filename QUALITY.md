@@ -78,6 +78,15 @@ sein `trap` entfernt nur dieses Compose-Projekt, dessen Volumes und sein
 temporäres Verzeichnis. Er läuft zusätzlich zu den Qualitätsgates auf jedem
 Pull Request.
 
+## Regelmäßige CI-Metriken
+
+Der Workflow `Qualität` läuft zusätzlich zu Pull Requests wöchentlich montags
+um 04:17 UTC auf `main` und kann manuell gestartet werden. Diese Läufe führen
+nach dem vollständigen Qualitätsgate auch Mutation Testing aus. Der
+JavaScript-Coverage-HTML-Bericht wird für 30 Tage als Workflow-Artefakt
+aufbewahrt und kann im Abschnitt „Artifacts“ des jeweiligen Actions-Laufs
+heruntergeladen werden.
+
 Knip erkennt ungenutzte Dateien, Exports und Abhängigkeiten. In `src/knip.json`
 sind nur bewusste Ausnahmen hinterlegt: `@vue/compiler-sfc`, `autoprefixer`,
 `elkw-colors` und `standard-version` werden außerhalb von JavaScript-Imports

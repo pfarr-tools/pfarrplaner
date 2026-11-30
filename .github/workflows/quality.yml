@@ -2,6 +2,9 @@ name: Qualität
 
 on:
   pull_request:
+  schedule:
+    - cron: '17 4 * * 1'
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -15,7 +18,7 @@ jobs:
     name: Docker-Qualitätsprüfung
     runs-on: ubuntu-latest
     env:
-      QUALITY_BASE_REF: origin/${{ github.base_ref }}
+      QUALITY_BASE_REF: origin/${{ github.base_ref || 'main' }}
     steps:
       - name: Quelltext auschecken
         uses: actions/checkout@v6
@@ -45,8 +48,21 @@ jobs:
       - name: Qualitätsgates ausführen
         run: ./planer dev quality
 
+      - name: Mutationstest bei regelmäßigen Läufen
+        if: github.event_name != 'pull_request'
+        run: ./planer dev mutation:check
+
       - name: Backup-Wiederherstellung isoliert prüfen
         run: ./planer dev backup:restore:test
+
+      - name: Coverage-Bericht archivieren
+        if: always() && github.event_name != 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: javascript-coverage-${{ github.run_id }}-${{ github.run_attempt }}
+          path: src/tests/js/coverage/
+          if-no-files-found: warn
+          retention-days: 30
 
       - name: Umgebung beenden
         if: always()
