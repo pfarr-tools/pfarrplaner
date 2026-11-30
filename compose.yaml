@@ -38,6 +38,34 @@ x-app: &app
   networks: [pfarrplaner]
 
 services:
+  actionlint:
+    image: docker.io/rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667
+    entrypoint: [actionlint]
+    command: [-color]
+    working_dir: /repo
+    volumes:
+      - type: bind
+        source: .
+        target: /repo
+        read_only: true
+    network_mode: none
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+  zizmor:
+    image: ghcr.io/zizmorcore/zizmor:1.31.1@sha256:42d409dbb851d4c5d35a058cf042b828bea1e3f2884378c526eb0974780e18d9
+    entrypoint: [zizmor]
+    command: [--offline, --persona=regular, --collect=workflows, /repo]
+    working_dir: /repo
+    volumes:
+      - type: bind
+        source: .
+        target: /repo
+        read_only: true
+    network_mode: none
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
   gitleaks:
     image: ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
     entrypoint: [gitleaks]

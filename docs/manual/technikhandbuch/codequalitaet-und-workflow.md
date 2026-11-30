@@ -60,6 +60,13 @@ Im Repository-Stamm stehen folgende Befehle zur Verfügung:
   Fortschrittsprotokoll, IDE-Vervollständigungsmetadaten und den festen
   JWKS-Cache-Schlüssel der DGM-Anmeldung; keiner dieser Werte ist ein
   Zugangsschlüssel.
+- `./planer dev workflows:check` prüft alle GitHub-Actions-Workflows mit
+  actionlint und zizmor. Beide Werkzeuge laufen in versions- und digest-
+  gepinnten Docker-Containern mit schreibgeschütztem Repository-Mount, ohne
+  Netzwerkzugriff und ohne Zusatzrechte. zizmor prüft offline im regulären
+  CI-Profil; alle Action-Referenzen sind auf vollständige Commit-SHAs gepinnt.
+  Die strengere Auditor-Persona meldet zusätzlich Secret-Zugriffe außerhalb
+  von GitHub-Environments, die in #197 nachverfolgt werden.
 - Sicherheitstests unter `tests/Feature/Security*` prüfen signierte Links,
   Dokumenten-Downloads und administrative Endpunkte auf unberechtigte Zugriffe.
 - `./planer dev lint` führt ESLint mit Vue-Regeln aus. Formatierungsregeln

@@ -25,6 +25,7 @@ Merge nach `main` frisch und erfolgreich auszuführen:
 | Mutation Testing | `./planer dev mutation:check` | Mindestens 50 % Mutationsscore in fachkritischen Modulen (eigenständiges Gate) |
 | Abhängigkeitsprüfung | `./planer dev security:audit` | 0 Advisories, blockierend |
 | Secret-Scan | `./planer dev secrets:check` | 0 eingecheckte Zugangsdaten, blockierend |
+| GitHub-Actions-Workflows | `./planer dev workflows:check` | actionlint und zizmor ohne Findings |
 | Autorisierungstests | `./planer dev test tests/Feature/Security*` | 0 Fehler |
 | Kombinierte Prüfung | `./planer dev quality` | erfolgreich |
 | PHP-Tests | `./planer dev test --no-browser --no-js` | 0 Fehler |

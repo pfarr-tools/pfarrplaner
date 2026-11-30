@@ -21,9 +21,10 @@ jobs:
       QUALITY_BASE_REF: origin/${{ github.base_ref || 'main' }}
     steps:
       - name: Quelltext auschecken
-        uses: actions/checkout@v6
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Laravel-Cache-Verzeichnis vorbereiten
         run: |
@@ -31,10 +32,10 @@ jobs:
           chmod -R a+rwX src/bootstrap/cache
 
       - name: Docker-Builder-Cache einrichten
-        uses: docker/setup-buildx-action@v4
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
 
       - name: Abhängigkeiten und Qualitätsprüfung
-        uses: docker/bake-action@v7
+        uses: docker/bake-action@59cb1203cd42bcefd40a1b6d73b589e48c86040e # v7
         with:
           files: compose.yaml
           targets: app,vite
@@ -65,7 +66,7 @@ jobs:
 
       - name: Qualitätsmetriken archivieren
         if: always() && github.event_name != 'pull_request'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: quality-metrics-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
