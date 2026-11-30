@@ -5,9 +5,13 @@
     taintAnalysis="true"
     cacheDirectory="/tmp/psalm"
     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+
     xmlns="https://getpsalm.org/schema/config"
     xsi:schemaLocation="https://getpsalm.org/schema/config vendor/vimeo/psalm/config.xsd"
 >
+    <stubs>
+        <file name="quality/taint-stubs.php" />
+    </stubs>
     <projectFiles>
         <directory name="app" />
         <directory name="routes" />

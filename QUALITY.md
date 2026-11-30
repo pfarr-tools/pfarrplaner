@@ -84,7 +84,7 @@ Befehle. Generierte Bundles unter `public/js/*.js` werden nicht analysiert.
 | PHPStan-Level | 10 (inkl. `tests/`) |
 | PHPStan-Erweiterungen | Larastan, strict-rules, deprecation-rules, phpunit, Shipmonk-Rules, Dead-Code-Detector |
 | PHPStan-Baseline-Einträge | 0 |
-| Psalm-Taint-Befunde | 0 |
+| Psalm-Taint-Befunde | 0 (inkl. Laravel-Quellen und -Senken) |
 | Composer-Advisories | 0 |
 | npm-Schwachstellen | 0 |
 | Formatierungsverstöße | 0 |
@@ -93,6 +93,7 @@ Befehle. Generierte Bundles unter `public/js/*.js` werden nicht analysiert.
 | ESLint-Warnungen | 0 |
 | Knip-Befunde | 0 |
 | PHP-Dead-Code-Befunde | 0 (nur framework-dynamische Ausnahmen) |
+| SSRF-Schutz | Validierte Remote-Datei-Fetcher |
 | Barrierefreiheits-Altlasten (dokumentiert) | 57 |
 | JavaScript-Zeilenabdeckung | 26,17 % (Ratchet) |
 | PHP-Tests | 1270 bestanden, 5 übersprungen |

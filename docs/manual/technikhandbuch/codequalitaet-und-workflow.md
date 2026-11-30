@@ -56,7 +56,12 @@ Im Repository-Stamm stehen folgende Befehle zur Verfügung:
 Psalm prüft mit `taintAnalysis` und `errorLevel="1"` die Verzeichnisse `app`,
 `routes` und `database` auf unsichere Datenflüsse. Taint-Befunde (etwa
 `TaintedSSRF`) sind immer blockierend; eine Baseline oder Ignore-Kommentare
-sind nicht vorgesehen. Nutzereingaben müssen vor der Verwendung in
+sind nicht vorgesehen. Über `quality/taint-stubs.php` gelten außerdem
+Laravel-spezifische Quellen (`Request::input`, `query`, `post`) und Senken
+(`Storage::put`, `File::put`, `DB::raw`) als bekannt. Zwei damit gefundene
+SSRF-Stellen beim Laden von Bildern und Anhängen wurden durch den validierenden
+`SafeRemoteFileFetcher` behoben (nur http/https, öffentliche IPs, keine
+Redirects, Größenlimit). Nutzereingaben müssen vor der Verwendung in
 Netzwerkaufrufen, Dateisystempfaden oder shell-Kommandos validiert oder
 kodiert werden. Der aktuelle Stand ist 0 Fehler.
 

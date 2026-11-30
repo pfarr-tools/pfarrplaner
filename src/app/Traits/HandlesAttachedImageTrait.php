@@ -30,6 +30,7 @@
 
 namespace App\Traits;
 
+use App\Tools\SafeRemoteFileFetcher;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -37,6 +38,9 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
+/**
+ * Handles uploaded images for model fields.
+ */
 trait HandlesAttachedImageTrait
 {
     /**
@@ -74,7 +78,7 @@ trait HandlesAttachedImageTrait
                 return null;
             }
             $fullPath = 'attachments/'.Str::random(32).'.'.pathinfo($uploadFromUrl, PATHINFO_EXTENSION);
-            Storage::put($fullPath, (string) file_get_contents($uploadFromUrl));
+            Storage::put($fullPath, (string) SafeRemoteFileFetcher::fetch($uploadFromUrl));
             $modelObject->update([$imageField => $fullPath]);
             $path = basename($fullPath);
 

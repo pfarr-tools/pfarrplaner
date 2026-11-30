@@ -32,6 +32,7 @@ namespace App\Traits;
 
 use App\Models\Attachment;
 use App\Models\Service;
+use App\Tools\SafeRemoteFileFetcher;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
@@ -81,7 +82,7 @@ trait HandlesAttachmentsTrait
             /** @var string $uploadFromUrl */
             $uploadFromUrl = $request->input('uploadFromUrl');
             $path = 'attachments/'.Str::random(32).'.'.pathinfo($uploadFromUrl, PATHINFO_EXTENSION);
-            Storage::put($path, (string) file_get_contents($uploadFromUrl));
+            Storage::put($path, (string) SafeRemoteFileFetcher::fetch($uploadFromUrl));
             $description = $request->input('attachment_text') ?: 'ohne Beschreibung';
             $object->attachments()->create(['title' => $description, 'file' => $path]);
         } elseif ($request->has('uploadFromInbox')) {
