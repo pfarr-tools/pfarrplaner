@@ -17,9 +17,11 @@ use App\Models\Leave\Pool;
 use App\Models\People\TwoFactorRecoveryAudit;
 use App\Models\People\User;
 use App\Services\RoleService;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\RateLimiter;
@@ -166,6 +168,40 @@ class UserWebFeatureTest extends TestCase
                 ->missing('user.created_at')
                 ->missing('user.updated_at')
             );
+    }
+
+    /** The editor loads all role permissions in one batch instead of once per role. */
+    public function test_editor_does_not_load_permissions_once_per_role(): void
+    {
+        $target = User::factory()->create();
+        $connection = DB::connection();
+        $preventsLazyLoading = Model::preventsLazyLoading();
+        $permissionQueryCount = 0;
+        $connection->flushQueryLog();
+        $connection->enableQueryLog();
+        // Strict mode has its own test. Disable its guard here to observe N+1 SQL.
+        // Otherwise strict mode stops at the first lazy load before the count is available.
+        Model::preventLazyLoading(false);
+
+        try {
+            $this->actingAs($this->user)
+                ->get(route('user.edit', $target->id))
+                ->assertOk();
+
+            $permissionQuery = 'from "permissions" inner join "role_has_permissions"';
+            foreach ($connection->getQueryLog() as $query) {
+                $sql = $query['query'] ?? null;
+                if (is_string($sql) && str_contains($sql, $permissionQuery)) {
+                    $permissionQueryCount++;
+                }
+            }
+        } finally {
+            Model::preventLazyLoading($preventsLazyLoading);
+            $connection->disableQueryLog();
+            $connection->flushQueryLog();
+        }
+
+        self::assertSame(2, $permissionQueryCount);
     }
 
     /** Pool visibility assignments load and save independently of pool membership. */
