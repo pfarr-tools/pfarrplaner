@@ -21,6 +21,10 @@ Im Repository-Stamm stehen folgende Befehle zur Verfügung:
   `array_filter()`. Zusätzlich erzwingt `switchConditionsMatchingType`, dass
   `switch`-Bedingungen und `case`-Werte denselben Typ haben. Die Regelauswahl
   steht in [`QUALITY.md`](../../../QUALITY.md).
+- Eloquent Strict Mode ist in `local` und `testing` aktiv. Fehlendes Eager
+  Loading, nicht geladene Attribute und still verworfene Mass-Assignment-Felder
+  werden dadurch als Fehler erkannt; die Produktionsumgebung bleibt davon
+  unberührt.
 - `./planer dev architecture:check` führt die Modulgrenz-Tests in der
   isolierten Testumgebung aus; veraltete dokumentierte Ausnahmen schlagen fehl.
 - `./planer dev taint:check` führt Psalm mit Taint-Analyse aus; die Prüfung

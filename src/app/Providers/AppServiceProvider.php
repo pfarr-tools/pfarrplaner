@@ -71,6 +71,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot()
     {
+        if ($this->app->environment(['local', 'testing'])) {
+            Model::shouldBeStrict();
+        }
+
         Passkeys::useUserModel(User::class);
         $this->app->singleton(PasskeyLoginResponseContract::class, PasskeyLoginResponse::class);
         RateLimiter::for('passkey-login', static fn (Request $request): Limit => Limit::perMinute(6)->by('passkey-login|'.($request->ip() ?? ''))

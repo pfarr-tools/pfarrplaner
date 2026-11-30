@@ -53,6 +53,12 @@ class CalendarMonthServiceResource extends JsonResource
         $service = $this->resource;
         $gate = Gate::forUser($request->user('api') ?? $request->user() ?? Auth::user());
         $canUpdate = $gate->allows('update', $service);
+        $canSelfAssign = array_key_exists('can_self_assign', $service->getAttributes())
+            ? $service->getAttribute('can_self_assign')
+            : null;
+        $selfAssignViaPredicantClaim = array_key_exists('self_assign_via_predicant_claim', $service->getAttributes())
+            ? $service->getAttribute('self_assign_via_predicant_claim')
+            : null;
 
         return [
             'id' => $service->id,
@@ -89,8 +95,8 @@ class CalendarMonthServiceResource extends JsonResource
             'need_predicant' => $service->need_predicant,
             'isMine' => $service->isMine,
             'isEditable' => $service->isEditable,
-            'canSelfAssign' => $service->getAttribute('can_self_assign') ?? $gate->allows('selfAssign', $service),
-            'selfAssignViaPredicantClaim' => $service->getAttribute('self_assign_via_predicant_claim')
+            'canSelfAssign' => $canSelfAssign ?? $gate->allows('selfAssign', $service),
+            'selfAssignViaPredicantClaim' => $selfAssignViaPredicantClaim
                 ?? (! $canUpdate && $gate->allows('claimPredicant', $service)),
         ];
     }

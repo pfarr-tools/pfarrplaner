@@ -50,7 +50,7 @@ class OfferingSignatureServiceTest extends TestCase
      */
     public function test_snapshot_is_canonicalized(): void
     {
-        $service = new Service([
+        $service = (new Service)->forceFill([
             'id' => 42,
             'city_id' => 7,
             'date' => '2026-11-27 10:00:00',

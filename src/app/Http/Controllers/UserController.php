@@ -215,7 +215,7 @@ class UserController extends Controller
     {
         /** @var array<string, mixed> $rolesConfig */
         $rolesConfig = config('roles.roles');
-        $rolesQuery = Role::query()->whereIn('name', array_keys($rolesConfig));
+        $rolesQuery = Role::query()->with('permissions')->whereIn('name', array_keys($rolesConfig));
 
         $authUser = Auth::user();
         abort_unless($authUser instanceof User, 403);
@@ -908,6 +908,7 @@ class UserController extends Controller
         abort_unless($authUser instanceof User, 403);
         $wasOfficialUser = $user->isOfficialUser;
         $data = $request->validated();
+        unset($data['homeCities'], $data['visible_pools']);
         $user->update($data);
         if (! $wasOfficialUser && $user->isOfficialUser && $user->email !== null && $user->email !== '') {
             Mail::to($user->email)->queue(new AccountData($user, $authUser));
@@ -1166,11 +1167,13 @@ class UserController extends Controller
         Gate::authorize('create', User::class);
 
         $data = $this->validateRequest($request, null, true);
+        $cityId = $data['city_id'] ?? null;
+        unset($data['city_id']);
         $user = User::create($data);
 
         // activate the new user for a city
-        if (isset($data['city_id'])) {
-            $user->cityScopes()->attach($data['city_id']);
+        if ($cityId !== null) {
+            $user->cityScopes()->attach($cityId);
         }
 
         return response()->json($user);

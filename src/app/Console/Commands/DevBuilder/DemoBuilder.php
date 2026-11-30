@@ -567,7 +567,7 @@ class DemoBuilder extends Command
             'email' => 'demo-user-'.$user->id.'@demo.pfarrplaner.de',
             'image' => '',
         ];
-        $user->update($data);
+        $user->forceFill($data)->save();
         $user->calendarConnections()->delete();
     }
 

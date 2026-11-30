@@ -261,6 +261,7 @@ class Replacement extends AbstractModel
             $absentUserId = $absence instanceof Absence ? $absence->user_id : null;
         } elseif ($this->absence_id !== 0) {
             $absentUserId = Absence::query()
+                ->without(['user', 'replacements', 'attachments'])
                 ->whereKey($this->absence_id)
                 ->value('user_id');
         }

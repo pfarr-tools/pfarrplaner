@@ -30,7 +30,9 @@
 
 namespace Tests;
 
+use App\Models\People\User;
 use Database\Seeders\RoleSeeder;
+use Illuminate\Contracts\Auth\Authenticatable as AuthenticatableContract;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -66,6 +68,35 @@ abstract class TestCase extends BaseTestCase
         Storage::fake();
 
         Factory::guessFactoryNamesUsing(self::guessFactoryName(...));
+    }
+
+    /**
+     * Authenticate persisted users with database attributes absent from factory-created models.
+     *
+     * Laravel's auth provider hydrates every column when resolving a request user. Factory-created
+     * models only contain explicitly supplied attributes, so fill their missing persisted columns
+     * before acting as them to keep feature tests representative while Eloquent strict mode is on.
+     *
+     * @param  AuthenticatableContract  $user  User for the test request.
+     * @param  string|null  $guard  Authentication guard to use.
+     * @return static The current test case.
+     */
+    public function actingAs(AuthenticatableContract $user, $guard = null)
+    {
+        if ($user instanceof User && $user->exists) {
+            $storedUser = User::query()->find($user->getKey());
+            if ($storedUser instanceof User) {
+                $currentAttributes = $user->getAttributes();
+                $missingAttributes = array_diff_key($storedUser->getAttributes(), $currentAttributes);
+                $attributes = array_replace($storedUser->getAttributes(), $user->getAttributes());
+                $user->setRawAttributes($attributes);
+                $user->syncOriginalAttributes(array_keys($missingAttributes));
+            }
+        }
+
+        parent::actingAs($user, $guard);
+
+        return $this;
     }
 
     /**

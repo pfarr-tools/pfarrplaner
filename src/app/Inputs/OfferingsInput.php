@@ -113,7 +113,7 @@ class OfferingsInput extends AbstractInput
         abort_unless($from !== null && $to !== null, 422);
 
         $query = Service::setEagerLoads([])
-            ->with(['location:id,name', 'city:id,name'])
+            ->with(['location:id,name,city_id', 'city:id,name'])
             ->select([
                 'services.id',
                 'services.slug',

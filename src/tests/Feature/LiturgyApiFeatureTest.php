@@ -140,6 +140,7 @@ class LiturgyApiFeatureTest extends TestCase
 
         $response->assertOk();
         $response->assertJsonStructure(['item', 'focusBlock', 'focusItem']);
+        $response->assertJsonPath('item.data.responsible', []);
         $this->assertDatabaseHas('liturgy_items', ['title' => 'Lied', 'liturgy_block_id' => $block->id]);
     }
 

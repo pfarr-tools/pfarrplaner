@@ -171,12 +171,13 @@ class LiturgyController extends Controller
         $data = $this->validateItemRequest($request);
         $data['liturgy_block_id'] = $block->id;
         $data['sortable'] = count($block->items);
-        if (! isset($data['responsible'])) {
-            $data['responsible'] = [];
-        }
+        $hasItemData = isset($data['data']);
+        $itemData = is_array($data['data'] ?? null) ? $data['data'] : [];
+        $itemData['responsible'] ??= [];
+        $data['data'] = $itemData;
 
         $item = Item::create($data);
-        if (isset($data['data'])) {
+        if ($hasItemData) {
             /** @var array<string, mixed> $itemData */
             $itemData = $data['data'];
             $item->data = $itemData;
@@ -319,7 +320,7 @@ class LiturgyController extends Controller
                 'instructions' => 'nullable|string',
                 'data_type' => 'required|string',
                 'serialized_data' => 'nullable',
-                'data' => 'nullable',
+                'data' => 'nullable|array',
             ]
         );
 

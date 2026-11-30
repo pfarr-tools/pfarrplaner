@@ -53,7 +53,7 @@ class Item extends Model
 
     protected $table = 'liturgy_items';
 
-    protected $fillable = ['liturgy_block_id', 'title', 'instructions', 'data_type', 'serialized_data', 'sortable'];
+    protected $fillable = ['liturgy_block_id', 'title', 'instructions', 'data_type', 'serialized_data', 'data', 'sortable'];
 
     protected const replacement = ['pastors' => 'P', 'organists' => 'O', 'sacristans' => 'M'];
 

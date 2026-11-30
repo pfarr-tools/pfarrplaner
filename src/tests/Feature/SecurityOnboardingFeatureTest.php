@@ -19,6 +19,7 @@ use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
 use RoundlyConsulting\TwoFactor\Contracts\TwoFactorService;
 use Tests\TestCase;
@@ -168,6 +169,7 @@ final class SecurityOnboardingFeatureTest extends TestCase
 
         $setupResponse = $this->get(route('security.onboarding'));
         $setupResponse->assertOk();
+        self::assertNotNull(DB::table('users')->where('id', $user->getKey())->value('two_factor_secret'));
         $user->refresh();
         $secret = $user->twoFactorSecret();
         self::assertIsString($secret);
