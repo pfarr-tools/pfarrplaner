@@ -1,0 +1,82 @@
+services:
+  mariadb:
+    image: mariadb:11
+    environment:
+      MARIADB_DATABASE: pfarrplaner_performance_test
+      MARIADB_USER: performance_test
+      MARIADB_PASSWORD: performance_test_password
+      MARIADB_ROOT_PASSWORD: performance_test_root_password
+    healthcheck:
+      test:
+        [
+          'CMD-SHELL',
+          'mariadb-admin ping -h localhost -u root -p"$$MARIADB_ROOT_PASSWORD" --silent',
+        ]
+      interval: 3s
+      timeout: 5s
+      retries: 30
+    volumes:
+      - mariadb_data:/var/lib/mysql
+
+  app:
+    build:
+      context: ../../..
+      dockerfile: Dockerfile
+      target: production
+    command:
+      - php
+      - artisan
+      - octane:start
+      - --server=swoole
+      - --host=0.0.0.0
+      - --port=8000
+      - --workers=2
+      - --max-requests=5000
+    environment:
+      APP_NAME: Pfarrplaner
+      APP_ENV: testing
+      APP_DEBUG: 'false'
+      APP_KEY: base64:MTIzNDU2Nzg5MDEyMzQ1Njc4OTAxMjM0NTY3ODkwMTI=
+      APP_URL: http://app:8000
+      LOG_CHANNEL: stderr
+      DB_CONNECTION: mysql
+      DB_HOST: mariadb
+      DB_PORT: 3306
+      DB_DATABASE: pfarrplaner_performance_test
+      DB_USERNAME: performance_test
+      DB_PASSWORD: performance_test_password
+      DATABASE_KEY: base64:MTIzNDU2Nzg5MDEyMzQ1Njc4OTAxMjM0NTY3ODkwMTI=
+      SESSION_DRIVER: array
+      CACHE_STORE: array
+      QUEUE_CONNECTION: sync
+      PUSHER_APP_ID: '1'
+      PUSHER_APP_KEY: performance-test-key
+      PUSHER_APP_SECRET: performance-test-secret
+    depends_on:
+      mariadb:
+        condition: service_healthy
+    healthcheck:
+      test:
+        ['CMD-SHELL', 'curl -fsS http://127.0.0.1:8000/api/health | grep -q ''"db":"connected"''']
+      interval: 5s
+      timeout: 3s
+      retries: 30
+      start_period: 30s
+
+  k6:
+    image: grafana/k6:latest
+    user: ${PERFORMANCE_UID:-1000}:${PERFORMANCE_GID:-1000}
+    command: ['run', '/scripts/health.js']
+    environment:
+      BASE_URL: http://app:8000
+      PERFORMANCE_VUS: ${PERFORMANCE_VUS:-5}
+      PERFORMANCE_DURATION: ${PERFORMANCE_DURATION:-2m}
+    volumes:
+      - ./health.js:/scripts/health.js:ro
+      - ${PERFORMANCE_RESULTS_DIR}:/results
+    depends_on:
+      app:
+        condition: service_healthy
+
+volumes:
+  mariadb_data:

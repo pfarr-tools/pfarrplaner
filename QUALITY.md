@@ -31,6 +31,7 @@ Merge nach `main` frisch und erfolgreich auszuführen:
 | Dokumentenvalidierung | `./planer dev documents:check` | 0 Fehler |
 | Octane-Integration | `./planer dev octane:check` | 0 Fehler |
 | Backup-Wiederherstellung | `./planer dev backup:restore:test` | Datenbank, Objekte und Vor-Restore-Sicherung korrekt wiederhergestellt |
+| Octane-Performance | `./planer dev performance:check` | p95 unter 500 ms, Fehlerquote unter 1 %, keine Worker-Neustarts |
 | JavaScript-Tests | `./planer dev npm run test:js:run` | 0 Fehler |
 
 `./planer dev quality` bündelt die Prüfungen einschließlich der
@@ -82,10 +83,20 @@ Pull Request.
 
 Der Workflow `Qualität` läuft zusätzlich zu Pull Requests wöchentlich montags
 um 04:17 UTC auf `main` und kann manuell gestartet werden. Diese Läufe führen
-nach dem vollständigen Qualitätsgate auch Mutation Testing aus. Der
-JavaScript-Coverage-HTML-Bericht wird für 30 Tage als Workflow-Artefakt
-aufbewahrt und kann im Abschnitt „Artifacts“ des jeweiligen Actions-Laufs
-heruntergeladen werden.
+nach dem vollständigen Qualitätsgate Mutation Testing und einen zehnminütigen
+k6-Langzeittest aus. Der Test baut das Produktionsimage in einem isolierten
+Compose-Projekt, prüft `/api/health` mit fünf virtuellen Benutzer:innen und
+erfasst währenddessen alle zwei Sekunden den Octane-Worker-Speicher. Er
+verwendet ein frisches MariaDB-Volume und keine `.env`-Datei. Das
+JavaScript-Coverage-HTML, die k6-Zusammenfassung und die Speichermesswerte
+werden für 30 Tage als Workflow-Artefakt aufbewahrt und können im Abschnitt
+„Artifacts“ des Actions-Laufs heruntergeladen werden.
+
+Lokal läuft `./planer dev performance:check` standardmäßig zwei Minuten. Die
+Dauer und Parallelität lassen sich über `PERFORMANCE_DURATION` und
+`PERFORMANCE_VUS` ändern. Über `PERFORMANCE_RESULTS_DIR` kann ein leeres
+Verzeichnis für die Berichte angegeben werden; ohne diese Angabe werden
+Ergebnisse und Testressourcen nach dem Lauf entfernt.
 
 Knip erkennt ungenutzte Dateien, Exports und Abhängigkeiten. In `src/knip.json`
 sind nur bewusste Ausnahmen hinterlegt: `@vue/compiler-sfc`, `autoprefixer`,

@@ -6,7 +6,7 @@ cd "$ROOT"
 source "$ROOT/scripts/quality-files.sh"
 
 compose() { docker compose -f "$ROOT/compose.yaml" "$@"; }
-format_root_yaml() {
+format_root_sources() {
   local operation="$1"
   local prettier_arguments=()
   local volume_arguments=()
@@ -14,7 +14,7 @@ format_root_yaml() {
   local root_format_files="${ROOT_FORMAT_FILES:-$(git diff --name-only HEAD; git ls-files --others --exclude-standard)}"
   while IFS= read -r file; do
     [[ "$file" == src/* || "$file" == /* || "$file" == ../* || "$file" == */../* \
-      || ! "$file" =~ \.ya?ml$ || ! -f "$ROOT/$file" ]] && continue
+      || ! "$file" =~ \.(ya?ml|m?js)$ || ! -f "$ROOT/$file" ]] && continue
     prettier_arguments+=("/workspace/$file")
     if [[ "$operation" == write ]]; then
       volume_arguments+=(--volume "$ROOT/$file:/workspace/$file")
@@ -65,6 +65,7 @@ Entwicklung:
   ./planer dev test [Datei|Verzeichnis] [Testoptionen]
   ./planer dev migration:test
   ./planer dev backup:restore:test
+  ./planer dev performance:check
   ./planer dev documents:check
   ./planer dev octane:check
   ./planer dev a11y:check
@@ -166,13 +167,13 @@ EOF
     format)
       compose exec --user www-data app composer format
       compose run --rm vite npm run format
-      format_root_yaml write
+      format_root_sources write
       ;;
     format:check)
       compose exec --user www-data app composer format:check
       compose run --rm vite npm run format:check
       compose run --rm vite npm run format:blade:check
-      format_root_yaml check
+      format_root_sources check
       ;;
     analyse) compose exec --user www-data app composer analyse ;;
     taint:check) compose exec --user www-data app composer taint:check ;;
@@ -183,6 +184,7 @@ EOF
       run_dev test tests/Feature/MigrationIntegrityTest.php --no-browser --no-js
       ;;
     backup:restore:test) "$ROOT/scripts/backup-restore-test.sh" ;;
+    performance:check) "$ROOT/scripts/performance-test.sh" ;;
     documents:check)
       run_dev test tests/Unit/Documents/GeneratedDocumentValidationUnitTest.php --no-browser --no-js
       run_dev test tests/Feature/GeneratedPdfDocumentValidationFeatureTest.php --no-browser --no-js
@@ -208,7 +210,7 @@ EOF
       changed_quality_files+=$'\n'"$(git diff --name-only HEAD)"
       changed_quality_files+=$'\n'"$(git ls-files --others --exclude-standard)"
       local root_format_quality_files=''
-      root_format_quality_files="$(printf '%s\n' "$changed_quality_files" | sed '/^$/d' | awk '!/^src\// && /\.ya?ml$/')"
+      root_format_quality_files="$(printf '%s\n' "$changed_quality_files" | sed '/^$/d' | awk '!/^src\// && /\.(yaml|yml|js|mjs)$/')"
       local quality_files="$changed_quality_files"
       quality_files="$(printf '%s\n' "$quality_files" | sed '/^$/d; s#^src/##' | while IFS= read -r file; do
         if [[ -f "$ROOT/src/$file" ]]; then
@@ -291,7 +293,7 @@ run_production() {
       ;;
     install|bootstrap) exec "$ROOT/scripts/bootstrap.sh" "$@" ;;
     help|--help|-h) usage ;;
-  test|composer|npm|pint|format|format:check|analyse|taint:check|architecture:check|migration:test|backup:restore:test|documents:check|octane:check|typecheck|security:audit|docs:check|a11y:check|lint|lint:fix|deadcode:check|coverage:check|mutation:check|quality|complexity:check|fresh)
+  test|composer|npm|pint|format|format:check|analyse|taint:check|architecture:check|migration:test|backup:restore:test|performance:check|documents:check|octane:check|typecheck|security:audit|docs:check|a11y:check|lint|lint:fix|deadcode:check|coverage:check|mutation:check|quality|complexity:check|fresh)
       echo "Fehler: '$command' ist ein Entwicklungsbefehl. Verwende ./planer dev $command ..." >&2
       exit 2
       ;;

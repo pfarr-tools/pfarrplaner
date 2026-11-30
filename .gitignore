@@ -39,3 +39,4 @@ src/.composer-licenses
 build/
 src/tests/js/coverage/
 src/.stryker-tmp/
+performance-results/

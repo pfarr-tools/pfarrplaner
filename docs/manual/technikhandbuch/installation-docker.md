@@ -52,6 +52,7 @@ Der Root-Befehl wählt ohne Unterbefehl den Produktionskontext. Für Entwicklung
 | Produktion vorbereiten | `./planer install` bzw. `./planer bootstrap`, `./planer build`, `./planer release`, `./planer update`, `./planer migrate legacy` |
 | Daten und Sicherungen | `./planer backup create`, `list`, `verify`, `restore`, `prune`, `check`, `init`; `./planer data` |
 | Backup-Restore-Test | `./planer dev backup:restore:test` |
+| Octane-Performance-Test | `./planer dev performance:check` |
 
 Unterbefehle und Optionen werden an `./planer` weitergereicht. Für die Manual-Befehle ist auch die Kurzform `./planer dev manual:site` beziehungsweise die entsprechende `manual:*`-Variante verfügbar. `./planer dev fresh --force` setzt die lokale Entwicklungsdatenbank vollständig zurück und darf nicht gegen eine produktive Umgebung verwendet werden.
 
@@ -155,6 +156,13 @@ Für einen lokalen Entwicklungsstart mit dem Standardport lautet die Prüfung be
 ```bash
 curl -fsS http://127.0.0.1:8180/api/health
 ```
+
+Der Performance-Test `./planer dev performance:check` startet dafür ein
+isoliertes Compose-Projekt mit einem lokal gebauten Produktionsimage, einer
+temporären MariaDB und k6. Er prüft den öffentlichen Health-Endpunkt unter
+konfigurierbarer Last und misst den Speicherverbrauch des Octane-Containers.
+Er verwendet keine vorhandene `.env`-Datei und entfernt eigene Container und
+Volumes nach dem Lauf.
 
 ## 6.1 Öffentliche HTTPS-Adresse
 

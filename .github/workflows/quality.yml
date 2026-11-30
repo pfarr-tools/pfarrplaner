@@ -55,12 +55,18 @@ jobs:
       - name: Backup-Wiederherstellung isoliert prüfen
         run: ./planer dev backup:restore:test
 
-      - name: Coverage-Bericht archivieren
+      - name: Octane-Performance- und Langzeittest
+        if: github.event_name != 'pull_request'
+        run: PERFORMANCE_DURATION=10m PERFORMANCE_RESULTS_DIR=performance-results ./planer dev performance:check
+
+      - name: Qualitätsmetriken archivieren
         if: always() && github.event_name != 'pull_request'
         uses: actions/upload-artifact@v4
         with:
-          name: javascript-coverage-${{ github.run_id }}-${{ github.run_attempt }}
-          path: src/tests/js/coverage/
+          name: quality-metrics-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            src/tests/js/coverage/
+            performance-results/
           if-no-files-found: warn
           retention-days: 30
 
