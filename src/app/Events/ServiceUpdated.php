@@ -30,10 +30,8 @@
 
 namespace App\Events;
 
-use App\Integrations\Youtube\YoutubeIntegration;
 use App\Models\People\User;
 use App\Models\Service;
-use App\Models\Streaming\Broadcast;
 use Illuminate\Broadcasting\InteractsWithSockets;
 use Illuminate\Database\Eloquent\Relations\Pivot;
 use Illuminate\Foundation\Events\Dispatchable;
@@ -65,21 +63,5 @@ class ServiceUpdated
         $this->service = $service;
         $this->originalParticipants = $originalParticipants;
 
-        // update youtube if necessary
-        if (($service->youtube_url ?? '') !== '' && ($service->city->google_access_token ?? '') !== ''
-            && YoutubeIntegration::isConfigured()) {
-            $this->updateBroadcastIfAvailable(Broadcast::get($service));
-        }
-
-    }
-
-    /**
-     * Update a YouTube broadcast when the service still has a matching broadcast.
-     *
-     * @param  Broadcast|null  $broadcast  Broadcast found for the updated service.
-     */
-    private function updateBroadcastIfAvailable(?Broadcast $broadcast): void
-    {
-        $broadcast?->update();
     }
 }

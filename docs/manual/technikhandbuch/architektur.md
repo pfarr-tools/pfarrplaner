@@ -115,10 +115,46 @@ Bekannte Ausnahmen und Querschnittsverbindungen im Bestand:
 
 Der Architekturtest prüft außerdem, dass jeder dokumentierte Ausnahmeeintrag
 noch tatsächlich eine Referenz enthält; veraltete Einträge lassen den Test
-fehlschlagen. Dynamische Klassenauflösung, Laufzeitregistrierung und indirekte
+fehlschlagen. Zwei weitere Ratchets ergänzen die Grenzprüfung:
+`CircularDependencyTest` meldet neue zirkuläre Abhängigkeiten zwischen den
+Architekturschichten (64 Bestandszyklen in `quality/architecture-cycles.txt`),
+`DomainDependencyTest` verhindert neue Querverbindungen zwischen den
+Fachordnern unter `app/Models` (41 Bestandskanten in
+`quality/architecture-domain-edges.txt`). Beide Dateien dokumentieren nur
+Altlasten; neue oder veraltete Einträge lassen den Lauf fehlschlagen.
+
+Ein Zyklus wurde dabei konkret abgebaut: Die YouTube-Aktualisierung lag früher
+im Konstruktor des Events `ServiceUpdated` und erzeugte damit die Abhängigkeit
+`Events → Integrations`. Sie läuft jetzt im automatisch erkannten
+`App\Integrations\Youtube\ServiceUpdatedListener`; das Event enthält nur noch
+Daten. Die verbleibenden Zyklen sind gewachsene Querschnittsverbindungen und
+werden über die Ratchets nicht vergrößert. Dynamische Klassenauflösung, Laufzeitregistrierung und indirekte
 Aufrufe bleiben bewusst außerhalb der automatisierten Prüfung und werden im
 Review begutet. Die Namens- und Schichtkonventionen stehen in
 [`src/AGENTS.md`](../../../src/AGENTS.md).
+
+### Werkzeugwahl
+
+Für die Architekturprüfung wird bewusst kein eigenes Pest-Architecture-Plugin und
+kein Deptrac eingesetzt. Der vorhandene `ModuleDependencyTest` erfüllt dieselben
+Zwecke mit einem PHPUnit-basierten Token-Scanner:
+
+- Er löst Importe, gruppierte `use`-Anweisungen, Namespace-Aliasse und fully
+  qualified Namen auf — auch eine Pest-Architektur-Regel könnte nicht mehr
+  prüfen.
+- Er läuft über denselben kanonischen Befehl `./planer dev test` beziehungsweise
+  `./planer dev architecture:check` in der isolierten SQLite-Testumgebung. Ein
+  zweiter Testrunner und eine zweite Konfigurationsdatei würden die
+  Qualitätskette nur verzweigen.
+- Die Regeln sind als PHP-Daten deklariert und damit im selben Review sichtbar
+  wie ihre Ausnahmen. Deptrac würde eine zweite, getrennt zu pflegende
+  Konfiguration und eine eigene Baseline einführen.
+- PHPStan mit Shipmonk-Rules prüft zusätzlich ungenutzten Code und
+  Abhängigkeitsverwendungen auf Ausdrucksebene.
+
+Die Entscheidung ist eine Werkzeugwahl, kein Verzicht auf die Prüfung: Alle
+dokumentierten Grenzen werden automatisiert überwacht, und neue Regeln werden
+im selben Test ergänzt.
 
 ## Zentrale Domänen
 
