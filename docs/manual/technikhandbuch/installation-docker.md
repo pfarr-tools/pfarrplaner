@@ -47,7 +47,7 @@ Der Root-Befehl wählt ohne Unterbefehl den Produktionskontext. Für Entwicklung
 | --- | --- |
 | Produktion | `./planer up`, `down`, `restart`, `status`, `logs`, `exec`, `shell`, `artisan` |
 | Entwicklung | `./planer dev up`, `down`, `restart`, `status`, `logs`, `exec`, `shell`, `artisan` |
-| Entwicklung prüfen | `./planer dev test`, `composer`, `npm`, `pint`, `format`, `format:check`, `analyse`, `lint`, `docs:check`, `quality` |
+| Entwicklung prüfen | `./planer dev test`, `./planer dev test:mariadb`, `composer`, `npm`, `pint`, `format`, `format:check`, `analyse`, `lint`, `docs:check`, `quality` |
 | Handbücher | `./planer dev manual build`, `dusk`, `site`, `all`, `deploy`, `source-publish` |
 | Produktion vorbereiten | `./planer install` bzw. `./planer bootstrap`, `./planer build`, `./planer release`, `./planer update`, `./planer migrate legacy` |
 | Daten und Sicherungen | `./planer backup create`, `list`, `verify`, `restore`, `prune`, `check`, `init`; `./planer data` |
@@ -220,7 +220,7 @@ räumt seine Testressourcen auch bei einem Fehler wieder auf.
 
 - Entwicklung: `./planer dev ...`
 - Produktion: `./planer ...`
-- Tests ausschließlich mit `./planer dev test`; dieser setzt eine isolierte SQLite-In-Memory-Datenbank.
+- Die reguläre Testsuite läuft mit `./planer dev test` und isolierter SQLite-In-Memory-Datenbank. `./planer dev test:mariadb` startet für repräsentative Featuretests ein eigenes MariaDB-Testprojekt und entfernt dessen Volume anschließend.
 - `./planer dev exec app php artisan test` wird absichtlich blockiert, weil damit die normale Entwicklungsdatenbank gefährdet wäre.
 - Migrationen und produktive Artisan-Befehle werden erst nach Ziel- und Backup-Prüfung ausgeführt.
 

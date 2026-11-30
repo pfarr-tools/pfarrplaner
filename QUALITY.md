@@ -29,6 +29,7 @@ Merge nach `main` frisch und erfolgreich auszuführen:
 | Autorisierungstests | `./planer dev test tests/Feature/Security*` | 0 Fehler |
 | Kombinierte Prüfung | `./planer dev quality` | erfolgreich |
 | PHP-Tests | `./planer dev test --no-browser --no-js` | 0 Fehler |
+| MariaDB-Paritätstests | `./planer dev test:mariadb` | repräsentative Featuretests auf isolierter MariaDB |
 | Migrationstests | `./planer dev migration:test` | 0 Fehler |
 | Dokumentenvalidierung | `./planer dev documents:check` | 0 Fehler |
 | Octane-Integration | `./planer dev octane:check` | 0 Fehler |
@@ -41,8 +42,10 @@ Architekturregeln schreibgeschützt; Formatierung
 wird zusätzlich manuell mit `./planer dev format` korrigiert. Automatisch
 korrigierbare ESLint-Befunde werden ausdrücklich mit
 `./planer dev lint:fix` behoben; auch dieser Befehl ist kein Teil von
-`quality`. Die Prüfungen verwenden ausschließlich Docker und eine isolierte
-SQLite-Testumgebung. Generierte und vendored JavaScript-Dateien
+`quality`. Die reguläre PHPUnit-Suite verwendet Docker und eine isolierte
+SQLite-Testumgebung. `./planer dev test:mariadb` ergänzt auf Pull Requests
+repräsentative Featuretests mit einer eigens gestarteten MariaDB, einem
+separaten Compose-Projekt und einem temporären Volume. Generierte und vendored JavaScript-Dateien
 (`build/**`, `public/js/app.js`, `public/js/vue-app.js`,
 `public/landing/assets/vendor/**`) sind von ESLint ausgenommen, weil sie nicht
 aus Anwendungsquellen stammen. Formatierungsregeln sind in ESLint über
@@ -50,8 +53,7 @@ aus Anwendungsquellen stammen. Formatierungsregeln sind in ESLint über
 Formatierung, ESLint prüft fachliche und semantische Regeln. Mutation Testing
 läuft über Stryker mit dem Vitest-Runner und ist auf fachkritische Module
 begrenzt. Wegen der Laufzeit ist es ein eigenständiges, vor dem Merge
-auszuführendes Gate und nicht Teil von `./planer dev quality`. PHP-Seitig
-fehlt im App-Container noch ein Coverage-Treiber.
+auszuführendes Gate und nicht Teil von `./planer dev quality`.
 
 Die Autorisierungstests kombinieren positive und negative Policy-Prüfungen mit
 HTTP-Regressionstests für sensible Endpunkte. Für Gottesdienste und
@@ -88,6 +90,13 @@ wieder her. Der Test prüft die gesicherten Daten und die Vor-Restore-Sicherung;
 sein `trap` entfernt nur dieses Compose-Projekt, dessen Volumes und sein
 temporäres Verzeichnis. Er läuft zusätzlich zu den Qualitätsgates auf jedem
 Pull Request.
+
+`./planer dev test:mariadb` startet eine zweite, vollständig getrennte
+Compose-Umgebung mit MariaDB und führt repräsentative Sicherheits- und
+HTTP-Featuretests aus. Die Tests erzwingen `APP_ENV=testing`, den Host
+`mariadb`, den Datenbanknamen `pfarrplaner_mariadb_test` und einen
+eigenständigen Benutzer. Die Umgebung liest keine `.env`-Datei und löscht ihr
+eigenes Volume nach jedem Lauf.
 
 ## Regelmäßige CI-Metriken
 

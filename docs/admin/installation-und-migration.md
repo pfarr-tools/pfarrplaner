@@ -257,6 +257,11 @@ Testname oder regulärem Ausdruck auswählen, zum Beispiel:
 `./planer dev test tests/Feature/ExampleTest.php --filter=test_index_loads`.
 `./planer dev test` erzwingt SQLite im Speicher. `./planer dev architecture:check`
 führt die Architekturtests mit derselben Isolation aus.
+`./planer dev test:mariadb` führt zusätzlich ausgewählte Featuretests in einer
+eigenen MariaDB-Testumgebung aus. Der Befehl verwendet einen separaten
+Compose-Projektnamen, feste Testzugangsdaten und den Datenbanknamen
+`pfarrplaner_mariadb_test`; er liest keine `.env`-Datei und entfernt alle
+Testcontainer und Volumes nach dem Lauf.
 `./planer dev artisan test` wird mit einer Warnung blockiert; auch
 `./planer dev exec app php artisan test` wird ohne Ausführung blockiert.
 Für beide Fälle ist `./planer dev test` zu verwenden.

@@ -78,13 +78,20 @@ abstract class TestCase extends BaseTestCase
         $environment = $this->readEnvironmentValue('APP_ENV');
         $connection = $this->readEnvironmentValue('DB_CONNECTION');
         $database = $this->readEnvironmentValue('DB_DATABASE');
-        $isolatedDatabase = $database === ':memory:'
+        $sqliteDatabase = $database === ':memory:'
             || str_contains((string) $database, 'testing')
             || str_ends_with((string) $database, '.test.sqlite');
+        $isolatedMariaDb = $connection === 'mysql'
+            && $this->readEnvironmentValue('DB_HOST') === 'mariadb'
+            && $this->readEnvironmentValue('DB_PORT') === '3306'
+            && $database === 'pfarrplaner_mariadb_test'
+            && $this->readEnvironmentValue('DB_USERNAME') === 'pfarrplaner_test';
 
-        if ($environment !== 'testing' || $connection !== 'sqlite' || ! $isolatedDatabase) {
+        if ($environment !== 'testing'
+            || ! (($connection === 'sqlite' && $sqliteDatabase) || $isolatedMariaDb)
+        ) {
             throw new \RuntimeException(
-                'PHPUnit abgebrochen: APP_ENV=testing, DB_CONNECTION=sqlite und eine isolierte Testdatenbank sind erforderlich.'
+                'PHPUnit abgebrochen: testing benötigt SQLite mit isolierter Datenbank oder die ausdrücklich isolierte MariaDB-Testumgebung.'
             );
         }
     }

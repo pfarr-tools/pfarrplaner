@@ -49,6 +49,9 @@ jobs:
       - name: Qualitätsgates ausführen
         run: ./planer dev quality
 
+      - name: Repräsentative Featuretests gegen isolierte MariaDB ausführen
+        run: ./planer dev test:mariadb
+
       - name: Mutationstest bei regelmäßigen Läufen
         if: github.event_name != 'pull_request'
         run: ./planer dev mutation:check

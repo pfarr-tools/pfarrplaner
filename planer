@@ -63,6 +63,7 @@ Entwicklung:
   ./planer dev shell
   ./planer dev artisan <Befehl>
   ./planer dev test [Datei|Verzeichnis] [Testoptionen]
+  ./planer dev test:mariadb [Datei ...]
   ./planer dev coverage:php
   ./planer dev migration:test
   ./planer dev backup:restore:test
@@ -164,6 +165,7 @@ EOF
       repair_dev_query_log_permissions
       return "$test_status"
       ;;
+    test:mariadb) "$ROOT/scripts/mariadb-test.sh" "$@" ;;
     coverage:php)
       repair_dev_query_log_permissions
       compose exec \
@@ -320,7 +322,7 @@ run_production() {
       ;;
     install|bootstrap) exec "$ROOT/scripts/bootstrap.sh" "$@" ;;
     help|--help|-h) usage ;;
-  test|coverage:php|composer|npm|pint|format|format:check|analyse|taint:check|architecture:check|migration:test|backup:restore:test|performance:check|documents:check|octane:check|typecheck|security:audit|secrets:check|workflows:check|docs:check|a11y:check|lint|lint:fix|deadcode:check|coverage:check|mutation:check|quality|complexity:check|fresh)
+  test|test:mariadb|coverage:php|composer|npm|pint|format|format:check|analyse|taint:check|architecture:check|migration:test|backup:restore:test|performance:check|documents:check|octane:check|typecheck|security:audit|secrets:check|workflows:check|docs:check|a11y:check|lint|lint:fix|deadcode:check|coverage:check|mutation:check|quality|complexity:check|fresh)
       echo "Fehler: '$command' ist ein Entwicklungsbefehl. Verwende ./planer dev $command ..." >&2
       exit 2
       ;;

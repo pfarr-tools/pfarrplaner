@@ -86,6 +86,9 @@ beschrieben.
   ungeprüft direkt auf `storage/app` festgelegt werden.
 - Lokale Tests verwenden ausschließlich die vom `./planer dev test`-Befehl
   vorgegebene Isolation oder eine ausdrücklich konfigurierte Testdatenbank.
+- Für repräsentative Tests mit der Produktionsdatenbanktechnologie dient
+  `./planer dev test:mariadb`; der Befehl erzeugt ein eigenes Compose-Projekt
+  mit einer separaten Testdatenbank und entfernt dessen Volume anschließend.
 - PHPUnit darf niemals direkt mit der Standardkonfiguration des App-Containers
   ausgeführt werden: `RefreshDatabase` kann sonst die Dev-Datenbank
   zurücksetzen oder verändern. Direkte fokussierte Läufe benötigen mindestens

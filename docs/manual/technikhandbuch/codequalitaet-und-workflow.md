@@ -183,11 +183,16 @@ verständliche Funktion muss nicht künstlich zerlegt werden.
 ## CI und Datenbanksicherheit
 
 Der Pull-Request-Workflow `.github/workflows/quality.yml` startet die Prüfung
-in Docker. PHPUnit verwendet die vom `./planer dev test` gesetzte SQLite-
-In-Memory-Datenbank; weder Entwicklungs- noch Produktionsdatenbanken werden
-für Qualitätsprüfungen verwendet. Der kombinierte Befehl verändert keine
-Dateien. Formatierung ist bewusst ein separater, manueller Schritt; der
-Quality-Lauf prüft sie jedoch schreibgeschützt.
+in Docker. Die reguläre PHPUnit-Suite verwendet die vom `./planer dev test`
+gesetzte SQLite-In-Memory-Datenbank. Zusätzlich führt
+`./planer dev test:mariadb` ausgewählte HTTP- und Berechtigungsfälle gegen
+eine temporäre MariaDB in einem eigenen Compose-Projekt aus. Der Guard erlaubt
+diese Verbindung nur mit `APP_ENV=testing`, Host `mariadb` und dem festen
+Testdatenbanknamen `pfarrplaner_mariadb_test`; die Umgebung liest keine
+`.env`-Datei und entfernt ihr eigenes Volume nach dem Lauf. Entwicklungs- und
+Produktionsdatenbanken sind nicht Teil des Testnetzwerks. Der kombinierte
+Befehl verändert keine Dateien. Formatierung ist bewusst ein separater,
+manueller Schritt; der Quality-Lauf prüft sie jedoch schreibgeschützt.
 
 ## Merge-Regeln
 

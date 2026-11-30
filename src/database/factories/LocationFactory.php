@@ -39,6 +39,7 @@ class LocationFactory extends Factory
 {
     protected $model = Location::class;
 
+    /** @return array<string, mixed> */
     public function definition()
     {
         $name = fake()->firstName();
@@ -46,7 +47,7 @@ class LocationFactory extends Factory
 
         return [
             'name' => $name.(substr($name, -1) == 's' ? '' : 's').'kirche',
-            'default_time' => '',
+            'default_time' => null,
             'cc_default_location' => $name2.(substr($name2, -1) == 's' ? '' : 's').'kirche',
             'city_id' => City::factory(),
         ];
