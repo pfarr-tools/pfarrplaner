@@ -189,7 +189,11 @@ class SermonHandoutLiturgySheet extends AbstractLiturgySheet
         $run = $cell->addTextRun(['align' => 'center']);
         $run->addImage(resource_path('img/logo/ELKW.png'), ['width' => (int) Converter::cmToPoint(5)]);
         $run->addTextBreak(2);
-        $run->addText('Kirchengemeinde '.($city->name ?? ''), ['bold' => true, 'size' => 9]);
+        $officialName = $city?->official_name;
+        $cityTitle = $officialName !== null && $officialName !== ''
+            ? trim(str_replace('Evangelische', '', $officialName))
+            : 'Kirchengemeinde '.($city->name ?? '');
+        $run->addText($cityTitle, ['bold' => true, 'size' => 9]);
 
         foreach ($this->service->pastors as $pastor) {
             $run->addTextBreak(2);

@@ -21,6 +21,7 @@ use Illuminate\Support\Facades\File;
 use PhpOffice\PhpWord\Element\Table;
 use PhpOffice\PhpWord\Element\Text;
 use PhpOffice\PhpWord\Element\TextRun;
+use PHPUnit\Framework\Attributes\DataProvider;
 use ReflectionMethod;
 use ReflectionProperty;
 use Tests\TestCase;
@@ -28,11 +29,38 @@ use Tests\TestCase;
 /** Check the generated contact column without downloading or publishing a document. */
 class SermonHandoutLiturgySheetUnitTest extends TestCase
 {
-    /** A city without a legacy title produces one label and no extra empty text element. */
-    public function test_contact_column_uses_one_city_label(): void
+    /**
+     * Render the city label once, using the configured official name when present.
+     *
+     * @param  string|null  $officialName  Configured official city name, if any.
+     * @param  string  $expected  Expected single label in the contact cell.
+     */
+    #[DataProvider('cityNames')]
+    public function test_contact_column_uses_one_city_label(?string $officialName, string $expected): void
+    {
+        $this->assertSame([$expected], $this->renderContactTexts($officialName));
+    }
+
+    /** @return array<string, array{string|null, string}> City name variants and their expected label. */
+    public static function cityNames(): array
+    {
+        return [
+            'without official name' => [null, 'Kirchengemeinde Teststadt'],
+            'conventional official name' => ['Evangelische Kirchengemeinde Teststadt', 'Kirchengemeinde Teststadt'],
+            'individual official name' => ['Johanneskirchengemeinde Teststadt', 'Johanneskirchengemeinde Teststadt'],
+        ];
+    }
+
+    /**
+     * Render the contact column for a city without pastors.
+     *
+     * @param  string|null  $officialName  Configured official city name, if any.
+     * @return list<string> Text elements in the rendered contact cell.
+     */
+    private function renderContactTexts(?string $officialName): array
     {
         $service = new Service;
-        $service->setRelation('city', new City(['name' => 'Teststadt']));
+        $service->setRelation('city', new City(['name' => 'Teststadt', 'official_name' => $officialName]));
         $service->setRelation('pastors', new Collection);
         $sheet = new SermonHandoutLiturgySheet;
         (new ReflectionProperty($sheet, 'service'))->setValue($sheet, $service);
@@ -58,10 +86,11 @@ class SermonHandoutLiturgySheetUnitTest extends TestCase
         self::assertInstanceOf(TextRun::class, $run);
         $texts = [];
         foreach ($run->getElements() as $element) {
-            if ($element instanceof Text) {
+            if ($element instanceof Text && is_string($element->getText())) {
                 $texts[] = $element->getText();
             }
         }
-        $this->assertSame(['Kirchengemeinde Teststadt'], $texts);
+
+        return $texts;
     }
 }
