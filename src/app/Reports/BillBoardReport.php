@@ -290,6 +290,17 @@ class BillBoardReport extends AbstractWordDocumentReport
     }
 
     /**
+     * Return the configured official city name, or the conventional fallback.
+     *
+     * @param  City  $city  City whose billboard heading is rendered.
+     * @return string Official city name or generated heading.
+     */
+    protected function getCityTitle(City $city): string
+    {
+        return $city->official_name ?: 'Evangelische Kirchengemeinde '.$city->name;
+    }
+
+    /**
      * @param  mixed  $cities  Cities to render.
      * @param  mixed  $parishes  Parishes by city.
      * @return void
@@ -302,7 +313,7 @@ class BillBoardReport extends AbstractWordDocumentReport
         foreach ($cities as $city) {
 
             // headings
-            $title = self::stringify($city->getAttribute('official_title') ?: 'Evangelische Kirchengemeinde '.(string) $city->name);
+            $title = $this->getCityTitle($city);
             if (in_array($title, $rendered)) {
                 continue;
             }
