@@ -144,6 +144,29 @@ class LiturgyApiFeatureTest extends TestCase
         $this->assertDatabaseHas('liturgy_items', ['title' => 'Lied', 'liturgy_block_id' => $block->id]);
     }
 
+    /** Reject a non-array payload before creating a liturgy item. */
+    public function test_store_item_rejects_non_array_data(): void
+    {
+        $user = User::factory()->create();
+        $user->assignRole(RoleService::ROLE_SUPER_ADMIN);
+        $service = Service::factory()->create();
+        $block = Block::create(['title' => 'Block', 'service_id' => $service->id, 'sortable' => 1]);
+
+        $response = $this->actingAs($user, 'api')
+            ->postJson(route('api.liturgy.item.store', $block), [
+                'title' => 'Ungültiger Eintrag',
+                'data_type' => 'song',
+                'data' => 'not-an-array',
+            ]);
+
+        $response->assertUnprocessable()
+            ->assertJsonValidationErrors('data');
+        $this->assertDatabaseMissing('liturgy_items', [
+            'title' => 'Ungültiger Eintrag',
+            'liturgy_block_id' => $block->id,
+        ]);
+    }
+
     /**
      * @return void
      */
