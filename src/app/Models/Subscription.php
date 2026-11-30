@@ -106,7 +106,7 @@ class Subscription extends Model
                     Log::debug('User '.$subscriber->fullName().' has no valid email to send ServiceUpdated.');
                 }
             } else {
-                Log::debug('Sending ServiceUpdated to dev@toph.de instead of '.$subscriber->email);
+                Log::debug('Sending ServiceUpdated to dev@toph.de instead of '.($subscriber->email ?? ''));
                 $subscriber->email = 'dev@toph.de';
                 Mail::to($subscriber)->queue(new $mailClass($subscriber, $service, $originatingUser, $data));
             }

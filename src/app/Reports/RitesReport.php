@@ -35,6 +35,7 @@ use App\Models\Service;
 use App\Services\FileNameService;
 use App\Services\NameService;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -142,7 +143,7 @@ class RitesReport extends AbstractWordDocumentReport
         $this->renderFunerals(
             $section,
             Service::with('funerals')
-                ->whereHas('funerals', function ($q) {
+                ->whereHas('funerals', function (Builder $q) {
                     $q->where('funerals.type', '!=', 'Urnenbeisetzung');
                 })
                 ->inCities($data['includeCities'])
@@ -292,7 +293,7 @@ class RitesReport extends AbstractWordDocumentReport
             return;
         }
         $this->heading($section, 'Nächste Tauftermine:');
-        $baptismalServices = $baptismalServices->groupBy('city_id');
+        $servicesByCity = $baptismalServices->groupBy('city_id');
         $run = $this->getListRun($section);
         /** @var array{includeCities: array<int, int>} $data */
         $data = $this->data;
@@ -302,7 +303,7 @@ class RitesReport extends AbstractWordDocumentReport
             $run->addText($city->name."\t\t");
 
             $dates = [];
-            foreach ($baptismalServices->get($cityId, collect()) as $baptismalService) {
+            foreach ($servicesByCity->get($cityId, collect()) as $baptismalService) {
                 /** @var Service $baptismalService */
                 $dates[] = $baptismalService->trueDate()->isoFormat('D. MMMM');
             }

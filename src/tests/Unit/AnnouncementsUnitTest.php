@@ -7,6 +7,7 @@ use App\Models\Service;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
 use ReflectionClass;
+use stdClass;
 use Tests\TestCase;
 
 class AnnouncementsUnitTest extends TestCase
@@ -16,24 +17,30 @@ class AnnouncementsUnitTest extends TestCase
         $announcements = (new ReflectionClass(Announcements::class))->newInstanceWithoutConstructor();
         $funeral = new class
         {
-            public Carbon $dod;
+            public readonly Carbon $dod;
 
-            public string $buried_name = 'Müller, Max';
+            public readonly string $buried_name;
 
-            public string $buried_address = 'Musterstraße 1';
+            public readonly string $buried_address;
 
-            public int $age = 80;
+            public readonly int $age;
 
-            public string $type = 'Trauerfeier';
+            public readonly string $type;
 
-            public Service $service;
+            public readonly Service $service;
 
             public function __construct()
             {
                 $this->dod = Carbon::parse('2026-05-20');
+                $this->buried_name = 'Müller, Max';
+                $this->buried_address = 'Musterstraße 1';
+                $this->age = 80;
+                $this->type = 'Trauerfeier';
                 $this->service = new Service;
                 $this->service->date = Carbon::parse('2026-05-24');
-                $this->service->setRelation('city', (object) ['name' => 'Musterstadt']);
+                $city = new stdClass;
+                $city->name = 'Musterstadt';
+                $this->service->setRelation('city', $city);
             }
         };
 

@@ -7,6 +7,7 @@ use App\Models\Places\City;
 use App\Models\Service;
 use Carbon\Carbon;
 use Illuminate\Broadcasting\Broadcasters\PusherBroadcaster;
+use Illuminate\Broadcasting\PrivateChannel;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Broadcast;
 use Tests\TestCase;
@@ -44,7 +45,7 @@ class ServiceRealtimeChangedUnitTest extends TestCase
         ], $event->broadcastWith());
         $this->assertSame(
             ['private-services.city.'.$city->id, 'private-services.city.'.$oldCity->id],
-            array_map(static fn ($channel) => $channel->name, $event->broadcastOn())
+            array_map(static fn (PrivateChannel $channel) => $channel->name, $event->broadcastOn())
         );
     }
 
@@ -60,7 +61,7 @@ class ServiceRealtimeChangedUnitTest extends TestCase
 
         $this->assertSame(
             ['private-services.city.'.$city->id],
-            array_map(static fn ($channel) => $channel->name, $event->broadcastOn())
+            array_map(static fn (PrivateChannel $channel) => $channel->name, $event->broadcastOn())
         );
     }
 }

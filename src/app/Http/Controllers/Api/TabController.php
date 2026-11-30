@@ -57,9 +57,9 @@ class TabController extends Controller
         /** @var array{tabs: array<int, array<string, mixed>>} $config */
         $config = $user->getSetting('homeScreenTabsConfig') ?? [];
         $tabIndex = filter_var($tab, FILTER_SANITIZE_NUMBER_INT);
-        $tab = HomeScreenTabFactory::getOne($config['tabs'][(int) $tabIndex], (int) $tabIndex);
+        $tabInstance = HomeScreenTabFactory::getOne($config['tabs'][(int) $tabIndex], (int) $tabIndex);
 
-        return $tab instanceof JsonResource ? $tab : response()->json(['data' => $tab]);
+        return $tabInstance instanceof JsonResource ? $tabInstance : response()->json(['data' => $tabInstance]);
     }
 
     /**

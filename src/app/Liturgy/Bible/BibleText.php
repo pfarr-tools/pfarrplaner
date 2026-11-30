@@ -65,7 +65,7 @@ class BibleText
 
     /**
      * @param  array{parsed: array<int, array<string, mixed>>}  $reference
-     * @return array<int, array<string, mixed>>
+     * @return list<array<string, mixed>>
      */
     public function get(array $reference): array
     {

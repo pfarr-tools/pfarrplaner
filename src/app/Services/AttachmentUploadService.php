@@ -16,6 +16,7 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Throwable;
 
 /** Creates and finalizes resumable attachment uploads. */
 class AttachmentUploadService
@@ -133,13 +134,13 @@ class AttachmentUploadService
 
         $content = '';
         for ($index = 0; $index < $session->total_chunks; $index++) {
-            $content .= Storage::get($this->chunkPath($session, $index));
+            $content .= Storage::get($this->chunkPath($session, $index)) ?? '';
         }
         abort_unless(strlen($content) === $session->size, 422);
         $path = 'attachments/'.Str::random(32).'.'.pathinfo($session->filename, PATHINFO_EXTENSION);
         Storage::put($path, $content);
 
-        return DB::transaction(function () use ($user, $session, $path) {
+        return $this->completeInTransaction(function () use ($user, $session, $path) {
             $lockedSession = AttachmentUploadSession::query()->lockForUpdate()->findOrFail($session->id);
             $this->assertOwner($user, $lockedSession);
             $this->authorizeTarget($user, $lockedSession);
@@ -149,17 +150,17 @@ class AttachmentUploadService
                 return $lockedSession->attachment()->firstOrFail();
             }
             if (($lockedSession->cut ?? '') !== '') {
-                Attachment::query()
+                $oldAttachments = Attachment::query()
                     ->where('attachable_type', $lockedSession->attachable_type)
                     ->where('attachable_id', $lockedSession->attachable_id)
                     ->where('cut', $lockedSession->cut)
-                    ->get()
-                    ->each(function (Attachment $oldAttachment): void {
-                        if (Attachment::where('file', $oldAttachment->file)->where('id', '<>', $oldAttachment->id)->doesntExist()) {
-                            Storage::delete($oldAttachment->file);
-                        }
-                        $oldAttachment->delete();
-                    });
+                    ->get();
+                foreach ($oldAttachments as $oldAttachment) {
+                    if (Attachment::where('file', $oldAttachment->file)->where('id', '<>', $oldAttachment->id)->doesntExist()) {
+                        Storage::delete($oldAttachment->file);
+                    }
+                    $oldAttachment->delete();
+                }
             }
             $attachment = Attachment::create([
                 'title' => $lockedSession->title,
@@ -173,6 +174,30 @@ class AttachmentUploadService
 
             return $attachment;
         });
+    }
+
+    /**
+     * Run the upload-completion callback inside a single database transaction.
+     *
+     * @param  callable(): Attachment  $callback  Transaction body.
+     * @return Attachment The created or previously completed attachment.
+     *
+     * @param-immediately-invoked-callable $callback Transaction body executed before this method returns.
+     */
+    private function completeInTransaction(callable $callback): Attachment
+    {
+        DB::beginTransaction();
+
+        try {
+            $result = $callback();
+            DB::commit();
+
+            return $result;
+        } catch (Throwable $exception) {
+            DB::rollBack();
+
+            throw $exception;
+        }
     }
 
     /** Abort a session and remove temporary chunks. */
@@ -196,10 +221,11 @@ class AttachmentUploadService
     /** Remove expired sessions and their temporary chunks. */
     public function cleanup(): void
     {
-        AttachmentUploadSession::where('expires_at', '<', now())->get()->each(function (AttachmentUploadSession $session) {
+        $expiredSessions = AttachmentUploadSession::where('expires_at', '<', now())->get();
+        foreach ($expiredSessions as $session) {
             $this->deleteChunks($session);
             $session->delete();
-        });
+        }
     }
 
     /** Assert that an active session belongs to the current user. */

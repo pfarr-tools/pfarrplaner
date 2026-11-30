@@ -249,7 +249,7 @@ class Wedding extends AbstractModel implements HasDAVCalendarItems
         /** @var string|null $spouse2Name */
         $spouse2Name = $this->spouse2_name;
 
-        return trim($spouse1Name.' / '.$spouse2Name, ' /');
+        return trim(($spouse1Name ?? '').' / '.($spouse2Name ?? ''), ' /');
     }
 
     /**
@@ -294,15 +294,15 @@ class Wedding extends AbstractModel implements HasDAVCalendarItems
         ).' ('.$service->locationText().')</p>'
             .'<p><a href="'.route('weddings.edit', $this->id).'">Trauung im Pfarrplaner öffnen</a></p>'
             .'<p>Kontakt:<br />'
-            .trim(' - '.$spouse1Name.': '.$spouse1Phone.' '.$spouse1Email).'<br />'
-            .trim(' - '.$spouse2Name.': '.$spouse2Phone.' '.$spouse2Email)
+            .trim(' - '.($spouse1Name ?? '').': '.($spouse1Phone ?? '').' '.($spouse1Email ?? '')).'<br />'
+            .trim(' - '.($spouse2Name ?? '').': '.($spouse2Phone ?? '').' '.($spouse2Email ?? ''))
             .'</p>'
             .AbstractSyncEngine::AUTO_WARNING;
 
         $records['wedding_prep_'.$this->id] = [
             'startDate' => $this->appointment->copy(),
             'endDate' => $this->appointment->copy()->addHour(),
-            'title' => 'Traugespräch '.$spouse1Name.' / '.$spouse2Name,
+            'title' => 'Traugespräch '.($spouse1Name ?? '').' / '.($spouse2Name ?? ''),
             'description' => $description,
             'location' => '',
             'categories' => ['Pfarrplaner', 'Traugespräch', 'Amtskalender: Amtshandlungen'],
@@ -311,7 +311,7 @@ class Wedding extends AbstractModel implements HasDAVCalendarItems
             $records['wedding_anniversary_'.$this->id] = [
                 'startDate' => $service->trueDate()->copy()->addYears(1),
                 'endDate' => $service->trueDate()->copy()->addYears(1),
-                'title' => '1. Jahrestag der Trauung von '.$spouse1Name.' / '.$spouse2Name,
+                'title' => '1. Jahrestag der Trauung von '.($spouse1Name ?? '').' / '.($spouse2Name ?? ''),
                 'description' => $description,
                 'location' => '',
                 'categories' => ['Pfarrplaner', 'Traugespräch', 'Amtskalender: Amtshandlungen'],
@@ -338,12 +338,12 @@ class Wedding extends AbstractModel implements HasDAVCalendarItems
      *
      * @param  bool  $includeAlternate  Include alternate calendar items
      * @param  bool  $includeRiteAnniversaries  Include one-year anniversary for rites
-     * @return DAVCalendarItem[]
+     * @return list<DAVCalendarItem>
      */
     public function getCalendarItems(bool $includeAlternate, bool $includeRiteAnniversaries): array
     {
         $items = [];
-        if ($includeAlternate && ($this->appointment != null)) {
+        if ($includeAlternate && $this->appointment !== null) {
             $items[] = $this->getCalendarItem('prep');
         }
         if ($includeRiteAnniversaries) {
@@ -383,8 +383,8 @@ class Wedding extends AbstractModel implements HasDAVCalendarItems
             .'Trauung im Pfarrplaner öffnen: '
             .route('weddings.edit', $this->id)
             ."\n\nKontakt:\n"
-            .trim(' - '.$spouse1Name.': '.$spouse1Phone.' '.$spouse1Email)."\n"
-            .trim(' - '.$spouse2Name.': '.$spouse2Phone.' '.$spouse2Email)
+            .trim(' - '.($spouse1Name ?? '').': '.($spouse1Phone ?? '').' '.($spouse1Email ?? ''))."\n"
+            .trim(' - '.($spouse2Name ?? '').': '.($spouse2Phone ?? '').' '.($spouse2Email ?? ''))
             ."\n\n".DAVCalendarItem::AUTO_WARNING;
 
         switch ($itemType) {
@@ -396,7 +396,7 @@ class Wedding extends AbstractModel implements HasDAVCalendarItems
 
                 return new DAVCalendarItem(
                     $this,
-                    'Traugespräch '.$spouse1Name.' / '.$spouse2Name,
+                    'Traugespräch '.($spouse1Name ?? '').' / '.($spouse2Name ?? ''),
                     $appointment->copy(),
                     $appointment->copy()->addHour(),
                     $appointmentAddress,
@@ -408,7 +408,7 @@ class Wedding extends AbstractModel implements HasDAVCalendarItems
             case 'anniv':
                 return new DAVCalendarItem(
                     $this,
-                    '1. Jahrestag der Trauung von '.$spouse1Name.' / '.$spouse2Name,
+                    '1. Jahrestag der Trauung von '.($spouse1Name ?? '').' / '.($spouse2Name ?? ''),
                     $service->trueDate()->copy()->addYears(1),
                     $service->trueDate()->copy()->addYears(1)->addDays(1)->startOfDay(),
                     '',

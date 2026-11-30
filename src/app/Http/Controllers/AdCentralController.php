@@ -59,21 +59,19 @@ class AdCentralController extends Controller
             ->adRunningAt('story', Carbon::now())
             ->get();
 
-        $events->map(function ($item) {
+        foreach ($events as $item) {
             $service = $item->service;
             if ($service === null) {
-                return $item;
+                continue;
             }
-            $adConfig = $service->adConfigs->first(fn ($config) => $config->slug == 'story');
+            $adConfig = $service->adConfigs->firstWhere('slug', 'story');
             if ($adConfig === null) {
-                return $item;
+                continue;
             }
             // Das Attribut wird zur Laufzeit dynamisch am Modell ergänzt und im View genutzt.
             /** @var Occurence&object{adStart: Carbon} $item */
             $item->setAttribute('adStart', $item->start->copy()->subDays($adConfig->offset)->startOfDay());
-
-            return $item;
-        });
+        }
 
         return view('adcentral.stories', compact('events'));
     }

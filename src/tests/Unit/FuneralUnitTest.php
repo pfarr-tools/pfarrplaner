@@ -46,7 +46,8 @@ class FuneralUnitTest extends TestCase
 
     public function test_funeral_extends_abstract_model(): void
     {
-        $this->assertContains(AbstractModel::class, (array) class_parents(Funeral::class));
+        $parents = class_parents(Funeral::class);
+        $this->assertContains(AbstractModel::class, is_array($parents) ? $parents : []);
     }
 
     public function test_funeral_controller_class_exists(): void

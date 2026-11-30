@@ -39,7 +39,7 @@ use Illuminate\Support\Facades\Gate;
 
 class AbsenceRequest extends FormRequest
 {
-    /** @var Absence absence */
+    /** @var Absence|null absence */
     protected ?Absence $absence = null;
 
     /**
@@ -84,7 +84,7 @@ class AbsenceRequest extends FormRequest
             'sick_days' => 'nullable|bool',
             'internal_notes' => 'nullable|string',
         ];
-        if ($this->route()?->getName() == 'absence.store') {
+        if ($this->route()?->getName() === 'absence.store') {
             $rules['user_id'] = 'required|exists:users,id';
         }
 
@@ -168,15 +168,16 @@ class AbsenceRequest extends FormRequest
         }
 
         // check if admin/approver id needs to be set
+        $workflowStatus = $this->normalizeWorkflowStatus($data['workflow_status'] ?? null);
         if ($absence !== null && $actor instanceof User
-            && isset($data['workflow_status']) && ($absence->workflow_status != $data['workflow_status'])) {
+            && isset($data['workflow_status']) && ($absence->workflow_status !== $workflowStatus)) {
             if ($data['workflow_status'] == Absence::STATUS_NEW) {
                 $data['admin_id'] = null;
                 $data['approver_id_id'] = null;
                 $data['checked_at'] = null;
                 $data['approved_at'] = null;
             }
-            if ($data['workflow_status'] >= Absence::STATUS_CHECKED && ($absence->admin_id === null)) {
+            if ($workflowStatus !== null && $workflowStatus >= Absence::STATUS_CHECKED && ($absence->admin_id === null)) {
                 $data['admin_id'] = $actor->id;
                 $data['checked_at'] = Carbon::now();
             }
@@ -187,6 +188,17 @@ class AbsenceRequest extends FormRequest
         }
 
         return $data;
+    }
+
+    /**
+     * Normalize a validated workflow status to an integer value.
+     *
+     * @param  mixed  $value  Validated status value.
+     * @return int|null Normalized status, or null when the value is not numeric.
+     */
+    private function normalizeWorkflowStatus(mixed $value): ?int
+    {
+        return is_numeric($value) ? (int) $value : null;
     }
 
     /**

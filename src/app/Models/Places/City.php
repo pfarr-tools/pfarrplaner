@@ -320,7 +320,7 @@ class City extends AbstractModel
     }
 
     /**
-     * @return string[]
+     * @return list<string>
      */
     public function getDefaultMinistriesAttribute()
     {

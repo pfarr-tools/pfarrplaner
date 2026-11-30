@@ -60,7 +60,7 @@ class PublicController extends Controller
 {
     /**
      * @param  string  $lastName  Last name to look up.
-     * @return Builder|Model|object|null
+     * @return User|null Gefundener Benutzer oder null.
      */
     protected function findUserByLastName($lastName)
     {
@@ -76,13 +76,13 @@ class PublicController extends Controller
      */
     public function childrensChurch(Request $request, $city)
     {
-        $city = City::where('name', 'like', '%'.$city.'%')->first();
-        if ($city === null) {
+        $resolvedCity = City::where('name', 'like', '%'.$city.'%')->first();
+        if ($resolvedCity === null) {
             return redirect()->route('home');
         }
 
         $minDate = $maxDate = Carbon::now()->subDays(8);
-        $latest = Service::inCity($city)
+        $latest = Service::inCity($resolvedCity)
             ->ordered('DESC')
             ->limit(1)
             ->first();
@@ -93,17 +93,17 @@ class PublicController extends Controller
         $serviceList = Service::with(['location', 'day'])
             ->between($minDate, $maxDate)
             ->where('cc', 1)
-            ->inCity($city)
+            ->inCity($resolvedCity)
             ->ordered()
             ->get();
         $count = count($serviceList);
-        $serviceList = $serviceList->groupBy('key_date');
+        $groupedServices = $serviceList->groupBy('key_date');
 
         if ($count !== 0) {
             $firstService = Service::with(['location', 'day'])
                 ->between($minDate, $maxDate)
                 ->where('cc', 1)
-                ->inCity($city)
+                ->inCity($resolvedCity)
                 ->ordered()
                 ->first();
             abort_unless($firstService?->date !== null, 404);
@@ -111,7 +111,7 @@ class PublicController extends Controller
             $lastService = Service::with(['location', 'day'])
                 ->between($minDate, $maxDate)
                 ->where('cc', 1)
-                ->inCity($city)
+                ->inCity($resolvedCity)
                 ->ordered('DESC')
                 ->first();
             abort_unless($lastService?->date !== null, 404);
@@ -123,11 +123,11 @@ class PublicController extends Controller
                 [
                     'start' => $minDate,
                     'end' => $maxDate,
-                    'city' => $city,
-                    'services' => $serviceList,
+                    'city' => $resolvedCity,
+                    'services' => $groupedServices,
                     'count' => $count,
                 ])
-                ->download(FileNameService::make('Kinderkirche '.$city->name, 'pdf', [$minDate, $maxDate]));
+                ->download(FileNameService::make('Kinderkirche '.$resolvedCity->name, 'pdf', [$minDate, $maxDate]));
         }
 
         return view(
@@ -135,8 +135,8 @@ class PublicController extends Controller
             [
                 'start' => $minDate,
                 'end' => $maxDate,
-                'city' => $city,
-                'services' => $serviceList,
+                'city' => $resolvedCity,
+                'services' => $groupedServices,
                 'count' => $count,
             ]
         );
@@ -194,16 +194,20 @@ class PublicController extends Controller
         if (! (bool) $request->hasValidSignature()) {
             abort(401);
         }
-        $services = Service::whereIn('services.id', explode(',', $services))
+        $serviceModels = Service::whereIn('services.id', explode(',', $services))
             ->ordered()
             ->get();
         $report = 'ministryRequest';
         $ministryTitle = MinistryService::all(true)[$ministry];
 
-        return view(
-            'reports.ministryrequest.request',
-            compact('ministry', 'ministryTitle', 'user', 'services', 'report', 'sender')
-        );
+        return view('reports.ministryrequest.request', [
+            'ministry' => $ministry,
+            'ministryTitle' => $ministryTitle,
+            'user' => $user,
+            'services' => $serviceModels,
+            'report' => $report,
+            'sender' => $sender,
+        ]);
     }
 
     /**
@@ -219,7 +223,7 @@ class PublicController extends Controller
         }
         $allowedServiceIds = collect(explode(',', $services))
             ->filter()
-            ->map(fn ($serviceId) => (int) $serviceId);
+            ->map(fn (string $serviceId): int => (int) $serviceId);
         $selectedServiceIds = [];
         /** @var array<array-key, mixed> $requestedServices */
         $requestedServices = $request->input('services', []);
@@ -228,8 +232,8 @@ class PublicController extends Controller
                 $selectedServiceIds[] = (int) $key;
             }
         }
-        $services = Service::whereIn('id', $selectedServiceIds)->get();
-        foreach ($services as $service) {
+        $selectedServices = Service::whereIn('id', $selectedServiceIds)->get();
+        foreach ($selectedServices as $service) {
             $service->participants()->attach([$user->id => ['category' => $ministry]]);
         }
 
@@ -237,7 +241,7 @@ class PublicController extends Controller
             $sender = User::query()->whereKey($sender)->first();
             if ($sender !== null) {
                 Mail::to($sender->email)
-                    ->queue(new MinistryRequestFilled($user, $sender, $ministry, $services));
+                    ->queue(new MinistryRequestFilled($user, $sender, $ministry, $selectedServices));
             }
         }
 
@@ -264,7 +268,7 @@ class PublicController extends Controller
             $ministries = collect([ucfirst($ministry)]);
         }
         $ministries = $ministries->map(
-            function ($item) {
+            function (string $item): string {
                 return ucfirst(trim($item));
             }
         );
@@ -272,7 +276,7 @@ class PublicController extends Controller
         $services = Service::where('city_id', $city->id)
             ->whereHas(
                 'participants',
-                function ($q) use ($ministries) {
+                function (Builder $q) use ($ministries) {
                     return $q->whereIn('category', $ministries);
                 }
             )

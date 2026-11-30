@@ -140,7 +140,7 @@ class AuthServiceProvider extends ServiceProvider
 
         // Super-Administrator:in can do everything except subject-specific account management.
         Gate::before(
-            function ($user, $ability) {
+            function (mixed $user, string $ability) {
                 if ($user instanceof User && $user->hasRole(self::SUPER) && $ability !== 'manageAccount') {
                     return true;
                 }

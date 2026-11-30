@@ -33,13 +33,23 @@ class PublicPageLoadTest extends AbstractPageLoadTest
      */
     public function test_city_qr_loads(): void
     {
-        $this->browse(function (Browser $browser) {
-            $browser->visit(route('qr', $this->city->name))
-                ->waitFor('#app', 10)
-                ->assertSee($this->city->name)
-                ->assertDontSee('Oops! An Error Occurred')
-                ->assertDontSee('Whoops');
+        $this->browse(function (Browser $browser): void {
+            $this->assertQrPageLoads($browser);
         });
+    }
+
+    /**
+     * Prüft, dass die öffentliche QR-Seite ohne Anmeldung geladen wird.
+     *
+     * @param  Browser  $browser  Dusk-Browser für die Seitenprüfung.
+     */
+    protected function assertQrPageLoads(Browser $browser): void
+    {
+        $browser->visit(route('qr', $this->city->name))
+            ->waitFor('#app', 10)
+            ->assertSee($this->city->name)
+            ->assertDontSee('Oops! An Error Occurred')
+            ->assertDontSee('Whoops');
     }
 
     /**

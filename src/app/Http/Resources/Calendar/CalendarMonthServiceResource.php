@@ -108,8 +108,7 @@ class CalendarMonthServiceResource extends JsonResource
             if (! is_int($category) && ! is_string($category)) {
                 continue;
             }
-            $result[(string) $category] = $participants->map(function ($participant) {
-                /** @var User $participant */
+            $result[(string) $category] = $participants->map(function (User $participant) {
                 $name = trim(implode(' ', array_filter([
                     $participant->title,
                     $participant->first_name,

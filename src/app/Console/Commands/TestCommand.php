@@ -14,6 +14,7 @@
 namespace App\Console\Commands;
 
 use Dotenv\Exception\InvalidPathException;
+use Dotenv\Parser\Entry;
 use Dotenv\Parser\Parser;
 use Dotenv\Store\StoreBuilder;
 use Illuminate\Console\Command;
@@ -127,7 +128,7 @@ class TestCommand extends Command
         }
 
         return array_map(
-            fn ($entry) => $entry->getName(),
+            fn (Entry $entry) => $entry->getName(),
             (new Parser)->parse($content)
         );
     }
@@ -174,7 +175,7 @@ class TestCommand extends Command
         }
 
         try {
-            return $process->run(fn ($type, $line) => $this->output->write($line));
+            return $process->run(fn (string $type, string $line) => $this->output->write($line));
         } catch (ProcessSignaledException $e) {
             if (extension_loaded('pcntl') && $e->getSignal() !== SIGINT) {
                 throw $e;
@@ -207,7 +208,7 @@ class TestCommand extends Command
         }
 
         try {
-            return $process->run(fn ($type, $line) => $this->output->write($line));
+            return $process->run(fn (string $type, string $line) => $this->output->write($line));
         } catch (ProcessSignaledException $e) {
             if (extension_loaded('pcntl') && $e->getSignal() !== SIGINT) {
                 throw $e;

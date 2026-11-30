@@ -156,7 +156,7 @@ class EmbedRegistrationReport extends AbstractEmbedReport
         $success = new MessageBag;
 
         if ($request->has('name')) {
-            $data = Validator::make(
+            $validator = Validator::make(
                 $request->all(),
                 [
                     'name' => 'required|string',
@@ -167,9 +167,9 @@ class EmbedRegistrationReport extends AbstractEmbedReport
                     'service' => 'required|int:exists:services,id',
                 ]
             );
-            $errors = $data->errors();
+            $errors = $validator->errors();
             /** @var array{service: int|string, number: int|string, service_id?: int, code?: string} $data */
-            $data = $data->getData();
+            $data = $validator->getData();
             if (count($errors) == 0) {
                 $service = Service::findOrFail((int) $data['service']);
                 $test = $service->getSeatFinder()->find((int) $data['number']);

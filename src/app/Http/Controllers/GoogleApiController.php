@@ -97,7 +97,7 @@ class GoogleApiController extends Controller
         $client->setIncludeGrantedScopes(true);
 
         if (! $request->has('code')) {
-            if (($city->google_access_token != '') && ($city->google_refresh_token != '')) {
+            if (filled($city->google_access_token) && filled($city->google_refresh_token)) {
                 try {
                     $token = $client->refreshToken($city->google_refresh_token);
                     if (isset($token['access_token'])) {

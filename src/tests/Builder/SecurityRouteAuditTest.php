@@ -31,6 +31,7 @@
 namespace Tests\Builder;
 
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
+use Illuminate\Routing\Route as RouteDefinition;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Route;
@@ -40,7 +41,7 @@ class SecurityRouteAuditTest extends TestCase
 {
     public function test_debug_routes_are_not_registered(): void
     {
-        $uris = collect(Route::getRoutes()->getRoutes())->map(fn ($route) => $route->uri())->values();
+        $uris = collect(Route::getRoutes()->getRoutes())->map(fn (RouteDefinition $route) => $route->uri())->values();
 
         foreach (['_debug/needs-csrf', '_debug/form', 'test-node', 'panic', 'dash'] as $uri) {
             $this->assertFalse($uris->contains($uri), sprintf('Debug route "%s" must not be registered.', $uri));
@@ -53,10 +54,10 @@ class SecurityRouteAuditTest extends TestCase
 
     public function test_boost_and_telescope_routes_stay_disabled_by_default(): void
     {
-        $uris = collect(Route::getRoutes()->getRoutes())->map(fn ($route) => $route->uri())->values();
+        $uris = collect(Route::getRoutes()->getRoutes())->map(fn (RouteDefinition $route) => $route->uri())->values();
 
-        $this->assertCount(0, $uris->filter(fn ($uri) => str_starts_with($uri, '_boost')));
-        $this->assertCount(0, $uris->filter(fn ($uri) => str_starts_with($uri, 'telescope')));
+        $this->assertCount(0, $uris->filter(fn (string $uri) => str_starts_with($uri, '_boost')));
+        $this->assertCount(0, $uris->filter(fn (string $uri) => str_starts_with($uri, 'telescope')));
     }
 
     public function test_only_approved_public_mutation_routes_exist(): void
@@ -75,7 +76,7 @@ class SecurityRouteAuditTest extends TestCase
         $routes = collect($this->routeList());
 
         $actual = $routes
-            ->filter(function ($route) {
+            ->filter(function (array $route) {
                 $methods = collect(explode('|', $route['method']));
                 if ($methods->intersect(['POST', 'PUT', 'PATCH', 'DELETE'])->isEmpty()) {
                     return false;
@@ -83,7 +84,7 @@ class SecurityRouteAuditTest extends TestCase
 
                 return ! $this->hasAuthenticationMiddleware(collect($route['middleware'] ?? []));
             })
-            ->map(fn ($route) => $route['uri'])
+            ->map(fn (array $route) => $route['uri'])
             ->unique()
             ->sort()
             ->values()
@@ -105,7 +106,7 @@ class SecurityRouteAuditTest extends TestCase
         ]);
 
         $violations = $routes
-            ->filter(function ($route) use ($sensitiveUris) {
+            ->filter(function (array $route) use ($sensitiveUris) {
                 return $sensitiveUris->contains($route['uri'])
                     && collect(explode('|', $route['method']))->contains('GET');
             })

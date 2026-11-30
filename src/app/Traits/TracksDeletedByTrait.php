@@ -16,7 +16,6 @@ namespace App\Traits;
 use App\Models\People\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Support\Facades\Auth;
 
 trait TracksDeletedByTrait
 {
@@ -27,7 +26,11 @@ trait TracksDeletedByTrait
                 return;
             }
 
-            $deletedBy = Auth::id();
+            try {
+                $deletedBy = auth()->id();
+            } catch (\RuntimeException) {
+                return;
+            }
             if ($deletedBy === null || $deletedBy === 0 || $deletedBy === '') {
                 return;
             }

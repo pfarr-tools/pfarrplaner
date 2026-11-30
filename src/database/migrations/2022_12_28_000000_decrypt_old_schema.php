@@ -65,22 +65,19 @@ return new class extends Migration
                 $update = [];
                 foreach ($model['encrypted'] as $property) {
                     $field = $property['field'];
-                    $value = $record->$field ?? '';
+                    $rawValue = $record->$field ?? '';
                     if ($model['table'] == 'user_settings') {
-                        if (is_string($value)) {
-                            $value = $this->unquote($value);
-                        }
-                        if (! is_string($value)) {
-                            $value = '_____'.serialize($value);
-                        }
-                    } elseif (is_string($value)) {
-                        $value = $this->unquote($value);
-                    } elseif (is_scalar($value)) {
-                        $value = $this->unquote((string) $value);
+                        $encryptedValue = is_string($rawValue)
+                            ? $this->unquote($rawValue)
+                            : '_____'.serialize($rawValue);
+                    } elseif (is_string($rawValue)) {
+                        $encryptedValue = $this->unquote($rawValue);
+                    } elseif (is_scalar($rawValue)) {
+                        $encryptedValue = $this->unquote((string) $rawValue);
                     } else {
-                        $value = '';
+                        $encryptedValue = '';
                     }
-                    $update[$field] = $property['cast']::encrypt($value);
+                    $update[$field] = $property['cast']::encrypt($encryptedValue);
                 }
                 DB::table($model['table'])->where('id', $record['id'])->update($update);
                 $ct++;
@@ -124,7 +121,7 @@ return new class extends Migration
     /**
      * Collect all application models that define encrypted attributes.
      *
-     * @return array<int, array<string, mixed>> Model definitions with class, table and encrypted fields.
+     * @return list<array<string, mixed>> Model definitions with class, table and encrypted fields.
      */
     private function getModels(): array
     {

@@ -35,6 +35,7 @@ use App\Models\People\User;
 use App\Models\Sermon;
 use App\Models\Service;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -54,7 +55,7 @@ class SermonController extends Controller
         $isPrivate = false;
         foreach ($sermon->services as $service) {
             $isPrivate = $isPrivate || (count($service->funerals) > 0 || count($service->weddings) > 0);
-            if (($service->date <= Carbon::now()) || ($includePreview)) {
+            if (($service->date !== null && $service->date <= Carbon::now()) || ($includePreview)) {
                 $services[] = [
                     /** @var Service $service */
                     'date' => $service->datetime,
@@ -87,6 +88,9 @@ class SermonController extends Controller
         $services = Service::with('sermon')->userParticipates($user, 'P')->whereHas('sermon')->orderedDesc()->get();
         $sermons = [];
         foreach ($services as $service) {
+            if ($service->sermon_id === null) {
+                continue;
+            }
             if (! isset($sermons[$service->sermon_id])) {
                 $sermon = $service->sermon;
                 if ($sermon === null || $service->date === null) {
@@ -121,7 +125,7 @@ class SermonController extends Controller
         $tmpSermons = Sermon::with('services')
             ->whereHas(
                 'services',
-                function ($query) use ($user) {
+                function (Builder $query) use ($user): void {
                     $query->userParticipates($user, 'P');
                     $query->endingAt(Carbon::now());
                 }
@@ -135,9 +139,9 @@ class SermonController extends Controller
                 $sermon->text = '';
             }
             if (count($sermon->services) > 0) {
-                $sermons[$key] = $sermon;
+                $sermons[$key ?? ''] = $sermon;
             }
-            unset($sermon->services);
+            $sermon->unsetRelation('services');
         }
         krsort($sermons);
 

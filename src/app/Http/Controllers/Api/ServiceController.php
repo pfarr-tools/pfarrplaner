@@ -51,6 +51,7 @@ use App\Services\LiturgyService;
 use App\Services\RoleService;
 use App\Traits\HandlesAttachmentsTrait;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -117,8 +118,8 @@ class ServiceController extends Controller
      */
     public function byMonth($date, $cities)
     {
-        $date = Carbon::parse($date);
-        $start = $date->copy()->firstOfMonth()->setTime(0, 0, 0);
+        $parsedDate = Carbon::parse($date);
+        $start = $parsedDate->copy()->firstOfMonth()->setTime(0, 0, 0);
         $end = $start->copy()->addMonth()->subSecond();
         $services = Service::inCities(explode(',', $cities))->between($start, $end)->ordered()->get();
 
@@ -134,7 +135,7 @@ class ServiceController extends Controller
             ->with('location', 'city', 'participants', 'funerals', 'baptisms', 'weddings')
             ->whereHas(
                 'participants',
-                function ($query) use ($user) {
+                function (Builder $query) use ($user): void {
                     $query->where('user_id', $user->id);
                 }
             )->startingFrom(Carbon::now())
@@ -282,14 +283,28 @@ class ServiceController extends Controller
             403
         );
 
-        DB::transaction(function () use ($service, $user) {
-            $service = Service::query()->lockForUpdate()->findOrFail($service->id);
-            abort_unless($service->date?->isToday() === true || $service->date?->isFuture() === true, 422);
-            abort_unless($service->need_predicant === true && ! $service->pastors()->exists(), 422);
+        /** @var int|null $httpError Fehlercode, wenn der Anspruch nicht mehr gültig ist. */
+        $httpError = null;
+        DB::transaction(function () use ($service, $user, &$httpError): void {
+            $lockedService = Service::query()->lockForUpdate()->find($service->id);
+            if ($lockedService === null) {
+                $httpError = 404;
 
-            $service->pastors()->attach($user->id, ['category' => 'P']);
-            $service->update(['need_predicant' => false]);
+                return;
+            }
+            if (! ($lockedService->date?->isToday() === true || $lockedService->date?->isFuture() === true)
+                || ! ($lockedService->need_predicant === true && ! $lockedService->pastors()->exists())) {
+                $httpError = 422;
+
+                return;
+            }
+
+            $lockedService->pastors()->attach($user->id, ['category' => 'P']);
+            $lockedService->update(['need_predicant' => false]);
         });
+        if ($httpError !== null) {
+            abort($httpError);
+        }
 
         return response()->json(['success' => true]);
     }

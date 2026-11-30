@@ -35,6 +35,7 @@ use App\Models\Calendar\Occurence;
 use App\Models\Places\City;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Log;
 
 class PushToCommuniApp extends Command
@@ -77,7 +78,7 @@ class PushToCommuniApp extends Command
                 $this->line('Pushing events to CommuniApp for "'.$city->name.'"');
 
                 $events = Occurence::adRunningAt('communiapp', Carbon::now(), ! $this->option('force'))
-                    ->whereHas('service', function ($q) use ($city) {
+                    ->whereHas('service', function (Builder $q) use ($city) {
                         $q->inCity($city)->notHidden()->displayable(Carbon::now());
                     })->get();
                 if ($events->count() > 0) {

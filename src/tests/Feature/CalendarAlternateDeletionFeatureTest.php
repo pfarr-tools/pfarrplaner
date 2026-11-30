@@ -55,7 +55,19 @@ class CalendarAlternateDeletionFeatureTest extends TestCase
         $calendar = new class extends AbstractCalendar
         {
             /** @var array<string, bool> Remote records keyed by provider ID. */
-            public array $events = [];
+            private array $events = [];
+
+            /** Register a remote record under its provider ID. */
+            public function addEvent(string $id): void
+            {
+                $this->events[$id] = true;
+            }
+
+            /** @return array<string, bool> Currently registered remote records. */
+            public function events(): array
+            {
+                return $this->events;
+            }
 
             /** Remove a remote event while leaving unrelated records intact. */
             public function delete(string $id): void
@@ -64,7 +76,7 @@ class CalendarAlternateDeletionFeatureTest extends TestCase
             }
         };
         foreach ($allKeys as $key) {
-            $calendar->events[$key] = true;
+            $calendar->addEvent($key);
             CalendarConnectionEntry::create([
                 'calendar_connection_id' => $connection->id,
                 'alternate_key' => $key,
@@ -79,7 +91,7 @@ class CalendarAlternateDeletionFeatureTest extends TestCase
         $expected = $includeAlternate
             ? ($includeAnniversaries ? ['unrelated'] : array_merge($anniversaryKeys, ['unrelated']))
             : $allKeys;
-        $this->assertSame($expected, array_keys($calendar->events));
+        $this->assertSame($expected, array_keys($calendar->events()));
     }
 
     /** @return array<string, array{bool, bool}> Calendar option combinations. */

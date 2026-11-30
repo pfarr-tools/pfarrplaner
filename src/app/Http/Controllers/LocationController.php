@@ -32,6 +32,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Location;
 use App\Models\Seating\SeatingRow;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 
 /**
@@ -70,7 +71,7 @@ class LocationController extends AbstractCRUDController
         $data = parent::getResourcesForEditor($request, $model);
         $data['alternateLocations'] = $model !== null ? ($model->city->locations ?? collect())->where('id', '!=', $model->id) : [];
         $data['seatingRows'] = $model !== null ? SeatingRow::with('seatingSection')
-            ->whereHas('seatingSection', function ($q) use ($model) {
+            ->whereHas('seatingSection', function (Builder $q) use ($model) {
                 $q->where('location_id', $model->id);
             })->get() : [];
 

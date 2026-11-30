@@ -31,7 +31,6 @@
 namespace App\HomeScreen\Tabs;
 
 use App\Models\Leave\Absence;
-use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 
 /** Home screen tab for absence requests. */
@@ -95,18 +94,17 @@ class AbsenceRequestsHomeScreenTab extends AbstractHomeScreenTab
      */
     public function buildQueries()
     {
-        $start = Carbon::now()->setTime(0, 0, 0);
-        $end = Carbon::now()->addMonth();
+        $userId = $this->user()->id;
 
-        $this->checkQuery = Absence::whereHas('user', function ($query) {
-            $query->whereHas('vacationAdmins', function ($query2) {
-                $query2->where('related_user_id', $this->user()->id);
+        $this->checkQuery = Absence::whereHas('user', function (Builder $query) use ($userId): void {
+            $query->whereHas('vacationAdmins', function (Builder $query2) use ($userId): void {
+                $query2->where('related_user_id', $userId);
             })->where('workflow_status', 0);
         });
         $this->approveQuery = Absence::with(['checkedBy'])
-            ->whereHas('user', function ($query) {
-                $query->whereHas('vacationApprovers', function ($query2) {
-                    $query2->where('related_user_id', $this->user()->id);
+            ->whereHas('user', function (Builder $query) use ($userId): void {
+                $query->whereHas('vacationApprovers', function (Builder $query2) use ($userId): void {
+                    $query2->where('related_user_id', $userId);
                 })->where('workflow_status', 1);
             });
     }

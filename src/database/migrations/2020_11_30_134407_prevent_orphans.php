@@ -75,7 +75,7 @@ class PreventOrphans extends Migration
         $keyType = $this->getColumnType($foreignTableName, 'id');
         $localKeyType = $this->getColumnType($tableName, $foreignKey);
         if ($keyType != $localKeyType) {
-            Schema::table($tableName, function (Blueprint $table) use ($keyType, $foreignKey, $tableName) {
+            Schema::table($tableName, function () use ($keyType, $foreignKey, $tableName) {
                 $normalizedKeyType = strtolower($keyType);
 
                 if (str_starts_with($normalizedKeyType, 'bigint')) {

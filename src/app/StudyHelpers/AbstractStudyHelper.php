@@ -96,12 +96,12 @@ abstract class AbstractStudyHelper
         $readData = $data;
         $studyData = $this->read($readData);
         foreach ($studyData as $date => $record) {
-            $date = Carbon::createFromFormat('d.m.Y', $date);
-            if ($date === null) {
+            $parsedDate = Carbon::createFromFormat('d.m.Y', $date);
+            if ($parsedDate === null) {
                 continue;
             }
-            $year = $date->year;
-            $day = $date->format('Y-m-d');
+            $year = $parsedDate->year;
+            $day = $parsedDate->format('Y-m-d');
             $yearData = $data[$year] ?? null;
             if (! is_array($yearData) || ! isset($yearData['Tage']) || ! is_array($yearData['Tage'])) {
                 continue;

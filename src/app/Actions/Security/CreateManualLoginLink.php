@@ -17,6 +17,7 @@ use App\Models\People\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
+use Throwable;
 
 /** Create a one-use login URL for an eligible account without sending mail. */
 class CreateManualLoginLink
@@ -32,7 +33,7 @@ class CreateManualLoginLink
     {
         Gate::forUser($actor)->authorize('manageAccount', $target);
 
-        return DB::transaction(function () use ($actor, $target): array {
+        return $this->createLinkInTransaction(function () use ($actor, $target): array {
             /** @var User $lockedTarget */
             $lockedTarget = User::query()->lockForUpdate()->findOrFail($target->getKey());
             Gate::forUser($actor)->authorize('manageAccount', $lockedTarget);
@@ -65,5 +66,29 @@ class CreateManualLoginLink
                 'expires_at' => (string) $expiresAt->toISOString(),
             ];
         });
+    }
+
+    /**
+     * Run the link-creation callback inside a single database transaction.
+     *
+     * @param  callable(): array{manual_login_url: string, expires_at: string}  $callback  Transaction body.
+     * @return array{manual_login_url: string, expires_at: string} Transaction result.
+     *
+     * @param-immediately-invoked-callable $callback Transaction body executed before this method returns.
+     */
+    private function createLinkInTransaction(callable $callback): array
+    {
+        DB::beginTransaction();
+
+        try {
+            $result = $callback();
+            DB::commit();
+
+            return $result;
+        } catch (Throwable $exception) {
+            DB::rollBack();
+
+            throw $exception;
+        }
     }
 }

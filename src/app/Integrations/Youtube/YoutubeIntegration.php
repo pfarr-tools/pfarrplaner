@@ -110,14 +110,14 @@ class YoutubeIntegration extends AbstractIntegration
      */
     public static function isActive(City $city): bool
     {
-        return $city->youtube_channel_url != '';
+        return ($city->youtube_channel_url ?? '') !== '';
     }
 
     /**
      * Fetch a single video by its YouTube video ID.
      *
      * @param  string  $id  YouTube video identifier.
-     * @return mixed|null
+     * @return mixed Video result or null when no video was found.
      */
     public function getVideo($id)
     {

@@ -59,9 +59,9 @@ class PatchController extends Controller
 
         $patchClass = '\\App\\Maintenance\\Patches\\'.ucfirst($patch).'Patch';
         if (class_exists($patchClass)) {
-            $patch = new $patchClass;
-            if (is_callable([$patch, 'patch'])) {
-                call_user_func([$patch, 'patch'], $request);
+            $patchInstance = new $patchClass;
+            if (is_callable([$patchInstance, 'patch'])) {
+                call_user_func([$patchInstance, 'patch'], $request);
             }
         }
     }

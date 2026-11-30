@@ -91,7 +91,7 @@ class ServicesByCitiesCSVReport extends AbstractCSVReport
             ->displayable(Carbon::now())
             ->ordered()
             ->get()
-            ->groupBy(function ($service) {
+            ->groupBy(function (Service $service): string {
                 return $service->trueDate()->format('Y-m-d');
             });
 
@@ -104,14 +104,14 @@ class ServicesByCitiesCSVReport extends AbstractCSVReport
             ),
             $services,
             [
-                'Datum' => function ($item, $key): string {
+                'Datum' => function (array $item): string {
                     /** @var array<int, Service> $item */
                     /** @var Carbon $date */
                     $date = $item[0]->date;
 
                     return $date->setTimezone('Europe/Berlin')->isoFormat('dddd, DD. MMMM');
                 },
-                'Gottesdienste' => function ($item, $key) use ($data): string {
+                'Gottesdienste' => function (array $item) use ($data): string {
                     /** @var array<int, Service> $item */
                     $records = [];
                     foreach ($item as $service) {

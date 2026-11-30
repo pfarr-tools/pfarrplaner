@@ -37,6 +37,7 @@ use App\Services\LiturgyService;
 use Carbon\Carbon;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\Factory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 use Inertia\Inertia;
@@ -100,7 +101,7 @@ class FuneralsRelativesReport extends AbstractExcelDocumentReport
         $funerals = Funeral::with('service')
             ->whereHas(
                 'service',
-                function ($query) use ($city, $start) {
+                function (Builder $query) use ($city, $start) {
                     $query->where('city_id', $city->id)
                         ->startingFrom($start);
                 }

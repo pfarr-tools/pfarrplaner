@@ -69,10 +69,10 @@ class CalController extends Controller
     {
         $user = Auth::user();
         abort_unless($user instanceof User, 401);
-        $day = Carbon::parse($day)->setTime(0, 0, 0);
+        $parsedDay = Carbon::parse($day)->setTime(0, 0, 0);
         $services = Service::setEagerLoads([])
             ->with(['day', 'baptisms', 'funerals', 'weddings', 'participants'])
-            ->whereDate('date', $day)
+            ->whereDate('date', $parsedDay)
             ->inCities([$city->id])
             ->orderBy('time')
             ->get();
@@ -80,11 +80,17 @@ class CalController extends Controller
         $canCreate = $user->can('create', Service::class);
 
         // absences
-        $absences = Absence::with('user')->byPeriod($day, $day)
+        $absences = Absence::with('user')->byPeriod($parsedDay, $parsedDay)
             ->visibleForUser($user)
             ->get();
 
-        return Inertia::render('Calendar/SingleDay', compact('day', 'city', 'services', 'absences', 'canCreate'));
+        return Inertia::render('Calendar/SingleDay', [
+            'day' => $parsedDay,
+            'city' => $city,
+            'services' => $services,
+            'absences' => $absences,
+            'canCreate' => $canCreate,
+        ]);
 
     }
 
@@ -102,11 +108,11 @@ class CalController extends Controller
         if ($month !== null && $month !== '') {
             $date .= '-'.$month;
         }
-        $date = ($date !== null && $date !== '' ? new Carbon($date.'-01') : Carbon::now())->setTime(0, 0, 0);
-        if ($date->format('Ym') < 201801) {
+        $currentDate = ($date !== null && $date !== '' ? new Carbon($date.'-01') : Carbon::now())->setTime(0, 0, 0);
+        if ((int) $currentDate->format('Ym') < 201801) {
             abort(404);
         }
-        $monthEnd = $date->copy()->addMonth()->subSecond();
+        $monthEnd = $currentDate->copy()->addMonth()->subSecond();
 
         $user = Auth::user();
         abort_unless($user instanceof User, 401);
@@ -130,12 +136,17 @@ class CalController extends Controller
 
         $canCreate = $user->can('create', Service::class);
         $calendars = LocalEventCalendarFactory::list();
-        $initialCalendarData = CalendarService::buildMonthPayload($date->copy(), $user);
+        $initialCalendarData = CalendarService::buildMonthPayload($currentDate->copy(), $user);
 
-        return Inertia::render(
-            'Calendar/Calendar',
-            compact('date', 'cities', 'years', 'canCreate', 'writableCities', 'calendars', 'initialCalendarData')
-        );
+        return Inertia::render('Calendar/Calendar', [
+            'date' => $currentDate,
+            'cities' => $cities,
+            'years' => $years,
+            'canCreate' => $canCreate,
+            'writableCities' => $writableCities,
+            'calendars' => $calendars,
+            'initialCalendarData' => $initialCalendarData,
+        ]);
     }
 
     /**

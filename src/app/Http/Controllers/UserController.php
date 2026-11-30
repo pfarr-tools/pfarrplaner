@@ -52,7 +52,9 @@ use App\Services\MinistryService;
 use App\Traits\HandlesAttachedImageTrait;
 use App\Traits\HandlesAttachmentsTrait;
 use App\UI\Modules\Modules;
+use Closure;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
@@ -62,6 +64,7 @@ use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Session;
@@ -75,6 +78,7 @@ use RoundlyConsulting\TwoFactor\Exceptions\TwoFactorNotPendingException;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
+use Throwable;
 
 /**
  * Class UserController
@@ -121,11 +125,11 @@ class UserController extends Controller
         if (! $authUser->isAdmin) {
             if ($authUser->adminCities->count() > 0) {
                 // Local admin: can see anyone from his/her admin'd cities and people without homeCities
-                $userQuery->where(function ($q) use ($authUser) {
-                    $q->whereHas('homeCities', function ($q2) use ($authUser) {
+                $userQuery->where(function (Builder $q) use ($authUser) {
+                    $q->whereHas('homeCities', function (Builder $q2) use ($authUser) {
                         $q2->whereIn('cities.id', $authUser->homeCities->pluck('id'));
                     });
-                })->orWhere(function ($q) {
+                })->orWhere(function (Builder $q) {
                     $q->whereDoesntHave('homeCities');
                 });
             } elseif ($authUser->can('benutzer-bearbeiten')) {
@@ -134,7 +138,7 @@ class UserController extends Controller
             } elseif ($authUser->can('benutzerliste-lokal-sehen')) {
                 // Local clerk: Can only see users from own cities
                 $cityIds = $authUser->writableCities->pluck('id');
-                $userQuery->whereHas('cities', function ($q) use ($cityIds) {
+                $userQuery->whereHas('cities', function (Builder $q) use ($cityIds) {
                     $q->whereIn('cities.id', $cityIds);
                 });
             } else {
@@ -294,16 +298,16 @@ class UserController extends Controller
         $modules = Modules::tree();
 
         $recoveryTargetHasFactor = $user->hasTwoFactorEnabled() || $user->hasPendingTwoFactor();
-        $user = $this->compactEditorUser($user);
-        $cities = $this->compactOptions($cities);
-        $adminCities = $this->compactOptions($adminCities);
-        $roles = $this->compactRoles($roles);
-        $parishes = $this->compactOptions($parishes);
+        $compactUser = $this->compactEditorUser($user);
+        $compactCities = $this->compactOptions($cities);
+        $compactAdminCities = $this->compactOptions($adminCities);
+        $compactRoles = $this->compactRoles($roles);
+        $compactParishes = $this->compactOptions($parishes);
         $pools = $this->compactOptions($this->visibilityPoolsFor($actor));
 
         $activeTab = $request->input('tab', 'home');
         $canViewRecoveryHistory = $actor->hasRole(AuthServiceProvider::SUPER)
-            && Auth::id() !== $user['id'];
+            && Auth::id() !== $compactUser['id'];
         $sessionConnection = config('session.connection');
         $sessionRevocationSupported = config('session.driver') === 'database'
             && (! (bool) $sessionConnection || $sessionConnection === config('database.default'));
@@ -323,7 +327,7 @@ class UserController extends Controller
         if ($canViewRecoveryHistory) {
             $twoFactorRecovery['history'] = TwoFactorRecoveryAudit::query()
                 ->with('actor:id,first_name,last_name,title')
-                ->where('target_user_id', $user['id'])
+                ->where('target_user_id', $compactUser['id'])
                 ->latest()
                 ->get()
                 ->map(function (TwoFactorRecoveryAudit $audit): array {
@@ -341,27 +345,24 @@ class UserController extends Controller
                 ->all();
         }
 
-        return Inertia::render(
-            'Admin/User/UserEditor',
-            compact(
-                'user',
-                'cities',
-                'adminCities',
-                'homescreen',
-                'roles',
-                'parishes',
-                'users',
-                'activeTab',
-                'subscriptions',
-                'settings',
-                'availableTabs',
-                'locations',
-                'ministries',
-                'modules',
-                'twoFactorRecovery',
-                'pools',
-            )
-        );
+        return Inertia::render('Admin/User/UserEditor', [
+            'user' => $compactUser,
+            'cities' => $compactCities,
+            'adminCities' => $compactAdminCities,
+            'homescreen' => $homescreen,
+            'roles' => $compactRoles,
+            'parishes' => $compactParishes,
+            'users' => $users,
+            'activeTab' => $activeTab,
+            'subscriptions' => $subscriptions,
+            'settings' => $settings,
+            'availableTabs' => $availableTabs,
+            'locations' => $locations,
+            'ministries' => $ministries,
+            'modules' => $modules,
+            'twoFactorRecovery' => $twoFactorRecovery,
+            'pools' => $pools,
+        ]);
     }
 
     /**
@@ -469,7 +470,7 @@ class UserController extends Controller
         $query = Pool::query()->select(['pools.id', 'pools.name'])->orderBy('name');
         if (! $actor->isAdmin) {
             $cityIds = $actor->adminCities->pluck('id');
-            $query->whereHas('cities', function ($cityQuery) use ($cityIds) {
+            $query->whereHas('cities', function (Builder $cityQuery) use ($cityIds) {
                 $cityQuery->whereIn('cities.id', $cityIds);
             });
         }
@@ -526,7 +527,7 @@ class UserController extends Controller
     protected function compactOptions(iterable $options): array
     {
         return collect($options)
-            ->map(fn ($option) => ['id' => $option->id, 'name' => $option->name])
+            ->map(fn (City|Parish|Location|Pool $option) => ['id' => $option->id, 'name' => $option->name])
             ->values()
             ->all();
     }
@@ -554,7 +555,7 @@ class UserController extends Controller
     protected function compactRoles(iterable $roles): array
     {
         return collect($roles)
-            ->map(function ($role) {
+            ->map(function (Role $role) {
                 /** @var Collection<int, Permission> $permissions */
                 $permissions = $role->permissions;
 
@@ -562,7 +563,7 @@ class UserController extends Controller
                     'id' => $role->id,
                     'name' => $role->name,
                     'permissions' => $permissions
-                        ->map(fn ($permission) => ['id' => $permission->id, 'name' => $permission->name])
+                        ->map(fn (Permission $permission) => ['id' => $permission->id, 'name' => $permission->name])
                         ->values()
                         ->all(),
                 ];
@@ -689,7 +690,7 @@ class UserController extends Controller
         $user = Auth::user();
         Gate::authorize('update', $user);
         try {
-            $setup = DB::transaction(function () use ($user): TwoFactorSetup {
+            $setup = $this->runInTransaction(function () use ($user): TwoFactorSetup {
                 /** @var User $lockedUser */
                 $lockedUser = User::query()->lockForUpdate()->findOrFail($user->getKey());
 
@@ -699,10 +700,12 @@ class UserController extends Controller
 
                 return $lockedUser->startTwoFactorEnrolment();
             });
-        } catch (TwoFactorAlreadyEnabledException) {
-            throw ValidationException::withMessages([
-                'two_factor' => 'Die Zwei-Faktor-Einstellungen konnten nicht geändert werden.',
-            ]);
+        } catch (TwoFactorAlreadyEnabledException $e) {
+            throw $this->twoFactorValidationError(
+                $e,
+                'two_factor',
+                'Die Zwei-Faktor-Einstellungen konnten nicht geändert werden.',
+            );
         }
 
         return response()->json([
@@ -740,7 +743,7 @@ class UserController extends Controller
         }
 
         try {
-            DB::transaction(function () use ($user, $code, $rateLimitKey): void {
+            $this->runInTransaction(function () use ($user, $code, $rateLimitKey): void {
                 /** @var User $lockedUser */
                 $lockedUser = User::query()->lockForUpdate()->findOrFail($user->getKey());
 
@@ -756,12 +759,14 @@ class UserController extends Controller
             });
         } catch (TooManyRequestsHttpException) {
             return response()->json(['message' => 'Zu viele Versuche. Bitte später erneut versuchen.'], 429);
-        } catch (InvalidTwoFactorCodeException|TwoFactorNotPendingException) {
+        } catch (InvalidTwoFactorCodeException|TwoFactorNotPendingException $e) {
             RateLimiter::hit($rateLimitKey, 60);
 
-            throw ValidationException::withMessages([
-                'code' => 'Der Sicherheitscode ist ungültig oder nicht mehr verfügbar.',
-            ]);
+            throw $this->twoFactorValidationError(
+                $e,
+                'code',
+                'Der Sicherheitscode ist ungültig oder nicht mehr verfügbar.',
+            );
         }
 
         RateLimiter::clear($rateLimitKey);
@@ -780,15 +785,17 @@ class UserController extends Controller
         $user = Auth::user();
         Gate::authorize('update', $user);
         try {
-            DB::transaction(function () use ($user): void {
+            $this->runInTransaction(function () use ($user): void {
                 /** @var User $lockedUser */
                 $lockedUser = User::query()->lockForUpdate()->findOrFail($user->getKey());
                 $lockedUser->disableTwoFactor();
             });
-        } catch (TwoFactorNotPendingException) {
-            throw ValidationException::withMessages([
-                'two_factor' => 'Die Zwei-Faktor-Einstellungen konnten nicht geändert werden.',
-            ]);
+        } catch (TwoFactorNotPendingException $e) {
+            throw $this->twoFactorValidationError(
+                $e,
+                'two_factor',
+                'Die Zwei-Faktor-Einstellungen konnten nicht geändert werden.',
+            );
         }
 
         return response()->json(['enabled' => false]);
@@ -920,7 +927,7 @@ class UserController extends Controller
     {
         $authUser = Auth::user();
         abort_unless($authUser instanceof User, 403);
-        $user->homeCities()->sync(collect($request->getRelationIdsForSync('home_cities', 'cities'))->reject(function ($item) use ($user, $authUser) {
+        $user->homeCities()->sync(collect($request->getRelationIdsForSync('home_cities', 'cities'))->reject(function (int|string $item) use ($user, $authUser) {
             return ! ((($user->homeCities ?? collect())->pluck('id')->contains($item)) || ($authUser->adminCities->pluck('id')->contains($item)));
         }));
         $user->parishes()->sync($request->getRelationIdsForSync('parishes'));
@@ -950,8 +957,8 @@ class UserController extends Controller
 
         $allowedPoolIds = $this->visibilityPoolsFor($authUser)->pluck('id');
         $visiblePoolIds = collect($request->getRelationIdsForSync('visible_pools', 'pools'))
-            ->filter(fn ($id) => $allowedPoolIds->contains((int) $id))
-            ->map(fn ($id) => (int) $id)
+            ->filter(fn (int|string $id) => $allowedPoolIds->contains((int) $id))
+            ->map(fn (int|string $id) => (int) $id)
             ->all();
         $user->visiblePools()->sync($visiblePoolIds);
 
@@ -1128,7 +1135,7 @@ class UserController extends Controller
         abort_unless($route !== null, 500);
         if ($authUser->isLocalAdmin) {
             // on create:
-            if ($route->getName() == 'user.store') {
+            if (($route->getName() ?? '') === 'user.store') {
                 // check if at least one permission is set
                 $rules['cityPermission'] = [new CreatedInLocalAdminDomainRule];
 
@@ -1237,9 +1244,9 @@ class UserController extends Controller
         $emptyDuplicates = collect();
 
         foreach ($grouped as $group) {
-            $group = collect($group);
-            if ($group->count() <= 1) {
-                $user = $group->first();
+            $groupUsers = collect($group);
+            if ($groupUsers->count() <= 1) {
+                $user = $groupUsers->first();
                 abort_unless($user instanceof User, 500);
                 $user->duplicates = $emptyDuplicates;
                 $user->fullNameText = $user->fullName(true);
@@ -1249,11 +1256,11 @@ class UserController extends Controller
             }
 
             // Official users (with accounts) are preferred as the keeper
-            $sorted = $group->sortByDesc(fn ($u) => (int) $u->isOfficialUser)->values();
+            $sorted = $groupUsers->sortByDesc(fn (User $u) => (int) $u->isOfficialUser)->values();
             $keeper = $sorted[0];
             abort_unless($keeper instanceof User, 500);
             $keeper->fullNameText = $keeper->fullName(true);
-            $keeper->duplicates = $sorted->slice(1)->map(function ($u) use ($emptyDuplicates) {
+            $keeper->duplicates = $sorted->slice(1)->map(function (User $u) use ($emptyDuplicates) {
                 $u->fullNameText = $u->fullName(true);
                 $u->duplicates = $emptyDuplicates;
 
@@ -1298,7 +1305,7 @@ class UserController extends Controller
             $nameUpdate = $group['name_update'] ?? [];
             if (! empty($nameUpdate)) {
                 /** @var array<string, mixed> $attributes */
-                $attributes = array_filter($nameUpdate, fn ($v) => $v !== null);
+                $attributes = array_filter($nameUpdate, fn (?string $v) => $v !== null);
                 $target->fill($attributes)->save();
             }
 
@@ -1314,5 +1321,39 @@ class UserController extends Controller
         }
 
         return redirect()->route('users.index')->with('success', 'Die doppelten Personeneinträge wurden zusammengeführt.');
+    }
+
+    /**
+     * Run a database operation immediately inside a transaction.
+     *
+     * @template TReturn of mixed
+     *
+     * @param  Closure(): TReturn  $operation  Operation invoked immediately within the transaction.
+     *
+     * @param-immediately-invoked-callable $operation
+     *
+     * @return TReturn Value produced by the operation.
+     */
+    private function runInTransaction(Closure $operation): mixed
+    {
+        return DB::transaction($operation);
+    }
+
+    /**
+     * Build a validation error for a rejected two-factor operation and keep its cause in the log.
+     *
+     * @param  Throwable  $cause  Underlying exception that is not exposed to the user.
+     * @param  string  $field  Field name the validation error belongs to.
+     * @param  string  $message  User-facing error message.
+     * @return ValidationException Validation error for the Inertia response.
+     */
+    private function twoFactorValidationError(Throwable $cause, string $field, string $message): ValidationException
+    {
+        Log::debug('Zwei-Faktor-Aktion abgelehnt.', [
+            'field' => $field,
+            'cause' => $cause::class,
+        ]);
+
+        return ValidationException::withMessages([$field => $message]);
     }
 }

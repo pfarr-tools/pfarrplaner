@@ -206,11 +206,24 @@ class AbstractCalendarItem
     }
 
     /**
-     * @param  string[]  $categories
+     * Set the calendar categories, accepting a single value or a list.
+     *
+     * @param  string[]|string|null  $categories  Categories to store; empty values are ignored.
      */
-    public function setCategories($categories): void
+    public function setCategories(array|string|null $categories): void
     {
-        $this->categories = (array) $categories;
+        $items = is_array($categories)
+            ? $categories
+            : ($categories !== null && $categories !== '' ? [$categories] : []);
+
+        $normalized = [];
+        foreach ($items as $category) {
+            if (is_string($category) && $category !== '') {
+                $normalized[] = $category;
+            }
+        }
+
+        $this->categories = $normalized;
     }
 
     /**

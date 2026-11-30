@@ -76,13 +76,15 @@ class SongController extends AbstractCRUDController
     {
         $songbooks = [];
         foreach (Song::all() as $song) {
-            $songbooks[$song->songbook_abbreviation] = [
+            $abbreviation = $song->songbook_abbreviation ?? '';
+            $songbooks[$abbreviation] = [
                 'title' => $song->songbook,
                 'abbreviation' => $song->songbook_abbreviation,
             ];
         }
         foreach (Psalm::all() as $song) {
-            $songbooks[$song->songbook_abbreviation] = [
+            $abbreviation = $song->songbook_abbreviation ?? '';
+            $songbooks[$abbreviation] = [
                 'title' => $song->songbook,
                 'abbreviation' => $song->songbook_abbreviation,
             ];

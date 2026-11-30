@@ -25,7 +25,7 @@ class AbstractModelsBrowserTest extends AbstractModelBrowserTest
     protected User $testUser;
 
     /**
-     * @return array<int, array{0: class-string<AbstractModel>}>
+     * @return list<array{0: class-string<AbstractModel>}>
      */
     public static function modelProvider(): array
     {

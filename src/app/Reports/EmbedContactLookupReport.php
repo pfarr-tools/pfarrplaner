@@ -41,6 +41,7 @@ use App\Models\Parish;
 use App\Models\Places\StreetRange;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\Factory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\View\View;
@@ -133,7 +134,7 @@ class EmbedContactLookupReport extends AbstractEmbedReport
 
         $streetRanges = StreetRange::whereHas(
             'parish',
-            function ($query) use ($cities) {
+            function (Builder $query) use ($cities) {
                 $query->whereIn('parishes.city_id', $cities);
             }
         )->get();
@@ -150,20 +151,20 @@ class EmbedContactLookupReport extends AbstractEmbedReport
         $corsOrigin = $request->input('cors-origin');
         $report = $this->getKey();
 
-        $parish = false;
+        $resolvedParish = null;
         if ($request->has('parish')) {
             $parishId = $request->input('parish');
-            $parish = Parish::findOrFail(is_numeric($parishId) ? (int) $parishId : 0);
+            $resolvedParish = Parish::findOrFail(is_numeric($parishId) ? (int) $parishId : 0);
         } elseif (($street != '') && ($number != '')) {
-            $parish = Parish::byAddress($street, (int) $number)->inCities($cities)->first();
+            $resolvedParish = Parish::byAddress($street, (int) $number)->inCities($cities)->first();
         } elseif ((bool) $request->cookie('parish')) {
-            $parish = Parish::findOrFail((int) $request->cookie('parish'));
+            $resolvedParish = Parish::findOrFail((int) $request->cookie('parish'));
         }
 
         $url = route('report.embed', compact('report', 'corsOrigin'));
         $report = $this->getKey();
 
-        if ($parish === null) {
+        if ($resolvedParish === null) {
             $randomId = uniqid();
             $corsOrigin = $request->input('cors-origin');
 
@@ -174,12 +175,19 @@ class EmbedContactLookupReport extends AbstractEmbedReport
         $response = response()
             ->view(
                 $this->getViewName('embed'),
-                compact('cities', 'street', 'number', 'streets', 'randomId', 'url', 'parish', 'report')
+                [
+                    'cities' => $cities,
+                    'street' => $street,
+                    'number' => $number,
+                    'streets' => $streets,
+                    'randomId' => $randomId,
+                    'url' => $url,
+                    'parish' => $resolvedParish,
+                    'report' => $report,
+                ]
             );
 
-        if ($parish !== false) {
-            $response->withCookie('parish', $parish->id);
-        }
+        $response->withCookie('parish', $resolvedParish->id);
 
         return $response;
     }

@@ -100,7 +100,6 @@ class LiturgyController extends Controller
 
         foreach ($source->liturgyBlocks as $sourceBlock) {
             $ct++;
-            unset($sourceBlock->id);
             $newBlock = $sourceBlock->replicate();
             $newBlock->sortable = $ct;
             $newBlock->service_id = $service->id;
@@ -279,7 +278,7 @@ class LiturgyController extends Controller
         $sources = [];
         foreach ($serviceGroups as $services) {
             foreach ($services as $service) {
-                if ($service->date?->format('Ymd') == '19780305') {
+                if (($service->date?->format('Ymd') ?? '') === '19780305') {
                     $sources[] = [
                         'id' => $service->id,
                         'date' => 0,
@@ -292,15 +291,15 @@ class LiturgyController extends Controller
                     $sources[] = [
                         'id' => $service->id,
                         'date' => $service->date?->format('YmdHi'),
-                        'name' => $service->date?->setTimezone('Europe/Berlin')->isoFormat('L, LT').' Uhr, '.$service->locationText(),
+                        'name' => ($service->date?->setTimezone('Europe/Berlin')->isoFormat('L, LT') ?? '').' Uhr, '.$service->locationText(),
                         'group' => 'Gottesdienste',
                     ];
                 }
             }
         }
 
-        usort($sources, function ($a, $b) {
-            return $a['date'] <=> $b['date'];
+        usort($sources, static function (array $a, array $b): int {
+            return (string) ($a['date'] ?? '') <=> (string) ($b['date'] ?? '');
         });
 
         return response()->json($sources);

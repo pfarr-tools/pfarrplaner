@@ -156,7 +156,12 @@ class SongPPTLiturgySheetFeatureTest extends TestCase
         };
         $service = new class
         {
-            public string $locationTextWithCity = 'Musterkirche, Musterstadt';
+            public readonly string $locationTextWithCity;
+
+            public function __construct()
+            {
+                $this->locationTextWithCity = 'Musterkirche, Musterstadt';
+            }
 
             public function titleText(bool $short = true): string
             {
@@ -177,9 +182,9 @@ class SongPPTLiturgySheetFeatureTest extends TestCase
         };
         $event = new class($service, $eventDetails)
         {
-            public object $service;
+            public readonly object $service;
 
-            public object $event;
+            public readonly object $event;
 
             public function __construct(object $service, object $event)
             {
@@ -226,7 +231,7 @@ class SongPPTLiturgySheetFeatureTest extends TestCase
         {
             /**
              * @param  Collection<int, mixed>  $events
-             * @return array<int, Collection<int, mixed>>
+             * @return list<Collection<int, mixed>>
              */
             public function paginateSlidesForTest(Collection $events): array
             {
@@ -251,7 +256,12 @@ class SongPPTLiturgySheetFeatureTest extends TestCase
         $events = collect(range(1, 8))->map(function (int $index) {
             $service = new class
             {
-                public string $locationTextWithCity = 'Musterkirche, Musterstadt';
+                public readonly string $locationTextWithCity;
+
+                public function __construct()
+                {
+                    $this->locationTextWithCity = 'Musterkirche, Musterstadt';
+                }
 
                 public function timeText(): string
                 {
@@ -269,7 +279,12 @@ class SongPPTLiturgySheetFeatureTest extends TestCase
 
             $eventMeta = new class
             {
-                public bool $is_allday = false;
+                public readonly bool $is_allday;
+
+                public function __construct()
+                {
+                    $this->is_allday = false;
+                }
 
                 public function descriptionText(): string
                 {
@@ -279,9 +294,9 @@ class SongPPTLiturgySheetFeatureTest extends TestCase
 
             return new class($index, $service, $eventMeta)
             {
-                public object $service;
+                public readonly object $service;
 
-                public object $event;
+                public readonly object $event;
 
                 private int $index;
 
@@ -517,13 +532,14 @@ class SongPPTLiturgySheetFeatureTest extends TestCase
     {
         $service = new class($id)
         {
-            public int $id;
+            public readonly int $id;
 
-            public string $locationTextWithCity = 'Musterkirche, Musterstadt';
+            public readonly string $locationTextWithCity;
 
             public function __construct(int $id)
             {
                 $this->id = $id;
+                $this->locationTextWithCity = 'Musterkirche, Musterstadt';
             }
 
             public function timeText(): string
@@ -542,18 +558,23 @@ class SongPPTLiturgySheetFeatureTest extends TestCase
 
         $eventMeta = new class
         {
-            public bool $is_allday = false;
+            public readonly bool $is_allday;
+
+            public function __construct()
+            {
+                $this->is_allday = false;
+            }
         };
 
         return new class($id, $service, $eventMeta)
         {
-            public int $id;
+            public readonly int $id;
 
-            public object $service;
+            public readonly object $service;
 
-            public object $event;
+            public readonly object $event;
 
-            public Carbon $start;
+            public readonly Carbon $start;
 
             public function __construct(int $id, object $service, object $event)
             {

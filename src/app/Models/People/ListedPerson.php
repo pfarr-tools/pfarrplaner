@@ -67,7 +67,7 @@ class ListedPerson extends Model
      */
     public function scopeVisibleFor(Builder $query, User $user)
     {
-        return $query->whereHas('cityScopes', function ($q) use ($user) {
+        return $query->whereHas('cityScopes', function (Builder $q) use ($user) {
             return $q->whereIn('city_id', $user->cities->pluck('id'));
         });
     }

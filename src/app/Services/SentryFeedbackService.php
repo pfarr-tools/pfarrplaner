@@ -58,7 +58,7 @@ class SentryFeedbackService
                 'name' => $name,
                 'email' => $email,
                 'comments' => $comments,
-            ], static fn ($value) => $value !== null && $value !== ''));
+            ], static fn (mixed $value): bool => $value !== null && $value !== ''));
         } catch (Throwable $exception) {
             Log::warning('Sentry user feedback request failed.', [
                 'event_id' => $eventId,

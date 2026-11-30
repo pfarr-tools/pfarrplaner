@@ -35,6 +35,7 @@ use App\Imports\OPEventsImport;
 use App\Models\Service;
 use App\Tools\StringTool;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
 
 class TermineReplacer extends AbstractReplacer
 {
@@ -56,7 +57,7 @@ class TermineReplacer extends AbstractReplacer
             ->whereDoesntHave('funerals')
             ->whereHas(
                 'day',
-                function ($query) use ($service, $serviceDate, $city, $nextWeek) {
+                function (Builder $query) use ($service, $serviceDate, $city, $nextWeek): void {
                     $query->where('date', '>=', $serviceDate);
                     $query->where('date', '<=', $nextWeek);
                     $query->where('city_id', $city->id);

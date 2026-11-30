@@ -14,6 +14,7 @@
 namespace Tests\Feature;
 
 use App\Models\Calendar\External\CalendarConnection;
+use App\Models\Leave\Absence;
 use App\Models\People\User;
 use Tests\TestCase;
 
@@ -50,6 +51,6 @@ class CalendarConnectionVacationSyncFeatureTest extends TestCase
 
         $absences = $connection->getSyncableAbsences();
 
-        $this->assertTrue($absences->every(fn ($absence) => $absence->user_id === $user->id));
+        $this->assertTrue($absences->every(fn (Absence $absence) => $absence->user_id === $user->id));
     }
 }

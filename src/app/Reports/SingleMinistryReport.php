@@ -86,7 +86,7 @@ class SingleMinistryReport extends AbstractPDFDocumentReport
     }
 
     /**
-     * @return mixed|string
+     * @return mixed PDF- oder Tabellen-Download-Antwort.
      */
     public function render(Request $request)
     {

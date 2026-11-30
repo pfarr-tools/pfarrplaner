@@ -64,7 +64,7 @@ class FileNameServiceUnitTest extends TestCase
     {
         $dates = array_values(array_filter(
             [Carbon::create(2025, 12, 24), Carbon::create(2025, 12, 25)],
-            static fn ($date): bool => $date instanceof Carbon
+            static fn (mixed $date): bool => $date instanceof Carbon
         ));
         $result = FileNameService::make('Gottesdienst', '', '', $dates);
         $this->assertStringContainsString('20251224', $result);

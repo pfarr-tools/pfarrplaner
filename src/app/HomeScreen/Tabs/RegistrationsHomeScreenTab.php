@@ -78,7 +78,7 @@ class RegistrationsHomeScreenTab extends AbstractHomeScreenTab
      */
     public function toArray($data = [])
     {
-        $data['services'] = $this->query->get()->map(function ($item) {
+        $data['services'] = $this->query->get()->map(function (Service $item) {
             return $item->load('bookings')
                 ->setAppends(['pastors',
                     'organists',

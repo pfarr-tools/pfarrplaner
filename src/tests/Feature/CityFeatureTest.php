@@ -60,11 +60,13 @@ class CityFeatureTest extends AbstractModelFeatureTest
     public function test_city_editor_exposes_public_offerings_links(): void
     {
         $city = City::factory()->create();
+        $offeringsUrl = URL::signedRoute('offerings.public', ['city' => $city]);
+        $offeringsQrUrl = route('offerings.qr', ['city' => $city]);
 
         $this->actingAs($this->testUser)->get(route('admin.city.edit', ['modelId' => $city->id]))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->where('offeringsUrl', URL::signedRoute('offerings.public', ['city' => $city]))
-                ->where('offeringsQrUrl', route('offerings.qr', ['city' => $city])));
+                ->where('offeringsUrl', $offeringsUrl)
+                ->where('offeringsQrUrl', $offeringsQrUrl));
     }
 }

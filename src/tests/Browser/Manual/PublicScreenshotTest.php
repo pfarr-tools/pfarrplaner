@@ -17,6 +17,7 @@ use App\Models\People\User;
 use App\Models\Places\City;
 use App\Models\Rites\Baptism;
 use App\Models\Service;
+use Facebook\WebDriver\Exception\TimeoutException;
 use Illuminate\Support\Facades\URL;
 use Laravel\Dusk\Browser;
 
@@ -95,24 +96,32 @@ class PublicScreenshotTest extends ManualScreenshotTestCase
         });
     }
 
+    /**
+     * Erzeugt den Screenshot der öffentlich erreichbaren Dimissoriale.
+     */
     public function test_capture_public_dimissorial(): void
     {
-        $this->browse(function (Browser $browser) {
-            $browser->visit(URL::signedRoute('dimissorial.show', ['type' => 'taufe', 'id' => $this->baptism->id]))
+        $url = URL::signedRoute('dimissorial.show', ['type' => 'taufe', 'id' => $this->baptism->id]);
+        $this->browse(function (Browser $browser) use ($url): void {
+            $browser->visit($url)
                 ->pause(800);
             $this->captureCurrentManualScreenshot($browser, 'oeffentlich-dimissoriale');
         });
     }
 
+    /**
+     * Erzeugt den Screenshot der öffentlichen Dienstanfrage.
+     */
     public function test_capture_public_ministry_request(): void
     {
-        $this->browse(function (Browser $browser) {
-            $browser->visit(URL::signedRoute('ministry.request', [
-                'ministry' => 'P',
-                'user' => $this->pastor->id,
-                'services' => (string) $this->service->id,
-                'sender' => $this->superAdminUser->id,
-            ]))
+        $url = URL::signedRoute('ministry.request', [
+            'ministry' => 'P',
+            'user' => $this->pastor->id,
+            'services' => (string) $this->service->id,
+            'sender' => $this->superAdminUser->id,
+        ]);
+        $this->browse(function (Browser $browser) use ($url): void {
+            $browser->visit($url)
                 ->pause(800);
             $this->captureCurrentManualScreenshot($browser, 'oeffentlich-dienstanfrage');
         });
@@ -136,24 +145,33 @@ class PublicScreenshotTest extends ManualScreenshotTestCase
         });
     }
 
+    /**
+     * Erzeugt die Screenshots der öffentlichen Opfererfassung von der Auswahl bis zur Bestätigung.
+     */
     public function test_capture_public_offering_entry(): void
     {
-        $this->browse(function (Browser $browser) {
-            $browser->visit(URL::signedRoute('offerings.public', ['city' => $this->city]))
-                ->waitFor('[data-testid="service-selection-view"]', self::APP_RENDER_TIMEOUT_SECONDS)
-                ->pause(500);
-            $this->captureCurrentManualScreenshot($browser, 'oeffentlich-opfererfassung-auswahl');
+        $url = URL::signedRoute('offerings.public', ['city' => $this->city]);
+        $this->browse(function (Browser $browser) use ($url): void {
+            try {
+                $browser->visit($url)
+                    ->waitFor('[data-testid="service-selection-view"]', self::APP_RENDER_TIMEOUT_SECONDS)
+                    ->pause(500);
+                $this->captureCurrentManualScreenshot($browser, 'oeffentlich-opfererfassung-auswahl');
 
-            $browser->click('[data-testid="service-selector"]')
-                ->waitFor('[data-testid="offering-entry-view"]', self::APP_RENDER_TIMEOUT_SECONDS)
-                ->pause(300);
-            $this->captureCurrentManualScreenshot($browser, 'oeffentlich-opfererfassung-eingabe');
+                $browser->click('[data-testid="service-selector"]')
+                    ->waitFor('[data-testid="offering-entry-view"]', self::APP_RENDER_TIMEOUT_SECONDS)
+                    ->pause(300);
+                $this->captureCurrentManualScreenshot($browser, 'oeffentlich-opfererfassung-eingabe');
 
-            $browser->type('#offering-amount', '12,50')
-                ->click('[data-testid="save-offering"]')
-                ->waitFor('[data-testid="save-confirmation"]', self::APP_RENDER_TIMEOUT_SECONDS)
-                ->pause(300);
-            $this->captureCurrentManualScreenshot($browser, 'oeffentlich-opfererfassung-bestaetigung');
+                $browser->type('#offering-amount', '12,50')
+                    ->click('[data-testid="save-offering"]')
+                    ->waitFor('[data-testid="save-confirmation"]', self::APP_RENDER_TIMEOUT_SECONDS)
+                    ->pause(300);
+                $this->captureCurrentManualScreenshot($browser, 'oeffentlich-opfererfassung-bestaetigung');
+            } catch (TimeoutException $exception) {
+                // Dusk ruft das Callback nicht sofort auf; geprüfte Timeouts müssen daher als Error weitergegeben werden.
+                throw new \Error('Opfererfassung nicht rechtzeitig gerendert.', 0, $exception);
+            }
         });
     }
 }

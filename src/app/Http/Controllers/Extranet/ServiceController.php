@@ -34,6 +34,7 @@ use App\Http\Controllers\Controller;
 use App\Models\People\User;
 use App\Models\Service;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Auth;
 
@@ -85,7 +86,7 @@ class ServiceController extends Controller
         $user = Auth::user();
         abort_unless($user instanceof User, 401);
         $query = Service::orderedDesc()
-            ->whereHas('participants', function ($query) use ($user) {
+            ->whereHas('participants', function (Builder $query) use ($user) {
                 $query->where('user_id', $user->id);
             })
             ->notHidden()

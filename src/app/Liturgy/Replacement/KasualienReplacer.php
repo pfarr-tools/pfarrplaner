@@ -35,6 +35,7 @@ use App\Models\Rites\Funeral;
 use App\Models\Rites\Wedding;
 use App\Tools\StringTool;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
 
 class KasualienReplacer extends AbstractReplacer
 {
@@ -53,7 +54,7 @@ class KasualienReplacer extends AbstractReplacer
         $funerals = Funeral::where('announcement', $date->format('Y-m-d'))
             ->whereHas(
                 'service',
-                function ($query) use ($service) {
+                function (Builder $query) use ($service) {
                     $query->where('city_id', $service->city?->id);
                 }
             )
@@ -62,10 +63,10 @@ class KasualienReplacer extends AbstractReplacer
         $weddings = Wedding::with('service')
             ->whereHas(
                 'service',
-                function ($query) use ($service, $nextWeek) {
+                function (Builder $query) use ($service, $nextWeek) {
                     $query->displayable()->whereHas(
                         'day',
-                        function ($query2) use ($service, $nextWeek) {
+                        function (Builder $query2) use ($service, $nextWeek) {
                             $query2->where('date', '>=', $service->date);
                             $query2->where('date', '<=', $nextWeek);
                             $query2->where('city_id', $service->city?->id);
@@ -77,11 +78,11 @@ class KasualienReplacer extends AbstractReplacer
         $baptisms = Baptism::with('service')
             ->whereHas(
                 'service',
-                function ($query) use ($service, $nextWeek) {
+                function (Builder $query) use ($service, $nextWeek) {
                     $query->displayable()
                         ->whereHas(
                             'day',
-                            function ($query2) use ($service, $nextWeek) {
+                            function (Builder $query2) use ($service, $nextWeek) {
                                 $query2->where('date', '>=', $service->date);
                                 $query2->where('date', '<=', $nextWeek);
                                 $query2->where('city_id', $service->city?->id);
@@ -222,8 +223,8 @@ class KasualienReplacer extends AbstractReplacer
                     if ($funeral->service === null) {
                         continue;
                     }
-                    $mode = $funeral->type;
-                    if ($mode == 'Erdbestattung') {
+                    $mode = $funeral->type ?? '';
+                    if ($mode === 'Erdbestattung') {
                         $mode = 'Bestattung';
                     }
                     /** @var string $buriedName */

@@ -29,7 +29,9 @@ class ProcessPasswordlessLoginLinkRequest
 
         // Keep the nonce out of both database rows and serialized mail payloads.
         $nonce = bin2hex(random_bytes(32));
-        $linkId = DB::transaction(function () use ($user, $nonce): ?int {
+        $now = now();
+        $expiresAt = $now->copy()->addMinutes(10);
+        $linkId = DB::transaction(function () use ($user, $nonce, $now, $expiresAt): ?int {
             $lockedUser = User::query()->lockForUpdate()->whereKey($user->getKey())->first();
             if ($lockedUser === null) {
                 return null;
@@ -40,14 +42,14 @@ class ProcessPasswordlessLoginLinkRequest
             DB::table('passwordless_login_links')
                 ->where('user_id', $lockedUser->getKey())
                 ->whereNull('consumed_at')
-                ->update(['consumed_at' => now(), 'updated_at' => now()]);
+                ->update(['consumed_at' => $now, 'updated_at' => $now]);
 
             return (int) DB::table('passwordless_login_links')->insertGetId([
                 'user_id' => $lockedUser->getKey(),
                 'token_hash' => hash('sha256', $nonce),
-                'expires_at' => now()->addMinutes(10),
-                'created_at' => now(),
-                'updated_at' => now(),
+                'expires_at' => $expiresAt,
+                'created_at' => $now,
+                'updated_at' => $now,
             ]);
         });
 

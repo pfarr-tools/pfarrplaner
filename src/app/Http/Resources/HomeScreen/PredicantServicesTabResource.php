@@ -20,7 +20,7 @@ class PredicantServicesTabResource extends JsonResource
         /** @var array{services: mixed, cities: Collection<int, City>} $data */
         $data = $this->resource;
         $data['services'] = CalendarServiceResource::collection($data['services']);
-        $data['cities'] = $data['cities']->map(fn ($city) => [
+        $data['cities'] = $data['cities']->map(fn (City $city) => [
             'id' => $city->id,
             'name' => $city->name,
         ]);

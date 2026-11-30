@@ -32,6 +32,7 @@ namespace App\Traits;
 
 use App\Models\Attachment;
 use App\Models\Service;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -53,7 +54,10 @@ trait HandlesAttachmentsTrait
         /** @var Service $object */
         if ($request->hasFile('attachments')) {
             $files = $request->file('attachments');
-            $descriptions = (array) $request->input('attachment_text', []);
+            $descriptions = $request->input('attachment_text', []);
+            if (! is_array($descriptions)) {
+                $descriptions = is_scalar($descriptions) ? [$descriptions] : [];
+            }
             /** @var string $cut */
             $cut = $request->input('cut');
             if (count($files) === 1 && $cut !== '') {
@@ -109,13 +113,15 @@ trait HandlesAttachmentsTrait
      */
     protected function replaceAttachmentCut($object, string $cut): void
     {
-        /** @var Service $object */
-        $object->attachments()->where('cut', $cut)->get()->each(function (Attachment $attachment): void {
+        /** @var Service $object Modell, dessen Attachments ersetzt werden. */
+        /** @var Collection<int, Attachment> $attachments Zu entfernende Attachments. */
+        $attachments = $object->attachments()->where('cut', $cut)->get();
+        foreach ($attachments as $attachment) {
             if (Attachment::where('file', $attachment->file)->where('id', '<>', $attachment->id)->doesntExist()) {
                 Storage::delete($attachment->file);
             }
             $attachment->delete();
-        });
+        }
     }
 
     /**

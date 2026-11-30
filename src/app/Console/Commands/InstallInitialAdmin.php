@@ -63,6 +63,12 @@ class InstallInitialAdmin extends Command
             'email' => $email,
         ]);
 
+        if ($user->email === null) {
+            $this->components->error('Der angelegte Administrator hat keine E-Mail-Adresse.');
+
+            return self::FAILURE;
+        }
+
         $this->components->info("Super-Administrator {$user->email} wurde angelegt.");
 
         return self::SUCCESS;

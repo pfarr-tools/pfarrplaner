@@ -43,7 +43,7 @@ class InterstitialService
     /**
      * Resolve all configured interstitials that should currently be shown.
      *
-     * @return array<int, array<string, mixed>>
+     * @return list<array<string, mixed>>
      */
     public function forUser(User $user): array
     {

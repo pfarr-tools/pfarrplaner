@@ -14,8 +14,10 @@
 namespace Tests\Feature;
 
 use App\Exceptions\Handler;
+use Illuminate\Console\Scheduling\Event as ScheduledEvent;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Contracts\Debug\ExceptionHandler;
+use Illuminate\Routing\Route as RouteDefinition;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schedule;
@@ -35,7 +37,7 @@ class BootstrapIntegrityTest extends TestCase
     {
         $this->assertTrue(
             collect(Route::getRoutes()->getRoutes())->contains(
-                fn ($route) => $route->uri() === 'broadcasting/auth'
+                fn (RouteDefinition $route) => $route->uri() === 'broadcasting/auth'
                     && in_array('POST', $route->methods(), true)
             ),
             'Broadcast auth route not registered'
@@ -47,7 +49,7 @@ class BootstrapIntegrityTest extends TestCase
     {
         $routes = Route::getRoutes();
         $apiRoutes = collect($routes->getRoutes())
-            ->filter(fn ($r) => str_starts_with($r->getName() ?? '', 'api.'));
+            ->filter(fn (RouteDefinition $r) => str_starts_with($r->getName() ?? '', 'api.'));
 
         $this->assertGreaterThan(0, $apiRoutes->count(), 'No api.* routes registered');
     }
@@ -68,7 +70,7 @@ class BootstrapIntegrityTest extends TestCase
         $kernel->bootstrap();
 
         $events = app(\Illuminate\Console\Scheduling\Schedule::class)->events();
-        $commands = collect($events)->map(fn ($e) => $e->command ?? '')->toArray();
+        $commands = collect($events)->map(fn (ScheduledEvent $e) => $e->command ?? '')->toArray();
 
         $this->assertTrue(
             collect($commands)->contains(fn (string $c) => str_contains($c, 'liturgy:get')),

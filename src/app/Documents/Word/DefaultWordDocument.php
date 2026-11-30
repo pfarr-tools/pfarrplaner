@@ -358,7 +358,7 @@ class DefaultWordDocument
                     $paragraph = trim(str_replace('['.$keyWord.']', '', $paragraph));
                     $paragraph = strtr($paragraph, ["\r" => '', "\n" => '', '>>' => "\t"]);
                 }
-                if (trim($keyWord) !== '' && ($keyWord == $this->recipient)) {
+                if (trim($keyWord) !== '' && $this->recipient !== null && $keyWord === $this->recipient) {
                     // highlight for current recipient
                     $textRun->addText(
                         $keyWord."\t",

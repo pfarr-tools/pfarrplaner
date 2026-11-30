@@ -104,16 +104,16 @@ class ReportsController extends Controller
      */
     public function step(Request $request, $report, $step)
     {
-        $report = $this->resolveReport($report);
+        $reportInstance = $this->resolveReport($report);
         abort_unless(
             preg_match('/^[A-Za-z][A-Za-z0-9_]*$/', $step) === 1
             && ! in_array($step, ['setup', 'render', 'embed', 'isActive', 'renderView', 'renderSetupView'], true)
-            && method_exists($report, $step),
+            && method_exists($reportInstance, $step),
             404
         );
 
         /** @var RedirectResponse $response */
-        $response = $report->$step($request);
+        $response = $reportInstance->$step($request);
 
         return $response;
     }
@@ -127,10 +127,10 @@ class ReportsController extends Controller
      */
     public function embed(Request $request, $report)
     {
-        $report = $this->resolveReport($report, true);
-        abort_unless(method_exists($report, 'embed'), 404);
+        $reportInstance = $this->resolveReport($report, true);
+        abort_unless(method_exists($reportInstance, 'embed'), 404);
 
-        return $report->embed($request);
+        return $reportInstance->embed($request);
     }
 
     /**

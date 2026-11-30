@@ -79,7 +79,7 @@ class AttachmentFactory
     public static function get(string $type, string $key, int|string $id): ?AbstractAttachment
     {
         /** @var array{key: string, class: class-string<AbstractAttachment>}|null $item Gefundenes Attachment-Metadatum. */
-        $item = collect(static::getList($type))->first(function ($item) use ($key) {
+        $item = collect(static::getList($type))->first(function (mixed $item) use ($key) {
             return is_array($item) && ($item['key'] ?? null) == $key;
         });
         if ($item === null) {

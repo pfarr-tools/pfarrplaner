@@ -40,7 +40,7 @@ trait NormalizesTeamData
     {
         /** @var array{users?: array<int, mixed>} $input */
         $input['users'] = collect($input['users'] ?? [])
-            ->map(function ($user) {
+            ->map(function (mixed $user) {
                 if (is_array($user)) {
                     return $user['id'] ?? null;
                 }

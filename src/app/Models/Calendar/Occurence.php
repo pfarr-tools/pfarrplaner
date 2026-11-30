@@ -86,8 +86,8 @@ class Occurence extends Model
         if (! $includeEnded) {
             $query->where('end', '>=', $adDate);
         }
-        $query->whereHas('service', function ($query2) use ($adChannelSlug, $adDate, $exactDate) {
-            $query2->whereHas('adConfigs', function ($query3) use ($adChannelSlug, $adDate, $exactDate) {
+        $query->whereHas('service', function (Builder $query2) use ($adChannelSlug, $adDate, $exactDate) {
+            $query2->whereHas('adConfigs', function (Builder $query3) use ($adChannelSlug, $adDate, $exactDate) {
                 $query3->where('ad_configs.slug', $adChannelSlug)
                     ->whereRaw('DATE_SUB(DATE(services.date), INTERVAL ad_configs.offset DAY) '
                                .($exactDate ? '=' : '<=').' ?',

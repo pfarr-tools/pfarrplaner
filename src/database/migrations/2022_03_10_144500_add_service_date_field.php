@@ -51,11 +51,11 @@ return new class extends Migration
         // event_class is introduced later, but the current Service model scopes
         // every query by that column.
         foreach (Service::withoutGlobalScope(ServicesOnlyScope::class)->get() as $service) {
-            $date = $service->day?->date?->format('Y-m-d') ?? date('Y-m-d');
+            $dateString = $service->day?->date?->format('Y-m-d') ?? date('Y-m-d');
             if ((bool) $service->time) {
-                $date .= ' '.trim($service->time);
+                $dateString .= ' '.trim($service->time);
             }
-            $date = Carbon\Carbon::parse($date, 'Europe/Berlin')->setTimezone('UTC')->setSeconds(0);
+            $date = Carbon\Carbon::parse($dateString, 'Europe/Berlin')->setTimezone('UTC')->setSeconds(0);
             $service->update(['date' => $date]);
         }
     }

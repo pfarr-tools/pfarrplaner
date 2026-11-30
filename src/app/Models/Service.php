@@ -458,7 +458,7 @@ class Service extends Model implements HasDAVCalendarItems
     }
 
     /**
-     * @return mixed|string
+     * @return string Sendetitel des Gottesdienstes.
      */
     public function getBroadcastTitleAttribute()
     {
@@ -651,8 +651,9 @@ class Service extends Model implements HasDAVCalendarItems
     {
         $includeDefaultServiceTitle = true;
         $elements = [];
-        if ($this->title != '') {
-            $elements[] = $x = $this->title;
+        $title = $this->title ?? '';
+        if ($title !== '') {
+            $elements[] = $x = $title;
         }
         if (! $skipRites) {
             if ($this->weddingsText() != '') {
@@ -669,7 +670,7 @@ class Service extends Model implements HasDAVCalendarItems
                 }
             }
         }
-        if ($includeDefaultServiceTitle && (count($elements) == 1) && ($x != '') && ($x != $this->title)) {
+        if ($includeDefaultServiceTitle && (count($elements) == 1) && ($x != '') && ($x !== $title)) {
             $elements[0] = ($short ? 'GD' : 'Gottesdienst').' mit '.$elements[0];
         }
 
@@ -803,7 +804,7 @@ class Service extends Model implements HasDAVCalendarItems
             return false;
         }
 
-        return $this->participants->contains(fn ($participant) => $participant->id === $user->id);
+        return $this->participants->contains(fn (User $participant) => $participant->id === $user->id);
     }
 
     /**
@@ -843,7 +844,7 @@ class Service extends Model implements HasDAVCalendarItems
     }
 
     /**
-     * @return mixed|string
+     * @return string Ortsangabe des Gottesdienstes.
      */
     public function getLocationTextAttribute()
     {
@@ -851,19 +852,27 @@ class Service extends Model implements HasDAVCalendarItems
     }
 
     /**
-     * @return mixed|string
+     * @return string Freitext-Ortsangabe oder Name des verknüpften Ortes.
      */
     protected function formatLocationText()
     {
-        return $this->special_location ?: (is_object($this->location) ? $this->location->name : '');
+        $specialLocation = $this->special_location;
+
+        return is_string($specialLocation) && $specialLocation !== ''
+            ? $specialLocation
+            : (is_object($this->location) ? $this->location->name : '');
     }
 
     /**
-     * @return mixed|string
+     * @return string Freitext-Ortsangabe oder vollständiger Name des verknüpften Ortes.
      */
     public function getLocationTextWithCityAttribute()
     {
-        return $this->special_location ?: (is_object($this->location) ? $this->location->fullName : '');
+        $specialLocation = $this->special_location;
+
+        return is_string($specialLocation) && $specialLocation !== ''
+            ? $specialLocation
+            : (is_object($this->location) ? $this->location->fullName : '');
     }
 
     /**
@@ -982,11 +991,13 @@ class Service extends Model implements HasDAVCalendarItems
     }
 
     /**
-     * @return int|mixed|void
+     * @return int Verbleibende freie Plätze.
      */
     public function getRemainingCapacityAttribute()
     {
-        return $this->getSeatFinder()->remainingCapacity();
+        $capacity = $this->getSeatFinder()->remainingCapacity();
+
+        return is_int($capacity) ? $capacity : 0;
     }
 
     /**
@@ -1182,9 +1193,9 @@ class Service extends Model implements HasDAVCalendarItems
     public function scopeDisplayable(Builder $query, $date = null)
     {
         $date = $date ?? Carbon::now();
-        $query->notHidden()->where(function ($query) use ($date) {
+        $query->notHidden()->where(function (Builder $query) use ($date) {
             $query->doesntHave('funerals')
-                ->doesntHave('funerals', 'or', function ($query) use ($date) {
+                ->doesntHave('funerals', 'or', function (Builder $query) use ($date) {
                     $query->whereNull('announcement')
                         ->orWhereDate('announcement', '>', $date);
                 });
@@ -1209,7 +1220,7 @@ class Service extends Model implements HasDAVCalendarItems
     {
         return $query->whereDoesntHave(
             'participants',
-            function ($query) use ($ministries) {
+            function (Builder $query) use ($ministries) {
                 $query->whereIn('service_user.category', $ministries);
             }
         )
@@ -1247,12 +1258,10 @@ class Service extends Model implements HasDAVCalendarItems
      */
     public function scopeInCities(Builder $query, $cities)
     {
-        if (is_string($cities)) {
-            $cities = [$cities];
-        }
+        $normalizedCities = is_string($cities) ? [$cities] : $cities;
         $cityIds = collect();
-        /** @var iterable<int, mixed> $cities */
-        $cityItems = collect($cities);
+        /** @var iterable<int, mixed> $normalizedCities */
+        $cityItems = collect($normalizedCities);
         foreach ($cityItems as $item) {
             if (is_array($item)) {
                 $item = array_first($item);
@@ -1266,9 +1275,9 @@ class Service extends Model implements HasDAVCalendarItems
         }
         $cityIds = $cityIds->unique()->values();
 
-        return $query->where(function ($q) use ($cityIds) {
+        return $query->where(function (Builder $q) use ($cityIds) {
             $q->whereIn('city_id', $cityIds);
-            $q->orWhereHas('relatedCities', function ($q2) use ($cityIds) {
+            $q->orWhereHas('relatedCities', function (Builder $q2) use ($cityIds) {
                 $q2->whereIn('cities.id', $cityIds);
             });
         });
@@ -1278,7 +1287,7 @@ class Service extends Model implements HasDAVCalendarItems
      * Scope a query to filter by given cities and, optionally, locations.
      *
      * @param  mixed  $cities  An array or collection of cities, each having an id property.
-     * @param  mixed|null  $locations  An optional array or collection of locations, each having an id property.
+     * @param  mixed  $locations  An optional array or collection of locations, each having an id property.
      * @param  Builder<static>  $query  Query being filtered.
      * @return Builder<static>
      */
@@ -1295,7 +1304,7 @@ class Service extends Model implements HasDAVCalendarItems
             $locations = [$locations];
         }
         /** @var iterable<int, mixed> $locations */
-        $locationIds = collect($locations)->map(function ($item) {
+        $locationIds = collect($locations)->map(function (mixed $item) {
             if (is_array($item)) {
                 $item = array_first($item);
             }
@@ -1431,7 +1440,7 @@ class Service extends Model implements HasDAVCalendarItems
      */
     public function scopeUserParticipates(Builder $query, User $user, $category = null)
     {
-        return $query->whereHas('participants', function ($query2) use ($user, $category) {
+        return $query->whereHas('participants', function (Builder $query2) use ($user, $category) {
             $query2->where('user_id', $user->id);
             if ($category !== null && $category !== '') {
                 $query2->where('category', $category);
@@ -1552,21 +1561,7 @@ class Service extends Model implements HasDAVCalendarItems
         });
 
         static::updating(function (Service $service) {
-            $protectedFields = [
-                'offering_amount',
-                'offering_denominations',
-                'offering_goal',
-                'offering_description',
-                'offering_type',
-                'offerings_counter1',
-                'offerings_counter2',
-            ];
-            if (
-                $service->isDirty($protectedFields)
-                && OfferingSettlement::query()->where('service_id', $service->id)->where('status', 'finalized')->exists()
-            ) {
-                throw new LogicException('Eine finalisierte Opferabrechnung kann nur über eine neue Revision geändert werden.');
-            }
+            self::assertOfferingsEditable($service);
             $service->slug = $service->createSlug();
         });
 
@@ -1596,6 +1591,33 @@ class Service extends Model implements HasDAVCalendarItems
 
             app(EventRecurrenceObserver::class)->updated($service);
         });
+    }
+
+    /**
+     * Verhindert Änderungen an geschützten Opferfeldern nach einer finalisierten Abrechnung.
+     *
+     * @param  Service  $service  Zu prüfender Gottesdienst.
+     * @return void
+     *
+     * Bei einer finalisierten Abrechnung wird eine LogicException ausgelöst.
+     */
+    private static function assertOfferingsEditable(Service $service): void
+    {
+        $protectedFields = [
+            'offering_amount',
+            'offering_denominations',
+            'offering_goal',
+            'offering_description',
+            'offering_type',
+            'offerings_counter1',
+            'offerings_counter2',
+        ];
+        if (
+            $service->isDirty($protectedFields)
+            && OfferingSettlement::query()->where('service_id', $service->id)->where('status', 'finalized')->exists()
+        ) {
+            throw new LogicException('Eine finalisierte Opferabrechnung kann nur über eine neue Revision geändert werden.');
+        }
     }
 
     /**
@@ -1794,11 +1816,15 @@ class Service extends Model implements HasDAVCalendarItems
     }
 
     /**
-     * @return mixed|string
+     * @return string Ortsangabe für den Gemeindebrief.
      */
     public function ccLocationText()
     {
-        return $this->cc_location ?: $this->formatLocationText();
+        $ccLocation = $this->cc_location;
+
+        return is_string($ccLocation) && $ccLocation !== ''
+            ? $ccLocation
+            : $this->formatLocationText();
     }
 
     /**
@@ -1833,7 +1859,7 @@ class Service extends Model implements HasDAVCalendarItems
      */
     public function ccTime($emptyIfNotSet = false)
     {
-        if ($this->cc_alt_time == '00:00:00') {
+        if (($this->cc_alt_time ?? '') === '00:00:00') {
             $this->cc_alt_time = null;
         }
         if ($this->cc_alt_time === null) {
@@ -1957,7 +1983,7 @@ class Service extends Model implements HasDAVCalendarItems
      *
      * @param  bool  $includeAlternate  Include alternate calendar items
      * @param  bool  $includeRiteAnniversaries  Include one-year anniversary for rites
-     * @return DAVCalendarItem[]
+     * @return list<DAVCalendarItem>
      */
     public function getCalendarItems(bool $includeAlternate, bool $includeRiteAnniversaries): array
     {
@@ -2064,7 +2090,10 @@ class Service extends Model implements HasDAVCalendarItems
         if ($this->special_location !== null && $this->special_location !== '') {
             return true;
         } else {
-            return $this->cc_location != $this->location?->cc_default_location;
+            $location = $this->location;
+            $ccDefaultLocation = $location === null ? '' : ($location->cc_default_location ?? '');
+
+            return ($this->cc_location ?? '') !== $ccDefaultLocation;
         }
     }
 
@@ -2150,21 +2179,21 @@ class Service extends Model implements HasDAVCalendarItems
             return ['goal' => '', 'description' => ''];
         }
 
-        if ((count($this->funerals) > 0) && ($this->city->default_funeral_offering_goal != '')) {
+        if ((count($this->funerals) > 0) && (($this->city->default_funeral_offering_goal ?? '') !== '')) {
             return [
                 'goal' => (string) $this->city->default_funeral_offering_goal,
                 'description' => (string) $this->city->default_funeral_offering_description,
             ];
         }
 
-        if ((count($this->weddings) > 0) && ($this->city->default_wedding_offering_goal != '')) {
+        if ((count($this->weddings) > 0) && (($this->city->default_wedding_offering_goal ?? '') !== '')) {
             return [
                 'goal' => (string) $this->city->default_wedding_offering_goal,
                 'description' => (string) $this->city->default_wedding_offering_description,
             ];
         }
 
-        if ($this->city->default_offering_goal != '') {
+        if (($this->city->default_offering_goal ?? '') !== '') {
             return [
                 'goal' => (string) $this->city->default_offering_goal,
                 'description' => (string) $this->city->default_offering_description,
@@ -2233,7 +2262,7 @@ class Service extends Model implements HasDAVCalendarItems
         if ($this->city === null) {
             return;
         }
-        if ($this->offering_goal == '') {
+        if (($this->offering_goal ?? '') === '') {
             $defaults = $this->defaultOfferingValues();
             $this->offering_goal = $defaults['goal'];
             $this->offering_description = $defaults['description'];
@@ -2330,12 +2359,12 @@ class Service extends Model implements HasDAVCalendarItems
         }
         $userCityIds = Auth::user()?->cities->pluck('id') ?? collect();
         $existing = $this->relatedCities->pluck('id');
-        $result = $existing->filter(function ($item) use ($cityIds, $userCityIds) {
+        $result = $existing->filter(function (mixed $item) use ($cityIds, $userCityIds) {
             if (! $userCityIds->contains($item)) {
                 return true;
             }
             // Stadt-IDs aus dem Request können je nach Client als Integer oder als String ankommen.
-            $cityIdStrings = array_map(static fn ($value): string => is_scalar($value) ? (string) $value : '', $cityIds);
+            $cityIdStrings = array_map(static fn (mixed $value): string => is_scalar($value) ? (string) $value : '', $cityIds);
             if (is_scalar($item) && in_array((string) $item, $cityIdStrings, true)) {
                 return true;
             }

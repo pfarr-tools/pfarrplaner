@@ -111,17 +111,18 @@ class ServiceController extends Controller
     {
         $data = [];
         $location = $city !== null ? $city->locations->first() : null;
-        $date = ($date ?? '') !== '' ? Carbon::parse($date) : Carbon::parse('next Sunday');
-        if ($location !== null && ($location->default_time ?? '') !== '') {
-            $date = Carbon::parse($date->format('Y-m-d').' '.$location->default_time, 'Europe/Berlin');
+        $parsedDate = ($date ?? '') !== '' ? Carbon::parse($date) : Carbon::parse('next Sunday');
+        $defaultTime = $location === null ? '' : ($location->default_time ?? '');
+        if ($defaultTime !== '') {
+            $parsedDate = Carbon::parse($parsedDate->format('Y-m-d').' '.$defaultTime, 'Europe/Berlin');
         } else {
-            $date = Carbon::parse($date->format('Y-m-d').' 10:00:00', 'Europe/Berlin');
+            $parsedDate = Carbon::parse($parsedDate->format('Y-m-d').' 10:00:00', 'Europe/Berlin');
         }
 
         return [
             'city_id' => $city !== null ? $city->id : null,
-            'date' => $date->setTimezone('UTC'),
-            'location_id' => $location !== null ? $location->id : null,
+            'date' => $parsedDate->setTimezone('UTC'),
+            'location_id' => $location?->id,
         ];
     }
 
@@ -408,7 +409,7 @@ class ServiceController extends Controller
             ->header('Cache-Control', 'must-revalidate, post-check=0, pre-check=0')
             ->header('Expires', '0')
             ->header('Content-Type', 'text/calendar')
-            ->header('Content-Disposition', 'inline; filename='.$service->slug.'.ics');
+            ->header('Content-Disposition', 'inline; filename='.($service->slug ?? (string) $service->id).'.ics');
     }
 
     /**
@@ -430,12 +431,15 @@ class ServiceController extends Controller
             ->first();
         abort_unless($lastUpdated instanceof Service && $lastCreated instanceof Service, 404);
 
-        if ($lastUpdated->updated_at > $lastCreated->created_at) {
+        $epoch = Carbon::createFromTimestamp(0);
+        $updatedAt = $lastUpdated->updated_at ?? $epoch;
+        $createdAt = $lastCreated->created_at ?? $epoch;
+        if ($updatedAt > $createdAt) {
             $service = $lastUpdated;
-            $timestamp = $service->updated_at;
+            $timestamp = $updatedAt;
         } else {
             $service = $lastCreated;
-            $timestamp = $service->created_at;
+            $timestamp = $createdAt;
         }
 
         $route = route(
@@ -540,22 +544,22 @@ class ServiceController extends Controller
             }
             $serviceQuery->select($fields);
         }
-        $service = $serviceQuery->first();
-        if ($service === null) {
+        $serviceModel = $serviceQuery->first();
+        if ($serviceModel === null) {
             return response()->json(null);
         }
-        Gate::authorize('view', $service);
+        Gate::authorize('view', $serviceModel);
         if ($request->has('append')) {
-            $service->setAppends($appends);
+            $serviceModel->setAppends($appends);
         }
         foreach ($load as $l) {
             /** @var string $relation */
             $relation = $l;
-            $service->load($relation);
+            $serviceModel->load($relation);
         }
 
         // NOTE: This overrides buggy JSON conversion in JsonResponse
-        return response($service->toJson())->withHeaders(['Content-Type' => 'application/json']);
+        return response($serviceModel->toJson())->withHeaders(['Content-Type' => 'application/json']);
     }
 
     /**

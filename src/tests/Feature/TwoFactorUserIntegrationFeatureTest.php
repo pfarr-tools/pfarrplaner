@@ -104,12 +104,14 @@ final class TwoFactorUserIntegrationFeatureTest extends TestCase
         self::assertCount(count($setup->recoveryCodes), $storedRecoveryCodes);
 
         foreach ($setup->recoveryCodes as $recoveryCode) {
-            self::assertTrue(
-                collect($storedRecoveryCodes)->contains(
-                    static fn (mixed $storedCode): bool => is_string($storedCode)
-                        && Hash::check($recoveryCode, $storedCode),
-                ),
-            );
+            $matchesStoredCode = false;
+            foreach ($storedRecoveryCodes as $storedCode) {
+                if (is_string($storedCode) && Hash::check($recoveryCode, $storedCode)) {
+                    $matchesStoredCode = true;
+                    break;
+                }
+            }
+            self::assertTrue($matchesStoredCode);
         }
     }
 

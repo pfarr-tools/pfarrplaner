@@ -36,6 +36,7 @@ use App\Tools\StringTool;
 use App\Traits\TracksDeletedByTrait;
 use Carbon\Carbon;
 use Database\Factories\Leave\ReplacementFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -175,7 +176,7 @@ class Replacement extends AbstractModel
     {
         $users = [];
         foreach ($this->users as $user) {
-            $users[$this->from->format('Ymd').$this->to->format('Ymd').$user->last_name.$user->id] = [
+            $users[$this->from->format('Ymd').$this->to->format('Ymd').($user->last_name ?? '').$user->id] = [
                 'from' => $this->from,
                 'to' => $this->to,
                 'period' => StringTool::durationText($this->from, $this->to),
@@ -212,7 +213,7 @@ class Replacement extends AbstractModel
                 $user = $poolmaster->getAttribute('user');
                 $users[$from->format('Ymd').$to->format(
                     'Ymd'
-                ).$user->last_name.$user->id] = [
+                ).($user->last_name ?? '').$user->id] = [
                     'from' => $from,
                     'to' => $to,
                     'period' => StringTool::durationText($from, $to),
@@ -268,7 +269,7 @@ class Replacement extends AbstractModel
             ->where('pool_id', $this->pool_id)
             ->where('start', '<=', $this->to)
             ->where('end', '>=', $this->from)
-            ->when($absentUserId, function ($query) use ($absentUserId) {
+            ->when($absentUserId, function (Builder $query) use ($absentUserId) {
                 $query->where('user_id', '!=', $absentUserId);
             })
             ->get();

@@ -20,6 +20,7 @@ use App\Models\Places\City;
 use App\Models\Sermon;
 use App\Models\Service;
 use Carbon\Carbon;
+use Closure;
 use Laravel\Dusk\Browser;
 use Tests\AbstractPageLoadTest;
 use Tests\Browser\Pages\CalendarPage;
@@ -36,6 +37,21 @@ class ServiceEditorFeatureTest extends AbstractPageLoadTest
     protected City $city;
 
     protected Location $location;
+
+    /**
+     * Run a Dusk browser callback immediately.
+     *
+     * The callback is invoked right away, so WebDriver timeouts surface as
+     * failures of the calling test instead of inside a deferred callable.
+     *
+     * @param  Closure(Browser): mixed  $callback  Browser interactions to perform.
+     *
+     * @param-immediately-invoked-callable $callback
+     */
+    private function browseImmediately(Closure $callback): void
+    {
+        $this->browse($callback);
+    }
 
     protected function setUp(): void
     {
@@ -73,7 +89,7 @@ class ServiceEditorFeatureTest extends AbstractPageLoadTest
 
     public function test_service_editor_renders_form(): void
     {
-        $this->browse(function (Browser $browser) {
+        $this->browseImmediately(function (Browser $browser) {
             $browser->loginAs($this->superAdminUser, 'web')
                 ->visit(new ServiceEditorPage((string) $this->service->slug))
                 ->assertPresent('#serviceEditorForm');
@@ -82,7 +98,7 @@ class ServiceEditorFeatureTest extends AbstractPageLoadTest
 
     public function test_advertising_link_is_available_for_other_events(): void
     {
-        $this->browse(function (Browser $browser) {
+        $this->browseImmediately(function (Browser $browser) {
             $browser->loginAs($this->superAdminUser, 'web')
                 ->visit(new ServiceEditorPage((string) $this->event->slug))
                 ->waitFor('a[title="Werbung bearbeiten"]', 10)
@@ -92,7 +108,7 @@ class ServiceEditorFeatureTest extends AbstractPageLoadTest
 
     public function test_description_field_can_be_edited(): void
     {
-        $this->browse(function (Browser $browser) {
+        $this->browseImmediately(function (Browser $browser) {
             $browser->loginAs($this->superAdminUser, 'web')
                 ->visit(new ServiceEditorPage((string) $this->service->slug))
                 ->waitFor('[name="description"]', 10)
@@ -103,7 +119,7 @@ class ServiceEditorFeatureTest extends AbstractPageLoadTest
 
     public function test_save_button_is_present(): void
     {
-        $this->browse(function (Browser $browser) {
+        $this->browseImmediately(function (Browser $browser) {
             $browser->loginAs($this->superAdminUser, 'web')
                 ->visit(new ServiceEditorPage((string) $this->service->slug))
                 ->assertPresent('button.btn-primary');
@@ -112,7 +128,7 @@ class ServiceEditorFeatureTest extends AbstractPageLoadTest
 
     public function test_internal_remarks_can_be_edited(): void
     {
-        $this->browse(function (Browser $browser) {
+        $this->browseImmediately(function (Browser $browser) {
             $browser->loginAs($this->superAdminUser, 'web')
                 ->visit(new ServiceEditorPage((string) $this->service->slug))
                 ->waitFor('[name="internal_remarks"]', 10)
@@ -123,7 +139,7 @@ class ServiceEditorFeatureTest extends AbstractPageLoadTest
 
     public function test_save_service_navigates_or_shows_no_error(): void
     {
-        $this->browse(function (Browser $browser) {
+        $this->browseImmediately(function (Browser $browser) {
             $browser->loginAs($this->superAdminUser, 'web')
                 ->visit(new ServiceEditorPage((string) $this->service->slug))
                 ->waitFor('button.btn-primary', 10)
@@ -142,7 +158,7 @@ class ServiceEditorFeatureTest extends AbstractPageLoadTest
 
         $this->assertNotNull($firstDownloadableSheet);
 
-        $this->browse(function (Browser $browser) use ($firstDownloadableSheet) {
+        $this->browseImmediately(function (Browser $browser) use ($firstDownloadableSheet) {
             $browser->loginAs($this->superAdminUser, 'web')
                 ->visit(new ServiceEditorPage((string) $this->service->slug))
                 ->waitFor('#attachmentsTab a', 10)
@@ -154,7 +170,7 @@ class ServiceEditorFeatureTest extends AbstractPageLoadTest
 
     public function test_summer_time_change_is_saved_in_utc_and_shown_correctly_in_calendar(): void
     {
-        $this->browse(function (Browser $browser) {
+        $this->browseImmediately(function (Browser $browser) {
             $page = new ServiceEditorPage((string) $this->service->slug);
 
             $browser->loginAs($this->superAdminUser, 'web')

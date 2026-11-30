@@ -40,8 +40,6 @@ namespace App\Models;
 use App\Models\Leave\Absence;
 use App\Models\People\User;
 use Carbon\Carbon;
-use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Cache;
 
 /**
@@ -57,15 +55,13 @@ class Vacations
      */
     public static function getByDate(Carbon|string $date): array
     {
-        if (! $date instanceof Carbon) {
-            $date = Carbon::parse($date);
-        }
+        $selectedDate = $date instanceof Carbon ? $date : Carbon::parse($date);
         $vacationers = [];
         /** @var array<int|string, array{start: Carbon, end: Carbon, title: string}> $vacationData */
         $vacationData = self::getVacationDataFromCache();
 
         foreach ($vacationData as $key => $datum) {
-            if (($date >= $datum['start']) && ($date <= $datum['end'])) {
+            if (($selectedDate >= $datum['start']) && ($selectedDate <= $datum['end'])) {
                 if (preg_match('/(?:U:|FB:) (\w*)/', $datum['title'], $tmp) === 1) {
                     $vacationers[$tmp[1]] = $tmp[0];
                 }
@@ -132,7 +128,7 @@ class Vacations
      * Find a user by the end of their name.
      *
      * @param  string  $lastName  Name suffix to search for
-     * @return Builder|Model|object|null
+     * @return User|null
      */
     protected static function findUserByLastName(string $lastName)
     {

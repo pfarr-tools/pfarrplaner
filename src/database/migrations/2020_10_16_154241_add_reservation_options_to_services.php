@@ -55,7 +55,7 @@ class AddReservationOptionsToServices extends Migration
     public function down()
     {
         Schema::table('services', function (Blueprint $table) {
-            //
+            $table->dropColumn(['needs_reservations', 'exclude_sections']);
         });
     }
 }

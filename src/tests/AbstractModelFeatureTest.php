@@ -54,7 +54,8 @@ abstract class AbstractModelFeatureTest extends TestCase
      */
     public function test_index_view_works(): void
     {
-        $this->assertCount(count((array) config('roles.roles')), Role::all());
+        $roles = config('roles.roles');
+        $this->assertCount(count(is_array($roles) ? $roles : []), Role::all());
 
         /** @var AbstractModel $existing Über die Factory angelegter Test-Datensatz. */
         $existing = $this->typedFactory()->createOne();
@@ -77,7 +78,8 @@ abstract class AbstractModelFeatureTest extends TestCase
      */
     public function test_editor_view_works(): void
     {
-        $this->assertCount(count((array) config('roles.roles')), Role::all());
+        $roles = config('roles.roles');
+        $this->assertCount(count(is_array($roles) ? $roles : []), Role::all());
 
         /** @var AbstractModel $existing Über die Factory angelegter Test-Datensatz. */
         $existing = $this->typedFactory()->createOne();

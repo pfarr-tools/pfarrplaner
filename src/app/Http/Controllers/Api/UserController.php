@@ -36,6 +36,7 @@ use App\Models\People\Team;
 use App\Models\People\User;
 use App\Models\Places\City;
 use App\Providers\AuthServiceProvider;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -92,7 +93,7 @@ class UserController extends Controller
 
         $users = User::with('cityScopes')
             ->whereRaw($nameExpression.' LIKE ?', ['%'.$searchString.'%'])
-            ->whereDoesntHave('cityScopes', function ($q) use ($actor) {
+            ->whereDoesntHave('cityScopes', function (Builder $q) use ($actor) {
                 return $q->whereIn('city_id', $actor->cities->pluck('id'));
             })
             ->orderBy('last_name')

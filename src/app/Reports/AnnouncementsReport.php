@@ -337,7 +337,7 @@ class AnnouncementsReport extends AbstractWordDocumentReport
 
         $announcements->setUseTabs(true);
         // dd($announcements->render($lastService, $offerings, null, "\n", ['last_offerings', 'final_song']));
-        $announcements->render($lastService, $offerings, function ($key, $items) {
+        $announcements->render($lastService, $offerings, function (mixed $key, mixed $items) {
             /** @var list<string> $items */
             if ($key == 'events') {
                 foreach ($items as $item) {
@@ -535,11 +535,13 @@ class AnnouncementsReport extends AbstractWordDocumentReport
         }
         $types = KonfiAppIntegration::get($city)->listEventTypes();
         $text = '';
+        $eventType = $service->konfiapp_event_type;
         foreach ($types as $type) {
             if (! is_object($type)) {
                 continue;
             }
-            if (($type->id ?? null) == $service->konfiapp_event_type) {
+            $typeId = $type->id ?? null;
+            if (is_scalar($typeId) && (string) $typeId === (string) ($eventType ?? '')) {
                 $points = $type->punktzahl ?? '';
                 $name = $type->name ?? '';
                 $text = (is_scalar($points) ? (string) $points : '').' '

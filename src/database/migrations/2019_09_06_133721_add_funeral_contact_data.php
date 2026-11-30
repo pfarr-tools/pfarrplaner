@@ -46,8 +46,7 @@ class AddFuneralContactData extends Migration
     {
         Schema::table(
             'funerals',
-            function ($table) {
-                /** @var Blueprint $table */
+            function (Blueprint $table) {
                 $table->text('relative_contact_data')->nullable();
             }
         );
@@ -62,8 +61,7 @@ class AddFuneralContactData extends Migration
     {
         Schema::table(
             'funerals',
-            function ($table) {
-                /** @var Blueprint $table */
+            function (Blueprint $table) {
                 $table->dropColumn('relative_contact_data');
             }
         );

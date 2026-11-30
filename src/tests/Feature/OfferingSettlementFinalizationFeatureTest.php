@@ -49,7 +49,7 @@ class OfferingSettlementFinalizationFeatureTest extends TestCase
         ]);
         $finalizer = new OfferingSettlementFinalizer(
             app('App\\Services\\OfferingSignatureService'),
-            static fn (Service $service, OfferingSettlement $settlement): string => 'archived-pdf',
+            static fn (): string => 'archived-pdf',
         );
 
         $settlement = $finalizer->finalize($service, [
@@ -93,7 +93,7 @@ class OfferingSettlementFinalizationFeatureTest extends TestCase
         ]);
         $finalizer = new OfferingSettlementFinalizer(
             app('App\\Services\\OfferingSignatureService'),
-            static fn (Service $service, OfferingSettlement $settlement): string => 'archived-pdf',
+            static fn (): string => 'archived-pdf',
         );
         $finalizer->finalize($service, [
             ['name' => 'Anna', 'image' => self::PNG],
@@ -120,7 +120,7 @@ class OfferingSettlementFinalizationFeatureTest extends TestCase
         ]);
         $finalizer = new OfferingSettlementFinalizer(
             app('App\\Services\\OfferingSignatureService'),
-            static fn (Service $service, OfferingSettlement $settlement): string => 'archived-pdf',
+            static fn (): string => 'archived-pdf',
         );
         $settlement = $finalizer->finalize($service, [['name' => 'Anna', 'image' => self::PNG]]);
         $user = User::factory()->create();
@@ -158,7 +158,7 @@ class OfferingSettlementFinalizationFeatureTest extends TestCase
         ]);
         $finalizer = new OfferingSettlementFinalizer(
             app('App\\Services\\OfferingSignatureService'),
-            static fn (Service $service, OfferingSettlement $settlement): string => 'archived-pdf',
+            static fn (): string => 'archived-pdf',
         );
         $finalizer->finalize($service, [
             ['name' => 'Anna', 'image' => self::PNG],

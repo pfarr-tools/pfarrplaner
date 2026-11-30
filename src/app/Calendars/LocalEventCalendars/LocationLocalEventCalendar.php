@@ -39,6 +39,11 @@ class LocationLocalEventCalendar extends AbstractLocalEventCalendar
 {
     protected static $group = 'Veranstaltungsorte';
 
+    /**
+     * Liefert die Veranstaltungsorte des angemeldeten Benutzers als Kalenderliste.
+     *
+     * @return list<array{id: string, name: string, group: string}> Kalendereinträge für alle zugänglichen Orte.
+     */
     public static function list(): array
     {
         $calendars = [];

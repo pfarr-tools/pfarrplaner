@@ -269,7 +269,6 @@ class LiturgyEditorController extends Controller
         $ct = count($service->liturgyBlocks);
         foreach ($source->liturgyBlocks as $sourceBlock) {
             $ct++;
-            unset($sourceBlock->id);
             $newBlock = $sourceBlock->replicate();
             $newBlock->sortable = $ct;
             $newBlock->service_id = $service->id;
@@ -305,9 +304,9 @@ class LiturgyEditorController extends Controller
             }
         }
         ksort($recipients);
-        $recipients = array_values($recipients);
+        $recipientOptions = array_values($recipients);
 
-        return response()->json(compact('recipients'));
+        return response()->json(['recipients' => $recipientOptions]);
     }
 
     /**

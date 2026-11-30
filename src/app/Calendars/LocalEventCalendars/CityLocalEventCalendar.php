@@ -39,6 +39,11 @@ class CityLocalEventCalendar extends AbstractLocalEventCalendar
 {
     protected static $group = 'Kirchengemeinden';
 
+    /**
+     * Return the locally selectable calendars for the cities of the current user.
+     *
+     * @return list<array{id: string, name: string, group: string}> Calendar entries.
+     */
     public static function list(): array
     {
         $calendars = [];

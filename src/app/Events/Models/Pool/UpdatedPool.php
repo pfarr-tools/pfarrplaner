@@ -32,7 +32,7 @@ class UpdatedPool
     /**
      * Get the channels the event should broadcast on.
      *
-     * @return array<int, Channel>
+     * @return list<Channel> Kanäle, auf denen das Event veröffentlicht wird.
      */
     public function broadcastOn(): array
     {

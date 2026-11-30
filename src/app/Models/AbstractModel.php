@@ -134,7 +134,7 @@ class AbstractModel extends Model
             'group' => static::$adminGroup,
             'icon' => static::$adminIcon,
             'url' => static::getSingleRoute('web', 'index'),
-            'active' => Route::currentRouteName() == static::getSingleRouteName('web', 'index'),
+            'active' => Route::currentRouteName() === static::getSingleRouteName('web', 'index'),
             'inertia' => true,
         ];
     }

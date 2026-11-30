@@ -31,6 +31,7 @@
 namespace App\Traits;
 
 use App\Models\Attachment;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Support\Facades\Storage;
 
@@ -41,7 +42,7 @@ trait HasAttachmentsTrait
 {
     public static function bootHasAttachmentsTrait(): void
     {
-        static::forceDeleted(function ($model) {
+        static::forceDeleted(function (Model $model): void {
             if (! $model instanceof self) {
                 return;
             }

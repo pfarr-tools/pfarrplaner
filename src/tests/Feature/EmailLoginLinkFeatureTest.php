@@ -87,13 +87,16 @@ final class EmailLoginLinkFeatureTest extends TestCase
 
         self::assertSame(hash('sha256', $token), $link->token_hash);
         self::assertNotSame($token, $link->token_hash);
-        Mail::assertQueued(LoginLink::class, function (LoginLink $mail) use ($token): bool {
-            self::assertStringNotContainsString($token, serialize($mail));
-            self::assertSame($token, Crypt::decryptString($mail->encryptedToken));
-            self::assertStringContainsString($token, $mail->render());
-
-            return true;
-        });
+        $queuedMails = Mail::queued(LoginLink::class);
+        self::assertCount(1, $queuedMails);
+        $mail = $queuedMails->first();
+        self::assertInstanceOf(LoginLink::class, $mail);
+        $serializedMail = serialize($mail);
+        $decryptedToken = Crypt::decryptString($mail->encryptedToken);
+        $renderedMail = $mail->render();
+        self::assertStringNotContainsString($token, $serializedMail);
+        self::assertSame($token, $decryptedToken);
+        self::assertStringContainsString($token, $renderedMail);
         self::assertTrue(now()->addMinutes(9)->lessThanOrEqualTo($link->expires_at));
         self::assertTrue(now()->addMinutes(10)->greaterThanOrEqualTo($link->expires_at));
 
@@ -242,13 +245,11 @@ final class EmailLoginLinkFeatureTest extends TestCase
             'email' => $user->email,
         ])->assertRedirect(route('login'));
 
-        $token = null;
-        Mail::assertQueued(LoginLink::class, function (LoginLink $mail) use (&$token): bool {
-            $token = Crypt::decryptString($mail->encryptedToken);
-
-            return true;
-        });
-
+        $queuedMails = Mail::queued(LoginLink::class);
+        self::assertCount(1, $queuedMails);
+        $mail = $queuedMails->first();
+        self::assertInstanceOf(LoginLink::class, $mail);
+        $token = Crypt::decryptString($mail->encryptedToken);
         self::assertIsString($token);
 
         return $token;

@@ -152,7 +152,7 @@ class ReadingAndAnnouncementsLiturgySheet extends AbstractLiturgySheet
 
     public function getFileTitle(): string
     {
-        return 'Gottesdienst'.($this->service !== null && $this->service->sermon !== null ? ' - '.$this->service->sermon->title : '');
+        return 'Gottesdienst'.($this->service !== null && $this->service->sermon !== null ? ' - '.($this->service->sermon->title ?? '') : '');
     }
 
     /**

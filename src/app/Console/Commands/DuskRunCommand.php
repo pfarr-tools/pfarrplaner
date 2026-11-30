@@ -188,7 +188,7 @@ class DuskRunCommand extends Command
             $this->output->writeln('Warning: '.$e->getMessage());
         }
 
-        return $process->run(function ($type, $line) {
+        return $process->run(function (string $type, string $line): void {
             $this->output->write($line);
         });
     }
@@ -330,7 +330,7 @@ class DuskRunCommand extends Command
     /**
      * Get the PHP binary to execute.
      *
-     * @return string[]
+     * @return list<string>
      */
     protected function binary()
     {
@@ -351,7 +351,7 @@ class DuskRunCommand extends Command
      * Get the array of arguments for running PHPUnit.
      *
      * @param  string[]  $options
-     * @return string[]
+     * @return list<string>
      */
     protected function phpunitArguments($options)
     {
@@ -371,7 +371,7 @@ class DuskRunCommand extends Command
             $options[] = '--stop-on-failure';
         }
 
-        $options = array_values(array_filter($options, function ($option) {
+        $options = array_values(array_filter($options, function (string $option): bool {
             return ! Str::startsWith($option, ['--env=', '--pest', '--ansi', '--no-ansi']);
         }));
 
@@ -599,6 +599,8 @@ class DuskRunCommand extends Command
      *
      * @param  \Closure  $callback
      * @return mixed
+     *
+     * @param-immediately-invoked-callable $callback Callback executed while the Dusk environment is active.
      */
     protected function withDuskEnvironment($callback)
     {

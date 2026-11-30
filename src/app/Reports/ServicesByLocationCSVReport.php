@@ -87,11 +87,11 @@ class ServicesByLocationCSVReport extends AbstractCSVReport
             abort(400, 'Ungültige Angaben für den Zeitraum oder den Ort.');
         }
 
-        $start = Carbon::parse($start);
-        $end = Carbon::parse($end);
+        $startDate = Carbon::parse($start);
+        $endDate = Carbon::parse($end);
         $location = Location::findOrFail((int) $locationId);
 
-        $services = Service::between($start, $end)->where('location_id', $location->id)->ordered()->get();
+        $services = Service::between($startDate, $endDate)->where('location_id', $location->id)->ordered()->get();
 
         Carbon::setLocale('de');
 
@@ -103,11 +103,11 @@ class ServicesByLocationCSVReport extends AbstractCSVReport
                 self::FILE_TITLE.' '.$locationName,
                 null,
                 static::FILE_SIGNATURE,
-                [$start, $end]
+                [$startDate, $endDate]
             ),
             $services,
             [
-                'Datum' => function ($item, $key) {
+                'Datum' => function (mixed $item) {
                     if (! $item instanceof Service) {
                         return '';
                     }
@@ -118,7 +118,7 @@ class ServicesByLocationCSVReport extends AbstractCSVReport
 
                     return $date->setTimezone('Europe/Berlin')->isoFormat('dddd, DD. MMMM');
                 },
-                'Uhrzeit' => function ($item, $key) {
+                'Uhrzeit' => function (mixed $item) {
                     if (! $item instanceof Service) {
                         return '';
                     }
@@ -129,7 +129,7 @@ class ServicesByLocationCSVReport extends AbstractCSVReport
 
                     return $date->setTimezone('Europe/Berlin')->format('H:i').' Uhr';
                 },
-                'Titel' => function ($item, $key) {
+                'Titel' => function (mixed $item) {
                     if (! $item instanceof Service) {
                         return '';
                     }

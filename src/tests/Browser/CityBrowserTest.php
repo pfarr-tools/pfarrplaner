@@ -32,6 +32,7 @@ namespace Tests\Browser;
 
 use App\Models\People\User;
 use App\Models\Places\City;
+use Closure;
 use Laravel\Dusk\Browser;
 use Tests\AbstractModelBrowserTest;
 
@@ -44,6 +45,18 @@ class CityBrowserTest extends AbstractModelBrowserTest
 {
     /** @var class-string<City> Modellklasse, deren Adminmodul geprüft wird. */
     protected $modelClass = City::class;
+
+    /**
+     * Führt den Browser-Callback direkt aus, damit Dusk-Ausnahmen weitergegeben werden.
+     *
+     * @param-immediately-invoked-callable $callback Auszuführender Browser-Callback.
+     *
+     * @return mixed Ergebnis des Callbacks.
+     */
+    public function browse(Closure $callback)
+    {
+        return parent::browse($callback);
+    }
 
     public function test_has_admin_module()
     {

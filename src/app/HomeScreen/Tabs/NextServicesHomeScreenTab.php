@@ -106,19 +106,21 @@ class NextServicesHomeScreenTab extends AbstractHomeScreenTab
         $start = Carbon::now()->setTime(0, 0, 0);
         $end = Carbon::now()->addMonths(2);
 
+        $user = $this->user();
         $query =
             Service::with(['baptisms', 'weddings', 'funerals', 'location'])
                 ->between($start, $end)
                 ->ordered();
         if ((bool) $this->config['mine']) {
+            $userId = $user->id;
             $query->whereHas(
                 'participants',
-                function ($query) {
-                    $query->where('user_id', $this->user()->id);
+                function (Builder $query) use ($userId) {
+                    $query->where('user_id', $userId);
                 }
             );
         } else {
-            $query->inCities($this->user()->cities->pluck('id'));
+            $query->inCities($user->cities->pluck('id'));
         }
 
         return $query;

@@ -136,10 +136,8 @@ class GenerateDatabaseKey extends Command
     protected function writeNewEnvironmentFileWith($key)
     {
         $environmentFilePath = $this->laravel->environmentFilePath();
-        $contents = file_get_contents($environmentFilePath);
-        if ($contents === false) {
-            $contents = '';
-        }
+        $rawContents = file_get_contents($environmentFilePath);
+        $contents = is_string($rawContents) ? $rawContents : '';
 
         if ($this->environmentFileWithExists() !== false) {
             file_put_contents($environmentFilePath, preg_replace(

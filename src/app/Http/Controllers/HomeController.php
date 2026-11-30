@@ -194,6 +194,8 @@ class HomeController extends Controller
     /**
      * Execute a dependency check without exposing its exception to the user.
      *
+     * @param-immediately-invoked-callable $check Callable performing the dependency check.
+     *
      * @param  callable(): mixed  $check
      */
     protected function checkDependency(callable $check): string

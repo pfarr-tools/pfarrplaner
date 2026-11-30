@@ -11,7 +11,6 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 use Laravel\Passkeys\Actions\GenerateRegistrationOptions;
 use Laravel\Passkeys\Actions\StorePasskey;
-use Laravel\Passkeys\Exceptions\InvalidPasskeyException;
 use Laravel\Passkeys\Http\Requests\PasskeyRegistrationRequest;
 use Laravel\Passkeys\Passkey;
 use Laravel\Passkeys\Support\WebAuthn;
@@ -70,7 +69,7 @@ class PasskeyManagementController extends Controller
                 $request->credential(),
                 $request->registrationOptions(),
             );
-        } catch (InvalidPasskeyException|ValidationException) {
+        } catch (ValidationException) {
             return response()->json(['message' => 'Passkey konnte nicht eingerichtet werden. Bitte erneut versuchen.'], 422);
         }
 

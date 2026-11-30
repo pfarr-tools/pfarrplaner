@@ -39,12 +39,12 @@ use App\Models\ServiceGroup;
 use App\Services\LiturgyService;
 use App\Tools\StringTool;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\View as ViewFacade;
 use Illuminate\View\View;
-use PhpOffice\PhpWord\Exception\Exception;
 use Throwable;
 
 /**
@@ -220,11 +220,11 @@ class BulletinBLReport extends AbstractPDFDocumentReport
                             ->get();
                         if (count($service) > 0) {
                             $serviceInstance = $service->firstOrFail();
-                            $replacement = 'Gottesdienst '.$serviceInstance->timeText(
+                            $replacement = 'Gottesdienst '.($serviceInstance->timeText(
                                 true,
                                 '.',
                                 true
-                            )."\r\n".$location->alternateLocation->general_location_name;
+                            ) ?? '')."\r\n".($location->alternateLocation->general_location_name ?? '');
                         }
                     }
 
@@ -234,7 +234,7 @@ class BulletinBLReport extends AbstractPDFDocumentReport
         }
 
         $empty = $empty;
-        $dayList = $dates->reject(function ($item) use ($empty) {
+        $dayList = $dates->reject(function (mixed $item) use ($empty) {
             if (! is_string($item)) {
                 return false;
             }
@@ -266,7 +266,6 @@ class BulletinBLReport extends AbstractPDFDocumentReport
     /**
      * @return string|void
      *
-     * @throws Exception
      * @throws Throwable
      */
     public function render(Request $request)
@@ -318,7 +317,7 @@ class BulletinBLReport extends AbstractPDFDocumentReport
         $specialDays = Day::with('cities')
             ->whereHas(
                 'cities',
-                function ($query) use ($includeCities) {
+                function (Builder $query) use ($includeCities) {
                     $query->whereIn('city_id', $includeCities);
                 }
             )
@@ -459,7 +458,7 @@ class BulletinBLReport extends AbstractPDFDocumentReport
                 $text = '';
                 $service = null;
                 $dayServices = $serviceList[$location->id][$day] ?? null;
-                if ($dayServices instanceof Collection && $dayServices->count() > 0) {
+                if ($dayServices instanceof Collection && ! $dayServices->isEmpty()) {
                     $candidate = $dayServices->first();
                     if ($candidate instanceof Service) {
                         $service = $candidate;
@@ -468,7 +467,7 @@ class BulletinBLReport extends AbstractPDFDocumentReport
                             .((is_object($service->location)) && ($defaultTime != $service->timeText(true, '.')) ? ' '.$defaultTime : '')
                             .$defaultTime
                             .$this->idml->BR()
-                            .$service->description;
+                            .($service->description ?? '');
                     }
                 } else {
                     $emptyForLocation = $empty[$location->id] ?? null;

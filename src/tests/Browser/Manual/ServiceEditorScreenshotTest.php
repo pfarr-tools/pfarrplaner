@@ -74,38 +74,46 @@ class ServiceEditorScreenshotTest extends ManualScreenshotTestCase
 
     public function test_capture_service_editor(): void
     {
-        $this->browse(function (Browser $browser) {
-            $this->captureManualScreenshot(
-                $browser,
-                route('service.edit', $this->service->slug),
-                'veranstaltung-editor-allgemeines',
-                800
-            );
-            $this->captureTab($browser, 'people', 'veranstaltung-editor-mitwirkende');
-            $this->captureTab($browser, 'offerings', 'veranstaltung-editor-opfer');
-            $this->captureTab($browser, 'rites', 'veranstaltung-editor-kasualien');
-            $this->captureTab($browser, 'cc', 'veranstaltung-editor-kinderkirche');
-            $this->captureTab($browser, 'registrations', 'veranstaltung-editor-anmeldungen');
-            $this->captureTab($browser, 'ads', 'veranstaltung-editor-werbung');
-            $this->captureTab($browser, 'attachments', 'veranstaltung-editor-dateien');
-            $this->captureTab($browser, 'comments', 'veranstaltung-editor-kommentare');
+        $this->browse($this->captureServiceEditorScreenshots(...));
+    }
 
-            $browser->click('#dropdownMenuLink')
-                ->waitFor('#dropdownMenuLink + .dropdown-menu.show', self::APP_RENDER_TIMEOUT_SECONDS);
-            $this->captureCurrentManualElementScreenshot(
-                $browser,
-                '#dropdownMenuLink + .dropdown-menu.show',
-                'veranstaltung-editor-weitere-aktionen',
-                300
-            );
+    /**
+     * Capture the service editor screens used by the manual.
+     *
+     * @param  Browser  $browser  Browser provided by Laravel Dusk.
+     */
+    private function captureServiceEditorScreenshots(Browser $browser): void
+    {
+        $this->captureManualScreenshot(
+            $browser,
+            route('service.edit', $this->service->slug),
+            'veranstaltung-editor-allgemeines',
+            800
+        );
+        $this->captureTab($browser, 'people', 'veranstaltung-editor-mitwirkende');
+        $this->captureTab($browser, 'offerings', 'veranstaltung-editor-opfer');
+        $this->captureTab($browser, 'rites', 'veranstaltung-editor-kasualien');
+        $this->captureTab($browser, 'cc', 'veranstaltung-editor-kinderkirche');
+        $this->captureTab($browser, 'registrations', 'veranstaltung-editor-anmeldungen');
+        $this->captureTab($browser, 'ads', 'veranstaltung-editor-werbung');
+        $this->captureTab($browser, 'attachments', 'veranstaltung-editor-dateien');
+        $this->captureTab($browser, 'comments', 'veranstaltung-editor-kommentare');
 
-            $this->captureManualScreenshot(
-                $browser,
-                route('service.edit', $this->event->slug),
-                'veranstaltung-editor-wiederholungen',
-                800
-            );
-            $this->captureTab($browser, 'recurrence', 'veranstaltung-editor-wiederholungen');
-        });
+        $browser->click('#dropdownMenuLink')
+            ->waitFor('#dropdownMenuLink + .dropdown-menu.show', self::APP_RENDER_TIMEOUT_SECONDS);
+        $this->captureCurrentManualElementScreenshot(
+            $browser,
+            '#dropdownMenuLink + .dropdown-menu.show',
+            'veranstaltung-editor-weitere-aktionen',
+            300
+        );
+
+        $this->captureManualScreenshot(
+            $browser,
+            route('service.edit', $this->event->slug),
+            'veranstaltung-editor-wiederholungen',
+            800
+        );
+        $this->captureTab($browser, 'recurrence', 'veranstaltung-editor-wiederholungen');
     }
 }

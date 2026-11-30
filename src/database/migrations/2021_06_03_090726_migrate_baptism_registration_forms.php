@@ -29,6 +29,7 @@
  */
 
 use App\Models\Rites\Baptism;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
@@ -42,7 +43,7 @@ class MigrateBaptismRegistrationForms extends Migration
      */
     public function up()
     {
-        $baptisms = Baptism::whereHas('attachments', function ($query) {
+        $baptisms = Baptism::whereHas('attachments', function (Builder $query) {
             $query->where('title', '!=', 'Anmeldeformular');
         })->get();
         foreach ($baptisms as $baptism) {

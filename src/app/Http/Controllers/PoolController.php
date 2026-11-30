@@ -58,7 +58,7 @@ class PoolController extends AbstractCRUDController
                         ->where('to', '>=', $startOfRelevantPeriod)
                         ->orderBy('from')
                         ->get()
-                        ->map(function ($absence) {
+                        ->map(function (Absence $absence) {
                             return $absence->fullReplacementArray;
                         });
                 }

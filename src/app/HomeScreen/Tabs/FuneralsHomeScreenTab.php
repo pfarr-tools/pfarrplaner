@@ -115,27 +115,33 @@ class FuneralsHomeScreenTab extends AbstractHomeScreenTab
 
         $order = (bool) $this->config['newestFirst'] ? 'desc' : 'asc';
 
+        // Prepare values that may throw outside the query closures so no
+        // checked exception is raised from a callable passed to whereHas().
+        $twoWeeksAgo = Carbon::now()->subWeeks(2);
+        $now = Carbon::now();
+        $user = $this->user();
+
         $query = Funeral::with(['service'])
             ->select('funerals.*')
             ->join('services', 'funerals.service_id', 'services.id')
-            ->whereHas('service', function ($service) {
+            ->whereHas('service', function (Builder $service) use ($twoWeeksAgo, $now, $user): void {
                 if (! (bool) $this->config['excludeProcessed']) {
-                    $service->startingFrom(Carbon::now()->subWeeks(2));
+                    $service->startingFrom($twoWeeksAgo);
                 } else {
-                    $service->where(function ($q) {
-                        $q->startingFrom(Carbon::now());
+                    $service->where(function (Builder $q) use ($now): void {
+                        $q->startingFrom($now);
                         $q->orWhere('funerals.processed', '!=', 1);
                     });
                 }
                 if ((bool) $this->config['mine']) {
                     $service->whereHas(
                         'participants',
-                        function ($query) {
-                            $query->where('user_id', $this->user()->id);
+                        function (Builder $query) use ($user): void {
+                            $query->where('user_id', $user->id);
                         }
                     );
                 } else {
-                    $service->inCities($this->user()->writableCities->pluck('id'));
+                    $service->inCities($user->writableCities->pluck('id'));
                 }
             })->orderBy('services.date', $order);
 

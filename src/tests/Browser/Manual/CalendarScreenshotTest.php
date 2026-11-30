@@ -113,7 +113,7 @@ class CalendarScreenshotTest extends ManualScreenshotTestCase
                 1200
             );
 
-            $browser->waitFor('.service-entry', self::APP_RENDER_TIMEOUT_SECONDS)
+            $this->waitForSelector($browser, '.service-entry')
                 ->mouseover('.service-entry')
                 ->pause(300);
             $this->captureCurrentManualElementScreenshot(
@@ -124,7 +124,7 @@ class CalendarScreenshotTest extends ManualScreenshotTestCase
             );
 
             $browser->script("document.querySelector('.service-entry .overlay .btn-info')?.click();");
-            $browser->waitFor('.modal-dialog', self::APP_RENDER_TIMEOUT_SECONDS);
+            $this->waitForSelector($browser, '.modal-dialog');
             $this->captureCurrentManualElementScreenshot(
                 $browser,
                 '.modal-dialog',
@@ -135,7 +135,7 @@ class CalendarScreenshotTest extends ManualScreenshotTestCase
 
             $browser->pause(300)
                 ->click('#btnGroupDrop1');
-            $browser->waitFor('.dropdown-menu.show', self::APP_RENDER_TIMEOUT_SECONDS);
+            $this->waitForSelector($browser, '.dropdown-menu.show');
             $this->captureCurrentManualElementScreenshot(
                 $browser,
                 '.dropdown-menu.show',
@@ -157,7 +157,7 @@ class CalendarScreenshotTest extends ManualScreenshotTestCase
                 1500
             );
 
-            $browser->waitFor('.event-card', self::APP_RENDER_TIMEOUT_SECONDS);
+            $this->waitForSelector($browser, '.event-card');
             $browser->script(<<<'JS'
                 document.body.classList.add('modal-open');
                 const modal = document.createElement('form');
@@ -183,7 +183,7 @@ class CalendarScreenshotTest extends ManualScreenshotTestCase
                 `;
                 document.body.appendChild(modal);
             JS);
-            $browser->waitFor('.modal-dialog', self::APP_RENDER_TIMEOUT_SECONDS);
+            $this->waitForSelector($browser, '.modal-dialog');
             $this->captureCurrentManualElementScreenshot(
                 $browser,
                 '.modal-dialog',
@@ -191,5 +191,15 @@ class CalendarScreenshotTest extends ManualScreenshotTestCase
                 300
             );
         });
+    }
+
+    /**
+     * Wait until the given CSS selector is visible on the current page.
+     */
+    private function waitForSelector(Browser $browser, string $selector): Browser
+    {
+        $browser->waitFor($selector, self::APP_RENDER_TIMEOUT_SECONDS);
+
+        return $browser;
     }
 }

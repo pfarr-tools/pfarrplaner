@@ -49,7 +49,7 @@ class SettingsService
     {
         // cache all settings, if not done yet
         if (! is_array($this->settings) || (! isset($this->settings[$user->id])) || (count($this->settings[$user->id]) == 0)) {
-            $this->settings[$user->id] = UserSetting::where('user_id', $user->id)->get()->mapWithKeys(function ($item) {
+            $this->settings[$user->id] = UserSetting::where('user_id', $user->id)->get()->mapWithKeys(function (UserSetting $item): array {
                 /** @var UserSetting $item */
                 /** @var string $key */
                 $key = $item['key'];
@@ -66,7 +66,7 @@ class SettingsService
      * @param  string  $key  Setting key.
      * @param  null  $default  Fallback value when the setting is absent.
      * @param  bool  $returnObject  Whether the setting model is returned instead of its value.
-     * @return UserSetting|mixed
+     * @return mixed Setting value, or the setting model when $returnObject is true.
      */
     public function get(User $user, string $key, $default = null, $returnObject = false)
     {
@@ -119,20 +119,21 @@ class SettingsService
     public function set(User $user, string $key, $value): UserSetting
     {
         $this->cacheSettings($user);
+        $storedValue = $value;
         if (is_array($value)) {
-            $value = '_____'.serialize($value);
+            $storedValue = '_____'.serialize($value);
         }
         if ($this->has($user, $key)) {
             $setting = $this->get($user, $key, null, true);
             /** @var UserSetting $setting */
-            $setting->value = $value;
+            $setting->value = $storedValue;
             $setting->save();
         } else {
             $setting = UserSetting::create(
                 [
                     'user_id' => $user->id,
                     'key' => $key,
-                    'value' => $value,
+                    'value' => $storedValue,
                 ]
             );
         }
@@ -154,8 +155,9 @@ class SettingsService
         }
         $this->cacheSettings($user);
 
-        return $this->settings[$user->id]->isNotEmpty() ? $this->settings[$user->id]->map(function ($item) {
-            /** @var UserSetting $item */
+        return $this->settings[$user->id]->isNotEmpty() ? $this->settings[$user->id]->map(function (mixed $item): mixed {
+            assert($item instanceof UserSetting);
+
             return $item->value;
         }) : [];
     }

@@ -136,6 +136,9 @@ class GetLiturgyInfo extends Command
      *
      * @param  string  $title  Angezeigter Name des Arbeitsschritts
      * @param  callable  $callback  Auszuführender Arbeitsschritt
+     *
+     * @param-immediately-invoked-callable  $callback
+     *
      * @return mixed Ergebnis des Arbeitsschritts oder null bei Fehlern
      */
     protected function processItem(string $title, callable $callback): mixed

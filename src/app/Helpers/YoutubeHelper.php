@@ -53,7 +53,7 @@ class YoutubeHelper
      * Ermittelt die Kanal-ID aus einer YouTube-Kanal-URL.
      *
      * @param  string  $url  YouTube-Kanal-URL
-     * @return mixed|string Kanal-ID
+     * @return string Kanal-ID
      */
     public static function getChannelId(string $url)
     {
@@ -63,7 +63,7 @@ class YoutubeHelper
         $tmp = explode('/', $url);
         $code = end($tmp);
 
-        return $code;
+        return is_string($code) ? $code : '';
     }
 
     /**

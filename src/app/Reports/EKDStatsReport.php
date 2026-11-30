@@ -41,8 +41,8 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
+use PhpOffice\PhpSpreadsheet\Exception;
 use PhpOffice\PhpSpreadsheet\Worksheet\PageSetup;
-use PhpOffice\PhpSpreadsheet\Writer\Exception;
 use PhpOffice\PhpWord\Shared\Converter;
 
 /**
@@ -84,7 +84,6 @@ class EKDStatsReport extends AbstractExcelDocumentReport
     /**
      * @return string|void
      *
-     * @throws \PhpOffice\PhpSpreadsheet\Exception
      * @throws Exception
      */
     public function render(Request $request)
@@ -156,8 +155,7 @@ class EKDStatsReport extends AbstractExcelDocumentReport
             ->whereIn(DB::raw('DATE(date)'), $weekdays)
             ->whereHas('pastors')
             ->get()
-            ->groupBy(function ($item) {
-                /** @var Service $item */
+            ->groupBy(function (Service $item): string {
                 $location = $item->locationTextWithCity;
 
                 return is_scalar($location) ? (string) $location : '';

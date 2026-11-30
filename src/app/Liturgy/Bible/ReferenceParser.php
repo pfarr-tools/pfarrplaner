@@ -15,15 +15,22 @@ namespace App\Liturgy\Bible;
 
 class ReferenceParser extends \Peregrinus\BibleReferenceParser\ReferenceParser
 {
+    /**
+     * Return the shared parser instance, creating it on first use.
+     *
+     * @return ReferenceParser Process-wide parser instance.
+     */
     public static function getInstance(): ReferenceParser
     {
         $instance = static::$instance;
-        if (! $instance instanceof self) {
-            $instance = new self;
-            static::$instance = $instance;
+        if ($instance instanceof self) {
+            return $instance;
         }
 
-        return $instance;
+        $newInstance = new self;
+        static::$instance = $newInstance;
+
+        return $newInstance;
     }
 
     /**

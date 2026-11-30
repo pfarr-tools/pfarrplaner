@@ -30,12 +30,32 @@
 
 namespace App\FileFormats;
 
+use Closure;
 use DOMDocument;
 use DOMElement;
 use DOMXPath;
 
 class PowerPoint extends AbstractZIPBasedFileFormat
 {
+    /**
+     * Patch an XML file inside the archive, invoking the callback immediately.
+     *
+     * The callback is documented as immediately invoked so checked exceptions
+     * thrown by DOM operations are propagated to the calling method instead of
+     * being hidden inside a deferred callable.
+     *
+     * @param  string  $path  Path to the XML file relative to the archive root.
+     * @param  Closure  $callback  Callback receiving the DOMDocument to patch.
+     *
+     * @param-immediately-invoked-callable  $callback
+     *
+     * @return void
+     */
+    protected function patchXMLFile(string $path, Closure $callback)
+    {
+        parent::patchXMLFile($path, $callback);
+    }
+
     /** @var array<string, array{extension: string, contentType: string}> Image MIME types supported by PowerPoint. */
     protected const IMAGE_FORMATS = [
         'image/bmp' => ['extension' => 'bmp', 'contentType' => 'image/bmp'],

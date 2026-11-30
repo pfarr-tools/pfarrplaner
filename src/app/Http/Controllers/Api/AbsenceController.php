@@ -105,7 +105,7 @@ class AbsenceController extends Controller
             collect([$absenceUser])
                 ->merge($absenceUser->vacationAdmins)
                 ->merge($absenceUser->vacationApprovers)
-                ->reject(function ($user) {
+                ->reject(function (User $user) {
                     // filter out users without email address
                     return empty($user->email);
                 })

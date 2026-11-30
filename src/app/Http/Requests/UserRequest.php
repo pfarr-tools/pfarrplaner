@@ -172,13 +172,13 @@ class UserRequest extends FormRequest
         }
 
         if (! $actor->hasRole(RoleService::ROLE_SUPER_ADMIN)) {
-            $roles = $roles->reject(function ($item) use ($superAdminRole) {
+            $roles = $roles->reject(function (mixed $item) use ($superAdminRole) {
                 return $item == $superAdminRole;
             });
         }
         if (! $actor->hasRole(RoleService::ROLE_SUPER_ADMIN)
             || $actor->hasRole(RoleService::ROLE_ADMIN)) {
-            $roles = $roles->reject(function ($item) use ($adminRole) {
+            $roles = $roles->reject(function (mixed $item) use ($adminRole) {
                 return $item == $adminRole;
             });
         }

@@ -53,7 +53,7 @@ class OccurenceResource extends JsonResource
         if ($this->event->hidden !== null && $this->event->hidden !== 0) {
             return 'lightgray';
         }
-        if ($this->event->event_class != 'service') {
+        if (($this->event->event_class ?? '') !== 'service') {
             if ($this->event->is_allday) {
                 return 'white';
             }
@@ -105,6 +105,9 @@ class OccurenceResource extends JsonResource
      */
     public function toArray(Request $request): array
     {
+        $eventDate = $this->event->date;
+        $eventEnd = $this->event->end;
+
         return [
             'id' => $this->event->slug,
             'title' => $this->event->titleText(false),
@@ -124,8 +127,9 @@ class OccurenceResource extends JsonResource
             ],
             'raw' => [
                 'occurence_id' => $this->id,
-                'isRecurring' => $this->event->rrule != '',
-                'isFirstOccurence' => ($this->start == $this->event->date) && ($this->end == $this->event->end),
+                'isRecurring' => ($this->event->rrule ?? '') !== '',
+                'isFirstOccurence' => ($eventDate !== null && $this->start == $eventDate)
+                    && ($eventEnd !== null && $this->end == $eventEnd),
                 'rrule' => $this->event->rrule,
                 'event_id' => $this->event->id,
                 'event_slug' => $this->event->slug,

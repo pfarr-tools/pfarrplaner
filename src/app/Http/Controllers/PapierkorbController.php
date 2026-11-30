@@ -23,6 +23,7 @@ use App\Models\Service;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -76,15 +77,24 @@ class PapierkorbController extends Controller
     public function restore(Request $request, string $type, int $id): RedirectResponse
     {
         $model = $this->loadTrashedModel($type, $id);
-        Gate::forUser($request->user())->authorize('restore', $model);
+        $user = $request->user();
+        Gate::forUser($user)->authorize('restore', $model);
 
-        DB::transaction(function () use ($request, $type, $model) {
-            if (in_array($type, ['baptism', 'funeral', 'wedding'], true)) {
-                $service = $model->getAttribute('service');
-                if ($service instanceof Model && method_exists($service, 'trashed') && method_exists($service, 'restore') && (bool) $service->trashed()) {
-                    Gate::forUser($request->user())->authorize('restore', $service);
-                    $service->restore();
-                }
+        // Resolve and authorize the related service before opening the
+        // transaction. Gate facade calls and authorization can throw checked
+        // exceptions, which must not escape from the transaction callback.
+        $serviceToRestore = null;
+        if (in_array($type, ['baptism', 'funeral', 'wedding'], true)) {
+            $service = $model->getAttribute('service');
+            if ($service instanceof Model && method_exists($service, 'trashed') && method_exists($service, 'restore') && (bool) $service->trashed()) {
+                Gate::forUser($user)->authorize('restore', $service);
+                $serviceToRestore = $service;
+            }
+        }
+
+        DB::transaction(function () use ($model, $serviceToRestore): void {
+            if ($serviceToRestore !== null) {
+                $serviceToRestore->restore();
             }
 
             if ($model->trashed()) {
@@ -192,7 +202,8 @@ class PapierkorbController extends Controller
         if ($type === 'service' && $model instanceof Service) {
             /** @var Carbon|null $date */
             $date = $model->getAttribute('date');
-            $label = trim($model->titleText(false).' ('.$date?->setTimezone('Europe/Berlin')->format('d.m.Y').')');
+            $dateText = $date?->setTimezone('Europe/Berlin')->format('d.m.Y') ?? '';
+            $label = trim($model->titleText(false).($dateText !== '' ? ' ('.$dateText.')' : ''));
         } elseif ($type === 'absence' && $model instanceof Absence) {
             /** @var User|null $absenceUser */
             $absenceUser = $model->getAttribute('user');
@@ -224,7 +235,9 @@ class PapierkorbController extends Controller
             'label' => $label,
             'cityName' => $cityName,
             'deletedAt' => $deletedAt?->toISOString(),
-            'deletedAtText' => $deletedAt?->setTimezone('Europe/Berlin')->format('d.m.Y, H:i').' Uhr',
+            'deletedAtText' => $deletedAt === null
+                ? ''
+                : $deletedAt->setTimezone('Europe/Berlin')->format('d.m.Y, H:i').' Uhr',
             'deletedByName' => $deletedBy?->fullName(),
             'canRestore' => Gate::forUser($user)->allows('restore', $model),
             'canForceDelete' => Gate::forUser($user)->allows('forceDelete', $model),
@@ -246,15 +259,15 @@ class PapierkorbController extends Controller
             'absence' => Absence::onlyTrashed()->with(['user.homeCities', 'deletedBy']),
             'baptism' => Baptism::onlyTrashed()->with([
                 'deletedBy',
-                'service' => fn ($query) => $query->withTrashed()->with('city'),
+                'service' => fn (BelongsTo $query) => $query->withTrashed()->with('city'),
             ]),
             'funeral' => Funeral::onlyTrashed()->with([
                 'deletedBy',
-                'service' => fn ($query) => $query->withTrashed()->with('city'),
+                'service' => fn (BelongsTo $query) => $query->withTrashed()->with('city'),
             ]),
             default => Wedding::onlyTrashed()->with([
                 'deletedBy',
-                'service' => fn ($query) => $query->withTrashed()->with('city'),
+                'service' => fn (BelongsTo $query) => $query->withTrashed()->with('city'),
             ]),
         };
     }

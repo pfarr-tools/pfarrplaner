@@ -41,6 +41,8 @@ use App\Models\Calendar\Occurence;
 use App\Models\People\User;
 use App\Models\Places\City;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
@@ -98,16 +100,17 @@ class CityEventsCalendarLink extends AbstractCalendarLink
     }
 
     /**
-     * @return array|mixed
+     * Liefert die im Kalender darzustellenden Veranstaltungen.
+     *
+     * @return EloquentCollection<int, Occurence> Veranstaltungen im Zeitraum.
      */
     public function getRenderData(Request $request, User $user)
     {
         $hidden = $request->input('includeHidden', false);
-        $events = [];
 
         $events = Occurence::with('event')
             ->startingFrom(Carbon::now()->subYear())
-            ->whereHas('event', function ($query) use ($hidden) {
+            ->whereHas('event', function (Builder $query) use ($hidden) {
                 $query->inCities($this->data['cities']);
                 if (! (bool) $hidden) {
                     $query->notHidden();
@@ -134,7 +137,7 @@ class CityEventsCalendarLink extends AbstractCalendarLink
      */
     public function filename()
     {
-        return 'veranstaltungen-'.City::whereIn('id', $this->data['cities'] ?? [])->pluck('name')->map(function ($item) {
+        return 'veranstaltungen-'.City::whereIn('id', $this->data['cities'] ?? [])->pluck('name')->map(function (mixed $item) {
             return Str::replace('/', '_', Str::slug(is_string($item) ? $item : ''));
         })->implode('-').'.ics';
     }

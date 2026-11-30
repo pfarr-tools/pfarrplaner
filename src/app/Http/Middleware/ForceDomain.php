@@ -51,10 +51,11 @@ class ForceDomain extends Middleware
         }
         $appUrl = config('app.url');
         $host = parse_url(is_string($appUrl) ? $appUrl : '', PHP_URL_HOST);
-        if ($host == '127.0.0.1') {
+        if (! is_string($host) || $host === '127.0.0.1') {
             abort(403);
         }
-        if ($host != ($request->server->getHeaders()['HOST'] ?? '')) {
+        $requestHost = $request->server->getHeaders()['HOST'] ?? '';
+        if (! is_string($requestHost) || $host !== $requestHost) {
             abort(403);
         }
 

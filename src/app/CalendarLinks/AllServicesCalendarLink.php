@@ -82,7 +82,7 @@ class AllServicesCalendarLink extends AbstractCalendarLink
     {
         $cities = $request->input('includeCities');
         $this->data['cities'] = implode('-', array_map(
-            static fn ($city): string => is_scalar($city) ? (string) $city : '',
+            static fn (mixed $city): string => is_scalar($city) ? (string) $city : '',
             is_array($cities) ? $cities : [],
         ));
     }

@@ -76,7 +76,7 @@ class ChildrensChurchReport extends AbstractPDFDocumentReport
     }
 
     /**
-     * @return mixed|string
+     * @return mixed
      */
     public function render(Request $request)
     {

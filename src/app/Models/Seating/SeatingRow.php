@@ -142,7 +142,7 @@ class SeatingRow extends AbstractModel
     /**
      * Get CSS style for background color
      *
-     * @return mixed|string
+     * @return string CSS declaration for the background color, or an empty string.
      */
     public function getCSS()
     {

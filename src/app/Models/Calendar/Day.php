@@ -130,11 +130,11 @@ class Day extends Model
         }
 
         return $query->where(
-            function ($q) use ($cities) {
+            function (Builder $q) use ($cities) {
                 $q->where('day_type', self::DAY_TYPE_DEFAULT)
                     ->orWhereHas(
                         'cities',
-                        function ($q2) use ($cities) {
+                        function (Builder $q2) use ($cities) {
                             $q2->whereIn('city_id', $cities);
                         }
                     );

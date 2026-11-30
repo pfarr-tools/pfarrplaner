@@ -105,27 +105,33 @@ class WeddingsHomeScreenTab extends AbstractHomeScreenTab
 
         $order = (bool) $this->config['newestFirst'] ? 'desc' : 'asc';
 
+        $twoWeeksAgo = Carbon::now()->subWeeks(2);
+        $now = Carbon::now();
+        $user = $this->user();
+        $userId = $user->id;
+        $writableCityIds = $user->writableCities->pluck('id');
+
         $query = Wedding::with(['service'])
             ->select('weddings.*')
             ->join('services', 'weddings.service_id', 'services.id')
-            ->whereHas('service', function ($service) {
+            ->whereHas('service', function (Builder $service) use ($twoWeeksAgo, $now, $userId, $writableCityIds) {
                 if (! (bool) $this->config['excludeProcessed']) {
-                    $service->startingFrom(Carbon::now()->subWeeks(2));
+                    $service->startingFrom($twoWeeksAgo);
                 } else {
-                    $service->where(function ($q) {
-                        $q->startingFrom(Carbon::now());
+                    $service->where(function (Builder $q) use ($now) {
+                        $q->startingFrom($now);
                         $q->orWhere('weddings.processed', '!=', 1);
                     });
                 }
                 if ((bool) $this->config['mine']) {
                     $service->whereHas(
                         'participants',
-                        function ($query) {
-                            $query->where('user_id', $this->user()->id);
+                        function (Builder $query) use ($userId) {
+                            $query->where('user_id', $userId);
                         }
                     );
                 } else {
-                    $service->inCities($this->user()->writableCities->pluck('id'));
+                    $service->inCities($writableCityIds);
                 }
             })->orderBy('services.date', $order);
 

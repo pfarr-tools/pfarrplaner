@@ -127,14 +127,14 @@ class Pool extends AbstractModel
     {
         parent::boot();
 
-        static::creating(function ($pool) {
+        static::creating(function (self $pool) {
             /** @var self $pool */
             $name = $pool->name;
             /** @var string $name */
             $pool->slug = Str::slug($name, '-', 'de');
         });
 
-        static::updating(function ($pool) {
+        static::updating(function (self $pool) {
             /** @var self $pool */
             $name = $pool->name;
             /** @var string $name */

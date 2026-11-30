@@ -50,7 +50,7 @@ class DasKirchenjahrStudyHelper extends AbstractStudyHelper
             return [];
         }
         preg_match_all('/<A href="tag.php\?name=&zeit=(.*?)&typ=Einfuehrung/', $content, $matches);
-        $pages = collect($matches[1])->reject(function ($item) {
+        $pages = collect($matches[1])->reject(function (string $item) {
             return $item == 'Einleitung' || $item == 'Exkurs';
         });
         foreach ($pages as $page) {

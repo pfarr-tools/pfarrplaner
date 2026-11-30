@@ -423,10 +423,8 @@ class EventListReport extends AbstractWordDocumentReport
      */
     protected function renderLiteral($text)
     {
-        if (! is_array($text)) {
-            $text = [$text];
-        }
-        foreach ($text as $paragraph) {
+        $paragraphs = is_array($text) ? $text : [$text];
+        foreach ($paragraphs as $paragraph) {
             switch (substr($paragraph, 0, 1)) {
                 case '*':
                     $format = self::BOLD;

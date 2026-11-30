@@ -34,6 +34,8 @@ use App\Models\Leave\Absence;
 use App\Models\People\User;
 use App\Services\LiturgyService;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Facades\Auth;
@@ -58,8 +60,10 @@ class CalendarDayResource extends JsonResource
         $services = DB::select('SELECT id, slug, date, city_id FROM services WHERE date(`date`) = ? AND event_class=\'service\' ORDER BY date', [$this->resource]);
 
         $actor = Auth::user();
-        $absenceQuery = Absence::setEagerLoads([])->with('user', function ($query) {
-            $query->setEagerLoads([])->with([]);
+        $absenceQuery = Absence::setEagerLoads([])->with('user', function (BelongsTo $query): void {
+            /** @var Builder<User> $relationQuery */
+            $relationQuery = $query->getQuery();
+            $relationQuery->setEagerLoads([])->with([]);
         })->byPeriod($date, $date->copy()->endOfDay());
         if ($actor instanceof User) {
             $absenceQuery->visibleForUser($actor);

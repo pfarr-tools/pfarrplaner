@@ -74,7 +74,7 @@ class UpdateBooking extends AbstractUpdateAction implements UpdatesBookings
      */
     protected function validateAndNormalize(array $input): array
     {
-        /** @var array<string, mixed>&array{number: array<int, mixed>, fixed_seat: array<int, mixed>} $rules */
+        /** @var array{number: array<int, mixed>, fixed_seat: array<int, mixed>} $rules */
         $rules = Booking::$validationRules;
         $rules['number'][] = new Seatable('booking_id');
         $rules['fixed_seat'][] = new SeatableFixed('booking_id');

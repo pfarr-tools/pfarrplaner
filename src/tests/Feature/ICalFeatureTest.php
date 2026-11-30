@@ -33,7 +33,7 @@ class ICalFeatureTest extends TestCase
             /**
              * Build the iCalendar render data from a minimal service stub.
              *
-             * @return array<int, object> Services consumed by the iCal export view.
+             * @return list<object> Services consumed by the iCal export view.
              */
             public function getRenderData(Request $request, User $user)
             {

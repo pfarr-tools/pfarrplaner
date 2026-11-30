@@ -185,7 +185,7 @@ class RowBasedSeatFinder extends AbstractSeatFinder
     public function checkIfBookingCanBeChanged(Booking $booking, $data): bool
     {
         // test: remove this booking from the existing list and re-add it with changed data
-        $bookings = $this->service->bookings->filter(function ($item) use ($booking) {
+        $bookings = $this->service->bookings->filter(function (Booking $item) use ($booking): bool {
             return $item->id != $booking->id;
         });
         $remain = $this->remain;
@@ -219,11 +219,13 @@ class RowBasedSeatFinder extends AbstractSeatFinder
 
         // override default grid settings with manually booked bookings
         foreach ($bookings as $booking) {
-            if (($booking->override_seats != '') && ($booking->fixed_seat != '')) {
-                $rowNumber = str_pad((string) preg_replace('/[^0-9]/', '', $booking->fixed_seat), 2, '0', STR_PAD_LEFT);
+            $overrideSeats = $booking->override_seats ?? '';
+            $fixedSeat = $booking->fixed_seat ?? '';
+            if (($overrideSeats !== '') && ($fixedSeat !== '')) {
+                $rowNumber = str_pad((string) preg_replace('/[^0-9]/', '', $fixedSeat), 2, '0', STR_PAD_LEFT);
                 if (isset($this->grid[$rowNumber])) {
                     /** @var int<0, max> $seats */
-                    $seats = (int) $booking->override_seats;
+                    $seats = (int) $overrideSeats;
                     $this->grid[$rowNumber]['row']->seats = $seats;
                 }
             }
@@ -232,7 +234,7 @@ class RowBasedSeatFinder extends AbstractSeatFinder
         // book manually placed bookings
         $autoBookings = [];
         foreach ($bookings as $booking) {
-            if ($booking->fixed_seat == '') {
+            if (($booking->fixed_seat ?? '') === '') {
                 $autoBookings[] = $booking;
             } else {
                 $success = $this->manualPlacement($booking);
@@ -266,27 +268,28 @@ class RowBasedSeatFinder extends AbstractSeatFinder
      */
     protected function manualPlacement(Booking $booking)
     {
-        if ($booking->fixed_seat == '') {
+        $fixedSeat = $booking->fixed_seat ?? '';
+        if ($fixedSeat === '') {
             return false;
         }
         // whole row?
-        if (is_numeric($booking->fixed_seat)) {
-            $rowKey = str_pad($booking->fixed_seat, 2, '0', STR_PAD_LEFT);
+        if (is_numeric($fixedSeat)) {
+            $rowKey = str_pad($fixedSeat, 2, '0', STR_PAD_LEFT);
         } else {
-            $rowNumber = str_pad((string) preg_replace('/[^0-9]/', '', $booking->fixed_seat), 2, '0', STR_PAD_LEFT);
-            $placeLetter = preg_replace('/[0-9]/', '', $booking->fixed_seat);
+            $rowNumber = str_pad((string) preg_replace('/[^0-9]/', '', $fixedSeat), 2, '0', STR_PAD_LEFT);
+            $placeLetter = preg_replace('/[0-9]/', '', $fixedSeat) ?? '';
             $rowKey = $rowNumber.$placeLetter;
             // row not yet split?
             if (isset($this->grid[$rowNumber])) {
                 // override split?
-                if ($booking->override_split != '') {
+                if (($booking->override_split ?? '') !== '') {
                     $this->grid[$rowNumber]['row']->split = $booking->override_split;
                 }
                 $this->splitRow($rowNumber);
             }
         }
         if (isset($this->grid[$rowKey])) {
-            if ($this->grid[$rowKey]['booking'] == null) {
+            if ($this->grid[$rowKey]['booking'] === null) {
                 $this->grid[$rowKey]['booking'] = $booking;
 
                 return true;
@@ -381,7 +384,7 @@ class RowBasedSeatFinder extends AbstractSeatFinder
         foreach ($this->grid as $searchKey => $searchPlace) {
             if (
                 ($searchPlace['booking'] !== null)
-                && ($searchPlace['booking']->fixed_seat == '')
+                && (($searchPlace['booking']->fixed_seat ?? '') === '')
                 && ($searchKey > $key)
                 && ($searchPlace['booking']->number > $found)
                 && ($searchPlace['booking']->number <= $rowSeats)
@@ -422,15 +425,16 @@ class RowBasedSeatFinder extends AbstractSeatFinder
         }
 
         foreach ($splits as $splitKey => $split) {
+            $splitSize = (int) $split;
             $found = 0;
             $foundKey = null;
             $foundBooking = null;
             foreach ($this->grid as $searchKey => $searchPlace) {
                 if (($searchPlace['booking'] !== null)
-                    && ($searchPlace['booking']->fixed_seat == '')
+                    && (($searchPlace['booking']->fixed_seat ?? '') === '')
                     && ($searchKey > $key)
                     && ($searchPlace['booking']->number > $found)
-                    && ($searchPlace['booking']->number <= $split)
+                    && ($searchPlace['booking']->number <= $splitSize)
                     && (! in_array($searchKey, $moved, true))
                 ) {
                     $found = $searchPlace['booking']->number;
@@ -496,7 +500,7 @@ class RowBasedSeatFinder extends AbstractSeatFinder
                 }
                 $final[$sortKey] = $place;
             } else {
-                $empty[$place['row']->seatingSection?->priority.$key] = $place;
+                $empty[($place['row']->seatingSection->priority ?? '').$key] = $place;
             }
         }
         ksort($final);
@@ -509,7 +513,7 @@ class RowBasedSeatFinder extends AbstractSeatFinder
      * Try to place a booking on the grid with minimum loss of seats
      *
      * @param  Booking  $booking  Booking to place
-     * @return false|mixed Place key, false if not placeable
+     * @return mixed Place key, false if not placeable
      */
     protected function getSeating(Booking $booking)
     {
@@ -525,9 +529,9 @@ class RowBasedSeatFinder extends AbstractSeatFinder
         }
         ksort($candidates);
         $targetImpact = array_key_first($candidates);
-        $candidates = $candidates[$targetImpact];
-        if (count($candidates) > 0) {
-            $target = $candidates[0];
+        $targetCandidates = $candidates[$targetImpact];
+        if (count($targetCandidates) > 0) {
+            $target = $targetCandidates[0];
             $this->capacity -= $targetImpact;
             $this->seat($target, $booking);
 
@@ -557,7 +561,7 @@ class RowBasedSeatFinder extends AbstractSeatFinder
         }
 
         // splitting doesn't work if the number is too big
-        if ($booking->number > max($splits)) {
+        if ($booking->number > max(array_map('intval', $splits))) {
             $this->grid[$key]['booking'] = $booking;
 
             return;
@@ -565,11 +569,12 @@ class RowBasedSeatFinder extends AbstractSeatFinder
 
         // seem's like splitting works:
         // 1. find the proper split
-        $targetSplitSize = $this->grid[$key]['row']->seats;
+        $targetSplitSize = (int) $this->grid[$key]['row']->seats;
         $targetSplit = null;
         foreach ($splits as $splitKey => $split) {
-            if (($split >= $booking->number) && ($split <= $targetSplitSize)) {
-                $targetSplitSize = $split;
+            $splitSize = (int) $split;
+            if (($splitSize >= $booking->number) && ($splitSize <= $targetSplitSize)) {
+                $targetSplitSize = $splitSize;
                 $targetSplit = $splitKey;
             }
         }
@@ -673,7 +678,7 @@ class RowBasedSeatFinder extends AbstractSeatFinder
         }
 
         // if $number is greater than the maximum split number, we need the whole row
-        if ($number > max($splits)) {
+        if ($number > max(array_map('intval', $splits))) {
             return $seats;
         }
 
@@ -757,7 +762,7 @@ class RowBasedSeatFinder extends AbstractSeatFinder
             foreach (explode(',', $reservedPlaces) as $reservedPlace) {
                 if (! is_numeric($reservedPlace)) {
                     $rowNumber = str_pad((string) preg_replace('/[^0-9]/', '', $reservedPlace), 2, '0', STR_PAD_LEFT);
-                    $placeLetter = preg_replace('/[0-9]/', '', $reservedPlace);
+                    $placeLetter = preg_replace('/[0-9]/', '', $reservedPlace) ?? '';
                     /** @var array<string, SeatingRow> $rows */
                     $rows = $this->splitRow($rowNumber, $rows, true);
                     $reservedRow = $rows[$rowNumber.$placeLetter];
@@ -782,7 +787,7 @@ class RowBasedSeatFinder extends AbstractSeatFinder
                 $preReservedPlace = trim($preReservedPlace);
                 if (! is_numeric($preReservedPlace)) {
                     $rowNumber = str_pad((string) preg_replace('/[^0-9]/', '', $preReservedPlace), 2, '0', STR_PAD_LEFT);
-                    $placeLetter = preg_replace('/[0-9]/', '', $preReservedPlace);
+                    $placeLetter = preg_replace('/[0-9]/', '', $preReservedPlace) ?? '';
                     /** @var array<string, SeatingRow> $rows */
                     $rows = $this->splitRow($rowNumber, $rows, true);
                     unset($rows[$rowNumber.$placeLetter]);
@@ -807,8 +812,9 @@ class RowBasedSeatFinder extends AbstractSeatFinder
         foreach ($this->getAllRows() as $seatingRow) {
             $capacity += $seatingRow->seats ?? 0;
         }
-        if ($this->service->registration_max > 0) {
-            $capacity = min($capacity, $this->service->registration_max);
+        $registrationMax = $this->service->registration_max;
+        if ($registrationMax !== null && $registrationMax > 0) {
+            $capacity = min($capacity, $registrationMax);
         }
 
         return $capacity;
@@ -831,8 +837,9 @@ class RowBasedSeatFinder extends AbstractSeatFinder
                 $seated += $place['booking']->number;
             }
         }
-        if ($this->service->registration_max > 0) {
-            $capacity = min($capacity, $this->service->registration_max - $seated);
+        $registrationMax = $this->service->registration_max;
+        if ($registrationMax !== null && $registrationMax > 0) {
+            $capacity = min($capacity, $registrationMax - $seated);
         }
 
         $this->grid = $saveGrid;

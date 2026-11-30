@@ -43,6 +43,7 @@ use App\Services\FileNameService;
 use App\Services\LiturgyService;
 use App\Services\NameService;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
@@ -152,12 +153,12 @@ class BillBoardReport extends AbstractWordDocumentReport
 
         $events = Occurence::with('event')
             ->between($start, $end)
-            ->whereHas('service', function ($query) use ($cities, $start) {
+            ->whereHas('service', function (Builder $query) use ($cities, $start) {
                 $query->inCities($cities)->displayable($start);
             })
             ->orderBy('start')
             ->get()
-            ->groupBy(function (Occurence $item, int $key) {
+            ->groupBy(function (Occurence $item) {
                 return $item->start->format('Ymd');
             });
 
@@ -316,7 +317,7 @@ class BillBoardReport extends AbstractWordDocumentReport
                 /** @var Collection<int, User> $users */
                 $users = $parish->users;
                 if (count($users) > 0) {
-                    $pastors = (string) $users->map(function (User $item, int $key) {
+                    $pastors = (string) $users->map(function (User $item) {
                         return NameService::fromUser($item)->format(NameService::TITLE_FIRST_LAST);
                     })->join(', ', ' und ');
                     $logo = $city->logo;
@@ -410,13 +411,13 @@ class BillBoardReport extends AbstractWordDocumentReport
                 // figure out whether city name must be added to location string
                 /** @var Location|null $location */
                 $location = $event->getAttribute('location');
-                if (($cityCount == 1) && (($location === null) || ($location->city_id == $firstCity?->id))) {
+                if (($cityCount === 1) && (($location === null) || ($location->city_id === $firstCity?->id))) {
                     $line[] = self::stringify($service->locationText);
                 } else {
                     $line[] = self::stringify($service->locationTextWithCity);
                 }
 
-                if ($service->event_class == 'service') {
+                if ($service->event_class === 'service') {
                     $organists = $service->organists;
                     $organists = $organists instanceof Collection ? $organists : collect();
                     if (($s = $this->getNameListLine($organists)) !== '') {

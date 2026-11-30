@@ -34,14 +34,11 @@ Route::get('servicesByDayAndCity/{day}/{city}', [ServiceController::class, 'byDa
 Route::get('user/{user}/services', [ServiceController::class, 'byUser'])->name('user.services');
 
 // authenticated:
-Route::group(['middleware' => 'auth:sanctum,api'], function () {
-    Route::get('service/{service}', [ServiceController::class, 'show'])->name('service.show');
-    Route::patch('service/{service}', [ServiceController::class, 'update'])->name('service.update');
-    Route::delete('service/{service:slug}', [ServiceController::class, 'destroy'])->name('service.destroy');
+Route::get('service/{service}', [ServiceController::class, 'show'])->middleware('auth:sanctum,api')->name('service.show');
+Route::patch('service/{service}', [ServiceController::class, 'update'])->middleware('auth:sanctum,api')->name('service.update');
+Route::delete('service/{service:slug}', [ServiceController::class, 'destroy'])->middleware('auth:sanctum,api')->name('service.destroy');
 
-    Route::post('/service/{service}/assign', [ServiceController::class, 'assign'])->name('service.assign');
-    Route::post('/service/{service}/claim-predicant', [ServiceController::class, 'claimPredicant'])->name('service.claimPredicant');
+Route::post('/service/{service}/assign', [ServiceController::class, 'assign'])->middleware('auth:sanctum,api')->name('service.assign');
+Route::post('/service/{service}/claim-predicant', [ServiceController::class, 'claimPredicant'])->middleware('auth:sanctum,api')->name('service.claimPredicant');
 
-    Route::get('gottesdienste/{date}/{cities}', [ServiceController::class, 'byMonth'])->name('services.calendar.month');
-
-});
+Route::get('gottesdienste/{date}/{cities}', [ServiceController::class, 'byMonth'])->middleware('auth:sanctum,api')->name('services.calendar.month');

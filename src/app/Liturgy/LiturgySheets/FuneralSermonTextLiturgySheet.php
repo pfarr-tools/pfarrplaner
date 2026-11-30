@@ -81,14 +81,14 @@ class FuneralSermonTextLiturgySheet extends AbstractLiturgySheet
             $names->push($name);
             $doc->getSection()->addText($name, ['size' => 24], ['align' => 'center']);
             $doc->getSection()->addText(
-                $funeral->dob?->format('d.m.Y').' - '.$funeral->dod?->format('d.m.Y'),
+                ($funeral->dob?->format('d.m.Y') ?? '').' - '.($funeral->dod?->format('d.m.Y') ?? ''),
                 ['size' => 12],
                 ['align' => 'center']
             );
         }
         $doc->getSection()->addTextBreak(4);
         $doc->getSection()->addText(
-            'Trauerfeier am '.$service->date?->format('d.m.Y'),
+            'Trauerfeier am '.($service->date?->format('d.m.Y') ?? ''),
             ['size' => 12],
             ['align' => 'center']
         );
@@ -222,7 +222,7 @@ class FuneralSermonTextLiturgySheet extends AbstractLiturgySheet
                     $html = (string) $dom->saveHTML($node);
                     Html::addHtml($section, '<body>'.str_replace('<br>', '<br />', $html).'</body>');
                 }
-                $nodes[] = $node->nodeName.' -> '.$node->nodeValue;
+                $nodes[] = $node->nodeName.' -> '.($node->nodeValue ?? '');
             }
         }
     }

@@ -60,7 +60,11 @@ class SecurityOfferingSettlementAccessFeatureTest extends TestCase
         ]);
         $finalizer = new OfferingSettlementFinalizer(
             app('App\\Services\\OfferingSignatureService'),
-            static fn (Service $service, OfferingSettlement $settlement): string => 'archived-pdf',
+            static function (Service $service, OfferingSettlement $settlement): string {
+                self::assertEquals($service->getKey(), $settlement->service_id);
+
+                return 'archived-pdf';
+            },
         );
         $settlement = $finalizer->finalize($service, [['name' => 'Anna', 'image' => self::PNG]]);
 

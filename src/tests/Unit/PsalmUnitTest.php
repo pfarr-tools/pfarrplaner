@@ -46,7 +46,8 @@ class PsalmUnitTest extends TestCase
 
     public function test_psalm_extends_abstract_model(): void
     {
-        $this->assertContains(AbstractModel::class, (array) class_parents(Psalm::class));
+        $parents = class_parents(Psalm::class);
+        $this->assertContains(AbstractModel::class, is_array($parents) ? $parents : []);
     }
 
     public function test_psalm_controller_classes_exist(): void

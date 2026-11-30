@@ -92,7 +92,7 @@ class SongController extends AbstractApiCRUDController
                 $alt_eg = $song->alt_eg;
                 if ($alt_eg === null || $alt_eg === '') {
                     foreach ($song->songbooks as $songbook) {
-                        if ($songbook->code == 'EG') {
+                        if ($songbook->code === 'EG') {
                             $alt_eg = $songbook->pivot->reference;
                         }
                     }
@@ -101,7 +101,7 @@ class SongController extends AbstractApiCRUDController
                     $listed[] = [
                         'id' => $songbook->pivot->id,
                         'name' => ($songbook->code ?: $songbook->name).' '.$songbook->pivot->reference.' '
-                            .(($alt_eg !== null && $alt_eg !== '' && ($songbook->code != 'EG')) ? '(EG '.$alt_eg.') ' : '')
+                            .(($alt_eg !== null && $alt_eg !== '' && ($songbook->code !== 'EG')) ? '(EG '.$alt_eg.') ' : '')
                             .$song->title,
                     ];
                 }
@@ -112,7 +112,10 @@ class SongController extends AbstractApiCRUDController
                 ];
             }
         }
-        usort($listed, function ($a, $b) {
+        usort($listed, function (array $a, array $b): int {
+            /** @var array{name: string} $a */
+            /** @var array{name: string} $b */
+
             return $a['name'] <=> $b['name'];
         });
 
@@ -150,13 +153,13 @@ class SongController extends AbstractApiCRUDController
     {
         $songbooks = [];
         foreach (Song::all() as $song) {
-            $songbooks[$song->songbook_abbreviation] = [
+            $songbooks[$song->songbook_abbreviation ?? ''] = [
                 'title' => $song->songbook,
                 'abbreviation' => $song->songbook_abbreviation,
             ];
         }
         foreach (Psalm::all() as $song) {
-            $songbooks[$song->songbook_abbreviation] = [
+            $songbooks[$song->songbook_abbreviation ?? ''] = [
                 'title' => $song->songbook,
                 'abbreviation' => $song->songbook_abbreviation,
             ];
@@ -200,7 +203,7 @@ class SongController extends AbstractApiCRUDController
         $song->refresh();
         $song->load(Song::$relationsForEditor);
 
-        $id = $request->input('ref');
+        $id = $request->integer('ref');
         if ($id < 1000000) {
             /** @var array{id: int|string} $songbook */
             $songbook = $request->input('songbook');
@@ -209,7 +212,7 @@ class SongController extends AbstractApiCRUDController
                 ->firstOrFail();
             $listEntry = [
                 'id' => $songReference->id,
-                'name' => ($songReference->songbook->code ?: $songReference->songbook->name).' '.$songReference->reference.' '.$song->title,
+                'name' => ($songReference->songbook->code ?: $songReference->songbook->name).' '.($songReference->reference ?? '').' '.$song->title,
             ];
             $id = $songReference->id;
         } else {

@@ -43,9 +43,9 @@ class CreateSeatingSection extends AbstractCreateAction implements CreatesSeatin
         $this->location = Location::findOrFail((int) $input['location_id']);
         Gate::forUser($user)->authorize('update', $this->location);
 
-        $input = NormalizesSeatingSectionData::normalize($input);
+        $normalizedInput = NormalizesSeatingSectionData::normalize($input);
 
-        $seatingSection = SeatingSection::create($input);
+        $seatingSection = SeatingSection::create($normalizedInput);
         CreatedSeatingSection::dispatch($user, $seatingSection);
         $this->messages = ['success' => 'Der Sitzbereich wurde gespeichert.'];
 

@@ -489,7 +489,7 @@ class Funeral extends AbstractModel implements HasDAVCalendarItems
                 'startDate' => $appointment->copy(),
                 'endDate' => $appointment->copy()->addHour(),
                 'title' => 'Trauergespräch '.$buriedName,
-                'description' => '<p>'.$this->type.' am '.($service?->date?->format('d.m.Y') ?? '')
+                'description' => '<p>'.($this->type ?? '').' am '.($service?->date?->format('d.m.Y') ?? '')
                     .' um '.($service?->timeText() ?? '').' ('.($service?->locationText() ?? '').')</p>'
                     .'<p><a href="'.route(
                         'funerals.edit',
@@ -512,7 +512,7 @@ class Funeral extends AbstractModel implements HasDAVCalendarItems
                 'startDate' => $date->copy()->addYears(1),
                 'endDate' => $date->copy()->addYears(1),
                 'title' => '1. Jahrestag der Beerdigung von '.$buriedName,
-                'description' => '<p>'.$this->type.' am '.$date->format('d.m.Y')
+                'description' => '<p>'.($this->type ?? '').' am '.$date->format('d.m.Y')
                     .' um '.($service->timeText() ?? '').' ('.($service->locationText() ?? '').')</p>'
                     .'<p><a href="'.route('funerals.edit', $this->id).'">Bestattung im Pfarrplaner öffnen</a></p>'
                     .'<p>Kontakt: '.nl2br($relativeContactData).'</p>'
@@ -542,12 +542,12 @@ class Funeral extends AbstractModel implements HasDAVCalendarItems
      *
      * @param  bool  $includeAlternate  Include alternate calendar items
      * @param  bool  $includeRiteAnniversaries  Include one-year anniversary for rites
-     * @return DAVCalendarItem[]
+     * @return list<DAVCalendarItem>
      */
     public function getCalendarItems(bool $includeAlternate, bool $includeRiteAnniversaries): array
     {
         $items = [];
-        if ($includeAlternate && ($this->appointment != null)) {
+        if ($includeAlternate && ($this->appointment !== null)) {
             $items[] = $this->getCalendarItem('prep');
         }
         if ($includeRiteAnniversaries) {
@@ -584,7 +584,7 @@ class Funeral extends AbstractModel implements HasDAVCalendarItems
                     $appointment->copy(),
                     $appointment->copy()->addHour(),
                     $this->appointment_address ?? '',
-                    $type.' am '.($service?->date?->format('d.m.Y') ?? '')
+                    ($type ?? '').' am '.($service?->date?->format('d.m.Y') ?? '')
                     .' um '.($service?->timeText() ?? '').' ('.($service?->locationText() ?? '').")\n"
                     .'Bestattung im Pfarrplaner öffnen: '
                     .route('funerals.edit', $this->id)
@@ -605,7 +605,7 @@ class Funeral extends AbstractModel implements HasDAVCalendarItems
                     $date->copy()->addYears(1),
                     $date->copy()->addYears(1)->addDays(1)->startOfDay(),
                     $relativeAddress ?? '',
-                    $type.' am '.$date->format('d.m.Y')
+                    ($type ?? '').' am '.$date->format('d.m.Y')
                     .' um '.($service->timeText() ?? '').' ('.($service->locationText() ?? '')
                     .")\nBestattung im Pfarrplaner öffnen:  "
                     .route('funerals.edit', $this->id)

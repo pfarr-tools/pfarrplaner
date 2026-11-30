@@ -35,7 +35,7 @@ class PronounSets
     /**
      * Return all pronoun sets found on disk.
      *
-     * @return array<int, AbstractPronounSet> Pronoun set instances.
+     * @return list<AbstractPronounSet> Pronoun set instances.
      */
     public static function all(): array
     {
@@ -94,7 +94,7 @@ class PronounSets
     /**
      * Return pronoun sets as arrays with key and label.
      *
-     * @return array<int, array{key: string, label: string}> Pronoun set data.
+     * @return list<array{key: string, label: string}> Pronoun set data.
      */
     public static function toArray(): array
     {

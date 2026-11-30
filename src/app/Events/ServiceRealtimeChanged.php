@@ -18,22 +18,22 @@ class ServiceRealtimeChanged implements ShouldBroadcast, ShouldDispatchAfterComm
     use Dispatchable, InteractsWithSockets, SerializesModels;
 
     /** Lifecycle change name. */
-    public string $change;
+    public readonly string $change;
 
     /** Changed service identifier. */
-    public int $serviceId;
+    public readonly int $serviceId;
 
     /** Current city identifier. */
-    public ?int $cityId;
+    public readonly ?int $cityId;
 
     /** Current local calendar date. */
-    public ?string $date;
+    public readonly ?string $date;
 
     /** Previous city identifier. */
-    public ?int $oldCityId;
+    public readonly ?int $oldCityId;
 
     /** Previous local calendar date. */
-    public ?string $oldDate;
+    public readonly ?string $oldDate;
 
     /** @var array<int, int> City identifiers receiving the invalidation. */
     private array $channelCityIds;
@@ -60,7 +60,7 @@ class ServiceRealtimeChanged implements ShouldBroadcast, ShouldDispatchAfterComm
         $cityIds = array_merge(
             [$this->cityId, $this->oldCityId],
             $service->relatedCities()->pluck('cities.id')->map(
-                fn ($id): int => is_int($id) || is_string($id) ? (int) $id : 0,
+                fn (mixed $id): int => is_int($id) || is_string($id) ? (int) $id : 0,
             )->all()
         );
         $this->channelCityIds = array_values(array_unique(array_filter(

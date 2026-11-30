@@ -82,7 +82,7 @@ class AbstractCRUDController extends Controller
         $user = Auth::user();
         abort_unless($user instanceof User, 401);
 
-        return $collection->map(function ($item) use ($user) {
+        return $collection->map(function (AbstractModel $item) use ($user) {
             $item['canEdit'] = $user->can('update', $item);
             $item['editRoute'] = $item['canEdit'] ? route(
                 ($this->modelClass)::getSingleRouteName('web', 'edit'),

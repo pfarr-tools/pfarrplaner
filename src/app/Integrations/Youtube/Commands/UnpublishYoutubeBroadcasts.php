@@ -106,7 +106,7 @@ class UnpublishYoutubeBroadcasts extends Command
             }
             $channelId = YoutubeHelper::getChannelId($city->youtube_channel_url ?? '');
 
-            $this->output('Configured cut-off after '.$city->youtube_cutoff_days.' days');
+            $this->output('Configured cut-off after '.($city->youtube_cutoff_days ?? 0).' days');
             $cutoffDate = Carbon::now()->subDays($city->youtube_cutoff_days ?? 0);
             $this->output('Cut-off date: '.$cutoffDate->format('Y-m-d H:i:s'));
 

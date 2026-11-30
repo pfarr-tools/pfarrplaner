@@ -37,6 +37,25 @@ class OfferingSettlementFinalizer
     ) {}
 
     /**
+     * Run a finalization callback inside a single database transaction.
+     *
+     * The callback is invoked immediately, so failures propagate to the caller
+     * and roll back every object and database write made by the callback.
+     *
+     * @template TResult
+     *
+     * @param  Closure(): TResult  $callback  Finalization steps to execute.
+     *
+     * @param-immediately-invoked-callable $callback
+     *
+     * @return TResult Value returned by the callback.
+     */
+    private function transaction(Closure $callback): mixed
+    {
+        return DB::transaction($callback);
+    }
+
+    /**
      * Finalize the current service revision, returning an existing final record on repeat.
      *
      * @param  Service  $service  Service with saved offering fields.
@@ -58,7 +77,7 @@ class OfferingSettlementFinalizer
         $snapshotJson = $this->canonicalJson($snapshot);
         $snapshotHash = hash('sha256', $snapshotJson);
 
-        return DB::transaction(function () use ($service, $signatures, $snapshot, $snapshotHash): OfferingSettlement {
+        return $this->transaction(function () use ($service, $signatures, $snapshot, $snapshotHash): OfferingSettlement {
             $existing = OfferingSettlement::query()
                 ->where('service_id', $service->id)
                 ->where('status', 'finalized')

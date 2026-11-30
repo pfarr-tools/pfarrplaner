@@ -42,6 +42,7 @@ use App\Models\Leave\Replacement;
 use App\Models\People\User;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Contracts\View\Factory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
@@ -109,7 +110,7 @@ abstract class AbstractHomeScreen
         $replacements = Replacement::with('absence')
             ->whereHas(
                 'users',
-                function ($query) use ($userId) {
+                function (Builder $query) use ($userId): void {
                     $query->where('users.id', $userId);
                 }
             )

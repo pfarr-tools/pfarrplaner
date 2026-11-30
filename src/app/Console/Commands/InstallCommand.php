@@ -130,7 +130,7 @@ class InstallCommand extends Command
 
         $this->newLine();
         $this->components->info('Installation abgeschlossen.');
-        $this->line('Admin-Benutzer: '.$user->email);
+        $this->line('Admin-Benutzer: '.($user->email ?? ''));
         $this->line('Rolle: Super-Administrator:in');
         $this->line('Konfiguration: '.$envPath);
 
@@ -355,7 +355,7 @@ class InstallCommand extends Command
             return 'noreply@example.com';
         }
 
-        return 'noreply@'.preg_replace('/^www\./', '', $host);
+        return 'noreply@'.(preg_replace('/^www\./', '', $host) ?? $host);
     }
 
     /**

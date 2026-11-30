@@ -155,12 +155,12 @@ class SermonHandoutLiturgySheet extends AbstractLiturgySheet
         }
         if (count($urls) > 0) {
             if (count($urls) == 1) {
-                $run->addText('Weiteres Material zu dieser Predigt findest du online unter '.$urls[0]->own_website.'.');
+                $run->addText('Weiteres Material zu dieser Predigt findest du online unter '.($urls[0]->own_website ?? '').'.');
             } else {
                 $run->addText('Weiteres Material zu dieser Predigt findest du online unter:');
                 foreach ($urls as $url) {
                     $run->addTextBreak();
-                    $run->addText(' - '.$url->own_website.' ('.$url->fullName(true).')');
+                    $run->addText(' - '.($url->own_website ?? '').' ('.$url->fullName(true).')');
                 }
             }
             $run->addTextBreak(2);
@@ -189,7 +189,7 @@ class SermonHandoutLiturgySheet extends AbstractLiturgySheet
         $run = $cell->addTextRun(['align' => 'center']);
         $run->addImage(resource_path('img/logo/ELKW.png'), ['width' => (int) Converter::cmToPoint(5)]);
         $run->addTextBreak(2);
-        $run->addText('Kirchengemeinde '.$city?->name, ['bold' => true, 'size' => 9]);
+        $run->addText('Kirchengemeinde '.($city->name ?? ''), ['bold' => true, 'size' => 9]);
 
         foreach ($this->service->pastors as $pastor) {
             $run->addTextBreak(2);
@@ -270,7 +270,7 @@ class SermonHandoutLiturgySheet extends AbstractLiturgySheet
         $run->addTextBreak();
         $run->addText($this->service->participantsText('P', true));
         $run->addTextBreak();
-        $run->addText($this->service->date?->format('d.m.Y').', '.$this->service->locationText());
+        $run->addText(($this->service->date?->format('d.m.Y') ?? '').', '.$this->service->locationText());
         $table->addRow((int) Converter::cmToTwip(0.66));
         $table->addCell((int) Converter::cmToTwip(6));
         $textRun = $table->addCell((int) Converter::cmToTwip(3.75), ['valign' => 'bottom', 'borderLeftSize' => (int) Converter::pointToTwip(1), 'borderLeftColor' => '951981'])
@@ -395,7 +395,7 @@ class SermonHandoutLiturgySheet extends AbstractLiturgySheet
         if ($this->service->sermon === null) {
             return;
         }
-        $doc->renderNormalText('Predigt: '.$this->service->sermon->title, ['size' => 9, 'bold' => true]);
+        $doc->renderNormalText('Predigt: '.($this->service->sermon->title ?? ''), ['size' => 9, 'bold' => true]);
         $doc->renderNormalText($this->service->sermon->reference ?? '', ['size' => 8, 'italic' => true]);
         $doc->renderNormalText($this->service->sermon->summary ?? '', ['size' => 9]);
     }

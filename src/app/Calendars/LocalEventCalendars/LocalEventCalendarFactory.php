@@ -42,7 +42,7 @@ class LocalEventCalendarFactory
      * Dateien mit „Abstract“ oder „Factory“ im Pfad werden ausgeschlossen,
      * damit nur konkrete Kalenderklassen zurückgegeben werden.
      *
-     * @return array<int, class-string<AbstractLocalEventCalendar>> Vollqualifizierte Klassennamen der Kalender.
+     * @return list<class-string<AbstractLocalEventCalendar>> Vollqualifizierte Klassennamen der Kalender.
      */
     public static function all(): array
     {
@@ -61,7 +61,7 @@ class LocalEventCalendarFactory
     /**
      * Sammelt die Kalendereinträge aller lokalen Veranstaltungskalender.
      *
-     * @return array<int, array{id: string, name: string, group: string}> Kalendereinträge aller Kalenderklassen.
+     * @return list<array{id: string, name: string, group: string}> Kalendereinträge aller Kalenderklassen.
      */
     public static function list(): array
     {

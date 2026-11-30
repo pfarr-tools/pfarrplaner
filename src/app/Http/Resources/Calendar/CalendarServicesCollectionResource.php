@@ -38,7 +38,18 @@ class CalendarServicesCollectionResource extends ResourceCollection
 {
     public $collects = CalendarServiceResource::class;
 
-    public bool $preserveKeys = true;
+    public readonly bool $preserveKeys;
+
+    /**
+     * Initialisiert die Sammlung so, dass die Schlüssel der Ressourcen erhalten bleiben.
+     *
+     * @param  mixed  $resource  Zu sammelnde Ressourcen.
+     */
+    public function __construct($resource)
+    {
+        parent::__construct($resource);
+        $this->preserveKeys = true;
+    }
 
     /**
      * Transform the resource collection into an array.

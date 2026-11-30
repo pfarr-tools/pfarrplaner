@@ -20,6 +20,7 @@ use App\Models\Location;
 use App\Models\Places\City;
 use App\Models\Service;
 use Carbon\Carbon;
+use Closure;
 use Laravel\Dusk\Browser;
 use Tests\AbstractPageLoadTest;
 use Tests\Browser\Pages\LiturgyEditorPage;
@@ -27,6 +28,20 @@ use Tests\Browser\Pages\LiturgyEditorPage;
 class LiturgyEditorFeatureTest extends AbstractPageLoadTest
 {
     protected Service $service;
+
+    /**
+     * Führt den Dusk-Callback sofort aus, damit geprüfte Ausnahmen nachvollziehbar bleiben.
+     *
+     * @param  Closure  $callback  Callback, der die Browser-Instanzen erhält.
+     *
+     * @param-immediately-invoked-callable  $callback
+     *
+     * @return Browser|void
+     */
+    public function browse(Closure $callback)
+    {
+        return parent::browse($callback);
+    }
 
     protected function setUp(): void
     {

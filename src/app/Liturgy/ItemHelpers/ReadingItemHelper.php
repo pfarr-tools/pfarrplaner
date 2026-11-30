@@ -71,7 +71,7 @@ class ReadingItemHelper extends AbstractItemHelper
     /**
      * Liefert den Bibeltext der Schriftlesung als Abschnitte mit Versen.
      *
-     * @return array<int, array<string, mixed>> Abschnitte mit je einem text-Eintrag.
+     * @return list<array<string, mixed>> Abschnitte mit je einem text-Eintrag.
      */
     public function getText(): array
     {

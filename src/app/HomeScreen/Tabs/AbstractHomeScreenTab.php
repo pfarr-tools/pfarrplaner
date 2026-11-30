@@ -95,7 +95,7 @@ class AbstractHomeScreenTab
     }
 
     /**
-     * @return array|mixed
+     * @return array<string, mixed> Configuration values of this tab.
      */
     public function getConfig()
     {
@@ -111,7 +111,9 @@ class AbstractHomeScreenTab
     }
 
     /**
-     * @param  array|mixed  $config
+     * Store the given tab configuration, ignoring values that are not arrays.
+     *
+     * @param  mixed  $config  Raw tab configuration.
      */
     public function setConfig($config): void
     {

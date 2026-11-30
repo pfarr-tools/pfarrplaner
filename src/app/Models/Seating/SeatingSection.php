@@ -151,9 +151,6 @@ class SeatingSection extends AbstractModel
      */
     public function setSeatingModelAttribute(object|string $seatingModel): void
     {
-        if (! is_string($seatingModel)) {
-            $seatingModel = get_class($seatingModel);
-        }
-        $this->attributes['seating_model'] = $seatingModel;
+        $this->attributes['seating_model'] = is_string($seatingModel) ? $seatingModel : get_class($seatingModel);
     }
 }

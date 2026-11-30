@@ -32,7 +32,7 @@ class UpdatedAdChannel
     /**
      * Get the channels the event should broadcast on.
      *
-     * @return array<int, Channel>
+     * @return list<Channel> Kanäle, auf denen das Ereignis gesendet wird.
      */
     public function broadcastOn(): array
     {

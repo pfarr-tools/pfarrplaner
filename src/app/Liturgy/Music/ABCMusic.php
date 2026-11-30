@@ -47,36 +47,36 @@ class ABCMusic
      *
      * @param  Song  $song  Song
      * @param  string|array<int, string>|int  $rangeString  Verse range string or pre-split ranges.
-     * @return array<int, int|string> Verse numbers in print order.
+     * @return list<int|string> Verse numbers in print order.
      */
     public static function getVerses(Song $song, $rangeString)
     {
-        if (is_int($rangeString)) {
-            $rangeString = (string) $rangeString;
+        $rangeText = is_int($rangeString) ? (string) $rangeString : $rangeString;
+        if ($rangeText === 'refrain') {
+            return [$rangeText];
         }
-        if (is_string($rangeString) && $rangeString === 'refrain') {
-            return [$rangeString];
-        }
-        if (is_array($rangeString)) {
+        if (is_array($rangeText)) {
             return array_values(array_map(
-                static fn ($value): int|string => is_numeric($value) ? (int) $value : (string) $value,
-                $rangeString
+                static fn (string $value): int|string => is_numeric($value) ? (int) $value : (string) $value,
+                $rangeText
             ));
         }
         $verseRefs = [];
-        if (empty($rangeString)) {
+        if (empty($rangeText)) {
             foreach ($song->verses as $verse) {
                 $number = is_array($verse) ? ($verse['number'] ?? null) : null;
                 $verseRefs[] = is_scalar($number) ? (int) $number : 0;
             }
         } else {
-            foreach (explode('+', $rangeString) as $range) {
+            foreach (explode('+', $rangeText) as $range) {
                 $subRange = explode('-', $range);
                 if (count($subRange) == 1) {
                     $verseRefs[] = (int) $subRange[0];
-                } elseif (is_numeric($subRange[0]) && is_numeric($subRange[1]) && ($subRange[0] < $subRange[1])) {
-                    for ($i = $subRange[0]; $i <= $subRange[1]; $i++) {
-                        $verseRefs[] = (int) $i;
+                } elseif (is_numeric($subRange[0]) && is_numeric($subRange[1]) && ((int) $subRange[0] < (int) $subRange[1])) {
+                    $rangeStart = (int) $subRange[0];
+                    $rangeEnd = (int) $subRange[1];
+                    for ($i = $rangeStart; $i <= $rangeEnd; $i++) {
+                        $verseRefs[] = $i;
                     }
                 } else {
                     $verseRefs[] = (int) $range;
@@ -97,13 +97,13 @@ class ABCMusic
     public static function make(Song $song, $verses = '', $lineNumber = null)
     {
         $music = self::makeHeaders($song, $lineNumber);
-        $verses = self::getVerses($song, $verses);
+        $verseNumbers = self::getVerses($song, $verses);
 
         if ($lineNumber !== null) {
-            $music .= self::makeSingleLine($song, $verses, $lineNumber);
+            $music .= self::makeSingleLine($song, $verseNumbers, $lineNumber);
         } else {
             for ($lineCtr = 0; $lineCtr < count(explode("\n", $song->notation ?? '')); $lineCtr++) {
-                $music .= self::makeSingleLine($song, $verses, $lineCtr);
+                $music .= self::makeSingleLine($song, $verseNumbers, $lineCtr);
             }
         }
 
@@ -123,18 +123,18 @@ class ABCMusic
             'X' => 1,
             'L' => $song->note_length,
         ];
-        if ($lineNumber == 0) {
+        if ($lineNumber !== null && $lineNumber == 0) {
             $headers['M'] = $song->measure ?: '4/4';
         }
 
         foreach ($headers as $key => $header) {
-            $music .= $key.':'.$header."\n";
+            $music .= $key.':'.($header ?? '')."\n";
         }
         $prolog = $song->prolog ?? '';
         if ($prolog !== '') {
             $music .= trim($prolog)."\n";
         }
-        $music .= 'K:'.$song->key."\n";
+        $music .= 'K:'.($song->key ?? '')."\n";
 
         return $music;
     }
@@ -152,10 +152,8 @@ class ABCMusic
     {
         $musicLines = explode("\n", $song->notation ?? '');
         $music = $textOnly ? '' : ($musicLines[$lineNumber] ?? '')."\n";
-        if (! is_array($verses)) {
-            $verses = [$verses];
-        }
-        foreach ($verses as $verseNumber) {
+        $verseNumbers = is_array($verses) ? $verses : [$verses];
+        foreach ($verseNumbers as $verseNumber) {
             $verse = self::getVerse($song, $verseNumber);
             if ($verse === null) {
                 continue;
@@ -296,8 +294,8 @@ class ABCMusic
         }
         $images = [];
 
-        $verses = self::getVerses($song, $verses);
-        foreach ($verses as $verseNumber) {
+        $verseNumbers = self::getVerses($song, $verses);
+        foreach ($verseNumbers as $verseNumber) {
             $verse = self::getVerse($song, $verseNumber);
             if ($verse === null) {
                 continue;

@@ -34,6 +34,7 @@ use App\Models\People\User;
 use App\Models\Service;
 use App\Services\FileNameService;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -75,7 +76,7 @@ class PersonReport extends AbstractPDFDocumentReport
     }
 
     /**
-     * @return mixed|string
+     * @return mixed
      */
     public function render(Request $request)
     {
@@ -98,7 +99,7 @@ class PersonReport extends AbstractPDFDocumentReport
             ->between(Carbon::parse($data['start']), Carbon::parse($data['end']))
             ->whereHas(
                 'participants',
-                function ($query) use ($userIds) {
+                function (Builder $query) use ($userIds): void {
                     $query->whereIn('user_id', $userIds);
                 }
             )->ordered()

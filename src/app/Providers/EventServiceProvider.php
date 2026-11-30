@@ -98,7 +98,7 @@ class EventServiceProvider extends ServiceProvider
     /**
      * Get the listener directories that should be used to discover events.
      *
-     * @return array<int, string>
+     * @return list<string>
      */
     protected function discoverEventsWithin()
     {

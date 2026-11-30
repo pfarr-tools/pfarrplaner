@@ -97,8 +97,8 @@ class NameService
     }
 
     /**
-     * @param  Collection<int, User>  $users  Candidate users.
      * @param  list<string>  $names  Names to identify.
+     * @param  Collection<int, User>|null  $users  Candidate users, loaded from the database when omitted.
      * @return GroupedNames
      */
     public static function identifyPeople(array $names, ?Collection $users = null): array
@@ -119,7 +119,7 @@ class NameService
 
             $lookupCandidates = $contextCandidates;
             if ($result['status'] === self::IDENTIFIED_NAME) {
-                $lookupCandidates = array_values(array_filter($contextCandidates, function ($candidate) use ($result) {
+                $lookupCandidates = array_values(array_filter($contextCandidates, function (array $candidate) use ($result) {
                     return self::candidateKey($candidate) !== self::candidateKey($result);
                 }));
             }
@@ -134,7 +134,8 @@ class NameService
     }
 
     /**
-     * @param  Collection<int, User>  $users  Candidate users.
+     * @param  string  $name  Raw name to identify.
+     * @param  Collection<int, User>|null  $users  Candidate users, loaded from the database when omitted.
      * @return NameResult
      */
     public static function identifyPerson(string $name, ?Collection $users = null): array
@@ -519,7 +520,7 @@ class NameService
             return null;
         }
 
-        usort($scoredMatches, function ($a, $b) {
+        usort($scoredMatches, function (array $a, array $b) {
             return $b['score'] <=> $a['score'];
         });
 
@@ -538,7 +539,7 @@ class NameService
     {
         $normalizedInput = self::normalizeName($input);
 
-        return array_values(array_filter($candidates, function ($candidate) use ($normalizedInput) {
+        return array_values(array_filter($candidates, function (array $candidate) use ($normalizedInput) {
             return in_array($normalizedInput, self::candidateVariants($candidate), true);
         }));
     }
@@ -573,7 +574,7 @@ class NameService
             return [];
         }
 
-        return array_values(array_filter($candidates, function ($candidate) use ($firstInitial, $lastName) {
+        return array_values(array_filter($candidates, function (array $candidate) use ($firstInitial, $lastName) {
             if (self::normalizeName($candidate['last_name']) !== $lastName) {
                 return false;
             }
@@ -593,7 +594,7 @@ class NameService
             return [];
         }
 
-        return array_values(array_filter($candidates, function ($candidate) use ($normalized) {
+        return array_values(array_filter($candidates, function (array $candidate) use ($normalized) {
             return self::normalizeName($candidate['first_name']) === $normalized;
         }));
     }

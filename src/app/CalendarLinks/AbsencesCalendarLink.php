@@ -39,6 +39,7 @@ namespace App\CalendarLinks;
 
 use App\Models\Leave\Absence;
 use App\Models\People\User;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -93,10 +94,10 @@ class AbsencesCalendarLink extends AbstractCalendarLink
         $userId = $user->id;
         $data = Absence::whereIn('user_id', $users->pluck('id'))
             ->orWhere(
-                function ($query2) use ($userId) {
+                function (Builder $query2) use ($userId) {
                     $query2->whereHas(
                         'replacements',
-                        function ($query) use ($userId) {
+                        function (Builder $query) use ($userId) {
                             $query->where('user_id', $userId);
                         }
                     );

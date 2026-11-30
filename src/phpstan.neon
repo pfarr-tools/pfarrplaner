@@ -2,6 +2,8 @@ includes:
     - vendor/larastan/larastan/extension.neon
     - vendor/phpstan/phpstan-strict-rules/rules.neon
     - vendor/phpstan/phpstan-phpunit/extension.neon
+    - vendor/shipmonk/phpstan-rules/rules.neon
+    - vendor/shipmonk/dead-code-detector/rules.neon
     - vendor/phpstan/phpstan-deprecation-rules/rules.neon
     - phpstan-baseline.neon
 
@@ -19,7 +21,6 @@ parameters:
         - public/build/*
     tmpDir: /tmp/phpstan
     treatPhpDocTypesAsCertain: false
-
     # The strict-rules include changes these PHPStan defaults independently of allRules.
     # Keep the existing Level 10 behavior outside the explicitly selected rules.
     strictRulesInstalled: false
@@ -50,6 +51,20 @@ parameters:
     # the blocking composer audit gate. This narrow exception is limited to
     # that upstream branch warning; all other deprecations remain blocking.
     ignoreErrors:
+        # Eloquent resolves accessors and mutators by naming convention; the
+        # detector cannot see calls made through magic properties.
+        -
+            message: '#^Unused App\\Traits\\[A-Za-z]+::(get|set).+Attribute$#'
+            path: app/Traits/*
         -
             message: '#This branch of PhpSpreadsheet is deprecated#'
             path: app/Reports/*
+
+
+# Laravel resolves these classes dynamically (routes, Blade, config, class
+# name strings), so the detector cannot see their call sites.
+services:
+    -
+        class: App\Quality\FrameworkEntryPointUsageProvider
+        tags:
+            - shipmonk.deadCode.memberUsageProvider

@@ -39,6 +39,7 @@ use App\Services\MinistryService;
 use Carbon\Carbon;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\Factory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
@@ -144,7 +145,7 @@ class MinistryRequestReport extends AbstractReport
 
         $users = User::select('id')->whereHas(
             'services',
-            function ($query) use ($data) {
+            function (Builder $query) use ($data) {
                 $query->where('service_user.category', $data['ministry']);
                 $query->whereIn('city_id', $data['cities']);
             }

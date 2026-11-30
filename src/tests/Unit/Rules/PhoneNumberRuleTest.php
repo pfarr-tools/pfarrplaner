@@ -29,7 +29,7 @@ class PhoneNumberRuleTest extends TestCase
     private function runRule(mixed $value): bool
     {
         $failed = false;
-        $fail = function (string $message, ?string $value = null) use (&$failed): PotentiallyTranslatedString {
+        $fail = function (string $message) use (&$failed): PotentiallyTranslatedString {
             $failed = true;
             /** @var Translator $translator */
             $translator = app('translator');

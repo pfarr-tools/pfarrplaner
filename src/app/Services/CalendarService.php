@@ -38,6 +38,8 @@ use App\Models\Location;
 use App\Models\People\User;
 use App\Models\Service;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -96,7 +98,7 @@ class CalendarService
             } else {
                 /** @var array<int, string> $filteredLocations */
                 $filteredLocations = (clone $possibleLocations)->filter(
-                    function ($location) use ($filterLocation) {
+                    function (Location $location) use ($filterLocation): bool {
                         // Die Filter-IDs kommen als kommaseparierter String aus dem Request.
                         return in_array((string) $location->id, explode(',', $filterLocation), true);
                     }
@@ -116,7 +118,7 @@ class CalendarService
     }
 
     /**
-     * @return array<int, array<string, mixed>> Holidays with start, end and name.
+     * @return list<array<string, mixed>> Holidays with start, end and name.
      *
      * @throws \Exception
      */
@@ -298,8 +300,10 @@ class CalendarService
      */
     protected static function loadMonthAbsences(Carbon $start, Carbon $end, User $user): Collection
     {
-        return Absence::setEagerLoads([])->with('user', function ($query) {
-            $query->setEagerLoads([])->with([]);
+        return Absence::setEagerLoads([])->with('user', function (BelongsTo $query): void {
+            /** @var Builder<User> $relationQuery */
+            $relationQuery = $query->getQuery();
+            $relationQuery->setEagerLoads([])->with([]);
         })->byPeriod($start, $end)
             ->visibleForUser($user)
             ->showInCalendar()
@@ -392,7 +396,7 @@ class CalendarService
         foreach ($service->participants->groupBy('pivot.category') as $category => $participants) {
             /** @var string $category */
             $categoryKey = $category;
-            $result[$categoryKey] = $participants->map(function ($participant) {
+            $result[$categoryKey] = $participants->map(function (User $participant) {
                 $name = trim(implode(' ', array_filter([
                     $participant->title,
                     $participant->first_name,

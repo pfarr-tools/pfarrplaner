@@ -106,20 +106,21 @@ class AbsencesHomeScreenTab extends AbstractHomeScreenTab
     {
         $start = Carbon::now()->setTime(0, 0, 0);
         $end = Carbon::now()->addMonth();
+        $userId = $this->user()->id;
 
-        $this->absenceQuery = Absence::where('user_id', $this->user()->id)->where('to', '>=', now());
+        $this->absenceQuery = Absence::where('user_id', $userId)->where('to', '>=', now());
         $this->replacementQuery = Replacement::with('absence')
             ->whereHas(
                 'users',
-                function ($query) {
-                    $query->where('users.id', $this->user()->id);
+                function (Builder $query) use ($userId) {
+                    $query->where('users.id', $userId);
                 }
             )
             ->where('to', '>=', now())
             ->orderBy('from')
             ->orderBy('to');
 
-        $this->poolmasterQuery = Poolmaster::where('user_id', $this->user()->id)
+        $this->poolmasterQuery = Poolmaster::where('user_id', $userId)
             ->where('end', '>=', now())
             ->orderBy('start');
     }

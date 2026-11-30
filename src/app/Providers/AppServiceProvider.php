@@ -38,6 +38,7 @@ use App\Services\QueryLogService;
 use Carbon\Carbon;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Contracts\Debug\ExceptionHandler;
+use Illuminate\Contracts\Hashing\Hasher;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Events\MigrationsEnded;
@@ -48,7 +49,6 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Event;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\ServiceProvider;
@@ -73,9 +73,9 @@ class AppServiceProvider extends ServiceProvider
     {
         Passkeys::useUserModel(User::class);
         $this->app->singleton(PasskeyLoginResponseContract::class, PasskeyLoginResponse::class);
-        RateLimiter::for('passkey-login', static fn (Request $request): Limit => Limit::perMinute(6)->by('passkey-login|'.$request->ip())
+        RateLimiter::for('passkey-login', static fn (Request $request): Limit => Limit::perMinute(6)->by('passkey-login|'.($request->ip() ?? ''))
         );
-        RateLimiter::for('login-link', static fn (Request $request): Limit => Limit::perMinute(10)->by('login-link|'.$request->ip())
+        RateLimiter::for('login-link', static fn (Request $request): Limit => Limit::perMinute(10)->by('login-link|'.($request->ip() ?? ''))
         );
         RateLimiter::for('manual-login-link', static function (Request $request): Limit {
             /** @var string|int|null $identifier */
@@ -111,20 +111,33 @@ class AppServiceProvider extends ServiceProvider
         Blade::include('partials.form.radiogroup', 'radiogroup');
         Blade::include('partials.string.badges', 'badges');
 
-        Validator::extend('phone_number', static fn ($a, $v): bool => is_string($v)
+        Validator::extend('phone_number', static fn (mixed $a, mixed $v): bool => is_string($v)
             && (bool) preg_match('/^([0-9s(+][0-9\.-\/ ()]{7,})$/i', $v));
-        Validator::extend('zip', static fn ($a, $v): bool => is_string($v)
+        Validator::extend('zip', static fn (mixed $a, mixed $v): bool => is_string($v)
             && (bool) preg_match('/^([0]{1}[1-9]{1}|[1-9]{1}[0-9]{1})[0-9]{3}$/i', $v));
-        Validator::extend('hash', static fn ($a, $v, $p): bool => is_string($v)
-            && is_array($p)
-            && isset($p[0])
-            && is_string($p[0])
-            && Hash::check($v, $p[0]));
-        Validator::extend('not_hash', static fn ($a, $v, $p): bool => ! (is_string($v)
-            && is_array($p)
-            && isset($p[0])
-            && is_string($p[0])
-            && Hash::check($v, $p[0])));
+        $hasher = app(Hasher::class);
+        Validator::extend('hash', static function (mixed $a, mixed $v, mixed $p) use ($hasher): bool {
+            if (! is_string($v) || ! is_array($p) || ! isset($p[0]) || ! is_string($p[0])) {
+                return false;
+            }
+
+            try {
+                return $hasher->check($v, $p[0]);
+            } catch (\RuntimeException) {
+                return false;
+            }
+        });
+        Validator::extend('not_hash', static function (mixed $a, mixed $v, mixed $p) use ($hasher): bool {
+            if (! is_string($v) || ! is_array($p) || ! isset($p[0]) || ! is_string($p[0])) {
+                return true;
+            }
+
+            try {
+                return ! $hasher->check($v, $p[0]);
+            } catch (\RuntimeException) {
+                return true;
+            }
+        });
 
         SeatingValidators::register();
 
@@ -139,24 +152,25 @@ class AppServiceProvider extends ServiceProvider
         /**
          * Pass array or string of key column names to remove
          */
-        Collection::macro('removeCols', function ($except) {
-            if (! is_array($except)) {
-                $except = (array) $except;
-            }
-            /** @var array<int|string> $except */
+        Collection::macro('removeCols', function (mixed $except) {
+            /** @var array<int, int|string> $columns Spaltennamen, die entfernt werden sollen. */
+            $columns = array_values(array_filter(
+                is_array($except) ? $except : [$except],
+                static fn (mixed $value): bool => is_int($value) || is_string($value)
+            ));
 
             // Single Dimensional arrays
             if (! is_array($this->first()) && ! is_object($this->first())) {
-                return $this->except($except);
+                return $this->except($columns);
             }
 
             // Multi Dimensional arrays
-            $out = $this->map(function ($item) use ($except) {
+            $out = $this->map(function (mixed $item) use ($columns) {
                 if (! is_array($item)) {
                     return $item;
                 }
 
-                return Arr::except($item, $except);
+                return Arr::except($item, $columns);
             });
 
             return collect($out);

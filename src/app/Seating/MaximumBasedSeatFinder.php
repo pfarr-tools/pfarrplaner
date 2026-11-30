@@ -100,7 +100,7 @@ class MaximumBasedSeatFinder extends AbstractSeatFinder
 
     public function remainingCapacity($bookings = null)
     {
-        if ($this->service->registration_max == null) {
+        if ($this->service->registration_max === null) {
             return self::UNLIMITED;
         }
         $seated = 0;

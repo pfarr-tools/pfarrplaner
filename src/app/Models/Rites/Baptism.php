@@ -267,7 +267,7 @@ class Baptism extends AbstractModel implements HasDAVCalendarItems
                 .'<p><a href="'.route('baptisms.edit', $this->id).'">Taufe im Pfarrplaner öffnen</a></p>'
                 .(count($contacts) > 0 ? '<p>Kontakt: '.implode(', ', $contacts).'</p>' : '')
                 .AbstractSyncEngine::AUTO_WARNING,
-            'location' => $candidateAddress.', '.$candidateZip.' '.$candidateCity,
+            'location' => ($candidateAddress ?? '').', '.($candidateZip ?? '').' '.($candidateCity ?? ''),
             'categories' => ['Pfarrplaner', 'Taufgespräch', 'Amtskalender: Amtshandlungen'],
             'allDay' => true,
         ];
@@ -290,12 +290,12 @@ class Baptism extends AbstractModel implements HasDAVCalendarItems
      *
      * @param  bool  $includeAlternate  Include alternate calendar items
      * @param  bool  $includeRiteAnniversaries  Include one-year anniversary for rites
-     * @return DAVCalendarItem[]
+     * @return list<DAVCalendarItem>
      */
     public function getCalendarItems(bool $includeAlternate, bool $includeRiteAnniversaries): array
     {
         $items = [];
-        if ($includeAlternate && ($this->appointment != null)) {
+        if ($includeAlternate && ($this->appointment !== null)) {
             $items[] = $this->getCalendarItem('prep');
         }
         if ($includeRiteAnniversaries) {

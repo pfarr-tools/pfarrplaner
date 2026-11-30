@@ -54,17 +54,14 @@ class FileNameService
         }
         $date = null;
         if ((bool) $dates) {
-            if (! is_array($dates)) {
-                $dates = [$dates];
-            }
-            foreach ($dates as $index => $date) {
-                if (! $date instanceof Carbon) {
-                    $date = Carbon::parse($date);
-                }
+            $dateValues = is_array($dates) ? $dates : [$dates];
+            $formattedDates = [];
+            foreach ($dateValues as $dateValue) {
+                $formattedDate = $dateValue instanceof Carbon ? $dateValue : Carbon::parse($dateValue);
                 $dateFormat = $forceDateFormat ?? ($withTime ? 'Ymd-Hi' : 'Ymd');
-                $dates[$index] = $date->setTimezone('Europe/Berlin')->format($dateFormat);
+                $formattedDates[] = $formattedDate->setTimezone('Europe/Berlin')->format($dateFormat);
             }
-            $date = implode('-', $dates).' ';
+            $date = implode('-', $formattedDates).' ';
         }
 
         if ((bool) $person) {

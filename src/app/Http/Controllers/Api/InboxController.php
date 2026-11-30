@@ -50,7 +50,7 @@ class InboxController extends Controller
 
         $files = collect(glob(storage_path($inboxPath.'/*')) ?: [])->filter(function (string $item) {
             return is_file($item) && in_array(pathinfo($item, PATHINFO_EXTENSION), self::ALLOWED_EXTENSIONS, true);
-        })->map(function ($item) {
+        })->map(function (string $item) {
             $extension = strtolower(pathinfo($item, PATHINFO_EXTENSION));
             $size = filesize($item);
             $createdAt = filectime($item);

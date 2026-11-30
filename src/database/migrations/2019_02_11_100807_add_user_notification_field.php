@@ -46,7 +46,7 @@ class AddUserNotificationField extends Migration
     {
         Schema::table(
             'users',
-            function ($table) {
+            function (Blueprint $table) {
                 /** @var Blueprint $table */
                 $table->integer('notifications')->nullable();
             }
@@ -62,7 +62,7 @@ class AddUserNotificationField extends Migration
     {
         Schema::table(
             'users',
-            function ($table) {
+            function (Blueprint $table) {
                 /** @var Blueprint $table */
                 $table->dropColumn('notifications');
             }

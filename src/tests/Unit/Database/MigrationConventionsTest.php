@@ -45,7 +45,7 @@ class MigrationConventionsTest extends TestCase
     /**
      * Liefert alle Migrationsdateien als Dateiname.
      *
-     * @return string[] Dateinamen aller Migrationen.
+     * @return list<string> Dateinamen aller Migrationen.
      */
     private function migrationFiles(): array
     {

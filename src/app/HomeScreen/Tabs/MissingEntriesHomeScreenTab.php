@@ -112,7 +112,7 @@ class MissingEntriesHomeScreenTab extends AbstractHomeScreenTab
     {
         $ministries = $this->config['ministries'] ?? [];
         $ministries = is_array($ministries)
-            ? array_values(array_map(static fn ($ministry): string => is_string($ministry) ? $ministry : '', $ministries))
+            ? array_values(array_map(static fn (mixed $ministry): string => is_string($ministry) ? $ministry : '', $ministries))
             : [];
         $missing = Service::havingOpenMinistries($ministries)
             ->startingFrom(Carbon::now());

@@ -119,24 +119,35 @@ class Location extends AbstractModel
     }
 
     /**
-     * @return mixed|string
+     * Liefert den Anzeigetext des Ortes.
+     *
+     * @return string Anzeigetext des Ortes.
      */
     public function atText()
     {
-        return $this->at_text ?: '('.$this->name.')';
+        $atText = $this->at_text;
+        $name = $this->name;
+
+        return is_string($atText) && $atText !== ''
+            ? $atText
+            : '('.(is_string($name) ? $name : '').')';
     }
 
     /**
-     * @return mixed|string
+     * Liefert den vollständigen Ortsnamen mit dem Namen der Gemeinde.
+     *
+     * @return string Vollständiger Ortsname.
      */
     public function getFullNameAttribute()
     {
-        if ($this->city === null) {
+        $city = $this->city;
+        if ($city === null) {
             return '';
         }
-        $name = $this->name;
-        if (! Str::contains($name, $this->city->name)) {
-            $name .= ' '.$this->city->name;
+        $name = is_string($this->name) ? $this->name : '';
+        $cityName = is_string($city->name) ? $city->name : '';
+        if ($cityName !== '' && ! Str::contains($name, $cityName)) {
+            $name .= ' '.$cityName;
         }
 
         return $name;

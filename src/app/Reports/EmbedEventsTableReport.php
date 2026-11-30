@@ -41,6 +41,7 @@ use App\Models\Calendar\Occurence;
 use Carbon\Carbon;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\Factory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 use Inertia\Inertia;
@@ -131,12 +132,12 @@ class EmbedEventsTableReport extends AbstractEmbedReport
 
         $events = Occurence::with('event')
             ->between($start, $end)
-            ->whereHas('service', function ($query) use ($cityIds) {
+            ->whereHas('service', function (Builder $query) use ($cityIds): void {
                 $query->inCities($cityIds)->displayable();
             })
             ->orderBy('start')
             ->get()
-            ->groupBy(function (Occurence $item, int $key) {
+            ->groupBy(static function (Occurence $item): string {
                 return $item->start->format('Ymd');
             });
 

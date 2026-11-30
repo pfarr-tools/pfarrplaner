@@ -66,9 +66,7 @@ class AbstractServiceMailable extends Mailable implements ShouldQueue
     /** @var User */
     protected $originatingUser;
 
-    /**
-     * @var array|mixed
-     */
+    /** @var array<string, mixed> Geänderte Felder des Gottesdiensts. */
     protected $changed = [];
 
     /**

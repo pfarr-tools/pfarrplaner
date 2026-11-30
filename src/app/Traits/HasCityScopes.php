@@ -47,11 +47,9 @@ trait HasCityScopes
      */
     public function scopeInCities(Builder $query, $cities)
     {
-        if (is_string($cities)) {
-            $cities = [$cities];
-        }
+        $normalizedCities = is_string($cities) ? [$cities] : $cities;
         /** @var array<array-key, City|int|string>|Collection<array-key, City|int|string> $cityList */
-        $cityList = $cities;
+        $cityList = $normalizedCities;
         $cityIds = collect();
         foreach ($cityList as $key => $city) {
             $cityList[$key] = $city = ($city instanceof City ? $city : City::query()->findOrFail((int) $city));
@@ -75,11 +73,11 @@ trait HasCityScopes
      */
     public function scopeInCity(Builder $query, $city)
     {
-        $city = $city instanceof City ? $city : City::query()->findOrFail((int) $city);
-        if ((bool) $city->is_org) {
-            return $this->scopeInCities($query, [$city->id]);
+        $resolvedCity = $city instanceof City ? $city : City::query()->findOrFail((int) $city);
+        if ((bool) $resolvedCity->is_org) {
+            return $this->scopeInCities($query, [$resolvedCity->id]);
         }
 
-        return $query->where('city_id', $city->id);
+        return $query->where('city_id', $resolvedCity->id);
     }
 }

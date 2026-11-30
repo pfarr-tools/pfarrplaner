@@ -77,7 +77,7 @@ class UserResource extends JsonResource
             'cities' => $this->cities->pluck('id'),
             'sortedCities' => $this->sortedCities,
             'writableCities' => $this->writableCities->pluck('id'),
-            'hiddenCities' => $this->cities->reject(function ($item) use ($sortedCities) {
+            'hiddenCities' => $this->cities->reject(function (City $item) use ($sortedCities) {
                 return $sortedCities->contains($item->id);
             }),
             'isOfficialUser' => $this->isOfficialUser,

@@ -41,13 +41,13 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Inertia\Inertia;
 use Inertia\Response;
+use PhpOffice\PhpSpreadsheet\Exception;
 use PhpOffice\PhpSpreadsheet\RichText\RichText;
 use PhpOffice\PhpSpreadsheet\Style\Alignment;
 use PhpOffice\PhpSpreadsheet\Style\Border;
 use PhpOffice\PhpSpreadsheet\Style\Fill;
 use PhpOffice\PhpSpreadsheet\Worksheet\PageSetup;
 use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
-use PhpOffice\PhpSpreadsheet\Writer\Exception;
 use PhpOffice\PhpWord\Shared\Converter;
 
 /**
@@ -120,7 +120,6 @@ class ServiceTableReport extends AbstractExcelDocumentReport
     /**
      * @return string|void
      *
-     * @throws \PhpOffice\PhpSpreadsheet\Exception
      * @throws Exception
      */
     public function render(Request $request)
@@ -476,12 +475,12 @@ class ServiceTableReport extends AbstractExcelDocumentReport
                         ->getStartColor()->setARGB('ff92d050');
                 }
 
-                if ($service->offering_type == 'PO') {
+                if ($service->offering_type === 'PO') {
                     $sheet->getStyle($this->cellAddress('K', $row, $cities))->getFont()->getColor()->setARGB(
                         'ffff0000'
                     );
                 }
-                if ($service->offering_type == 'eO') {
+                if ($service->offering_type === 'eO') {
                     $sheet->getStyle($this->cellAddress('K', $row, $cities))->getFont()->getColor()->setARGB(
                         'ff838dd5'
                     );

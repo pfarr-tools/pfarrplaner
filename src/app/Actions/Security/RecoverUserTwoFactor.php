@@ -4,6 +4,7 @@ namespace App\Actions\Security;
 
 use App\Models\People\TwoFactorRecoveryAudit;
 use App\Models\People\User;
+use Closure;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -18,6 +19,26 @@ use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
 /** Revoke a target account's lost factor and record the recovery atomically. */
 class RecoverUserTwoFactor
 {
+    /**
+     * Run a recovery callback inside a single database transaction.
+     *
+     * The callback is invoked immediately, so checked exceptions thrown by the
+     * recovery steps propagate to the caller and roll the transaction back.
+     *
+     * @template TResult
+     *
+     * @param  Closure(): TResult  $callback  Recovery steps to execute.
+     *
+     * @param-immediately-invoked-callable $callback
+     *
+     * @param  int<1, max>  $attempts  Maximum number of deadlock retries.
+     * @return TResult Value returned by the callback.
+     */
+    private function transaction(Closure $callback, int $attempts): mixed
+    {
+        return DB::transaction($callback, $attempts);
+    }
+
     /** Revoke target factors, sessions and tokens after fresh actor authentication. */
     public function execute(
         User $actor,
@@ -48,7 +69,7 @@ class RecoverUserTwoFactor
         }
 
         $failure = null;
-        $audit = DB::transaction(function () use (
+        $audit = $this->transaction(function () use (
             &$failure,
             $actor,
             $target,

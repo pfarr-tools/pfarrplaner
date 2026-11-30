@@ -103,7 +103,7 @@ class KonfiAppIntegration extends AbstractIntegration
      */
     public static function isActive(City $city): bool
     {
-        return $city->konfiapp_apikey != '';
+        return ($city->konfiapp_apikey ?? '') !== '';
     }
 
     /**
@@ -248,13 +248,13 @@ class KonfiAppIntegration extends AbstractIntegration
                 return null;
             }
 
-            if ($service->konfiapp_event_qr == '') {
+            if (($service->konfiapp_event_qr ?? '') === '') {
                 $service->konfiapp_event_type = $eventType;
 
                 return $this->addQRCodeToService($service);
             }
 
-            if (($service->konfiapp_event_type != '') && ($service->konfiapp_event_type != $eventType)) {
+            if (($service->konfiapp_event_type ?? '') !== '' && (int) $service->konfiapp_event_type !== $eventType) {
                 return $this->updateServiceQRCode($service, $eventType);
             }
         } catch (Throwable $exception) {
@@ -286,7 +286,7 @@ class KonfiAppIntegration extends AbstractIntegration
         Log::debug('Got code '.$code);
         $service->update(['konfiapp_event_qr' => $code]);
         $service->refresh();
-        Log::debug('Updated service to code '.$service->konfiapp_event_qr);
+        Log::debug('Updated service to code '.($service->konfiapp_event_qr ?? ''));
 
         return $service;
     }
@@ -302,8 +302,8 @@ class KonfiAppIntegration extends AbstractIntegration
     {
         $eventType ??= $service->konfiapp_event_type;
         // change of event type: old qr needs to be deleted first
-        Log::debug('Updating service #'.$service->id.', changed KonfiApp event type from '.$service->konfiapp_event_type.' to '.$eventType);
-        Log::debug('Deleting old KonfiApp QR code '.$service->konfiapp_event_qr);
+        Log::debug('Updating service #'.$service->id.', changed KonfiApp event type from '.($service->konfiapp_event_type ?? '').' to '.($eventType ?? ''));
+        Log::debug('Deleting old KonfiApp QR code '.($service->konfiapp_event_qr ?? ''));
         $this->deleteQRCodeByCode($service->konfiapp_event_qr, $service->konfiapp_event_type);
         $code = $this->createQRCode($service, $eventType);
         if ($code === null || $code === '') {
@@ -322,7 +322,7 @@ class KonfiAppIntegration extends AbstractIntegration
         if ($service2 === null) {
             throw new \RuntimeException('Updated KonfiApp service could not be reloaded.');
         }
-        Log::debug('Updated service to code '.$service2->konfiapp_event_qr);
+        Log::debug('Updated service to code '.($service2->konfiapp_event_qr ?? ''));
 
         return $service2;
     }
@@ -359,7 +359,7 @@ class KonfiAppIntegration extends AbstractIntegration
     }
 
     /**
-     * @param  string  $code  QR code value.
+     * @param  string|null  $code  QR code value.
      * @param  mixed  $type  Event type.
      *
      * @throws Exception
@@ -415,8 +415,9 @@ class KonfiAppIntegration extends AbstractIntegration
      */
     public function handleServiceDelete(Service $service)
     {
-        if ($service->konfiapp_event_qr != '') {
-            $this->deleteQRCode($service->konfiapp_event_qr);
+        $qrCode = $service->konfiapp_event_qr ?? '';
+        if ($qrCode !== '') {
+            $this->deleteQRCode($qrCode);
         }
         $service->update(['konfiapp_event_qr' => '']);
 

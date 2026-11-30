@@ -36,7 +36,18 @@ use Illuminate\Http\Resources\Json\JsonResource;
 
 class CalendarServiceIdResource extends JsonResource
 {
-    public bool $preserveKeys = true;
+    public readonly bool $preserveKeys;
+
+    /**
+     * Create a resource that keeps numeric keys intact during collection responses.
+     *
+     * @param  mixed  $resource  Service instance represented by this resource.
+     */
+    public function __construct($resource)
+    {
+        parent::__construct($resource);
+        $this->preserveKeys = true;
+    }
 
     /**
      * Transform the resource into an array.

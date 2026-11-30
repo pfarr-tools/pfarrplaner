@@ -45,9 +45,9 @@ class UpdateSeatingSection extends AbstractUpdateAction implements UpdatesSeatin
         $this->location = Location::findOrFail((int) $input['location_id']);
         Gate::forUser($user)->authorize('update', $this->location);
 
-        $input = NormalizesSeatingSectionData::normalize($input);
+        $normalizedInput = NormalizesSeatingSectionData::normalize($input);
 
-        $seatingSection->update($input);
+        $seatingSection->update($normalizedInput);
         UpdatedSeatingSection::dispatch($user, $seatingSection);
         $this->messages = ['success' => 'Der Sitzbereich wurde aktualisiert.'];
 

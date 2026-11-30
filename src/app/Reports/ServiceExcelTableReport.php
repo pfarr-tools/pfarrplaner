@@ -24,12 +24,12 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Inertia\Inertia;
 use Inertia\Response;
+use PhpOffice\PhpSpreadsheet\Exception;
 use PhpOffice\PhpSpreadsheet\Shared\Date as ExcelDate;
 use PhpOffice\PhpSpreadsheet\Style\Alignment;
 use PhpOffice\PhpSpreadsheet\Style\Border;
 use PhpOffice\PhpSpreadsheet\Style\Fill;
 use PhpOffice\PhpSpreadsheet\Worksheet\PageSetup;
-use PhpOffice\PhpSpreadsheet\Writer\Exception;
 
 /**
  * Class ServiceExcelTableReport
@@ -94,7 +94,6 @@ class ServiceExcelTableReport extends AbstractExcelDocumentReport
     /**
      * @return mixed
      *
-     * @throws \PhpOffice\PhpSpreadsheet\Exception
      * @throws Exception
      */
     public function render(Request $request)
@@ -248,7 +247,7 @@ class ServiceExcelTableReport extends AbstractExcelDocumentReport
      * @param  array<int, string>  $ministries  Ministry identifiers to include as extra columns.
      * @param  bool  $readableHeaders  Whether the human readable labels are used.
      * @param  bool  $servicesOnly  Whether only services instead of all event types are listed.
-     * @return array<int, array{key: string, label: string, width: int}> Column definitions with key, label and width.
+     * @return list<array{key: string, label: string, width: int}> Column definitions with key, label and width.
      */
     protected function buildColumns(array $ministries, bool $readableHeaders, bool $servicesOnly): array
     {
@@ -332,9 +331,9 @@ class ServiceExcelTableReport extends AbstractExcelDocumentReport
     protected function toPascalCaseHeading(string $value): string
     {
         $words = preg_split('/[^[:alnum:]]+/u', $value) ?: [];
-        $words = array_filter($words, fn ($word) => $word !== '');
+        $words = array_filter($words, fn (string $word) => $word !== '');
 
-        return implode('', array_map(fn ($word) => mb_convert_case($word, MB_CASE_TITLE, 'UTF-8'), $words));
+        return implode('', array_map(fn (string $word) => mb_convert_case($word, MB_CASE_TITLE, 'UTF-8'), $words));
     }
 
     /**

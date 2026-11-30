@@ -86,8 +86,9 @@ return new class extends Migration
     {
         $songbooks = [];
         foreach (Song::all() as $song) {
-            if (($song->songbook_abbreviation ?? '') !== '') {
-                $songbooks[$song->songbook_abbreviation] = $song->songbook;
+            $abbreviation = $song->songbook_abbreviation ?? '';
+            if ($abbreviation !== '') {
+                $songbooks[$abbreviation] = $song->songbook;
             }
         }
         foreach ($songbooks as $code => $songbook) {
@@ -101,7 +102,7 @@ return new class extends Migration
         $delete = collect();
         foreach (Songbook::all() as $songbook) {
             $count = Song::where('songbook_abbreviation', $songbook->code)->count();
-            echo "Migrating {$count} songs from {$songbook->name} ({$songbook->code})...\n";
+            echo 'Migrating '.$count.' songs from '.$songbook->name.' ('.($songbook->code ?? '').")...\n";
             // attach to songs
             foreach (Song::where('songbook_abbreviation', $songbook->code)->get() as $song) {
                 $song->songbooks()->sync([]);
@@ -113,20 +114,20 @@ return new class extends Migration
                     ->where('songbook_abbreviation', '!=', $song->songbook_abbreviation)->get();
                 foreach ($duplicates as $duplicate) {
                     echo 'Found duplicate for Song #'.$song->id.' ('
-                        .$song->songbook_abbreviation.' '.$song->reference.' '.$song->title
-                        .'): #'.$duplicate->id.' ('.$duplicate->songbook_abbreviation.' '.$duplicate->reference.")\n";
+                        .($song->songbook_abbreviation ?? '').' '.($song->reference ?? '').' '.$song->title
+                        .'): #'.$duplicate->id.' ('.($duplicate->songbook_abbreviation ?? '').' '.($duplicate->reference ?? '').")\n";
                     if (($duplicate->songbook_abbreviation ?? '') !== '') {
                         $sb2 = Songbook::where('code', $duplicate->songbook_abbreviation)->first();
                         if ($sb2 !== null) {
-                            echo "Attaching songbook {$sb2->id} ({$sb2->code}), {$duplicate->reference} to song #{$song->id}\n";
+                            echo 'Attaching songbook '.$sb2->id.' ('.($sb2->code ?? '').'), '.($duplicate->reference ?? '').' to song #'.$song->id."\n";
                             if (! $song->songbooks->pluck('code')->contains($sb2->code)) {
                                 $song->songbooks()->attach([$sb2->id => ['reference' => $duplicate->reference, 'code' => $duplicate->songbook_abbreviation]]);
                                 $song->refresh();
                             } else {
-                                echo "Song already has {$sb2->code} reference\n";
+                                echo 'Song already has '.($sb2->code ?? '')." reference\n";
                             }
                         } else {
-                            echo "No songbook with with code {$duplicate->songbook_abbreviation} found\n";
+                            echo 'No songbook with with code '.($duplicate->songbook_abbreviation ?? '')." found\n";
                         }
                     }
                     $delete->push($duplicate->id);

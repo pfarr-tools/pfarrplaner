@@ -68,7 +68,7 @@ class CommuniAppIntegration extends AbstractIntegration
      */
     public static function isActive(City $city): bool
     {
-        return ($city->communiapp_token != '') && ($city->communiapp_default_group_id !== null);
+        return ($city->communiapp_token ?? '') !== '' && $city->communiapp_default_group_id !== null;
     }
 
     /**

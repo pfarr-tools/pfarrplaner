@@ -40,7 +40,8 @@ class ServiceUpdatedListener
     public function handle(ServiceUpdated $event): void
     {
         // don't send notifications for past services
-        if ($event->service->date < Carbon::now()) {
+        $serviceDate = $event->service->date;
+        if ($serviceDate === null || $serviceDate < Carbon::now()) {
             return;
         }
 

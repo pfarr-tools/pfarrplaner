@@ -125,11 +125,19 @@ class HomeScreenScreenshotTest extends ManualScreenshotTestCase
 
             foreach ($tabs as $tabKey => $filename) {
                 $browser->script("document.querySelector('#{$tabKey}Tab a')?.click();");
-                $browser->pause(500)
-                    ->waitFor("#{$tabKey}.active", self::APP_RENDER_TIMEOUT_SECONDS);
+                $browser->pause(500);
+                $this->waitForSelector($browser, "#{$tabKey}.active");
 
                 $this->captureCurrentManualElementScreenshot($browser, "#{$tabKey}", $filename, 300);
             }
         });
+    }
+
+    /**
+     * Wait until the given CSS selector is visible on the current page.
+     */
+    private function waitForSelector(Browser $browser, string $selector): void
+    {
+        $browser->waitFor($selector, self::APP_RENDER_TIMEOUT_SECONDS);
     }
 }

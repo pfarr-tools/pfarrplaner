@@ -76,10 +76,14 @@ class TelescopeServiceProvider extends TelescopeApplicationServiceProvider
      */
     protected function gate(): void
     {
-        Gate::define('viewTelescope', function ($user) {
+        Gate::define('viewTelescope', function (mixed $user) {
             $email = is_object($user) && isset($user->email) && is_string($user->email) ? $user->email : null;
 
-            $allowedEmails = array_filter((array) config('telescope.allowed_emails', []), 'is_string');
+            $configuredEmails = config('telescope.allowed_emails', []);
+            $emailList = is_array($configuredEmails)
+                ? $configuredEmails
+                : (is_string($configuredEmails) ? [$configuredEmails] : []);
+            $allowedEmails = array_filter($emailList, 'is_string');
 
             return in_array($email, $allowedEmails, true);
         });

@@ -55,8 +55,7 @@ class AddDayTypes extends Migration
         );
         Schema::table(
             'days',
-            function ($table) {
-                /** @var Blueprint $table */
+            function (Blueprint $table) {
                 $table->integer('day_type')->nullable();
             }
         );
@@ -72,8 +71,7 @@ class AddDayTypes extends Migration
         Schema::dropIfExists('city_day');
         Schema::table(
             'days',
-            function ($table) {
-                /** @var Blueprint $table */
+            function (Blueprint $table) {
                 $table->dropColumn('day_type');
             }
         );

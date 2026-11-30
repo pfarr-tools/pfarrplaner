@@ -55,7 +55,7 @@ class PrincipalBackend implements BackendInterface
         $principals = [];
         foreach (User::whereHas('calendarConnections')->get() as $user) {
             $principals[] = [
-                'uri' => static::PRINCIPAL_PREFIX.$user->email,
+                'uri' => static::PRINCIPAL_PREFIX.($user->email ?? ''),
                 '{DAV:}displayname' => $user->fullName(),
                 '{'.Server::NS_SABREDAV.'}email-address' => $user->email,
                 'read-only' => true,
@@ -75,7 +75,7 @@ class PrincipalBackend implements BackendInterface
     {
         $prefixPath = Str::finish($prefixPath, '/');
 
-        return array_filter($this->getPrincipals(), function ($principal) use ($prefixPath) {
+        return array_filter($this->getPrincipals(), function (array $principal) use ($prefixPath): bool {
             return $prefixPath === '' || strpos($principal['uri'], $prefixPath) == 0;
         });
     }
@@ -168,13 +168,13 @@ class PrincipalBackend implements BackendInterface
      */
     public function getGroupMemberSet($principal): array
     {
-        $principal = $this->getPrincipalByPath($principal);
-        if ($principal === []) {
+        $foundPrincipal = $this->getPrincipalByPath($principal);
+        if ($foundPrincipal === []) {
             return [];
         }
 
         return [
-            $principal['uri'],
+            $foundPrincipal['uri'],
         ];
     }
 

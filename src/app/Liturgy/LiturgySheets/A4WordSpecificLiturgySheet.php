@@ -172,7 +172,7 @@ class A4WordSpecificLiturgySheet extends AbstractLiturgySheet
     {
         return collect($recipients)
             ->flatten()
-            ->filter(static fn ($recipient): bool => is_string($recipient) && trim($recipient) !== '')
+            ->filter(static fn (mixed $recipient): bool => is_string($recipient) && trim($recipient) !== '')
             ->map(static fn (string $recipient): string => trim($recipient))
             ->unique()
             ->values()
@@ -250,7 +250,9 @@ class A4WordSpecificLiturgySheet extends AbstractLiturgySheet
      */
     public function getFileTitle(): string
     {
-        return 'Gottesdienst'.(($this->service !== null) && ($this->service->sermon !== null) ? ' - '.$this->service->sermon->title : '');
+        $sermon = $this->service?->sermon;
+
+        return 'Gottesdienst'.($sermon !== null && $sermon->title !== null ? ' - '.$sermon->title : '');
     }
 
     /**
@@ -430,7 +432,7 @@ class A4WordSpecificLiturgySheet extends AbstractLiturgySheet
                         Html::addHtml($section, '<body>'.str_replace('<br>', '<br />', $html).'</body>');
                     }
                 }
-                $nodes[] = $node->nodeName.' -> '.$node->nodeValue;
+                $nodes[] = $node->nodeName.' -> '.($node->nodeValue ?? '');
             }
         }
     }

@@ -79,7 +79,7 @@ class SermonTextLiturgySheet extends AbstractLiturgySheet
             }
         }
 
-        return $doc->sendToBrowser($this->getFileName($service, ($this->service->sermon !== null ? ' - '.$this->service->sermon->title : '')));
+        return $doc->sendToBrowser($this->getFileName($service, ($this->service->sermon !== null ? ' - '.($this->service->sermon->title ?? '') : '')));
     }
 
     /**
@@ -142,7 +142,7 @@ class SermonTextLiturgySheet extends AbstractLiturgySheet
                         '<body>'.str_replace('<br>', '<br />', (string) $dom->saveHTML($node)).'</body>'
                     );
                 }
-                $nodes[] = $node->nodeName.' -> '.$node->nodeValue;
+                $nodes[] = $node->nodeName.' -> '.($node->nodeValue ?? '');
             }
         }
     }

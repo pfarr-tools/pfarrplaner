@@ -281,6 +281,51 @@ class ODP extends AbstractZIPBasedFileFormat
     }
 
     /**
+     * Require the root element of META-INF/manifest.xml.
+     *
+     * This check lives outside the patching closure because RuntimeException is
+     * a checked exception that cannot be declared on a callable.
+     */
+    private function requireManifestRoot(DOMDocument $doc): DOMElement
+    {
+        $root = $doc->documentElement;
+        if (! $root instanceof DOMElement) {
+            throw new RuntimeException('Invalid manifest.xml (no root)');
+        }
+
+        return $root;
+    }
+
+    /**
+     * Create a complete manifest file-entry element with its two attributes.
+     *
+     * DOMElement creation and attribute assignment may raise DOMException;
+     * keeping them here avoids checked exceptions inside patching closures.
+     */
+    private function createManifestEntry(DOMDocument $doc, string $fullPath, string $mediaType): DOMElement
+    {
+        $entry = $doc->createElementNS(
+            'urn:oasis:names:tc:opendocument:xmlns:manifest:1.0',
+            'manifest:file-entry'
+        );
+        if (! $entry instanceof DOMElement) {
+            throw new RuntimeException('Failed to create manifest file-entry');
+        }
+        $entry->setAttributeNS(
+            'urn:oasis:names:tc:opendocument:xmlns:manifest:1.0',
+            'manifest:full-path',
+            $fullPath
+        );
+        $entry->setAttributeNS(
+            'urn:oasis:names:tc:opendocument:xmlns:manifest:1.0',
+            'manifest:media-type',
+            $mediaType
+        );
+
+        return $entry;
+    }
+
+    /**
      * Ensure META-INF/manifest.xml contains file-entry elements for given paths.
      *
      * @param  array<string,string>  $pathsToMediaTypes
@@ -291,10 +336,7 @@ class ODP extends AbstractZIPBasedFileFormat
             $xp = new DOMXPath($doc);
             $xp->registerNamespace('manifest', 'urn:oasis:names:tc:opendocument:xmlns:manifest:1.0');
 
-            $root = $doc->documentElement;
-            if ($root === null) {
-                throw new RuntimeException('Invalid manifest.xml (no root)');
-            }
+            $root = $this->requireManifestRoot($doc);
 
             // Collect existing full-path entries
             $existing = [];
@@ -316,24 +358,60 @@ class ODP extends AbstractZIPBasedFileFormat
                     continue;
                 }
 
-                $entry = $doc->createElementNS(
-                    'urn:oasis:names:tc:opendocument:xmlns:manifest:1.0',
-                    'manifest:file-entry'
-                );
-                $entry->setAttributeNS(
-                    'urn:oasis:names:tc:opendocument:xmlns:manifest:1.0',
-                    'manifest:full-path',
-                    $fullPath
-                );
-                $entry->setAttributeNS(
-                    'urn:oasis:names:tc:opendocument:xmlns:manifest:1.0',
-                    'manifest:media-type',
-                    $mediaType
-                );
-
-                $root->appendChild($entry);
+                $root->appendChild($this->createManifestEntry($doc, $fullPath, $mediaType));
             }
         });
+    }
+
+    /**
+     * Require the office:document-content root element of content.xml.
+     *
+     * The validation throws a checked exception, therefore it is performed
+     * outside the closure that patches the document.
+     */
+    private function requireOfficeContentRoot(DOMDocument $doc, string $officeNamespace): DOMElement
+    {
+        $root = $doc->documentElement;
+        if ($root === null || $root->namespaceURI !== $officeNamespace || $root->localName !== 'document-content') {
+            throw new RuntimeException('content.xml: unexpected root element');
+        }
+
+        return $root;
+    }
+
+    /**
+     * Create a namespaced element for content.xml patching.
+     *
+     * DOMElement creation may raise DOMException; this helper keeps that
+     * checked exception out of the patching closures.
+     */
+    private function createContentElement(
+        DOMDocument $doc,
+        string $namespace,
+        string $qualifiedName,
+        string $errorMessage
+    ): DOMElement {
+        $element = $doc->createElementNS($namespace, $qualifiedName);
+        if (! $element instanceof DOMElement) {
+            throw new RuntimeException($errorMessage);
+        }
+
+        return $element;
+    }
+
+    /**
+     * Set a namespaced attribute on a content.xml element.
+     *
+     * Attribute assignment may raise DOMException, so it is wrapped here
+     * instead of being called directly from a patching closure.
+     */
+    private function setContentAttribute(
+        DOMElement $element,
+        string $namespace,
+        string $qualifiedName,
+        string $value
+    ): void {
+        $element->setAttributeNS($namespace, $qualifiedName, $value);
     }
 
     /**
@@ -355,18 +433,17 @@ class ODP extends AbstractZIPBasedFileFormat
             $xp->registerNamespace('xlink', $XLINK_NS);
 
             // Root <office:document-content>
-            $root = $doc->documentElement;
-            if ($root === null || $root->namespaceURI !== $OFFICE_NS || $root->localName !== 'document-content') {
-                throw new RuntimeException('content.xml: unexpected root element');
-            }
+            $root = $this->requireOfficeContentRoot($doc, $OFFICE_NS);
 
             // <office:scripts> (direct child of root)
             $scripts = $this->queryFirstNode($xp, '/office:document-content/office:scripts');
             if (! $scripts instanceof DOMNode) {
-                $scripts = $doc->createElementNS($OFFICE_NS, 'office:scripts');
-                if (! $scripts instanceof DOMNode) {
-                    throw new RuntimeException('content.xml: could not create office:scripts');
-                }
+                $scripts = $this->createContentElement(
+                    $doc,
+                    $OFFICE_NS,
+                    'office:scripts',
+                    'content.xml: could not create office:scripts'
+                );
 
                 // Insert scripts early (before office:body if possible)
                 $body = $this->queryFirstNode($xp, '/office:document-content/office:body');
@@ -380,31 +457,37 @@ class ODP extends AbstractZIPBasedFileFormat
             // <office:event-listeners>
             $listeners = $this->queryFirstNode($xp, './office:event-listeners', $scripts);
             if (! $listeners instanceof DOMNode) {
-                $listeners = $doc->createElementNS($OFFICE_NS, 'office:event-listeners');
-                if (! $listeners instanceof DOMNode) {
-                    throw new RuntimeException('content.xml: could not create office:event-listeners');
-                }
+                $listeners = $this->createContentElement(
+                    $doc,
+                    $OFFICE_NS,
+                    'office:event-listeners',
+                    'content.xml: could not create office:event-listeners'
+                );
                 $scripts->appendChild($listeners);
             }
 
             // Find existing listener for this event name
             $query = './script:event-listener[@script:event-name="'.htmlspecialchars($odfEventName, ENT_QUOTES | ENT_XML1).'"]';
-            $listener = $this->queryFirstNode($xp, $query, $listeners);
+            $existingListener = $this->queryFirstNode($xp, $query, $listeners);
 
-            if (! $listener instanceof DOMElement) {
-                $listener = $doc->createElementNS($SCRIPT_NS, 'script:event-listener');
-                if (! $listener instanceof DOMElement) {
-                    throw new RuntimeException('content.xml: invalid script event listener');
-                }
+            if ($existingListener instanceof DOMElement) {
+                $listener = $existingListener;
+            } else {
+                $listener = $this->createContentElement(
+                    $doc,
+                    $SCRIPT_NS,
+                    'script:event-listener',
+                    'content.xml: invalid script event listener'
+                );
                 $listeners->appendChild($listener);
             }
 
             // Set attributes like in your known-good file
-            $listener->setAttributeNS($SCRIPT_NS, 'script:language', 'ooo:script');
-            $listener->setAttributeNS($SCRIPT_NS, 'script:event-name', $odfEventName);
+            $this->setContentAttribute($listener, $SCRIPT_NS, 'script:language', 'ooo:script');
+            $this->setContentAttribute($listener, $SCRIPT_NS, 'script:event-name', $odfEventName);
 
-            $listener->setAttributeNS($XLINK_NS, 'xlink:href', $macroUrl);
-            $listener->setAttributeNS($XLINK_NS, 'xlink:type', 'simple');
+            $this->setContentAttribute($listener, $XLINK_NS, 'xlink:href', $macroUrl);
+            $this->setContentAttribute($listener, $XLINK_NS, 'xlink:type', 'simple');
         });
 
         $this->zip->close();
@@ -451,7 +534,7 @@ class ODP extends AbstractZIPBasedFileFormat
                     continue;
                 }
 
-                $graphicProperties->setAttributeNS($drawNamespace, 'draw:opacity', '85%');
+                $this->setContentAttribute($graphicProperties, $drawNamespace, 'draw:opacity', '85%');
             }
         });
 

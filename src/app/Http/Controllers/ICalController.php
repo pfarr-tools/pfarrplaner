@@ -38,6 +38,7 @@ use App\Models\Service;
 use App\Services\ApiTokenAuthenticator;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\Routing\ResponseFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -67,7 +68,7 @@ class ICalController extends Controller
         $this->checkToken($token);
         $services = Service::with(['location'])
             ->where(
-                function ($query) use ($name) {
+                function (Builder $query) use ($name) {
                     $query->where('pastor', 'like', '%'.$name.'%')
                         ->orWhere('organist', 'like', '%'.$name.'%')
                         ->orWhere('sacristan', 'like', '%'.$name.'%');
@@ -152,10 +153,10 @@ class ICalController extends Controller
         $userId = $user->id;
         $absences = Absence::whereIn('user_id', $users->pluck('id'))
             ->orWhere(
-                function ($query2) use ($userId) {
+                function (Builder $query2) use ($userId) {
                     $query2->whereHas(
                         'replacements',
-                        function ($query) use ($userId) {
+                        function (Builder $query) use ($userId) {
                             $query->where('user_id', $userId);
                         }
                     );

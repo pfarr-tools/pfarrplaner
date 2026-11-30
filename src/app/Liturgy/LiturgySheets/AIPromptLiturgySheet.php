@@ -65,9 +65,10 @@ class AIPromptLiturgySheet extends AbstractLiturgySheet
     {
         $liturgy = $service->liturgical_info;
         $liturgy = is_array($liturgy) ? $liturgy : [];
+        $location = $service->location;
+        $atText = $location === null ? '' : ($location->at_text ?? '');
         $prompt = 'Am '.$service->trueDate()->isoFormat('dddd, DD. MMMM YYYY').', '.$service->timeText().
-            (($service->location !== null && ($service->location->at_text ?? '') !== '') ? ' '.$service->location->at_text : ', '.$service->locationText(
-            ));
+            ($atText !== '' ? ' '.$atText : ', '.$service->locationText());
         $bezeichnung = $liturgy['Bezeichnung'] ?? null;
         if (is_scalar($bezeichnung) && (bool) $bezeichnung) {
             $wochenspruch = $liturgy['Wochenspruch'] ?? [];

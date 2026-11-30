@@ -182,7 +182,9 @@ class FullTextLiturgySheet extends AbstractLiturgySheet
                 }
                 /** @var object{id: mixed, punktzahl: mixed, name: mixed} $eventType */
                 $eventType = $type;
-                if ($eventType->id == $service->konfiapp_event_type) {
+                $eventTypeId = is_scalar($eventType->id) ? (string) $eventType->id : '';
+                $configuredEventType = $service->konfiapp_event_type;
+                if ($configuredEventType !== null && $eventTypeId === (string) $configuredEventType) {
                     $punktzahl = is_scalar($eventType->punktzahl) ? (string) $eventType->punktzahl : '';
                     $name = is_scalar($eventType->name) ? (string) $eventType->name : '';
                     $text = $punktzahl.' '.($punktzahl == 1 ? 'Punkt' : 'Punkte').' in der Kategorie "'.$name.'"';
@@ -241,7 +243,7 @@ class FullTextLiturgySheet extends AbstractLiturgySheet
 
         return $this->service->titleText(
             false
-        ).($this->service->sermon !== null ? ' - '.$this->service->sermon->title : '');
+        ).($this->service->sermon !== null ? ' - '.($this->service->sermon->title ?? '') : '');
     }
 
     /**

@@ -36,6 +36,7 @@ use App\Services\InterstitialService;
 use App\Services\PackageService;
 use App\UI\MenuBuilder;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Session;
@@ -77,18 +78,23 @@ class HandleInertiaRequests extends Middleware
         $packageConfig = json_decode((string) file_get_contents(base_path('package.json')), true);
         $version = $packageConfig['version'];
 
+        // Resolve the session once outside the lazy closures: Request::session()
+        // throws when no session is bound and checked exceptions do not belong
+        // in callables handed to Inertia.
+        $session = $request->session();
+
         $data = array_merge(parent::share($request), [
             'appName' => config('app.name'),
             'appProvider' => config('app.provider'),
             'csrfToken' => csrf_token(),
             'flash' => [
-                'message' => fn () => $request->session()->get('message'),
-                'status' => fn () => $request->session()->get('status'),
-                'type' => fn () => $request->session()->get('type'),
-                'success' => fn () => $request->session()->get('success'),
-                'info' => fn () => $request->session()->get('info'),
-                'warning' => fn () => $request->session()->get('warning'),
-                'error' => fn () => $request->session()->get('error'),
+                'message' => fn () => $session->get('message'),
+                'status' => fn () => $session->get('status'),
+                'type' => fn () => $session->get('type'),
+                'success' => fn () => $session->get('success'),
+                'info' => fn () => $session->get('info'),
+                'warning' => fn () => $session->get('warning'),
+                'error' => fn () => $session->get('error'),
             ],
             'dev' => (bool) config('app.dev'),
             'demo' => config('app.demo_mode'),
@@ -102,7 +108,7 @@ class HandleInertiaRequests extends Middleware
             'activeTab' => request()->input('tab', 'home'),
             'labels' => fn () => config('labels'),
             'bible' => fn () => [
-                'versions' => array_keys((array) config('bible.versions', [])),
+                'versions' => array_keys(Arr::wrap(config('bible.versions', []))),
             ],
         ]);
 
@@ -111,7 +117,7 @@ class HandleInertiaRequests extends Middleware
                 'currentUser' => fn () => $request->user() !== null
                     ? new UserResource($request->user())
                     : null,
-                'sessionId' => fn () => $request->session()->getId(),
+                'sessionId' => fn () => $session->getId(),
                 'menu' => fn () => MenuBuilder::sidebar(),
                 'settings' => fn () => Settings::all($user),
                 'interstitials' => fn () => app(InterstitialService::class)->forUser($user),

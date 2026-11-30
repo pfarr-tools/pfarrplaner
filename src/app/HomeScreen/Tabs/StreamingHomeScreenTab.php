@@ -114,7 +114,7 @@ class StreamingHomeScreenTab extends AbstractHomeScreenTab
         $query = Service::with(['baptisms', 'weddings', 'funerals', 'location'])
             ->between($start, $end)
             ->inCities($this->user()->cities->pluck('id'))
-            ->where(function ($query) use ($includeNew) {
+            ->where(function (Builder $query) use ($includeNew) {
                 $query->where('youtube_url', '!=', '');
                 if ($includeNew) {
                     $query->orWhereIn('location_id', $this->config['locations']);

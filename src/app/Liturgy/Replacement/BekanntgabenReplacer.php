@@ -35,6 +35,7 @@ use App\Imports\OPEventsImport;
 use App\Models\Service;
 use App\Tools\StringTool;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
 
 class BekanntgabenReplacer extends AbstractReplacer
 {
@@ -62,10 +63,12 @@ class BekanntgabenReplacer extends AbstractReplacer
         $lastServiceDate = null;
         $offeringAmount = 0;
         foreach ($lastServices as $lastService) {
-            if ($lastServiceDate === null) {
-                $lastServiceDate = $lastService->trueDate();
+            $serviceDate = $lastService->trueDate();
+            if ($serviceDate === null) {
+                continue;
             }
-            if ($lastServiceDate != $lastService->date) {
+            $lastServiceDate ??= $serviceDate;
+            if (! $serviceDate->equalTo($lastServiceDate)) {
                 continue;
             }
             $x = trim(strtr((string) $lastService->offering_amount, [',' => '.', '€' => '']));
@@ -78,7 +81,7 @@ class BekanntgabenReplacer extends AbstractReplacer
             ->displayable()
             ->whereHas(
                 'day',
-                function ($query) use ($service, $nextWeek, $city) {
+                function (Builder $query) use ($service, $nextWeek, $city) {
                     $query->where('date', '>=', $service->trueDate());
                     $query->where('date', '<=', $nextWeek);
                     $query->where('city_id', $city->id);
@@ -100,7 +103,7 @@ class BekanntgabenReplacer extends AbstractReplacer
         $fmt = new \NumberFormatter('de_DE', \NumberFormatter::CURRENCY);
 
         $text = 'Herzlichen Dank für das Opfer der Gottesdienste vom '
-            .$lastServiceDate?->format('d.m.Y').' in Höhe von '
+            .($lastServiceDate?->format('d.m.Y') ?? '').' in Höhe von '
             .$fmt->formatCurrency($offeringAmount, 'EUR').'.'
             .PHP_EOL.PHP_EOL;
 

@@ -34,6 +34,7 @@ use App\Liturgy\ItemHelpers\PsalmItemHelper;
 use App\Liturgy\ItemHelpers\SongItemHelper;
 use App\Models\Calendar\Occurence;
 use App\Models\Liturgy\Item;
+use App\Models\People\User;
 use App\Models\Places\City;
 use App\Models\Rites\Baptism;
 use App\Models\Rites\Funeral;
@@ -41,6 +42,7 @@ use App\Models\Rites\Wedding;
 use App\Models\Scopes\ServicesOnlyScope;
 use App\Services\NameService;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
@@ -90,11 +92,13 @@ class Announcements
     {
         $this->service = $service;
         if ($city instanceof City) {
-            $city = [$city->id];
-        } elseif (! is_array($city)) {
-            $city = [$city];
+            $cityIds = [$city->id];
+        } elseif (is_array($city)) {
+            $cityIds = $city;
+        } else {
+            $cityIds = [$city];
         }
-        $city = City::whereIn('id', $city)->get();
+        $cities = City::whereIn('id', $cityIds)->get();
         $this->eventListKeyFormat = $eventListKeyFormat;
 
         /** @var Carbon $serviceDate Service date provided by the datetime cast. */
@@ -108,13 +112,13 @@ class Announcements
 
         $events = Occurence::with('event')
             ->between($serviceDate->copy()->addHours(2), $nextWeek)
-            ->whereHas('service', function ($query) use ($service, $city, $excludeRegularWeekly) {
+            ->whereHas('service', function (Builder $query) use ($service, $cities, $excludeRegularWeekly) {
                 $query->withoutGlobalScope(ServicesOnlyScope::class);
                 $query->where('id', '!=', $service->id);
-                $query->inCities($city)->displayable($service->date);
+                $query->inCities($cities)->displayable($service->date);
                 if ($excludeRegularWeekly ?? false) {
                     // do not include events that are (1) not services and (2) repeat every week
-                    $query->where(function ($q2) {
+                    $query->where(function (Builder $q2) {
                         $q2->where('event_class', 'service')
                             ->orWhere('rrule', 'not like', '%FREQ=WEEKLY;INTERVAL=1%');
                     });
@@ -124,13 +128,13 @@ class Announcements
             ->get();
 
         // expand multi-full-day events to each of the days
-        $this->events = static::expandMultiDayEvents($events)->groupBy(function ($event) {
+        $this->events = static::expandMultiDayEvents($events)->groupBy(function (Occurence $event) {
             return $event->start->setTimezone('Europe/Berlin')->isoFormat($this->eventListKeyFormat);
         });
 
         $this->featuredEvents = Occurence::with('event')
-            ->whereHas('service', function ($query) use ($service, $city) {
-                $query->inCities($city)->displayable($service->date);
+            ->whereHas('service', function (Builder $query) use ($service, $cities) {
+                $query->inCities($cities)->displayable($service->date);
             })
             ->adRunningAt('bekanntgaben', $serviceDate)
             ->orderBy('start')
@@ -139,8 +143,8 @@ class Announcements
         $this->funerals = Funeral::where('announcement', $serviceDate->format('Y-m-d'))
             ->whereHas(
                 'service',
-                function ($query) use ($service, $city) {
-                    $query->inCities($city)
+                function (Builder $query) use ($service, $cities) {
+                    $query->inCities($cities)
                         ->displayable($service->date);
                 }
             )
@@ -150,14 +154,14 @@ class Announcements
         $weddings = Wedding::with('service')
             ->whereHas(
                 'service',
-                function ($query) use ($serviceDate, $nextWeek, $city) {
+                function (Builder $query) use ($serviceDate, $nextWeek, $cities) {
                     $query->between($serviceDate, $nextWeek)
-                        ->inCities($city)
+                        ->inCities($cities)
                         ->displayable($serviceDate)
                         ->ordered();
                 }
             )->get()
-            ->groupBy(function ($rite) use ($serviceDate) {
+            ->groupBy(function (Wedding $rite) use ($serviceDate) {
                 /** @var Service $riteService Service relation of the rite. */
                 $riteService = $rite->service;
                 /** @var Carbon $riteDate Service date provided by the datetime cast. */
@@ -167,7 +171,7 @@ class Announcements
                 )) ? 'heute' : 'am '.$riteDate->isoFormat('dddd, DD. MMMM,');
 
                 return 'Im Gottesdienst '.$day.' um '.$riteService->timeText(
-                ).' in '.$riteService->city?->name;
+                ).' in '.($riteService->city->name ?? '');
             });
         $this->weddings = $weddings;
 
@@ -175,20 +179,20 @@ class Announcements
         $baptisms = Baptism::with('service')
             ->whereHas(
                 'service',
-                function ($query) use ($serviceDate, $nextWeek, $city) {
+                function (Builder $query) use ($serviceDate, $nextWeek, $cities) {
                     $query->between($serviceDate, $nextWeek)
-                        ->inCities($city)
+                        ->inCities($cities)
                         ->displayable($serviceDate)
                         ->ordered();
                 }
             )->get()
-            ->reject(function ($rite) use ($service) {
+            ->reject(function (Baptism $rite) use ($service) {
                 /** @var Service $riteService Service relation of the rite. */
                 $riteService = $rite->service;
 
                 return $riteService->id == $service->id;
             })
-            ->groupBy(function ($rite) use ($serviceDate) {
+            ->groupBy(function (Baptism $rite) use ($serviceDate) {
                 /** @var Service $riteService Service relation of the rite. */
                 $riteService = $rite->service;
                 /** @var Carbon $riteDate Service date provided by the datetime cast. */
@@ -198,7 +202,7 @@ class Announcements
                 )) ? 'heute' : 'am '.$riteDate->isoFormat('dddd, DD. MMMM,');
 
                 return 'Im Gottesdienst '.$day.' um '.$riteService->timeText(
-                ).' in '.$riteService->city?->name;
+                ).' in '.($riteService->city->name ?? '');
             });
         $this->baptisms = $baptisms;
     }
@@ -231,7 +235,7 @@ class Announcements
             }
         }
 
-        return $separator !== null && $separator !== '' ? self::stringify(collect($result)->reject(function ($item) {
+        return $separator !== null && $separator !== '' ? self::stringify(collect($result)->reject(function (mixed $item) {
             return $item == '';
         })->join($separator)) : $result;
     }
@@ -280,7 +284,7 @@ class Announcements
             $paragraphs[] = implode(' ', [
                 (string) $day,
                 self::stringify(Str::choice($baptisms->count(), 'wird', 'werden')),
-                $baptisms->map(function ($baptism) {
+                $baptisms->map(function (Baptism $baptism) {
                     return NameService::fromName(self::stringify($baptism->candidate_name))->format(NameService::FIRST_LAST);
                 })->join(', ', 'und'),
                 'getauft.',
@@ -303,10 +307,12 @@ class Announcements
         if ($this->funerals->count() == 0) {
             return [];
         }
+        /** @var Carbon $announcementDate Service date provided by the datetime cast. */
+        $announcementDate = $this->service->date;
         $paragraphs = collect([
             '',
         ])->merge(
-            $this->funerals->map(function ($funeral) {
+            $this->funerals->map(function (object $funeral) use ($announcementDate) {
                 $funeralService = $funeral->service;
                 if ($funeralService === null) {
                     return '';
@@ -328,7 +334,7 @@ class Announcements
                     .($buriedAddress !== '' ? ', '.$buriedAddress.',' : '')
                     .(! empty($funeral->age) ? ' im Alter von '.$funeral->age.' Jahren' : '')
                     .' verstorben. Die '.self::stringify($funeral->type)
-                    .($funeralDate < $this->service->date ? ' fand bereits am ' : ' findet am ')
+                    .($funeralDate !== null && $funeralDate < $announcementDate ? ' fand bereits am ' : ' findet am ')
                     .($funeralDate?->isoFormat('dddd, DD. MMMM') ?? '').', um '.$funeralService->timeText()
                     .' '.$location.' statt.';
             })
@@ -355,7 +361,7 @@ class Announcements
             $paragraphs[] = implode(' ', [
                 (string) $day,
                 'werden',
-                $weddings->map(function ($wedding) {
+                $weddings->map(function (Wedding $wedding) {
                     /** @var string $spouse1 Formatted name of the first spouse. */
                     $spouse1 = NameService::fromName(self::stringify($wedding->spouse1_name))->format(NameService::FIRST_LAST);
                     /** @var string $spouse2 Formatted name of the second spouse. */
@@ -417,7 +423,7 @@ class Announcements
             }
         }
         $afterAnnouncements = false;
-        $finalSong = $liturgy->filter(function ($item) use (&$afterAnnouncements) {
+        $finalSong = $liturgy->filter(function (Item $item) use (&$afterAnnouncements) {
             if (in_array($item->title, ['Abkündigungen', 'Ankündigungen', 'Bekanntgaben', 'Bekanntmachungen'], true)) {
                 $afterAnnouncements = true;
             }
@@ -544,7 +550,7 @@ class Announcements
                 $paragraphs[] = ($eventService->is_allday ? '' : $eventService->timeText().$this->tab())
                     .Str::replace('&', '&amp;', self::stringify($eventService->titleText(false, false)))
                     .(count($pastors ?? []) > 0 ?
-                        ' mit '.$pastors->map(function ($pastor) {
+                        ' mit '.$pastors->map(function (User $pastor) {
                             return NameService::fromUser($pastor)->format(NameService::TITLE_FIRST_LAST);
                         })->join(', ')
                         : '')
@@ -642,11 +648,11 @@ class Announcements
     {
         $paragraphs = [];
         if ($lastService !== '') {
-            $lastService = Carbon::parse($lastService);
+            $lastServiceDate = Carbon::parse($lastService);
             if ($offerings == "0,00\u{A0}€") {
                 $offerings = '';
             }
-            $paragraphs[] = 'Das Opfer vom letzten '.$lastService->isoFormat('dddd').' ergab '.($offerings ?: '______________').'.';
+            $paragraphs[] = 'Das Opfer vom letzten '.$lastServiceDate->isoFormat('dddd').' ergab '.($offerings ?: '______________').'.';
         }
 
         return $paragraphs;

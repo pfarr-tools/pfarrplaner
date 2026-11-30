@@ -49,7 +49,6 @@ use App\Models\Seating\SeatingSection;
 use App\Models\ServiceGroup;
 use App\Services\RoleService;
 use Database\Seeders\RoleSeeder;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Seeder;
 use Illuminate\Foundation\Testing\DatabaseTruncation;
 use Illuminate\Support\Str;
@@ -58,6 +57,20 @@ use Laravel\Dusk\Browser;
 abstract class AbstractModelBrowserTest extends DuskTestCase
 {
     use DatabaseTruncation;
+
+    /**
+     * Führt den Dusk-Callback sofort aus, damit geprüfte Ausnahmen nachvollziehbar bleiben.
+     *
+     * @param  \Closure  $callback  Callback, der die Browser-Instanzen erhält.
+     *
+     * @param-immediately-invoked-callable  $callback
+     *
+     * @return Browser|void
+     */
+    public function browse(\Closure $callback)
+    {
+        return parent::browse($callback);
+    }
 
     /**
      * Zu testende Modellklasse, sofern eine konkrete Browser-Testklasse sie festlegt.
@@ -167,7 +180,7 @@ abstract class AbstractModelBrowserTest extends DuskTestCase
     }
 
     /**
-     * @return array<int, array{0: class-string<BaseAbstractModel>}>
+     * @return list<array{0: class-string<BaseAbstractModel>}>
      */
     protected static function browserModelProvider(): array
     {
@@ -205,7 +218,7 @@ abstract class AbstractModelBrowserTest extends DuskTestCase
 
     /**
      * @param  class-string<BaseAbstractModel>  $modelClass
-     * @return string[]
+     * @return list<string>
      */
     protected static function getGetRouteVerbs(string $modelClass): array
     {
@@ -241,11 +254,10 @@ abstract class AbstractModelBrowserTest extends DuskTestCase
 
     /**
      * @param  class-string<BaseAbstractModel>  $modelClass
-     * @return Model&BaseAbstractModel
      */
-    protected function createBrowserModel(string $modelClass): Model
+    protected function createBrowserModel(string $modelClass): BaseAbstractModel
     {
-        /** @var Model&BaseAbstractModel $model */
+        /** @var BaseAbstractModel $model */
         $model = $modelClass::factory()->create();
         $field = $this->browserFieldName($modelClass, $model);
 
@@ -263,9 +275,9 @@ abstract class AbstractModelBrowserTest extends DuskTestCase
     /**
      * Ensure the browser user can see city-scoped models created by factories.
      *
-     * @param  Model&BaseAbstractModel  $model
+     * @param  BaseAbstractModel  $model  Modell, dessen Stadtzugriff vorbereitet wird.
      */
-    protected function prepareBrowserAccessForModel(Model $model): void
+    protected function prepareBrowserAccessForModel(BaseAbstractModel $model): void
     {
         $cityId = $model->getAttribute('city_id');
         if ((! is_int($cityId) && ! is_string($cityId)) || $cityId === '' || $cityId === 0) {
@@ -281,9 +293,9 @@ abstract class AbstractModelBrowserTest extends DuskTestCase
 
     /**
      * @param  class-string<BaseAbstractModel>  $modelClass
-     * @param  Model&BaseAbstractModel  $model
+     * @param  BaseAbstractModel  $model  Modell, dessen Textfeld bestimmt wird.
      */
-    protected function browserFieldName(string $modelClass, Model $model): ?string
+    protected function browserFieldName(string $modelClass, BaseAbstractModel $model): ?string
     {
         foreach (self::MODEL_FIELD_CANDIDATES as $field) {
             if (array_key_exists($field, $model->getAttributes())) {
@@ -310,10 +322,10 @@ abstract class AbstractModelBrowserTest extends DuskTestCase
 
     /**
      * @param  class-string<BaseAbstractModel>  $modelClass
-     * @param  (Model&BaseAbstractModel)|null  $model  Model whose displayed text is expected.
+     * @param  BaseAbstractModel|null  $model  Model whose displayed text is expected.
      * @return string Text that the browser should find on the model page.
      */
-    protected function expectedBrowserText(string $modelClass, ?Model $model = null): string
+    protected function expectedBrowserText(string $modelClass, ?BaseAbstractModel $model = null): string
     {
         if ($model !== null) {
             $field = $this->browserFieldName($modelClass, $model);
@@ -339,10 +351,10 @@ abstract class AbstractModelBrowserTest extends DuskTestCase
 
     /**
      * @param  class-string<BaseAbstractModel>  $modelClass
-     * @param  (Model&BaseAbstractModel)|null  $model  Model passed as the route parameter, if any.
+     * @param  BaseAbstractModel|null  $model  Model passed as the route parameter, if any.
      * @return string Absolute URL for the requested model verb.
      */
-    protected function routeForVerb(string $modelClass, string $verb, ?Model $model = null): string
+    protected function routeForVerb(string $modelClass, string $verb, ?BaseAbstractModel $model = null): string
     {
         $routeName = $modelClass::getSingleRouteName('web', $verb);
         $key = $model?->getKey();
