@@ -81,19 +81,38 @@ abstract class AbstractCSVReport extends AbstractReport
             throw new \RuntimeException('Temporäre CSV-Datei konnte nicht geöffnet werden.');
         }
         if (isset($records[0])) {
-            fputcsv($handle, array_keys($records[0]));
+            fputcsv($handle, array_map(self::escapeFormulaInCsvCell(...), array_keys($records[0])));
         }
 
         foreach ($records as $record) {
-            fputcsv($handle, array_map(
+            $values = array_map(
                 static fn (mixed $value): bool|float|int|string|null => is_scalar($value) || $value === null ? $value : null,
                 array_values($record)
+            );
+            fputcsv($handle, array_map(
+                self::escapeFormulaInCsvCell(...),
+                $values
             ));
         }
         fclose($handle);
 
         return Response::download($tempFile, $fileName, $headers)->deleteFileAfterSend(true);
 
+    }
+
+    /**
+     * Prefix spreadsheet formula markers so CSV text is treated as a literal cell.
+     *
+     * @param  bool|float|int|string|null  $value  CSV cell value.
+     * @return bool|float|int|string|null Escaped string value or the original non-string value.
+     */
+    public static function escapeFormulaInCsvCell(bool|float|int|string|null $value): bool|float|int|string|null
+    {
+        if (! is_string($value)) {
+            return $value;
+        }
+
+        return preg_match('/^[=+@\\t\\0\\r\\n-]/', $value) === 1 ? "'".$value : $value;
     }
 
     /**
