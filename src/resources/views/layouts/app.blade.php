@@ -211,16 +211,16 @@
     <!-- jQuery -->
     <script>
         @auth
-        window.Laravel = {!! json_encode([
+        window.Laravel = {{ Illuminate\Support\Js::from([
             'csrfToken' => csrf_token(),
-        ]) !!};
+        ]) }};
         @endauth
         @guest
         window.Laravel = {};
         @endguest
         window._asset = '{{ asset('') }}';
 
-        window.Laravel.loggedIn = {{ json_encode(!Auth::guest()) }};
+        window.Laravel.loggedIn = {{ Illuminate\Support\Js::from(!Auth::guest()) }};
         window.Laravel.timeout = {{ config('session.lifetime') * 60000 - 30000 }};
         window.Laravel.expires = new Date('{!! \Carbon\Carbon::now()->addMinutes((int) config('session.lifetime'))->toIso8601String() !!}');
 

@@ -3,7 +3,7 @@ asvs_version,requirement_id,level,chapter_id,chapter_name,section_id,section_nam
 5.0.0,V1.1.2,2,V1,Encoding and Sanitization,V1.1,Encoding and Sanitization Architecture,zu prüfen,offen,,#225
 5.0.0,V1.2.1,1,V1,Encoding and Sanitization,V1.2,Injection Prevention,zu prüfen,offen,,#225
 5.0.0,V1.2.2,1,V1,Encoding and Sanitization,V1.2,Injection Prevention,zu prüfen,offen,,#225
-5.0.0,V1.2.3,1,V1,Encoding and Sanitization,V1.2,Injection Prevention,zu prüfen,offen,,#225
+5.0.0,V1.2.3,1,V1,Encoding and Sanitization,V1.2,Injection Prevention,anwendbar,erfüllt,"src/resources/views/app.blade.php and layouts/app.blade.php serialize dynamic inline-script values with Illuminate\Support\Js::from; tests/Unit/JavaScriptSerializationUnitTest.php verifies script delimiters are escaped",
 5.0.0,V1.2.4,1,V1,Encoding and Sanitization,V1.2,Injection Prevention,anwendbar,erfüllt,"Quellcodeprüfung src/app: dynamische Werte in Query Buildern und DB::select sind gebunden; Raw-Ausdrücke sind feste SQL-Formeln; UserController verwendet festes treiberabhängiges Namensfragment plus gebundenes LIKE; RestoreFromQueryLog führt ausschließlich archivierte interne SQL-Statements nach expliziter Konsolenbestätigung aus",
 5.0.0,V1.2.5,1,V1,Encoding and Sanitization,V1.2,Injection Prevention,anwendbar,erfüllt,"src/app/Liturgy/Music/ABCMusic.php; src/app/Services/QRService.php; tests/Unit/ABCMusicUnitTest.php; PHPStan, Psalm taint analysis",#227
 5.0.0,V1.2.6,2,V1,Encoding and Sanitization,V1.2,Injection Prevention,nicht anwendbar,geprüft,"src/composer.json; Suche nach LDAP-Aufrufen und LDAP-Konfiguration in src/app, src/config, src/routes ohne Treffer",

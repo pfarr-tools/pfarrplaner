@@ -36,32 +36,32 @@
     <!-- jQuery -->
     <script>
         @auth
-        window.Laravel = {!! json_encode([
+        window.Laravel = {{ Illuminate\Support\Js::from([
             'csrfToken' => csrf_token(),
-        ]) !!};
+        ]) }};
         @endauth
         @guest
         window.Laravel = {};
         @endguest
 
-        window.Laravel.loggedIn = {{ json_encode(!Auth::guest()) }};
+        window.Laravel.loggedIn = {{ Illuminate\Support\Js::from(!Auth::guest()) }};
         window.Laravel.timeout = {{ config('session.lifetime') * 60000 - 30000 }};
         window.Laravel.expires = new Date('{!! \Carbon\Carbon::now()->addMinutes((int) config('session.lifetime'))->toIso8601String() !!}');
         @auth
-        window.Laravel.permissions = {!! json_encode(Auth::user()->getAllPermissions()->pluck('name')) !!};
+        window.Laravel.permissions = {{ Illuminate\Support\Js::from(Auth::user()->getAllPermissions()->pluck('name')) }};
         @endauth
         @guest
         window.Laravel.permissions = [];
         @endguest
 
         window.Laravel.assetUrl = '{{ asset('') }}';
-        window.Laravel.realtime = {!! json_encode([
+        window.Laravel.realtime = {{ Illuminate\Support\Js::from([
             'key' => config('broadcasting.connections.pusher.key'),
             'cluster' => config('broadcasting.connections.pusher.options.cluster') ?: 'mt1',
             'host' => request()->getHost(),
             'port' => (int) config('broadcasting.connections.pusher.options.client_port'),
             'scheme' => config('broadcasting.connections.pusher.scheme'),
-        ]) !!};
+        ]) }};
     </script>
     <!-- other libraries -->
     @yield('scripts')
