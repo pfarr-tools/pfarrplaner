@@ -163,6 +163,15 @@ vollständige CSP-Ausarbeitung ist in
 nachverfolgt. Der authentifizierte Bereich ist mit diesem öffentlichen
 Baseline-Crawl nicht abgedeckt.
 
+OWASP ASVS 5.0.0 Level 2 ist die interne Sicherheitsreview-Baseline. Das
+technische Handbuch enthält eine versionierte Inventur der 253 Anforderungen
+aus Level 1 und 2 in
+[`asvs-5.0.0-l2-checkliste.csv`](docs/manual/technikhandbuch/asvs-5.0.0-l2-checkliste.csv).
+Einträge starten offen und sind kein Konformitätsnachweis. Anwendbarkeit,
+Prüfbelege und bestätigte Lücken werden in
+[Issue #225](https://github.com/pfarr-tools/pfarrplaner/issues/225)
+nachgehalten. Dieses interne Ziel behauptet keine Zertifizierung.
+
 ## Regelmäßige CI-Metriken
 
 Der Workflow `Qualität` läuft zusätzlich zu Pull Requests wöchentlich montags

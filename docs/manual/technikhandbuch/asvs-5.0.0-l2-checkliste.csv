@@ -1,0 +1,254 @@
+asvs_version,requirement_id,level,chapter_id,chapter_name,section_id,section_name,applicability,review_status,evidence,gap_issue
+5.0.0,V1.1.1,2,V1,Encoding and Sanitization,V1.1,Encoding and Sanitization Architecture,zu prüfen,offen,,#225
+5.0.0,V1.1.2,2,V1,Encoding and Sanitization,V1.1,Encoding and Sanitization Architecture,zu prüfen,offen,,#225
+5.0.0,V1.2.1,1,V1,Encoding and Sanitization,V1.2,Injection Prevention,zu prüfen,offen,,#225
+5.0.0,V1.2.2,1,V1,Encoding and Sanitization,V1.2,Injection Prevention,zu prüfen,offen,,#225
+5.0.0,V1.2.3,1,V1,Encoding and Sanitization,V1.2,Injection Prevention,zu prüfen,offen,,#225
+5.0.0,V1.2.4,1,V1,Encoding and Sanitization,V1.2,Injection Prevention,zu prüfen,offen,,#225
+5.0.0,V1.2.5,1,V1,Encoding and Sanitization,V1.2,Injection Prevention,zu prüfen,offen,,#225
+5.0.0,V1.2.6,2,V1,Encoding and Sanitization,V1.2,Injection Prevention,zu prüfen,offen,,#225
+5.0.0,V1.2.7,2,V1,Encoding and Sanitization,V1.2,Injection Prevention,zu prüfen,offen,,#225
+5.0.0,V1.2.8,2,V1,Encoding and Sanitization,V1.2,Injection Prevention,zu prüfen,offen,,#225
+5.0.0,V1.2.9,2,V1,Encoding and Sanitization,V1.2,Injection Prevention,zu prüfen,offen,,#225
+5.0.0,V1.3.1,1,V1,Encoding and Sanitization,V1.3,Sanitization,zu prüfen,offen,,#225
+5.0.0,V1.3.2,1,V1,Encoding and Sanitization,V1.3,Sanitization,zu prüfen,offen,,#225
+5.0.0,V1.3.3,2,V1,Encoding and Sanitization,V1.3,Sanitization,zu prüfen,offen,,#225
+5.0.0,V1.3.4,2,V1,Encoding and Sanitization,V1.3,Sanitization,zu prüfen,offen,,#225
+5.0.0,V1.3.5,2,V1,Encoding and Sanitization,V1.3,Sanitization,zu prüfen,offen,,#225
+5.0.0,V1.3.6,2,V1,Encoding and Sanitization,V1.3,Sanitization,zu prüfen,offen,,#225
+5.0.0,V1.3.7,2,V1,Encoding and Sanitization,V1.3,Sanitization,zu prüfen,offen,,#225
+5.0.0,V1.3.8,2,V1,Encoding and Sanitization,V1.3,Sanitization,zu prüfen,offen,,#225
+5.0.0,V1.3.9,2,V1,Encoding and Sanitization,V1.3,Sanitization,zu prüfen,offen,,#225
+5.0.0,V1.3.10,2,V1,Encoding and Sanitization,V1.3,Sanitization,zu prüfen,offen,,#225
+5.0.0,V1.3.11,2,V1,Encoding and Sanitization,V1.3,Sanitization,zu prüfen,offen,,#225
+5.0.0,V1.4.1,2,V1,Encoding and Sanitization,V1.4,"Memory, String, and Unmanaged Code",zu prüfen,offen,,#225
+5.0.0,V1.4.2,2,V1,Encoding and Sanitization,V1.4,"Memory, String, and Unmanaged Code",zu prüfen,offen,,#225
+5.0.0,V1.4.3,2,V1,Encoding and Sanitization,V1.4,"Memory, String, and Unmanaged Code",zu prüfen,offen,,#225
+5.0.0,V1.5.1,1,V1,Encoding and Sanitization,V1.5,Safe Deserialization,zu prüfen,offen,,#225
+5.0.0,V1.5.2,2,V1,Encoding and Sanitization,V1.5,Safe Deserialization,zu prüfen,offen,,#225
+5.0.0,V2.1.1,1,V2,Validation and Business Logic,V2.1,Validation and Business Logic Documentation,zu prüfen,offen,,#225
+5.0.0,V2.1.2,2,V2,Validation and Business Logic,V2.1,Validation and Business Logic Documentation,zu prüfen,offen,,#225
+5.0.0,V2.1.3,2,V2,Validation and Business Logic,V2.1,Validation and Business Logic Documentation,zu prüfen,offen,,#225
+5.0.0,V2.2.1,1,V2,Validation and Business Logic,V2.2,Input Validation,zu prüfen,offen,,#225
+5.0.0,V2.2.2,1,V2,Validation and Business Logic,V2.2,Input Validation,zu prüfen,offen,,#225
+5.0.0,V2.2.3,2,V2,Validation and Business Logic,V2.2,Input Validation,zu prüfen,offen,,#225
+5.0.0,V2.3.1,1,V2,Validation and Business Logic,V2.3,Business Logic Security,zu prüfen,offen,,#225
+5.0.0,V2.3.2,2,V2,Validation and Business Logic,V2.3,Business Logic Security,zu prüfen,offen,,#225
+5.0.0,V2.3.3,2,V2,Validation and Business Logic,V2.3,Business Logic Security,zu prüfen,offen,,#225
+5.0.0,V2.3.4,2,V2,Validation and Business Logic,V2.3,Business Logic Security,zu prüfen,offen,,#225
+5.0.0,V2.4.1,2,V2,Validation and Business Logic,V2.4,Anti-automation,zu prüfen,offen,,#225
+5.0.0,V3.2.1,1,V3,Web Frontend Security,V3.2,Unintended Content Interpretation,zu prüfen,offen,,#225
+5.0.0,V3.2.2,1,V3,Web Frontend Security,V3.2,Unintended Content Interpretation,zu prüfen,offen,,#225
+5.0.0,V3.3.1,1,V3,Web Frontend Security,V3.3,Cookie Setup,zu prüfen,offen,,#225
+5.0.0,V3.3.2,2,V3,Web Frontend Security,V3.3,Cookie Setup,zu prüfen,offen,,#225
+5.0.0,V3.3.3,2,V3,Web Frontend Security,V3.3,Cookie Setup,zu prüfen,offen,,#225
+5.0.0,V3.3.4,2,V3,Web Frontend Security,V3.3,Cookie Setup,zu prüfen,offen,,#225
+5.0.0,V3.4.1,1,V3,Web Frontend Security,V3.4,Browser Security Mechanism Headers,zu prüfen,offen,,#225
+5.0.0,V3.4.2,1,V3,Web Frontend Security,V3.4,Browser Security Mechanism Headers,zu prüfen,offen,,#225
+5.0.0,V3.4.3,2,V3,Web Frontend Security,V3.4,Browser Security Mechanism Headers,zu prüfen,offen,,#225
+5.0.0,V3.4.4,2,V3,Web Frontend Security,V3.4,Browser Security Mechanism Headers,zu prüfen,offen,,#225
+5.0.0,V3.4.5,2,V3,Web Frontend Security,V3.4,Browser Security Mechanism Headers,zu prüfen,offen,,#225
+5.0.0,V3.4.6,2,V3,Web Frontend Security,V3.4,Browser Security Mechanism Headers,zu prüfen,offen,,#225
+5.0.0,V3.5.1,1,V3,Web Frontend Security,V3.5,Browser Origin Separation,zu prüfen,offen,,#225
+5.0.0,V3.5.2,1,V3,Web Frontend Security,V3.5,Browser Origin Separation,zu prüfen,offen,,#225
+5.0.0,V3.5.3,1,V3,Web Frontend Security,V3.5,Browser Origin Separation,zu prüfen,offen,,#225
+5.0.0,V3.5.4,2,V3,Web Frontend Security,V3.5,Browser Origin Separation,zu prüfen,offen,,#225
+5.0.0,V3.5.5,2,V3,Web Frontend Security,V3.5,Browser Origin Separation,zu prüfen,offen,,#225
+5.0.0,V3.7.1,2,V3,Web Frontend Security,V3.7,Other Browser Security Considerations,zu prüfen,offen,,#225
+5.0.0,V3.7.2,2,V3,Web Frontend Security,V3.7,Other Browser Security Considerations,zu prüfen,offen,,#225
+5.0.0,V4.1.1,1,V4,API and Web Service,V4.1,Generic Web Service Security,zu prüfen,offen,,#225
+5.0.0,V4.1.2,2,V4,API and Web Service,V4.1,Generic Web Service Security,zu prüfen,offen,,#225
+5.0.0,V4.1.3,2,V4,API and Web Service,V4.1,Generic Web Service Security,zu prüfen,offen,,#225
+5.0.0,V4.2.1,2,V4,API and Web Service,V4.2,HTTP Message Structure Validation,zu prüfen,offen,,#225
+5.0.0,V4.3.1,2,V4,API and Web Service,V4.3,GraphQL,zu prüfen,offen,,#225
+5.0.0,V4.3.2,2,V4,API and Web Service,V4.3,GraphQL,zu prüfen,offen,,#225
+5.0.0,V4.4.1,1,V4,API and Web Service,V4.4,WebSocket,zu prüfen,offen,,#225
+5.0.0,V4.4.2,2,V4,API and Web Service,V4.4,WebSocket,zu prüfen,offen,,#225
+5.0.0,V4.4.3,2,V4,API and Web Service,V4.4,WebSocket,zu prüfen,offen,,#225
+5.0.0,V4.4.4,2,V4,API and Web Service,V4.4,WebSocket,zu prüfen,offen,,#225
+5.0.0,V5.1.1,2,V5,File Handling,V5.1,File Handling Documentation,zu prüfen,offen,,#225
+5.0.0,V5.2.1,1,V5,File Handling,V5.2,File Upload and Content,zu prüfen,offen,,#225
+5.0.0,V5.2.2,1,V5,File Handling,V5.2,File Upload and Content,zu prüfen,offen,,#225
+5.0.0,V5.2.3,2,V5,File Handling,V5.2,File Upload and Content,zu prüfen,offen,,#225
+5.0.0,V5.3.1,1,V5,File Handling,V5.3,File Storage,zu prüfen,offen,,#225
+5.0.0,V5.3.2,1,V5,File Handling,V5.3,File Storage,zu prüfen,offen,,#225
+5.0.0,V5.4.1,2,V5,File Handling,V5.4,File Download,zu prüfen,offen,,#225
+5.0.0,V5.4.2,2,V5,File Handling,V5.4,File Download,zu prüfen,offen,,#225
+5.0.0,V5.4.3,2,V5,File Handling,V5.4,File Download,zu prüfen,offen,,#225
+5.0.0,V6.1.1,1,V6,Authentication,V6.1,Authentication Documentation,zu prüfen,offen,,#225
+5.0.0,V6.1.2,2,V6,Authentication,V6.1,Authentication Documentation,zu prüfen,offen,,#225
+5.0.0,V6.1.3,2,V6,Authentication,V6.1,Authentication Documentation,zu prüfen,offen,,#225
+5.0.0,V6.2.1,1,V6,Authentication,V6.2,Password Security,zu prüfen,offen,,#225
+5.0.0,V6.2.2,1,V6,Authentication,V6.2,Password Security,zu prüfen,offen,,#225
+5.0.0,V6.2.3,1,V6,Authentication,V6.2,Password Security,zu prüfen,offen,,#225
+5.0.0,V6.2.4,1,V6,Authentication,V6.2,Password Security,zu prüfen,offen,,#225
+5.0.0,V6.2.5,1,V6,Authentication,V6.2,Password Security,zu prüfen,offen,,#225
+5.0.0,V6.2.6,1,V6,Authentication,V6.2,Password Security,zu prüfen,offen,,#225
+5.0.0,V6.2.7,1,V6,Authentication,V6.2,Password Security,zu prüfen,offen,,#225
+5.0.0,V6.2.8,1,V6,Authentication,V6.2,Password Security,zu prüfen,offen,,#225
+5.0.0,V6.2.9,2,V6,Authentication,V6.2,Password Security,zu prüfen,offen,,#225
+5.0.0,V6.2.10,2,V6,Authentication,V6.2,Password Security,zu prüfen,offen,,#225
+5.0.0,V6.2.11,2,V6,Authentication,V6.2,Password Security,zu prüfen,offen,,#225
+5.0.0,V6.2.12,2,V6,Authentication,V6.2,Password Security,zu prüfen,offen,,#225
+5.0.0,V6.3.1,1,V6,Authentication,V6.3,General Authentication Security,zu prüfen,offen,,#225
+5.0.0,V6.3.2,1,V6,Authentication,V6.3,General Authentication Security,zu prüfen,offen,,#225
+5.0.0,V6.3.3,2,V6,Authentication,V6.3,General Authentication Security,zu prüfen,offen,,#225
+5.0.0,V6.3.4,2,V6,Authentication,V6.3,General Authentication Security,zu prüfen,offen,,#225
+5.0.0,V6.4.1,1,V6,Authentication,V6.4,Authentication Factor Lifecycle and Recovery,zu prüfen,offen,,#225
+5.0.0,V6.4.2,1,V6,Authentication,V6.4,Authentication Factor Lifecycle and Recovery,zu prüfen,offen,,#225
+5.0.0,V6.4.3,2,V6,Authentication,V6.4,Authentication Factor Lifecycle and Recovery,zu prüfen,offen,,#225
+5.0.0,V6.4.4,2,V6,Authentication,V6.4,Authentication Factor Lifecycle and Recovery,zu prüfen,offen,,#225
+5.0.0,V6.5.1,2,V6,Authentication,V6.5,General Multi-factor authentication requirements,zu prüfen,offen,,#225
+5.0.0,V6.5.2,2,V6,Authentication,V6.5,General Multi-factor authentication requirements,zu prüfen,offen,,#225
+5.0.0,V6.5.3,2,V6,Authentication,V6.5,General Multi-factor authentication requirements,zu prüfen,offen,,#225
+5.0.0,V6.5.4,2,V6,Authentication,V6.5,General Multi-factor authentication requirements,zu prüfen,offen,,#225
+5.0.0,V6.5.5,2,V6,Authentication,V6.5,General Multi-factor authentication requirements,zu prüfen,offen,,#225
+5.0.0,V6.6.1,2,V6,Authentication,V6.6,Out-of-Band authentication mechanisms,zu prüfen,offen,,#225
+5.0.0,V6.6.2,2,V6,Authentication,V6.6,Out-of-Band authentication mechanisms,zu prüfen,offen,,#225
+5.0.0,V6.6.3,2,V6,Authentication,V6.6,Out-of-Band authentication mechanisms,zu prüfen,offen,,#225
+5.0.0,V6.8.1,2,V6,Authentication,V6.8,Authentication with an Identity Provider,zu prüfen,offen,,#225
+5.0.0,V6.8.2,2,V6,Authentication,V6.8,Authentication with an Identity Provider,zu prüfen,offen,,#225
+5.0.0,V6.8.3,2,V6,Authentication,V6.8,Authentication with an Identity Provider,zu prüfen,offen,,#225
+5.0.0,V6.8.4,2,V6,Authentication,V6.8,Authentication with an Identity Provider,zu prüfen,offen,,#225
+5.0.0,V7.1.1,2,V7,Session Management,V7.1,Session Management Documentation,zu prüfen,offen,,#225
+5.0.0,V7.1.2,2,V7,Session Management,V7.1,Session Management Documentation,zu prüfen,offen,,#225
+5.0.0,V7.1.3,2,V7,Session Management,V7.1,Session Management Documentation,zu prüfen,offen,,#225
+5.0.0,V7.2.1,1,V7,Session Management,V7.2,Fundamental Session Management Security,zu prüfen,offen,,#225
+5.0.0,V7.2.2,1,V7,Session Management,V7.2,Fundamental Session Management Security,zu prüfen,offen,,#225
+5.0.0,V7.2.3,1,V7,Session Management,V7.2,Fundamental Session Management Security,zu prüfen,offen,,#225
+5.0.0,V7.2.4,1,V7,Session Management,V7.2,Fundamental Session Management Security,zu prüfen,offen,,#225
+5.0.0,V7.3.1,2,V7,Session Management,V7.3,Session Timeout,zu prüfen,offen,,#225
+5.0.0,V7.3.2,2,V7,Session Management,V7.3,Session Timeout,zu prüfen,offen,,#225
+5.0.0,V7.4.1,1,V7,Session Management,V7.4,Session Termination,zu prüfen,offen,,#225
+5.0.0,V7.4.2,1,V7,Session Management,V7.4,Session Termination,zu prüfen,offen,,#225
+5.0.0,V7.4.3,2,V7,Session Management,V7.4,Session Termination,zu prüfen,offen,,#225
+5.0.0,V7.4.4,2,V7,Session Management,V7.4,Session Termination,zu prüfen,offen,,#225
+5.0.0,V7.4.5,2,V7,Session Management,V7.4,Session Termination,zu prüfen,offen,,#225
+5.0.0,V7.5.1,2,V7,Session Management,V7.5,Defenses Against Session Abuse,zu prüfen,offen,,#225
+5.0.0,V7.5.2,2,V7,Session Management,V7.5,Defenses Against Session Abuse,zu prüfen,offen,,#225
+5.0.0,V7.6.1,2,V7,Session Management,V7.6,Federated Re-authentication,zu prüfen,offen,,#225
+5.0.0,V7.6.2,2,V7,Session Management,V7.6,Federated Re-authentication,zu prüfen,offen,,#225
+5.0.0,V8.1.1,1,V8,Authorization,V8.1,Authorization Documentation,zu prüfen,offen,,#225
+5.0.0,V8.1.2,2,V8,Authorization,V8.1,Authorization Documentation,zu prüfen,offen,,#225
+5.0.0,V8.2.1,1,V8,Authorization,V8.2,General Authorization Design,zu prüfen,offen,,#225
+5.0.0,V8.2.2,1,V8,Authorization,V8.2,General Authorization Design,zu prüfen,offen,,#225
+5.0.0,V8.2.3,2,V8,Authorization,V8.2,General Authorization Design,zu prüfen,offen,,#225
+5.0.0,V8.3.1,1,V8,Authorization,V8.3,Operation Level Authorization,zu prüfen,offen,,#225
+5.0.0,V8.4.1,2,V8,Authorization,V8.4,Other Authorization Considerations,zu prüfen,offen,,#225
+5.0.0,V9.1.1,1,V9,Self-contained Tokens,V9.1,Token source and integrity,zu prüfen,offen,,#225
+5.0.0,V9.1.2,1,V9,Self-contained Tokens,V9.1,Token source and integrity,zu prüfen,offen,,#225
+5.0.0,V9.1.3,1,V9,Self-contained Tokens,V9.1,Token source and integrity,zu prüfen,offen,,#225
+5.0.0,V9.2.1,1,V9,Self-contained Tokens,V9.2,Token content,zu prüfen,offen,,#225
+5.0.0,V9.2.2,2,V9,Self-contained Tokens,V9.2,Token content,zu prüfen,offen,,#225
+5.0.0,V9.2.3,2,V9,Self-contained Tokens,V9.2,Token content,zu prüfen,offen,,#225
+5.0.0,V9.2.4,2,V9,Self-contained Tokens,V9.2,Token content,zu prüfen,offen,,#225
+5.0.0,V10.1.1,2,V10,OAuth and OIDC,V10.1,Generic OAuth and OIDC Security,zu prüfen,offen,,#225
+5.0.0,V10.1.2,2,V10,OAuth and OIDC,V10.1,Generic OAuth and OIDC Security,zu prüfen,offen,,#225
+5.0.0,V10.2.1,2,V10,OAuth and OIDC,V10.2,OAuth Client,zu prüfen,offen,,#225
+5.0.0,V10.2.2,2,V10,OAuth and OIDC,V10.2,OAuth Client,zu prüfen,offen,,#225
+5.0.0,V10.3.1,2,V10,OAuth and OIDC,V10.3,OAuth Resource Server,zu prüfen,offen,,#225
+5.0.0,V10.3.2,2,V10,OAuth and OIDC,V10.3,OAuth Resource Server,zu prüfen,offen,,#225
+5.0.0,V10.3.3,2,V10,OAuth and OIDC,V10.3,OAuth Resource Server,zu prüfen,offen,,#225
+5.0.0,V10.3.4,2,V10,OAuth and OIDC,V10.3,OAuth Resource Server,zu prüfen,offen,,#225
+5.0.0,V10.4.1,1,V10,OAuth and OIDC,V10.4,OAuth Authorization Server,zu prüfen,offen,,#225
+5.0.0,V10.4.2,1,V10,OAuth and OIDC,V10.4,OAuth Authorization Server,zu prüfen,offen,,#225
+5.0.0,V10.4.3,1,V10,OAuth and OIDC,V10.4,OAuth Authorization Server,zu prüfen,offen,,#225
+5.0.0,V10.4.4,1,V10,OAuth and OIDC,V10.4,OAuth Authorization Server,zu prüfen,offen,,#225
+5.0.0,V10.4.5,1,V10,OAuth and OIDC,V10.4,OAuth Authorization Server,zu prüfen,offen,,#225
+5.0.0,V10.4.6,2,V10,OAuth and OIDC,V10.4,OAuth Authorization Server,zu prüfen,offen,,#225
+5.0.0,V10.4.7,2,V10,OAuth and OIDC,V10.4,OAuth Authorization Server,zu prüfen,offen,,#225
+5.0.0,V10.4.8,2,V10,OAuth and OIDC,V10.4,OAuth Authorization Server,zu prüfen,offen,,#225
+5.0.0,V10.4.9,2,V10,OAuth and OIDC,V10.4,OAuth Authorization Server,zu prüfen,offen,,#225
+5.0.0,V10.4.10,2,V10,OAuth and OIDC,V10.4,OAuth Authorization Server,zu prüfen,offen,,#225
+5.0.0,V10.4.11,2,V10,OAuth and OIDC,V10.4,OAuth Authorization Server,zu prüfen,offen,,#225
+5.0.0,V10.5.1,2,V10,OAuth and OIDC,V10.5,OIDC Client,zu prüfen,offen,,#225
+5.0.0,V10.5.2,2,V10,OAuth and OIDC,V10.5,OIDC Client,zu prüfen,offen,,#225
+5.0.0,V10.5.3,2,V10,OAuth and OIDC,V10.5,OIDC Client,zu prüfen,offen,,#225
+5.0.0,V10.5.4,2,V10,OAuth and OIDC,V10.5,OIDC Client,zu prüfen,offen,,#225
+5.0.0,V10.5.5,2,V10,OAuth and OIDC,V10.5,OIDC Client,zu prüfen,offen,,#225
+5.0.0,V10.6.1,2,V10,OAuth and OIDC,V10.6,OpenID Provider,zu prüfen,offen,,#225
+5.0.0,V10.6.2,2,V10,OAuth and OIDC,V10.6,OpenID Provider,zu prüfen,offen,,#225
+5.0.0,V10.7.1,2,V10,OAuth and OIDC,V10.7,Consent Management,zu prüfen,offen,,#225
+5.0.0,V10.7.2,2,V10,OAuth and OIDC,V10.7,Consent Management,zu prüfen,offen,,#225
+5.0.0,V10.7.3,2,V10,OAuth and OIDC,V10.7,Consent Management,zu prüfen,offen,,#225
+5.0.0,V11.1.1,2,V11,Cryptography,V11.1,Cryptographic Inventory and Documentation,zu prüfen,offen,,#225
+5.0.0,V11.1.2,2,V11,Cryptography,V11.1,Cryptographic Inventory and Documentation,zu prüfen,offen,,#225
+5.0.0,V11.2.1,2,V11,Cryptography,V11.2,Secure Cryptography Implementation,zu prüfen,offen,,#225
+5.0.0,V11.2.2,2,V11,Cryptography,V11.2,Secure Cryptography Implementation,zu prüfen,offen,,#225
+5.0.0,V11.2.3,2,V11,Cryptography,V11.2,Secure Cryptography Implementation,zu prüfen,offen,,#225
+5.0.0,V11.3.1,1,V11,Cryptography,V11.3,Encryption Algorithms,zu prüfen,offen,,#225
+5.0.0,V11.3.2,1,V11,Cryptography,V11.3,Encryption Algorithms,zu prüfen,offen,,#225
+5.0.0,V11.3.3,2,V11,Cryptography,V11.3,Encryption Algorithms,zu prüfen,offen,,#225
+5.0.0,V11.4.1,1,V11,Cryptography,V11.4,Hashing and Hash-based Functions,zu prüfen,offen,,#225
+5.0.0,V11.4.2,2,V11,Cryptography,V11.4,Hashing and Hash-based Functions,zu prüfen,offen,,#225
+5.0.0,V11.4.3,2,V11,Cryptography,V11.4,Hashing and Hash-based Functions,zu prüfen,offen,,#225
+5.0.0,V11.4.4,2,V11,Cryptography,V11.4,Hashing and Hash-based Functions,zu prüfen,offen,,#225
+5.0.0,V11.5.1,2,V11,Cryptography,V11.5,Random Values,zu prüfen,offen,,#225
+5.0.0,V11.6.1,2,V11,Cryptography,V11.6,Public Key Cryptography,zu prüfen,offen,,#225
+5.0.0,V12.1.1,1,V12,Secure Communication,V12.1,General TLS Security Guidance,zu prüfen,offen,,#225
+5.0.0,V12.1.2,2,V12,Secure Communication,V12.1,General TLS Security Guidance,zu prüfen,offen,,#225
+5.0.0,V12.1.3,2,V12,Secure Communication,V12.1,General TLS Security Guidance,zu prüfen,offen,,#225
+5.0.0,V12.2.1,1,V12,Secure Communication,V12.2,HTTPS Communication with External Facing Services,zu prüfen,offen,,#225
+5.0.0,V12.2.2,1,V12,Secure Communication,V12.2,HTTPS Communication with External Facing Services,zu prüfen,offen,,#225
+5.0.0,V12.3.1,2,V12,Secure Communication,V12.3,General Service to Service Communication Security,zu prüfen,offen,,#225
+5.0.0,V12.3.2,2,V12,Secure Communication,V12.3,General Service to Service Communication Security,zu prüfen,offen,,#225
+5.0.0,V12.3.3,2,V12,Secure Communication,V12.3,General Service to Service Communication Security,zu prüfen,offen,,#225
+5.0.0,V12.3.4,2,V12,Secure Communication,V12.3,General Service to Service Communication Security,zu prüfen,offen,,#225
+5.0.0,V13.1.1,2,V13,Configuration,V13.1,Configuration Documentation,zu prüfen,offen,,#225
+5.0.0,V13.2.1,2,V13,Configuration,V13.2,Backend Communication Configuration,zu prüfen,offen,,#225
+5.0.0,V13.2.2,2,V13,Configuration,V13.2,Backend Communication Configuration,zu prüfen,offen,,#225
+5.0.0,V13.2.3,2,V13,Configuration,V13.2,Backend Communication Configuration,zu prüfen,offen,,#225
+5.0.0,V13.2.4,2,V13,Configuration,V13.2,Backend Communication Configuration,zu prüfen,offen,,#225
+5.0.0,V13.2.5,2,V13,Configuration,V13.2,Backend Communication Configuration,zu prüfen,offen,,#225
+5.0.0,V13.3.1,2,V13,Configuration,V13.3,Secret Management,zu prüfen,offen,,#225
+5.0.0,V13.3.2,2,V13,Configuration,V13.3,Secret Management,zu prüfen,offen,,#225
+5.0.0,V13.4.1,1,V13,Configuration,V13.4,Unintended Information Leakage,zu prüfen,offen,,#225
+5.0.0,V13.4.2,2,V13,Configuration,V13.4,Unintended Information Leakage,zu prüfen,offen,,#225
+5.0.0,V13.4.3,2,V13,Configuration,V13.4,Unintended Information Leakage,zu prüfen,offen,,#225
+5.0.0,V13.4.4,2,V13,Configuration,V13.4,Unintended Information Leakage,zu prüfen,offen,,#225
+5.0.0,V13.4.5,2,V13,Configuration,V13.4,Unintended Information Leakage,zu prüfen,offen,,#225
+5.0.0,V14.1.1,2,V14,Data Protection,V14.1,Data Protection Documentation,zu prüfen,offen,,#225
+5.0.0,V14.1.2,2,V14,Data Protection,V14.1,Data Protection Documentation,zu prüfen,offen,,#225
+5.0.0,V14.2.1,1,V14,Data Protection,V14.2,General Data Protection,zu prüfen,offen,,#225
+5.0.0,V14.2.2,2,V14,Data Protection,V14.2,General Data Protection,zu prüfen,offen,,#225
+5.0.0,V14.2.3,2,V14,Data Protection,V14.2,General Data Protection,zu prüfen,offen,,#225
+5.0.0,V14.2.4,2,V14,Data Protection,V14.2,General Data Protection,zu prüfen,offen,,#225
+5.0.0,V14.3.1,1,V14,Data Protection,V14.3,Client-side Data Protection,zu prüfen,offen,,#225
+5.0.0,V14.3.2,2,V14,Data Protection,V14.3,Client-side Data Protection,zu prüfen,offen,,#225
+5.0.0,V14.3.3,2,V14,Data Protection,V14.3,Client-side Data Protection,zu prüfen,offen,,#225
+5.0.0,V15.1.1,1,V15,Secure Coding and Architecture,V15.1,Secure Coding and Architecture Documentation,zu prüfen,offen,,#225
+5.0.0,V15.1.2,2,V15,Secure Coding and Architecture,V15.1,Secure Coding and Architecture Documentation,zu prüfen,offen,,#225
+5.0.0,V15.1.3,2,V15,Secure Coding and Architecture,V15.1,Secure Coding and Architecture Documentation,zu prüfen,offen,,#225
+5.0.0,V15.2.1,1,V15,Secure Coding and Architecture,V15.2,Security Architecture and Dependencies,zu prüfen,offen,,#225
+5.0.0,V15.2.2,2,V15,Secure Coding and Architecture,V15.2,Security Architecture and Dependencies,zu prüfen,offen,,#225
+5.0.0,V15.2.3,2,V15,Secure Coding and Architecture,V15.2,Security Architecture and Dependencies,zu prüfen,offen,,#225
+5.0.0,V15.3.1,1,V15,Secure Coding and Architecture,V15.3,Defensive Coding,zu prüfen,offen,,#225
+5.0.0,V15.3.2,2,V15,Secure Coding and Architecture,V15.3,Defensive Coding,zu prüfen,offen,,#225
+5.0.0,V15.3.3,2,V15,Secure Coding and Architecture,V15.3,Defensive Coding,zu prüfen,offen,,#225
+5.0.0,V15.3.4,2,V15,Secure Coding and Architecture,V15.3,Defensive Coding,zu prüfen,offen,,#225
+5.0.0,V15.3.5,2,V15,Secure Coding and Architecture,V15.3,Defensive Coding,zu prüfen,offen,,#225
+5.0.0,V15.3.6,2,V15,Secure Coding and Architecture,V15.3,Defensive Coding,zu prüfen,offen,,#225
+5.0.0,V15.3.7,2,V15,Secure Coding and Architecture,V15.3,Defensive Coding,zu prüfen,offen,,#225
+5.0.0,V16.1.1,2,V16,Security Logging and Error Handling,V16.1,Security Logging Documentation,zu prüfen,offen,,#225
+5.0.0,V16.2.1,2,V16,Security Logging and Error Handling,V16.2,General Logging,zu prüfen,offen,,#225
+5.0.0,V16.2.2,2,V16,Security Logging and Error Handling,V16.2,General Logging,zu prüfen,offen,,#225
+5.0.0,V16.2.3,2,V16,Security Logging and Error Handling,V16.2,General Logging,zu prüfen,offen,,#225
+5.0.0,V16.2.4,2,V16,Security Logging and Error Handling,V16.2,General Logging,zu prüfen,offen,,#225
+5.0.0,V16.2.5,2,V16,Security Logging and Error Handling,V16.2,General Logging,zu prüfen,offen,,#225
+5.0.0,V16.3.1,2,V16,Security Logging and Error Handling,V16.3,Security Events,zu prüfen,offen,,#225
+5.0.0,V16.3.2,2,V16,Security Logging and Error Handling,V16.3,Security Events,zu prüfen,offen,,#225
+5.0.0,V16.3.3,2,V16,Security Logging and Error Handling,V16.3,Security Events,zu prüfen,offen,,#225
+5.0.0,V16.3.4,2,V16,Security Logging and Error Handling,V16.3,Security Events,zu prüfen,offen,,#225
+5.0.0,V16.4.1,2,V16,Security Logging and Error Handling,V16.4,Log Protection,zu prüfen,offen,,#225
+5.0.0,V16.4.2,2,V16,Security Logging and Error Handling,V16.4,Log Protection,zu prüfen,offen,,#225
+5.0.0,V16.4.3,2,V16,Security Logging and Error Handling,V16.4,Log Protection,zu prüfen,offen,,#225
+5.0.0,V16.5.1,2,V16,Security Logging and Error Handling,V16.5,Error Handling,zu prüfen,offen,,#225
+5.0.0,V16.5.2,2,V16,Security Logging and Error Handling,V16.5,Error Handling,zu prüfen,offen,,#225
+5.0.0,V16.5.3,2,V16,Security Logging and Error Handling,V16.5,Error Handling,zu prüfen,offen,,#225
+5.0.0,V17.1.1,2,V17,WebRTC,V17.1,TURN Server,zu prüfen,offen,,#225
+5.0.0,V17.2.1,2,V17,WebRTC,V17.2,Media,zu prüfen,offen,,#225
+5.0.0,V17.2.2,2,V17,WebRTC,V17.2,Media,zu prüfen,offen,,#225
+5.0.0,V17.2.3,2,V17,WebRTC,V17.2,Media,zu prüfen,offen,,#225
+5.0.0,V17.2.4,2,V17,WebRTC,V17.2,Media,zu prüfen,offen,,#225
+5.0.0,V17.3.1,2,V17,WebRTC,V17.3,Signaling,zu prüfen,offen,,#225
+5.0.0,V17.3.2,2,V17,WebRTC,V17.3,Signaling,zu prüfen,offen,,#225

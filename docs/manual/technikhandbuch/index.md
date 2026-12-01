@@ -14,6 +14,7 @@ Dieses Handbuch beschreibt die technische Seite von Pfarrplaner: Architektur, Ve
 - [Codequalität und Entwicklungsworkflow](codequalitaet-und-workflow.md)
 - [Deployment und Betrieb](deployment.md)
 - [Sicherheitsaudit und Härtung](sicherheitsaudit.md)
+- [OWASP ASVS 5.0.0: Level-2-Prüfliste](asvs-5.0.0-l2-audit.md)
 - [API-Authentifizierung](api-authentifizierung.md)
 - [API-Endpunkte](api-endpunkte.md)
 - [OpenAPI und Schnittstellenpflege](openapi.md)

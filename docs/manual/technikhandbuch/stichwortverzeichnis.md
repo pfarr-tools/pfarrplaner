@@ -71,6 +71,7 @@ Dieses Stichwortverzeichnis bündelt technische Begriffe, damit Architektur, Bet
 ## O
 
 - **Office-Ausgaben**: [Architektur und Domänen](architektur.md)
+- **OWASP ASVS**: [Level-2-Prüfliste](asvs-5.0.0-l2-audit.md), [Sicherheitsaudit und Härtung](sicherheitsaudit.md)
 - **OpenAPI**: [API-Endpunkte](api-endpunkte.md), [OpenAPI und Schnittstellenpflege](openapi.md)
 
 ## P

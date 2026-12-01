@@ -4,6 +4,8 @@
 
 Dieses Kapitel beschreibt den Stand eines vollständigen Sicherheitsdurchgangs auf Web-, API- und Download-Oberflächen von Pfarrplaner.
 
+Die versionierte [OWASP-ASVS-5.0.0-Level-2-Prüfliste](asvs-5.0.0-l2-audit.md) dokumentiert den Anforderungskatalog und den offenen Reviewstand. Die Inventur ist keine Konformitätsaussage; konkrete Evidenz und Gaps werden dort gepflegt.
+
 ## Ziel des Audits
 
 Geprüft wurden insbesondere:
