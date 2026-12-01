@@ -9,7 +9,7 @@ asvs_version,requirement_id,level,chapter_id,chapter_name,section_id,section_nam
 5.0.0,V1.2.6,2,V1,Encoding and Sanitization,V1.2,Injection Prevention,nicht anwendbar,geprüft,"src/composer.json; Suche nach LDAP-Aufrufen und LDAP-Konfiguration in src/app, src/config, src/routes ohne Treffer",
 5.0.0,V1.2.7,2,V1,Encoding and Sanitization,V1.2,Injection Prevention,zu prüfen,offen,,#225
 5.0.0,V1.2.8,2,V1,Encoding and Sanitization,V1.2,Injection Prevention,nicht anwendbar,geprüft,"Suche nach LaTeX-Prozessoren und shell-escape in src/app, src/config, src/composer.json und Dockerfile ohne Treffer",
-5.0.0,V1.2.9,2,V1,Encoding and Sanitization,V1.2,Injection Prevention,zu prüfen,offen,,#225
+5.0.0,V1.2.9,2,V1,Encoding and Sanitization,V1.2,Injection Prevention,anwendbar,erfüllt,src/app/Services/FirstRunInstallerService.php uses preg_quote; src/app/Console/Commands/GenerateDatabaseKey.php uses preg_quote; src/app/Imports/EventCalendarImport.php interpolates only fixed P/O/M/L alternatives,#225
 5.0.0,V1.3.1,1,V1,Encoding and Sanitization,V1.3,Sanitization,zu prüfen,offen,,#225
 5.0.0,V1.3.2,1,V1,Encoding and Sanitization,V1.3,Sanitization,zu prüfen,offen,,#225
 5.0.0,V1.3.3,2,V1,Encoding and Sanitization,V1.3,Sanitization,zu prüfen,offen,,#225
