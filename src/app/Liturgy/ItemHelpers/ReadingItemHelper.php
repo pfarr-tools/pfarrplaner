@@ -34,7 +34,11 @@ use App\Documents\Word\DefaultWordDocument;
 use App\Liturgy\Bible\BibleText;
 use App\Liturgy\Bible\ReferenceParser;
 use App\Models\Liturgy\Item;
+use App\Support\SafeHtmlText;
 
+/**
+ * Prepares scripture readings for public and printed liturgy output.
+ */
 class ReadingItemHelper extends AbstractItemHelper
 {
     /**
@@ -95,7 +99,7 @@ class ReadingItemHelper extends AbstractItemHelper
         if ($this->reference['version'] == 'Eigener Text') {
             $customText = $this->item->data['customText'] ?? '';
 
-            return is_scalar($customText) ? (string) $customText : '';
+            return SafeHtmlText::withLineBreaks(is_scalar($customText) ? (string) $customText : '')->toHtml();
         }
         $bibleText = (new BibleText($this->reference['version']))->get($this->reference);
         $text = '';
@@ -110,8 +114,8 @@ class ReadingItemHelper extends AbstractItemHelper
                 }
                 $verseNumber = $verse['verse'] ?? '';
                 $verseText = $verse['text'] ?? '';
-                $text .= '<sup>'.(is_scalar($verseNumber) ? (string) $verseNumber : '')
-                    .'</sup> '.(is_scalar($verseText) ? (string) $verseText : '');
+                $text .= '<sup>'.e(is_scalar($verseNumber) ? (string) $verseNumber : '')
+                    .'</sup> '.e(is_scalar($verseText) ? (string) $verseText : '');
             }
         }
 
