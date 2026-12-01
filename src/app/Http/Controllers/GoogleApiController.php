@@ -34,6 +34,7 @@ use App\Integrations\Youtube\YoutubeIntegration;
 use App\Models\Places\City;
 use App\Models\Service;
 use App\Models\Streaming\Broadcast;
+use App\Support\SafeRedirectDestination;
 use Google_Client;
 use Google_Exception;
 use Google_Service_YouTube;
@@ -83,6 +84,12 @@ class GoogleApiController extends Controller
             abort(404);
         }
         abort_unless(is_string($nextStep), 404);
+        $applicationUrl = config('app.url');
+        abort_unless(is_string($applicationUrl), 500);
+        $nextStep = SafeRedirectDestination::normalize(
+            $nextStep !== '' ? $nextStep : '/',
+            $applicationUrl
+        ) ?? abort(404);
 
         $client = new Google_Client;
         $googleConfig = config('google');

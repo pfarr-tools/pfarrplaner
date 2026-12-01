@@ -42,6 +42,7 @@ use App\Models\Leave\Replacement;
 use App\Models\People\User;
 use App\Models\Service;
 use App\Services\CalendarService;
+use App\Support\SafeRedirectDestination;
 use App\Traits\HandlesAttachmentsTrait;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
@@ -172,8 +173,11 @@ class AbsenceController extends Controller
         }
 
         if ((bool) ($url = $request->input('redirectTo', false))) {
-            /** @var string $redirectTo */
-            $redirectTo = $url;
+            abort_unless(is_string($url), 422);
+            $applicationUrl = config('app.url');
+            abort_unless(is_string($applicationUrl), 500);
+            $redirectTo = SafeRedirectDestination::normalize($url, $applicationUrl);
+            abort_unless($redirectTo !== null, 422);
 
             return Inertia::location($redirectTo);
         }
@@ -475,8 +479,11 @@ class AbsenceController extends Controller
             return response()->json();
         }
         if ((bool) ($url = $request->input('redirectTo', false))) {
-            /** @var string $redirectTo */
-            $redirectTo = $url;
+            abort_unless(is_string($url), 422);
+            $applicationUrl = config('app.url');
+            abort_unless(is_string($applicationUrl), 500);
+            $redirectTo = SafeRedirectDestination::normalize($url, $applicationUrl);
+            abort_unless($redirectTo !== null, 422);
 
             return Inertia::location($redirectTo);
         }

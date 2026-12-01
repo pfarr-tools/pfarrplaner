@@ -41,6 +41,7 @@ use App\Models\Rites\Wedding;
 use App\Models\Service;
 use App\Services\FileNameService;
 use App\Services\MinistryService;
+use App\Support\SafeRedirectDestination;
 use Carbon\Carbon;
 use GuzzleHttp\Client;
 use Illuminate\Contracts\Foundation\Application;
@@ -180,7 +181,18 @@ class PublicController extends Controller
             }
         }
 
-        return redirect($service->youtube_url);
+        $youtubeUrl = $service->youtube_url;
+        abort_unless(is_string($youtubeUrl), 404);
+        abort_unless(
+            SafeRedirectDestination::usesAllowedHttpsHost($youtubeUrl, [
+                'youtube.com',
+                'www.youtube.com',
+                'youtu.be',
+            ]),
+            404
+        );
+
+        return redirect()->away($youtubeUrl);
     }
 
     /**
