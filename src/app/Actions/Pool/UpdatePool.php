@@ -35,6 +35,7 @@ use App\Contracts\Pool\UpdatesPools;
 use App\Events\Models\Pool\UpdatedPool;
 use App\Models\Leave\Pool;
 use App\Models\People\User;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
 
@@ -56,14 +57,18 @@ class UpdatePool extends AbstractUpdateAction implements UpdatesPools
         Gate::forUser($user)->authorize('update', $pool);
         /** @var array<string, mixed> $input Validierte Eingabedaten. */
         $input = Validator::make($input, Pool::$validationRules)->validateWithBag('updatePool');
-        $pool->update($input);
-        /** @var array<int, int|string> $cities Validierte Städte-IDs. */
-        $cities = $input['cities'] ?? [];
-        $pool->cities()->sync($cities);
-        /** @var array<int, int|string> $users Validierte Benutzer-IDs. */
-        $users = $input['users'] ?? [];
-        $pool->users()->sync($users);
-        $pool->refresh();
+
+        DB::transaction(function () use ($input, $pool): void {
+            $pool->update($input);
+            /** @var array<int, int|string> $cities Validierte Städte-IDs. */
+            $cities = $input['cities'] ?? [];
+            $pool->cities()->sync($cities);
+            /** @var array<int, int|string> $users Validierte Benutzer-IDs. */
+            $users = $input['users'] ?? [];
+            $pool->users()->sync($users);
+            $pool->refresh();
+        });
+
         UpdatedPool::dispatch($user, $pool);
         $this->messages = ['success' => 'Der Pool wurde geändert.'];
 
