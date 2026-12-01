@@ -21,7 +21,7 @@ OWASP veröffentlicht ASVS unter CC BY-SA 4.0. Die Matrix übernimmt nur IDs, Le
 | Feld | Bedeutung |
 | --- | --- |
 | `applicability=zu prüfen` / `anwendbar` / `nicht anwendbar` | Die Anwendbarkeit ist offen, bestätigt oder technisch begründet ausgeschlossen. |
-| `review_status=offen` / `lücke` / `erfüllt` | Der Review steht aus, belegt eine Implementierungslücke oder belegt die Anforderung für den geprüften Umfang. |
+| `review_status=offen` / `geprüft` / `lücke` / `erfüllt` | Der Review steht aus, die Nichtanwendbarkeit ist begründet, eine Lücke ist bestätigt oder die Anforderung ist für den geprüften Umfang belegt. |
 | `evidence` | Konkrete Dateien, Tests, Konfigurationen oder Prüfergebnisse belegen Status und Umfang. Leere Werte sind kein Erfüllungsnachweis. |
 | `gap_issue` | Issue zur Bewertung und Nachverfolgung; bestätigte Implementierungslücken erhalten daraus konkrete Folge-Issues. |
 
