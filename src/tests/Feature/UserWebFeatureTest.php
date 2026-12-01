@@ -16,6 +16,7 @@ namespace Tests\Feature;
 use App\Models\Leave\Pool;
 use App\Models\People\TwoFactorRecoveryAudit;
 use App\Models\People\User;
+use App\Models\Places\City;
 use App\Services\RoleService;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Schema\Blueprint;
@@ -438,6 +439,49 @@ class UserWebFeatureTest extends TestCase
         $savedTarget = $target->fresh();
         $this->assertFalse($savedTarget->hasRole(RoleService::ROLE_ADMIN));
         $this->assertFalse($savedTarget->hasRole(RoleService::ROLE_SUPER_ADMIN));
+    }
+
+    /** A local administrator cannot grant a foreign city through forged relations. */
+    public function test_local_admin_cannot_assign_foreign_city_permissions_through_user_update(): void
+    {
+        $this->withoutMiddleware(PreventRequestForgery::class);
+        $ownedCity = City::factory()->create();
+        $foreignCity = City::factory()->create();
+        $actor = User::factory()->create();
+        $actor->givePermissionTo('benutzer-bearbeiten');
+        $actor->cities()->attach($ownedCity->id, ['permission' => 'a']);
+        $target = User::factory()->create();
+        $target->homeCities()->attach($ownedCity->id);
+        $target->cities()->attach($ownedCity->id, ['permission' => 'r']);
+
+        $this->actingAs($actor)
+            ->patch(route('user.update', $target), [
+                'id' => $target->id,
+                'last_name' => $target->last_name,
+                'home_cities' => [$ownedCity->id, $foreignCity->id],
+                'permissions' => [
+                    $ownedCity->id => 'w',
+                    $foreignCity->id => 'a',
+                ],
+            ])
+            ->assertRedirect(route('users.index'));
+
+        $savedTarget = $target->fresh();
+        self::assertNotNull($savedTarget);
+        self::assertEqualsCanonicalizing([$ownedCity->id], $savedTarget->homeCities->modelKeys());
+        self::assertDatabaseHas('city_user', [
+            'city_id' => $ownedCity->id,
+            'user_id' => $target->id,
+            'permission' => 'w',
+        ]);
+        self::assertDatabaseMissing('city_user', [
+            'city_id' => $foreignCity->id,
+            'user_id' => $target->id,
+        ]);
+        self::assertDatabaseMissing('user_home', [
+            'city_id' => $foreignCity->id,
+            'user_id' => $target->id,
+        ]);
     }
 
     /** An administrator may issue a temporary password for an editable account. */
