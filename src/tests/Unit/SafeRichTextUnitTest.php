@@ -1,0 +1,32 @@
+<?php
+
+namespace Tests\Unit;
+
+use App\Support\SafeRichText;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * Tests sanitization of rich-text content before public HTML rendering.
+ */
+class SafeRichTextUnitTest extends TestCase
+{
+    /**
+     * Ensure safe formatting remains while scripts, attributes, and active elements are removed.
+     */
+    public function test_rich_text_keeps_safe_formatting_and_removes_active_markup(): void
+    {
+        $html = SafeRichText::sanitize(
+            '<p onclick="alert(1)">Safe <strong>text</strong><script>alert(2)</script>'
+            .'<img src="x" onerror="alert(3)"><a href="javascript:alert(4)">link</a></p>'
+            .'<svg><script>alert(5)</script></svg>'
+        )->toHtml();
+
+        self::assertStringContainsString('<p>Safe <strong>text</strong>link</p>', $html);
+        self::assertStringNotContainsString('<script', $html);
+        self::assertStringNotContainsString('<img', $html);
+        self::assertStringNotContainsString('<svg', $html);
+        self::assertStringNotContainsString('onclick', $html);
+        self::assertStringNotContainsString('onerror', $html);
+        self::assertStringNotContainsString('javascript:', $html);
+    }
+}

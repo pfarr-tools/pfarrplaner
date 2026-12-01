@@ -140,7 +140,7 @@
                                                 ['last_offerings', 'final_song'],
                                             ) !!}</div>
                                         @else
-                                            <div>{!! $item->data['handoutText'] ?: '' !!}</div>
+                                            <div>{{ \App\Support\SafeRichText::sanitize($item->data['handoutText'] ?? '') }}</div>
                                         @endif
                                     @break
                                 @endswitch
