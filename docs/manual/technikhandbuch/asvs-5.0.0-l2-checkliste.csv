@@ -10,7 +10,7 @@ asvs_version,requirement_id,level,chapter_id,chapter_name,section_id,section_nam
 5.0.0,V1.2.7,2,V1,Encoding and Sanitization,V1.2,Injection Prevention,anwendbar,erfüllt,"src/app/FileFormats/ODP.php: constant XPath selects styles; imported style-name is compared to the XML attribute in PHP; src/tests/Unit/ODPUnitTest.php covers XPath metacharacters",
 5.0.0,V1.2.8,2,V1,Encoding and Sanitization,V1.2,Injection Prevention,nicht anwendbar,geprüft,"Suche nach LaTeX-Prozessoren und shell-escape in src/app, src/config, src/composer.json und Dockerfile ohne Treffer",
 5.0.0,V1.2.9,2,V1,Encoding and Sanitization,V1.2,Injection Prevention,anwendbar,erfüllt,src/app/Services/FirstRunInstallerService.php uses preg_quote; src/app/Console/Commands/GenerateDatabaseKey.php uses preg_quote; src/app/Imports/EventCalendarImport.php interpolates only fixed P/O/M/L alternatives,#225
-5.0.0,V1.3.1,1,V1,Encoding and Sanitization,V1.3,Sanitization,zu prüfen,offen,,#225
+5.0.0,V1.3.1,1,V1,Encoding and Sanitization,V1.3,Sanitization,anwendbar,erfüllt,"src/app/Support/SafeRichText.php nutzt Symfony HtmlSanitizer 7.4 mit expliziter Element-Allowlist, href-Allowlist und Eingabelängenbegrenzung; tests/Unit/SafeRichTextUnitTest.php prüft aktive Markup-Entfernung, erlaubte relative Links, überlange und ungültige UTF-8-Eingaben",#243
 5.0.0,V1.3.2,1,V1,Encoding and Sanitization,V1.3,Sanitization,zu prüfen,offen,,#225
 5.0.0,V1.3.3,2,V1,Encoding and Sanitization,V1.3,Sanitization,zu prüfen,offen,,#225
 5.0.0,V1.3.4,2,V1,Encoding and Sanitization,V1.3,Sanitization,zu prüfen,offen,,#225
