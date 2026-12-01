@@ -64,12 +64,15 @@ Entwicklung:
   ./planer dev artisan <Befehl>
   ./planer dev test [Datei|Verzeichnis] [Testoptionen]
   ./planer dev test:mariadb [Datei ...]
+  ./planer dev test:e2e [Playwright-Optionen]
   ./planer dev coverage:php
   ./planer dev migration:test
   ./planer dev backup:restore:test
+  ./planer dev deployment:smoke [Basis-URL]
   ./planer dev performance:check
   ./planer dev documents:check
   ./planer dev octane:check
+  ./planer dev octane:integration:check
   ./planer dev secrets:check
   ./planer dev security:semgrep
   ./planer dev security:trivy
@@ -79,7 +82,7 @@ Entwicklung:
   ./planer dev composer <Befehl>
   ./planer dev npm <Befehl>
   ./planer dev pint <Optionen>
-  ./planer dev format|format:check|analyse|taint:check|architecture:check|typecheck|security:audit|security:semgrep|security:trivy|security:zap|secrets:check|workflows:check|docs:check|lint|lint:fix|deadcode:check|coverage:check|coverage:php|mutation:check|quality
+  ./planer dev format|format:check|analyse|taint:check|architecture:check|typecheck|security:audit|security:semgrep|security:trivy|security:zap|secrets:check|workflows:check|docs:check|lint|lint:fix|deadcode:check|coverage:check|coverage:php|mutation:check|complexity:check|duplication:check|quality
   ./planer dev fresh --force
   ./planer dev manual build|dusk|site|all|deploy|source-publish
   ./planer dev manual:build|manual:dusk|manual:site|manual:all|manual:deploy|manual:source-publish
@@ -164,11 +167,13 @@ EOF
         -e PUSHER_APP_ID=1 \
         -e PUSHER_APP_KEY=testing-key \
         -e PUSHER_APP_SECRET=testing-secret \
+        -e PFARRPLANER_UPDATE_PDF_BASELINE="${PFARRPLANER_UPDATE_PDF_BASELINE:-0}" \
         app php artisan test "$@" || test_status=$?
       repair_dev_query_log_permissions
       return "$test_status"
       ;;
     test:mariadb) "$ROOT/scripts/mariadb-test.sh" "$@" ;;
+    test:e2e) "$ROOT/scripts/e2e-test.sh" "$@" ;;
     coverage:php)
       repair_dev_query_log_permissions
       compose exec \
@@ -210,15 +215,25 @@ EOF
       run_dev test tests/Feature/MigrationUpgradeFeatureTest.php --no-browser --no-js
       ;;
     backup:restore:test) "$ROOT/scripts/backup-restore-test.sh" ;;
+    deployment:smoke) "$ROOT/scripts/deployment-smoke-test.sh" "$@" ;;
     performance:check) "$ROOT/scripts/performance-test.sh" ;;
     documents:check)
       run_dev test tests/Unit/Documents/GeneratedDocumentValidationUnitTest.php --no-browser --no-js
+      run_dev test tests/Unit/Quality/OpenXmlConformanceValidatorTest.php --no-browser --no-js
+      run_dev test tests/Unit/PowerPointUnitTest.php --no-browser --no-js
+      run_dev test tests/Unit/IcsTextUnitTest.php --no-browser --no-js
       run_dev test tests/Feature/GeneratedPdfDocumentValidationFeatureTest.php --no-browser --no-js
+      run_dev test tests/Feature/GeneratedPdfVisualRegressionFeatureTest.php --no-browser --no-js
+      run_dev test tests/Feature/SongPPTLiturgySheetFeatureTest.php --no-browser --no-js
+      run_dev test tests/Feature/ICalFeatureTest.php --no-browser --no-js
       ;;
     octane:check)
       run_dev test tests/Unit/Configuration/OctaneConfigurationUnitTest.php --no-browser --no-js
       run_dev test tests/Feature/OctaneStateIsolationFeatureTest.php --no-browser --no-js
+      run_dev test tests/Unit/Configuration/OctaneStaticStateAuditTest.php --no-browser --no-js
+      run_dev test tests/Feature/OctaneUserIsolationFeatureTest.php --no-browser --no-js
       ;;
+    octane:integration:check) "$ROOT/scripts/octane-integration-test.sh" "$@" ;;
     security:audit) "$ROOT/scripts/security-audit.sh" ;;
     security:semgrep) compose run --rm --no-deps semgrep ;;
     security:trivy) "$ROOT/scripts/security-trivy.sh" ;;
@@ -276,7 +291,11 @@ EOF
       compose run --rm vite npm run test:js:run
       run_dev coverage:check
       ;;
-    complexity:check) compose exec --user www-data app composer complexity:check ;;
+    complexity:check)
+      compose exec --user www-data app composer complexity:check
+      compose exec --user www-data app composer duplication:check
+      ;;
+    duplication:check) compose exec --user www-data app composer duplication:check ;;
     manual) PLANER_MANUAL_DEV=1 exec "$ROOT/scripts/manual.sh" "${1:-help}" "${@:2}" ;;
     manual:build) PLANER_MANUAL_DEV=1 exec "$ROOT/scripts/manual.sh" build "$@" ;;
     manual:dusk) PLANER_MANUAL_DEV=1 exec "$ROOT/scripts/manual.sh" dusk "$@" ;;
@@ -331,7 +350,7 @@ run_production() {
       ;;
     install|bootstrap) exec "$ROOT/scripts/bootstrap.sh" "$@" ;;
     help|--help|-h) usage ;;
-  test|test:mariadb|coverage:php|composer|npm|pint|format|format:check|analyse|taint:check|architecture:check|migration:test|backup:restore:test|performance:check|documents:check|octane:check|typecheck|security:audit|security:semgrep|security:trivy|security:zap|secrets:check|workflows:check|docs:check|a11y:check|lint|lint:fix|deadcode:check|coverage:check|mutation:check|quality|complexity:check|fresh)
+  test|test:mariadb|test:e2e|coverage:php|composer|npm|pint|format|format:check|analyse|taint:check|architecture:check|migration:test|backup:restore:test|deployment:smoke|performance:check|documents:check|octane:check|octane:integration:check|typecheck|security:audit|security:semgrep|security:trivy|security:zap|secrets:check|workflows:check|docs:check|a11y:check|lint|lint:fix|deadcode:check|coverage:check|mutation:check|quality|complexity:check|duplication:check|fresh)
       echo "Fehler: '$command' ist ein Entwicklungsbefehl. Verwende ./planer dev $command ..." >&2
       exit 2
       ;;

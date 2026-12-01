@@ -41,6 +41,7 @@
                     <img
                         class="img-fluid"
                         :src="route('image', { path: myValue.replace('attachments/', '') })"
+                        alt="Vorschau des ausgewählten Bildes"
                     />
                     <div>
                         <a

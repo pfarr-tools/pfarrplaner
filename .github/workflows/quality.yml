@@ -52,8 +52,15 @@ jobs:
       - name: Repräsentative Featuretests gegen isolierte MariaDB ausführen
         run: ./planer dev test:mariadb
 
+      - name: E2E-Browsersuite gegen isolierte Instanz ausführen
+        run: ./planer dev test:e2e
+
       - name: Migrationskette auf Neuinstallation prüfen
         run: ./planer dev migration:test
+
+      - name: Octane-Worker-Integration bei regelmäßigen Läufen prüfen
+        if: github.event_name != 'pull_request'
+        run: ./planer dev octane:integration:check
 
       - name: Mutationstest bei regelmäßigen Läufen
         if: github.event_name != 'pull_request'
@@ -79,6 +86,15 @@ jobs:
             src/tests/js/coverage/
             src/storage/app/php-coverage/
             performance-results/
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Playwright-Bericht archivieren
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: playwright-report-${{ github.run_id }}-${{ github.run_attempt }}
+          path: src/build/playwright-report/
           if-no-files-found: warn
           retention-days: 30
 

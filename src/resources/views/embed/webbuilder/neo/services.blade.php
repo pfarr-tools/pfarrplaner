@@ -99,7 +99,7 @@
                                                 @if ($occurence->event->cc_streaming_url)
                                                     <span class="small-button"
                                                         href="{{ $occurence->event->cc_streaming_url }}"title="Klicken Sie hier, um den Kindergottesdienst auf YouTube anzuschauen"><img
-                                                            src="{{ asset('img/cc.png') }}" height="12px">
+                                                            src="{{ asset('img/cc.png') }}" alt="" height="12px">
                                                         Kinderkirche</span>
                                                 @endif
                                                 @if ($occurence->event->external_url)

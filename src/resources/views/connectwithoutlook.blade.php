@@ -39,16 +39,20 @@
             <li>Öffnen Sie Microsoft Outlook und klicken Sie links oben auf "Datei".</li>
             <li>Klicken Sie auf "Kontoeinstellungen" &gt; "Konten hinzufügen oder entfernen bzw. vorhandene
                 Verbindungseinstellungen ändern."<br />
-                <img class="img img-fluid" src="{{ asset('img/steps/step1.jpg') }}" />
+                <img class="img img-fluid" src="{{ asset('img/steps/step1.jpg') }}"
+                    alt="Screenshot: Kontoeinstellungen in Microsoft Outlook öffnen" />
             </li>
             <li>Wechseln Sie in den Reiter "Internetkalender" und klicken Sie auf "Neu..."<br />
-                <img class="img img-fluid" src="{{ asset('img/steps/step2.jpg') }}" />
+                <img class="img img-fluid" src="{{ asset('img/steps/step2.jpg') }}"
+                    alt="Screenshot: Reiter „Internetkalender“ und Schaltfläche „Neu“" />
             </li>
             <li>Drücken Sie Strg+V, um den kopierten Link einzufügen und klicken Sie dann auf "Hinzufügen"<br />
-                <img class="img img-fluid" src="{{ asset('img/steps/step3.jpg') }}" />
+                <img class="img img-fluid" src="{{ asset('img/steps/step3.jpg') }}"
+                    alt="Screenshot: Kalenderlink einfügen und „Hinzufügen“ anklicken" />
             </li>
             <li>Geben Sie dem Kalender einen Namen und klicken Sie auf "OK".<br />
-                <img class="img img-fluid" src="{{ asset('img/steps/step4.jpg') }}" />
+                <img class="img img-fluid" src="{{ asset('img/steps/step4.jpg') }}"
+                    alt="Screenshot: Kalender benennen und mit „OK“ bestätigen" />
             </li>
         </ol>
         <p>Der Kalender erscheint nun wie gewohnt in der Kalenderansicht.</p>

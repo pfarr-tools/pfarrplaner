@@ -55,6 +55,7 @@
             v-if="service.cc"
             src="/img/cc.png"
             :title="ccInfo()"
+            :alt="ccInfo()"
         />
         <div class="service-team service-pastor">
             <span class="designation">{{ labels['code_pastor'] }}: </span>

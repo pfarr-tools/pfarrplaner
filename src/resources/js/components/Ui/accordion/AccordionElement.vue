@@ -46,6 +46,7 @@
                     />
                     <img
                         v-if="image"
+                        alt=""
                         class="mx-2"
                         style="max-height: 2em"
                         :src="image"

@@ -70,28 +70,28 @@
                     <thead>
                         <tr>
                             <td>
-                                <img src="{{ resource_path('img/bulletinbl/taufe.png') }}" height="4mm" />
+                                <img src="{{ resource_path('img/bulletinbl/taufe.png') }}" alt="" height="4mm" />
                             </td>
                             <td>
-                                <img src="{{ resource_path('img/bulletinbl/familien-gd.png') }}" height="4mm" />
+                                <img src="{{ resource_path('img/bulletinbl/familien-gd.png') }}" alt="" height="4mm" />
                             </td>
                             <td>
-                                <img src="{{ resource_path('img/bulletinbl/kirchenkaffee.png') }}" height="4mm" />
+                                <img src="{{ resource_path('img/bulletinbl/kirchenkaffee.png') }}" alt="" height="4mm" />
                             </td>
                             <td>
-                                <img src="{{ resource_path('img/bulletinbl/musik.png') }}" height="4mm" />
+                                <img src="{{ resource_path('img/bulletinbl/musik.png') }}" alt="" height="4mm" />
                             </td>
                             <td>
-                                <img src="{{ resource_path('img/bulletinbl/abendmahl.png') }}" height="4mm" />
+                                <img src="{{ resource_path('img/bulletinbl/abendmahl.png') }}" alt="" height="4mm" />
                             </td>
                             <td>
-                                <img src="{{ resource_path('img/bulletinbl/posaunenchor.png') }}" height="4mm" />
+                                <img src="{{ resource_path('img/bulletinbl/posaunenchor.png') }}" alt="" height="4mm" />
                             </td>
                             <td>
-                                <img src="{{ resource_path('img/bulletinbl/fahrdienst.png') }}" height="4mm" />
+                                <img src="{{ resource_path('img/bulletinbl/fahrdienst.png') }}" alt="" height="4mm" />
                             </td>
                             <td>
-                                <img src="{{ resource_path('img/bulletinbl/info.png') }}" height="4mm" />
+                                <img src="{{ resource_path('img/bulletinbl/info.png') }}" alt="" height="4mm" />
                             </td>
                         </tr>
                     </thead>
@@ -138,7 +138,8 @@
         <div class="content-container">
             <div
                 style="width: 100%; text-align:right; max-height: 10mm; padding-bottom: 2mm; padding-top: 1mm; padding-right: 1mm; float: left;">
-                <img src="{{ resource_path('img/bulletinbl/ev3-logo.png') }}" height="8mm" />
+                <img alt="Logo des ev3-Gemeindebriefs" src="{{ resource_path('img/bulletinbl/ev3-logo.png') }}"
+                    height="8mm" />
             </div>
             <div style="margin: 0; padding: 0; width: 103mm; height: 180mm; overflow: hidden; border: 0; float: left;">
                 <table class="services">

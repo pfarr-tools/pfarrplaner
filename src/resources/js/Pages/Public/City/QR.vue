@@ -51,6 +51,7 @@
                             ? route('qrcode', [service.konfiapp_event_qr])
                             : ''
                     "
+                    :alt="'QR-Code für den Gottesdienst ' + service.titleText"
                     class="img-fluid qr"
                 />
                 <div class="text-small">

@@ -1,25 +1,57 @@
 <?php
 
+/*
+ * Pfarrplaner
+ *
+ * @package Pfarrplaner
+ * @author Christoph Fischer <chris@toph.de>
+ * @copyright (c) Christoph Fischer, https://christoph-fischer.org
+ * @license https://www.gnu.org/licenses/gpl-3.0.txt GPL 3.0 or later
+ * @link https://github.com/pfarr-tools/pfarrplaner
+ * @version git: $Id$
+ */
+
 namespace App\Jobs;
 
 use App\Mail\User\LoginLink;
 use App\Models\People\User;
+use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 
 /** Process an email-link request after its generic HTTP response is sent. */
-class ProcessPasswordlessLoginLinkRequest
+class ProcessPasswordlessLoginLinkRequest implements ShouldQueue
 {
     use Dispatchable;
 
     /** Create a deferred passwordless login-link request for the supplied email. */
     public function __construct(private readonly string $email) {}
 
+    /**
+     * Limit retries so a failing mail transport cannot generate links indefinitely.
+     *
+     * @return int Maximum number of attempts for this job.
+     */
+    public function tries(): int
+    {
+        return 3;
+    }
+
+    /**
+     * Wait progressively longer between retries of a failing mail transport.
+     *
+     * @return list<int> Delay in seconds before each retry.
+     */
+    public function backoff(): array
+    {
+        return [1, 5, 15];
+    }
+
     /** Create and queue a one-time nonce only when the address belongs to an account. */
     public function handle(): void
     {
-        $user = User::query()->whereRaw('LOWER(email) = ?', [$this->email])
+        $user = User::query()->whereRaw('LOWER(email) = ?', [mb_strtolower($this->email)])
             ->where('is_official_user', true)
             ->where('is_locked', false)
             ->first();

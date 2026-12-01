@@ -50,7 +50,7 @@
                                     @if ($nextService->cc_streaming_url)
                                         <tr>
                                             <td valign="top"><img src="{{ asset('img/cc.png') }}" width="30px"
-                                                    style="margin-left: -4px;" /></td>
+                                                    alt="" style="margin-left: -4px;" /></td>
                                             <td valign="top">
                                                 Auch ein Kindergottesdienst wird
                                                 am {{ $nextService->date->format('d.m.Y') }}

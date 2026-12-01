@@ -1,0 +1,113 @@
+services:
+  mariadb:
+    image: mariadb:11
+    environment:
+      MARIADB_DATABASE: pfarrplaner_octane_test
+      MARIADB_USER: octane_test
+      MARIADB_PASSWORD: octane_test_password
+      MARIADB_ROOT_PASSWORD: octane_test_root_password
+    healthcheck:
+      test:
+        [
+          'CMD-SHELL',
+          'mariadb-admin ping -h localhost -u root -p"$$MARIADB_ROOT_PASSWORD" --silent',
+        ]
+      interval: 3s
+      timeout: 5s
+      retries: 30
+    volumes:
+      - mariadb_data:/var/lib/mysql
+
+  seed:
+    build:
+      context: ../../..
+      dockerfile: Dockerfile
+      target: production
+    command:
+      - sh
+      - -c
+      - php artisan migrate --force && php /scripts/seed-isolation.php
+    environment: &octane-test-environment
+      APP_NAME: Pfarrplaner
+      APP_ENV: testing
+      APP_DEBUG: 'false'
+      APP_KEY: base64:MTIzNDU2Nzg5MDEyMzQ1Njc4OTAxMjM0NTY3ODkwMTI=
+      APP_URL: http://app:${OCTANE_APP_PORT}
+      LOG_CHANNEL: stderr
+      DB_CONNECTION: mysql
+      DB_HOST: mariadb
+      DB_PORT: 3306
+      DB_DATABASE: pfarrplaner_octane_test
+      DB_USERNAME: octane_test
+      DB_PASSWORD: octane_test_password
+      DATABASE_KEY: base64:MTIzNDU2Nzg5MDEyMzQ1Njc4OTAxMjM0NTY3ODkwMTI=
+      SESSION_DRIVER: array
+      CACHE_STORE: array
+      QUEUE_CONNECTION: sync
+      PUSHER_APP_ID: '1'
+      PUSHER_APP_KEY: octane-integration-key
+      PUSHER_APP_SECRET: octane-integration-secret
+      OCTANE_SEED_OUTPUT: /results/octane-seed.json
+      OCTANE_CITY_A_NAME: ${OCTANE_CITY_A_NAME}
+      OCTANE_CITY_B_NAME: ${OCTANE_CITY_B_NAME}
+    volumes:
+      - ./seed-isolation.php:/scripts/seed-isolation.php:ro
+      - ${OCTANE_HOST_RESULTS_DIR}:/results
+    depends_on:
+      mariadb:
+        condition: service_healthy
+
+  app:
+    build:
+      context: ../../..
+      dockerfile: Dockerfile
+      target: production
+    command:
+      - php
+      - artisan
+      - octane:start
+      - --server=swoole
+      - --host=0.0.0.0
+      - --port=${OCTANE_APP_PORT}
+      - --workers=${OCTANE_WORKERS}
+      - --max-requests=${OCTANE_MAX_REQUESTS}
+    environment: *octane-test-environment
+    healthcheck:
+      test:
+        [
+          'CMD-SHELL',
+          'curl -fsS http://127.0.0.1:${OCTANE_APP_PORT}/api/health | grep -q ''"db":"connected"''',
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 60
+      start_period: 30s
+    depends_on:
+      mariadb:
+        condition: service_healthy
+
+  k6:
+    image: grafana/k6:latest
+    user: ${OCTANE_UID:-1000}:${OCTANE_GID:-1000}
+    command: ['run', '/scripts/isolation.js']
+    environment:
+      BASE_URL: http://app:${OCTANE_APP_PORT}
+      OCTANE_TOKEN_A: ${OCTANE_TOKEN_A:-}
+      OCTANE_TOKEN_B: ${OCTANE_TOKEN_B:-}
+      OCTANE_CITY_A_NAME: ${OCTANE_CITY_A_NAME}
+      OCTANE_CITY_B_NAME: ${OCTANE_CITY_B_NAME}
+      OCTANE_ISOLATION_ROUNDS: ${OCTANE_ISOLATION_ROUNDS}
+      OCTANE_MEMORY_REQUESTS: ${OCTANE_MEMORY_REQUESTS}
+      OCTANE_RESTART_REQUESTS: ${OCTANE_RESTART_REQUESTS}
+    volumes:
+      - ./common.js:/scripts/common.js:ro
+      - ./isolation.js:/scripts/isolation.js:ro
+      - ./memory.js:/scripts/memory.js:ro
+      - ./restart.js:/scripts/restart.js:ro
+      - ${OCTANE_HOST_RESULTS_DIR}:/results
+    depends_on:
+      app:
+        condition: service_healthy
+
+volumes:
+  mariadb_data:

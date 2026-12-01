@@ -77,6 +77,7 @@
                                         <td>
                                             <img
                                                 v-if="row.image"
+                                                alt=""
                                                 :src="
                                                     route('image', {
                                                         path: row.image.replace('attachments/', ''),

@@ -36,6 +36,7 @@
         <img
             class="img-fluid"
             :src="'https://www.kirchenjahr-evangelisch.de/' + liturgy['litDetailsImage']"
+            :alt="'Illustration zu ' + liturgy['title']"
         />
         <h3>{{ liturgy['title'] }}</h3>
         <h4 v-if="liturgy['litProfileTitle']">

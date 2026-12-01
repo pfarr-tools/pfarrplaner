@@ -96,6 +96,7 @@
         "docs:check": "@php scripts/check-documentation.php",
         "a11y:check": "@php scripts/check-accessibility.php",
         "complexity:check": "@php scripts/check-complexity.php",
+        "duplication:check": "@php scripts/check-duplication.php",
         "post-autoload-dump": [
             "Illuminate\\Foundation\\ComposerScripts::postAutoloadDump",
             "@php artisan package:discover --ansi"

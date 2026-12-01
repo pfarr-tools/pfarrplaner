@@ -86,6 +86,7 @@
                                             >
                                                 <img
                                                     v-if="songbook.image"
+                                                    alt=""
                                                     style="max-height: 1em"
                                                     :src="
                                                         route(

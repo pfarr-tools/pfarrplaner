@@ -27,6 +27,9 @@ $thresholds = [
     'parameters' => 5,
     'nesting' => 3,
     'complexity' => 10,
+    'npath' => 200,
+    'publicMethods' => 20,
+    'imports' => 15,
 ];
 $warnings = [];
 $analyzer = new CodeComplexityAnalyzer;
@@ -67,6 +70,28 @@ foreach ($iterator as $file) {
                     $declaration,
                     $metric['lineCount'],
                     $thresholds['classLines'],
+                );
+            }
+
+            $publicMethods = $metric['publicMethodCount'] ?? 0;
+            if ($publicMethods > $thresholds['publicMethods']) {
+                $warnings[] = sprintf(
+                    '%s: %s hat %d öffentliche Methoden (Richtwert %d)',
+                    $path,
+                    $declaration,
+                    $publicMethods,
+                    $thresholds['publicMethods'],
+                );
+            }
+
+            $importCount = $metric['importCount'] ?? 0;
+            if ($importCount > $thresholds['imports']) {
+                $warnings[] = sprintf(
+                    '%s: %s verwendet %d Klassenimports (Richtwert %d)',
+                    $path,
+                    $declaration,
+                    $importCount,
+                    $thresholds['imports'],
                 );
             }
 
@@ -113,6 +138,17 @@ foreach ($iterator as $file) {
                 $declaration,
                 $complexity,
                 $thresholds['complexity'],
+            );
+        }
+
+        $npath = $metric['npathComplexity'] ?? 0;
+        if ($npath > $thresholds['npath']) {
+            $warnings[] = sprintf(
+                '%s: %s hat eine NPath-Komplexität von %d (Richtwert %d)',
+                $path,
+                $declaration,
+                $npath,
+                $thresholds['npath'],
             );
         }
     }

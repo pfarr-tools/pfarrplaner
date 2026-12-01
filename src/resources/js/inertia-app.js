@@ -42,7 +42,7 @@ import localizedFormat from 'dayjs/plugin/localizedFormat'
 import relativeTime from 'dayjs/plugin/relativeTime'
 import isoWeek from 'dayjs/plugin/isoWeek'
 import utc from 'dayjs/plugin/utc'
-const axios = window.axios
+import axios from 'axios'
 
 window.$ = window.jQuery = $
 window.Popper = Popper

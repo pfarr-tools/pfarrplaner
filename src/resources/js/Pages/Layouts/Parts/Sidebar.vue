@@ -62,6 +62,8 @@
                     class="px-4 p-2 text-start w-100 nav-link"
                     :class="{ active: item.active }"
                     :href="item.url"
+                    :aria-label="item.text"
+                    :title="item.text"
                 >
                     <i
                         v-if="item.icon && !item.profile"
@@ -78,6 +80,8 @@
                     class="px-4 p-2 text-start w-100 nav-link"
                     :class="{ active: item.active }"
                     :href="item.url"
+                    :aria-label="item.text"
+                    :title="item.text"
                 >
                     <i
                         v-if="item.icon && !item.profile"
@@ -95,6 +99,8 @@
             <button
                 type="button"
                 class="px-4 py-2 text-start w-100 nav-link d-flex align-items-center gap-2 border-0 bg-transparent"
+                aria-label="Pfarrplaner unterstützen"
+                title="Pfarrplaner unterstützen"
                 @click="toggleSupportMenu($event)"
             >
                 <span aria-hidden="true">❤️</span>
@@ -120,6 +126,7 @@
                 <!--begin::Brand Image-->
                 <img
                     src="/img/logo/pfarrplaner.svg"
+                    alt="Zur Startseite"
                     class="brand-image opacity-75 shadow"
                     :title="'Startseite (Pfarrplaner ' + appInfo + ')'"
                 />
@@ -167,6 +174,8 @@
                     class="px-4 p-2 text-start w-100 nav-link"
                     :class="{ active: item.active }"
                     :href="item.url"
+                    :aria-label="item.text"
+                    :title="item.text"
                 >
                     <i
                         v-if="item.icon && !item.profile"
@@ -186,6 +195,8 @@
                     class="px-4 p-2 text-start w-100 nav-link"
                     :class="{ active: item.active }"
                     :href="item.url"
+                    :aria-label="item.text"
+                    :title="item.text"
                 >
                     <i
                         v-if="item.icon && !item.profile"
@@ -206,6 +217,8 @@
             <button
                 type="button"
                 class="px-4 py-3 text-start w-100 nav-link d-flex align-items-center border-0 bg-transparent"
+                aria-label="Pfarrplaner unterstützen"
+                title="Pfarrplaner unterstützen"
                 @click="toggleSupportMenu($event)"
             >
                 <span aria-hidden="true">❤️</span>

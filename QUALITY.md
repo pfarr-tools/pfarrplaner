@@ -17,7 +17,11 @@ Merge nach `main` frisch und erfolgreich auszuführen:
 | Psalm-Taint-Analyse | `./planer dev taint:check` | 0 Taint-Befunde |
 | Architekturregeln | `./planer dev architecture:check` | 0 neue Verstöße gegen Modulgrenzen |
 | PHPDoc/JSDoc | `./planer dev docs:check` | 0 fehlende Blöcke |
-| Barrierefreiheit | `./planer dev a11y:check` | 0 neue Verstöße, Baseline unverändert |
+| Barrierefreiheit | `./planer dev a11y:check` | 0 Verstöße, Baseline leer |
+| Browser-Barrierefreiheit | `./planer dev test:e2e` | 0 neue axe-core-Verstöße auf repräsentativen Seiten |
+| E2E-Browsersuite | `./planer dev test:e2e` | 0 Fehler in den isolierten Playwright-Szenarien |
+| Duplikatanalyse | `./planer dev duplication:check` | 0 blockierende Befunde (nicht-blockierende Hinweise erlaubt) |
+| Deployment-Smoke-Test | `./planer dev deployment:smoke <URL>` | Health, Anmeldeseite und geschützte Ansicht erreichbar |
 | TypeScript/Vue | `./planer dev typecheck` | 0 Typfehler |
 | ESLint | `./planer dev lint` | 0 Fehler, 0 Warnungen |
 | Dead-Code-Erkennung | `./planer dev deadcode:check` | 0 Befunde |
@@ -73,19 +77,23 @@ mit `qpdf --check` strukturell validiert. Bei DOCX wird zusätzlich auf
 unverfälschte UTF-8-Zeichen geprüft.
 
 `./planer dev a11y:check` prüft Blade- und Vue-Templates statisch auf `<img>`
-ohne `alt` und `<html>` ohne `lang`. Die 57 verbleibenden `alt`-Altlasten
-sind in `src/quality/a11y-baseline.txt` einzeln dokumentiert; neue
-Verstöße oder veraltete Baseline-Einträge brechen den Lauf ab. Die
-`lang`-Attribute wurden an allen 14 betroffenen Stellen nachgezogen.
-Kontrast, Fokusreihenfolge und dynamisch gerendertes DOM erfordern einen
-echten Browser und sind bewusst nicht Teil dieses statischen Checks.
+ohne `alt` und `<html>` ohne `lang`. Die früheren 57 `alt`-Altlasten wurden an
+der Ursache behoben; `src/quality/a11y-baseline.txt` ist leer, neue Verstöße
+brechen den Lauf ab. Die `lang`-Attribute wurden an allen 14 betroffenen
+Stellen nachgezogen. Kontrast, Fokusreihenfolge und dynamisch gerendertes DOM
+prüft die Playwright-Suite mit `@axe-core/playwright` in `./planer dev
+test:e2e`; die manuelle Prüfliste liegt unter
+`docs/manual/technikhandbuch/barrierefreiheit-pruefliste.md`.
 
 `./planer dev octane:check` prüft den Vertrag des Long-Running-Servers:
 Swoole als Standardtreiber, String-basierte Trust-Proxies, aktive
-State-Reset-Listener und der Austausch des Request-Bindings zwischen
-aufeinanderfolgenden Requests. Es wird kein echter Swoole-/RoadRunner-Server
-gestartet; die bestehenden Shell-Regressionstests für den Betrieb bleiben
-davon unberührt.
+State-Reset-Listener, statische Anwendungsobjekte, Benutzer-/Mandantenisolation
+und der Austausch des Request-Bindings zwischen aufeinanderfolgenden Requests.
+`./planer dev octane:integration:check` ergänzt einen echten Swoole-Worker in
+einem isolierten Compose-Projekt: wechselnde Requests zweier Benutzer,
+Memory-Trend mit Schwellenwert und ein nachweisbarer Worker-Neustart über
+`--max-requests`. Die bestehenden Shell-Regressionstests für den Betrieb
+bleiben davon unberührt.
 
 `./planer dev backup:restore:test` erstellt ein synthetisches Backup in einem
 eigenständigen Compose-Projekt und stellt es auf temporärer MariaDB und MinIO
@@ -233,7 +241,7 @@ Befehle. Generierte Bundles unter `public/js/*.js` werden nicht analysiert.
 | Psalm-Taint-Befunde | 0 (inkl. Laravel-Quellen und -Senken) |
 | Composer-Advisories | 0 |
 | npm-Schwachstellen | 0 |
-| PHP-Line-Coverage | 32,86 % (9.051/27.546; schrittweise angehobener Ratchet) |
+| PHP-Line-Coverage | 35,05 % (9.981/28.474; schrittweise angehobener Ratchet) |
 | Formatierungsverstöße | 0 |
 | TypeScript-Typfehler | 0 (strict + zusätzliche Optionen) |
 | Geteilte Inertia-Props | Zentral typisiert (`inertia.d.ts`) |
@@ -242,11 +250,11 @@ Befehle. Generierte Bundles unter `public/js/*.js` werden nicht analysiert.
 | Knip-Befunde | 0 |
 | PHP-Dead-Code-Befunde | 0 (nur framework-dynamische Ausnahmen) |
 | SSRF-Schutz | Validierte Remote-Datei-Fetcher |
-| Barrierefreiheits-Altlasten (dokumentiert) | 57 |
-| JavaScript-Zeilenabdeckung | 26,12 % (Ratchet) |
+| Barrierefreiheits-Altlasten (dokumentiert) | 0 |
+| JavaScript-Zeilenabdeckung | 26,20 % (Ratchet) |
 | `PropType<any>` | 0 |
-| PHP-Tests | 1274 bestanden, 5 übersprungen |
-| JavaScript-Tests | 568 bestanden |
+| PHP-Tests | 1425 bestanden, 7 übersprungen, 1 deprecated |
+| JavaScript-Tests | 581 bestanden |
 
 Diese Werte sind bei jeder Änderung neu zu verifizieren. Eine Verschlechterung
 ist vor dem Merge nach `main` zu beheben.

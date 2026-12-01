@@ -75,8 +75,8 @@
                             <div>
                                 @if ($user->image)
                                     <div style="float: left; width: 90px;">
-                                        <img width="80px" src="{{ url('storage/' . $user->image) }}"
-                                            align="top" />
+                                        <img width="80px" alt="Profilbild von {{ $user->fullName(true) }}"
+                                            src="{{ url('storage/' . $user->image) }}" align="top" />
                                     </div>
                                 @endif
                                 <div style="float:left;">

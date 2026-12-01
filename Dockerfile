@@ -19,7 +19,7 @@ WORKDIR /var/www/html
 COPY src/ /var/www/html/
 RUN composer install --no-interaction --prefer-dist --no-scripts \
  && cp -a vendor /opt/pfarrplaner-vendor \
- && PUPPETEER_SKIP_DOWNLOAD=1 npm install \
+ && PUPPETEER_SKIP_DOWNLOAD=1 PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm install \
  && rm -f public/hot \
  && mkdir -p storage/logs storage/framework/cache storage/framework/sessions storage/framework/views bootstrap/cache \
  && chmod -R 775 storage bootstrap/cache
@@ -78,7 +78,7 @@ RUN apt-get update \
  && apt-get install -y --no-install-recommends procps \
  && rm -rf /var/lib/apt/lists/*
 COPY src/package*.json /app/
-RUN PUPPETEER_SKIP_DOWNLOAD=1 npm ci \
+RUN PUPPETEER_SKIP_DOWNLOAD=1 PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm ci \
  && cp -a node_modules /opt/pfarrplaner-node-modules
 RUN printf '%s\n' \
   '#!/bin/sh' \

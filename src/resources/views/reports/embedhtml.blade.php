@@ -8,13 +8,15 @@
                 <ol>
                     <li>Lege ein neues Inhaltselement auf der gewünschten Seite an.
                         <br />
-                        <img src="{{ asset('img/typo3/new-element.png') }}" />
+                        <img src="{{ asset('img/typo3/new-element.png') }}"
+                            alt="Screenshot: Neues Inhaltselement in TYPO3 anlegen" />
                         <br />
                     </li>
 
                     <li>Wähle den Typ "HTML"
                         <br />
-                        <img src="{{ asset('img/typo3/new-html-element.png') }}" />
+                        <img src="{{ asset('img/typo3/new-html-element.png') }}"
+                            alt="Screenshot: Inhaltstyp HTML in TYPO3 auswählen" />
                         <br />
                     </li>
                     <li>Kopiere den Code auf der rechten Seite komplett in das Feld "HTML-Code":</li>

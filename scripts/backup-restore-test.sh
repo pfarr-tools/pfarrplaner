@@ -32,8 +32,10 @@ trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 
-mkdir -p "$TEST_ROOT/config" "$TEST_ROOT/staging" "$TEST_ROOT/backups"
-chmod 700 "$TEST_ROOT" "$TEST_ROOT/config" "$TEST_ROOT/staging" "$TEST_ROOT/backups"
+mkdir -p "$TEST_ROOT/config" "$TEST_ROOT/staging" "$TEST_ROOT/backups" \
+  "$TEST_ROOT/configuration-original" "$TEST_ROOT/staging/configuration"
+chmod 700 "$TEST_ROOT" "$TEST_ROOT/config" "$TEST_ROOT/staging" "$TEST_ROOT/backups" \
+  "$TEST_ROOT/configuration-original" "$TEST_ROOT/staging/configuration"
 cat > "$COMPOSE_ENV" <<EOF
 BACKUP_TEST_DIR=$TEST_ROOT
 COMPOSE_PROJECT_NAME=$PROJECT
@@ -61,7 +63,7 @@ capture:
     bucket: pfarrplaner-restore-test
     access_key: restore_test
     secret_key: restore_test_object_password
-  include_paths: []
+  include_paths: [test-staging/configuration]
   exclude_paths: []
 repositories:
   local:
@@ -79,6 +81,14 @@ verification:
   read_data_subset: 1/1
 EOF
 chmod 600 "$TEST_ROOT/config/backup.yaml"
+
+# Synthetische Konfigurationsdateien als Referenz und als Sicherungsgut.
+printf 'APP_ENV=testing\nAPP_URL=http://restore-test.invalid\n' > "$TEST_ROOT/configuration-original/backup-settings.env"
+printf 'restore_test:\n  mode: isolated\n  note: Konfigurationsdatei für den Wiederherstellungstest\n' \
+  > "$TEST_ROOT/configuration-original/app-settings.yaml"
+cp "$TEST_ROOT/configuration-original/backup-settings.env" "$TEST_ROOT/staging/configuration/backup-settings.env"
+cp "$TEST_ROOT/configuration-original/app-settings.yaml" "$TEST_ROOT/staging/configuration/app-settings.yaml"
+chmod 600 "$TEST_ROOT/configuration-original/"* "$TEST_ROOT/staging/configuration/"*
 printf 'before-restore-object\n' > "$TEST_ROOT/object-before.txt"
 
 "${COMPOSE[@]}" build backup
@@ -114,6 +124,13 @@ backup_id="$("${COMPOSE[@]}" run --rm --no-TTY backup list --target local | sed 
 [[ "$backup_id" =~ ^[0-9]{8}T[0-9]{6}Z$ ]] || { echo 'Backup-ID konnte nicht ermittelt werden.' >&2; exit 1; }
 "${COMPOSE[@]}" run --rm --no-TTY backup verify "$backup_id" --target local
 
+# Das Staging-Verzeichnis wird von `backup create` nach dem Upload gelöscht.
+# Das Manifest liegt daher im Restic-Snapshot und wird nach dem Restore geprüft.
+
+# Geänderte Konfiguration nach dem Backup: der Restore muss den gesicherten Stand wiederherstellen.
+printf 'tampered-after-backup\n' >> "$TEST_ROOT/staging/configuration/backup-settings.env"
+printf 'tampered-after-backup\n' >> "$TEST_ROOT/staging/configuration/app-settings.yaml"
+
 "${COMPOSE[@]}" exec --no-TTY mariadb mariadb -urestore_test -prestore_test_password pfarrplaner_restore_test \
   -e "UPDATE restore_probe SET value = 'after-restore' WHERE id = 1; INSERT INTO restore_probe VALUES (2, 'added-after-backup');"
 printf 'after-restore-object\n' > "$TEST_ROOT/object-after.txt"
@@ -140,6 +157,32 @@ cmp "$TEST_ROOT/object-before.txt" "$TEST_ROOT/object-restored.txt"
   echo RESTORE_SAFETY_OK
 ' | grep -q RESTORE_SAFETY_OK || {
   echo 'Vor-Restore-Sicherung enthält nicht den Zustand vor der Wiederherstellung.' >&2
+  exit 1
+}
+
+"${COMPOSE[@]}" run --rm --no-deps --entrypoint /bin/sh backup -lc '
+  set -eu
+  manifest="$(find /backups/restore -type f -path "*/manifest.json" -print -quit)"
+  test -n "$manifest"
+  grep -q "test-staging/configuration/backup-settings.env" "$manifest"
+  grep -q "test-staging/configuration/app-settings.yaml" "$manifest"
+  echo RESTORE_CONFIG_MANIFEST_OK
+' | grep -q RESTORE_CONFIG_MANIFEST_OK || {
+  echo 'Manifest führt die Konfigurationsdateien nicht als Sicherungsgut.' >&2
+  exit 1
+}
+
+"${COMPOSE[@]}" run --rm --no-deps --entrypoint /bin/sh backup -lc '
+  set -eu
+  for name in backup-settings.env app-settings.yaml; do
+    restored="$(find /backups/restore -type f -path "*/deployment/test-staging/configuration/$name" -print -quit)"
+    test -n "$restored"
+    cmp "$restored" "/run/test/configuration-original/$name"
+    ! grep -q "tampered-after-backup" "$restored"
+  done
+  echo RESTORE_CONFIG_OK
+' | grep -q RESTORE_CONFIG_OK || {
+  echo 'Konfigurationsdateien wurden nach dem Restore nicht korrekt wiederhergestellt.' >&2
   exit 1
 }
 

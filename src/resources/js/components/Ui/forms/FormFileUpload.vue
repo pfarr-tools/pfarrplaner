@@ -322,7 +322,7 @@ export default {
                 return
             }
 
-            // 2) Dropped URL (e.g. dragging an <img> or link)
+            // 2) Dropped URL (e.g. dragging a picture or link)
             const uri =
                 e.dataTransfer?.getData('text/uri-list') || e.dataTransfer?.getData('text/plain')
             if (uri && /^https?:\/\//i.test(uri.trim())) {

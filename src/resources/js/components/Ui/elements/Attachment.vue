@@ -79,6 +79,7 @@
             v-if="isImage"
             class="preview"
             :src="imageRoute()"
+            :alt="'Vorschau von ' + attachment.title"
             @click.stop="openLightbox"
         />
         <div
@@ -100,6 +101,7 @@
                 <img
                     class="img-fluid"
                     :src="imageRoute()"
+                    :alt="'Vorschau von ' + attachment.title"
                     @keydown.esc="showLightBox = false"
                 />
                 <div

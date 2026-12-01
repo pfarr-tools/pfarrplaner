@@ -77,16 +77,17 @@
                     <p style="font-size: .8em;">Scanne den folgenden Code mit deiner Online-Banking-App, um per
                         Überweisung zu spenden:</p>
                     <p>
-                        <img src="{{ route(
-                            'qrcode',
-                            \App\Services\GiroCodeService::codeValue(
-                                $service->city->official_name ?: 'Evangelische Kirchengemeinde ' . $service->city->name,
-                                $service->city->iban,
-                                null,
-                                $offeringPurpose,
-                                $service->city->bic ?? null,
-                            ),
-                        ) }}"
+                        <img alt="QR-Code für die Spende per Überweisung"
+                            src="{{ route(
+                                'qrcode',
+                                \App\Services\GiroCodeService::codeValue(
+                                    $service->city->official_name ?: 'Evangelische Kirchengemeinde ' . $service->city->name,
+                                    $service->city->iban,
+                                    null,
+                                    $offeringPurpose,
+                                    $service->city->bic ?? null,
+                                ),
+                            ) }}"
                             class="qr-code" style="width: {{ $qrCodeSize }};" />
                         <br />
                     </p>

@@ -19,6 +19,7 @@ use App\Models\Attachment;
 use App\Models\People\User;
 use App\Models\Sermon;
 use App\Models\Service;
+use App\Support\OpenXmlConformanceValidator;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
 use PhpOffice\PhpPresentation\PhpPresentation;
@@ -88,6 +89,62 @@ class SongPPTLiturgySheetFeatureTest extends TestCase
         $this->assertIsString($contentTypes);
         $this->assertStringNotContainsString('Extension=""', $contentTypes);
         $this->assertStringContainsString(basename($mediaFiles[0]), implode('', $relationshipFiles));
+    }
+
+    /**
+     * Achtet der exportierte PPTX-Gate auf alle bekannten Reparaturauslöser.
+     *
+     * Der Prüfer deckt Bildendungen, Relationships, Content-Types,
+     * XML-Wohlgeformtheit und Makro-Parts ab. Ein echter Öffnungstest in
+     * Microsoft PowerPoint lässt sich nicht automatisieren; siehe
+     * docs/superpowers/specs/2026-12-01-dokumentenvalidierung.md.
+     */
+    public function test_exported_pptx_has_no_powerpoint_repair_triggers(): void
+    {
+        $sourcePath = tempnam(sys_get_temp_dir(), 'ppt-repair-source-');
+        $outputPath = tempnam(sys_get_temp_dir(), 'ppt-repair-export-').'.pptx';
+        self::assertIsString($sourcePath);
+        file_put_contents(
+            $sourcePath,
+            base64_decode('/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////2wBDAf//////////////////////////////////////////////////////////////////////////////////////wAARCAABAAEDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAb/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/9oADAMBAAIQAxAAAAF//8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABBQJ//8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAgBAwEBPwF//8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPyF//9oADAMBAAIAAwAAABAf/8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAgBAgEBPxB//8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAgBAgEBPxB//9oACAEBAAE/EB//2Q==', true)
+        );
+        $sheet = new class extends SongPPTLiturgySheet
+        {
+            /**
+             * Erzeugt eine echte Präsentation mit Bild ohne Endung und fachlichem Text.
+             *
+             * @param  string  $sourcePath  Pfad des Bildes ohne Dateiendung.
+             * @param  string  $outputPath  Zielpfad der PPTX-Datei.
+             */
+            public function exportForRepairGate(string $sourcePath, string $outputPath): void
+            {
+                $this->ppt = new PhpPresentation;
+                $slide = $this->ppt->getActiveSlide();
+                $slide->createDrawingShape()->setPath($sourcePath)->setWidth(1)->setHeight(1);
+                $slide->createRichTextShape()->getActiveParagraph()->createTextRun(
+                    'Erntedankgottesdienst – 06.12.2026, 18:00 Uhr, Stadtkirche Musterstadt'
+                );
+                $this->createPPTFile($outputPath);
+            }
+        };
+
+        try {
+            $sheet->exportForRepairGate($sourcePath, $outputPath);
+
+            $errors = (new OpenXmlConformanceValidator)->validate(
+                $outputPath,
+                OpenXmlConformanceValidator::TYPE_PPTX
+            );
+
+            $this->assertSame([], $errors, implode("\n", $errors));
+        } finally {
+            if (is_file($sourcePath)) {
+                unlink($sourcePath);
+            }
+            if (is_file($outputPath)) {
+                unlink($outputPath);
+            }
+        }
     }
 
     /** ODP content keeps indentation from Psalm verse tabs. */

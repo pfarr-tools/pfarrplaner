@@ -15,6 +15,7 @@ namespace Tests\Feature;
 
 use App\CalendarLinks\AbstractCalendarLink;
 use App\Models\People\User;
+use App\Support\IcsValidator;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Tests\TestCase;
@@ -115,6 +116,95 @@ class ICalFeatureTest extends TestCase
         $this->assertIsString($ical);
         $this->assertStringContainsString("\r\n , Gitarre)", $ical);
         $this->assertStringNotContainsString("\r\n, Gitarre)", $ical);
+    }
+
+    /**
+     * Ein echter ICS-Export besteht die Zeitzonen- und Strukturvalidierung.
+     */
+    public function test_generated_ical_export_passes_ics_validator(): void
+    {
+        $calendarLink = new class extends AbstractCalendarLink
+        {
+            protected $viewName = 'ical';
+
+            /**
+             * Builds render data for one service with a long, folded description.
+             *
+             * @return list<object> Services consumed by the iCal export view.
+             */
+            public function getRenderData(Request $request, User $user)
+            {
+                $service = new class
+                {
+                    /** @var int Primary key used in the calendar UID. */
+                    public $id = 4711;
+
+                    /** @var string Long description that forces content-line folding. */
+                    public $description = 'Erntedankgottesdienst mit Abendmahl in der Stadtkirche Musterstadt und anschließendem Kirchenkaffee im Gemeindehaus';
+
+                    /** @var Carbon|null Service date rendered as DTSTART. */
+                    public $date;
+
+                    /** @var Carbon|null Last modification time rendered as DTSTAMP. */
+                    public $updated_at;
+
+                    public function __construct()
+                    {
+                        $this->date = Carbon::create(2026, 12, 6, 18, 0, 0, 'Europe/Berlin');
+                        $this->updated_at = Carbon::create(2026, 12, 1, 9, 30, 0, 'Europe/Berlin');
+                    }
+
+                    /** @return string */
+                    public function locationText()
+                    {
+                        return 'Stadtkirche, Musterstadt';
+                    }
+
+                    /** @return string */
+                    public function titleText()
+                    {
+                        return 'Erntedankgottesdienst';
+                    }
+
+                    /**
+                     * @param  string  $role
+                     * @return string
+                     */
+                    public function participantsText($role)
+                    {
+                        return match ($role) {
+                            'P' => 'Pfarrerin Beispiel',
+                            default => '',
+                        };
+                    }
+
+                    /** @return string */
+                    public function descriptionText()
+                    {
+                        return $this->description;
+                    }
+
+                    /**
+                     * @param  bool  $withSeparator
+                     * @return string
+                     */
+                    public function timeText($withSeparator = true)
+                    {
+                        return '18:00';
+                    }
+                };
+
+                return [$service];
+            }
+        };
+
+        $user = User::factory()->create();
+        $ical = $calendarLink->export(Request::create('/ical/export', 'GET'), $user);
+
+        $this->assertIsString($ical);
+        $this->assertStringContainsString('DTSTART:20261206T170000Z', $ical);
+        $this->assertStringContainsString('DTEND:20261206T180000Z', $ical);
+        $this->assertSame([], (new IcsValidator)->validate($ical));
     }
 
     /**

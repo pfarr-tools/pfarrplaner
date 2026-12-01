@@ -16,12 +16,14 @@ namespace App\Actions\Wedding;
 use App\Models\People\User;
 use App\Models\Rites\Wedding;
 use App\Models\Service;
-use Carbon\Carbon;
-use DateTimeInterface;
+use App\Traits\ParsesGermanDatesTrait;
 use Illuminate\Validation\ValidationException;
 
+/** Normalisiert Trauungsdaten einschließlich deutscher Datums- und Uhrzeitangaben. */
 trait NormalizesWeddingData
 {
+    use ParsesGermanDatesTrait;
+
     /**
      * @param  array<string, mixed>  $input
      * @return array<string, mixed>
@@ -80,46 +82,6 @@ trait NormalizesWeddingData
         $input['permission_received'] = $this->parseDate($input['permission_received'] ?? null);
 
         return $input;
-    }
-
-    /**
-     * @param  mixed  $value
-     */
-    protected function parseDate($value): ?Carbon
-    {
-        if (empty($value)) {
-            return null;
-        }
-        if ($value instanceof Carbon) {
-            return $value;
-        }
-        /** @var string|int|float|DateTimeInterface $value */
-        if (is_scalar($value) && preg_match('/^\d{2}\.\d{2}\.\d{4}$/', (string) $value) === 1) {
-            return Carbon::createFromFormat('d.m.Y', (string) $value);
-        }
-
-        return Carbon::parse($value);
-    }
-
-    /**
-     * @param  mixed  $value
-     */
-    protected function parseDateTime($value): ?Carbon
-    {
-        if (empty($value)) {
-            return null;
-        }
-        if ($value instanceof Carbon) {
-            return $value;
-        }
-        /** @var string|int|float|DateTimeInterface $value */
-        if (is_scalar($value) && preg_match('/^\d{2}\.\d{2}\.\d{4} \d{2}:\d{2}$/', (string) $value) === 1) {
-            $parsed = Carbon::createFromFormat('d.m.Y H:i', (string) $value, 'Europe/Berlin');
-
-            return ($parsed ?: Carbon::parse($value, 'Europe/Berlin'))->setTimezone('UTC');
-        }
-
-        return Carbon::parse($value, 'Europe/Berlin')->setTimezone('UTC');
     }
 
     /**

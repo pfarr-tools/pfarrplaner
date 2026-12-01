@@ -276,17 +276,27 @@ Für beide Fälle ist `./planer dev test` zu verwenden.
 `./planer dev fresh` benötigt zusätzlich `--force`.
 
 `./planer dev octane:check` prüft die Anwendungsebene des Long-Running-
-Servers ohne einen echten Swoole-/RoadRunner-Prozess zu starten: geprüft
-werden der Konfigurationsvertrag (Swoole, Trust-Proxies als String), die
-registrierten State-Reset-Listener und der Austausch des Request-Bindings
-zwischen aufeinanderfolgenden Requests. Die betrieblichen
-Shell-Regressionstests für Octane und Trust-Proxies bleiben bestehen.
+Servers: Konfigurationsvertrag (Swoole, Trust-Proxies als String), State-Reset-
+Listener, statische Anwendungsobjekte, Benutzer-/Mandantenisolation und der
+Austausch des Request-Bindings zwischen aufeinanderfolgenden Requests.
+`./planer dev octane:integration:check` ergänzt einen echten Swoole-Worker in
+einem isolierten Compose-Projekt mit eigener Datenbank und ohne Host-Ports;
+geprüft werden wechselnde Requests zweier Benutzer, der Speichertrend und ein
+Worker-Neustart. Die betrieblichen Shell-Regressionstests für Octane und
+Trust-Proxies bleiben bestehen.
 
-`./planer dev documents:check` validiert generierte Dokumente: DOCX- und
-XLSX-Dateien werden als ZIP-Archive auf ihre Pflichtbestandteile geprüft und
-XLSX-Daten wieder eingelesen; PDF-Reports werden über ihr HTML-Rendering
-geprüft, ohne Chromium zu starten. Auch dieser Lauf benötigt keine externen
-Dienste und keine Produktionsdaten.
+`./planer dev documents:check` validiert generierte Dokumente: DOCX-, XLSX-
+und PPTX-Dateien werden auf XML-Wohlgeformtheit, Pflichtbestandteile,
+Relationships und Content-Types geprüft; ICS-Exporte werden auf Zeitzonen und
+Wiederholungsregeln validiert; PDF-Reports werden über ihr HTML-Rendering und
+eine eingecheckte, normalisierte Visuelle Referenz geprüft. Auch dieser Lauf
+benötigt keine externen Dienste und keine Produktionsdaten.
+
+`./planer dev test:e2e` startet eine isolierte Instanz mit eigener Datenbank
+und Soketi und führt die Playwright-Suite einschließlich der axe-core-
+Barrierefreiheitsanalyse aus. `./planer dev deployment:smoke <URL>` prüft nach
+einem Deployment Health, Anmeldeseite und eine geschützte Ansicht; die
+Basis-URL kommt aus der Umgebung, es gibt keinen festen Port.
 
 `./planer dev migration:test` prüft die Migrationskette in isolierten Schritten:
 Statisch werden Dateinamen, eindeutige Zeitstempel und das Vorhandensein von

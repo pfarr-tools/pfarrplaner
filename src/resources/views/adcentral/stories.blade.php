@@ -141,7 +141,9 @@
             <?php $index = 0; ?>
             @foreach ($events as $event)
                 <section class="story" data-index="{{ $index++ }}">
-                    <img class="story__img" src="{{ $event->service->getImageCutUrl('story') }}" alt="Story"
+                    <img class="story__img"
+                        alt="Bild zum Gottesdienst {{ $event->service->titleText(false) }}"
+                        src="{{ $event->service->getImageCutUrl('story') }}"
                         data-title="{{ $event->service->titleText(false) }}"
                         data-description="{{ $event->service->descriptionText() }}"
                         data-start="{{ $event->adStart->isoFormat('dddd, D. MMMM') }}"

@@ -74,6 +74,7 @@
                 v-if="!settings.show_cc_details && myService.cc"
                 src="/img/cc.png"
                 :title="ccTitle(myService)"
+                :alt="ccTitle(myService)"
             />
             <span v-if="myService.youtube_url">
                 <a
@@ -191,6 +192,7 @@
                 <hr />
                 <img
                     src="/img/cc.png"
+                    alt=""
                     :title="ccTitle(myService)"
                 />
                 Kinderkirche: {{ myService.cc_lesson }} ({{ myService.cc_staff }})

@@ -15,8 +15,8 @@
                                                 <source media="(min-width:0px)"
                                                     srcset="{{ $event->service->getImageCutUrl('bildschirm-16x9') }}">
                                                 <img class="ekd-mouseover"
-                                                    src="{{ $event->service->getImageCutUrl('bildschirm-16x9') }}"
-                                                    alt="{{ $event->service->titleText(false) }}" />
+                                                    alt="{{ $event->service->titleText(false) }}"
+                                                    src="{{ $event->service->getImageCutUrl('bildschirm-16x9') }}" />
                                             </picture>
                                         </span>
                                     </span>

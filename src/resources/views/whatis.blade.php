@@ -23,8 +23,9 @@
     <meta name="msapplication-config" content="/img/favicons/browserconfig.xml">
     <meta name="theme-color" content="#ffffff">
 
-    <meta http-equiv="refresh" content="600">
-    <script src="https://www.google.com/recaptcha/api.js" async defer></script>
+    @if (!empty($recaptchaKey))
+        <script src="https://www.google.com/recaptcha/api.js" async defer></script>
+    @endif
 
     <style>
         body {
@@ -129,7 +130,7 @@
         }
 
         .pp-stat-note {
-            color: #8a94a0;
+            color: #5c6672;
             font-size: .85rem;
             margin: 0;
         }
@@ -191,7 +192,7 @@
         }
 
         .pp-shot-caption {
-            color: #6c757d;
+            color: #5c6672;
             font-size: .95rem;
         }
 
@@ -536,9 +537,11 @@
                                                 <label for="message">Nachricht</label>
                                                 <textarea class="form-control" name="message" id="message" rows="5" placeholder="Nachricht" required></textarea>
                                             </div>
-                                            <div class="mb-3">
-                                                <div class="g-recaptcha" data-sitekey="{{ $recaptchaKey }}"></div>
-                                            </div>
+                                            @if (!empty($recaptchaKey))
+                                                <div class="mb-3">
+                                                    <div class="g-recaptcha" data-sitekey="{{ $recaptchaKey }}"></div>
+                                                </div>
+                                            @endif
                                             <button type="submit" class="btn btn-primary">
                                                 <i class="fas fa-paper-plane me-1"></i>Nachricht senden
                                             </button>

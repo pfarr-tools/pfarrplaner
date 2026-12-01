@@ -73,6 +73,7 @@
                     <img
                         class="img-fluid"
                         :src="'/img/bulletin/' + slug(format) + '.jpg'"
+                        :alt="'Vorschau des Gemeindebrief-Formats ' + format"
                     />
                 </div>
             </div>

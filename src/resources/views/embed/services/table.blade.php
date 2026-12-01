@@ -87,7 +87,7 @@
                                 @if ($service->descriptionText() != '')
                                     <br />
                                 @endif
-                                <img src="{{ asset('img/brands/youtube.png') }}"
+                                <img src="{{ asset('img/brands/youtube.png') }}" alt=""
                                     style="max-height: 16px; display: inline; margin-right: 4px;" /><a
                                     href="{{ $service->youtube_url }}" target="_blank">Klicken Sie hier, um
                                     den Gottesdienst auf YouTube anzuschauen</a>
@@ -106,7 +106,7 @@
                             @if ($service->cc_streaming_url)
                                 <span class="small-button"
                                     href="{{ $service->cc_streaming_url }}"title="Klicken Sie hier, um den Kindergottesdienst auf YouTube anzuschauen"><img
-                                        src="{{ asset('img/cc.png') }}" height="12px"> Kinderkirche</span>
+                                        src="{{ asset('img/cc.png') }}" alt="" height="12px"> Kinderkirche</span>
                             @endif
                             @if ($service->external_url)
                                 <span class="small-button" href="{{ $service->external_url }}"

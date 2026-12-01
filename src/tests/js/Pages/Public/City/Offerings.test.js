@@ -113,6 +113,10 @@ describe('Public offerings page', () => {
                 service_id: 10,
                 offering_denominations: expect.objectContaining({ 2000: 1 }),
             }),
+            expect.objectContaining({
+                preserveState: true,
+                onError: expect.any(Function),
+            }),
         )
     })
 
@@ -146,6 +150,10 @@ describe('Public offerings page', () => {
                     { name: 'Anna Beispiel', image: 'data:image/png;base64,anna' },
                     { name: 'Bernd Beispiel', image: 'data:image/png;base64,bernd' },
                 ],
+            }),
+            expect.objectContaining({
+                preserveState: true,
+                onError: expect.any(Function),
             }),
         )
     })

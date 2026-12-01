@@ -88,7 +88,7 @@
                 <!-- Brand Logo -->
                 <a href="{{ route('home') }}" class="brand-link" style="margin-left: 5px;" title="Startseite">
                     <img src="{{ asset('img/logo/pfarrplaner.png') }}" width="22" height="22" class="brand-image"
-                        style="opacity: .8; margin-top: 7px;" />
+                        alt="Zur Startseite" style="opacity: .8; margin-top: 7px;" />
                     <span class="brand-text font-weight-light">{{ config('app.name', 'Pfarrplaner') }}</span>
                 </a>
 

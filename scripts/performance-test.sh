@@ -27,7 +27,7 @@ import tempfile
 path = Path(sys.argv[1]).resolve()
 if path.parent != Path(tempfile.gettempdir()).resolve() or not path.name.startswith("pfarrplaner-performance."):
     raise SystemExit("Refusing to remove an unexpected performance-test directory.")
-shutil.rmtree(path)
+shutil.rmtree(path, ignore_errors=True)
 PY
     exit 2
   fi
@@ -60,7 +60,7 @@ import tempfile
 path = Path(sys.argv[1]).resolve()
 if path.parent != Path(tempfile.gettempdir()).resolve() or not path.name.startswith("pfarrplaner-performance."):
     raise SystemExit("Refusing to remove an unexpected performance-test directory.")
-shutil.rmtree(path)
+shutil.rmtree(path, ignore_errors=True)
 PY
   if ((!KEEP_RESULTS)); then
     python3 - "$RESULTS_DIR" <<'PY' || status=1
@@ -71,7 +71,7 @@ import sys
 path = Path(sys.argv[1]).resolve()
 if path.name != "results" or not path.parent.name.startswith("pfarrplaner-performance."):
     raise SystemExit("Refusing to remove an unexpected performance-results directory.")
-shutil.rmtree(path)
+shutil.rmtree(path, ignore_errors=True)
 PY
   fi
   exit "$status"
@@ -87,6 +87,7 @@ PERFORMANCE_UID=$(id -u)
 PERFORMANCE_GID=$(id -g)
 PERFORMANCE_VUS=${PERFORMANCE_VUS:-5}
 PERFORMANCE_DURATION=${PERFORMANCE_DURATION:-2m}
+PERFORMANCE_TEST_EMAIL=${PERFORMANCE_TEST_EMAIL:-performance@example.test}
 EOF
 COMPOSE=(docker compose --env-file "$COMPOSE_ENV" --project-name "$PROJECT" --file "$COMPOSE_FILE")
 export COMPOSE_DISABLE_ENV_FILE=1
@@ -115,12 +116,16 @@ done
   exit 1
 }
 
+# Nur die frische, isolierte Testdatenbank vorbereiten; keine .env und keine Produktionsdaten.
+"${COMPOSE[@]}" exec -T app php artisan migrate --force --no-interaction
+"${COMPOSE[@]}" exec -T app php artisan db:seed --class=RoleSeeder --force --no-interaction
+"${COMPOSE[@]}" exec -T app php artisan tinker --execute="require '/scripts/seed-performance-users.php';"
+
 memory_samples="$RESULTS_DIR/worker-memory.csv"
 printf 'timestamp_utc,memory_usage\n' > "$memory_samples"
-"${COMPOSE[@]}" run --rm --no-deps k6 > "$TEST_ROOT/k6.log" 2>&1 &
-K6_PID=$!
 monitor_memory() {
-  while kill -0 "$K6_PID" 2>/dev/null; do
+  local pid="$1"
+  while kill -0 "$pid" 2>/dev/null; do
     local usage
     usage="$(docker stats --no-stream --format '{{.MemUsage}}' "$app_id" 2>/dev/null || true)"
     usage="${usage%% / *}"
@@ -130,30 +135,48 @@ monitor_memory() {
     sleep 2
   done
 }
-monitor_memory &
-MONITOR_PID=$!
-set +e
-wait "$K6_PID"
-k6_status=$?
-set -e
-K6_PID=''
-kill -TERM "$MONITOR_PID" 2>/dev/null || true
-wait "$MONITOR_PID" 2>/dev/null || true
-MONITOR_PID=''
-cat "$TEST_ROOT/k6.log"
+run_k6_scenario() {
+  local script="$1"
+  local log_file="$2"
+  local scenario_status
+  "${COMPOSE[@]}" run --rm --no-deps k6 run "/scripts/$script" > "$log_file" 2>&1 &
+  K6_PID=$!
+  monitor_memory "$K6_PID" &
+  MONITOR_PID=$!
+  set +e
+  wait "$K6_PID"
+  scenario_status=$?
+  set -e
+  K6_PID=''
+  kill -TERM "$MONITOR_PID" 2>/dev/null || true
+  wait "$MONITOR_PID" 2>/dev/null || true
+  MONITOR_PID=''
+  cat "$log_file"
+  return "$scenario_status"
+}
 
-python3 - "$RESULTS_DIR/k6-summary.json" <<'PY'
+k6_status=0
+run_k6_scenario health.js "$TEST_ROOT/k6-health.log" || k6_status=$?
+run_k6_scenario critical-flows.js "$TEST_ROOT/k6-critical.log" || k6_status=$?
+
+python3 - "$RESULTS_DIR/k6-summary.json" "$RESULTS_DIR/k6-critical-summary.json" <<'PY'
 import json
 from pathlib import Path
 import sys
 
-summary_path = Path(sys.argv[1])
-if not summary_path.is_file():
-    raise SystemExit("k6 hat keine JSON-Zusammenfassung geschrieben.")
-summary = json.loads(summary_path.read_text(encoding="utf-8"))
-if not summary.get("metrics"):
-    raise SystemExit("k6-Zusammenfassung enthält keine Metriken.")
+for argument in sys.argv[1:]:
+    summary_path = Path(argument)
+    if not summary_path.is_file():
+        raise SystemExit(f"k6 hat keine JSON-Zusammenfassung geschrieben: {summary_path.name}")
+    summary = json.loads(summary_path.read_text(encoding="utf-8"))
+    if not summary.get("metrics"):
+        raise SystemExit(f"k6-Zusammenfassung {summary_path.name} enthält keine Metriken.")
 PY
+
+python3 "$ROOT/docker/performance/test/compare-baseline.py" \
+  --baseline "$ROOT/docker/performance/test/baseline.json" \
+  --summary "health:$RESULTS_DIR/k6-summary.json" \
+  --summary "critical-flows:$RESULTS_DIR/k6-critical-summary.json"
 
 restart_count="$(docker inspect --format '{{.RestartCount}}' "$app_id")"
 python3 - "$memory_samples" "$RESULTS_DIR/worker-memory-summary.json" "$restart_count" <<'PY'

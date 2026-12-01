@@ -130,8 +130,13 @@ Im Repository-Stamm stehen folgende Befehle zur Verfügung:
 - `./planer dev docs:check` prüft PHPDoc für den Bestand und JSDoc für
   geänderte JavaScript-/Vue-Dateien.
 - `./planer dev complexity:check` gibt nicht blockierende Lesbarkeitshinweise.
-  Gemessen werden Zeilen je Funktion und Klasse, Parameter, Verschachtelungstiefe
-  und zyklomatische Komplexität; die Richtwerte stehen in `AGENTS.md`.
+  Gemessen werden Zeilen je Funktion und Klasse, Parameter, Verschachtelungstiefe,
+  zyklomatische und NPath-Komplexität sowie öffentliche Methoden und
+  Klassenimports je Klasse; die Richtwerte stehen in `AGENTS.md`.
+- `./planer dev duplication:check` meldet dateiübergreifend duplizierte
+  Tokensequenzen ab acht normalisierten Token als nicht-blockierende Hinweise;
+  er läuft als Teil von `./planer dev complexity:check` innerhalb von
+  `./planer dev quality`.
 - `./planer dev quality` führt alle Prüfungen, isolierte PHPUnit-/Vitest-Tests
   und den Vite-Produktionsbuild schreibgeschützt aus.
 
@@ -230,6 +235,20 @@ Weiche Richtwerte für die Review sind 50 Zeilen je Funktion, 400 Zeilen je
 Klasse oder Vue-Komponente, höchstens fünf Parameter, drei
 Verschachtelungsebenen und zyklomatische Komplexität 10. Eine längere, gut
 verständliche Funktion muss nicht künstlich zerlegt werden.
+
+## Komplexitäts- und Duplikatmetriken
+
+`composer complexity:check` ergänzt die genannten Richtwerte um die
+NPath-Komplexität (200), die Anzahl öffentlicher Methoden je Klasse (20) und
+die Anzahl Klassenimports je Datei (15). NPath zählt mögliche Ausführungspfade:
+Sequenzen multiplizieren, Alternativen addieren, und Schleifen erhalten einen
+zusätzlichen Pfad ohne Iteration. Die Zählung ist bei einer Million Pfaden
+gesättigt. `composer duplication:check` meldet dateiübergreifende
+Tokenwiederholungen ab acht normalisierten Token; Leerzeichen, Kommentare,
+Variablennamen, Zeichenketten und Zahlen werden dabei vereinheitlicht. Alle
+Meldungen sind nicht-blockierende Review-Hinweise und keine neuen Gates. Die
+Evaluationsentscheidungen zu PHPMD, jscpd und Rector stehen in der
+[Komplexitätswerkzeuge-Evaluation](../../superpowers/specs/2026-12-01-komplexitaetswerkzeuge-evaluation.md).
 
 ## CI und Datenbanksicherheit
 

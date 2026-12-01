@@ -74,15 +74,16 @@ Benutzerhandbuch-Screenshots werden über Dusk-Tests unter `tests/Browser/Manual
 ## Barrierefreiheitsprüfung
 
 `./planer dev a11y:check` prüft Blade- und Vue-Templates statisch auf `<img>`
-ohne `alt` und `<html>` ohne `lang`. Die verbleibenden Altlasten sind in
-`src/quality/a11y-baseline.txt` einzeln dokumentiert; neue Verstöße und
-veraltete Baseline-Einträge brechen den Lauf ab. Die Prüfung benötigt weder
-ChromeDriver noch einen Testserver und ist Teil von `./planer dev quality`.
+ohne `alt` und `<html>` ohne `lang`. `src/quality/a11y-baseline.txt` ist leer;
+neue Verstöße brechen den Lauf ab. Die Prüfung benötigt weder ChromeDriver
+noch einen Testserver und ist Teil von `./planer dev quality`.
 
 Kontrastverhältnisse, Fokusreihenfolge, Screenreader-Semantik und das nach
-der Inertia-Hydration erzeugte DOM lassen sich nicht statisch beurteilen.
-Dafür wäre eine Browser-basierte Prüfung (beispielsweise axe-core in Dusk)
-notwendig; sie ist derzeit nicht Teil der automatisierten Gates.
+der Inertia-Hydration erzeugte DOM prüft die Playwright-Suite mit
+`@axe-core/playwright` in `./planer dev test:e2e`. Die Suite läuft gegen eine
+isolierte Testinstanz und ist Teil der CI. Für Prüfungen, die nur manuell
+sinnvoll sind, steht die
+[Barrierefreiheits-Prüfliste](barrierefreiheit-pruefliste.md) zur Verfügung.
 
 ## Browser-Tests (Dusk)
 

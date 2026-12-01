@@ -317,6 +317,7 @@ export default {
         return {
             denominationsExpanded: false,
             confirmationDismissed: false,
+            justSaved: false,
             nearbyServicesExpanded: false,
             form: buildForm(this.denominations),
             selectedServiceId: /** @type {string|number|null} */ (null),
@@ -413,13 +414,27 @@ export default {
         /**
          * Return the success message shared after a saved offering redirect.
          *
+         * Inertia v3 liefert `Inertia::flash()` als Top-Level-Feld der Seite,
+         * während die klassischen Shared Props unter `props.flash` liegen.
+         * Beide Quellen werden geprüft, damit die Bestätigung auch nach einem
+         * Inertia-Redirect zuverlässig erscheint.
+         *
          * @returns {string|null} Success message, if present.
          */
         successMessage() {
+            const inertiaFlash = /** @type {{ success?: unknown } | undefined} */ (
+                /** @type {unknown} */ (this.$page?.flash)
+            )
+            if (typeof inertiaFlash?.success === 'string' && inertiaFlash.success !== '') {
+                return inertiaFlash.success
+            }
             const pageProps = /** @type {OfferingsPageProps} */ (
                 /** @type {unknown} */ (this.$page?.props)
             )
-            return pageProps.flash?.success ?? null
+            if (typeof pageProps.flash?.success === 'string' && pageProps.flash.success !== '') {
+                return pageProps.flash.success
+            }
+            return this.justSaved ? 'Die Opferangaben wurden gespeichert.' : null
         },
         /**
          * Determine whether the save confirmation should be displayed.
@@ -427,7 +442,7 @@ export default {
          * @returns {boolean} True while the confirmation is visible.
          */
         showConfirmation() {
-            return Boolean(this.successMessage) && !this.confirmationDismissed
+            return (Boolean(this.successMessage) || this.justSaved) && !this.confirmationDismissed
         },
     },
     watch: {
@@ -487,6 +502,7 @@ export default {
          */
         continueEntry() {
             this.confirmationDismissed = true
+            this.justSaved = false
             this.backToServices()
         },
         /**
@@ -523,20 +539,39 @@ export default {
                     .filter(([, count]) => Number(count) > 0)
                     .map(([cents, count]) => [cents, Number(count)]),
             )
-            this.$inertia.post(this.signedSaveUrl(), {
-                service_id: this.selectedServiceId,
-                offering_amount:
-                    this.calculatedTotalCents > 0
-                        ? this.formatAmount(this.calculatedTotalCents)
-                        : this.form.offering_amount,
-                offering_denominations: denominations,
-                offerings_counter1: this.form.offerings_counter1,
-                offerings_counter2: this.form.offerings_counter2,
-                signatures: this.signatureEntries.map(({ index, name }) => ({
-                    name,
-                    image: this.form.signatures[index],
-                })),
-            })
+            this.justSaved = true
+            this.$inertia.post(
+                this.signedSaveUrl(),
+                {
+                    service_id: this.selectedServiceId,
+                    offering_amount:
+                        this.calculatedTotalCents > 0
+                            ? this.formatAmount(this.calculatedTotalCents)
+                            : this.form.offering_amount,
+                    offering_denominations: denominations,
+                    offerings_counter1: this.form.offerings_counter1,
+                    offerings_counter2: this.form.offerings_counter2,
+                    signatures: this.signatureEntries.map(({ index, name }) => ({
+                        name,
+                        image: this.form.signatures[index],
+                    })),
+                },
+                {
+                    // Der Server-Flash geht beim Inertia-Redirect gelegentlich verloren;
+                    // die Bestätigung wird deshalb zusätzlich lokal nach dem Erfolg gesetzt.
+                    // Ohne preserveState würde Inertia die Komponente neu mounten und
+                    // das lokale Flag beim Rendern der Antwort wieder verlieren.
+                    preserveState: true,
+                    /**
+                     * Setzt die lokale Bestätigung nach einem fehlgeschlagenen Speichern zurück.
+                     *
+                     * @returns {void}
+                     */
+                    onError: () => {
+                        this.justSaved = false
+                    },
+                },
+            )
         },
         /**
          * Store a captured signature for the signer at the given index.

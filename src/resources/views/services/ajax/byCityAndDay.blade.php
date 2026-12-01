@@ -22,7 +22,7 @@
             <div class="service-location">{{ $service->location->name }}</div>
         @endif
         @if ($service->cc)
-            <img src="{{ env('APP_URL') }}img/cc.png"
+            <img src="{{ env('APP_URL') }}img/cc.png" alt="Hinweis auf die parallele Kinderkirche"
                 title="Parallel Kinderkirche ({{ $service->cc_location }}) zum Thema {{ '"' . $service->cc_lesson . '"' }}: {{ $service->cc_staff }}" />
         @endif
         @canany(['gd-kasualien-nur-statistik', 'gd-kasualien-lesen'])

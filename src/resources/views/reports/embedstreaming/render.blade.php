@@ -7,6 +7,6 @@
         });
     });
 </script>
-<div id="{{ $randomId }}"><img src="https://www.pfarrplaner.de/img/spinner.gif" /> Bitte warten, Daten werden
+<div id="{{ $randomId }}"><img src="https://www.pfarrplaner.de/img/spinner.gif" alt="" /> Bitte warten, Daten werden
     geladen...
 </div>

@@ -126,8 +126,8 @@
                                         </p>
                                         <p class="qr">
                                             @if (!empty($service->konfiapp_event_qr))
-                                                <img src="{{ route('qrcode', $service->konfiapp_event_qr) }}"
-                                                    alt="QR-Code" />
+                                                <img alt="QR-Code für den KonfiApp-Termin"
+                                                    src="{{ route('qrcode', $service->konfiapp_event_qr) }}" />
                                             @else
                                                 Kein QR-Code vorhanden.
                                             @endif

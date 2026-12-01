@@ -159,8 +159,10 @@ Bezeichnern, Dateinamen, URLs und CLI-Optionen vorbehalten.
 - GitHub-Actions-Referenzen werden auf vollständige Commit-SHAs gepinnt und
   mit dem zugehörigen Versions-Tag kommentiert.
 - Weiche Komplexitätshinweise (50 Zeilen je Funktion, 400 je Klasse bzw.
-  Komponente, höchstens 5 Parameter, Verschachtelung 3, Zyklomatik 10) sind
-  Review-Hinweise und keine automatische fachliche Zerlegungspflicht.
+  Komponente, höchstens 5 Parameter, Verschachtelung 3, Zyklomatik 10,
+  NPath 200, höchstens 20 öffentliche Methoden und 15 Klassenimports je
+  Klasse sowie duplizierte Sequenzen ab 8 Token) sind Review-Hinweise und
+  keine automatische fachliche Zerlegungspflicht.
 
 ## Issues und Arbeitsgrundlage
 
