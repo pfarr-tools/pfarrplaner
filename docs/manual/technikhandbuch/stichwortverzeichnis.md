@@ -21,6 +21,7 @@ Dieses Stichwortverzeichnis bündelt technische Begriffe, damit Architektur, Bet
 ## C
 
 - **Chromium**: [Laufzeit, Build und Hintergrundprozesse](laufzeit-und-build.md)
+- **Content Security Policy**: [Sicherheitsaudit und Härtung](sicherheitsaudit.md#content-security-policy)
 - **Controller**: [Dateien und Verzeichnisse](dateien-und-verzeichnisse.md), [API-Endpunkte](api-endpunkte.md)
 
 ## D

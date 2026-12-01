@@ -153,15 +153,19 @@ evaluativ und ist weder Teil des schnellen Qualitätslaufs noch der CI. Aktive
 Scans sind ausdrücklich nicht Bestandteil dieses Befehls.
 
 Der Baseline-Lauf vom 1. Dezember 2026 erreichte 34 URLs mit 0 FAIL-Alerts.
-Nach Ergänzung der Clickjacking- und `nosniff`-Header in Entwicklungs- und
-Produktions-Caddy bestätigte ein weiterer Scan diese Header. Übrig bleiben das
-erwartete JavaScript-lesbare `XSRF-TOKEN`-Cookie (nicht das Session-Cookie),
-erkannte GPL-Lizenzkommentare, CSP-Hinweise für die noch fehlenden
-Ressourcen-Direktiven sowie zwei rein informative ZAP-Klassifikationen. Die
-vollständige CSP-Ausarbeitung ist in
+Der aktuelle Lauf erkennt die CSP-Report-Only-Antworten und bestätigt die
+Clickjacking- und `nosniff`-Header. Er meldet weiter das erwartete
+JavaScript-lesbare `XSRF-TOKEN`-Cookie (nicht das Session-Cookie), erkannte
+GPL-Lizenzkommentare, die unvollständige erzwingende `frame-ancestors`-Policy
+und den Report-Only-Modus. Die vier ZAP-CSP-Hinweise beziehen sich auf die
+weiterhin aktive, fokussierte Caddy-Policy; ZAP wertet den Report-Only-Header
+separat als nicht erzwingend. Die vollständige CSP-Ausarbeitung ist in
 [Issue #223](https://github.com/pfarr-tools/pfarrplaner/issues/223)
-nachverfolgt. Der authentifizierte Bereich ist mit diesem öffentlichen
-Baseline-Crawl nicht abgedeckt.
+nachverfolgt. HTML-Antworten senden jetzt zusätzlich eine CSP im
+Report-Only-Modus; sie blockiert noch keine Ressourcen. Der authentifizierte
+Bereich bleibt durch den öffentlichen ZAP-Crawl ungetestet, und die
+Report-Only-Policy muss nach dem Browser-Feedback erst noch durchgesetzt
+werden.
 
 OWASP ASVS 5.0.0 Level 2 ist die interne Sicherheitsreview-Baseline. Das
 technische Handbuch enthält eine versionierte Inventur der 253 Anforderungen

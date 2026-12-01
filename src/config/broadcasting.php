@@ -68,6 +68,7 @@ return [
                 'encrypted' => true,
                 'host' => env('PUSHER_HOST'),
                 'port' => env('PUSHER_PORT', 443),
+                'client_port' => env('SOKETI_PORT', env('PUSHER_PORT', 443)),
                 'scheme' => env('PUSHER_SCHEME', 'https'),
                 'useTLS' => env('PUSHER_SCHEME', 'https') === 'https',
             ],

@@ -17,6 +17,14 @@ Geprüft wurden insbesondere:
 - öffentliche Endpunkte mit möglicher Datenpreisgabe
 - alte Debug-, Entwickler- und Wartungsoberflächen
 
+## Content Security Policy
+
+HTML-Antworten erhalten eine zunächst nicht erzwingende `Content-Security-Policy-Report-Only`. Sie definiert Fallback-, Formular-, Frame-, Skript-, Style-, Bild-, Schrift-, Verbindungs-, Medien- und Worker-Quellen. Der erste Quellenkatalog basiert auf den derzeitigen Blade-Templates, den externen Integrationen und dem konfigurierten Soketi-Endpunkt. Skript- und Style-Elemente ohne passende Quelle werden gemeldet, aber noch nicht blockiert. `style-src-attr 'unsafe-inline'` bleibt als ausdrücklich begrenzte Ausnahme für datengetriebene Vue-Styles bestehen; für Skripte wird kein `unsafe-inline` zugelassen.
+
+Browserberichte gehen an `POST /csp-report`. Der Endpunkt ist schreibgeschützt, auf 30 Anfragen pro Minute begrenzt und wegen des browsergesteuerten, nicht authentifizierten Report-POSTs von der CSRF-Prüfung ausgenommen. Der Controller verwirft Berichte über 8 KiB und protokolliert nur Direktive, Schema/Ursprung der blockierten Quelle und einen gekürzten Hash des Dokumentpfads. Vollständige URLs, Querystrings und Rohberichte werden nicht gespeichert.
+
+Die Policy wird erst nach Auswertung realer Browserberichte und Prüfung der bewusst öffentlichen Einbettungsabläufe erzwungen. Eine Report-Only-Meldung ist kein Beleg für eine blockierte Anfrage. Der aktuelle Stand und die offenen Arbeiten sind in [Issue #223](https://github.com/pfarr-tools/pfarrplaner/issues/223) dokumentiert.
+
 ## Ergebnisübersicht
 
 ### Passwortlose Konten und Sicherheits-Onboarding

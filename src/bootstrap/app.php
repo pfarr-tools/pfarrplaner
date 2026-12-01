@@ -30,6 +30,7 @@
 
 use App\Http\Middleware\Authenticate;
 use App\Http\Middleware\BlockDevHelperRoutes;
+use App\Http\Middleware\ContentSecurityPolicyReportOnly;
 use App\Http\Middleware\Cors;
 use App\Http\Middleware\ForceDomain;
 use App\Http\Middleware\HandleInertiaRequests;
@@ -71,11 +72,13 @@ return Application::configure(basePath: dirname(__DIR__))
             BlockDevHelperRoutes::class,
             ForceDomain::class,
             TrustProxies::class,
+            ContentSecurityPolicyReportOnly::class,
         ]);
 
         // CSRF exceptions (replaces App\Http\Middleware\VerifyCsrfToken::$except)
         $middleware->validateCsrfTokens(except: [
             '/livechat/message/*',
+            '/csp-report',
         ]);
 
         // Add Inertia to the web group

@@ -39,11 +39,16 @@
 |
 */
 
+use App\Http\Controllers\CspReportController;
 use App\Http\Controllers\ErrorFeedbackController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 
 Route::match(['GET', 'POST'], '/csrf-cookie', fn () => response()->noContent());
+
+Route::post('/csp-report', CspReportController::class)
+    ->middleware('throttle:30,1')
+    ->name('security.csp-report');
 
 Route::post('/error-feedback', [ErrorFeedbackController::class, 'store'])
     ->middleware('throttle:5,10')

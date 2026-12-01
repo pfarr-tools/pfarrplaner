@@ -59,7 +59,7 @@
             'key' => config('broadcasting.connections.pusher.key'),
             'cluster' => config('broadcasting.connections.pusher.options.cluster') ?: 'mt1',
             'host' => request()->getHost(),
-            'port' => (int) env('SOKETI_PORT', config('broadcasting.connections.pusher.port')),
+            'port' => (int) config('broadcasting.connections.pusher.options.client_port'),
             'scheme' => config('broadcasting.connections.pusher.scheme'),
         ]) !!};
     </script>
