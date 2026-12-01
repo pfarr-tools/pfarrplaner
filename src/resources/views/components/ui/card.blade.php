@@ -2,7 +2,7 @@
     @if (isset($cardHeader))
         <div class="card-header">
             @if (isset($collapseId))
-                <a class="card-link" data-bs-toggle="collapse" href="#{!! $collapseId !!}">
+                <a class="card-link" data-bs-toggle="collapse" href="#{{ $collapseId }}">
             @endif
             {!! $cardHeader !!}
             @if (isset($collapseId))
