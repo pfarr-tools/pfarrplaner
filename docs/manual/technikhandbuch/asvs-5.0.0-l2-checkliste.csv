@@ -24,7 +24,7 @@ asvs_version,requirement_id,level,chapter_id,chapter_name,section_id,section_nam
 5.0.0,V1.4.1,2,V1,Encoding and Sanitization,V1.4,"Memory, String, and Unmanaged Code",nicht anwendbar,geprüft,src/composer.json (PHP ^8.4); src/app ohne eigene C/C++-Quellen; Runtime-Abhängigkeiten separat in #221,
 5.0.0,V1.4.2,2,V1,Encoding and Sanitization,V1.4,"Memory, String, and Unmanaged Code",zu prüfen,offen,,#225
 5.0.0,V1.4.3,2,V1,Encoding and Sanitization,V1.4,"Memory, String, and Unmanaged Code",zu prüfen,offen,,#225
-5.0.0,V1.5.1,1,V1,Encoding and Sanitization,V1.5,Safe Deserialization,zu prüfen,offen,,#225
+5.0.0,V1.5.1,1,V1,Encoding and Sanitization,V1.5,Safe Deserialization,anwendbar,erfüllt,src/app/Tools/SafeXmlParser.php; src/app/FileFormats/AbstractZIPBasedFileFormat.php; src/app/FileFormats/IDML.php; src/app/Services/AmazonService.php; tests/Unit/SafeXmlParserUnitTest.php; ODPUnitTest.php; PowerPointUnitTest.php,#228
 5.0.0,V1.5.2,2,V1,Encoding and Sanitization,V1.5,Safe Deserialization,zu prüfen,offen,,#225
 5.0.0,V2.1.1,1,V2,Validation and Business Logic,V2.1,Validation and Business Logic Documentation,zu prüfen,offen,,#225
 5.0.0,V2.1.2,2,V2,Validation and Business Logic,V2.1,Validation and Business Logic Documentation,zu prüfen,offen,,#225

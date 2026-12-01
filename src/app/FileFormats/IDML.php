@@ -30,6 +30,7 @@
 
 namespace App\FileFormats;
 
+use App\Tools\SafeXmlParser;
 use Illuminate\Support\Str;
 use PhpOffice\PhpWord\Exception\Exception;
 use PhpOffice\PhpWord\Shared\ZipArchive;
@@ -204,7 +205,16 @@ class IDML
      */
     public function getXML($file)
     {
-        return simplexml_load_file($this->tempPath($file));
+        $xml = file_get_contents($this->tempPath($file));
+        if (! is_string($xml)) {
+            return false;
+        }
+
+        try {
+            return SafeXmlParser::loadSimpleXmlString($xml);
+        } catch (\UnexpectedValueException) {
+            return false;
+        }
     }
 
     /**

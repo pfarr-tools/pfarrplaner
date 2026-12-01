@@ -30,6 +30,7 @@
 
 namespace App\FileFormats;
 
+use App\Tools\SafeXmlParser;
 use Closure;
 use DOMDocument;
 use ZipArchive;
@@ -63,10 +64,9 @@ class AbstractZIPBasedFileFormat
         if (empty($xml)) {
             throw new \RuntimeException("Empty XML passed for file $path");
         }
-        $doc = new DOMDocument;
+        $doc = SafeXmlParser::loadString($xml);
         $doc->preserveWhiteSpace = false;
         $doc->formatOutput = true;
-        $doc->loadXML($xml);
         $callback($doc);
         if ($this->zip->locateName($path) !== false) {
             $this->zip->deleteName($path);
