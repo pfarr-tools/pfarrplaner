@@ -60,9 +60,15 @@ RUN apt-get update && apt-get install -y --no-install-recommends php8.4-pcov qpd
 CMD ["php-fpm8.4", "-F"]
 
 FROM base AS production
-RUN apt-get update && apt-get install -y --no-install-recommends php8.4-swoole \
+RUN apt-get update && apt-get upgrade -y \
+ && apt-get install -y --no-install-recommends php8.4-swoole \
  && rm -rf /var/lib/apt/lists/*
-RUN npm run build && composer dump-autoload --optimize
+RUN npm run build \
+ && composer dump-autoload --optimize \
+ && rm -rf node_modules /root/.npm \
+ && apt-get purge -y nodejs \
+ && apt-get autoremove -y --purge \
+ && rm -rf /var/lib/apt/lists/*
 RUN printf '#!/bin/sh\nexec php-fpm8.4 -t\n' > /usr/local/bin/php-fpm-healthcheck && chmod +x /usr/local/bin/php-fpm-healthcheck
 CMD ["php-fpm8.4", "-F"]
 

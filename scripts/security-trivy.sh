@@ -8,8 +8,11 @@ compose() { docker compose -f "$ROOT/compose.yaml" "$@"; }
 
 compose config -q
 
-scan_directory="$(mktemp -d "${TMPDIR:-/tmp}/pfarrplaner-trivy.XXXXXX")"
-trap 'rm -rf "$scan_directory"' EXIT
+scan_root="$ROOT/build/security/trivy/runs"
+mkdir -p "$scan_root"
+scan_directory="$(mktemp -d "$scan_root/run.XXXXXX")"
+production_image="pfarrplaner-trivy-production:$$"
+trap 'rm -rf "$scan_directory"; docker image rm "$production_image" >/dev/null 2>&1 || true' EXIT
 
 compose run --rm --no-deps trivy config \
   --severity CRITICAL \
@@ -74,3 +77,25 @@ if ((critical_findings > 0)); then
   grep -B 5 -A 8 '"Severity": "CRITICAL"' "$scan_directory/image-report.json" >&2
   exit 1
 fi
+
+docker build --quiet \
+  --target production \
+  --tag "$production_image" \
+  --file "$ROOT/Dockerfile" \
+  "$ROOT"
+docker image save "$production_image" --output "$scan_directory/production-image.tar"
+chmod 0444 "$scan_directory/production-image.tar"
+
+compose run --rm --no-deps \
+  --volume "$scan_directory:/scan:ro" \
+  trivy image \
+  --input /scan/production-image.tar \
+  --scanners vuln \
+  --severity HIGH,CRITICAL \
+  --ignore-unfixed \
+  --ignorefile /repo/.trivyignore \
+  --format table \
+  --exit-code 1 \
+  --skip-version-check
+
+echo 'Trivy-Produktions-App-Image: 0 behebbare HIGH-/CRITICAL-CVEs.'

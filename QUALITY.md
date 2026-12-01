@@ -127,9 +127,11 @@ gepinnten Scanner aktualisieren.
 mit Trivy `0.76.2` per Image-Digest. Der Scanner erhält das Repository nur
 schreibgeschützt und liest das App-Image aus einem temporären `docker save`-
 Archiv; der Docker-Socket wird nicht in den Scanner-Container gereicht. Die
-Prüfung blockiert kritische Fehlkonfigurationen und behebbare kritische CVEs;
-der Image-Scan berücksichtigt mit `--ignore-unfixed` ausschließlich CVEs mit
-verfügbarem Fix. Der behhebbare CVE `CVE-2026-137199` in der Projektabhängigkeit
+Prüfung blockiert kritische Fehlkonfigurationen und behebbare kritische CVEs im
+Entwicklungsimage. Zusätzlich baut sie das Produktionsziel frisch und
+blockiert dort behebbare HIGH- und CRITICAL-CVEs. Die Image-Scans berücksichtigen
+mit `--ignore-unfixed` ausschließlich CVEs mit verfügbarem Fix. Der behhebbare
+CVE `CVE-2026-137199` in der Projektabhängigkeit
 `cross-spawn` wurde durch ein Lockfile-Update auf Version `7.1.2` behoben. Die
 gleiche Meldung aus dem npm-Paket des Node-Buildwerkzeugs ist in `.trivyignore`
 aufgrund des Windows-only-Ausnutzungspfads begründet ausgenommen. Die
@@ -137,6 +139,17 @@ Vulnerability-Datenbank wird über ein dediziertes Docker-Netz geladen und im
 Compose-Volume zwischengespeichert. Trivy unterstützt Compose-Dateien nicht
 als eigenen Konfigurationstyp; die Compose-Datei wird weiterhin mit
 `docker compose config -q` validiert.
+
+Die Produktions-Compose-Images wurden am 1. Dezember 2026 zusätzlich mit
+Trivy auf HIGH- und CRITICAL-CVEs untersucht. Das frisch gebaute
+Produktions-App-Image enthält nach Entfernung der Node-Buildwerkzeuge und
+Aktualisierung der Debian-Sicherheitspakete keine solchen Befunde. Die übrigen
+Runtime-Images weisen weiterhin HIGH-/CRITICAL-Befunde auf; die Zählung,
+Image-Rollen und Grenzen dieses Momentaufnahmen-Scans stehen in
+[`docs/security/production-container-scan-2026-12-01.md`](docs/security/production-container-scan-2026-12-01.md).
+Ein globales HIGH-Gate für alle Runtime-Images ist daher noch nicht
+zuverlässig. Die Ergebnisse werden in #221 und den dort verlinkten Folgeissues
+abgearbeitet.
 
 `./planer dev security:zap` baut eine eigene Test-App, startet dafür eine
 frische MariaDB in einem separaten Compose-Projekt und führt den passiven

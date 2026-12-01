@@ -65,7 +65,9 @@ Im Repository-Stamm stehen folgende Befehle zur Verfügung:
   Entwicklungsservers als unsicheren Dateizugriff einstuft. Neue Findings blockieren den Qualitätslauf; die
   Regelsätze werden bei jedem Lauf aus der Semgrep Registry bezogen.
 - `./planer dev security:trivy` prüft Dockerfiles und das lokale App-Image auf
-  kritische Fehlkonfigurationen und behebbare kritische CVEs. Trivy `0.76.2` ist per Image-Digest
+  kritische Fehlkonfigurationen und behebbare kritische CVEs. Zusätzlich baut
+  der Befehl das Produktionsziel frisch und blockiert behebbare HIGH- und
+  CRITICAL-CVEs darin. Trivy `0.76.2` ist per Image-Digest
   gepinnt; das App-Image wird als temporäres Archiv bereitgestellt, ohne den
   Docker-Socket in den Scanner-Container einzuhängen. Compose-Dateien werden
   separat mit `docker compose config -q` validiert, weil Trivy Compose nicht
@@ -77,7 +79,9 @@ Im Repository-Stamm stehen folgende Befehle zur Verfügung:
   Linux-unbetroffenen Windows-Ausnutzungspfads eng in `.trivyignore`
   ausgenommen. Der Image-Scan berücksichtigt mit `--ignore-unfixed` nur CVEs
   mit verfügbarem Fix; weitere HIGH-Befunde und Runtime-Images sind in #221
-  nachverfolgt.
+  nachverfolgt. Die Produktionsimage-Momentaufnahme vom 1. Dezember 2026 mit
+  getrennten Befundzahlen je Compose-Image steht in
+  [`docs/security/production-container-scan-2026-12-01.md`](../../security/production-container-scan-2026-12-01.md).
 - `./planer dev security:zap` führt den passiven ZAP-Baseline-Scan gegen eine
   eigene Octane-Test-App hinter einem Caddy-Proxy mit Produktionsrouting und
   eine frische MariaDB in einem separaten, intern isolierten Compose-Projekt aus.
