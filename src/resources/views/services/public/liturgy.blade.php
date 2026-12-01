@@ -134,7 +134,10 @@
                                                 '',
                                                 '',
                                                 function ($key, $items) {
-                                                    return '<div class="mb-2">' . join('</div><div>', $items) . '</div>';
+                                                    return '<div class="mb-2">' . join(
+                                                        '</div><div>',
+                                                        array_map(\App\Support\SafeHtmlText::escape(...), $items),
+                                                    ) . '</div>';
                                                 },
                                                 '</div><div class="mb-2">',
                                                 ['last_offerings', 'final_song'],

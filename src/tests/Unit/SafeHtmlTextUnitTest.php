@@ -20,4 +20,15 @@ class SafeHtmlTextUnitTest extends TestCase
         self::assertStringContainsString('&lt;img src=x onerror=alert(1)&gt; &amp; text<br />', $html);
         self::assertStringNotContainsString('<img', $html);
     }
+
+    /**
+     * Ensure plain announcement content is escaped before it is wrapped in HTML.
+     */
+    public function test_plain_text_escape_removes_active_html_markup(): void
+    {
+        self::assertSame(
+            '&lt;script&gt;alert(1)&lt;/script&gt;',
+            SafeHtmlText::escape('<script>alert(1)</script>')
+        );
+    }
 }
