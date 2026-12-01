@@ -64,6 +64,19 @@ Im Repository-Stamm stehen folgende Befehle zur Verfügung:
   Semgrep-Regel dort den lokalen Dateipfad-Check des eingebauten PHP-
   Entwicklungsservers als unsicheren Dateizugriff einstuft. Neue Findings blockieren den Qualitätslauf; die
   Regelsätze werden bei jedem Lauf aus der Semgrep Registry bezogen.
+- `./planer dev security:trivy` prüft Dockerfiles und das lokale App-Image auf
+  kritische Fehlkonfigurationen und behebbare kritische CVEs. Trivy `0.76.2` ist per Image-Digest
+  gepinnt; das App-Image wird als temporäres Archiv bereitgestellt, ohne den
+  Docker-Socket in den Scanner-Container einzuhängen. Compose-Dateien werden
+  separat mit `docker compose config -q` validiert, weil Trivy Compose nicht
+  direkt als Konfigurationstyp scannt. Die Vulnerability-Datenbank wird
+  zwischengespeichert und bei Bedarf über ein isoliertes Docker-Netz
+  aktualisiert. Der Windows-only-Fund `CVE-2026-137199` in der Projektversion
+  von `cross-spawn` wurde per Lockfile-Update auf `7.1.2` behoben. Die
+  entsprechende Meldung aus dem gebündelten npm-Buildwerkzeug ist wegen des
+  Linux-unbetroffenen Windows-Ausnutzungspfads eng in `.trivyignore`
+  ausgenommen. Der Image-Scan berücksichtigt mit `--ignore-unfixed` nur CVEs
+  mit verfügbarem Fix; CVEs ohne Fix fließen nicht in das Gate ein.
 - `./planer dev documents:check` prüft DOCX-/XLSX-Strukturen und rendert einen
   PDF-Bericht mit Chromium, den `qpdf --check` validiert. `qpdf` ist nur im
   Docker-Entwicklungsimage enthalten; die Anwendung verwendet das

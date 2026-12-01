@@ -1,0 +1,4 @@
+# The Node.js toolchain image bundles cross-spawn for npm. This advisory only
+# affects spawning Windows batch files, which the Linux Pfarrplaner image does
+# not execute. The application lockfile itself uses fixed cross-spawn 7.1.2.
+CVE-2026-137199

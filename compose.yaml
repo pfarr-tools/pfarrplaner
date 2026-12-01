@@ -115,6 +115,24 @@ services:
     read_only: true
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
+  trivy:
+    image: docker.io/aquasec/trivy:0.76.2@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb
+    profiles: [tools]
+    entrypoint: [trivy]
+    command: [--version]
+    working_dir: /repo
+    volumes:
+      - type: bind
+        source: .
+        target: /repo
+        read_only: true
+      - trivy_cache:/root/.cache/trivy
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=1g
+    networks: [trivy-egress]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
   app:
     <<: *app
     entrypoint: ['/usr/local/bin/pfarrplaner-app-entrypoint']
@@ -295,6 +313,7 @@ services:
 networks:
   pfarrplaner: { driver: bridge }
   semgrep-egress: { driver: bridge }
+  trivy-egress: { driver: bridge }
 volumes:
   mariadb_data:
   redis_data:
@@ -306,3 +325,4 @@ volumes:
   caddy_data:
   caddy_config:
   ftp_inbox:
+  trivy_cache:

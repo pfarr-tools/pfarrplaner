@@ -25,6 +25,7 @@ Merge nach `main` frisch und erfolgreich auszuführen:
 | Mutation Testing | `./planer dev mutation:check` | Mindestens 50 % Mutationsscore in fachkritischen Modulen (eigenständiges Gate) |
 | Abhängigkeitsprüfung | `./planer dev security:audit` | 0 Advisories, blockierend |
 | Semgrep-Codeanalyse | `./planer dev security:semgrep` | 0 Findings aus `p/php`, `p/javascript` und `p/github-actions`, blockierend |
+| Container-Sicherheitsprüfung | `./planer dev security:trivy` | 0 kritische Dockerfile- oder App-Image-Befunde, blockierend |
 | Secret-Scan | `./planer dev secrets:check` | 0 eingecheckte Zugangsdaten, blockierend |
 | GitHub-Actions-Workflows | `./planer dev workflows:check` | actionlint und zizmor ohne Findings |
 | Autorisierungstests | `./planer dev test tests/Feature/Security*` | 0 Fehler |
@@ -120,6 +121,21 @@ PHP-Entwicklungsservers als unsicheren Dateizugriff einstuft. Findings brechen
 den Scan ab. Die Regeln selbst werden bei
 jedem Lauf aus der Semgrep Registry bezogen und können sich unabhängig vom
 gepinnten Scanner aktualisieren.
+
+`./planer dev security:trivy` prüft Dockerfiles und das lokal gebaute App-Image
+mit Trivy `0.76.2` per Image-Digest. Der Scanner erhält das Repository nur
+schreibgeschützt und liest das App-Image aus einem temporären `docker save`-
+Archiv; der Docker-Socket wird nicht in den Scanner-Container gereicht. Die
+Prüfung blockiert kritische Fehlkonfigurationen und behebbare kritische CVEs;
+der Image-Scan berücksichtigt mit `--ignore-unfixed` ausschließlich CVEs mit
+verfügbarem Fix. Der behhebbare CVE `CVE-2026-137199` in der Projektabhängigkeit
+`cross-spawn` wurde durch ein Lockfile-Update auf Version `7.1.2` behoben. Die
+gleiche Meldung aus dem npm-Paket des Node-Buildwerkzeugs ist in `.trivyignore`
+aufgrund des Windows-only-Ausnutzungspfads begründet ausgenommen. Die
+Vulnerability-Datenbank wird über ein dediziertes Docker-Netz geladen und im
+Compose-Volume zwischengespeichert. Trivy unterstützt Compose-Dateien nicht
+als eigenen Konfigurationstyp; die Compose-Datei wird weiterhin mit
+`docker compose config -q` validiert.
 
 ## Regelmäßige CI-Metriken
 
