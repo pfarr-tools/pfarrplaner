@@ -199,15 +199,24 @@ die Beziehung zwischen Benutzer:in und Gemeinde eine gemeindebezogene Stufe:
 Fachberechtigung ersetzt die erforderliche Gemeindezuordnung bei
 gemeindebezogenen Schreibaktionen nicht.
 
-Die folgenden Tests sichern repräsentative positive und negative Regeln ab;
-die Matrix ist kein Ersatz für die noch offenen Prüfungen aller Rollen,
-Ressourcen und Authentifizierungswege:
+Die folgende Matrix verbindet die dokumentierten Zugriffsregeln mit
+ausführbaren Policy- und Featuretests. Die Rollenzuordnung bleibt in
+`src/config/roles.php`; die Tabelle dupliziert sie nicht. Sie ist eine
+repräsentative Auswahl und kein Nachweis für jede Kombination aus Rolle,
+Ressource und Authentifizierungsweg.
 
 | Zugriff | Erlaubt | Abgelehnt | Testnachweis |
 | --- | --- | --- | --- |
 | Gottesdienst bearbeiten | `gd-bearbeiten` und Schreibzugriff auf die zugehörige Gemeinde; zugewiesene Pfarrer:innen haben die in der Policy definierte Ausnahme | Gemeinde-Schreibrecht für eine andere Gemeinde oder nur Leserecht | `ServicePolicyUnitTest`, `ServiceFeatureTest` |
 | Benutzerkonto gemeindebezogen verwalten | `benutzer-bearbeiten` und übereinstimmende verwaltete Gemeinde; Verwalter:innen können kein Super-Admin-Konto ändern oder löschen | fremde Heimatgemeinde ohne globale Administratorrolle | `UserPolicyUnitTest` |
 | Administrations-Sonderaktionen | Super-Administrator:in für die dafür vorgesehenen Aktionen | Gast oder angemeldete Person ohne Super-Admin-Recht | `SecurityAdminEndpointAuthorizationFeatureTest`, `UserPolicyUnitTest` |
+| Kalender | Angemeldete Person für Monatsansicht und Druckeinrichtung; Super-Administrator:innen dürfen durch den globalen Gate-Hook auch drucken | Drucken ist für reguläre angemeldete Personen gesperrt | `AuthorizationPolicyMatrixUnitTest::test_calendar_gate_respects_regular_user_denial_and_super_admin_override` |
+| Kalendertage | Angemeldete Person für Lesen, Anlegen und Ändern; Administrator:innen zusätzlich für Löschen und Wiederherstellen | Nicht-Administrator:innen dürfen nicht löschen oder wiederherstellen | `AuthorizationPolicyMatrixUnitTest::test_day_policy_allows_read_and_write_but_limits_deletion` |
+| Urlaubsvertretung im Pool | Eigentümer:in darf den eigenen Poolmaster-Eintrag ändern oder löschen | Andere Personen ohne Freigabe; Wiederherstellen und endgültiges Löschen bleiben gesperrt | `AuthorizationPolicyMatrixUnitTest::test_poolmaster_policy_checks_ownership_and_denies_restore` |
+| Sitzplatzbereich und -reihe | Schreibzugriff auf die Gemeinde des zugehörigen Orts | Kein Schreibzugriff auf diese Gemeinde | `AuthorizationPolicyMatrixUnitTest::test_seating_policy_follows_location_city_access` |
+| Predigt | Bearbeiten, wenn alle verknüpften Gottesdienste bearbeitet werden dürfen | Keine verknüpften Gottesdienste oder mindestens ein Gottesdienst außerhalb der eigenen Schreibgemeinden | `AuthorizationPolicyMatrixUnitTest::test_sermon_policy_denies_unlinked_sermons`, `test_sermon_policy_allows_user_with_service_city_access` |
+| Benutzerdefinierter Anzeigenkanal | Kein Zugriff vorgesehen | Lesen, Anlegen, Ändern und Löschen sind verweigert | `AuthorizationPolicyMatrixUnitTest::test_custom_advertisement_channel_is_denied_for_all_actions` |
+| Gemeinsame Kataloge für Gottesdienstgruppen, Tags und Liturgietexte | Die Policies erlauben angemeldeten Personen die modellbezogenen Aktionen | Rollen- und Gemeindebegrenzungen werden in diesen Policies nicht unterschieden; authentifizierte Routen bleiben Voraussetzung | `AuthorizationPolicyMatrixUnitTest::test_shared_catalogue_policies_allow_authenticated_users` |
 
 Pfarrer:innen können zusätzlich aufgrund einer Dienstzuweisung bearbeiten;
 Prädikant:innen nutzen die dafür vorgesehenen Selbstzuweisungsregeln. Diese
