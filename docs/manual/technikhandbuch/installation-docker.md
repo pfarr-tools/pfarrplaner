@@ -176,6 +176,11 @@ pfarrplaner.example.org {
 
 Setzen Sie `APP_URL=https://pfarrplaner.example.org`, öffnen Sie in der Firewall nur 80/443 für den vorgeschalteten Proxy und lassen Sie den internen `APP_PORT` geschlossen. Der mitgelieferte produktive Caddy setzt für Laravel bereits `X-Forwarded-Proto=https`, `X-Forwarded-Host` und Port 443. Wenn ein anderer Proxy verwendet wird, müssen diese Forwarded-Header und die Vertrauenskonfiguration gleichwertig gesetzt werden.
 
+Der produktive Caddy ergänzt `Content-Security-Policy: frame-ancestors 'self';`,
+`X-Frame-Options: SAMEORIGIN` und `X-Content-Type-Options: nosniff`. Damit
+bleiben Einbettungen auf derselben Origin beschränkt und Browser verwenden den
+vom Server angegebenen Inhaltstyp.
+
 Für den Bootstrap werden `openssl` und Docker benötigt. Bei SSH-basierten Backupzielen sind zusätzlich `ssh-keyscan` und `ssh-keygen` auf dem Host erforderlich; bei lokalen oder S3-/Restic-Zielen entfallen diese beiden Werkzeuge.
 
 Danach sind mindestens folgende Funktionen zu prüfen:

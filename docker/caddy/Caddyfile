@@ -1,6 +1,11 @@
 :80 {
     root * /var/www/html/public
     encode gzip
+    header {
+        Content-Security-Policy "frame-ancestors 'self';"
+        X-Content-Type-Options nosniff
+        X-Frame-Options SAMEORIGIN
+    }
     php_fastcgi app:9000
     file_server
 }

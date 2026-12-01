@@ -26,6 +26,7 @@ Merge nach `main` frisch und erfolgreich auszuführen:
 | Abhängigkeitsprüfung | `./planer dev security:audit` | 0 Advisories, blockierend |
 | Semgrep-Codeanalyse | `./planer dev security:semgrep` | 0 Findings aus `p/php`, `p/javascript` und `p/github-actions`, blockierend |
 | Container-Sicherheitsprüfung | `./planer dev security:trivy` | 0 kritische Dockerfile- oder App-Image-Befunde, blockierend |
+| Dynamische Webprüfung | `./planer dev security:zap` | passiver ZAP-Baseline-Bericht gegen isolierte Testinstanz; derzeit evaluativ |
 | Secret-Scan | `./planer dev secrets:check` | 0 eingecheckte Zugangsdaten, blockierend |
 | GitHub-Actions-Workflows | `./planer dev workflows:check` | actionlint und zizmor ohne Findings |
 | Autorisierungstests | `./planer dev test tests/Feature/Security*` | 0 Fehler |
@@ -136,6 +137,31 @@ Vulnerability-Datenbank wird über ein dediziertes Docker-Netz geladen und im
 Compose-Volume zwischengespeichert. Trivy unterstützt Compose-Dateien nicht
 als eigenen Konfigurationstyp; die Compose-Datei wird weiterhin mit
 `docker compose config -q` validiert.
+
+`./planer dev security:zap` baut eine eigene Test-App, startet dafür eine
+frische MariaDB in einem separaten Compose-Projekt und führt den passiven
+OWASP-ZAP-Baseline-Scan gegen diese Instanz aus. Das ZAP-Image ist auf
+Version 2.17.1 und einen unveränderlichen Digest gepinnt. Das interne Compose-
+Netz hat keinen externen Zugang; es gibt keine Host-Ports, und die vorhandene
+Entwicklungs- oder Produktionsdatenbank wird nicht verwendet. HTML- und
+JSON-Berichte bleiben unter `build/security/zap/<Compose-Projekt>`; der
+Test-Stack und sein MariaDB-Volume werden auch bei Fehlern entfernt. Der Baseline-Scan crawlt
+öffentlich erreichbare Seiten und wertet Antworten passiv aus; geschützte
+Bereiche und authentifizierte Abläufe werden dadurch nicht abgedeckt. Der Scan
+bleibt wegen dieser begrenzten Abdeckung und des großen Scanner-Images
+evaluativ und ist weder Teil des schnellen Qualitätslaufs noch der CI. Aktive
+Scans sind ausdrücklich nicht Bestandteil dieses Befehls.
+
+Der Baseline-Lauf vom 1. Dezember 2026 erreichte 34 URLs mit 0 FAIL-Alerts.
+Nach Ergänzung der Clickjacking- und `nosniff`-Header in Entwicklungs- und
+Produktions-Caddy bestätigte ein weiterer Scan diese Header. Übrig bleiben das
+erwartete JavaScript-lesbare `XSRF-TOKEN`-Cookie (nicht das Session-Cookie),
+erkannte GPL-Lizenzkommentare, CSP-Hinweise für die noch fehlenden
+Ressourcen-Direktiven sowie zwei rein informative ZAP-Klassifikationen. Die
+vollständige CSP-Ausarbeitung ist in
+[Issue #223](https://github.com/pfarr-tools/pfarrplaner/issues/223)
+nachverfolgt. Der authentifizierte Bereich ist mit diesem öffentlichen
+Baseline-Crawl nicht abgedeckt.
 
 ## Regelmäßige CI-Metriken
 

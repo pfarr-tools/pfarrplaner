@@ -20,6 +20,13 @@ unveränderlichen Bibelantworten unter `/bible/text/` werden ein Jahr lang
 öffentlich und unveränderlich gecacht. Dynamische Laravel-Antworten erhalten
 dagegen keine pauschale öffentliche Cache-Regel.
 
+Entwicklungs- und Produktions-Caddy setzen zusätzlich
+`Content-Security-Policy: frame-ancestors 'self';`,
+`X-Frame-Options: SAMEORIGIN` und `X-Content-Type-Options: nosniff`. Eine
+vollständige Ressourcen-CSP wird nach Quelleninventur und Report-Only-Prüfung
+in [Issue #223](https://github.com/pfarr-tools/pfarrplaner/issues/223)
+ausgearbeitet; die aktuelle Policy beschränkt zunächst nur das Einbetten.
+
 ## Dokumentations-Build
 
 Für die Handbook-Site gibt es eine eigene Pipeline:

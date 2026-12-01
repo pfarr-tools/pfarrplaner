@@ -76,7 +76,17 @@ Im Repository-Stamm stehen folgende Befehle zur Verfügung:
   entsprechende Meldung aus dem gebündelten npm-Buildwerkzeug ist wegen des
   Linux-unbetroffenen Windows-Ausnutzungspfads eng in `.trivyignore`
   ausgenommen. Der Image-Scan berücksichtigt mit `--ignore-unfixed` nur CVEs
-  mit verfügbarem Fix; CVEs ohne Fix fließen nicht in das Gate ein.
+  mit verfügbarem Fix; weitere HIGH-Befunde und Runtime-Images sind in #221
+  nachverfolgt.
+- `./planer dev security:zap` führt den passiven ZAP-Baseline-Scan gegen eine
+  eigene Octane-Test-App hinter einem Caddy-Proxy mit Produktionsrouting und
+  eine frische MariaDB in einem separaten, intern isolierten Compose-Projekt aus.
+  ZAP 2.17.1 ist per Image-Digest gepinnt. Die Berichte bleiben unter
+  `build/security/zap/<Compose-Projekt>/`; App, Datenbank und deren Volume
+  werden nach dem Scan entfernt. Es gibt keine Host-Ports
+  und keine Verbindung zur Dev- oder Produktionsdatenbank. Der Scan ist
+  evaluativ, deckt nur öffentlich erreichbare Seiten ab und sendet keine
+  aktiven Angriffspayloads; er ist daher noch kein CI-Gate.
 - `./planer dev documents:check` prüft DOCX-/XLSX-Strukturen und rendert einen
   PDF-Bericht mit Chromium, den `qpdf --check` validiert. `qpdf` ist nur im
   Docker-Entwicklungsimage enthalten; die Anwendung verwendet das
