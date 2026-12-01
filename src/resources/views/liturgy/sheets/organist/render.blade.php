@@ -297,7 +297,7 @@
                                 <td valign="top" colspan="2 ">
                                     <div style="font-size: .9em">
                                         [...]<br />
-                                        {!! nl2br(str_replace("\t", '&nbsp;&nbsp;&nbsp;&nbsp;', $helper->getFinalVerses())) !!}
+                                        {{ \App\Support\SafeHtmlText::withLineBreaks(str_replace("\t", "\u{00A0}\u{00A0}\u{00A0}\u{00A0}", $helper->getFinalVerses())) }}
                                     </div>
                                 </td>
                             @else

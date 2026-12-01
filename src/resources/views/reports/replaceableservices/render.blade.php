@@ -161,7 +161,7 @@
                                         {{ $funeral->appointment->format('d.m.Y') }} stattgefunden.</div>
                                     @if (trim($funeral->relative_name . $funeral->relative_contact_data))
                                         <div>Kontakt zur Familie: {{ $funeral->relative_name }},
-                                            {!! nl2br($funeral->relative_contact_data) !!}</div>
+                                            {{ \App\Support\SafeHtmlText::withLineBreaks($funeral->relative_contact_data) }}</div>
                                     @endif
                                 @elseif($funeral->appointment && $funeral->appointment > \Carbon\Carbon::now())
                                     <div>Das Trauergespräch ist für den
@@ -170,7 +170,7 @@
                                         Uhr vereinbart.</div>
                                     @if (trim($funeral->relative_name . $funeral->relative_contact_data))
                                         <div>Kontakt zur Familie: {{ $funeral->relative_name }},
-                                            {!! nl2br($funeral->relative_contact_data) !!}</div>
+                                            {{ \App\Support\SafeHtmlText::withLineBreaks($funeral->relative_contact_data) }}</div>
                                     @endif
                                 @else
                                     Es hat noch kein Trauergespräch stattgefunden.

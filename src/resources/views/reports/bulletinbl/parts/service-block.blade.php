@@ -21,7 +21,7 @@
         @endif
     @else
         @if ($empty[$location->id][$day->id])
-            {!! nl2br($empty[$location->id][$day->id]) !!}
+            {{ \App\Support\SafeHtmlText::withLineBreaks($empty[$location->id][$day->id]) }}
         @endif
     @endif
 @endif

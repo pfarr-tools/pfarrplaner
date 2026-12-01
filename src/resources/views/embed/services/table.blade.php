@@ -81,7 +81,7 @@
                                 @if ($service->descriptionText() != '')
                                     <br />
                                 @endif
-                                {!! nl2br($service->location->instructions) !!}<br />
+                                {{ \App\Support\SafeHtmlText::withLineBreaks($service->location->instructions) }}<br />
                             @endif
                             @if ($service->youtube_url)
                                 @if ($service->descriptionText() != '')

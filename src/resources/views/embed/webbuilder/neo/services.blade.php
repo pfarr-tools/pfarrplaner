@@ -120,7 +120,7 @@
                                         @endif
                                         @if ($occurence->event->location && $occurence->event->location->instructions != '')
                                             <div>
-                                                <small>{!! nl2br($occurence->event->location->instructions) !!}</small>
+                                                <small>{{ \App\Support\SafeHtmlText::withLineBreaks($occurence->event->location->instructions) }}</small>
                                             </div>
                                         @endif
                                     </td>

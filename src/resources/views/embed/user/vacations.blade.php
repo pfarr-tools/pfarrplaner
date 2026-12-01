@@ -26,7 +26,7 @@
                                                 <br />{{ $user->office }}
                                             @endif
                                             @if ($user->address)
-                                                <br />{!! nl2br($user->address) !!}
+                                                <br />{{ \App\Support\SafeHtmlText::withLineBreaks($user->address) }}
                                             @endif
                                             @if ($user->phone)
                                                 <br />Tel. {{ $user->phone }}
