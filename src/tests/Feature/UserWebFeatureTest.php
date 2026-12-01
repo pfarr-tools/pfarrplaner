@@ -441,6 +441,28 @@ class UserWebFeatureTest extends TestCase
         $this->assertFalse($savedTarget->hasRole(RoleService::ROLE_SUPER_ADMIN));
     }
 
+    /** A regular administrator cannot create accounts with forged privileged roles. */
+    public function test_regular_admin_cannot_assign_admin_roles_through_user_store(): void
+    {
+        $this->withoutMiddleware(PreventRequestForgery::class);
+        $actor = User::factory()->create();
+        $actor->assignRole(RoleService::ROLE_ADMIN);
+        $adminRole = Role::findOrCreate(RoleService::ROLE_ADMIN, 'web');
+        $superAdminRole = Role::findOrCreate(RoleService::ROLE_SUPER_ADMIN, 'web');
+
+        $this->actingAs($actor)
+            ->post(route('user.store'), [
+                'first_name' => 'Manipuliert',
+                'last_name' => 'Rollenanlage',
+                'roles' => [$adminRole->id, $superAdminRole->id],
+            ])
+            ->assertRedirect(route('users.index'));
+
+        $createdUser = User::query()->where('last_name', 'Rollenanlage')->firstOrFail();
+        $this->assertFalse($createdUser->hasRole(RoleService::ROLE_ADMIN));
+        $this->assertFalse($createdUser->hasRole(RoleService::ROLE_SUPER_ADMIN));
+    }
+
     /** A local administrator cannot grant a foreign city through forged relations. */
     public function test_local_admin_cannot_assign_foreign_city_permissions_through_user_update(): void
     {
