@@ -524,7 +524,14 @@ class ODP extends AbstractZIPBasedFileFormat
                     continue;
                 }
 
-                $style = $this->queryFirstNode($xpath, '//style:style[@style:name='.json_encode($styleName).']');
+                $style = null;
+                foreach ($this->queryNodes($xpath, '//style:style') as $candidate) {
+                    if ($candidate instanceof DOMElement
+                        && $candidate->getAttributeNS($styleNamespace, 'name') === $styleName) {
+                        $style = $candidate;
+                        break;
+                    }
+                }
                 if (! $style instanceof DOMElement) {
                     continue;
                 }

@@ -86,4 +86,44 @@ class ODPUnitTest extends TestCase
         self::assertIsString($contentXml);
         $this->assertStringContainsString('draw:opacity="85%"', $contentXml);
     }
+
+    public function test_title_slide_style_name_is_compared_without_xpath_interpolation(): void
+    {
+        $tempFile = tempnam(sys_get_temp_dir(), 'odp-xpath-test-');
+        $zip = new ZipArchive;
+        $zip->open($tempFile, ZipArchive::CREATE | ZipArchive::OVERWRITE);
+        $zip->addFromString(
+            'content.xml',
+            '<?xml version="1.0" encoding="UTF-8"?>'
+            .'<office:document-content '
+            .'xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" '
+            .'xmlns:draw="urn:oasis:names:tc:opendocument:xmlns:drawing:1.0" '
+            .'xmlns:style="urn:oasis:names:tc:opendocument:xmlns:style:1.0" '
+            .'xmlns:svg="urn:oasis:names:tc:opendocument:xmlns:svg-compatible:1.0">'
+            .'<office:automatic-styles>'
+            .'<style:style style:name="safe\' or @style:name=\'attacker" style:family="graphic">'
+            .'<style:graphic-properties draw:fill="solid"/>'
+            .'</style:style>'
+            .'<style:style style:name="attacker" style:family="graphic">'
+            .'<style:graphic-properties draw:fill="solid"/>'
+            .'</style:style>'
+            .'</office:automatic-styles>'
+            .'<office:body><office:presentation><draw:page>'
+            .'<draw:frame draw:style-name="safe\' or @style:name=\'attacker" svg:y="10.610cm"/>'
+            .'</draw:page></office:presentation></office:body>'
+            .'</office:document-content>'
+        );
+        $zip->close();
+
+        ODP::fromFile($tempFile)->applyTitleSlideTransparencyFix();
+
+        $zip->open($tempFile);
+        $contentXml = $zip->getFromName('content.xml');
+        $zip->close();
+        unlink($tempFile);
+
+        self::assertIsString($contentXml);
+        self::assertStringContainsString('draw:opacity="85%"', $contentXml);
+        self::assertSame(1, substr_count($contentXml, 'draw:opacity="85%"'));
+    }
 }
