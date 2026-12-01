@@ -151,7 +151,7 @@ return new class extends Migration
                     ->where('reference', $song['reference'])->first();
                 if ($reference !== null) {
                     $data['song'] = json_decode((string) json_encode($reference), true);
-                    $item->update(['serialized_data' => serialize($data)]);
+                    $item->forceFill(['serialized_data' => serialize($data)])->save();
                 } else {
                     if (trim($song['songbook_abbreviation'].$song['reference']) !== '') {
                         echo "No reference found for LiturgyItem #{$item->id}: {$song['songbook_abbreviation']} {$song['reference']}\n";

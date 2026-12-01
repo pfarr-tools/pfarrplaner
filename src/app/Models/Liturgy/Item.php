@@ -53,7 +53,7 @@ class Item extends Model
 
     protected $table = 'liturgy_items';
 
-    protected $fillable = ['liturgy_block_id', 'title', 'instructions', 'data_type', 'serialized_data', 'data', 'sortable'];
+    protected $fillable = ['liturgy_block_id', 'title', 'instructions', 'data_type', 'data', 'sortable'];
 
     protected const replacement = ['pastors' => 'P', 'organists' => 'O', 'sacristans' => 'M'];
 
@@ -101,7 +101,7 @@ class Item extends Model
     public function getDataAttribute(): array
     {
         $serialized = $this->attributes['serialized_data'] ?? '';
-        $data = is_string($serialized) ? unserialize($serialized) : false;
+        $data = is_string($serialized) ? @unserialize($serialized, ['allowed_classes' => false]) : false;
 
         /** @var array<string, mixed> $data */
         return is_array($data) ? $data : [];

@@ -319,7 +319,6 @@ class LiturgyController extends Controller
                 'title' => 'required|string',
                 'instructions' => 'nullable|string',
                 'data_type' => 'required|string',
-                'serialized_data' => 'nullable',
                 'data' => 'nullable|array',
             ]
         );

@@ -660,7 +660,7 @@ class DemoBuilder extends Command
                         $update['serialized_data'] = $item->getAttributes()['serialized_data'];
                     }
                     if ($update) {
-                        $item->update($update);
+                        $item->forceFill($update)->save();
                     }
                 }
             }

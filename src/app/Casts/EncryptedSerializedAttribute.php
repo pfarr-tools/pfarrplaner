@@ -41,7 +41,7 @@ class EncryptedSerializedAttribute extends EncryptedAttribute
             $decrypted = substr($decrypted, 5);
         }
         while (is_string($decrypted)) {
-            $unserialized = @unserialize($decrypted);
+            $unserialized = @unserialize($decrypted, ['allowed_classes' => false]);
             // unserialize() returns false both on failure and for a serialized false value;
             // only stop if it actually failed (i.e. input wasn't the serialization of false)
             if ($unserialized === false && $decrypted !== 'b:0;') {

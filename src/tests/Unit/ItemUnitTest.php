@@ -84,7 +84,7 @@ class ItemUnitTest extends TestCase
 
     public function test_data_attribute_returns_empty_array_when_serialized_empty(): void
     {
-        $item = Item::create([
+        $item = Item::forceCreate([
             'liturgy_block_id' => $this->block->id,
             'title' => 'Test-Element',
             'data_type' => 'text',
@@ -109,7 +109,7 @@ class ItemUnitTest extends TestCase
         $service->participants()->attach($user->id, ['category' => 'Lektor:innen']);
         $service->refresh();
 
-        $item = Item::create([
+        $item = Item::forceCreate([
             'liturgy_block_id' => $this->block->id,
             'title' => 'Test-Element',
             'data_type' => 'text',

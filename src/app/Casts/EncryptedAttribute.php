@@ -120,7 +120,7 @@ class EncryptedAttribute implements CastsAttributes
         $offset = strpos($string, chr(4));
         $decrypted = Crypt::decryptString($offset === false ? $string : substr($string, $offset));
 
-        return @unserialize($decrypted) ?: $decrypted;
+        return @unserialize($decrypted, ['allowed_classes' => false]) ?: $decrypted;
     }
 
     /**
