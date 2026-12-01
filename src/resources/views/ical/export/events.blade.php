@@ -7,9 +7,9 @@ METHOD:PUBLISH
 BEGIN:VEVENT
 @if (is_object($event))
 UID:{{ $event->id }}{{ '@' }}{{ parse_url(env('APP_URL'), PHP_URL_HOST) }}
-LOCATION:{{ $event->locationText() }}
-SUMMARY:{{ $event->titleText().' '.config('labels.code_pastor').': '.$event->participantsText('P').' '.config('labels.code_organist').': '.$event->participantsText('O').' '.config('labels.code_sacristan').': '.$event->participantsText('M').($event->description ? ' ('.$event->description.')' : '') }}
-DESCRIPTION: {{ strtr(wordwrap ($event->descriptionText(), 62, "\\n  "), ["\r" =>'', "\n"=>'\\n']) }}
+LOCATION:{!! \App\Support\IcsText::escapeText($event->locationText()) !!}
+SUMMARY:{!! \App\Support\IcsText::escapeText($event->titleText().' '.config('labels.code_pastor').': '.$event->participantsText('P').' '.config('labels.code_organist').': '.$event->participantsText('O').' '.config('labels.code_sacristan').': '.$event->participantsText('M').($event->description ? ' ('.$event->description.')' : '')) !!}
+DESCRIPTION:{!! \App\Support\IcsText::escapeText($event->descriptionText()) !!}
 
 CLASS:PUBLIC
 DTSTART:{{ \Carbon\Carbon::createFromFormat('Y-m-d H:i:s', $event->date->format('Y-m-d').' '.$event->timeText(false).':00', 'Europe/Berlin')->setTimezone('UTC')->format('Ymd\THis\Z') }}
@@ -17,12 +17,12 @@ DTEND:{{ \Carbon\Carbon::createFromFormat('Y-m-d H:i:s', $event->date->format('Y
 DTSTAMP:{{ $event->updated_at->setTimezone('UTC')->format('Ymd\THis\Z') }}
 @else
 UID:{{ isset($event['id']) ? $event['id'] : uniqid() }}{{ '@' }}{{ parse_url(env('APP_URL'), PHP_URL_HOST) }}
-LOCATION:{!! ($event['place']) !!} @if(isset($event['locationstreet'])), {{ $event['locationstreet'] }}@endif @if(isset($event['locationcity'])), {{ $event['locationzip'] }} {{ $event['locationcity'] }}@endif
+LOCATION:{!! \App\Support\IcsText::escapeText($event['place'] ?? '') !!}@if(isset($event['locationstreet']))\, {!! \App\Support\IcsText::escapeText($event['locationstreet']) !!}@endif @if(isset($event['locationcity']))\, {!! \App\Support\IcsText::escapeText($event['locationzip'] ?? '') !!} {!! \App\Support\IcsText::escapeText($event['locationcity'] ?? '') !!}@endif
 
-SUMMARY:{!! $event['title'] !!}
+SUMMARY:{!! \App\Support\IcsText::escapeText($event['title'] ?? '') !!}
 @if(isset($event['description']))
-DESCRIPTION: {!! strtr(strip_tags($event['description']),["\r" => '', "\n" => '\\n']) !!}
-@if(isset($event['teaser']))X-ALT-DESC;FMTTYPE=text/html:<!DOCTYPE HTML><HTML lang="de"><BODY>\n{!! strtr(strip_tags($event['teaser']),["\r" => '', "\n" => '\\n']) !!}\n<HR />\n{!! strtr(strip_tags($event['description']),["\r" => '', "\n" => '\\n']) !!}\n</BODY></HTML>
+DESCRIPTION:{!! \App\Support\IcsText::escapeText(strip_tags(is_string($event['description']) ? $event['description'] : '')) !!}
+@if(isset($event['teaser']))X-ALT-DESC;FMTTYPE=text/html:{!! \App\Support\IcsText::escapeHtmlDescription($event['teaser'], $event['description']) !!}
 @endif
 @endif
 CLASS:PUBLIC
