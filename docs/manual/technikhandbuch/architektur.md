@@ -193,6 +193,11 @@ filtert die Auswahl auf den Verwaltungsbereich des ausführenden Kontos. Die
 API-Antwort des Urlaubsplaners enthält anschließend nur die autorisierten
 Benutzer:innen und lädt deren normale Poolmitgliedschaften für die Anzeige.
 
+Die zusätzliche Gottesdienstzuordnung zu Gemeinden liegt in `city_service`.
+Jedes `(city_id, service_id)`-Paar ist datenbankseitig eindeutig. Die Migration
+führt vor dem Anlegen des Constraints identische Altduplikate auf die Zeile mit
+der kleinsten ID zurück; die fachliche Zuordnung bleibt dabei erhalten.
+
 ## Soft-Delete-Domäne
 
 Für `Service`, `Absence`, `Baptism`, `Funeral`, `Wedding` sowie fachlich abhängige `Replacement`- und `AdConfig`-Datensätze nutzt Pfarrplaner Soft Deletes.

@@ -512,6 +512,13 @@ entfernen. Nicht kompatible Änderungen erhalten eine geplante kurze
 Wartungszeit. Das vorherige Release bleibt in der Registry als Rollback-
 Grundlage verfügbar und wird bei Bedarf erneut lokal gezogen.
 
+Die Migration `2026_12_01_000000_add_unique_constraint_to_city_service`
+bereinigt vor dem Unique-Index identische Duplikate in `city_service`. Je
+Gemeinde-/Gottesdienstpaar bleibt der Eintrag mit der kleinsten ID erhalten;
+die verknüpfte Gemeinde und der Gottesdienst werden nicht verändert. Wie bei
+jeder Schemaänderung sind vor einem Produktivupdate ein verifiziertes Backup
+und für einen Rollback das vorherige Image vorzuhalten.
+
 ### Poolbezogene Sichtbarkeit der Pfarrer:innen
 
 Die Migration `2026_11_27_000000_create_pool_user_visibility_table` ergänzt die
