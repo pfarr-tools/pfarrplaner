@@ -17,6 +17,7 @@ class SafeRichText
         'blockquote',
         'br',
         'code',
+        'a',
         'em',
         'h1',
         'h2',
@@ -107,11 +108,11 @@ class SafeRichText
             self::sanitizeChildren($child);
 
             if (in_array($tagName, self::ALLOWED_ELEMENTS, true)) {
-                while ($child->attributes->length > 0) {
-                    $attribute = $child->attributes->item(0);
-                    if ($attribute === null) {
-                        break;
+                foreach (iterator_to_array($child->attributes, false) as $attribute) {
+                    if ($tagName === 'a' && $attribute->name === 'href' && self::isSafeHref($attribute->value)) {
+                        continue;
                     }
+
                     $child->removeAttributeNode($attribute);
                 }
 
@@ -123,5 +124,30 @@ class SafeRichText
             }
             $parent->removeChild($child);
         }
+    }
+
+    /**
+     * Permit only relative or explicitly safe link protocols.
+     *
+     * @param  string  $href  Candidate link target.
+     * @return bool Whether the link target is safe to preserve.
+     */
+    private static function isSafeHref(string $href): bool
+    {
+        if ($href === '' || preg_match('/[\\x00-\\x20\\x7f\\\\]/', $href) === 1) {
+            return false;
+        }
+
+        $parts = parse_url($href);
+        if (! is_array($parts)) {
+            return false;
+        }
+
+        $scheme = strtolower((string) ($parts['scheme'] ?? ''));
+        if ($scheme === '') {
+            return ! str_starts_with($href, '//');
+        }
+
+        return in_array($scheme, ['http', 'https', 'mailto', 'tel'], true);
     }
 }

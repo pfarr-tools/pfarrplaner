@@ -9,7 +9,7 @@
 @endslot
 
 {{-- Body --}}
-{!! $text !!}
+{{ $text }}
 
 {{-- Subcopy --}}
 @isset($subcopy)

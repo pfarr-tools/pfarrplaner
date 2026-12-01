@@ -15,7 +15,7 @@
             <div class="list-text" style="float: left; width: 70%;">
                 <b>{{ $event['title'] }}</b>
                 @if (isset($event['teaser']))
-                    <br />{!! $event['teaser'] !!}
+                    <br />{{ \App\Support\SafeRichText::sanitize($event['teaser']) }}
                 @endif
             </div>
             @if (isset($event['event_images'][0]['file_id']))
@@ -39,7 +39,7 @@
                                     <h3>{{ $event['subtitle'] }}</h3>
                                 @endif
                                 @if (isset($event['teaser']))
-                                    {!! $event['teaser'] !!}
+                                    {{ \App\Support\SafeRichText::sanitize($event['teaser']) }}
                                 @endif
                             </div>
                             <dl style="padding: 3%;">
@@ -81,7 +81,7 @@
                                 </div>
                             @endif
                             @if (isset($event['description']))
-                                <div class="event-text" style="padding:3%;">{!! $event['description'] !!}</div>
+                                <div class="event-text" style="padding:3%;">{{ \App\Support\SafeRichText::sanitize($event['description']) }}</div>
                             @endif
                             <dl style="padding: 3%;">
                                 @if (isset($event['facilityorganizer']))

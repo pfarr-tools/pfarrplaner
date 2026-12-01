@@ -17,11 +17,12 @@ class SafeRichTextUnitTest extends TestCase
     {
         $html = SafeRichText::sanitize(
             '<p onclick="alert(1)">Safe <strong>text</strong><script>alert(2)</script>'
-            .'<img src="x" onerror="alert(3)"><a href="javascript:alert(4)">link</a></p>'
+            .'<img src="x" onerror="alert(3)"><a href="javascript:alert(4)">unsafe link</a>'
+            .'<a href="https://pfarrplaner.de/info" target="_blank">safe link</a></p>'
             .'<svg><script>alert(5)</script></svg>'
         )->toHtml();
 
-        self::assertStringContainsString('<p>Safe <strong>text</strong>link</p>', $html);
+        self::assertStringContainsString('<p>Safe <strong>text</strong><a>unsafe link</a><a href="https://pfarrplaner.de/info">safe link</a></p>', $html);
         self::assertStringNotContainsString('<script', $html);
         self::assertStringNotContainsString('<img', $html);
         self::assertStringNotContainsString('<svg', $html);

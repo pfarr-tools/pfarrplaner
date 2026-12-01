@@ -19,14 +19,14 @@ von
 Der Überprüfung wurde folgende Notiz beigefügt:
 
 @component('mail::panel')
-{!! $absence->admin_notes !!}
+{{ $absence->admin_notes }}
 @endcomponent
 @endif
 @if ($absence->approver_notes)
 Der Bitte um Genehmigung wurde folgende Notiz hinzugefügt:
 
 @component('mail::panel')
-{!! $absence->approver_notes !!}
+{{ $absence->approver_notes }}
 @endcomponent
 @endif
 @endcomponent
