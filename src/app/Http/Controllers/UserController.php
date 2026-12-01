@@ -1169,6 +1169,14 @@ class UserController extends Controller
         $data = $this->validateRequest($request, null, true);
         $cityId = $data['city_id'] ?? null;
         unset($data['city_id']);
+        $actor = Auth::user();
+        abort_unless($actor instanceof User, 403);
+        if ($cityId !== null && $actor->isLocalAdmin) {
+            abort_unless(is_int($cityId) || is_string($cityId), 422);
+            $city = City::findOrFail($cityId);
+            abort_unless($city->administeredBy($actor), 403);
+        }
+
         $user = User::create($data);
 
         // activate the new user for a city

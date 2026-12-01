@@ -506,6 +506,34 @@ class UserWebFeatureTest extends TestCase
         ]);
     }
 
+    /** A local administrator can quick-add a person only to a city they administer. */
+    public function test_local_admin_cannot_quick_add_a_person_to_a_foreign_city_scope(): void
+    {
+        $ownedCity = City::factory()->create();
+        $foreignCity = City::factory()->create();
+        $actor = User::factory()->create();
+        $actor->cities()->attach($ownedCity->id, ['permission' => 'a']);
+
+        $this->actingAs($actor)
+            ->postJson(route('users.add'), [
+                'first_name' => 'Eigene',
+                'last_name' => 'Stadt',
+                'city_id' => $ownedCity->id,
+            ])
+            ->assertOk();
+
+        $ownedPerson = User::query()->where('last_name', 'Stadt')->firstOrFail();
+        self::assertTrue($ownedPerson->cityScopes()->whereKey($ownedCity->id)->exists());
+
+        $this->postJson(route('users.add'), [
+            'first_name' => 'Fremde',
+            'last_name' => 'Stadt',
+            'city_id' => $foreignCity->id,
+        ])->assertForbidden();
+
+        $this->assertDatabaseMissing('users', ['last_name' => 'Stadt', 'first_name' => 'Fremde']);
+    }
+
     /** An administrator may issue a temporary password for an editable account. */
     /** An administrator cannot reset their own password through account administration. */
     /** A regular administrator cannot submit another user's password field. */
