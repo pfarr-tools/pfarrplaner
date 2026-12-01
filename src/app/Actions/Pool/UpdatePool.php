@@ -39,6 +39,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
 
+/** Update pool attributes and relationships as one database operation. */
 class UpdatePool extends AbstractUpdateAction implements UpdatesPools
 {
     /**

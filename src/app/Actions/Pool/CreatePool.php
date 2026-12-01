@@ -41,6 +41,7 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 
+/** Create a pool and synchronize its city and user relationships atomically. */
 class CreatePool extends AbstractCreateAction implements CreatesPools
 {
     /**
