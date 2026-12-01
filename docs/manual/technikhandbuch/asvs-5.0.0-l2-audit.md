@@ -20,9 +20,9 @@ OWASP veröffentlicht ASVS unter CC BY-SA 4.0. Die Matrix übernimmt nur IDs, Le
 
 | Feld | Bedeutung |
 | --- | --- |
-| `applicability=zu prüfen` | Die fachliche und technische Anwendbarkeit wurde noch nicht bewertet. |
-| `review_status=offen` | Es liegt noch kein abgeschlossener Review mit Evidenz vor. |
-| `evidence` | Nach Abschluss: konkrete Datei, Test, Konfiguration oder Prüfergebnis. Leere Werte sind kein Erfüllungsnachweis. |
+| `applicability=zu prüfen` / `anwendbar` / `nicht anwendbar` | Die Anwendbarkeit ist offen, bestätigt oder technisch begründet ausgeschlossen. |
+| `review_status=offen` / `lücke` / `erfüllt` | Der Review steht aus, belegt eine Implementierungslücke oder belegt die Anforderung für den geprüften Umfang. |
+| `evidence` | Konkrete Dateien, Tests, Konfigurationen oder Prüfergebnisse belegen Status und Umfang. Leere Werte sind kein Erfüllungsnachweis. |
 | `gap_issue` | Issue zur Bewertung und Nachverfolgung; bestätigte Implementierungslücken erhalten daraus konkrete Folge-Issues. |
 
 Ungeprüfte Einträge werden nicht als erfüllt oder nicht anwendbar interpretiert. Ein Status darf erst nach Prüfung mit einem konkreten, reproduzierbaren Beleg geändert werden. Nicht anwendbare Anforderungen brauchen eine technische Begründung. Gaps brauchen eine Beschreibung der Auswirkung, Priorität und ein eigenes Issue, sobald sie bestätigt sind.

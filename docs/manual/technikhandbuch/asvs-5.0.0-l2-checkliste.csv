@@ -5,7 +5,7 @@ asvs_version,requirement_id,level,chapter_id,chapter_name,section_id,section_nam
 5.0.0,V1.2.2,1,V1,Encoding and Sanitization,V1.2,Injection Prevention,zu prüfen,offen,,#225
 5.0.0,V1.2.3,1,V1,Encoding and Sanitization,V1.2,Injection Prevention,zu prüfen,offen,,#225
 5.0.0,V1.2.4,1,V1,Encoding and Sanitization,V1.2,Injection Prevention,zu prüfen,offen,,#225
-5.0.0,V1.2.5,1,V1,Encoding and Sanitization,V1.2,Injection Prevention,zu prüfen,offen,,#225
+5.0.0,V1.2.5,1,V1,Encoding and Sanitization,V1.2,Injection Prevention,anwendbar,erfüllt,"src/app/Liturgy/Music/ABCMusic.php; src/app/Services/QRService.php; tests/Unit/ABCMusicUnitTest.php; PHPStan, Psalm taint analysis",#227
 5.0.0,V1.2.6,2,V1,Encoding and Sanitization,V1.2,Injection Prevention,zu prüfen,offen,,#225
 5.0.0,V1.2.7,2,V1,Encoding and Sanitization,V1.2,Injection Prevention,zu prüfen,offen,,#225
 5.0.0,V1.2.8,2,V1,Encoding and Sanitization,V1.2,Injection Prevention,zu prüfen,offen,,#225

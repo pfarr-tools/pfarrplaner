@@ -33,7 +33,9 @@ namespace App\Liturgy\Music;
 use App\Models\Liturgy\Song;
 use App\Models\Liturgy\SongVerse;
 use Illuminate\Support\Facades\Storage;
+use Symfony\Component\Process\Process;
 
+/** Generate cache-safe raster images from ABC music notation. */
 class ABCMusic
 {
     public const COLORS_NORMAL = 1;
@@ -190,9 +192,13 @@ class ABCMusic
             $wildCard ? '*' : md5($music),
         ];
 
-        return storage_path(
-            'app/music/abc/'.implode('--', $parts).'.jpg'
+        $cacheKey = hash(
+            'sha256',
+            implode("\0", array_map(static fn (mixed $part): string => (string) $part, array_slice($parts, 0, 5)))
         );
+        $musicKey = $wildCard ? '*' : md5($music);
+
+        return storage_path('app/music/abc/'.$cacheKey.'--'.$musicKey.'.jpg');
     }
 
     /**
@@ -205,7 +211,11 @@ class ABCMusic
      */
     protected static function clearCache(Song $song, $verses, $colors, $lineNumber = null)
     {
-        exec('rm '.self::cachedFilePath($song, $verses, '', $colors, $lineNumber, true));
+        foreach (glob(self::cachedFilePath($song, $verses, '', $colors, $lineNumber, true)) ?: [] as $cachedFile) {
+            if (is_file($cachedFile) && ! unlink($cachedFile)) {
+                throw new \RuntimeException('ABC cache file could not be removed.');
+            }
+        }
     }
 
     /**
@@ -232,32 +242,34 @@ class ABCMusic
         $tempPS = $temp.'.ps';
         $tempJPG = $temp.'.jpg';
 
-        // build ABC
-        file_put_contents($tempABC, $music);
+        try {
+            // Build ABC and PostScript files using argument-based process calls.
+            file_put_contents($tempABC, $music);
+            (new Process(['abcm2ps', '-O', $tempPS, $tempABC]))->mustRun();
+            (new Process([
+                'gs', '-sDEVICE=jpeg', '-dJPEGQ=100', '-dNOPAUSE', '-dBATCH', '-dSAFER', '-r300',
+                '-sOutputFile='.$tempJPG, $tempPS,
+            ]))->mustRun();
 
-        // build PS
-        exec('abcm2ps -O '.$tempPS.' '.$tempABC);
-        unlink($tempABC);
+            $params = ['convert', $tempJPG, '-trim'];
+            switch ($colors) {
+                case self::COLORS_INVERTED:
+                    array_push($params, '-channel', 'RGB', '-negate');
+                    break;
+                case self::COLORS_GREENSCREEN:
+                    array_push($params, '-channel', 'RGB', '-negate', '-fill', 'rgb(4,59,4)', '-opaque', 'rgb(0,0,0)');
+                    break;
+            }
 
-        exec('gs -sDEVICE=jpeg -dJPEGQ=100 -dNOPAUSE -dBATCH -dSAFER -r300 -sOutputFile='.$tempJPG.' '.$tempPS);
-        unlink($tempPS);
-
-        $params = ['-trim'];
-
-        switch ($colors) {
-            case self::COLORS_INVERTED:
-                $params[] = '-channel RGB';
-                $params[] = '-negate';
-                break;
-            case self::COLORS_GREENSCREEN:
-                $params[] = '-channel RGB';
-                $params[] = '-negate';
-                $params[] = "-fill 'rgb(4,59,4)'";
-                $params[] = "-opaque 'rgb(0,0,0)'";
-                break;
+            $params[] = $cachedFileName;
+            (new Process($params))->mustRun();
+        } finally {
+            foreach ([$tempABC, $tempPS, $tempJPG] as $temporaryFile) {
+                if (is_file($temporaryFile)) {
+                    unlink($temporaryFile);
+                }
+            }
         }
-
-        exec('convert '.$tempJPG.' '.implode(' ', $params).' '.$cachedFileName);
 
         return $cachedFileName;
     }
