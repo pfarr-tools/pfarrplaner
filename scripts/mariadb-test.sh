@@ -50,6 +50,8 @@ else
   TEST_FILES=(
     tests/Feature/SecurityAttachmentDownloadFeatureTest.php
     tests/Feature/SecurityOfferingSettlementAccessFeatureTest.php
+    tests/Feature/CityServiceConcurrentInsertFeatureTest.php
+    tests/Feature/OfferingSettlementConcurrentFinalizationFeatureTest.php
     tests/Feature/PublicOfferingsFeatureTest.php
   )
 fi

@@ -66,20 +66,21 @@ class OfferingSettlementFinalizer
      */
     public function finalize(Service $service, array $input): OfferingSettlement
     {
-        $signatures = $this->validatedSignatures($service, $input);
-        $snapshot = $this->signatures->canonicalSnapshot($service, array_map(
-            static fn (array $signature): array => [
-                'name' => $signature['name'],
-                'image' => hash('sha256', $signature['image']),
-            ],
-            $signatures,
-        ));
-        $snapshotJson = $this->canonicalJson($snapshot);
-        $snapshotHash = hash('sha256', $snapshotJson);
+        return $this->transaction(function () use ($service, $input): OfferingSettlement {
+            /** @var Service $lockedService The row lock serializes finalization of this service. */
+            $lockedService = Service::query()->whereKey($service->getKey())->lockForUpdate()->firstOrFail();
+            $signatures = $this->validatedSignatures($lockedService, $input);
+            $snapshot = $this->signatures->canonicalSnapshot($lockedService, array_map(
+                static fn (array $signature): array => [
+                    'name' => $signature['name'],
+                    'image' => hash('sha256', $signature['image']),
+                ],
+                $signatures,
+            ));
+            $snapshotHash = hash('sha256', $this->canonicalJson($snapshot));
 
-        return $this->transaction(function () use ($service, $signatures, $snapshot, $snapshotHash): OfferingSettlement {
             $existing = OfferingSettlement::query()
-                ->where('service_id', $service->id)
+                ->where('service_id', $lockedService->id)
                 ->where('status', 'finalized')
                 ->latest('revision')
                 ->first();
@@ -87,10 +88,10 @@ class OfferingSettlementFinalizer
                 return $existing;
             }
 
-            $maxRevision = OfferingSettlement::query()->where('service_id', $service->id)->max('revision');
+            $maxRevision = OfferingSettlement::query()->where('service_id', $lockedService->id)->max('revision');
             $revision = (is_numeric($maxRevision) ? (int) $maxRevision : 0) + 1;
             $settlement = OfferingSettlement::query()->create([
-                'service_id' => $service->id,
+                'service_id' => $lockedService->id,
                 'revision' => $revision,
                 'snapshot' => $snapshot,
                 'signatures' => [],
@@ -117,7 +118,7 @@ class OfferingSettlementFinalizer
                     'status' => 'finalized',
                     'finalized_at' => now(),
                 ]);
-                $pdf = $this->renderPdf($service, $settlement->refresh());
+                $pdf = $this->renderPdf($lockedService, $settlement->refresh());
                 $pdfPath = $this->pdfPath($settlement);
                 $this->putOrFail($pdfPath, $pdf);
                 $writtenPaths[] = $pdfPath;
