@@ -98,6 +98,66 @@ final class SecurityAdminEndpointAuthorizationFeatureTest extends TestCase
         self::assertDatabaseHas('users', ['id' => $target->getKey()]);
     }
 
+    /** A regular administrator cannot run Super-Admin-only account actions. */
+    public function test_regular_admin_cannot_manage_another_account_security(): void
+    {
+        $admin = User::factory()->create();
+        $admin->assignRole(RoleService::ROLE_ADMIN);
+        $target = User::factory()->create([
+            'is_official_user' => true,
+            'is_locked' => false,
+            'password' => 'long-term-password',
+        ]);
+        $passwordHash = $target->getRawOriginal('password');
+
+        $this->actingAs($admin)
+            ->post(route('user.account.lock', $target))
+            ->assertForbidden();
+        $this->post(route('user.account.unlock', $target))->assertForbidden();
+        $this->delete(route('user.account.reset', $target))->assertForbidden();
+        $this->delete(route('user.passkeys.revoke-all', $target))->assertForbidden();
+
+        self::assertDatabaseHas('users', [
+            'id' => $target->getKey(),
+            'is_official_user' => true,
+            'is_locked' => false,
+        ]);
+        $savedTarget = $target->fresh();
+        self::assertNotNull($savedTarget);
+        self::assertSame($passwordHash, $savedTarget->getRawOriginal('password'));
+    }
+
+    /** A Super-Admin cannot manage the security controls of another Super-Admin. */
+    public function test_super_admin_cannot_manage_another_super_admin_account_security(): void
+    {
+        $actor = User::factory()->create();
+        $actor->assignRole(RoleService::ROLE_SUPER_ADMIN);
+        $target = User::factory()->create([
+            'is_official_user' => true,
+            'is_locked' => false,
+            'password' => 'long-term-password',
+        ]);
+        $target->assignRole(RoleService::ROLE_SUPER_ADMIN);
+        $passwordHash = $target->getRawOriginal('password');
+
+        $this->actingAs($actor)
+            ->post(route('user.account.lock', $target))
+            ->assertForbidden();
+        $this->post(route('user.account.unlock', $target))->assertForbidden();
+        $this->delete(route('user.account.reset', $target))->assertForbidden();
+        $this->delete(route('user.passkeys.revoke-all', $target))->assertForbidden();
+
+        self::assertDatabaseHas('users', [
+            'id' => $target->getKey(),
+            'is_official_user' => true,
+            'is_locked' => false,
+        ]);
+        $savedTarget = $target->fresh();
+        self::assertNotNull($savedTarget);
+        self::assertSame($passwordHash, $savedTarget->getRawOriginal('password'));
+        self::assertTrue($savedTarget->hasRole(RoleService::ROLE_SUPER_ADMIN));
+    }
+
     /** A Super-Admin can batch-fix duplicate user records. */
     public function test_super_admin_can_fix_duplicates(): void
     {
