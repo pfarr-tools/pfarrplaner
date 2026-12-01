@@ -54,6 +54,16 @@ Im Repository-Stamm stehen folgende Befehle zur Verfügung:
   installiert; Infection ist daher noch nicht eingebunden.
 - `./planer dev security:audit` prüft Composer- und npm-Advisories und bricht
   bei Befunden ab; der aktuelle Stand ist 0 Advisories.
+- `./planer dev security:semgrep` scannt PHP, JavaScript/TypeScript und
+  GitHub-Actions-Workflows mit den Regelsätzen `p/php`, `p/javascript` und
+  `p/github-actions`. Semgrep `1.187.0` ist per Image-Digest
+  gepinnt; der Container läuft ohne Zusatzrechte, mit schreibgeschütztem
+  Repository und in einem isolierten Docker-Netz, das nur den Abruf der
+  Regelpakete ermöglicht. Metrikübertragung ist abgeschaltet. Der
+  Laravel-Entwicklungsrouter `src/server.php` ist ausgeschlossen, weil eine
+  Semgrep-Regel dort den lokalen Dateipfad-Check des eingebauten PHP-
+  Entwicklungsservers als unsicheren Dateizugriff einstuft. Neue Findings blockieren den Qualitätslauf; die
+  Regelsätze werden bei jedem Lauf aus der Semgrep Registry bezogen.
 - `./planer dev documents:check` prüft DOCX-/XLSX-Strukturen und rendert einen
   PDF-Bericht mit Chromium, den `qpdf --check` validiert. `qpdf` ist nur im
   Docker-Entwicklungsimage enthalten; die Anwendung verwendet das

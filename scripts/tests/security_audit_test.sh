@@ -10,7 +10,13 @@ grep -q 'security:audit)' planer
 grep -q 'security:audit' docs/manual/technikhandbuch/codequalitaet-und-workflow.md
 grep -q 'Sicherheitsprüfungen' QUALITY.md
 grep -q 'run_dev security:audit' planer
+grep -q 'security:semgrep)' planer
+grep -q 'run_dev security:semgrep' planer
 grep -q 'composer audit' scripts/security-audit.sh
 grep -q 'npm audit' scripts/security-audit.sh
+grep -q 'semgrep/semgrep:1.187.0@sha256:' compose.yaml
+grep -q 'p/php' compose.yaml
+grep -q 'p/javascript' compose.yaml
+grep -q 'p/github-actions' compose.yaml
 
 echo 'Security audit tests passed'

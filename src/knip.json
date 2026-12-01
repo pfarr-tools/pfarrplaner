@@ -30,6 +30,7 @@
         "bootstrap-datepicker",
         "moment",
         "popper.js",
+        "puppeteer",
         "selectize",
         "tempusdominus-bootstrap-4"
     ],

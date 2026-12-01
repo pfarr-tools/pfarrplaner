@@ -24,6 +24,7 @@ Merge nach `main` frisch und erfolgreich auszuführen:
 | JavaScript-Abdeckung | `./planer dev coverage:check` | Mindestens 25 % Anweisungen, 23 % Zweige, 18 % Funktionen, 26 % Zeilen |
 | Mutation Testing | `./planer dev mutation:check` | Mindestens 50 % Mutationsscore in fachkritischen Modulen (eigenständiges Gate) |
 | Abhängigkeitsprüfung | `./planer dev security:audit` | 0 Advisories, blockierend |
+| Semgrep-Codeanalyse | `./planer dev security:semgrep` | 0 Findings aus `p/php`, `p/javascript` und `p/github-actions`, blockierend |
 | Secret-Scan | `./planer dev secrets:check` | 0 eingecheckte Zugangsdaten, blockierend |
 | GitHub-Actions-Workflows | `./planer dev workflows:check` | actionlint und zizmor ohne Findings |
 | Autorisierungstests | `./planer dev test tests/Feature/Security*` | 0 Fehler |
@@ -105,6 +106,20 @@ SHA-256-Manifests verifiziert, auf einer getrennten SQLite-Datenbank
 angewendet und anschließend mit den aktuellen Migrationen fortgesetzt. Dabei
 werden Bestandsdaten und zentrale neue Tabellen geprüft. Der
 Pull-Request-Workflow führt den Befehl als eigenes Gate aus.
+
+`./planer dev security:semgrep` scannt PHP, JavaScript/TypeScript und
+GitHub-Actions-Workflows mit den expliziten Semgrep-Community-Regelsätzen
+`p/php`, `p/javascript` und `p/github-actions`. Der
+Container ist auf Semgrep `1.187.0` per Image-Digest gepinnt, läuft ohne
+Zusatzrechte als nicht privilegierter Benutzer und hat nur lesenden Zugriff auf
+das Repository. Ein separates Docker-Netz erlaubt den Abruf der Regelpakete,
+ohne Zugriff auf das Anwendungsnetz; Metrikübertragung ist abgeschaltet. Der
+Laravel-Entwicklungsrouter `src/server.php` ist explizit ausgeschlossen, weil
+eine Semgrep-Regel dort den lokalen Dateipfad-Check des eingebauten
+PHP-Entwicklungsservers als unsicheren Dateizugriff einstuft. Findings brechen
+den Scan ab. Die Regeln selbst werden bei
+jedem Lauf aus der Semgrep Registry bezogen und können sich unabhängig vom
+gepinnten Scanner aktualisieren.
 
 ## Regelmäßige CI-Metriken
 

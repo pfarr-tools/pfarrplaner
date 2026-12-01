@@ -80,6 +80,41 @@ services:
     read_only: true
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
+  semgrep:
+    image: docker.io/semgrep/semgrep:1.187.0@sha256:0c8dfa7aa1ca8c50233ec9110e8cd88d139dedd603d56507493f74c6f4b3e062
+    profiles: [tools]
+    entrypoint: [semgrep]
+    command:
+      [
+        scan,
+        --config,
+        p/php,
+        --config,
+        p/javascript,
+        --config,
+        p/github-actions,
+        --metrics=off,
+        --error,
+        --exclude,
+        src/server.php,
+        --text,
+        /repo,
+      ]
+    working_dir: /repo
+    environment:
+      HOME: /tmp/semgrep-home
+    user: '65532:65532'
+    volumes:
+      - type: bind
+        source: .
+        target: /repo
+        read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=256m
+    networks: [semgrep-egress]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
   app:
     <<: *app
     entrypoint: ['/usr/local/bin/pfarrplaner-app-entrypoint']
@@ -259,6 +294,7 @@ services:
 
 networks:
   pfarrplaner: { driver: bridge }
+  semgrep-egress: { driver: bridge }
 volumes:
   mariadb_data:
   redis_data:
