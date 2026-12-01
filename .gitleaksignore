@@ -1,3 +1,8 @@
 f35e637c9f468157748b1e52fecf28544ff613bc:.superpowers/sdd/2026-11-16-two-factor-recovery/progress.md:generic-api-key:17
 8c294603972f65a51e13b649e3a736036cab26b0:.phpstorm.meta.php:generic-api-key:4740
 67afda7a7a7e8b578eb9304e9d21b0c25cb0ddae:app/Http/Controllers/Auth/DGM/DGMAuthController.php:generic-api-key:46
+# Historischer Slack-Webhook aus dem Legacy-Commit 37cc252e (.env.example).
+# Der Wert ist im aktuellen Baum nicht mehr enthalten; die Ausnahme gilt nur
+# für diesen Fund. Falls der Webhook noch aktiv ist, muss er im Slack-Workspace
+# widerrufen und ersetzt werden.
+37cc252ed4fb117c9a047a4301d0226a2536308e:.env.example:slack-webhook-url:65

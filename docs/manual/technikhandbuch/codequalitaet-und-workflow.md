@@ -130,6 +130,8 @@ Im Repository-Stamm stehen folgende Befehle zur Verfügung:
 - `./planer dev docs:check` prüft PHPDoc für den Bestand und JSDoc für
   geänderte JavaScript-/Vue-Dateien.
 - `./planer dev complexity:check` gibt nicht blockierende Lesbarkeitshinweise.
+  Gemessen werden Zeilen je Funktion und Klasse, Parameter, Verschachtelungstiefe
+  und zyklomatische Komplexität; die Richtwerte stehen in `AGENTS.md`.
 - `./planer dev quality` führt alle Prüfungen, isolierte PHPUnit-/Vitest-Tests
   und den Vite-Produktionsbuild schreibgeschützt aus.
 
