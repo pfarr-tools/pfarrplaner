@@ -204,6 +204,7 @@ EOF
     migration:test)
       run_dev test tests/Unit/Database/MigrationConventionsTest.php --no-browser --no-js
       run_dev test tests/Feature/MigrationIntegrityTest.php --no-browser --no-js
+      run_dev test tests/Feature/MigrationUpgradeFeatureTest.php --no-browser --no-js
       ;;
     backup:restore:test) "$ROOT/scripts/backup-restore-test.sh" ;;
     performance:check) "$ROOT/scripts/performance-test.sh" ;;

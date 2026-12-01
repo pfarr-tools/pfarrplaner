@@ -98,8 +98,12 @@ HTTP-Featuretests aus. Die Tests erzwingen `APP_ENV=testing`, den Host
 eigenständigen Benutzer. Die Umgebung liest keine `.env`-Datei und löscht ihr
 eigenes Volume nach jedem Lauf.
 
-`./planer dev migration:test` prüft die Migrationskonventionen und migriert
-eine frische SQLite-Testdatenbank durch die vollständige Migrationskette. Der
+`./planer dev migration:test` prüft Migrationskonventionen und vollständige
+Neuinstallationen sowie den Upgrade-Pfad aus dem letzten Release `v2026.22.4`.
+Für den Upgrade-Test wird dessen archivierte Migrationskette anhand eines
+SHA-256-Manifests verifiziert, auf einer getrennten SQLite-Datenbank
+angewendet und anschließend mit den aktuellen Migrationen fortgesetzt. Dabei
+werden Bestandsdaten und zentrale neue Tabellen geprüft. Der
 Pull-Request-Workflow führt den Befehl als eigenes Gate aus.
 
 ## Regelmäßige CI-Metriken

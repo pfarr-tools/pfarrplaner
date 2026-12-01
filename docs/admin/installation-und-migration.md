@@ -262,9 +262,14 @@ eigenen MariaDB-Testumgebung aus. Der Befehl verwendet einen separaten
 Compose-Projektnamen, feste Testzugangsdaten und den Datenbanknamen
 `pfarrplaner_mariadb_test`; er liest keine `.env`-Datei und entfernt alle
 Testcontainer und Volumes nach dem Lauf.
-`./planer dev migration:test` prüft die Migrationskonventionen und führt die
-vollständige Migrationskette auf einer frischen SQLite-Testdatenbank aus. Der
-Befehl läuft auch als Pull-Request-Gate.
+`./planer dev migration:test` prüft Migrationskonventionen und die vollständige
+Migrationskette auf einer frischen SQLite-Testdatenbank. Zusätzlich testet der
+Befehl das Upgrade vom letzten veröffentlichten Stand `v2026.22.4`: Die
+archivierten Release-Migrationen werden anhand eines SHA-256-Manifests geprüft,
+auf einer separaten SQLite-Testdatenbank ausgeführt und mit den aktuellen
+Migrationen fortgesetzt. Der Test bestätigt den Erhalt vorhandener Stadtdaten
+und das Vorhandensein zentraler neuer Tabellen. Alle Datenbanken sind isolierte
+Testdateien; der Befehl läuft als Pull-Request-Gate.
 `./planer dev artisan test` wird mit einer Warnung blockiert; auch
 `./planer dev exec app php artisan test` wird ohne Ausführung blockiert.
 Für beide Fälle ist `./planer dev test` zu verwenden.
@@ -283,14 +288,15 @@ XLSX-Daten wieder eingelesen; PDF-Reports werden über ihr HTML-Rendering
 geprüft, ohne Chromium zu starten. Auch dieser Lauf benötigt keine externen
 Dienste und keine Produktionsdaten.
 
-`./planer dev migration:test` prüft die Migrationskette zusätzlich in zwei
-isolationen Schritten: Statisch werden Dateinamen, eindeutige Zeitstempel und
-das Vorhandensein von `up()` und `down()` geprüft; fachlich werden die
-zentralen Tabellen nach der vollständigen Migration und die dokumentierten
-vorwärtsgerichteten Migrationen geprüft, die einen Rollback ablehnen.
+`./planer dev migration:test` prüft die Migrationskette in isolierten Schritten:
+Statisch werden Dateinamen, eindeutige Zeitstempel und das Vorhandensein von
+`up()` und `down()` geprüft; fachlich werden zentrale Tabellen nach einer
+Neuinstallation und der Erhalt vorhandener Daten beim Upgrade vom Release
+`v2026.22.4` geprüft. Außerdem werden die dokumentierten vorwärtsgerichteten
+Migrationen geprüft, die einen Rollback ablehnen.
 Bekannte Altlasten (zwei historische Dateinamen und zwei doppelte Zeitstempel)
 sind im Test ausdrücklich begründet. Die Prüfung läuft ausschließlich gegen
-SQLite im Speicher und berührt keine Dev- oder Produktionsdatenbank.
+isolierte SQLite-Testdatenbanken und berührt keine Dev- oder Produktionsdatenbank.
 
 Zusätzlich bricht die gemeinsame PHPUnit-Basis direkte Testaufrufe ab, wenn
 `APP_ENV`, `DB_CONNECTION` oder die isolierte Testdatenbank nicht korrekt
