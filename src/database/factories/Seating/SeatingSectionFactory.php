@@ -40,6 +40,11 @@ class SeatingSectionFactory extends Factory
 {
     protected $model = SeatingSection::class;
 
+    /**
+     * Erzeugt einen Sitzbereich an einem neu angelegten Ort mit zeilenbasiertem Sitzmodell, zufälliger Priorität und Farbe.
+     *
+     * @return array<string, mixed> Attribute für einen Sitzbereich
+     */
     public function definition()
     {
         return [

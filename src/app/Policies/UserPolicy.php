@@ -203,6 +203,13 @@ class UserPolicy
             || $user->adminCities->intersect($model->homeCities)->isNotEmpty();
     }
 
+    /**
+     * Erlaubt Administratoren, einen anderen Benutzer zu impersonieren, sofern dieser kein Super-Administrator ist.
+     *
+     * @param  User  $user  Anfragender Benutzer
+     * @param  User  $model  Zu impersonierender Benutzer
+     * @return bool true bei Administratorrolle und zulässigem Zielkonto
+     */
     public function impersonate(User $user, User $model): bool
     {
         if ($model->hasRole(AuthServiceProvider::SUPER)) {

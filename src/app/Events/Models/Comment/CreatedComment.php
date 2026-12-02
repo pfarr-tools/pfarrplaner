@@ -36,6 +36,9 @@ use Illuminate\Broadcasting\InteractsWithSockets;
 use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
 
+/**
+ * Meldet das Anlegen eines Kommentars durch einen Benutzer; der Event trägt den auslösenden Benutzer und den neu angelegten Datensatz für nachgelagerte Listener.
+ */
 class CreatedComment
 {
     use Dispatchable, InteractsWithSockets, SerializesModels;
@@ -44,6 +47,13 @@ class CreatedComment
 
     protected Comment $comment;
 
+    /**
+     * Speichert den auslösenden Benutzer und den betroffenen Datensatz, damit Listener darauf zugreifen können.
+     *
+     * @param  User  $user  Der Benutzer, der das Ereignis ausgelöst hat.
+     * @param  Comment  $comment  Der Kommentar, der vom Ereignis betroffen ist.
+     * @return void
+     */
     public function __construct(User $user, Comment $comment)
     {
         $this->user = $user;

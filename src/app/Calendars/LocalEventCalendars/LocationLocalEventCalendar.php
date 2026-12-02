@@ -31,10 +31,17 @@
 namespace App\Calendars\LocalEventCalendars;
 
 use App\Models\Location;
+use App\Models\Service;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
 
+/**
+ * Stellt die Veranstaltungsorte des angemeldeten Benutzers als auswählbare Kalender dar.
+ *
+ * Ein ausgewählter Ortskalender filtert Termine auf diesen Ort und übernimmt bei neuen
+ * Terminen den Ort samt zugehöriger Gemeinde und der konfigurierten Startzeit.
+ */
 class LocationLocalEventCalendar extends AbstractLocalEventCalendar
 {
     protected static $group = 'Veranstaltungsorte';
@@ -58,11 +65,26 @@ class LocationLocalEventCalendar extends AbstractLocalEventCalendar
         return $calendars;
     }
 
+    /**
+     * Schränkt die Abfrage auf die Gottesdienste am ausgewählten Veranstaltungsort ein.
+     *
+     * @param  Builder<Service>  $query  Ausgangsabfrage über Gottesdienste.
+     * @return Builder<Service> Abfrage mit dem Ortsfilter.
+     */
     public function adjustQuery(Builder $query): Builder
     {
         return $query->where('location_id', $this->id);
     }
 
+    /**
+     * Ergänzt neue Termine um Veranstaltungsort, Gemeinde und Startzeit.
+     *
+     * Die Startzeit wird aus der Ortskonfiguration übernommen und fällt auf 10:00 Uhr zurück.
+     * Bereits gesetzte Daten bleiben unverändert.
+     *
+     * @param  array<string, mixed>  $data  Attribute des neuen Termins.
+     * @return array<string, mixed> Attribute mit den Vorgaben des Kalenders.
+     */
     public function presetData(array $data): array
     {
         $data = parent::presetData($data);

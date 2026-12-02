@@ -35,6 +35,9 @@ use Illuminate\Broadcasting\InteractsWithSockets;
 use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
 
+/**
+ * Meldet die Änderung einer Abwesenheit samt der betroffenen Abwesenheit, anhand derer Listener den Workflow-Status prüfen und die passende Benachrichtigung versenden.
+ */
 class AbsenceUpdated
 {
     use Dispatchable, InteractsWithSockets, SerializesModels;
@@ -42,6 +45,12 @@ class AbsenceUpdated
     /** @var Absence Absence */
     public $absence;
 
+    /**
+     * Speichert die betroffene Abwesenheit, damit Listener darauf zugreifen können.
+     *
+     * @param  Absence  $absence  Die Abwesenheit, auf die sich das Ereignis bezieht.
+     * @return void
+     */
     public function __construct(Absence $absence)
     {
         $this->absence = $absence;

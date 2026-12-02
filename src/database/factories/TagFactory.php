@@ -39,6 +39,11 @@ class TagFactory extends Factory
 {
     protected $model = Tag::class;
 
+    /**
+     * Erzeugt einen Tag mit zufälligem Namen und einem daraus abgeleiteten Slug als Code.
+     *
+     * @return array<string, mixed> Attribute für einen Tag
+     */
     public function definition()
     {
         $name = fake()->sentence();

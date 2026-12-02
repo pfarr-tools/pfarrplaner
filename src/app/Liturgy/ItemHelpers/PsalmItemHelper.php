@@ -30,6 +30,11 @@
 
 namespace App\Liturgy\ItemHelpers;
 
+/**
+ * Bereitet Psalmangaben, Titel und versweise Textgruppen eines Elements für Exporte auf.
+ *
+ * Fehlende Psalmdaten führen zu leeren Rückgabewerten statt zu einer Ausnahme.
+ */
 class PsalmItemHelper extends AbstractItemHelper
 {
     /**

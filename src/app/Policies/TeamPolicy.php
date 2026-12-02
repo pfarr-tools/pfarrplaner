@@ -34,6 +34,12 @@ use App\Models\People\Team;
 use App\Models\People\User;
 use Illuminate\Auth\Access\HandlesAuthorization;
 
+/**
+ * Regelt den Zugriff auf Teams über die beschreibbaren Städte des Benutzers.
+ *
+ * Die Übersicht ist bei mindestens einer beschreibbaren Stadt verfügbar;
+ * Änderungen setzen die passende Stadtzuordnung des Teams voraus.
+ */
 class TeamPolicy
 {
     use HandlesAuthorization;

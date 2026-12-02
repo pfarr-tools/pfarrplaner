@@ -33,6 +33,12 @@ namespace App\Console\Commands\Skeleton;
 use Illuminate\Console\Concerns\CreatesMatchingTest;
 use Symfony\Component\Console\Attribute\AsCommand;
 
+/**
+ * Erzeugt aus einer Vorlage ein Interface für einen Lösch-Vorgang.
+ *
+ * Der Generatorbefehl make:delete-contract legt zusätzlich einen passenden
+ * Test an.
+ */
 #[AsCommand(name: 'make:delete-contract')]
 class SkeletonDeleteContractCommand extends AbstractSkeletonBuilder
 {

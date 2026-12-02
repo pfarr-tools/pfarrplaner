@@ -40,6 +40,7 @@ use App\Models\Rites\Wedding;
 use App\Models\Service;
 use App\Traits\HandlesAttachmentsTrait;
 use Carbon\Carbon;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -50,7 +51,10 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * Class WeddingController
+ * Verwaltet Trauungen über die generische CRUD-Basis.
+ *
+ * Bietet zusätzlich einen Assistenten zur Auswahl von Gemeinde, Kirchort,
+ * Ehepaar und Seelsorge sowie die zugehörigen Exporte.
  *
  * @extends AbstractCRUDController<Wedding>
  */
@@ -60,6 +64,11 @@ class WeddingController extends AbstractCRUDController
 
     protected string $modelClass = Wedding::class;
 
+    /**
+     * Erfordert einen angemeldeten Benutzer für alle Endpunkte.
+     *
+     * @return void
+     */
     public function __construct()
     {
         $this->middleware('auth');
@@ -83,6 +92,17 @@ class WeddingController extends AbstractCRUDController
         return redirect()->route('weddings.edit', $wedding->id);
     }
 
+    /**
+     * Leitet von einem Gottesdienst zur Anlage einer Trauung weiter.
+     *
+     * Geprüft wird die Create-Berechtigung für Trauungen im Kontext des
+     * übergebenen Gottesdienstes.
+     *
+     * @param  Service  $service  Gottesdienst, für den die Trauung angelegt wird.
+     * @return RedirectResponse Weiterleitung zum Anlageformular.
+     *
+     * @throws AuthorizationException Bei fehlender Berechtigung.
+     */
     public function add(Service $service): RedirectResponse
     {
         Gate::authorize('create', [Wedding::class, $service]);
@@ -120,6 +140,18 @@ class WeddingController extends AbstractCRUDController
         return Inertia::render('Rites/WeddingWizard', compact('cities', 'locations', 'people', 'user'));
     }
 
+    /**
+     * Speichert die Eingaben des Trauungs-Assistenten.
+     *
+     * Die Angaben zu Datum, Gemeinde, Kirchort, Ehepaar und Seelsorge werden
+     * validiert und die Trauung über die Creating-Action angelegt. Danach
+     * folgt die Weiterleitung zum Bearbeitungsformular.
+     *
+     * @param  Request  $request  Anfrage mit den Feldern des Assistenten.
+     * @return RedirectResponse Weiterleitung zur neuen Trauung.
+     *
+     * @throws AuthorizationException Bei fehlender Anlageberechtigung.
+     */
     public function wizardSave(Request $request): RedirectResponse
     {
         Gate::authorize('create', Wedding::class);

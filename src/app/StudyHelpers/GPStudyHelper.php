@@ -32,6 +32,12 @@ namespace App\StudyHelpers;
 
 use Illuminate\Support\Str;
 
+/**
+ * Liest die Göttinger Predigten im Internet.
+ *
+ * Titel, URL und Kurzdatum werden aus der aktuellen Liste extrahiert; das zweistellige
+ * Jahr wird auf das laufende Jahrhundert ergänzt, bevor die Links einsortiert werden.
+ */
 class GPStudyHelper extends AbstractStudyHelper
 {
     public $title = 'Göttinger Predigten im Internet';
@@ -40,7 +46,8 @@ class GPStudyHelper extends AbstractStudyHelper
     protected $records = [];
 
     /**
-     * @param  array<string, mixed>  $data  Study helper input data.\n     * @return array<string, array<string, string>>
+     * @param  array<string, mixed>  $data  Study helper input data.
+     * @return array<string, array<string, string>>
      */
     public function read(array $data): array
     {
@@ -73,7 +80,8 @@ class GPStudyHelper extends AbstractStudyHelper
     }
 
     /**
-     * @param  array<string, mixed>  $data  Input data.\n     * @return array<string, string>
+     * @param  array<string, mixed>  $data  Input data.
+     * @return array<string, mixed>
      */
     public function getLinks(array $data): array
     {

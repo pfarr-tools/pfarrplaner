@@ -47,6 +47,14 @@ class ListedPerson extends Model
 
     protected $appends = ['name'];
 
+    /**
+     * Liefert den formatierten Namen einer in einer Liste geführten Person.
+     *
+     * Vorname und Nachname werden über den Namensdienst in der Reihenfolge
+     * Vorname Nachname zusammengestellt.
+     *
+     * @return string Anzeigename der Person.
+     */
     public function getNameAttribute(): string
     {
         return (new NameService($this->first_name ?? '', $this->last_name ?? '', $this->title ?? ''))

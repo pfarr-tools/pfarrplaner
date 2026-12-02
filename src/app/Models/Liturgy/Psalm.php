@@ -35,6 +35,12 @@ use Database\Factories\Liturgy\PsalmFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 
+/**
+ * Verwaltet Texte von Psalmen für die Liturgieplanung.
+ *
+ * Das Modell hält Titel, Einleitung, Text, Urheberangaben sowie Angaben zu
+ * Gesangbuch und Referenz und wird in der liturgischen Stückeliste verwendet.
+ */
 class Psalm extends AbstractModel
 {
     /** @use HasFactory<PsalmFactory> */
@@ -69,6 +75,12 @@ class Psalm extends AbstractModel
 
     protected $fillable = ['title', 'intro', 'text', 'copyrights', 'songbook', 'songbook_abbreviation', 'reference'];
 
+    /**
+     * Bestimmt die Inertia-Komponente für die Bearbeitung eines Psalms.
+     *
+     * @param  string  $page  Gewünschte Seite des Modell-Editors.
+     * @return string Pfad der Inertia-Komponente.
+     */
     public static function getVuePath(string $page)
     {
         return match ($page) {
@@ -77,11 +89,27 @@ class Psalm extends AbstractModel
         };
     }
 
+    /**
+     * Liefert die Anzeigebezeichnung eines Psalms.
+     *
+     * Die Bezeichnung setzt sich aus Gesangbuchkürzel, Referenz und Titel
+     * zusammen; leere Bestandteile werden übersprungen.
+     *
+     * @return string Anzeigebezeichnung des Psalms.
+     */
     public function getLabelAttribute(): string
     {
         return trim((($this->songbook_abbreviation ?: $this->songbook ?: '').' '.($this->reference ?: '').' '.$this->title));
     }
 
+    /**
+     * Registriert die Standard-Sortierung für Psalmen.
+     *
+     * Beim Booten des Modells wird ein globaler Scope ergänzt, der nach
+     * Gesangbuchkürzel, Referenz und Titel sortiert.
+     *
+     * @return void Der globale Sortier Scope wird beim Booten registriert.
+     */
     protected static function boot()
     {
         parent::boot();

@@ -36,6 +36,12 @@ use Carbon\Carbon;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 
+/**
+ * Controller für die Anzeige laufender Story-Werbung.
+ *
+ * Zeigt die aktuell aktiven Story-Kampagnen und ergänzt die Termine um den
+ * berechneten Startzeitpunkt, den die View für die animated Story benötigt.
+ */
 class AdCentralController extends Controller
 {
     /**

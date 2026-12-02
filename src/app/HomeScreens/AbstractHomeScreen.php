@@ -48,13 +48,22 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
 
 /**
- * Class AbstractHomeScreen
+ * Basisklasse für Startbildschirme.
+ *
+ * Stellt den angemeldeten Benutzer, das Rendern von Views und die
+ * Abwesenheitsdaten für Benutzer mit Abwesenheitsverwaltung bereit.
+ * Konkrete Startbildschirme implementieren render().
  */
 abstract class AbstractHomeScreen
 {
     /** @var bool true, if this view can be configured in user profile settings */
     protected $hasConfiguration = false;
 
+    /**
+     * Initialisiert den Startbildschirm.
+     *
+     * @return void
+     */
     public function __construct() {}
 
     /**

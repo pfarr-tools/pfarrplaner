@@ -35,6 +35,13 @@ use App\Liturgy\Bible\ReferenceParser;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
+/**
+ * Controller für die Auflösung von Bibelstellen.
+ *
+ * Wandelt eine Bibelstellenangabe in Text einer Übersetzung um und liefert
+ * neben dem Fließtext auch die normalisierte Referenz und Copyright-Hinweise
+ * als JSON zurück.
+ */
 class BibleController extends Controller
 {
     /**

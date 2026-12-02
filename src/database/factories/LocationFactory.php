@@ -39,7 +39,13 @@ class LocationFactory extends Factory
 {
     protected $model = Location::class;
 
-    /** @return array<string, mixed> */
+    /**
+     * Erzeugt einen Ort, dessen Name aus einem Vornamen und der Endung „kirche“ gebildet wird.
+     *
+     * Das Feld cc_default_location enthält einen zweiten, gleich gebildeten Namen für den Gemeindebrief; der Ort wird einer neu erzeugten Gemeinde zugeordnet.
+     *
+     * @return array<string, mixed> Attribute für einen Ort
+     */
     public function definition()
     {
         $name = fake()->firstName();

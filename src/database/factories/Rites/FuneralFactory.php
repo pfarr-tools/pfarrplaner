@@ -39,6 +39,13 @@ class FuneralFactory extends Factory
 {
     protected $model = Funeral::class;
 
+    /**
+     * Erzeugt eine Bestattung als Erdbestattung mit zufälligen Angaben zur verstorbenen Person und zu Angehörigen.
+     *
+     * Geburts- und Sterbedatum, Termin und Kontaktdaten werden mit Zufallswerten befüllt; die Bestattung gehört zu einem neu erzeugten Gottesdienst.
+     *
+     * @return array<string, mixed> Attribute für eine Bestattung
+     */
     public function definition()
     {
         return [

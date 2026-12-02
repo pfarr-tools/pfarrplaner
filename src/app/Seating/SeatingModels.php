@@ -30,6 +30,12 @@
 
 namespace App\Seating;
 
+/**
+ * Findet die im Projekt verfügbaren Sitzverfahren.
+ *
+ * Die Klassen werden anhand der Dateien im Verzeichnis `App\Seating` ermittelt und nach
+ * Anzeigename sortiert. Über die Auswahlmethode lassen sie sich in Formularen anbieten.
+ */
 class SeatingModels
 {
     /**

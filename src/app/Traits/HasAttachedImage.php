@@ -30,6 +30,12 @@
 
 namespace App\Traits;
 
+/**
+ * Stellt das Bildfeld eines Modells bereit.
+ *
+ * Über die Eigenschaft `$imageField` kann ein Modell den Namen seines Bildfeldes
+ * überschreiben; ohne Angabe wird das Feld `image` verwendet.
+ */
 trait HasAttachedImage
 {
     /**

@@ -16,6 +16,13 @@ namespace App\Actions\SeatingSection;
 use App\Seating\RowBasedSeatingModel;
 use App\Seating\SeatingModels;
 
+/**
+ * Normalisiert die Eingabewerte eines Sitzbereichs.
+ *
+ * Ein übermittelter Sitzplatzmodell-Titel wird in die zugehörige Klasse
+ * übersetzt, ein rein schwarzer Farbwert als leere Farbe behandelt und ohne
+ * Angabe das zeilenbasierte Sitzplatzmodell als Standard gesetzt.
+ */
 class NormalizesSeatingSectionData
 {
     /**

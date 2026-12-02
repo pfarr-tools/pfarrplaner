@@ -39,6 +39,13 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+/**
+ * Hält einen einzelnen Termin eines wiederkehrenden Gottesdienstes.
+ *
+ * Der Datensatz verknüpft das Auftreten einer Serie mit dem ursprünglichen
+ * Gottesdienst und dem Zeitraum, in dem es stattfindet. Die Beziehungen
+ * umgehen bewusst den globalen Filter für sichtbare Gottesdienste.
+ */
 class Occurence extends Model
 {
     protected $guarded = [];

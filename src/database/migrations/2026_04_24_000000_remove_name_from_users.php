@@ -18,6 +18,11 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
+    /**
+     * Überführt den alten Namensstring der Benutzer in Vor- und Nachname und entfernt danach die Spalte name.
+     *
+     * Bereits gepflegte Vor- oder Nachnamen bleiben unangetastet; ein Name ohne Leerzeichen wird vollständig als Nachname übernommen.
+     */
     public function up(): void
     {
         // Backfill first_name/last_name from name where both are empty
@@ -45,6 +50,9 @@ return new class extends Migration
         });
     }
 
+    /**
+     * Stellt die Spalte name wieder her und füllt sie aus Vor- und Nachname der Benutzer.
+     */
     public function down(): void
     {
         Schema::table('users', function (Blueprint $table) {

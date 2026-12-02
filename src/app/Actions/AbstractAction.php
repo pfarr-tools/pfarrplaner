@@ -30,10 +30,23 @@
 
 namespace App\Actions;
 
+/**
+ * Gemeinsame Basis aller Anwendungsaktionen.
+ *
+ * Die Klasse hält die Flash-Nachrichten, die eine Aktion für die Anzeige nach
+ * der Verarbeitung hinterlegt, und verpflichtet konkrete Aktionen zur Angabe
+ * einer Zielroute.
+ */
 abstract class AbstractAction
 {
     /** @var string[] Flash messages */
     public $messages = [];
 
+    /**
+     * Gibt die Route zurück, zu der nach Abschluss der Aktion weitergeleitet wird.
+     *
+     * Das Ziel wird von den konkreten Aktionen aus dem bearbeiteten Modell
+     * abgeleitet.
+     */
     abstract public function redirectTo(): string;
 }

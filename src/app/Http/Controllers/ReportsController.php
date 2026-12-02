@@ -39,10 +39,22 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * Class ReportsController
+ * Stellt die registrierten Berichte und Ausgabeformate bereit.
+ *
+ * Liefert die Berichtsübersicht, Konfigurationsseiten und eingebettete
+ * Berichte als Inertia- bzw. Blade-Antworten. Nur der eingebettete Bericht
+ * ist ohne Anmeldung erreichbar.
  */
 class ReportsController extends Controller
 {
+    /**
+     * Schützt alle Endpunkte außer embed mit der Auth-Middleware.
+     *
+     * Eingebettete Berichte bleiben öffentlich erreichbar, damit sie in
+     * externen Seiten angezeigt werden können.
+     *
+     * @return void
+     */
     public function __construct()
     {
         $this->middleware('auth', ['except' => ['embed']]);
@@ -89,8 +101,14 @@ class ReportsController extends Controller
     }
 
     /**
+     * Führt den gewählten Bericht aus und gibt dessen Antwort zurück.
+     *
+     * Je nach Bericht ist das Ergebnis eine Zeichenkette oder ein Response-Objekt,
+     * zum Beispiel ein Datei-Download oder eine Weiterleitung.
+     *
+     * @param  Request  $request  Aktuelle Anfrage mit den Berichtsparametern.
      * @param  string  $report  Report key used to resolve the report class.
-     * @return RedirectResponse|string
+     * @return mixed Antwort des Berichts.
      */
     public function render(Request $request, $report)
     {

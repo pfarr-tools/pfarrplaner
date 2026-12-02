@@ -37,8 +37,19 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Facades\Auth;
 
+/**
+ * API-Controller für die Reiter des Startbildschirms.
+ *
+ * Liefert Inhalte und Einträge eines einzelnen konfigurierten Reiters für den
+ * angemeldeten Benutzer; die Reiterkonfiguration stammt aus dessen Einstellungen.
+ */
 class TabController extends Controller
 {
+    /**
+     * Erfordert ein Sanctum- bzw. Legacy-API-Token für alle Endpunkte.
+     *
+     * @return void
+     */
     public function __construct()
     {
         $this->middleware('auth:sanctum,api');

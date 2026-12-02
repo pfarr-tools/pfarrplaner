@@ -33,6 +33,13 @@ namespace App\Services;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\App;
 
+/**
+ * Liefert Build- und Versionsinformationen der Anwendung.
+ *
+ * Die Daten stammen aus package.json, dem Dateidatum und der aktiven
+ * Umgebung. Sie werden unter anderem in Handbüchern, Installationsausgaben
+ * und Adminansichten angezeigt.
+ */
 class PackageService
 {
     /**

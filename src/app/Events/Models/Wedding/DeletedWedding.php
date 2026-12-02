@@ -19,6 +19,9 @@ use Illuminate\Broadcasting\InteractsWithSockets;
 use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
 
+/**
+ * Meldet das Löschen einer Trauung durch einen Benutzer; der Event trägt den auslösenden Benutzer und den gelöschten Datensatz für nachgelagerte Listener.
+ */
 class DeletedWedding
 {
     use Dispatchable, InteractsWithSockets, SerializesModels;
@@ -27,6 +30,13 @@ class DeletedWedding
 
     protected Wedding $wedding;
 
+    /**
+     * Speichert den auslösenden Benutzer und den betroffenen Datensatz, damit Listener darauf zugreifen können.
+     *
+     * @param  User  $user  Der Benutzer, der das Ereignis ausgelöst hat.
+     * @param  Wedding  $wedding  Die Trauung, die vom Ereignis betroffen ist.
+     * @return void
+     */
     public function __construct(User $user, Wedding $wedding)
     {
         $this->user = $user;

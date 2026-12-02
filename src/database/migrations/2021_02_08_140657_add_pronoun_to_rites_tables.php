@@ -32,6 +32,11 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
+/**
+ * Ergänzt Bestattungen und Taufen um ein Pronomset.
+ *
+ * Trauungen erhalten zwei Pronomsets für die beiden beteiligten Personen, damit Texte geschlechtergerecht formuliert werden können.
+ */
 class AddPronounToRitesTables extends Migration
 {
     /**

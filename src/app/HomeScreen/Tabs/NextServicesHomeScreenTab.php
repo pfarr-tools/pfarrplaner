@@ -48,7 +48,10 @@ class NextServicesHomeScreenTab extends AbstractHomeScreenTab
     protected $query = null;
 
     /**
-     * @param  array<string, mixed>  $config  Tab configuration.\n     * @return void
+     * Setzt die Standardkonfiguration und baut die Gottesdienstabfrage auf.
+     *
+     * @param  array<string, mixed>  $config  Konfiguration des Reiters.
+     * @return void
      */
     public function __construct($config = [])
     {
@@ -58,6 +61,14 @@ class NextServicesHomeScreenTab extends AbstractHomeScreenTab
         $this->query = $this->buildQuery();
     }
 
+    /**
+     * Liefert den Titel des Reiters für die nächsten Gottesdienste.
+     *
+     * Mit der Konfiguration mine wird „Meine Gottesdienste“ statt
+     * „Nächste Gottesdienste“ zurückgegeben.
+     *
+     * @return string Angezeigter Titel.
+     */
     public function getTitle(): string
     {
         if ((bool) $this->config['mine']) {
@@ -76,7 +87,10 @@ class NextServicesHomeScreenTab extends AbstractHomeScreenTab
     }
 
     /**
-     * @param  array<string, mixed>  $data  View data.\n     * @return mixed
+     * Ergänzt die View-Daten um die nächsten Gottesdienste.
+     *
+     * @param  array<string, mixed>  $data  Zusätzliche View-Daten.
+     * @return mixed Gerenderte Reiterinhalte.
      */
     public function getContent($data = [])
     {
@@ -86,7 +100,12 @@ class NextServicesHomeScreenTab extends AbstractHomeScreenTab
     }
 
     /**
-     * @param  array<string, mixed>  $data  Additional data.\n     * @return array<string, mixed>
+     * Ergänzt die Reiterdaten um Gottesdienste und Anzahl.
+     *
+     * Das Ergebnis wird in eine NextServicesTabResource verpackt.
+     *
+     * @param  array<string, mixed>  $data  Zusätzliche Reiterdaten.
+     * @return NextServicesTabResource Ressource mit den Reiterdaten.
      */
     public function toArray($data = [])
     {

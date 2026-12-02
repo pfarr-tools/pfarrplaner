@@ -30,6 +30,11 @@
 
 namespace App\Liturgy\PronounSets;
 
+/**
+ * Findet und liefert alle verfügbaren Fürwort-Sätze aus dem Dateisystem.
+ *
+ * Die Sätze werden für Auswahllisten und die Textumwandlung nach Schlüssel und Label bereitgestellt.
+ */
 class PronounSets
 {
     /**

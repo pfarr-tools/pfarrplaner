@@ -37,6 +37,13 @@ use App\Models\Seating\SeatingSection;
 use App\Models\Service;
 use Illuminate\Support\Collection;
 
+/**
+ * Sitzplatzfinder, der Buchungen auf Reihen und deren Teilbereiche verteilt.
+ *
+ * Der Finder baut aus den Sitzreihen des Veranstaltungsorts ein Raster, berücksichtigt
+ * manuelle Platzwünsche, reservierte und ausgeschlossene Reihen und optimiert die
+ * Belegung anschließend so, dass Buchungen möglichst weit vorn sitzen.
+ */
 class RowBasedSeatFinder extends AbstractSeatFinder
 {
     /** @var string View used to render this finder. */

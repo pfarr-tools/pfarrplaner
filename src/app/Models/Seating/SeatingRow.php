@@ -36,6 +36,12 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+/**
+ * Verwaltet eine Sitzreihe innerhalb eines Sitzplatzbereichs.
+ *
+ * Das Modell hält Bezeichnung, Sitzzahl, Aufteilung und Abstand der Reihe
+ * und gehört zur Fachdomäne der Sitzplatzverwaltung.
+ */
 class SeatingRow extends AbstractModel
 {
     /** @use HasFactory<SeatingRowFactory> */
@@ -77,11 +83,21 @@ class SeatingRow extends AbstractModel
     /** @var array<int, Booking> */
     public $bookings = [];
 
+    /**
+     * Liefert den singularisierten Schlüssel für API-Antworten.
+     *
+     * @return string Schlüsselname „seatingRow“.
+     */
     public static function singularKey(): string
     {
         return 'seatingRow';
     }
 
+    /**
+     * Liefert den pluralisierten Schlüssel für API-Antworten.
+     *
+     * @return string Schlüsselname „seatingRows“.
+     */
     public static function pluralKey(): string
     {
         return 'seatingRows';
@@ -110,6 +126,11 @@ class SeatingRow extends AbstractModel
         });
     }
 
+    /**
+     * Liefert die Bezeichnung der Sitzreihe.
+     *
+     * @return string Titel der Reihe.
+     */
     public function getLabelAttribute(): string
     {
         return $this->title;

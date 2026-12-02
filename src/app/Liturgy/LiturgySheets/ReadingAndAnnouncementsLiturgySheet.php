@@ -44,6 +44,11 @@ use PhpOffice\PhpWord\Element\Table;
 use PhpOffice\PhpWord\Shared\Converter;
 use PhpOffice\PhpWord\SimpleType\JcTable;
 
+/**
+ * Erzeugt ein Word-Dokument mit Schriftlesungen und Abkündigungen des Gottesdienstes.
+ *
+ * Neben dem Ablauf in einer Tabelle werden Mitwirkende und Freitexte mit Bekanntgaben ausgegeben.
+ */
 class ReadingAndAnnouncementsLiturgySheet extends AbstractLiturgySheet
 {
     protected $title = 'Schriftlesung und Abkündigungen';
@@ -58,11 +63,20 @@ class ReadingAndAnnouncementsLiturgySheet extends AbstractLiturgySheet
     protected $defaultConfig = [
     ];
 
+    /**
+     * Initialisiert das Blatt und lädt die Konfiguration des angemeldeten Benutzers.
+     */
     public function __construct()
     {
         parent::__construct();
     }
 
+    /**
+     * Erzeugt das Dokument mit Mitwirkenden, Ablauf und Lesetexten und sendet es an den Browser.
+     *
+     * @param  Service  $service  Gottesdienst, dessen Lesungen und Abkündigungen ausgegeben werden
+     * @return mixed Antwort mit dem Word-Dokument
+     */
     public function render(Service $service)
     {
         $this->service = $service;
@@ -136,6 +150,13 @@ class ReadingAndAnnouncementsLiturgySheet extends AbstractLiturgySheet
         }
     }
 
+    /**
+     * Schreibt Titel, Beschreibung, Kategorie und Autor in die Metadaten des Word-Dokuments.
+     *
+     * Als Autor und letzte Bearbeitende wird der angemeldete Benutzer eingetragen.
+     *
+     * @param  DefaultWordDocument  $doc  Dokument, dessen Metadaten gesetzt werden
+     */
     protected function setProperties(DefaultWordDocument $doc): void
     {
         $properties = $doc->getPhpWord()->getDocInfo();
@@ -150,6 +171,13 @@ class ReadingAndAnnouncementsLiturgySheet extends AbstractLiturgySheet
         $properties->setSubject('Ablauf und Texte');
     }
 
+    /**
+     * Bildet den Dateititel aus dem Gottesdienst und dem Titel der Predigt.
+     *
+     * Ohne Predigt bleibt es beim einfachen Gottesdienstitel.
+     *
+     * @return string Dateititel ohne Dateiendung
+     */
     public function getFileTitle(): string
     {
         return 'Gottesdienst'.($this->service !== null && $this->service->sermon !== null ? ' - '.($this->service->sermon->title ?? '') : '');

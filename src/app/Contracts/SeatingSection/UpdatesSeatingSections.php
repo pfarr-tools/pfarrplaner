@@ -16,12 +16,20 @@ namespace App\Contracts\SeatingSection;
 use App\Models\People\User;
 use App\Models\Seating\SeatingSection;
 
+/**
+ * Vertrag für Dienste, die einen bestehenden Sitzbereich ändern.
+ *
+ * Die Umsetzung prüft die Berechtigung und übernimmt die geänderten Angaben in den Sitzplan.
+ */
 interface UpdatesSeatingSections
 {
     /**
-     * Aktualisiert einen Sitzbereich.
+     * Aktualisiert einen Sitzbereich anhand der übergebenen Angaben.
      *
-     * @param  array<string, mixed>  $input
+     * @param  User  $user  Handelnde Person, deren Änderungsberechtigung geprüft wird
+     * @param  SeatingSection  $seatingSection  Zu ändernder Sitzbereich
+     * @param  array<string, mixed>  $input  Neuer Titel, Sitzmodell und Priorität
+     * @return SeatingSection Der gespeicherte Sitzbereich
      */
     public function update(User $user, SeatingSection $seatingSection, array $input): SeatingSection;
 }

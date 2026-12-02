@@ -34,6 +34,13 @@ use App\Services\RedirectorService;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\ResourceCollection;
 
+/**
+ * Sammlung von Kalendertagen.
+ *
+ * Erzeugt für jedes übergebene Datum eine CalendarDayResource und ergänzt die
+ * Rücksprungroute der aufrufenden Seite. Einträge, die weder ganze Zahlen noch
+ * Zeichenketten sind, werden übersprungen.
+ */
 class CalendarDayCollectionResource extends ResourceCollection
 {
     /**

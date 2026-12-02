@@ -6,6 +6,12 @@ use App\Models\Service;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
+/**
+ * Ressource für Gottesdienste in API-Antworten.
+ *
+ * Liefert Basisdaten, Ort, Zeitraum und Kalender-ID sowie die zugehörigen
+ * Beerdigungen, Trauungen, Taufen und Angaben zum Kindergottesdienst.
+ */
 class ServiceResource extends JsonResource
 {
     /**

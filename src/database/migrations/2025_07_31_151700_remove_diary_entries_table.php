@@ -32,6 +32,11 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
+/**
+ * Entfernt die nicht mehr verwendete Tabelle der Tagebucheinträge.
+ *
+ * Die Rückwärtsmigration stellt die frühere Tabellenstruktur einschließlich der Fremdschlüssel wieder her.
+ */
 class RemoveDiaryEntriesTable extends Migration
 {
     /**

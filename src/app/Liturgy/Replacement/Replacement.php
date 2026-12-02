@@ -32,6 +32,11 @@ namespace App\Liturgy\Replacement;
 
 use App\Models\Service;
 
+/**
+ * Ersetzt alle bekannten Platzhalter in einem Text durch die passenden liturgischen Inhalte.
+ *
+ * Die Ersetzer werden aus dem Dateisystem geladen und mit dem jeweiligen Gottesdienst instanziiert.
+ */
 class Replacement
 {
     /**

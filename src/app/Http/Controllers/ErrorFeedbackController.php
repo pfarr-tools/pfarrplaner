@@ -17,6 +17,13 @@ use App\Services\SentryFeedbackService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
+/**
+ * Controller für Nutzerrückmeldungen zu Fehlerereignissen.
+ *
+ * Validiert Ereignis-ID, Name, E-Mail und Kommentar und übermittelt das
+ * Feedback über den Sentry-/GlitchTip-Feedback-Dienst. Das Ergebnis wird als
+ * Flash-Nachricht an die aufrufende Seite zurückgegeben.
+ */
 class ErrorFeedbackController extends Controller
 {
     /**

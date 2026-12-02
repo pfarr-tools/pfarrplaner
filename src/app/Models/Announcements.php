@@ -47,6 +47,14 @@ use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
+/**
+ * Sammelt die Inhalte für die Ankündigungen eines Gottesdienstes.
+ *
+ * Die Klasse ist kein Eloquent-Modell, sondern eine Lesesicht auf Termine,
+ * Texte, Taufen, Beerdigungen und Trauungen einer oder mehrerer
+ * Kirchengemeinden. Sie liefert die Grundlage für Gemeindebriefe und
+ * Gottesdienstausdrucke.
+ */
 class Announcements
 {
     public const DEFAULT_BAPTISM_VOTE = 'Christus hat der Kirche den Auftrag gegeben: Gehet hin und machet zu Jüngern alle Völker und taufet sie auf den Namen des Vaters und des Sohnes und des Heiligen Geistes.';
@@ -634,7 +642,7 @@ class Announcements
     }
 
     /**
-     * @param  string  $separator  Separator.\n     * @return string
+     * @param  string  $separator  Separator.
      */
     public function getThanksText(string $separator = ''): string
     {
@@ -691,7 +699,9 @@ class Announcements
     }
 
     /**
-     * @param  string  $lastService  Last service.\n     * @param  string  $offerings  Offerings.\n     * @param  string  $separator  Separator.\n     * @return string
+     * @param  string  $lastService  Last service.
+     * @param  string  $offerings  Offerings.
+     * @param  string  $separator  Separator.
      */
     public function getOfferingsText(string $lastService = '', string $offerings = '', string $separator = ''): string
     {
@@ -765,7 +775,7 @@ class Announcements
     }
 
     /**
-     * @param  bool  $useTabs  Use tabs.\n     * @return void
+     * @param  bool  $useTabs  Use tabs.
      */
     public function setUseTabs(bool $useTabs): void
     {
@@ -783,7 +793,7 @@ class Announcements
     }
 
     /**
-     * @param  string  $eventListKeyFormat  Key format.\n     * @return void
+     * @param  string  $eventListKeyFormat  Key format.
      */
     public function setEventListKeyFormat(string $eventListKeyFormat): void
     {

@@ -19,6 +19,14 @@ use Illuminate\Console\Command;
 use Illuminate\Encryption\Encrypter;
 use Illuminate\Support\Str;
 
+/**
+ * Installiert Pfarrplaner für die erste Inbetriebnahme.
+ *
+ * Der Befehl erfragt die Konfigurationswerte, schreibt die Umgebungsdatei,
+ * führt Migrationen und Rollen-Seeder aus und legt den ersten
+ * Super-Administrator an. Vorhandene Umgebungsdateien werden nur mit
+ * --force oder nach Rückfrage überschrieben.
+ */
 class InstallCommand extends Command
 {
     protected $signature = 'pfarrplaner:install

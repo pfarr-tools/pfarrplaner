@@ -42,12 +42,28 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
 
+/**
+ * UI-Modul für die Administration.
+ *
+ * Bietet den Menüeintrag und die dynamisch aus den Modellen und Berechtigungen
+ * ermittelten Verwaltungsbereiche. Der Eintrag erscheint nur, wenn mindestens
+ * ein Verwaltungsbereich verfügbar ist.
+ */
 class AdminModule extends AbstractModule
 {
     protected $title = 'Administration';
 
     protected $icon = 'mdi mdi-account-tie-hat';
 
+    /**
+     * Ergänzt die Menüeinträge um die Administration.
+     *
+     * Der Eintrag wird nur ergänzt, wenn tatsächlich Verwaltungsbereiche
+     * vorhanden sind.
+     *
+     * @param  array<int|string, mixed>  $items  Bereits vorhandene Menüeinträge.
+     * @return array<int|string, mixed> Erweiterte Menüeinträge.
+     */
     public function addItems(array $items): array
     {
         if (count(self::modules()) > 0) {

@@ -35,40 +35,93 @@ use App\Models\People\User;
 use App\Models\Service;
 use Illuminate\Auth\Access\HandlesAuthorization;
 
+/**
+ * Regelt den Zugriff auf Werbeeinstellungen über die Rechte des zugehörigen Gottesdienstes.
+ *
+ * Es gibt keine globale Liste; alle Entscheidungen werden von der ServicePolicy abgeleitet.
+ */
 class AdConfigPolicy
 {
     use HandlesAuthorization;
 
+    /**
+     * Verweigert das Auflisten aller Werbeeinstellungen, weil diese nur über ihren Gottesdienst erreichbar sind.
+     *
+     * @param  User  $user  Anfragender Benutzer
+     * @return bool Immer false
+     */
     public function viewAny(User $user): bool
     {
         return false;
     }
 
+    /**
+     * Erlaubt das Ansehen einer Werbeeinstellung, wenn der Benutzer den zugehörigen Gottesdienst ansehen darf.
+     *
+     * @param  User  $user  Anfragender Benutzer
+     * @param  AdConfig  $adConfig  Werbeeinstellung mit zugehörigem Gottesdienst
+     * @return bool Ergebnis der view-Berechtigung auf dem Gottesdienst
+     */
     public function view(User $user, AdConfig $adConfig): bool
     {
         return $user->can('view', $adConfig->service);
     }
 
+    /**
+     * Erlaubt das Anlegen einer Werbeeinstellung nur für Gottesdienste, die der Benutzer bearbeiten darf.
+     *
+     * @param  User  $user  Anfragender Benutzer
+     * @param  Service  $service  Gottesdienst, für den die Einstellung angelegt wird
+     * @return bool Ergebnis der update-Berechtigung auf dem Gottesdienst
+     */
     public function create(User $user, Service $service): bool
     {
         return $user->can('update', $service);
     }
 
+    /**
+     * Erlaubt das Ändern einer Werbeeinstellung nur, wenn der zugehörige Gottesdienst bearbeitet werden darf.
+     *
+     * @param  User  $user  Anfragender Benutzer
+     * @param  AdConfig  $adConfig  Zu ändernde Werbeeinstellung
+     * @return bool Ergebnis der update-Berechtigung auf dem Gottesdienst
+     */
     public function update(User $user, AdConfig $adConfig): bool
     {
         return $user->can('update', $adConfig->service);
     }
 
+    /**
+     * Erlaubt das Löschen einer Werbeeinstellung nur, wenn der zugehörige Gottesdienst bearbeitet werden darf.
+     *
+     * @param  User  $user  Anfragender Benutzer
+     * @param  AdConfig  $adConfig  Zu löschende Werbeeinstellung
+     * @return bool Ergebnis der update-Berechtigung auf dem Gottesdienst
+     */
     public function delete(User $user, AdConfig $adConfig): bool
     {
         return $user->can('update', $adConfig->service);
     }
 
+    /**
+     * Erlaubt das Wiederherstellen einer gelöschten Werbeeinstellung bei entsprechendem Bearbeitungsrecht am Gottesdienst.
+     *
+     * @param  User  $user  Anfragender Benutzer
+     * @param  AdConfig  $adConfig  Wiederherzustellende Werbeeinstellung
+     * @return bool Ergebnis der update-Berechtigung auf dem Gottesdienst
+     */
     public function restore(User $user, AdConfig $adConfig): bool
     {
         return $user->can('update', $adConfig->service);
     }
 
+    /**
+     * Erlaubt das endgültige Löschen einer Werbeeinstellung bei entsprechendem Bearbeitungsrecht am Gottesdienst.
+     *
+     * @param  User  $user  Anfragender Benutzer
+     * @param  AdConfig  $adConfig  Endgültig zu löschende Werbeeinstellung
+     * @return bool Ergebnis der update-Berechtigung auf dem Gottesdienst
+     */
     public function forceDelete(User $user, AdConfig $adConfig): bool
     {
         return $user->can('update', $adConfig->service);

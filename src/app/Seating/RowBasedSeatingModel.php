@@ -33,6 +33,13 @@ namespace App\Seating;
 use App\Models\Seating\Booking;
 use App\Models\Seating\SeatingRow;
 
+/**
+ * Sitzverfahren mit reihenweiser Vergabe von Plätzen.
+ *
+ * Das Modell bewertet, wie gut eine Buchung in eine Reihe passt, und berücksichtigt dabei
+ * Reihen, die in zwei oder mehr Bereiche unterteilt sind. Bereits belegte Bereiche werden
+ * bei der Kapazitätsprüfung abgezogen.
+ */
 class RowBasedSeatingModel extends AbstractSeatingModel
 {
     /** @var string Display name of the row-based seating model. */
@@ -105,7 +112,9 @@ class RowBasedSeatingModel extends AbstractSeatingModel
     }
 
     /**
-     * @param  SeatingRow  $row  Row to book.\n     * @param  Booking  $booking  Booking to place.\n     * @return mixed
+     * @param  SeatingRow  $row  Row to book.
+     * @param  Booking  $booking  Booking to place.
+     * @return mixed
      */
     public function book(SeatingRow $row, Booking $booking)
     {

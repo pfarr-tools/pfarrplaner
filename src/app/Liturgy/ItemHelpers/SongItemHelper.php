@@ -32,6 +32,11 @@ namespace App\Liturgy\ItemHelpers;
 
 use Illuminate\Support\Str;
 
+/**
+ * Bereitet Lieddaten eines liturgischen Elements für Liedblätter und Beamer-Ausgaben auf.
+ *
+ * Urheberrechte, Textautoren, Strophenauswahl und Titelangaben werden aus den serialisierten Daten gelesen.
+ */
 class SongItemHelper extends AbstractItemHelper
 {
     /**

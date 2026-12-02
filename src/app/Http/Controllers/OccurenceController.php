@@ -34,8 +34,20 @@ use App\Models\Calendar\Occurence;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Gate;
 
+/**
+ * Verwaltet einzelne Termine wiederkehrender Serien im Web-Frontend.
+ *
+ * Ermöglicht es, einen Termin als eigenständigen Gottesdienst abzulösen oder
+ * nur diesen einen Termin aus der Serie zu entfernen. Beide Aktionen setzen
+ * die Update-Berechtigung am zugehörigen Ereignis voraus.
+ */
 class OccurenceController extends Controller
 {
+    /**
+     * Erfordert einen angemeldeten Benutzer für alle Endpunkte.
+     *
+     * @return void
+     */
     public function __construct()
     {
         $this->middleware('auth');

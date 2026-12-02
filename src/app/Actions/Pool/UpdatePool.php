@@ -39,7 +39,13 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
 
-/** Update pool attributes and relationships as one database operation. */
+/**
+ * Ändert die Angaben eines Pools und seiner Beziehungen.
+ *
+ * Stammdaten, Städte und Benutzerinnen werden in einer Datenbanktransaktion
+ * aktualisiert, damit Teiländerungen nicht zurückbleiben. Nach dem Speichern
+ * wird ein UpdatedPool-Ereignis ausgelöst.
+ */
 class UpdatePool extends AbstractUpdateAction implements UpdatesPools
 {
     /**

@@ -35,10 +35,24 @@ use App\Models\People\User;
 use App\Models\Service;
 use Illuminate\Auth\Access\HandlesAuthorization;
 
+/**
+ * Regelt Kommentare über die Bearbeitungsrechte am kommentierten Gottesdienst.
+ *
+ * Kommentare an Objekten ohne Gottesdienstbezug werden abgelehnt.
+ */
 class CommentPolicy
 {
     use HandlesAuthorization;
 
+    /**
+     * Erlaubt einen Kommentar, wenn der Benutzer den zugehörigen Gottesdienst bearbeiten darf.
+     *
+     * Der Eigentümer kann selbst ein Gottesdienst oder ein Objekt mit einer service-Eigenschaft sein.
+     *
+     * @param  User  $user  Anfragender Benutzer
+     * @param  mixed  $owner  Kommentiertes Objekt oder Gottesdienst
+     * @return bool true bei ermittelbarem und bearbeitbarem Gottesdienst
+     */
     public function create(User $user, mixed $owner): bool
     {
         $service = $this->resolveOwningService($owner);
@@ -46,6 +60,13 @@ class CommentPolicy
         return $service !== null ? $user->can('update', $service) : false;
     }
 
+    /**
+     * Erlaubt das Löschen eines Kommentars über die Bearbeitungsrechte am Gottesdienst des kommentierten Objekts.
+     *
+     * @param  User  $user  Anfragender Benutzer
+     * @param  Comment  $comment  Zu löschender Kommentar
+     * @return bool true bei ermittelbarem und bearbeitbarem Gottesdienst
+     */
     public function delete(User $user, Comment $comment): bool
     {
         $service = $this->resolveOwningService($comment->commentable);
@@ -53,6 +74,12 @@ class CommentPolicy
         return $service !== null ? $user->can('update', $service) : false;
     }
 
+    /**
+     * Ermittelt den Gottesdienst, zu dem ein kommentiertes Objekt gehört.
+     *
+     * @param  mixed  $owner  Gottesdienst oder Objekt mit einer service-Eigenschaft
+     * @return Service|null Gefundener Gottesdienst oder null ohne Gottesdienstbezug
+     */
     protected function resolveOwningService(mixed $owner): ?Service
     {
         if ($owner instanceof Service) {

@@ -30,6 +30,12 @@
 
 namespace App\StudyHelpers;
 
+/**
+ * Liest Beiträge von "Exegese für die Predigt" auf die-bibel.de.
+ *
+ * Aus der Tabelle der Website werden Datum, Bibelreferenz und URL extrahiert und als
+ * Predigtlinks nach Datum gruppiert. Nicht auswertbares HTML führt zu leeren Ergebnissen.
+ */
 class EFPStudyHelper extends AbstractStudyHelper
 {
     public $title = 'Exegese für die Predigt';
@@ -38,7 +44,8 @@ class EFPStudyHelper extends AbstractStudyHelper
     protected $records = [];
 
     /**
-     * @param  array<string, mixed>  $data  Study helper input data.\n     * @return array<string, array<string, string>>
+     * @param  array<string, mixed>  $data  Study helper input data.
+     * @return array<string, array<string, string>>
      */
     public function read(array $data): array
     {
@@ -108,7 +115,8 @@ class EFPStudyHelper extends AbstractStudyHelper
     }
 
     /**
-     * @param  array<string, mixed>  $data  Input data.\n     * @return array<string, string>
+     * @param  array<string, mixed>  $data  Input data.
+     * @return array<string, mixed>
      */
     public function getLinks(array $data): array
     {

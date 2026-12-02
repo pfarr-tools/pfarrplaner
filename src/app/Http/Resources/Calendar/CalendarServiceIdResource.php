@@ -34,6 +34,13 @@ use App\Models\Service;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
+/**
+ * Ressource für Gottesdienst-Verweise im Kalender.
+ *
+ * Liefert ID, Slug, Gemeinde-ID und Bearbeitbarkeit eines Gottesdienstes. Der
+ * Konstruktor erhält die numerischen Schlüssel, damit Sammlungen die
+ * Reihenfolge der Gottesdienste nicht verändern.
+ */
 class CalendarServiceIdResource extends JsonResource
 {
     public readonly bool $preserveKeys;

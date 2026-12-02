@@ -37,10 +37,22 @@ use App\Tools\StringTool;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 
+/**
+ * Ersetzt den Platzhalter für Termine durch eine Vorschau der Gottesdienste und Veranstaltungen der kommenden Woche.
+ *
+ * Bestattungen werden aus der Vorschau ausgeschlossen.
+ */
 class TermineReplacer extends AbstractReplacer
 {
     protected $description = 'Setzt automatisch die tagesaktuelle Terminvorschau ein.';
 
+    /**
+     * Erzeugt die Terminvorschau vom Gottesdiensttag bis zum nächsten Sonntag.
+     *
+     * Kalender und Gemeindetermine werden mit den Gottesdiensten der Stadt zusammengeführt.
+     *
+     * @return string Termintext mit Zeilenumbrüchen
+     */
     protected function getReplacementText(): string
     {
         $service = $this->service;

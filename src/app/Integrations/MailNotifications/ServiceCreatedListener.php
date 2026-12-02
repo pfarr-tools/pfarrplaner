@@ -34,8 +34,19 @@ use App\Events\ServiceCreated;
 use App\Models\Subscription;
 use Illuminate\Support\Facades\Log;
 
+/**
+ * Versendet Benachrichtigungen über neu angelegte Gottesdienste an Abonnenten.
+ *
+ * Der Versand läuft über die Subscription-Verwaltung und berücksichtigt deren
+ * Empfängerermittlung sowie die eingestellten Benachrichtigungsoptionen.
+ */
 class ServiceCreatedListener
 {
+    /**
+     * Löst den Versand der Benachrichtigung für einen neuen Gottesdienst aus.
+     *
+     * @param  ServiceCreated  $event  Ereignis mit dem neu angelegten Gottesdienst.
+     */
     public function handle(ServiceCreated $event): void
     {
         Log::debug('Preparing to send ServiceCreated notifications for service #'.$event->service->id);

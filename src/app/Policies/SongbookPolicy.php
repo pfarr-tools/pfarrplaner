@@ -34,6 +34,11 @@ use App\Models\Liturgy\Songbook;
 use App\Models\People\User;
 use Illuminate\Auth\Access\HandlesAuthorization;
 
+/**
+ * Regelt den Zugriff auf Liederbücher für Administratoren, lokale Administratoren und Inhaber der Berechtigung liederbuecher-bearbeiten.
+ *
+ * Die Rollenprüfung gilt für Ansehen, Anlegen, Ändern und Löschen gleichermaßen.
+ */
 class SongbookPolicy
 {
     use HandlesAuthorization;

@@ -32,6 +32,11 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
+/**
+ * Sorgt dafür, dass abhängige Datensätze beim Löschen ihres Elterndatensatzes nicht verwaist zurückbleiben.
+ *
+ * Die Migration normalisiert Schlüsseltypen und ersetzt bestehende Fremdschlüssel an vielen Tabellen durch Constraints mit kaskadierender Löschung.
+ */
 class PreventOrphans extends Migration
 {
     /**

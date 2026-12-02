@@ -21,15 +21,34 @@ use App\Models\Rites\Funeral;
 use App\Models\Service;
 use Illuminate\Support\Facades\Gate;
 
+/**
+ * Löscht eine Bestattung und merkt sich die passende Weiterleitung.
+ *
+ * Die Löschberechtigung wird geprüft, die Zielroute aus dem zugehörigen
+ * Gottesdienst abgeleitet und ein DeletedFuneral-Ereignis ausgelöst.
+ */
 class DeleteFuneral extends AbstractDeleteAction implements DeletesFunerals
 {
     protected string $redirectUrl = '';
 
+    /**
+     * Gibt die gemerkte Zielroute oder die Startseite zurück.
+     *
+     * Die gemerkte Route verweist auf den Gottesdienst, zu dem die gelöschte
+     * Bestattung gehörte.
+     */
     public function redirectTo(): string
     {
         return $this->redirectUrl ?: route('home');
     }
 
+    /**
+     * Löscht die Bestattung nach der Autorisierung und legt die Zielroute fest.
+     *
+     * @param  User  $user  Benutzer, dessen Löschberechtigung geprüft wird.
+     * @param  Funeral  $funeral  Zu löschende Bestattung.
+     * @return bool|null Ergebnis des Datenbanklöschvorgangs.
+     */
     public function delete(User $user, Funeral $funeral): ?bool
     {
         Gate::forUser($user)->authorize('delete', $funeral);
@@ -46,6 +65,15 @@ class DeleteFuneral extends AbstractDeleteAction implements DeletesFunerals
         return $result;
     }
 
+    /**
+     * Ermittelt den URL-Schlüssel des Gottesdienstes für die Zielroute.
+     *
+     * Fehlt ein vorhandener Schlüssel, wird er am Gottesdienst erzeugt und
+     * damit dauerhaft gespeichert.
+     *
+     * @param  Service  $service  Gottesdienst, dessen Schlüssel benötigt wird.
+     * @return string URL-Schlüssel des Gottesdienstes.
+     */
     protected function getServiceSlug(Service $service): string
     {
         return $service->slug ?: $service->createSlug();

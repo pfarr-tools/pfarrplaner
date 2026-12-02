@@ -32,6 +32,11 @@ namespace App\Liturgy\ItemHelpers;
 
 use Illuminate\Support\Str;
 
+/**
+ * Bereitet Freitextfelder eines liturgischen Elements für Ausgabe und Druck auf.
+ *
+ * HTML-Zeilenumbrüche werden in Zeilenumbrüche übersetzt; der Text kann auf eine maximale Länge gekürzt werden.
+ */
 class FreetextItemHelper extends AbstractItemHelper
 {
     /**

@@ -34,6 +34,13 @@ use Illuminate\Console\Command;
 use Illuminate\Console\ConfirmableTrait;
 use Illuminate\Encryption\Encrypter;
 
+/**
+ * Erzeugt den Schlüssel für die Verschlüsselung von Datenbankfeldern.
+ *
+ * Der Schlüssel wird mit --show nur angezeigt oder sonst in die
+ * Umgebungsdatei geschrieben und in die laufende Konfiguration übernommen.
+ * Bestehende Schlüssel werden nur nach ausdrücklicher Bestätigung ersetzt.
+ */
 class GenerateDatabaseKey extends Command
 {
     use ConfirmableTrait;

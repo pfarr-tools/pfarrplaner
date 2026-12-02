@@ -21,15 +21,33 @@ use App\Models\People\User;
 use App\Models\Seating\SeatingRow;
 use Illuminate\Support\Facades\Gate;
 
+/**
+ * Löscht eine Sitzreihe aus einem Sitzbereich.
+ *
+ * Die Löschberechtigung wird geprüft und der Ort der Reihe für die Zielroute
+ * ermittelt; fehlt er, bricht die Aktion mit HTTP 404 ab. Nur bei erfolgreichem
+ * Löschen werden ein DeletedSeatingRow-Ereignis und eine Erfolgsmeldung
+ * hinterlegt.
+ */
 class DeleteSeatingRow extends AbstractDeleteAction implements DeletesSeatingRows
 {
     protected Location $location;
 
+    /**
+     * Gibt die Bearbeitungsseite des Orts mit dem Reiter für Sitzpläne zurück.
+     */
     public function redirectTo(): string
     {
         return route('admin.location.edit', ['modelId' => $this->location->id, 'tab' => 'seating']);
     }
 
+    /**
+     * Löscht die Sitzreihe und merkt ihren Ort für die Zielroute vor.
+     *
+     * @param  User  $user  Benutzer, dessen Löschberechtigung geprüft wird.
+     * @param  SeatingRow  $seatingRow  Zu löschende Sitzreihe.
+     * @return bool ob der Löschvorgang erfolgreich war.
+     */
     public function delete(User $user, SeatingRow $seatingRow): bool
     {
         Gate::forUser($user)->authorize('delete', $seatingRow);

@@ -41,6 +41,13 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 
+/**
+ * Legt ein neues Pfarramt einer Kirchengemeinde an.
+ *
+ * Die Eingaben werden validiert, die Kirchengemeinde ermittelt und die
+ * Anlege-Berechtigung für sie geprüft. Nach dem Speichern wird ein
+ * CreatedParish-Ereignis ausgelöst.
+ */
 class CreateParish extends AbstractCreateAction implements CreatesParishes
 {
     protected City $city;

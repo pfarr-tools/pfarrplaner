@@ -36,6 +36,11 @@ use App\Liturgy\ItemHelpers\PsalmItemHelper;
 use App\Models\Liturgy\Item;
 use App\Models\Service;
 
+/**
+ * Erzeugt ein Word-Dokument mit den Psalmen des Gottesdienstes im Format DIN A5.
+ *
+ * Der Dateiname wird aus dem Titel des gerenderten Psalms gebildet.
+ */
 class PsalmLiturgySheet extends AbstractLiturgySheet
 {
     protected $title = 'Psalm';
@@ -53,7 +58,8 @@ class PsalmLiturgySheet extends AbstractLiturgySheet
     protected $fileName = '';
 
     /**
-     * @param  Service  $service  Service to render.\n     * @return mixed
+     * @param  Service  $service  Service to render.
+     * @return mixed
      */
     public function render(Service $service)
     {

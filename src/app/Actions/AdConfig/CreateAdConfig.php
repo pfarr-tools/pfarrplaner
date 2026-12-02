@@ -39,8 +39,22 @@ use App\Models\Service;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
 
+/**
+ * Legt eine Anzeigenkonfiguration für einen Gottesdienst an.
+ *
+ * Nach der Autorisierung wird die Gottesdienstkennung in die Eingaben
+ * übernommen, die Konfiguration validiert und gespeichert und ein
+ * CreatedAdConfig-Ereignis ausgelöst. Bei fehlender Berechtigung oder
+ * ungültigen Eingaben bricht die Aktion ab.
+ */
 class CreateAdConfig extends AbstractCreateAction implements CreatesAdConfigs
 {
+    /**
+     * Gibt keine eigene Zielroute zurück.
+     *
+     * Die Weiterleitung erfolgt im aufrufenden Gottesdienst-Kontext, da die
+     * Anzeigenkonfiguration dort verwaltet wird.
+     */
     public function redirectTo(): string
     {
         return '';

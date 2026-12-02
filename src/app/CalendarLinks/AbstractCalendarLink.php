@@ -91,16 +91,31 @@ class AbstractCalendarLink
         }
     }
 
+    /**
+     * Ermittelt den Schlüssel des Kalenderlinks aus dem Klassennamen.
+     *
+     * @return string Schlüssel ohne Namensraum und ohne Suffix "CalendarLink".
+     */
     public function getKey(): string
     {
         return lcfirst(strtr(get_class($this), ['CalendarLink' => '', 'App\\s\\' => '', 'App\\CalendarLinks\\' => '']));
     }
 
+    /**
+     * Liefert den Anzeigetitel des Kalenderlinks.
+     *
+     * @return string Titel für die Auswahl in der Benutzeroberfläche.
+     */
     public function getTitle(): string
     {
         return $this->title;
     }
 
+    /**
+     * Liefert die Beschreibung des Kalenderlinks.
+     *
+     * @return string Erläuterung des Inhalts und Zwecks des Kalenderlinks.
+     */
     public function getDescription(): string
     {
         return $this->description;

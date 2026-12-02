@@ -242,6 +242,11 @@ class Wedding extends AbstractModel implements HasDAVCalendarItems
         ];
     }
 
+    /**
+     * Liefert die Namen des Ehepaares als Anzeigebezeichnung.
+     *
+     * @return string Beide Namen, getrennt durch einen Schrägstrich.
+     */
     public function getLabelAttribute(): string
     {
         /** @var string|null $spouse1Name */
@@ -323,11 +328,21 @@ class Wedding extends AbstractModel implements HasDAVCalendarItems
         return $records;
     }
 
+    /**
+     * Erzeugt die signierte URL zur Entlassungsurkunde der ersten Eheperson.
+     *
+     * @return string Signierte URL für die Trauung und Eheperson 1.
+     */
     public function getSpouse1DimissorialUrlAttribute(): string
     {
         return URL::signedRoute('dimissorial.show', ['type' => 'trauung', 'id' => $this->id, 'spouse' => 1]);
     }
 
+    /**
+     * Erzeugt die signierte URL zur Entlassungsurkunde der zweiten Eheperson.
+     *
+     * @return string Signierte URL für die Trauung und Eheperson 2.
+     */
     public function getSpouse2DimissorialUrlAttribute(): string
     {
         return URL::signedRoute('dimissorial.show', ['type' => 'trauung', 'id' => $this->id, 'spouse' => 2]);

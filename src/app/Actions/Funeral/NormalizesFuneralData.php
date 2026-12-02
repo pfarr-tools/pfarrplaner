@@ -19,7 +19,13 @@ use App\Models\Service;
 use App\Traits\ParsesGermanDatesTrait;
 use Illuminate\Validation\ValidationException;
 
-/** Normalisiert Bestattungsdaten einschließlich deutscher Datums- und Uhrzeitangaben. */
+/**
+ * Bereitet Bestattungsdaten für die Validierung und Speicherung vor.
+ *
+ * Das Trait ergänzt fehlende Text- und Kontrollfelder, prüft die Schreibrechte
+ * für den zugehörigen Gottesdienst und wandelt deutsche Datums- und
+ * Uhrzeitangaben in die Datenbankdarstellung um.
+ */
 trait NormalizesFuneralData
 {
     use ParsesGermanDatesTrait;

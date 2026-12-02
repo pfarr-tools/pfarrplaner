@@ -326,6 +326,11 @@ class Funeral extends AbstractModel implements HasDAVCalendarItems
         ];
     }
 
+    /**
+     * Liefert den Namen der verstorbenen Person als Anzeigebezeichnung.
+     *
+     * @return string Name der beerdigten Person oder leere Zeichenkette.
+     */
     public function getLabelAttribute(): string
     {
         /** @var string|null $buriedName */

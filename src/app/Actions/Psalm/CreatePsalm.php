@@ -38,8 +38,17 @@ use App\Models\People\User;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
 
+/**
+ * Legt einen neuen Psalm an.
+ *
+ * Die Anlege-Berechtigung wird geprüft, die Eingaben validiert und der Psalm
+ * gespeichert. Anschließend wird ein CreatedPsalm-Ereignis ausgelöst.
+ */
 class CreatePsalm extends AbstractCreateAction implements CreatesPsalms
 {
+    /**
+     * Gibt die Übersicht der Psalmen zurück.
+     */
     public function redirectTo(): string
     {
         return route('admin.psalms.index');

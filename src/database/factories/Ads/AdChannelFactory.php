@@ -23,6 +23,13 @@ class AdChannelFactory extends Factory
 {
     protected $model = AdChannel::class;
 
+    /**
+     * Erzeugt die Attribute eines Anzeigenkanals mit zufälligem Namen und daraus abgeleitetem Slug.
+     *
+     * Der Kanal wird einer neu erzeugten Gemeinde zugeordnet.
+     *
+     * @return array<string, mixed> Attribute für einen Anzeigenkanal
+     */
     public function definition(): array
     {
         return [

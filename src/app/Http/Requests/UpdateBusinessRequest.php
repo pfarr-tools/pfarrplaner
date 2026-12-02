@@ -5,6 +5,12 @@ namespace App\Http\Requests;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
+/**
+ * Form-Request für das Aktualisieren eines Geschäftsbereichs.
+ *
+ * Ungenutztes Scaffolding-Gerüst: authorize() lehnt jede Anfrage ab und
+ * rules() liefert keine Validierungsregeln.
+ */
 class UpdateBusinessRequest extends FormRequest
 {
     /**

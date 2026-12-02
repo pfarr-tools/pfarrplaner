@@ -37,6 +37,13 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 
+/**
+ * Verwaltet die Elemente innerhalb eines liturgischen Blocks.
+ *
+ * Erzeugt, aktualisiert und löscht Elemente und führt beim Anlegen und
+ * Ändern die typbezogenen Zusatzaktionen des Elements aus. Die Zugehörigkeit
+ * von Block und Gottesdienst wird vor jedem Zugriff geprüft.
+ */
 class LiturgyItemController extends Controller
 {
     /**

@@ -39,6 +39,13 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Str;
 
+/**
+ * API-Controller für lokale Kalenderereignisse.
+ *
+ * Liefert die Vorkommnisse wiederkehrender Gottesdienste für einen Zeitraum
+ * und eine Auswahl von Kalendern. Jeder Kalender filtert die Abfrage über seine
+ * eigene adjustQuery()-Logik.
+ */
 class EventController
 {
     /**

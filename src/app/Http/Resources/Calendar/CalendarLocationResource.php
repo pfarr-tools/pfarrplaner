@@ -34,6 +34,11 @@ use App\Models\Location;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
+/**
+ * Ressource für Kirchorte im Kalender.
+ *
+ * Liefert ID, Kurzname und vollständigen Namen eines Kirchorts.
+ */
 class CalendarLocationResource extends JsonResource
 {
     /**

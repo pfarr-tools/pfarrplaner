@@ -39,6 +39,11 @@ class StreetRangeFactory extends Factory
 {
     protected $model = StreetRange::class;
 
+    /**
+     * Erzeugt einen Straßenbereich mit Straßenname, geraden und ungeraden Hausnummernbereichen, zugeordnet zu einer Kirchengemeinde.
+     *
+     * @return array<string, mixed> Attribute für einen Straßenbereich
+     */
     public function definition(): array
     {
         return [

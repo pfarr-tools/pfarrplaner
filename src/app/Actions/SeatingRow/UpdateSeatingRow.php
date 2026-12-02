@@ -23,10 +23,20 @@ use App\Models\Seating\SeatingSection;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
 
+/**
+ * Ändert die Angaben einer Sitzreihe.
+ *
+ * Die Änderungsberechtigung wird für die Sitzreihe und den Ort des
+ * Sitzbereichs geprüft; fehlt der Ort, bricht die Aktion mit HTTP 404 ab. Die
+ * Eingaben werden normalisiert und ein UpdatedSeatingRow-Ereignis ausgelöst.
+ */
 class UpdateSeatingRow extends AbstractUpdateAction implements UpdatesSeatingRows
 {
     protected Location $location;
 
+    /**
+     * Gibt die Bearbeitungsseite des Orts mit dem Reiter für Sitzpläne zurück.
+     */
     public function redirectTo(): string
     {
         return route('admin.location.edit', ['modelId' => $this->location->id, 'tab' => 'seating']);

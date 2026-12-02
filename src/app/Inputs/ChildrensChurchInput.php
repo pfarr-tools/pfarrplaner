@@ -51,6 +51,11 @@ class ChildrensChurchInput extends AbstractInput
 
     public $description = 'Plan für die Kinderkirche bearbeiten';
 
+    /**
+     * Prüft, ob der angemeldete Benutzer den Kinderkirche-Plan bearbeiten darf.
+     *
+     * @return bool Wahr bei Vorhandensein der Berechtigung `gd-kinderkirche-bearbeiten`.
+     */
     public function canEdit(): bool
     {
         return Auth::user()?->can('gd-kinderkirche-bearbeiten') ?? false;

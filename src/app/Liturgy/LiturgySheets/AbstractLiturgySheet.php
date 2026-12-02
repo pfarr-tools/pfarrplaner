@@ -36,6 +36,11 @@ use App\Services\FileNameService;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
 
+/**
+ * Basisklasse für Liturgieblätter mit Titel, Symbol, Papierformat und Benutzerkonfiguration.
+ *
+ * Sie rendert PDFs, benennt die erzeugten Dateien und liest und speichert Einstellungen je Benutzer.
+ */
 class AbstractLiturgySheet
 {
     /** @var string */
@@ -76,6 +81,11 @@ class AbstractLiturgySheet
     /** @var bool */
     protected $privileged = false;
 
+    /**
+     * Initialisiert das Liturgieblatt mit der Konfiguration des angemeldeten Benutzers.
+     *
+     * Die Konfiguration wird aus Standardwerten und den gespeicherten Benutzereinstellungen zusammengeführt.
+     */
     public function __construct()
     {
         $this->config = $this->getConfiguration();

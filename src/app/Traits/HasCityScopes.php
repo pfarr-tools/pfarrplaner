@@ -34,6 +34,12 @@ use App\Models\Places\City;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 
+/**
+ * Stellt Abfragen für Kirchengemeinden bereit.
+ *
+ * Die Scopes akzeptieren Gemeindobjekte oder deren IDs und schließen bei Organisationen
+ * automatisch die zugehörigen Kindergemeinden ein.
+ */
 trait HasCityScopes
 {
     /**

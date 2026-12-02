@@ -32,6 +32,11 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
+/**
+ * Ergänzt Kirchengemeinden um ein optionales Feld für den Namen der Gemeinde.
+ *
+ * Der Name wird in Pfarrbriefen und Dokumenten als Absender verwendet.
+ */
 class AddCongregationNameToParishes extends Migration
 {
     /**

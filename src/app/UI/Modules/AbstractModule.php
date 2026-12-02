@@ -30,6 +30,14 @@
 
 namespace App\UI\Modules;
 
+/**
+ * Basisklasse für konfigurierbare UI-Module.
+ *
+ * Hält Titel, Icon, Farbe, Standardroute und Konfiguration des Moduls.
+ * Konkrete Module ergänzen über addItems() ihre Einträge im Seitenmenü;
+ * isActive() entscheidet anhand der gespeicherten Konfiguration über die
+ * Sichtbarkeit.
+ */
 class AbstractModule
 {
     /** @var string */
@@ -55,52 +63,98 @@ class AbstractModule
         $this->config = $config;
     }
 
+    /**
+     * Prüft, ob das Modul in der Konfiguration aktiviert ist.
+     *
+     * @return bool true, wenn der Konfigurationsschlüssel des Moduls gesetzt ist.
+     */
     public function isActive(): bool
     {
         return (bool) ($this->config[$this->getKey()] ?? false);
     }
 
     /**
-     * Add menu items to the group array
+     * Ergänzt die Menüeinträge um die Einträge dieses Moduls.
      *
-     * @param  array<int|string, mixed>  $items  Existing menu items.
-     * @return array<int|string, mixed>
+     * Die Basisklasse lässt die übergebenen Einträge unverändert; konkrete
+     * Module hängen ihre eigenen Einträge an.
+     *
+     * @param  array<int|string, mixed>  $items  Bereits vorhandene Menüeinträge.
+     * @return array<int|string, mixed> Erweiterte Menüeinträge.
      */
     public function addItems(array $items): array
     {
         return $items;
     }
 
+    /**
+     * Liefert den Anzeigetitel des Moduls.
+     *
+     * @return string Angezeigter Titel.
+     */
     public function getTitle(): string
     {
         return $this->title;
     }
 
+    /**
+     * Setzt den Anzeigetitel des Moduls.
+     *
+     * @param  string  $title  Neuer Titel.
+     */
     public function setTitle(string $title): void
     {
         $this->title = $title;
     }
 
+    /**
+     * Liefert die Icon-Klasse des Moduls.
+     *
+     * @return string Icon-Bezeichnung.
+     */
     public function getIcon(): string
     {
         return $this->icon;
     }
 
+    /**
+     * Setzt die Icon-Klasse des Moduls.
+     *
+     * @param  string  $icon  Neue Icon-Bezeichnung.
+     */
     public function setIcon(string $icon): void
     {
         $this->icon = $icon;
     }
 
+    /**
+     * Liefert die Kennfarbe des Moduls.
+     *
+     * @return string Farbwert.
+     */
     public function getColor(): string
     {
         return $this->color;
     }
 
+    /**
+     * Setzt die Kennfarbe des Moduls.
+     *
+     * @param  string  $color  Neuer Farbwert.
+     */
     public function setColor(string $color): void
     {
         $this->color = $color;
     }
 
+    /**
+     * Liefert den Konfigurationsschlüssel des Moduls.
+     *
+     * Der Schlüssel wird aus dem aufgerufenen Klassennamen abgeleitet, indem
+     * der Namespace-Teil und das Suffix Module entfernt werden.
+     *
+     * @return string Schlüssel in Kleinbuchstaben.
+     */
     public function getKey(): string
     {
         return strtolower(str_replace('App\\UI\\s\\', '', str_replace('Module', '', get_called_class())));
@@ -118,11 +172,21 @@ class AbstractModule
         $this->config = $config;
     }
 
+    /**
+     * Liefert die Standardroute des Moduls.
+     *
+     * @return string Routenname, auf den das Modul verweist.
+     */
     public function getDefaultRoute(): string
     {
         return $this->defaultRoute;
     }
 
+    /**
+     * Setzt die Standardroute des Moduls.
+     *
+     * @param  string  $defaultRoute  Neuer Routenname.
+     */
     public function setDefaultRoute(string $defaultRoute): void
     {
         $this->defaultRoute = $defaultRoute;

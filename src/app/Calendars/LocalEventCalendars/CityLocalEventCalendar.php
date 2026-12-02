@@ -31,10 +31,17 @@
 namespace App\Calendars\LocalEventCalendars;
 
 use App\Models\Places\City;
+use App\Models\Service;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
 
+/**
+ * Stellt die Kirchengemeinden des angemeldeten Benutzers als auswählbare Kalender dar.
+ *
+ * Ein ausgewählter Gemeindekalender schränkt Termine auf die Gemeinde ein und übernimmt bei
+ * neuen Terminen die Gemeinde sowie die erste Veranstaltungsstätte samt deren Startzeit.
+ */
 class CityLocalEventCalendar extends AbstractLocalEventCalendar
 {
     protected static $group = 'Kirchengemeinden';
@@ -58,11 +65,26 @@ class CityLocalEventCalendar extends AbstractLocalEventCalendar
         return $calendars;
     }
 
+    /**
+     * Schränkt die Abfrage auf die Gottesdienste der ausgewählten Kirchengemeinde ein.
+     *
+     * @param  Builder<Service>  $query  Ausgangsabfrage über Gottesdienste.
+     * @return Builder<Service> Abfrage mit dem Gemeindefilter.
+     */
     public function adjustQuery(Builder $query): Builder
     {
         return $query->inCity($this->id);
     }
 
+    /**
+     * Ergänzt neue Termine um Gemeinde, Veranstaltungsort und Startzeit.
+     *
+     * Die Startzeit wird aus der Ortskonfiguration übernommen und fällt auf 10:00 Uhr zurück.
+     * Bereits gesetzte Daten bleiben unverändert.
+     *
+     * @param  array<string, mixed>  $data  Attribute des neuen Termins.
+     * @return array<string, mixed> Attribute mit den Vorgaben des Kalenders.
+     */
     public function presetData(array $data): array
     {
         $data = parent::presetData($data);

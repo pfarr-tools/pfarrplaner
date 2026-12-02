@@ -41,7 +41,13 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 
-/** Create a pool and synchronize its city and user relationships atomically. */
+/**
+ * Legt einen Pool an und verknüpft ihn mit Städten und Benutzerinnen.
+ *
+ * Erzeugung und Beziehungszuordnung laufen in einer Datenbanktransaktion;
+ * bei einem Fehler wird der gesamte Vorgang zurückgerollt. Nach dem Anlegen
+ * wird ein CreatedPool-Ereignis ausgelöst.
+ */
 class CreatePool extends AbstractCreateAction implements CreatesPools
 {
     /**

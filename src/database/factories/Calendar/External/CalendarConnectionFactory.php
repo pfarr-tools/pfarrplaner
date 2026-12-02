@@ -38,6 +38,13 @@ class CalendarConnectionFactory extends Factory
 {
     protected $model = CalendarConnection::class;
 
+    /**
+     * Erzeugt die leeren Grundattribute einer externen Kalenderverbindung.
+     *
+     * Konkrete Zugangsdaten und Verbindungstyp werden in Tests über state() gesetzt; die Factory selbst legt keine weiteren Datensätze an.
+     *
+     * @return array<string, mixed> Attribute für eine Kalenderverbindung
+     */
     public function definition()
     {
         return [];

@@ -33,11 +33,19 @@ namespace App\Reports;
 use App\Mail\RegulatoryReportMail;
 use App\Models\Service;
 use Carbon\Carbon;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Session;
 use Illuminate\Support\Facades\View;
 
+/**
+ * Bietet die Meldung eines Gottesdienstes an das Ordnungsamt an.
+ *
+ * Der Bericht blendet eine Auswahl künftiger Gottesdienste ein, nimmt eine
+ * E-Mail-Adresse und einen Meldetext entgegen und versendet die Meldung als
+ * E-Mail. Die Ausführung ist derzeit bewusst deaktiviert.
+ */
 class RegulatoryReport extends AbstractReport
 {
     /** @var string */
@@ -74,6 +82,17 @@ class RegulatoryReport extends AbstractReport
         return $this->renderSetupView(compact('services', 'recipient', 'template', 'preselectedService'));
     }
 
+    /**
+     * Versendet die Gottesdienstmeldung an das Ordnungsamt.
+     *
+     * Die Eingaben werden validiert und die Berechtigung zum Ändern des
+     * Gottesdienstes geprüft; ohne Berechtigung bricht die Anfrage mit 401 ab.
+     * Adresse und Text werden als Einstellungen des Benutzers gespeichert, die
+     * E-Mail wird in die Warteschlange gestellt und die Antwort leitet zur
+     * aufrufenden Seite zurück.
+     *
+     * @return RedirectResponse Weiterleitung mit Erfolgsmeldung.
+     */
     public function render(Request $request)
     {
         /** @var array{service: int, email: string, template: string, number?: int} $data */
@@ -103,6 +122,13 @@ class RegulatoryReport extends AbstractReport
         return redirect()->to($back)->with('success', 'Deine Gottesdienstmeldung wurde an '.$data['email'].' gesendet.');
     }
 
+    /**
+     * Gibt an, ob der Bericht im Berichtsmenü angeboten wird.
+     *
+     * Der Bericht ist vorübergehend abgeschaltet und daher immer inaktiv.
+     *
+     * @return bool Immer false.
+     */
     public function isActive(): bool
     {
         return false; // This report is currently not needed and therefore disabled.

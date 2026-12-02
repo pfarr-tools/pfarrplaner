@@ -5,6 +5,11 @@ namespace App\Policies;
 use App\Models\Leave\Pool;
 use App\Models\People\User;
 
+/**
+ * Regelt den Zugriff auf Urlaubspools: Nur Pfarrer:innen und Administratoren dürfen darauf zugreifen.
+ *
+ * Die Rollenprüfung gilt für Ansehen, Anlegen, Ändern und Löschen gleichermaßen.
+ */
 class PoolPolicy
 {
     /**

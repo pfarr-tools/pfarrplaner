@@ -6,6 +6,12 @@ use Illuminate\Support\Facades\Gate;
 use Laravel\Horizon\Horizon;
 use Laravel\Horizon\HorizonApplicationServiceProvider;
 
+/**
+ * Konfiguriert den Zugang zu Laravel Horizon.
+ *
+ * Das Horizon-Gate erlaubt nur E-Mail-Adressen, die in `horizon.allowed_emails` hinterlegt
+ * sind; Großschreibung und umgebende Leerzeichen werden dabei ignoriert.
+ */
 class HorizonServiceProvider extends HorizonApplicationServiceProvider
 {
     /**

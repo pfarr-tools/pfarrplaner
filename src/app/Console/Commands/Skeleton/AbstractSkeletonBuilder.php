@@ -37,6 +37,12 @@ use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Finder\Finder;
 use Symfony\Component\Finder\SplFileInfo;
 
+/**
+ * Grundklasse für die make:-Befehle der Skelettgeneratoren.
+ *
+ * Sie stellt das Auflösen von Stubs und die gemeinsame Namensraumlogik
+ * bereit; die konkreten Befehle legen Art, Verb und Namensraumergänzungen fest.
+ */
 abstract class AbstractSkeletonBuilder extends GeneratorCommand
 {
     /** @var string Verb (like "creates") */

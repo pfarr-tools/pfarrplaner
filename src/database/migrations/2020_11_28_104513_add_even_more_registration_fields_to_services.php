@@ -32,6 +32,9 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
+/**
+ * Ergänzt Gottesdienste um den Zeitraum der Online-Anmeldung, die maximale Anmeldezahl und reservierte Plätze.
+ */
 class AddEvenMoreRegistrationFieldsToServices extends Migration
 {
     /**

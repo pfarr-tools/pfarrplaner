@@ -41,6 +41,15 @@ use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 
+/**
+ * Ressource für einen einzelnen Kalendertag.
+ *
+ * Fasst liturgische Informationen, für den angemeldeten Nutzer sichtbare
+ * Abwesenheiten und die Gottesdienste des Tages zusammen. Die Gottesdienste
+ * werden bewusst per Rohabfrage statt über Eloquent-Beziehungen gelesen, damit
+ * keine Beziehungen geladen werden; ohne angemeldeten Nutzer bleibt die
+ * Abwesenheitsliste leer.
+ */
 class CalendarDayResource extends JsonResource
 {
     /**

@@ -33,6 +33,13 @@ namespace App\Console\Commands\DevBuilder;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 
+/**
+ * Ergänzt fehlende Feldbezeichnungen in der deutschen Übersetzungsdatei.
+ *
+ * Der Befehl vergleicht die Datenbankspalten mit den validation.attributes-
+ * Übersetzungen und fügt fehlende Einträge vor dem Markierungs-TAG in
+ * resources/lang/de/validation.php ein.
+ */
 class DevTranslateFieldNames extends Command
 {
     public const TAG = '//===AUTO_INSERTED_ATTRIBUTES===//';

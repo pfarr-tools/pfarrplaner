@@ -39,6 +39,13 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
+/**
+ * Verwaltet einen Sitzplatzbereich eines Veranstaltungsorts.
+ *
+ * Ein Bereich fasst mehrere Reihen zusammen und legt über das Sitzplatzmodell
+ * fest, wie Plätze verteilt werden. Er gehört zur Fachdomäne der
+ * Sitzplatzverwaltung.
+ */
 class SeatingSection extends AbstractModel
 {
     /** @use HasFactory<SeatingSectionFactory> */
@@ -79,16 +86,32 @@ class SeatingSection extends AbstractModel
 
     protected $appends = ['modelClass'];
 
+    /**
+     * Liefert den singularisierten Schlüssel für API-Antworten.
+     *
+     * @return string Schlüsselname „seatingSection“.
+     */
     public static function singularKey(): string
     {
         return 'seatingSection';
     }
 
+    /**
+     * Liefert den pluralisierten Schlüssel für API-Antworten.
+     *
+     * @return string Schlüsselname „seatingSections“.
+     */
     public static function pluralKey(): string
     {
         return 'seatingSections';
     }
 
+    /**
+     * Bestimmt die Inertia-Komponente für den Bereich-Editor.
+     *
+     * @param  string  $page  Gewünschte Seite des Modell-Editors.
+     * @return string Pfad der Inertia-Komponente.
+     */
     public static function getVuePath(string $page)
     {
         return match ($page) {
@@ -97,6 +120,14 @@ class SeatingSection extends AbstractModel
         };
     }
 
+    /**
+     * Registriert die Standard-Sortierung für Sitzplatzbereiche.
+     *
+     * Beim Booten des Modells wird ein globaler Scope ergänzt, der Bereiche nach
+     * Titel sortiert.
+     *
+     * @return void Der globale Sortier Scope wird beim Booten registriert.
+     */
     protected static function boot()
     {
         parent::boot();
@@ -105,11 +136,23 @@ class SeatingSection extends AbstractModel
         });
     }
 
+    /**
+     * Liefert die Bezeichnung des Sitzplatzbereichs.
+     *
+     * @return string Titel des Bereichs.
+     */
     public function getLabelAttribute(): string
     {
         return $this->title;
     }
 
+    /**
+     * Liefert die Klasse des für den Bereich zuständigen Sitzplatzmodells.
+     *
+     * Ist kein Modell hinterlegt, wird das reihenbasierte Standardmodell verwendet.
+     *
+     * @return string Vollqualifizierter Klassenname des Sitzplatzmodells.
+     */
     public function getModelClassAttribute(): string
     {
         $modelClass = $this->attributes['seating_model'] ?? null;
@@ -117,6 +160,11 @@ class SeatingSection extends AbstractModel
         return is_string($modelClass) ? $modelClass : RowBasedSeatingModel::class;
     }
 
+    /**
+     * Liefert die Standardwerte für einen neuen Sitzplatzbereich.
+     *
+     * @return array<string, mixed> Standardmodell, Priorität und Farbe.
+     */
     public function fillDefaults(): array
     {
         return [

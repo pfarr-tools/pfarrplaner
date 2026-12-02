@@ -38,6 +38,12 @@ use Illuminate\Mail\Mailable;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Log;
 
+/**
+ * E-Mail über einen abgelehnten Abwesenheitsantrag.
+ *
+ * Zusätzlich zum Antrag wird die ablehnende Person an das Markdown-Template
+ * `absences.mail.rejected` übergeben. Der Versand erfolgt über die Warteschlange.
+ */
 class AbsenceRejected extends Mailable implements ShouldQueue
 {
     use Queueable, SerializesModels;

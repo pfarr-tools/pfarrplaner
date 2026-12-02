@@ -32,6 +32,11 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
+/**
+ * Stellt die Datenhaltung liturgischer Elemente auf serialisierte Daten um.
+ *
+ * Die alte Freitext-Tabelle wird entfernt und ein Sortierfeld für die Elemente ergänzt.
+ */
 class RefactorLiturgyItems extends Migration
 {
     /**

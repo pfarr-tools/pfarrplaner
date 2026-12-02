@@ -42,13 +42,19 @@ use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
+/**
+ * Legt einen neuen Werbekanal für eine Kirchengemeinde an.
+ *
+ * Die Eingaben werden validiert und die Erlaubnis für die Kirchengemeinde
+ * geprüft; nach dem Speichern wird ein CreatedAdChannel-Ereignis ausgelöst.
+ */
 class CreateAdChannel extends AbstractCreateAction implements CreatesAdChannels
 {
     /** @var City */
     protected $city;
 
     /**
-     * Get the return route
+     * Gibt die Bearbeitungsseite der Kirchengemeinde mit dem Reiter für Werbekanäle zurück.
      */
     public function redirectTo(): string
     {

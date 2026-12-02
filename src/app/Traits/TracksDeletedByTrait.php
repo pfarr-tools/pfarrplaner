@@ -17,8 +17,20 @@ use App\Models\People\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+/**
+ * Hält fest, welcher Benutzer einen Datensatz gelöscht hat.
+ *
+ * Beim Soft-Delete wird die Benutzer-ID in `deleted_by` geschrieben, beim Wiederherstellen
+ * wird das Feld wieder geleert. Beim endgültigen Löschen bleibt der Wert unangetastet.
+ */
 trait TracksDeletedByTrait
 {
+    /**
+     * Registriert die Callbacks für Löschen und Wiederherstellen.
+     *
+     * Ohne angemeldeten Benutzer oder bei fehlender Authentifizierung wird nichts
+     * geschrieben; Änderungen erfolgen direkt ohne Scopes am Modell.
+     */
     public static function bootTracksDeletedByTrait(): void
     {
         static::deleted(function (Model $model): void {

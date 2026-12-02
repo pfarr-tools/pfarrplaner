@@ -10,6 +10,9 @@ use Illuminate\Broadcasting\PrivateChannel;
 use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
 
+/**
+ * Meldet die Änderung eines Poolverwalters durch einen Benutzer; der Event trägt den auslösenden Benutzer und den geänderten Datensatz für nachgelagerte Listener.
+ */
 class UpdatedPoolmaster
 {
     use Dispatchable, InteractsWithSockets, SerializesModels;
@@ -20,6 +23,13 @@ class UpdatedPoolmaster
     /** @var Poolmaster */
     protected $poolmaster;
 
+    /**
+     * Speichert den auslösenden Benutzer und den betroffenen Datensatz, damit Listener darauf zugreifen können.
+     *
+     * @param  User  $user  Der Benutzer, der das Ereignis ausgelöst hat.
+     * @param  Poolmaster  $poolmaster  Der Poolverwalter, der vom Ereignis betroffen ist.
+     * @return void
+     */
     public function __construct(User $user, Poolmaster $poolmaster)
     {
         $this->user = $user;

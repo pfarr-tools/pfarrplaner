@@ -1,8 +1,21 @@
+# Fließtext im Fortschrittsprotokoll der 2FA-Recovery: Der Routenname
+# `required-password-change` wird als Zuweisung und der folgende Pfad
+# `guests/normal` als Base64-Secret fehlinterpretiert. Kein Zugangswert;
+# der Fund bleibt nur in der Historie relevant.
 f35e637c9f468157748b1e52fecf28544ff613bc:.superpowers/sdd/2026-11-16-two-factor-recovery/progress.md:generic-api-key:17
+# Generierte PhpStorm-Metadaten mit einer Liste von Konfigurationsschlüsseln:
+# `redact.keys` wird als Zuweisung und der nächste Listeneintrag
+# `inertia.devtools.redact.headers` als Secret-Wert fehlinterpretiert.
+# Kein Zugangswert; die Datei ist im aktuellen Baum nicht mehr enthalten.
 8c294603972f65a51e13b649e3a736036cab26b0:.phpstorm.meta.php:generic-api-key:4740
+# Die Konstante `JWKS_CACHE_KEY` der DGM-Anmeldung enthält einen festen
+# Cache-Schlüssel für die JWKS-Discovery, keinen Zugangsschlüssel; die Regel
+# liest die Zuweisung als Secret. Die Datei ist im aktuellen Baum nicht mehr
+# enthalten, der Fund bleibt nur in der Historie relevant.
 67afda7a7a7e8b578eb9304e9d21b0c25cb0ddae:app/Http/Controllers/Auth/DGM/DGMAuthController.php:generic-api-key:46
 # Historischer Slack-Webhook aus dem Legacy-Commit 37cc252e (.env.example).
 # Der Wert ist im aktuellen Baum nicht mehr enthalten; die Ausnahme gilt nur
-# für diesen Fund. Falls der Webhook noch aktiv ist, muss er im Slack-Workspace
-# widerrufen und ersetzt werden.
+# für diesen Fund. Die Pflicht zum Widerruf liegt außerhalb dieses Repositories:
+# Ist der Webhook noch aktiv, muss er im Slack-Workspace widerrufen und durch
+# einen neuen Webhook ersetzt werden; diese Ausnahme ändert daran nichts.
 37cc252ed4fb117c9a047a4301d0226a2536308e:.env.example:slack-webhook-url:65

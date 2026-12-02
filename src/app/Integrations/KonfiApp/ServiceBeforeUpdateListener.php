@@ -34,6 +34,12 @@ use App\Events\ServiceBeforeUpdate;
 use App\Models\Places\City;
 use Carbon\Carbon;
 
+/**
+ * Bereitet Änderungen an einem Gottesdienst für die Übertragung an KonfiApp vor.
+ *
+ * Der Listener reagiert nur auf Aktualisierungen mit einem KonfiApp-Veranstaltungstyp und
+ * übernimmt ein übermitteltes Datum bereits vor dem Aufruf der Integration in das Modell.
+ */
 class ServiceBeforeUpdateListener
 {
     /**
@@ -63,11 +69,23 @@ class ServiceBeforeUpdateListener
         );
     }
 
+    /**
+     * Prüft, ob für die Gemeinde eine KonfiApp-Integration konfiguriert ist.
+     *
+     * @param  City  $city  Gemeinde des Gottesdienstes.
+     * @return bool Wahr, wenn die Integration aktiv ist.
+     */
     protected function isIntegrationActive(City $city): bool
     {
         return KonfiAppIntegration::isActive($city);
     }
 
+    /**
+     * Liefert die für die Gemeinde konfigurierte KonfiApp-Integration.
+     *
+     * @param  City  $city  Gemeinde des Gottesdienstes.
+     * @return KonfiAppIntegration Integration mit dem Zugang der Gemeinde.
+     */
     protected function resolveIntegration(City $city): KonfiAppIntegration
     {
         return KonfiAppIntegration::get($city);

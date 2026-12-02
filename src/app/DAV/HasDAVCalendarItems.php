@@ -30,6 +30,12 @@
 
 namespace App\DAV;
 
+/**
+ * Vertrag für Modelle, die ihre Termine als CalDAV-Kalendereinträge bereitstellen.
+ *
+ * Implementierungen liefern entweder alle Einträge eines Kalenders einschließlich optionaler
+ * Zusatztermine oder genau einen Eintrag für einen bestimmten Eintragstyp.
+ */
 interface HasDAVCalendarItems
 {
     /**

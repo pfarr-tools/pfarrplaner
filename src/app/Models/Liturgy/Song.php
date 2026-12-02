@@ -38,6 +38,12 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\Pivot;
 
+/**
+ * Verwaltet ein Lied mit Text, Noten und Gesangbuchzuordnungen.
+ *
+ * Das Modell ist die Grundlage der Liedverwaltung in der Liturgie und hält
+ * Verse, Refrainangaben und die zugehörigen Gesangbücher.
+ */
 class Song extends AbstractModel
 {
     /** @use HasFactory<SongFactory> */
@@ -82,6 +88,11 @@ class Song extends AbstractModel
 
     public static $adminGroup = 'Liturgie';
 
+    /**
+     * Gibt an, dass Lieder keinen eigenen Eintrag im Administrationsmenü erhalten.
+     *
+     * @return false Lieder werden über die liturgischen Stückelisten gepflegt.
+     */
     public static function getAdminModuleConfig()
     {
         return false;
@@ -117,6 +128,14 @@ class Song extends AbstractModel
         };
     }
 
+    /**
+     * Erzeugt ein leeres Lied mit initialisierten Beziehungen.
+     *
+     * Das leere Modell erhält leere Sammlungen für Verse und Gesangbücher, damit
+     * der Editor diese sofort auslesen kann.
+     *
+     * @return AbstractModel Neues Lied ohne Datenbankzugriff.
+     */
     public static function getEmptyModel(): AbstractModel
     {
         /** @var Song $model */
@@ -127,6 +146,11 @@ class Song extends AbstractModel
         return $model;
     }
 
+    /**
+     * Liefert die Standardwerte für ein neu anzulegendes Lied.
+     *
+     * @return array<string, string> Leere Textfelder des Liedes.
+     */
     public function fillDefaults(): array
     {
         return [
@@ -144,6 +168,11 @@ class Song extends AbstractModel
         ];
     }
 
+    /**
+     * Liefert den Titel des Liedes als Anzeigebezeichnung.
+     *
+     * @return string Titel oder leere Zeichenkette.
+     */
     public function getLabelAttribute(): string
     {
         return $this->title ?: '';

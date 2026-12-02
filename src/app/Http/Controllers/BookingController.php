@@ -59,6 +59,18 @@ class BookingController extends AbstractCRUDController
         $this->middleware('auth');
     }
 
+    /**
+     * Ermittelt den Gottesdienst, zu dem das Bearbeitungsformular gehört.
+     *
+     * Ist kein Buchungsmodell vorhanden, wird der Gottesdienst aus dem Parameter
+     * service_id geladen; vorhandene Buchungen liefern ihren eigenen
+     * Gottesdienst. Dessen Appends werden geleert, damit die Editor-Antwort
+     * nicht unnötig wächst.
+     *
+     * @param  Request  $request  Anfrage mit dem optionalen Parameter service_id.
+     * @param  Booking|null  $model  Zu bearbeitende Buchung oder null.
+     * @return array<string, mixed> Daten mit dem Schlüssel service.
+     */
     protected function getResourcesForEditor(Request $request, $model = null): array
     {
         /** @var Booking|null $model */
@@ -73,6 +85,16 @@ class BookingController extends AbstractCRUDController
         return ['service' => $service];
     }
 
+    /**
+     * Liefert alle Buchungen eines Gottesdienstes als JSON.
+     *
+     * Der Zugriff setzt die Update-Berechtigung für den Gottesdienst
+     * voraus; ohne Gottesdienst bricht die Anfrage mit HTTP 404 ab.
+     *
+     * @param  Request  $request  Aktuelle Anfrage.
+     * @param  Service|null  $service  Gottesdienst, dessen Buchungen geladen werden.
+     * @return JsonResponse Liste der Buchungen.
+     */
     public function index(Request $request, ?Service $service = null)
     {
         abort_if($service === null, 404);
@@ -137,6 +159,16 @@ class BookingController extends AbstractCRUDController
         return response()->json($booking);
     }
 
+    /**
+     * Löscht eine Buchung über die vertraglich zugehörige Delete-Action.
+     *
+     * Die Buchung wird aus Anfrage und Modell-ID ermittelt. Stellt die Action
+     * keine delete-Methode bereit, endet die Anfrage mit HTTP 500.
+     *
+     * @param  Request  $request  Anfrage mit dem angemeldeten Benutzer.
+     * @param  mixed  $modelId  ID der zu löschenden Buchung.
+     * @return JsonResponse Leere JSON-Antwort.
+     */
     public function destroy(Request $request, $modelId)
     {
         $model = $this->getSingleModel($request, $modelId);

@@ -37,6 +37,14 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Redirect;
 
+/**
+ * Verwaltet die liturgischen Blöcke eines Gottesdienstes.
+ *
+ * Legt Blöcke an, bearbeitet und löscht sie und synchronisiert die Reihenfolge
+ * der enthaltenen Elemente. Alle Schreibzugriffe setzen die
+ * Update-Berechtigung am Gottesdienst voraus; Blöcke anderer Gottesdienste
+ * werden mit HTTP 404 abgewiesen.
+ */
 class LiturgyBlockController extends Controller
 {
     /**

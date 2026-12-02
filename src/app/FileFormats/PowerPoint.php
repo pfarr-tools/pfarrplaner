@@ -35,6 +35,13 @@ use DOMDocument;
 use DOMElement;
 use DOMXPath;
 
+/**
+ * Arbeitet auf PowerPoint-Paketen und korrigiert unter anderem VBA-, Bild-, Text- und Foliennamen.
+ *
+ * Die Klasse öffnet die PPTX/PPTM-Datei als ZIP-Archiv und ändert darin XML-Dateien, ohne die
+ * Präsentation selbst neu zu schreiben. So bleiben Makros, eingebettete Medien und Layouts erhalten,
+ * während von PHPPresentation erzeugte Artefakte nachträglich behoben werden.
+ */
 class PowerPoint extends AbstractZIPBasedFileFormat
 {
     /**

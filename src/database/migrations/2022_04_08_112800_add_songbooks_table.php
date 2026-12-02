@@ -82,6 +82,11 @@ return new class extends Migration
         Schema::drop('song_songbook');
     }
 
+    /**
+     * Überführt die an Liedern gespeicherten Gesangbuchangaben in eigenständige Gesangbücher.
+     *
+     * Die Lieder werden über die Pivot-Tabelle mit ihren Gesangbüchern verknüpft; doppelte Lieder werden zusammengeführt und anschließend gelöscht.
+     */
     protected function migrateSongbooks(): void
     {
         $songbooks = [];
@@ -138,6 +143,11 @@ return new class extends Migration
         Song::whereIn('id', $delete)->delete();
     }
 
+    /**
+     * Ersetzt in Liturgieelementen vom Typ „song“ die serialisierte Liedangabe durch den zugehörigen Gesangbuchverweis.
+     *
+     * Elemente ohne passenden Verweis bleiben unverändert; fehlende Verweise werden ausgegeben.
+     */
     protected function migrateLiturgyItems(): void
     {
         /** @var Item $item */

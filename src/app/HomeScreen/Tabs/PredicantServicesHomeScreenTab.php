@@ -23,7 +23,10 @@ class PredicantServicesHomeScreenTab extends AbstractHomeScreenTab
     protected $query = null;
 
     /**
-     * @param  array<string, mixed>  $config  Tab configuration.\n     * @return void
+     * Setzt die Konfiguration und baut die Abfrage offener Gottesdienste auf.
+     *
+     * @param  array<string, mixed>  $config  Konfiguration des Reiters.
+     * @return void
      */
     public function __construct($config = [])
     {
@@ -32,6 +35,15 @@ class PredicantServicesHomeScreenTab extends AbstractHomeScreenTab
         $this->query = $this->buildQuery();
     }
 
+    /**
+     * Prüft, ob der Reiter für den Benutzer verfügbar ist.
+     *
+     * Verfügbar ist er für Prädikant:innen, Gottesdienstbearbeiter:innen und
+     * Pfarrer:innen. Ohne übergebenen Benutzer wird der angemeldete verwendet.
+     *
+     * @param  User|null  $user  Benutzer oder null für den angemeldeten Benutzer.
+     * @return bool true bei einer der genannten Rollen.
+     */
     public function isAvailable(?User $user = null): bool
     {
         $user ??= Auth::user();
@@ -46,13 +58,21 @@ class PredicantServicesHomeScreenTab extends AbstractHomeScreenTab
         ]);
     }
 
+    /**
+     * Liefert die Anzahl der offenen Gottesdienste im Reiter.
+     *
+     * @return int Anzahl der Vorkommnisse der vorbereiteten Abfrage.
+     */
     public function getCount(): int
     {
         return $this->query->count();
     }
 
     /**
-     * @param  array<string, mixed>  $data  View data.\n     * @return mixed
+     * Ergänzt die View-Daten um die offenen Gottesdienste.
+     *
+     * @param  array<string, mixed>  $data  Zusätzliche View-Daten.
+     * @return mixed Gerenderte Reiterinhalte.
      */
     public function getContent($data = [])
     {
@@ -62,7 +82,12 @@ class PredicantServicesHomeScreenTab extends AbstractHomeScreenTab
     }
 
     /**
-     * @param  array<string, mixed>  $data  Additional data.\n     * @return array<string, mixed>
+     * Ergänzt die Reiterdaten um Gottesdienste, Anzahl und sichtbare Gemeinden.
+     *
+     * Das Ergebnis wird in eine PredicantServicesTabResource verpackt.
+     *
+     * @param  array<string, mixed>  $data  Zusätzliche Reiterdaten.
+     * @return PredicantServicesTabResource Ressource mit den Reiterdaten.
      */
     public function toArray($data = [])
     {

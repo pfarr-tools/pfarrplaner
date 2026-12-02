@@ -36,6 +36,9 @@ use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Log;
 
+/**
+ * Meldet eine bevorstehende Änderung eines Gottesdienstes; der Event trägt den Gottesdienst und die Eingabedaten, damit Integrationen die Änderung vor dem Speichern verarbeiten können.
+ */
 class ServiceBeforeUpdate
 {
     use Dispatchable, InteractsWithSockets, SerializesModels;

@@ -40,10 +40,20 @@ use App\Rules\SeatableFixed;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
 
+/**
+ * Ändert eine bestehende Platzbuchung.
+ *
+ * Die Eingaben werden um die Kennungen von Buchung und Gottesdienst ergänzt,
+ * gegen die Sitzplatzregeln validiert und gespeichert. Anschließend wird ein
+ * UpdatedBooking-Ereignis ausgelöst.
+ */
 class UpdateBooking extends AbstractUpdateAction implements UpdatesBookings
 {
     protected Booking $booking;
 
+    /**
+     * Gibt die Bearbeitungsseite des zugehörigen Gottesdienstes mit dem Reiter für Anmeldungen zurück.
+     */
     public function redirectTo(): string
     {
         return route('service.edit', ['service' => $this->booking->service->slug ?? '', 'tab' => 'registrations']);

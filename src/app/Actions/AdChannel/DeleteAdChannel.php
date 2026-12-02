@@ -39,13 +39,19 @@ use App\Models\Places\City;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\Gate;
 
+/**
+ * Löscht einen Werbekanal einer Kirchengemeinde.
+ *
+ * Die Gemeindezuordnung wird geprüft, die Löschberechtigung des Benutzers
+ * autorisiert und ein DeletedAdChannel-Ereignis ausgelöst.
+ */
 class DeleteAdChannel extends AbstractDeleteAction implements DeletesAdChannels
 {
     /** @var City */
     protected $city;
 
     /**
-     * Get return route
+     * Gibt die Bearbeitungsseite der Kirchengemeinde mit dem Reiter für Werbekanäle zurück.
      */
     public function redirectTo(): string
     {

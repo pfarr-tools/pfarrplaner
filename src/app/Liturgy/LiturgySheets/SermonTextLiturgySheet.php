@@ -36,6 +36,11 @@ use App\Models\Service;
 use Illuminate\Support\Facades\Auth;
 use PhpOffice\PhpWord\Shared\Html;
 
+/**
+ * Erzeugt ein Word-Dokument mit dem vollständigen Predigttext; nur für berechtigte Benutzer.
+ *
+ * Überschriften werden für die Word-Ausgabe angepasst und Zitate als Blockquotes gesetzt.
+ */
 class SermonTextLiturgySheet extends AbstractLiturgySheet
 {
     protected $title = 'Text der Predigt';
@@ -49,11 +54,20 @@ class SermonTextLiturgySheet extends AbstractLiturgySheet
 
     protected $privileged = true;
 
+    /**
+     * Initialisiert das Blatt und lädt die Konfiguration des angemeldeten Benutzers.
+     */
     public function __construct()
     {
         parent::__construct();
     }
 
+    /**
+     * Erzeugt das Predigttextdokument und sendet es an den Browser.
+     *
+     * @param  Service  $service  Gottesdienst, dessen Predigttext ausgegeben wird
+     * @return mixed Antwort mit dem Word-Dokument
+     */
     public function render(Service $service)
     {
         $this->service = $service;

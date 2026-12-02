@@ -32,6 +32,12 @@ namespace App\StudyHelpers;
 
 use Illuminate\Support\Str;
 
+/**
+ * Liest die aktuelle Lesepredigt der VELKD.
+ *
+ * Aus der Startseite wird das Datum der verlinkten PDF-Datei ermittelt und daraus ein
+ * Link für den entsprechenden Kalendertag erzeugt.
+ */
 class VELKDStudyHelper extends AbstractStudyHelper
 {
     public $title = 'VELKD Lesepredigt';

@@ -36,6 +36,9 @@ use Illuminate\Broadcasting\InteractsWithSockets;
 use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
 
+/**
+ * Meldet das Anlegen eines Abwesenheitspools durch einen Benutzer; der Event trägt den auslösenden Benutzer und den neu angelegten Datensatz für nachgelagerte Listener.
+ */
 class CreatedPool
 {
     use Dispatchable, InteractsWithSockets, SerializesModels;
@@ -46,6 +49,13 @@ class CreatedPool
     /** @var Pool */
     protected $pool;
 
+    /**
+     * Speichert den auslösenden Benutzer und den betroffenen Datensatz, damit Listener darauf zugreifen können.
+     *
+     * @param  User  $user  Der Benutzer, der das Ereignis ausgelöst hat.
+     * @param  Pool  $pool  Der Abwesenheitspool, der vom Ereignis betroffen ist.
+     * @return void
+     */
     public function __construct(User $user, Pool $pool)
     {
         $this->user = $user;

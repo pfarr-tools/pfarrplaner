@@ -33,6 +33,12 @@ namespace App\StudyHelpers;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
+/**
+ * Liest Predigtimpulse des Pfarrerverbands.
+ *
+ * Aus dem Hauptbereich der Website werden Datum und Ziel-URL der Impulse extrahiert.
+ * Bei einer fehlerhaften Antwort wird eine Warnung protokolliert und ein leeres Ergebnis geliefert.
+ */
 class PfarrerverbandStudyHelper extends AbstractStudyHelper
 {
     public $title = 'Predigtimpulse des Pfarrerverbands';

@@ -6,6 +6,11 @@ use App\Models\Liturgy\Text;
 use App\Models\People\User;
 use Illuminate\Auth\Access\HandlesAuthorization;
 
+/**
+ * Regelt den Zugriff auf liturgische Texte; alle angemeldeten Benutzer dürfen sie uneingeschränkt verwalten.
+ *
+ * Es werden keine Rollen oder Stadtzuordnungen geprüft.
+ */
 class TextPolicy
 {
     use HandlesAuthorization;

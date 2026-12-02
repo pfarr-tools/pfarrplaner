@@ -154,11 +154,21 @@ class Absence extends Model implements HasDAVCalendarItems
     }
 
     // ACCESSORS
+    /**
+     * Liefert die lesbare Angabe der Dauer einer Abwesenheit.
+     *
+     * @return string Formatierter Zeitraum, zum Beispiel „3 Tage“.
+     */
     public function getDurationTextAttribute(): string
     {
         return StringTool::durationText($this->from, $this->to);
     }
 
+    /**
+     * Liefert die zusammengefassten Vertretungen einer Abwesenheit.
+     *
+     * @return string Vertretungen als Text, getrennt durch Semikola.
+     */
     public function getReplacementTextAttribute(): string
     {
         return $this->formatReplacementText();

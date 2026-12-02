@@ -36,6 +36,9 @@ use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Log;
 
+/**
+ * Meldet eine bevorstehende Löschung eines Gottesdienstes; der Event trägt den betroffenen Gottesdienst, damit Integrationen vor dem Löschen reagieren können.
+ */
 class ServiceBeforeDelete
 {
     use Dispatchable, InteractsWithSockets, SerializesModels;

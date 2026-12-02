@@ -34,10 +34,21 @@ use App\Models\Liturgy\Song;
 use App\Models\People\User;
 use Illuminate\Auth\Access\HandlesAuthorization;
 
+/**
+ * Regelt den Zugriff auf Lieder; alle angemeldeten Benutzer dürfen sie uneingeschränkt verwalten.
+ *
+ * Es werden keine Rollen oder Stadtzuordnungen geprüft.
+ */
 class SongPolicy
 {
     use HandlesAuthorization;
 
+    /**
+     * Erlaubt den Zugriff auf die Liedübersicht durch Weiterleitung an die viewAny-Berechtigung.
+     *
+     * @param  User  $user  Anfragender Benutzer
+     * @return bool Ergebnis der viewAny-Berechtigung
+     */
     public function index(User $user): bool
     {
         return $this->viewAny($user);

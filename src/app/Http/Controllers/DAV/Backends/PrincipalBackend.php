@@ -36,6 +36,12 @@ use Sabre\DAV\PropPatch;
 use Sabre\DAV\Server;
 use Sabre\DAVACL\PrincipalBackend\BackendInterface;
 
+/**
+ * Sabre-DAVACL-Backend für Principals.
+ *
+ * Erzeugt für Benutzer mit Kalenderverbindungen schreibgeschützte Principal-
+ * Einträge, deren URI aus dem Prefix und der E-Mail-Adresse gebildet wird.
+ */
 class PrincipalBackend implements BackendInterface
 {
     /**

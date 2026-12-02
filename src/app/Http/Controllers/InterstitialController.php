@@ -36,8 +36,19 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
+/**
+ * Controller für einmalige Hinweise (Interstitials) im Startbildschirm.
+ *
+ * Speichert die Reaktion des angemeldeten Benutzers auf einen konfigurierten
+ * Hinweis und antwortet je nach Inertia-Anfrage mit Redirect oder JSON.
+ */
 class InterstitialController extends Controller
 {
+    /**
+     * Erfordert einen angemeldeten Benutzer für alle Endpunkte.
+     *
+     * @return void
+     */
     public function __construct()
     {
         $this->middleware('auth');

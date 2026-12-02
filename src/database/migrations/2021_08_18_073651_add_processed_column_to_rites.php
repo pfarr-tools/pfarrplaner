@@ -32,6 +32,11 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
+/**
+ * Fügt Taufen, Bestattungen und Trauungen ein Verarbeitungskennzeichen hinzu.
+ *
+ * Damit lassen sich bereits erledigte Kasualien markieren.
+ */
 class AddProcessedColumnToRites extends Migration
 {
     /**

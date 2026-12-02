@@ -39,6 +39,13 @@ use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
+/**
+ * Erzeugt einen leeren Dienstplan als PDF zum Ausdrucken und Eintragen.
+ *
+ * Der Bericht stellt Gottesdienste im Querformat dar und bietet der Gemeinde
+ * eine Vorlage für das Umlaufverfahren, in das Dienste handschriftlich
+ * eingetragen werden.
+ */
 class MinistrySignupSheetReport extends AbstractPDFDocumentReport
 {
     public const FILE_SIGNATURE = '50.0';

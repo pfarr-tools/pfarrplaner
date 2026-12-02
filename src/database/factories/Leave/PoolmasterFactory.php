@@ -23,6 +23,11 @@ class PoolmasterFactory extends Factory
 {
     protected $model = Poolmaster::class;
 
+    /**
+     * Erzeugt die Zuordnung eines Benutzers zu einem Vertretungspool mit Start im vergangenen und Ende im kommenden Jahr.
+     *
+     * @return array<string, mixed> Attribute für einen Poolsverwalter
+     */
     public function definition(): array
     {
         return [

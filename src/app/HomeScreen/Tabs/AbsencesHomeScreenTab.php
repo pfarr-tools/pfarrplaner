@@ -35,6 +35,7 @@ use App\Models\Leave\Poolmaster;
 use App\Models\Leave\Replacement;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\Resources\Json\JsonResource;
 
 /** Home screen tab showing absences and replacements. */
 class AbsencesHomeScreenTab extends AbstractHomeScreenTab
@@ -59,7 +60,10 @@ class AbsencesHomeScreenTab extends AbstractHomeScreenTab
     protected $poolmasterQuery = null;
 
     /**
-     * @param  array<string, mixed>  $config  Tab configuration.\n     * @return void
+     * Baut die Abfragen für eigene Abwesenheiten, Vertretungen und Pools auf.
+     *
+     * @param  array<string, mixed>  $config  Konfiguration des Reiters.
+     * @return void
      */
     public function __construct($config = [])
     {
@@ -67,13 +71,21 @@ class AbsencesHomeScreenTab extends AbstractHomeScreenTab
         $this->buildQueries();
     }
 
+    /**
+     * Liefert den Titel des Reiters für die eigenen Abwesenheiten.
+     *
+     * @return string Angezeigter Titel.
+     */
     public function getTitle(): string
     {
         return parent::getTitle();
     }
 
     /**
-     * @param  array<string, mixed>  $data  View data.\n     * @return mixed
+     * Ergänzt die View-Daten um Abwesenheiten, Vertretungen und Pools.
+     *
+     * @param  array<string, mixed>  $data  Zusätzliche View-Daten.
+     * @return mixed Gerenderte Reiterinhalte.
      */
     public function getContent($data = [])
     {
@@ -85,7 +97,10 @@ class AbsencesHomeScreenTab extends AbstractHomeScreenTab
     }
 
     /**
-     * @param  array<string, mixed>  $data  Additional data.\n     * @return array<string, mixed>
+     * Ergänzt die Reiterdaten um die drei Listen und die Gesamtanzahl.
+     *
+     * @param  array<string, mixed>  $data  Zusätzliche Reiterdaten.
+     * @return array<string, mixed>|JsonResource Reiterdaten mit Abwesenheiten, Vertretungen, Pools und count.
      */
     public function toArray($data = [])
     {

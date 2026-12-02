@@ -38,8 +38,21 @@ use App\Models\People\User;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
 
+/**
+ * Ändert die Angaben einer bestehenden Anzeigenkonfiguration.
+ *
+ * Die Gottesdienstkennung bleibt unverändert, die übrigen Eingaben werden
+ * validiert und gespeichert. Nach dem Speichern wird ein
+ * UpdatedAdConfig-Ereignis ausgelöst.
+ */
 class UpdateAdConfig extends AbstractUpdateAction implements UpdatesAdConfigs
 {
+    /**
+     * Gibt keine eigene Zielroute zurück.
+     *
+     * Die Weiterleitung erfolgt im aufrufenden Gottesdienst-Kontext, da die
+     * Anzeigenkonfiguration dort verwaltet wird.
+     */
     public function redirectTo(): string
     {
         return '';

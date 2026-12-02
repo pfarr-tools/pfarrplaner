@@ -36,6 +36,9 @@ use Illuminate\Broadcasting\InteractsWithSockets;
 use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
 
+/**
+ * Meldet die Änderung eines Teams durch einen Benutzer; der Event trägt den auslösenden Benutzer und den geänderten Datensatz für nachgelagerte Listener.
+ */
 class UpdatedTeam
 {
     use Dispatchable, InteractsWithSockets, SerializesModels;
@@ -44,6 +47,13 @@ class UpdatedTeam
 
     protected Team $team;
 
+    /**
+     * Speichert den auslösenden Benutzer und den betroffenen Datensatz, damit Listener darauf zugreifen können.
+     *
+     * @param  User  $user  Der Benutzer, der das Ereignis ausgelöst hat.
+     * @param  Team  $team  Das Team, das vom Ereignis betroffen ist.
+     * @return void
+     */
     public function __construct(User $user, Team $team)
     {
         $this->user = $user;

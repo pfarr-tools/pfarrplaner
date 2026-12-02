@@ -39,7 +39,14 @@ use Carbon\Exceptions\InvalidFormatException;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
+/**
+ * Exportiert die Wochensprüche eines Zeitraums als CSV-Datei.
+ *
+ * Für jeden Tag im gewählten Zeitraum wird der Wochenspruch aus den
+ * liturgischen Informationen geladen; Tage ohne Eintrag werden ausgelassen.
+ */
 class WeeklyVerseReport extends AbstractCSVReport
 {
     public const FILE_TITLE = 'Wochensprueche';
@@ -66,6 +73,15 @@ class WeeklyVerseReport extends AbstractCSVReport
         return Inertia::render('Report/WeeklyVerse/Setup');
     }
 
+    /**
+     * Erzeugt die CSV-Datei mit Wochensprüchen für den gewählten Zeitraum.
+     *
+     * Für jeden Tag wird der Eintrag der liturgischen Informationen abgefragt und
+     * um eine lesbare Überschrift, den Wochenspruch und die Bibelstelle ergänzt.
+     * Das Datum wird als deutsches Tagesdatum ausgegeben.
+     *
+     * @return BinaryFileResponse CSV-Download.
+     */
     public function render(Request $request)
     {
         /** @var array{start: string, end: string} $data */

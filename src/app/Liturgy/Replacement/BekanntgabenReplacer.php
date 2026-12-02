@@ -37,10 +37,22 @@ use App\Tools\StringTool;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 
+/**
+ * Ersetzt den Platzhalter für Bekanntgaben durch Opferdank und eine Terminvorschau der laufenden Woche.
+ *
+ * Dazu werden Gottesdienste, Kalendertermine und Veranstaltungen der Kirchengemeinde kombiniert.
+ */
 class BekanntgabenReplacer extends AbstractReplacer
 {
     protected $description = 'Setzt automatisch die tagesaktuellen Bekanntgaben ein.';
 
+    /**
+     * Erzeugt den Bekanntgabentext mit Opferdank, Spendenzweck und den Terminen bis zum nächsten Sonntag.
+     *
+     * Termine werden nach Tagen gruppiert; Kinderkirche wird als eigener Eintrag ausgegeben.
+     *
+     * @return string Bekanntgabentext mit Zeilenumbrüchen
+     */
     protected function getReplacementText(): string
     {
         $service = $this->service;

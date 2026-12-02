@@ -31,6 +31,11 @@
 use App\Models\People\User;
 use Illuminate\Database\Migrations\Migration;
 
+/**
+ * Überführt die Startseiten-Tab-Konfiguration der Benutzer in ein verschachteltes Format.
+ *
+ * Aus der flachen Liste wird eine Struktur mit tabs und dem Kennzeichen migrated; die Rückwärtsmigration stellt die alte Form wieder her.
+ */
 class MigrateHomescreentabsSetting extends Migration
 {
     /**

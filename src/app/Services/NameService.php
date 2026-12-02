@@ -91,6 +91,14 @@ class NameService
         return new self($parts['first_name'], $parts['last_name'], $parts['title']);
     }
 
+    /**
+     * Erzeugt einen Namensdienst aus einem Benutzerdatensatz.
+     *
+     * Fehlende Namensfelder werden als leere Zeichenketten übernommen.
+     *
+     * @param  User  $user  Benutzer, dessen Namensfelder übernommen werden.
+     * @return NameService Dienst mit Vorname, Nachname und Titel des Benutzers.
+     */
     public static function fromUser(User $user): NameService
     {
         return new self($user->first_name ?? '', $user->last_name ?? '', $user->title ?? '');
@@ -194,16 +202,31 @@ class NameService
         return trim($this->firstName.' '.$this->lastName);
     }
 
+    /**
+     * Liefert den Vornamen der geparsten Person.
+     *
+     * @return string Vorname ohne umgebende Leerzeichen, kann leer sein.
+     */
     public function getFirstName(): string
     {
         return $this->firstName;
     }
 
+    /**
+     * Liefert den Nachnamen der geparsten Person.
+     *
+     * @return string Nachname ohne umgebende Leerzeichen, kann leer sein.
+     */
     public function getLastName(): string
     {
         return $this->lastName;
     }
 
+    /**
+     * Liefert den Titel der geparsten Person.
+     *
+     * @return string Titel ohne umgebende Leerzeichen, kann leer sein.
+     */
     public function getTitle(): string
     {
         return $this->title;
@@ -289,11 +312,31 @@ class NameService
         return User::query()->get(['id', 'first_name', 'last_name', 'title']);
     }
 
+    /**
+     * Normalisiert einen Namen für den Vergleich.
+     *
+     * Groß- und Kleinschreibung, geschützte Leerzeichen und überflüssige
+     * Leerzeichen werden vereinheitlicht, damit unterschiedlich geschriebene
+     * Namen wiedererkannt werden.
+     *
+     * @param  string  $name  Zu normalisierender Name.
+     * @return string Normalisierte Vergleichsform.
+     */
     protected static function normalizeName(string $name): string
     {
         return mb_strtolower(Str::squish(str_replace("\xc2\xa0", ' ', $name)));
     }
 
+    /**
+     * Bereinigt einen eingegebenen Namen vor der Zerlegung.
+     *
+     * Entfernt Anreden, ergänzt Leerzeichen nach Initialen und normalisiert die
+     * Reihenfolge von Initial und Nachname. Die Funktion verändert nur die
+     * Zeichenkette, nicht die zugrunde liegenden Daten.
+     *
+     * @param  string  $name  Roher Name aus einer Eingabe oder Importliste.
+     * @return string Bereinigter Name.
+     */
     protected static function cleanInputName(string $name): string
     {
         $name = trim(Str::squish($name));

@@ -32,6 +32,11 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
+/**
+ * Ergänzt Taufen und Bestattungen um Angaben zu Dimissorialien.
+ *
+ * Erfasst werden die Notwendigkeit, der Aussteller sowie Anforderungs- und Eingangsdatum.
+ */
 class AddDimissorialFieldsToRites extends Migration
 {
     /**

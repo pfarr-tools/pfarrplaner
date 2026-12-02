@@ -33,6 +33,11 @@ namespace App\Liturgy\SongBeamer;
 use App\Services\PackageService;
 use Illuminate\Support\Str;
 
+/**
+ * Basisklasse für SongBeamer-SNG-Dateien mit Kopfzeilen, Titel und Dateiname.
+ *
+ * Sie erzeugt die SNG-Header und liefert Einträge für Ablauf und Liedprofil.
+ */
 abstract class AbstractSngFile extends AbstractFile
 {
     /** @var array<string, string|int> SNG header key/value pairs */
@@ -158,6 +163,11 @@ abstract class AbstractSngFile extends AbstractFile
         return $text;
     }
 
+    /**
+     * Gibt den Dateinamen der SNG-Datei im Archiv zurück.
+     *
+     * @return string Dateiname mit der Endung .sng
+     */
     public function getFileName(): string
     {
         return $this->fileName;
@@ -171,6 +181,11 @@ abstract class AbstractSngFile extends AbstractFile
         $this->fileName = $fileName;
     }
 
+    /**
+     * Gibt den Titel des Liedes oder der Folie zurück.
+     *
+     * @return string Lied- beziehungsweise Folientitel
+     */
     public function getTitle(): string
     {
         return $this->title;

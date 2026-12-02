@@ -39,6 +39,11 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use PhpOffice\PhpWord\Shared\Html;
 
+/**
+ * Erzeugt eine Erinnerungsbroschüre zur Trauerfeier mit Namen, Daten und Predigttext.
+ *
+ * Das Blatt ist nur für berechtigte Benutzer verfügbar und erzeugt ein Word-Dokument.
+ */
 class FuneralSermonTextLiturgySheet extends AbstractLiturgySheet
 {
     protected $title = 'Erinnerung an die Trauerfeier';
@@ -52,11 +57,22 @@ class FuneralSermonTextLiturgySheet extends AbstractLiturgySheet
 
     protected $privileged = true;
 
+    /**
+     * Initialisiert das Blatt und lädt die Konfiguration des angemeldeten Benutzers.
+     */
     public function __construct()
     {
         parent::__construct();
     }
 
+    /**
+     * Erzeugt die Erinnerungsbroschüre als Word-Dokument und sendet sie an den Browser.
+     *
+     * Ohne zugehörige Bestattung wird die Ausgabe abgebrochen.
+     *
+     * @param  Service  $service  Gottesdienst der Trauerfeier
+     * @return mixed Antwort mit dem erzeugten Dokument oder null ohne Bestattung
+     */
     public function render(Service $service)
     {
         $this->service = $service;

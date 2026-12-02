@@ -33,6 +33,11 @@ namespace App\Liturgy\SongBeamer;
 use App\Liturgy\ItemHelpers\SongItemHelper;
 use App\Models\Liturgy\Item;
 
+/**
+ * Erzeugt eine SNG-Datei für ein Lied samt Urheberrechten, Refrain und ausgewählten Strophen.
+ *
+ * Die Strophenreihenfolge wird zusätzlich für den SongBeamer-Ablaufplan geliefert.
+ */
 class Song extends AbstractSngFile
 {
     /** @var Item */
@@ -41,6 +46,11 @@ class Song extends AbstractSngFile
     /** @var SongItemHelper */
     protected $helper;
 
+    /**
+     * Initialisiert die Lieddatei mit dem Titel aus den Lieddaten des Elements.
+     *
+     * @param  Item  $item  Liturgisches Element mit Lieddaten
+     */
     public function __construct(Item $item)
     {
         $this->item = $item;
@@ -139,11 +149,21 @@ class Song extends AbstractSngFile
         return implode(',', $order);
     }
 
+    /**
+     * Gibt das liturgische Element zurück, aus dem das Lied erzeugt wird.
+     *
+     * @return Item Zugehöriges Element
+     */
     public function getItem(): Item
     {
         return $this->item;
     }
 
+    /**
+     * Setzt das liturgische Element, aus dem das Lied erzeugt wird.
+     *
+     * @param  Item  $item  Neues Element mit Lieddaten
+     */
     public function setItem(Item $item): void
     {
         $this->item = $item;

@@ -33,6 +33,12 @@ namespace App\Console\Commands\Skeleton;
 use Illuminate\Console\Concerns\CreatesMatchingTest;
 use Symfony\Component\Console\Attribute\AsCommand;
 
+/**
+ * Erzeugt aus einer Vorlage ein Interface für einen Anlege-Vorgang.
+ *
+ * Der Generatorbefehl make:create-contract legt zusätzlich einen passenden
+ * Test an.
+ */
 #[AsCommand(name: 'make:create-contract')]
 class SkeletonCreateContractCommand extends AbstractSkeletonBuilder
 {

@@ -18,7 +18,15 @@ use App\Models\Service;
 use Closure;
 use Illuminate\Contracts\Validation\DataAwareRule;
 use Illuminate\Contracts\Validation\ValidationRule;
+use Illuminate\Translation\PotentiallyTranslatedString;
 
+/**
+ * Validierungsregel für die Buchung eines festen Sitzplatzes.
+ *
+ * Die Regel setzt die Personenzahl auf eins und prüft über den Sitzplatzfinder des
+ * Gottesdienstes, ob der gewünschte Platz belegt werden kann. Bei einer vorhandenen
+ * Buchungs-ID wird stattdessen deren Änderbarkeit geprüft.
+ */
 class SeatableFixed implements DataAwareRule, ValidationRule
 {
     /** @var array<string, mixed> */
@@ -40,7 +48,9 @@ class SeatableFixed implements DataAwareRule, ValidationRule
     }
 
     /**
-     * @param  string  $attribute  Attribute name.\n     * @param  mixed  $value  Value to validate.\n     * @param  Closure  $fail  Failure callback.\n     * @return void
+     * @param  string  $attribute  Attribute name.
+     * @param  mixed  $value  Value to validate.
+     * @param  Closure(string, ?string=): PotentiallyTranslatedString  $fail  Failure callback.
      */
     public function validate(string $attribute, mixed $value, Closure $fail): void
     {

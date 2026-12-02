@@ -31,7 +31,14 @@
 namespace App\HomeScreen\Tabs;
 
 use App\Models\People\User;
+use Illuminate\Http\Resources\Json\JsonResource;
 
+/**
+ * Startbildschirm-Reiter mit dem Status der Backups.
+ *
+ * Der Reiter ist nur für Administrator:innen verfügbar und ergänzt die
+ * Reiterdaten um die Informationen aus getBackups().
+ */
 class AdminBackupHomeScreenTab extends AbstractHomeScreenTab
 {
     protected $title = 'Backups';
@@ -40,11 +47,23 @@ class AdminBackupHomeScreenTab extends AbstractHomeScreenTab
 
     protected $config = [];
 
+    /**
+     * Prüft, ob der Reiter für den übergebenen oder angemeldeten Benutzer verfügbar ist.
+     *
+     * @param  User|null  $user  Benutzer oder null für den angemeldeten Benutzer.
+     * @return bool true für Administrator:innen.
+     */
     public function isAvailable(?User $user = null): bool
     {
         return ($user ?? $this->user())->isAdmin;
     }
 
+    /**
+     * Ergänzt die Reiterdaten um den Backup-Status.
+     *
+     * @param  array<string, mixed>  $data  Zusätzliche Reiterdaten.
+     * @return array<string, mixed>|JsonResource Reiterdaten mit dem Schlüssel backups.
+     */
     public function toArray($data = [])
     {
         $data['backups'] = $this->getBackups();

@@ -40,8 +40,18 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 
+/**
+ * Ändert die Stammdaten einer Kirchengemeinde und ihrer Bereiche.
+ *
+ * Die Eingaben werden validiert, gespeichert und die abgeleiteten
+ * Kindereinträge aktualisiert. Nach dem Aktualisieren des Modells wird ein
+ * UpdatedCity-Ereignis ausgelöst.
+ */
 class UpdateCity extends AbstractUpdateAction implements UpdatesCities
 {
+    /**
+     * Gibt die Übersicht der Kirchengemeinden zurück.
+     */
     public function redirectTo(): string
     {
         return City::getSingleRoute('web', 'index');

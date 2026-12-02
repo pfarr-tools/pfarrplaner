@@ -34,6 +34,11 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
+/**
+ * Überführt alte Anmeldeformulare von Taufen in den einheitlichen Anhangtitel „Anmeldeformular“.
+ *
+ * Anschließend wird die veraltete Spalte registration_document entfernt.
+ */
 class MigrateBaptismRegistrationForms extends Migration
 {
     /**

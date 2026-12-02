@@ -34,6 +34,11 @@ use App\Liturgy\ItemHelpers\PsalmItemHelper;
 use App\Models\Liturgy\Item;
 use Illuminate\Support\Str;
 
+/**
+ * Erzeugt eine SNG-Datei für einen Psalm aus den Daten des liturgischen Elements.
+ *
+ * Die Verse werden mit Einrückung und Zeilenumbrüchen für SongBeamer aufbereitet.
+ */
 class Psalm extends AbstractSngFile
 {
     /** @var Item */
@@ -44,6 +49,11 @@ class Psalm extends AbstractSngFile
     /** @var PsalmItemHelper */
     protected $helper;
 
+    /**
+     * Initialisiert die Psalmdatei mit dem Titel aus den Psalm-Daten des Elements.
+     *
+     * @param  Item  $item  Liturgisches Element mit Psalmangaben
+     */
     public function __construct(Item $item)
     {
         $this->item = $item;
@@ -51,6 +61,11 @@ class Psalm extends AbstractSngFile
         parent::__construct($this->helper->getTitleText());
     }
 
+    /**
+     * Erzeugt den SNG-Text mit Headern und den versweise getrennten Psalmzeilen.
+     *
+     * @return string SNG-Text des Psalms
+     */
     public function toText()
     {
         $psalmData = $this->item->data['psalm'] ?? null;
@@ -90,16 +105,31 @@ class Psalm extends AbstractSngFile
         return $profile;
     }
 
+    /**
+     * Gibt das liturgische Element zurück, aus dem der Psalm erzeugt wird.
+     *
+     * @return Item Zugehöriges Element
+     */
     public function getItem(): Item
     {
         return $this->item;
     }
 
+    /**
+     * Setzt das liturgische Element, aus dem der Psalm erzeugt wird.
+     *
+     * @param  Item  $item  Neues Element mit Psalmangaben
+     */
     public function setItem(Item $item): void
     {
         $this->item = $item;
     }
 
+    /**
+     * Bildet die Beschriftung aus Elementtitel und Psalm-Titel.
+     *
+     * @return string Beschriftung für den Ablaufplan
+     */
     public function getCaption()
     {
         return $this->item->title.': '.$this->getTitle();

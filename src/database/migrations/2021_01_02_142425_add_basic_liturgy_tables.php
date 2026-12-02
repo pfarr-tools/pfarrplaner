@@ -32,6 +32,11 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
+/**
+ * Legt die Grundstruktur der Liturgieplanung an.
+ *
+ * Dazu gehören Blöcke je Gottesdienst, liturgische Elemente mit serialisierbaren Daten und eine Tabelle für Freitext-Elemente.
+ */
 class AddBasicLiturgyTables extends Migration
 {
     /**

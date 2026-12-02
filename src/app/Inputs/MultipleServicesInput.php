@@ -54,6 +54,11 @@ class MultipleServicesInput extends AbstractInput
 
     public $description = 'Eine ganze Reihe von Gottesdiensten auf einmal anlegen';
 
+    /**
+     * Prüft, ob der angemeldete Benutzer mehrere Gottesdienste auf einmal anlegen darf.
+     *
+     * @return bool Wahr bei Vorhandensein der Berechtigung `gd-bearbeiten`.
+     */
     public function canEdit(): bool
     {
         return Auth::user()?->can('gd-bearbeiten') ?? false;

@@ -30,6 +30,11 @@
 
 namespace App\Liturgy\SongBeamer;
 
+/**
+ * Stellt die festen Farbwerte bereit, die SongBeamer für Lied- und Ablaufeinträge verwendet.
+ *
+ * Die Konstanten werden beim Erzeugen von Ablaufplänen und SNG-Dateien genutzt.
+ */
 class SongBeamer
 {
     public const LOGO_COLOR = '9582501';

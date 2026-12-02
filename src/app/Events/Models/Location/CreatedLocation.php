@@ -36,6 +36,9 @@ use Illuminate\Broadcasting\InteractsWithSockets;
 use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
 
+/**
+ * Meldet das Anlegen eines Orts durch einen Benutzer; der Event trägt den auslösenden Benutzer und den neu angelegten Datensatz für nachgelagerte Listener.
+ */
 class CreatedLocation
 {
     use Dispatchable, InteractsWithSockets, SerializesModels;
@@ -46,6 +49,13 @@ class CreatedLocation
     /** @var Location */
     protected $location;
 
+    /**
+     * Speichert den auslösenden Benutzer und den betroffenen Datensatz, damit Listener darauf zugreifen können.
+     *
+     * @param  User  $user  Der Benutzer, der das Ereignis ausgelöst hat.
+     * @param  Location  $location  Der Ort, der vom Ereignis betroffen ist.
+     * @return void
+     */
     public function __construct(User $user, Location $location)
     {
         $this->user = $user;

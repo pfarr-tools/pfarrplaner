@@ -8,6 +8,12 @@ use App\Services\RoleConfigurationSynchronizer;
 use App\Services\RoleService;
 use Illuminate\Console\Command;
 
+/**
+ * Legt den ersten Super-Administrator idempotent an.
+ *
+ * Bereits vorhandene Benutzer werden aktualisiert; zuvor werden die Rollen
+ * aus der Konfiguration synchronisiert.
+ */
 class InstallInitialAdmin extends Command
 {
     protected $signature = 'pfarrplaner:initial-admin

@@ -34,6 +34,12 @@ use App\Models\Places\City;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
+/**
+ * Ressource für Gemeinden im Kalender.
+ *
+ * Stellt ID, Name, YouTube-Kanal und die Standard-Dienste einer Gemeinde für
+ * die Kalenderauswahl bereit.
+ */
 class CalendarCityResource extends JsonResource
 {
     /**

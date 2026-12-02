@@ -36,6 +36,9 @@ use Illuminate\Broadcasting\PrivateChannel;
 use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
 
+/**
+ * Signalisiert die Genehmigung einer Abwesenheit und löst den Versand der Genehmigungsbenachrichtigung an die betroffenen Personen aus.
+ */
 class AbsenceApproved
 {
     use Dispatchable, InteractsWithSockets, SerializesModels;

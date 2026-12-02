@@ -35,6 +35,12 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Mail\Mailable;
 use Illuminate\Queue\SerializesModels;
 
+/**
+ * E-Mail mit einer über das Kontaktformular eingereichten Nachricht.
+ *
+ * Der Betreff wird aus dem übergebenen Formularwert gebildet und um den Hinweis
+ * "Kontaktformular" ergänzt; der Versand erfolgt über die Warteschlange.
+ */
 class ContactFormMessage extends Mailable implements ShouldQueue
 {
     use Queueable, SerializesModels;

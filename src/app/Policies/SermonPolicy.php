@@ -17,6 +17,11 @@ use App\Models\People\User;
 use App\Models\Sermon;
 use Illuminate\Auth\Access\HandlesAuthorization;
 
+/**
+ * Regelt das Ändern einer Predigt über die Bearbeitungsrechte an allen verknüpften Gottesdiensten.
+ *
+ * Eine Predigt ohne Gottesdienst kann nicht bearbeitet werden.
+ */
 class SermonPolicy
 {
     use HandlesAuthorization;

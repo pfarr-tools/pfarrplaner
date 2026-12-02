@@ -40,6 +40,13 @@ use Google\Service\YouTube\Resource\LiveBroadcasts;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
 
+/**
+ * Konsolenbefehl zum Privatisieren alter YouTube-Übertragungen.
+ *
+ * Für Gemeinden mit konfiguriertem Kanal und Ablaufgrenze werden die passenden Gottesdienste
+ * ermittelt und ihre noch öffentlichen Übertragungen auf privaten Status gesetzt. Fehlgeschlagene
+ * Authentifizierungen werden protokolliert und übersprungen.
+ */
 class UnpublishYoutubeBroadcasts extends Command
 {
     /**

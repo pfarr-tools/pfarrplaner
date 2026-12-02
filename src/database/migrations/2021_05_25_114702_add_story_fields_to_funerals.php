@@ -32,6 +32,11 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
+/**
+ * Ergänzt Bestattungen um Freitextfelder für die Lebensgeschichte.
+ *
+ * Erfasst werden unter anderem Ehepartner, Kinder, Beruf, Glauben und Erinnerungen an die verstorbene Person.
+ */
 class AddStoryFieldsToFunerals extends Migration
 {
     /** @var string[] Namen der anzulegenden Textspalten. */

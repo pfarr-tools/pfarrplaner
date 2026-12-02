@@ -38,8 +38,21 @@ use App\Models\ServiceGroup;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
 
+/**
+ * Ändert die Angaben einer Dienstgruppe.
+ *
+ * Die Änderungsberechtigung wird geprüft, die Eingaben validiert und die
+ * Gruppe gespeichert. Anschließend wird ein UpdatedServiceGroup-Ereignis
+ * ausgelöst.
+ */
 class UpdateServiceGroup extends AbstractUpdateAction implements UpdatesServiceGroups
 {
+    /**
+     * Gibt keine eigene Zielroute zurück.
+     *
+     * Die Weiterleitung erfolgt über die Übersicht, aus der die Aktion
+     * aufgerufen wurde.
+     */
     public function redirectTo(): string
     {
         return '';

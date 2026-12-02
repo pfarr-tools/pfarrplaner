@@ -78,6 +78,15 @@ class Attachment extends AbstractModel
         return $this->morphTo();
     }
 
+    /**
+     * Ermittelt das zu einem Anhang gehörende Modell auch bei gelöschten Einträgen.
+     *
+     * Anders als die gewöhnliche polymorphe Beziehung berücksichtigt die Methode
+     * Modelle mit SoftDeletes und gibt null zurück, wenn Typ oder Kennung fehlen
+     * oder die Zielklasse nicht vorhanden ist.
+     *
+     * @return Model|null Zugehöriges Modell einschließlich gelöschter Datensätze.
+     */
     public function resolveAttachableIncludingTrashed(): ?Model
     {
         $attachableType = $this->attachable_type;

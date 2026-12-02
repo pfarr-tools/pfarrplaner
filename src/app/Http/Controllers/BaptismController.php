@@ -52,7 +52,10 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\View;
 
 /**
- * Class BaptismController
+ * Verwaltet Taufen über die generische CRUD-Basis.
+ *
+ * Bietet Anlage und Bearbeitung, verwaltet Anhänge und liefert die
+ * Druckansichten; alle Endpunkte setzen eine Anmeldung voraus.
  *
  * @extends AbstractCRUDController<Baptism>
  */
@@ -62,6 +65,11 @@ class BaptismController extends AbstractCRUDController
 
     protected string $modelClass = Baptism::class;
 
+    /**
+     * Erfordert einen angemeldeten Benutzer für alle Endpunkte.
+     *
+     * @return void
+     */
     public function __construct()
     {
         $this->middleware('auth');

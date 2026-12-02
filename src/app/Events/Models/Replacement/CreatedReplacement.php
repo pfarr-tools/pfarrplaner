@@ -36,6 +36,9 @@ use Illuminate\Broadcasting\InteractsWithSockets;
 use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
 
+/**
+ * Meldet das Anlegen einer Vertretung durch einen Benutzer; der Event trägt den auslösenden Benutzer und den neu angelegten Datensatz für nachgelagerte Listener.
+ */
 class CreatedReplacement
 {
     use Dispatchable, InteractsWithSockets, SerializesModels;
@@ -44,6 +47,13 @@ class CreatedReplacement
 
     protected Replacement $replacement;
 
+    /**
+     * Speichert den auslösenden Benutzer und den betroffenen Datensatz, damit Listener darauf zugreifen können.
+     *
+     * @param  User  $user  Der Benutzer, der das Ereignis ausgelöst hat.
+     * @param  Replacement  $replacement  Die Vertretung, die vom Ereignis betroffen ist.
+     * @return void
+     */
     public function __construct(User $user, Replacement $replacement)
     {
         $this->user = $user;

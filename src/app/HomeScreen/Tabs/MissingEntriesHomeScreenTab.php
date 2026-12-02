@@ -35,6 +35,13 @@ use App\Models\Service;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Collection;
 
+/**
+ * Startbildschirm-Reiter für Gottesdienste mit fehlenden Einträgen.
+ *
+ * Zeigt anstehende Gottesdienste, bei denen Dienste noch offen sind, und
+ * bietet Filter für Dienste und Kirchorte. Der Reiter meldet eine rote
+ * Badge, solange Einträge fehlen.
+ */
 class MissingEntriesHomeScreenTab extends AbstractHomeScreenTab
 {
     protected $title = 'Fehlende Einträge';

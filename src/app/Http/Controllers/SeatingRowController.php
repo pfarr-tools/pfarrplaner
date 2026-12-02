@@ -43,6 +43,16 @@ class SeatingRowController extends AbstractCRUDController
 {
     protected string $modelClass = SeatingRow::class;
 
+    /**
+     * Füllt eine neue Sitzreihe mit Standardwerten und einem Sitzabschnitt vor.
+     *
+     * Der erste Sitzabschnitt des Kirchorts aus der Route wird als
+     * seating_section_id übernommen. Hat der Kirchort keinen Abschnitt, bricht
+     * die Anfrage mit HTTP 404 ab.
+     *
+     * @param  Request  $request  Anfrage mit dem Kirchort in der Route.
+     * @return array<string, mixed> Vorbelegte Felder der neuen Sitzreihe.
+     */
     protected function preFillNewModel(Request $request): array
     {
         /** @var Location $location */
@@ -61,6 +71,16 @@ class SeatingRowController extends AbstractCRUDController
         ];
     }
 
+    /**
+     * Ergänzt die Editor-Daten um den zugehörigen Kirchort.
+     *
+     * Bei einer vorhandenen Sitzreihe wird der Kirchort über ihren
+     * Sitzabschnitt ermittelt, sonst direkt aus der Route gelesen.
+     *
+     * @param  Request  $request  Anfrage mit dem Kirchort in der Route.
+     * @param  SeatingRow|null  $model  Zu bearbeitende Sitzreihe oder null.
+     * @return array<string, mixed> Editor-Daten mit dem Schlüssel location.
+     */
     protected function getResourcesForEditor(Request $request, $model = null): array
     {
         $data = parent::getResourcesForEditor($request, $model);

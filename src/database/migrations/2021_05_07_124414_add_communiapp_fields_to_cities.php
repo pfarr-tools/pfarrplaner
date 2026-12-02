@@ -32,6 +32,11 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
+/**
+ * Ergänzt Gemeinden um CommuniApp-Zugangsdaten, eine Standardgruppe und Schalter für die weitere Integration.
+ *
+ * Gespeichert werden Adresse, Token, Standardgruppenkennung und die Optionen für Outlook und weitere Funktionen.
+ */
 class AddCommuniappFieldsToCities extends Migration
 {
     /**

@@ -33,6 +33,13 @@ namespace App\Attachments;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\Response;
 
+/**
+ * Basisklasse für herunterladbare Attachments.
+ *
+ * Bündelt die gemeinsamen Metadaten wie Titel, Beschreibung, Symbol, Dateiendung und MIME-Typ
+ * sowie die Namensbildung. Konkrete Attachments erzeugen die Datei und den Dateinamen für
+ * einen übergebenen Datensatz.
+ */
 abstract class AbstractAttachment
 {
     /** @var string Anzeigetitel des Attachments. */

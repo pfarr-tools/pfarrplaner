@@ -238,6 +238,7 @@ Befehle. Generierte Bundles unter `public/js/*.js` werden nicht analysiert.
 | PHPStan-Level | 10 (inkl. `tests/`) |
 | PHPStan-Erweiterungen | Larastan, strict-rules, deprecation-rules, phpunit, Shipmonk-Rules, Dead-Code-Detector |
 | PHPStan-Baseline-Einträge | 0 |
+| PHPDoc-Baseline-Einträge | 0 |
 | Psalm-Taint-Befunde | 0 (inkl. Laravel-Quellen und -Senken) |
 | Composer-Advisories | 0 |
 | npm-Schwachstellen | 0 |

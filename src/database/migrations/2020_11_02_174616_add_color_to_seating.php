@@ -32,6 +32,9 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
+/**
+ * Ergänzt Sitzbereiche und Sitzreihen um eine Farbe für die grafische Darstellung des Sitzplans.
+ */
 class AddColorToSeating extends Migration
 {
     /**

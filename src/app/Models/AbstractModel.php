@@ -140,7 +140,7 @@ class AbstractModel extends Model
     }
 
     /**
-     * @param  string  $verb  Action verb.\n     * @return string
+     * @param  string  $verb  Action verb.
      */
     public static function getContractName(string $verb): string
     {
@@ -148,7 +148,7 @@ class AbstractModel extends Model
     }
 
     /**
-     * @param  string  $verb  Action verb.\n     * @return string
+     * @param  string  $verb  Action verb.
      */
     public static function getActionName(string $verb): string
     {
@@ -166,7 +166,7 @@ class AbstractModel extends Model
     }
 
     /**
-     * @param  string  $pattern  Related model pattern.\n     * @return string
+     * @param  string  $pattern  Related model pattern.
      */
     public static function relatedClass(string $pattern): string
     {
@@ -174,7 +174,7 @@ class AbstractModel extends Model
     }
 
     /**
-     * @param  string  $pattern  Related model pattern.\n     * @return string
+     * @param  string  $pattern  Related model pattern.
      */
     public static function relatedName(string $pattern): string
     {
@@ -182,20 +182,28 @@ class AbstractModel extends Model
     }
 
     /**
-     * @param  string  $pattern  Related model pattern.\n     * @return string
+     * @param  string  $pattern  Related model pattern.
      */
     public static function relatedUrl(string $pattern): string
     {
         return Str::replace(['###', '#p#'], [static::$prefix, static::$prefixPlural], $pattern);
     }
 
+    /**
+     * Liefert den unqualifizierten Klassennamen des aufgerufenen Modells.
+     *
+     * Der Name wird für Routen, Eventnamen und Inertia-Pfade verwendet und aus
+     * dem voll qualifizierten Namen der konkreten Modellklasse abgeleitet.
+     *
+     * @return string Klassenname ohne Namensraum.
+     */
     public static function modelName(): string
     {
         return Str::afterLast(get_called_class(), '\\');
     }
 
     /**
-     * @param  string  $verb  Action verb.\n     * @return string
+     * @param  string  $verb  Action verb.
      */
     public static function getEventName(string $verb): string
     {

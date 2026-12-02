@@ -18,15 +18,33 @@ use App\Models\Rites\Wedding;
 use App\Models\Service;
 use Illuminate\Auth\Access\HandlesAuthorization;
 
+/**
+ * Regelt den Zugriff auf Trauungen über gd-bearbeiten und die beschreibbaren Städte des Gottesdienstes.
+ *
+ * Ohne konkrete Trauung genügt die Grundberechtigung zum Anlegen.
+ */
 class WeddingPolicy
 {
     use HandlesAuthorization;
 
+    /**
+     * Erlaubt den Zugriff auf die Trauungsübersicht genau dann, wenn neue Trauungen angelegt werden dürfen.
+     *
+     * @param  User  $user  Anfragender Benutzer
+     * @return bool Ergebnis der create-Berechtigung
+     */
     public function index(User $user): bool
     {
         return $this->create($user);
     }
 
+    /**
+     * Prüft, ob der Gottesdienst vorhanden und die Stadt des Benutzers beschreibbar oder der Benutzer Administrator ist.
+     *
+     * @param  User  $user  Zu prüfender Benutzer
+     * @param  Service|null  $service  Gottesdienst der Trauung oder null
+     * @return bool true bei ausreichender Stadt- beziehungsweise Administratorberechtigung
+     */
     protected function hasServicePermission(User $user, ?Service $service): bool
     {
         if ($service === null) {
@@ -36,6 +54,15 @@ class WeddingPolicy
         return $user->isAdmin || $user->writableCities->pluck('id')->contains($service->city_id);
     }
 
+    /**
+     * Erlaubt das Anlegen einer Trauung mit gd-bearbeiten, sofern kein nicht berechtigter Gottesdienst vorgegeben ist.
+     *
+     * Ohne Gottesdienst genügt die Grundberechtigung; mit Gottesdienst gilt zusätzlich die Stadtprüfung.
+     *
+     * @param  User  $user  Anfragender Benutzer
+     * @param  Service|null  $service  Vorgesehener Gottesdienst oder null
+     * @return bool true, wenn die Trauung angelegt werden darf
+     */
     public function create(User $user, ?Service $service = null): bool
     {
         if (! $user->hasPermissionTo('gd-bearbeiten')) {
@@ -45,6 +72,13 @@ class WeddingPolicy
         return ($service === null) || $this->hasServicePermission($user, $service);
     }
 
+    /**
+     * Erlaubt das Ändern einer Trauung nur mit gd-bearbeiten und Bearbeitungsrecht am zugehörigen Gottesdienst.
+     *
+     * @param  User  $user  Anfragender Benutzer
+     * @param  Wedding|null  $wedding  Zu ändernde Trauung oder null
+     * @return bool true, wenn beide Bedingungen erfüllt sind
+     */
     public function update(User $user, ?Wedding $wedding = null): bool
     {
         return $user->hasPermissionTo('gd-bearbeiten')
@@ -52,16 +86,37 @@ class WeddingPolicy
             && $this->hasServicePermission($user, $wedding->service);
     }
 
+    /**
+     * Erlaubt das Löschen einer Trauung unter denselben Bedingungen wie das Ändern.
+     *
+     * @param  User  $user  Anfragender Benutzer
+     * @param  Wedding|null  $wedding  Zu löschende Trauung oder null
+     * @return bool Ergebnis der update-Berechtigung
+     */
     public function delete(User $user, ?Wedding $wedding = null): bool
     {
         return $this->update($user, $wedding);
     }
 
+    /**
+     * Erlaubt das Wiederherstellen einer gelöschten Trauung unter denselben Bedingungen wie das Löschen.
+     *
+     * @param  User  $user  Anfragender Benutzer
+     * @param  Wedding|null  $wedding  Wiederherzustellende Trauung oder null
+     * @return bool Ergebnis der delete-Berechtigung
+     */
     public function restore(User $user, ?Wedding $wedding = null): bool
     {
         return $this->delete($user, $wedding);
     }
 
+    /**
+     * Erlaubt das endgültige Löschen einer Trauung unter denselben Bedingungen wie das Löschen.
+     *
+     * @param  User  $user  Anfragender Benutzer
+     * @param  Wedding|null  $wedding  Endgültig zu löschende Trauung oder null
+     * @return bool Ergebnis der delete-Berechtigung
+     */
     public function forceDelete(User $user, ?Wedding $wedding = null): bool
     {
         return $this->delete($user, $wedding);

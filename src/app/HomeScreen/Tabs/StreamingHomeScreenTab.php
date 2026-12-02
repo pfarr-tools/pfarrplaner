@@ -34,6 +34,7 @@ use App\Models\Service;
 use App\Models\Streaming\Broadcast;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\URL;
 
@@ -50,7 +51,8 @@ class StreamingHomeScreenTab extends AbstractHomeScreenTab
     protected $query = null;
 
     /**
-     * @param  array<string, mixed>  $config  Tab configuration.\n     * @return void
+     * @param  array<string, mixed>  $config  Tab configuration.
+     * @return void
      */
     public function __construct($config = [])
     {
@@ -69,7 +71,8 @@ class StreamingHomeScreenTab extends AbstractHomeScreenTab
     }
 
     /**
-     * @param  array<string, mixed>  $data  View data.\n     * @return mixed
+     * @param  array<string, mixed>  $data  View data.
+     * @return mixed
      */
     public function getContent($data = [])
     {
@@ -79,7 +82,8 @@ class StreamingHomeScreenTab extends AbstractHomeScreenTab
     }
 
     /**
-     * @param  array<string, mixed>  $data  Additional data.\n     * @return array<string, mixed>
+     * @param  array<string, mixed>  $data  Additional data.
+     * @return array<string, mixed>|JsonResource
      */
     public function toArray($data = [])
     {
@@ -126,7 +130,9 @@ class StreamingHomeScreenTab extends AbstractHomeScreenTab
     }
 
     /**
-     * @param  string  $viewName  View name.\n     * @param  array<string, mixed>  $data  View data.\n     * @return mixed
+     * @param  string  $viewName  View name.
+     * @param  array<string, mixed>  $data  View data.
+     * @return mixed
      */
     public function view($viewName, $data = [])
     {

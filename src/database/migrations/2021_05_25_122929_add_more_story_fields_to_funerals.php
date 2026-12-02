@@ -32,6 +32,11 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
+/**
+ * Ergänzt Bestattungen um weitere Biografiefelder.
+ *
+ * Neu sind Rufname, berufliche Laufbahn, Geburtsort und Sterbeort.
+ */
 class AddMoreStoryFieldsToFunerals extends Migration
 {
     /** @var string[] Namen der anzulegenden Textspalten. */

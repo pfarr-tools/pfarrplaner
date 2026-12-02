@@ -26,6 +26,13 @@ use Symfony\Component\Process\Exception\ProcessSignaledException;
 use Symfony\Component\Process\Exception\RuntimeException;
 use Symfony\Component\Process\Process;
 
+/**
+ * Führt die Dusk-Browsertests in einer kontrollierten Testumgebung aus.
+ *
+ * Der Befehl bereitet das Frontend und die Dusk-Umgebung vor, startet
+ * gegebenenfalls einen lokalen Testserver und gibt den PHPUnit-Lauf mit
+ * fortlaufenden Statusmeldungen aus.
+ */
 #[AsCommand(name: 'dusk:run')]
 class DuskRunCommand extends Command
 {
@@ -169,6 +176,14 @@ class DuskRunCommand extends Command
         $this->components->twoColumnDetail('Frontend build', 'vite build');
     }
 
+    /**
+     * Baut das Frontend für den Dusk-Lauf.
+     *
+     * Der npm-Build erhält eine festgelegte Cacheverzeichnisvariable und wird
+     * mit Live-Ausgabe ausgeführt; eine fehlende TTY wird nur gemeldet.
+     *
+     * @return int Exit-Code des Build-Prozesses.
+     */
     protected function prepareFrontendBuild(): int
     {
         /** @var array<string, string|\Stringable|false> $environment */
@@ -273,6 +288,14 @@ class DuskRunCommand extends Command
         $this->newLine();
     }
 
+    /**
+     * Entfernt eine sqlite-Testdatenbank samt WAL- und SHM-Dateien.
+     *
+     * Die Bereinigung greift nur, wenn DB_CONNECTION gleich sqlite ist und die
+     * Datei tatsächlich existiert.
+     *
+     * @return void Vorhandene Testdatenbankdateien werden gelöscht.
+     */
     protected function resetDuskDatabase(): void
     {
         $connection = Env::get('DB_CONNECTION');

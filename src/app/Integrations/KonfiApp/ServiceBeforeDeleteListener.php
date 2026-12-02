@@ -33,6 +33,12 @@ namespace App\Integrations\KonfiApp;
 use App\Events\ServiceBeforeDelete;
 use Illuminate\Support\Facades\Log;
 
+/**
+ * Reagiert auf das Löschen eines Gottesdienstes und benachrichtigt KonfiApp.
+ *
+ * Der Listener ruft die Integration nur auf, wenn die Gemeinde des Gottesdienstes eine
+ * aktive KonfiApp-Konfiguration besitzt.
+ */
 class ServiceBeforeDeleteListener
 {
     /**

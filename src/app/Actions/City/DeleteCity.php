@@ -38,8 +38,17 @@ use App\Models\Places\City;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\Gate;
 
+/**
+ * Löscht eine Kirchengemeinde nach erfolgreicher Autorisierung.
+ *
+ * Vor dem Entfernen wird ein DeletedCity-Ereignis ausgelöst und eine
+ * Erfolgsmeldung für die Anzeige hinterlegt.
+ */
 class DeleteCity extends AbstractDeleteAction implements DeletesCities
 {
+    /**
+     * Gibt die Übersicht der Kirchengemeinden zurück.
+     */
     public function redirectTo(): string
     {
         return City::getSingleRoute('web', 'index');

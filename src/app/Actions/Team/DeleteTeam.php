@@ -37,13 +37,29 @@ use App\Models\People\Team;
 use App\Models\People\User;
 use Illuminate\Support\Facades\Gate;
 
+/**
+ * Löscht ein Team und trennt dessen Benutzerzuordnungen.
+ *
+ * Vor dem Entfernen des Teams werden alle Benutzerverknüpfungen gelöst.
+ * Anschließend wird ein DeletedTeam-Ereignis ausgelöst.
+ */
 class DeleteTeam extends AbstractDeleteAction implements DeletesTeams
 {
+    /**
+     * Gibt die Verwaltungsübersicht der Teams zurück.
+     */
     public function redirectTo(): string
     {
         return route('admin.teams.index');
     }
 
+    /**
+     * Trennt die Benutzer und löscht das Team.
+     *
+     * @param  User  $user  Benutzer, dessen Löschberechtigung geprüft wird.
+     * @param  Team  $team  Zu löschendes Team.
+     * @return bool|null Ergebnis des Datenbanklöschvorgangs.
+     */
     public function delete(User $user, Team $team): ?bool
     {
         Gate::forUser($user)->authorize('delete', $team);

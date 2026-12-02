@@ -187,6 +187,11 @@ class Baptism extends AbstractModel implements HasDAVCalendarItems
         ];
     }
 
+    /**
+     * Liefert den Namen der tauffähigen Person als Anzeigebezeichnung.
+     *
+     * @return string Kandidatenname oder leere Zeichenkette.
+     */
     public function getLabelAttribute(): string
     {
         /** @var string|null $candidateName */

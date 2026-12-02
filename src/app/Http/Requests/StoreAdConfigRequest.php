@@ -5,6 +5,12 @@ namespace App\Http\Requests;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
+/**
+ * Form-Request für das Anlegen einer Werbekonfiguration.
+ *
+ * Ungenutztes Scaffolding-Gerüst: authorize() lehnt jede Anfrage ab und
+ * rules() liefert keine Validierungsregeln.
+ */
 class StoreAdConfigRequest extends FormRequest
 {
     /**

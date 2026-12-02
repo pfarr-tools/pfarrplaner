@@ -39,6 +39,13 @@ use Google\Service\YouTube\Resource\LiveBroadcasts;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
 
+/**
+ * Konsolenbefehl zum Aktualisieren der YouTube-Stream-Schlüssel und Start-/Stopp-Optionen.
+ *
+ * Für jede Gemeinde wird der nächste Gottesdienst mit dem aktiven und alle folgenden mit dem
+ * passiven Schlüssel verknüpft. Sofern die Gemeinde automatischen Start und Stopp erlaubt,
+ * werden diese Optionen entsprechend gesetzt.
+ */
 class UpdateYoutubeStream extends Command
 {
     /**

@@ -38,8 +38,17 @@ use App\Models\People\User;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
 
+/**
+ * Ändert die Angaben eines Liederbuchs.
+ *
+ * Die Änderungsberechtigung wird geprüft, die Eingaben validiert und das Buch
+ * gespeichert. Anschließend wird ein UpdatedSongbook-Ereignis ausgelöst.
+ */
 class UpdateSongbook extends AbstractUpdateAction implements UpdatesSongbooks
 {
+    /**
+     * Gibt die Verwaltungsübersicht der Liederbücher zurück.
+     */
     public function redirectTo(): string
     {
         return route('admin.songbooks.index');

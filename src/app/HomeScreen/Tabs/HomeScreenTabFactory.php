@@ -33,17 +33,26 @@ namespace App\HomeScreen\Tabs;
 use App\Models\People\User;
 use Illuminate\Http\Resources\Json\JsonResource;
 
+/**
+ * Erzeugt die Reiter des Startbildschirms aus der Benutzerkonfiguration.
+ *
+ * Die Reiterklassen werden über das Dateisystem gefunden, instanziiert und auf
+ * Verfügbarkeit geprüft. Die Factory liefert alle Reiter, eine gefilterte
+ * Auswahl oder die Daten eines einzelnen Reiters.
+ */
 class HomeScreenTabFactory
 {
     /**
-     * Get homescreen tabs
+     * Erzeugt die für den Benutzer verfügbaren Startbildschirm-Reiter.
      *
-     * @return array
-     */
-    /**
-     * @param  array<string, mixed>  $config  Tab configuration.
-     * @param  list<string>  $filter  Tab keys to include.
-     * @return array<string, AbstractHomeScreenTab>
+     * Die Reiter werden aus den Klassendateien gefunden, alphabetisch nach
+     * Titel sortiert und auf ihre Verfügbarkeit geprüft. Ist ein Filter
+     * übergeben, bleiben nur die genannten Reiterschlüssel übrig.
+     *
+     * @param  array<string, mixed>  $config  Konfiguration aller Reiter.
+     * @param  list<string>  $filter  Gewünschte Reiterschlüssel oder leer für alle.
+     * @param  User|null  $user  Benutzer oder null für den angemeldeten Benutzer.
+     * @return array<string, AbstractHomeScreenTab> Reiter nach Schlüssel.
      */
     public static function get(array $config, array $filter = [], ?User $user = null)
     {
@@ -83,14 +92,17 @@ class HomeScreenTabFactory
     }
 
     /**
-     * Get a single tab with contents
+     * Liefert die Daten genau eines konfigurierten Reiters.
      *
-     * @throws \Exception
-     */
-    /**
-     * @param  array<string, mixed>  $tab  Tab definition.
-     * @param  int|string  $tabIndex  Tab index.
-     * @return array<string, mixed>|JsonResource|null
+     * Der Reiter wird anhand seines Typs instanziiert; ist er für den
+     * angemeldeten Benutzer nicht verfügbar, wird null zurückgegeben. Das
+     * Ergebnis enthält zusätzlich Konfiguration, Schlüssel und Index.
+     *
+     * @param  array<string, mixed>  $tab  Reiterdefinition mit type und config.
+     * @param  int|string  $tabIndex  Index des Reiters in der Konfiguration.
+     * @return array<string, mixed>|JsonResource|null Reiterdaten oder null.
+     *
+     * @throws \Exception Wenn die Reiterklasse nicht gefunden wird.
      */
     public static function getOne($tab, $tabIndex)
     {
@@ -131,14 +143,16 @@ class HomeScreenTabFactory
     }
 
     /**
-     * Get an item count for a single tab
+     * Liefert die Anzahl der Einträge eines einzelnen Reiters.
      *
-     * @throws \Exception
-     */
-    /**
-     * @param  array<string, mixed>  $tab  Tab definition.
-     * @param  int|string  $tabIndex  Tab index.
-     * @return int|null
+     * Ist der Reiter für den angemeldeten Benutzer nicht verfügbar, wird null
+     * zurückgegeben.
+     *
+     * @param  array<string, mixed>  $tab  Reiterdefinition mit type und config.
+     * @param  int|string  $tabIndex  Index des Reiters in der Konfiguration.
+     * @return int|null Anzahl oder null bei fehlender Verfügbarkeit.
+     *
+     * @throws \Exception Wenn die Reiterklasse nicht gefunden wird.
      */
     public static function getCount($tab, $tabIndex)
     {
@@ -161,13 +175,10 @@ class HomeScreenTabFactory
     }
 
     /**
-     * Get all homescreen tabs
+     * Liefert alle für den angemeldeten Benutzer verfügbaren Reiter.
      *
-     * @return array
-     */
-    /**
-     * @param  array<string, mixed>  $config  Tab configuration.
-     * @return array<string, AbstractHomeScreenTab>
+     * @param  array<string, mixed>  $config  Konfiguration aller Reiter.
+     * @return array<string, AbstractHomeScreenTab> Reiter nach Schlüssel.
      */
     public static function all(array $config)
     {

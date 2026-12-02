@@ -30,6 +30,13 @@
 
 namespace App\Helpers;
 
+/**
+ * Liest Bildmaße und eingebettete IPTC-Metadaten aus Dateien auf dem lokalen Dateisystem.
+ *
+ * Die Methoden liefern bei fehlenden oder nicht lesbaren Dateien leere Werte statt Ausnahmen zu
+ * werfen, damit Bilder in Dokumenten und Exporten auch ohne vollständige Metadaten verwendet
+ * werden können.
+ */
 class ImageHelper
 {
     public const IPTC_OBJECT_NAME = '2#005';

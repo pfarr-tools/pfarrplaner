@@ -30,6 +30,12 @@
 
 namespace App\Http;
 
+/**
+ * Hilfsmethoden für CORS-konfigurierte URLs.
+ *
+ * Entfernt einen abschließenden Schrägstrich, damit Origin-Vergleiche
+ * unabhängig von der Schreibweise der konfigurierten URL funktionieren.
+ */
 class CORS
 {
     /**

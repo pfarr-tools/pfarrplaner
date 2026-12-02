@@ -37,10 +37,22 @@ use App\Tools\StringTool;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 
+/**
+ * Ersetzt den Platzhalter für Kasualien durch die Abkündigungen von Taufen, Trauungen und Bestattungen.
+ *
+ * Die Daten stammen aus den Gottesdiensten der eigenen Stadt bis zum nächsten Sonntag.
+ */
 class KasualienReplacer extends AbstractReplacer
 {
     protected $description = 'Setzt automatisch die abzukündigenden Kasualien (Beerdigungen, Taufen, Trauungen) ein.';
 
+    /**
+     * Erzeugt die Abkündigungen für Taufen, Trauungen und Bestattungen in getrennten Abschnitten.
+     *
+     * Jeder Abschnitt endet mit einem passenden liturgischen Gebet oder Bekenntnis.
+     *
+     * @return string Abkündigungstext mit Zeilenumbrüchen
+     */
     protected function getReplacementText(): string
     {
         $service = $this->service;

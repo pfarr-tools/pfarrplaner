@@ -30,6 +30,13 @@
 
 namespace App\Services;
 
+/**
+ * Erzeugt die Nutzlast für einen EPC-GiroCode.
+ *
+ * Aus Zahlungsempfänger, IBAN, Betrag und Verwendungszweck wird der
+ * genormte Text gebaut, der direkt an einen QR-Code-Generator übergeben werden
+ * kann. Der Dienst normalisiert IBAN und BIC und validiert die Pflichtangaben.
+ */
 class GiroCodeService
 {
     /**

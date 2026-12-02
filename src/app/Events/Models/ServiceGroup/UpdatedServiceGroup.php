@@ -36,6 +36,9 @@ use Illuminate\Broadcasting\InteractsWithSockets;
 use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
 
+/**
+ * Meldet die Änderung einer Dienstgruppe durch einen Benutzer; der Event trägt den auslösenden Benutzer und den geänderten Datensatz für nachgelagerte Listener.
+ */
 class UpdatedServiceGroup
 {
     use Dispatchable, InteractsWithSockets, SerializesModels;
@@ -44,6 +47,13 @@ class UpdatedServiceGroup
 
     protected ServiceGroup $serviceGroup;
 
+    /**
+     * Speichert den auslösenden Benutzer und den betroffenen Datensatz, damit Listener darauf zugreifen können.
+     *
+     * @param  User  $user  Der Benutzer, der das Ereignis ausgelöst hat.
+     * @param  ServiceGroup  $serviceGroup  Die Dienstgruppe, die vom Ereignis betroffen ist.
+     * @return void
+     */
     public function __construct(User $user, ServiceGroup $serviceGroup)
     {
         $this->user = $user;

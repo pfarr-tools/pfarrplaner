@@ -32,7 +32,14 @@ namespace App\HomeScreen\Tabs;
 
 use App\Models\People\User;
 use App\UI\Modules\AdminModule;
+use Illuminate\Http\Resources\Json\JsonResource;
 
+/**
+ * Startbildschirm-Reiter mit Werkzeugen für die Administration.
+ *
+ * Zeigt die Ansprechpartner:innen und die für den Benutzer konfigurierten
+ * Verwaltungsmodule. Der Reiter ist nur für Administrator:innen verfügbar.
+ */
 class AdminHomeScreenTab extends AbstractHomeScreenTab
 {
     protected $title = 'Administration';
@@ -41,11 +48,26 @@ class AdminHomeScreenTab extends AbstractHomeScreenTab
 
     protected $config = [];
 
+    /**
+     * Prüft, ob der Reiter für den übergebenen oder angemeldeten Benutzer verfügbar ist.
+     *
+     * @param  User|null  $user  Benutzer oder null für den angemeldeten Benutzer.
+     * @return bool true für Administrator:innen.
+     */
     public function isAvailable(?User $user = null): bool
     {
         return ($user ?? $this->user())->isAdmin;
     }
 
+    /**
+     * Ergänzt die Reiterdaten um Ansprechpartner:innen und Verwaltungsmodule.
+     *
+     * Berücksichtigt werden nur offizielle Benutzer:innen mit E-Mail-Adresse;
+     * der angemeldete Benutzer selbst wird ausgelassen.
+     *
+     * @param  array<string, mixed>  $data  Zusätzliche Reiterdaten.
+     * @return array<string, mixed>|JsonResource Reiterdaten mit people und modules.
+     */
     public function toArray($data = [])
     {
         $data['people'] = User::select('id', 'first_name', 'last_name', 'title', 'email', 'is_official_user')

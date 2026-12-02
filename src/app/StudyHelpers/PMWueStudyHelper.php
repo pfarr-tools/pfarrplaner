@@ -33,6 +33,12 @@ namespace App\StudyHelpers;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 
+/**
+ * Liest Predigtmeditationen aus Württemberg von fachstelle-gottesdienst.de.
+ *
+ * Der Titel des Kalendertags wird in einen URL-Slug übersetzt; die gefundenen Links werden
+ * im Cache zwischengespeichert und bei späteren Anfragen daraus gelesen.
+ */
 class PMWueStudyHelper extends AbstractStudyHelper
 {
     /** @var string */

@@ -34,6 +34,11 @@ use App\Liturgy\ItemHelpers\SongItemHelper;
 use App\Models\Service;
 use Inertia\Inertia;
 
+/**
+ * Baut einen KI-Prompt aus Datum, Ort, liturgischer Bezeichnung und dem geplanten Gottesdienstablauf.
+ *
+ * Das Ergebnis wird als Inertia-Dialog angezeigt und nicht als Datei heruntergeladen.
+ */
 class AIPromptLiturgySheet extends AbstractLiturgySheet
 {
     protected $title = 'KI-Prompt';
@@ -48,6 +53,12 @@ class AIPromptLiturgySheet extends AbstractLiturgySheet
 
     protected $privileged = true;
 
+    /**
+     * Zeigt den erzeugten Prompt in einem Inertia-Dialog an.
+     *
+     * @param  Service  $service  Gottesdienst, dessen Ablauf als Prompt aufbereitet wird
+     * @return mixed Inertia-Antwort mit Prompt und Gottesdienst
+     */
     public function render(Service $service)
     {
         $prompt = $this->buildPrompt($service);
@@ -56,11 +67,25 @@ class AIPromptLiturgySheet extends AbstractLiturgySheet
 
     }
 
+    /**
+     * Liefert den Prompt als Daten für den Konfigurationsdialog.
+     *
+     * @param  Service  $service  Gottesdienst, dessen Ablauf als Prompt aufbereitet wird
+     * @return array<string, mixed> Daten mit dem Prompt unter dem Schlüssel prompt
+     */
     public function getDialogData(Service $service): array
     {
         return ['prompt' => $this->buildPrompt($service)];
     }
 
+    /**
+     * Baut den Prompttext aus Gottesdiensttermin, Wochenspruch, Ablauf und Predigttextstelle.
+     *
+     * Lieder werden mit Strophenangabe, Psalme mit Buch, Stelle und Versen aufgeführt.
+     *
+     * @param  Service  $service  Gottesdienst, dessen Ablauf beschrieben wird
+     * @return string Prompttext mit abschließenden Leerzeilen
+     */
     protected function buildPrompt(Service $service): string
     {
         $liturgy = $service->liturgical_info;

@@ -34,6 +34,12 @@ use App\Models\Leave\Absence;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
+/**
+ * Ressource für Abwesenheiten im Kalender.
+ *
+ * Liefert ID, Nachnamen und eine Beschriftung aus vollständigem Namen, Grund
+ * und Vertretungshinweis.
+ */
 class CalendarAbsenceResource extends JsonResource
 {
     /**

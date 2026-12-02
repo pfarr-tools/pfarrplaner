@@ -35,8 +35,23 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
 use OpenApi\Attributes as OA;
 
+/**
+ * API-Controller für den Health-Check.
+ *
+ * Meldet ohne Authentifizierung den Status der Anwendung, die Laravel-Version
+ * und ob die Datenbankverbind hergestellt werden kann.
+ */
 class HealthController extends Controller
 {
+    /**
+     * Prüft die Datenbankverbindung und liefert den Health-Status.
+     *
+     * Ein fehlgeschlagener Verbindungsversuch wird als „db: fail“ gemeldet,
+     * ohne die Anfrage abzubrechen. Die Anwendung selbst gilt grundsätzlich
+     * als verfügbar.
+     *
+     * @return JsonResponse Status, Anwendungsversion und Datenbankstatus.
+     */
     #[OA\Get(
         path: '/health',
         operationId: 'getHealth',

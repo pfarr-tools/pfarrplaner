@@ -32,6 +32,11 @@ namespace App\Liturgy\Replacement;
 
 use App\Models\Service;
 
+/**
+ * Basisklasse für Ersetzer, die Platzhalter in liturgischen Texten durch berechnete Inhalte ersetzen.
+ *
+ * Jeder Ersetzer hat einen aus dem Klassennamen abgeleiteten Schlüssel und eine beschreibende Erläuterung.
+ */
 abstract class AbstractReplacer
 {
     /** @var Service */
@@ -41,7 +46,8 @@ abstract class AbstractReplacer
     protected $description = '';
 
     /**
-     * @param  Service  $service  Service to replace text for.\n     * @return void
+     * @param  Service  $service  Service to replace text for.
+     * @return void
      */
     public function __construct(Service $service)
     {
@@ -59,22 +65,32 @@ abstract class AbstractReplacer
     }
 
     /**
-     * @param  string  $text  Input text.\n     * @return string
+     * @param  string  $text  Input text.
      */
     public function replace(string $text): string
     {
         return str_replace('['.$this->getKey().']', $this->getReplacementText(), $text);
     }
 
+    /**
+     * Liefert den Text, der für den Platzhalter dieses Ersetzers eingesetzt wird.
+     *
+     * @return string Ersetzungstext für den jeweiligen Gottesdienst
+     */
     abstract protected function getReplacementText(): string;
 
+    /**
+     * Gibt den Gottesdienst zurück, für den dieser Ersetzer arbeitet.
+     *
+     * @return Service Zugehöriger Gottesdienst
+     */
     public function getService(): Service
     {
         return $this->service;
     }
 
     /**
-     * @param  Service  $service  Service to use.\n     * @return void
+     * @param  Service  $service  Service to use.
      */
     public function setService(Service $service): void
     {
@@ -92,13 +108,18 @@ abstract class AbstractReplacer
         return $text.PHP_EOL;
     }
 
+    /**
+     * Gibt die Beschreibung des Ersetzers für Auswahllisten zurück.
+     *
+     * @return string Beschreibung des Platzhalters
+     */
     public function getDescription(): string
     {
         return $this->description;
     }
 
     /**
-     * @param  string  $description  Description text.\n     * @return void
+     * @param  string  $description  Description text.
      */
     public function setDescription(string $description): void
     {

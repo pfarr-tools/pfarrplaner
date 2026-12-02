@@ -37,7 +37,14 @@ use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
+/**
+ * Exportiert Gottesdienste eines einzelnen Ortes als CSV-Datei.
+ *
+ * Über die Inertia-Einstiegsseite werden Ort und Zeitraum gewählt; der Bericht
+ * gibt anschließend Datum, Uhrzeit und Titel der passenden Gottesdienste aus.
+ */
 class ServicesByLocationCSVReport extends AbstractCSVReport
 {
     public const FILE_TITLE = 'Gottesdienste';
@@ -66,6 +73,15 @@ class ServicesByLocationCSVReport extends AbstractCSVReport
         return Inertia::render('Report/ServicesByLocationCSV/Setup', compact('locations'));
     }
 
+    /**
+     * Erzeugt die CSV-Datei mit Gottesdiensten am gewählten Ort.
+     *
+     * Zeitraum und Ort werden aus der Anfrage validiert; ungültige Angaben führen
+     * zu einem Abbruch mit 400. Die Ausgabe enthält Datum, Uhrzeit und Titel und
+     * verwendet die deutsche Datumsformatierung in Europe/Berlin.
+     *
+     * @return BinaryFileResponse CSV-Download.
+     */
     public function render(Request $request)
     {
         $data = $request->validate(

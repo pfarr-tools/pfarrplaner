@@ -74,6 +74,15 @@ class ServiceThemesReport extends AbstractExcelDocumentReport
 
     protected $inertia = true;
 
+    /**
+     * Baut die Einstiegsseite für den Themenbericht.
+     *
+     * Die dem angemeldeten Benutzer zugeordneten Kirchengemeinden und Orte werden
+     * geladen und an die Inertia-Komponente übergeben, in der Zeitraum und Orte
+     * für die Auswertung gewählt werden.
+     *
+     * @return Response Inertia-Antwort mit Kirchengemeinden und Orten.
+     */
     public function setup(): Response
     {
         $cities = $this->authenticatedUser()->cities;

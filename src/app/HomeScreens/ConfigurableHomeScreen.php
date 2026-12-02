@@ -33,8 +33,23 @@ namespace App\HomeScreens;
 use App\HomeScreen\Tabs\HomeScreenTabFactory;
 use Illuminate\Support\Facades\Auth;
 
+/**
+ * Konfigurierbarer Startbildschirm.
+ *
+ * Rendert die vom Benutzer ausgewählten Reiter in der gespeicherten Reihenfolge
+ * und übergibt deren Konfiguration an die View.
+ */
 class ConfigurableHomeScreen extends AbstractHomeScreen
 {
+    /**
+     * Rendert den Startbildschirm mit den aktiven Reitern des Benutzers.
+     *
+     * Ohne angemeldeten Benutzer wird der Zugriff mit HTTP 403 verweigert.
+     * Die Einstellungen homeScreenTabs und homeScreenTabsConfig bestimmen
+     * Auswahl und Konfiguration der Reiter.
+     *
+     * @return mixed Gerenderte View mit tabs, user und config.
+     */
     public function render()
     {
         $user = Auth::user();

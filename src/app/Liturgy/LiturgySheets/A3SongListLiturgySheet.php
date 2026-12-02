@@ -30,6 +30,11 @@
 
 namespace App\Liturgy\LiturgySheets;
 
+/**
+ * Erzeugt einen querverstellten Liedanzeiger im Format A3 als PDF für den Gottesdienst.
+ *
+ * Die Klasse liefert Titel, Symbol und Seitenlayout; das Rendern übernimmt die Basisklasse.
+ */
 class A3SongListLiturgySheet extends AbstractLiturgySheet
 {
     /** @var string Sheet title shown in the liturgy export selection. */

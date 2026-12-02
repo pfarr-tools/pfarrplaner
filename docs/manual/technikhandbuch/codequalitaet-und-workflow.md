@@ -103,12 +103,14 @@ Im Repository-Stamm stehen folgende Befehle zur Verfügung:
   gepinnte Container hat nur lesenden Zugriff auf das Repository, keinen
   Netzwerkzugriff und gibt Treffer ausschließlich redigiert aus. Der Scan
   läuft als Teil von `./planer dev quality` und im Qualitätsworkflow der CI.
-  `.gitleaksignore` enthält ausschließlich drei exakt per Fingerprint
-  begrenzte, geprüfte Fehlalarme aus der Historie; neue oder andere Funde
-  bleiben blockierend. Die Ausnahmen betreffen Fließtext in einem
-  Fortschrittsprotokoll, IDE-Vervollständigungsmetadaten und den festen
-  JWKS-Cache-Schlüssel der DGM-Anmeldung; keiner dieser Werte ist ein
-  Zugangsschlüssel.
+  `.gitleaksignore` enthält ausschließlich vier exakt per Fingerprint
+  begrenzte, einzeln begründete Ausnahmen aus der Historie; neue oder andere
+  Funde bleiben blockierend. Drei davon sind geprüfte Fehlalarme (Fließtext
+  in einem Fortschrittsprotokoll, IDE-Vervollständigungsmetadaten und der
+  feste JWKS-Cache-Schlüssel der DGM-Anmeldung). Die vierte betrifft einen
+  historischen Slack-Webhook aus einem Legacy-Commit; der Wert ist im
+  aktuellen Baum nicht mehr enthalten, eine noch aktive URL muss jedoch im
+  Slack-Workspace widerrufen werden.
 - `./planer dev workflows:check` prüft alle GitHub-Actions-Workflows mit
   actionlint und zizmor. Beide Werkzeuge laufen in versions- und digest-
   gepinnten Docker-Containern mit schreibgeschütztem Repository-Mount, ohne

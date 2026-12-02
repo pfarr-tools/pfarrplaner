@@ -34,6 +34,11 @@ use App\Models\Liturgy\Item;
 use ErrorException;
 use ZipArchive;
 
+/**
+ * Baut ein SongBeamer-Ablaufpaket mit Liedern, Textfolien, Psalmen und Fremddateien.
+ *
+ * Das Paket wird als temporäres ZIP-Archiv erzeugt und an den Browser übergeben.
+ */
 class ImportableSchedule
 {
     /** @var Schedule */
@@ -214,6 +219,11 @@ class ImportableSchedule
         return $zipPath;
     }
 
+    /**
+     * Gibt den Ablaufplan zurück, in den alle Einträge eingetragen werden.
+     *
+     * @return Schedule Ablaufplan des Pakets
+     */
     public function getSchedule(): Schedule
     {
         return $this->schedule;

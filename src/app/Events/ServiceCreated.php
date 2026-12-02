@@ -35,6 +35,9 @@ use Illuminate\Broadcasting\InteractsWithSockets;
 use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
 
+/**
+ * Meldet einen neu angelegten Gottesdienst; der Event trägt den Gottesdienst für Listener, die Abonnements benachrichtigen oder Integrationen aktualisieren.
+ */
 class ServiceCreated
 {
     use Dispatchable, InteractsWithSockets, SerializesModels;

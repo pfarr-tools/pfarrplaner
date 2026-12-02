@@ -32,4 +32,10 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 
+/**
+ * Platzhalter-Controller für Anhänge im API-Namensraum.
+ *
+ * Die Klasse enthält derzeit keine Endpunkte; Anhänge werden über die
+ * Web-Controller und die zugehörigen Action-Klassen verwaltet.
+ */
 class AttachmentController extends Controller {}

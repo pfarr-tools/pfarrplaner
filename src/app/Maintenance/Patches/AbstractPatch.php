@@ -32,9 +32,28 @@ namespace App\Maintenance\Patches;
 
 use GuzzleHttp\Psr7\Request;
 
+/**
+ * Basisklasse für einmalige Wartungspatches.
+ *
+ * Patches werden über die Admin-Route anhand ihres Klassennamens erzeugt und aufgerufen.
+ * Unterklassen überschreiben `patch()`, um die eigentliche Datenbereinigung durchzuführen.
+ */
 abstract class AbstractPatch
 {
+    /**
+     * Erzeugt einen Patch ohne eigene Initialisierung.
+     *
+     * Unterklassen können hier benötigte Abhängigkeiten vorbereiten.
+     */
     public function __construct() {}
 
+    /**
+     * Führt den Wartungspatch aus.
+     *
+     * Die Basisklasse ist bewusst leer; konkrete Patches ändern hier Daten und können
+     * über die Anfrage zusätzliche Parameter erhalten.
+     *
+     * @param  Request  $request  Anfrage, die den Patch ausgelöst hat.
+     */
     public function patch(Request $request): void {}
 }

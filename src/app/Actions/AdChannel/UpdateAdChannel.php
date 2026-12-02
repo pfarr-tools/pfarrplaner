@@ -42,13 +42,19 @@ use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
+/**
+ * Ändert die Angaben eines bestehenden Werbekanals.
+ *
+ * Die Gemeindezuordnung und die Änderungsberechtigung werden geprüft, der Name
+ * in einen URL-Schlüssel überführt und ein UpdatedAdChannel-Ereignis ausgelöst.
+ */
 class UpdateAdChannel extends AbstractUpdateAction implements UpdatesAdChannels
 {
     /** @var City */
     protected $city;
 
     /**
-     * Get return route
+     * Gibt die Bearbeitungsseite der Kirchengemeinde mit dem Reiter für Werbekanäle zurück.
      */
     public function redirectTo(): string
     {

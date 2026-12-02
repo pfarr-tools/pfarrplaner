@@ -32,6 +32,9 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
+/**
+ * Fügt Liturgieblöcken ein Sortierfeld hinzu, damit ihre Reihenfolge im Gottesdienstablauf festgelegt werden kann.
+ */
 class AddSortableToLiturgyBlocks extends Migration
 {
     /**

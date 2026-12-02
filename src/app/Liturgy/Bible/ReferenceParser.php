@@ -13,6 +13,11 @@
 
 namespace App\Liturgy\Bible;
 
+/**
+ * Erweitert den Bibelstellen-Parser um die konfigurierten Buchnamen, Übersetzungen und Copyright-Angaben.
+ *
+ * Die Klasse stellt eine process-weite Parser-Instanz bereit und bezieht ihre Daten aus der Anwendungskonfiguration.
+ */
 class ReferenceParser extends \Peregrinus\BibleReferenceParser\ReferenceParser
 {
     /**

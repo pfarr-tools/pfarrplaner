@@ -35,6 +35,13 @@ use Illuminate\Auth\AuthenticationException;
 use Illuminate\Http\Resources\Json\JsonResource;
 use View;
 
+/**
+ * Basisklasse für Reiter auf dem Startbildschirm.
+ *
+ * Stellt Titel, Beschreibung, Konfiguration und das Rendern der zugehörigen
+ * Blade-Views bereit. Konkrete Reiter steuern über isAvailable() ihre
+ * Sichtbarkeit und liefern über getContent() bzw. toArray() ihre Inhalte.
+ */
 class AbstractHomeScreenTab
 {
     /** @var string */
@@ -74,21 +81,41 @@ class AbstractHomeScreenTab
         return true;
     }
 
+    /**
+     * Liefert den Titel des Reiters.
+     *
+     * @return string Angezeigter Titel.
+     */
     public function getTitle(): string
     {
         return $this->title;
     }
 
+    /**
+     * Setzt den Titel des Reiters.
+     *
+     * @param  string  $title  Neuer Titel.
+     */
     public function setTitle(string $title): void
     {
         $this->title = $title;
     }
 
+    /**
+     * Liefert die Beschreibung des Reiters.
+     *
+     * @return string Angezeigte Beschreibung.
+     */
     public function getDescription(): string
     {
         return $this->description;
     }
 
+    /**
+     * Setzt die Beschreibung des Reiters.
+     *
+     * @param  string  $description  Neue Beschreibung.
+     */
     public function setDescription(string $description): void
     {
         $this->description = $description;
@@ -167,14 +194,14 @@ class AbstractHomeScreenTab
     }
 
     /**
-     * Render a specific view
+     * Rendert die View des Reiters und übergibt ihm Tab und Konfiguration.
      *
-     * @return string|\Illuminate\Contracts\View\View Rendered view
-     */
-    /**
-     * @param  string  $viewName  View name.
-     * @param  array<string, mixed>  $data  View data.
-     * @return string|\Illuminate\Contracts\View\View
+     * Fehlt die View, wird für die Konfigurationsansicht ein Hinweistext und
+     * für alle anderen Ansichten eine leere Zeichenkette zurückgegeben.
+     *
+     * @param  string  $viewName  Name der View ohne Reiter-Präfix.
+     * @param  array<string, mixed>  $data  Zusätzliche View-Daten.
+     * @return string|\Illuminate\Contracts\View\View Gerenderte View oder Ersatztext.
      */
     public function view($viewName, $data = [])
     {
@@ -193,14 +220,10 @@ class AbstractHomeScreenTab
     }
 
     /**
-     * Render the tab header
+     * Rendert die Kopfzeile des Reiters.
      *
-     * @param  array  $data
-     * @return string|\Illuminate\Contracts\View\View
-     */
-    /**
-     * @param  array<string, mixed>  $data  View data.
-     * @return string|\Illuminate\Contracts\View\View
+     * @param  array<string, mixed>  $data  Zusätzliche View-Daten.
+     * @return string|\Illuminate\Contracts\View\View Gerenderte Kopfzeile.
      */
     public function getHeader($data = [])
     {
@@ -208,13 +231,10 @@ class AbstractHomeScreenTab
     }
 
     /**
-     * Render the tab content
+     * Rendert den Inhalt des Reiters.
      *
-     * @return string|\Illuminate\Contracts\View\View
-     */
-    /**
-     * @param  array<string, mixed>  $data  View data.
-     * @return string|\Illuminate\Contracts\View\View
+     * @param  array<string, mixed>  $data  Zusätzliche View-Daten.
+     * @return string|\Illuminate\Contracts\View\View Gerenderter Inhalt.
      */
     public function getContent($data = [])
     {

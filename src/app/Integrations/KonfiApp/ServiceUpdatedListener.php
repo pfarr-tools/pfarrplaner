@@ -32,6 +32,12 @@ namespace App\Integrations\KonfiApp;
 
 use App\Events\ServiceUpdated;
 
+/**
+ * Reagiert auf geänderte Gottesdienste und aktualisiert deren KonfiApp-Veranstaltung.
+ *
+ * Gottesdienste ohne Veranstaltungstyp und Gemeinden ohne aktive Integration werden
+ * übersprungen.
+ */
 class ServiceUpdatedListener
 {
     /**

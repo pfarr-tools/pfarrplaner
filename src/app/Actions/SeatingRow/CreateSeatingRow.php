@@ -23,10 +23,20 @@ use App\Models\Seating\SeatingSection;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
 
+/**
+ * Legt eine neue Sitzreihe in einem Sitzbereich an.
+ *
+ * Die Anlege-Berechtigung wird für die Sitzreihe und den Ort des Sitzbereichs
+ * geprüft. Fehlt der Ort, bricht die Aktion mit HTTP 404 ab. Nach dem Speichern
+ * wird ein CreatedSeatingRow-Ereignis ausgelöst.
+ */
 class CreateSeatingRow extends AbstractCreateAction implements CreatesSeatingRows
 {
     protected Location $location;
 
+    /**
+     * Gibt die Bearbeitungsseite des Orts mit dem Reiter für Sitzpläne zurück.
+     */
     public function redirectTo(): string
     {
         return route('admin.location.edit', ['modelId' => $this->location->id, 'tab' => 'seating']);

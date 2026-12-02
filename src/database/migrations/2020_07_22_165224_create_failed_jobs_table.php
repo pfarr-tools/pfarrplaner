@@ -32,6 +32,11 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
+/**
+ * Legt die Tabelle für fehlgeschlagene Warteschlangenaufträge an.
+ *
+ * Verbindung, Queue, Auftragsdaten, Fehlermeldung und Zeitpunkt des Fehlers bleiben für die Fehleranalyse erhalten.
+ */
 class CreateFailedJobsTable extends Migration
 {
     /**

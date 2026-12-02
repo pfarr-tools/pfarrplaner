@@ -17,6 +17,12 @@ use App\Models\Ads\AdChannel;
 use App\Models\People\User;
 use App\Models\Places\City;
 
+/**
+ * Regelt den Zugriff auf Werbekanäle anhand der Stadtzuordnung des Benutzers.
+ *
+ * Administratoren dürfen alle Kanäle sehen; Lesezugriff setzt mindestens eine
+ * zugeordnete Stadt voraus, schreibender Zugriff eine beschreibbare Stadt.
+ */
 class AdChannelPolicy
 {
     /**

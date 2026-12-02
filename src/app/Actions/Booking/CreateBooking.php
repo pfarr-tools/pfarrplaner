@@ -41,10 +41,20 @@ use App\Rules\SeatableFixed;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
 
+/**
+ * Legt eine Platzbuchung für einen Gottesdienst an.
+ *
+ * Die Sitzplatzverfügbarkeit wird über zusätzliche Validierungsregeln geprüft,
+ * ein Buchungscode ergänzt und nach dem Speichern ein CreatedBooking-Ereignis
+ * ausgelöst.
+ */
 class CreateBooking extends AbstractCreateAction implements CreatesBookings
 {
     protected Service $service;
 
+    /**
+     * Gibt die Bearbeitungsseite des Gottesdienstes mit dem Reiter für Anmeldungen zurück.
+     */
     public function redirectTo(): string
     {
         return route('service.edit', ['service' => $this->service->slug, 'tab' => 'registrations']);

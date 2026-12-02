@@ -34,8 +34,18 @@ use App\Http\Controllers\Controller;
 use App\Services\MinistryService;
 use Illuminate\Http\JsonResponse;
 
+/**
+ * API-Controller für den Katalog der Dienste (Ministries).
+ *
+ * Liefert die konfigurierten Dienstkategorien für die Gottesdienstplanung.
+ */
 class MinistryController extends Controller
 {
+    /**
+     * Erfordert ein Sanctum- bzw. Legacy-API-Token für alle Endpunkte.
+     *
+     * @return void
+     */
     public function __construct()
     {
         $this->middleware('auth:sanctum,api');

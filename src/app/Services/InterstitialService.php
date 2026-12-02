@@ -34,6 +34,14 @@ use App\Facades\Settings;
 use App\Models\People\User;
 use Illuminate\Validation\ValidationException;
 
+/**
+ * Steuert einmalige und wiederkehrende Hinweise an Benutzerinnen und Benutzer.
+ *
+ * Der Dienst liest die konfigurierten Hinweise, prüft Zielgruppe und gespeicherten
+ * Status und liefert nur die aktuell anzuzeigenden Einträge. In lokalen
+ * Entwicklungsumgebungen bleiben Hinweise ohne ausdrücklichen URL-Parameter
+ * ausgeblendet.
+ */
 class InterstitialService
 {
     public const ACTION_DISMISS = 'dismiss';

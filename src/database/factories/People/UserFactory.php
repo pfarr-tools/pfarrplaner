@@ -39,6 +39,11 @@ class UserFactory extends Factory
 {
     protected $model = User::class;
 
+    /**
+     * Erzeugt einen bestätigten, amtlichen Benutzer mit Vor- und Nachname, eindeutiger E-Mail-Adresse, festem Testpasswort und API-Token.
+     *
+     * @return array<string, mixed> Attribute für einen Benutzer
+     */
     public function definition()
     {
         return [

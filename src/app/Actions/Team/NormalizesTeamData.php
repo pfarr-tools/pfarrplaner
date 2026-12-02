@@ -30,6 +30,13 @@
 
 namespace App\Actions\Team;
 
+/**
+ * Normalisiert die Benutzerzuordnung eines Teams.
+ *
+ * Das Trait wandelt übermittelte Benutzereinträge aus Arrays und Objekten in
+ * Kennungen um, verwirft leere Werte und liefert eine fortlaufend nummerierte
+ * Liste für die Synchronisierung der Teammitglieder.
+ */
 trait NormalizesTeamData
 {
     /**

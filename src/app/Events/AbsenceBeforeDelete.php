@@ -35,6 +35,9 @@ use Illuminate\Broadcasting\InteractsWithSockets;
 use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
 
+/**
+ * Meldet eine bevorstehende Löschung einer Abwesenheit; der Event trägt die zu löschende Abwesenheit für die Listener.
+ */
 class AbsenceBeforeDelete
 {
     use Dispatchable, InteractsWithSockets, SerializesModels;
@@ -42,6 +45,12 @@ class AbsenceBeforeDelete
     /** @var Absence Absence */
     public $absence;
 
+    /**
+     * Speichert die betroffene Abwesenheit, damit Listener darauf zugreifen können.
+     *
+     * @param  Absence  $absence  Die Abwesenheit, auf die sich das Ereignis bezieht.
+     * @return void
+     */
     public function __construct(Absence $absence)
     {
         $this->absence = $absence;

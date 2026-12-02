@@ -83,6 +83,11 @@ class AbstractPDFDocumentReport extends AbstractReport
         return PDF::fromView($this->getRenderViewName(), $data, $this->header, $this->footer)->download($filename);
     }
 
+    /**
+     * Meldet, ob das PDF im Querformat ausgegeben wird.
+     *
+     * @return bool True bei Querformat, sonst false.
+     */
     public function isLandscape(): bool
     {
         return $this->landscape;
@@ -96,6 +101,11 @@ class AbstractPDFDocumentReport extends AbstractReport
         $this->landscape = $landscape;
     }
 
+    /**
+     * Liefert den Text, der als Kopfzeile in das PDF geschrieben wird.
+     *
+     * @return string Kopfzeilentext, kann leer sein.
+     */
     public function getHeader(): string
     {
         return $this->header;
@@ -109,6 +119,11 @@ class AbstractPDFDocumentReport extends AbstractReport
         $this->header = $header;
     }
 
+    /**
+     * Liefert den Text, der als Fußzeile in das PDF geschrieben wird.
+     *
+     * @return string Fußzeilentext, kann leer sein.
+     */
     public function getFooter(): string
     {
         return $this->footer;
@@ -122,6 +137,11 @@ class AbstractPDFDocumentReport extends AbstractReport
         $this->footer = $footer;
     }
 
+    /**
+     * Liefert den Symbolnamen für die Darstellung des Berichts in der Oberfläche.
+     *
+     * @return string Bezeichnung des Icons.
+     */
     public function getIcon(): string
     {
         return $this->icon;

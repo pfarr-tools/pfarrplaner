@@ -114,6 +114,11 @@ class SongSheetLiturgySheet extends AbstractLiturgySheet
         $properties->setSubject('Liedblatt');
     }
 
+    /**
+     * Liefert den festen Dateititel für das Liedblatt.
+     *
+     * @return string Dateititel ohne Dateiendung
+     */
     public function getFileTitle(): string
     {
         return 'Liedblatt';

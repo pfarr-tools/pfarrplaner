@@ -37,13 +37,32 @@ use App\Models\People\User;
 use App\Models\ServiceGroup;
 use Illuminate\Support\Facades\Gate;
 
+/**
+ * Löscht eine Dienstgruppe und ihre Zuordnungen zu Gottesdiensten.
+ *
+ * Vor dem Löschen der Gruppe werden alle Verknüpfungen zu Gottesdiensten
+ * entfernt. Danach wird ein DeletedServiceGroup-Ereignis ausgelöst.
+ */
 class DeleteServiceGroup extends AbstractDeleteAction implements DeletesServiceGroups
 {
+    /**
+     * Gibt keine eigene Zielroute zurück.
+     *
+     * Die Weiterleitung erfolgt über die Übersicht, aus der die Aktion
+     * aufgerufen wurde.
+     */
     public function redirectTo(): string
     {
         return '';
     }
 
+    /**
+     * Trennt die Gottesdienste und löscht die Dienstgruppe.
+     *
+     * @param  User  $user  Benutzer, dessen Löschberechtigung geprüft wird.
+     * @param  ServiceGroup  $serviceGroup  Zu löschende Dienstgruppe.
+     * @return bool|null Ergebnis des Datenbanklöschvorgangs.
+     */
     public function delete(User $user, ServiceGroup $serviceGroup): ?bool
     {
         Gate::forUser($user)->authorize('delete', $serviceGroup);

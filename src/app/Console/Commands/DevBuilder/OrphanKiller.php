@@ -47,6 +47,13 @@ use App\Models\Subscription;
 use App\Models\UserSetting;
 use Illuminate\Console\Command;
 
+/**
+ * Löscht verwaiste Datensätze ohne zugehörigen Elternsatz.
+ *
+ * Geprüft werden unter anderem Abwesenheiten ohne Benutzer sowie Taufen,
+ * Beerdigungen und Trauungen ohne Gottesdienst. Gefundene Sätze werden
+ * protokolliert und unmittelbar gelöscht.
+ */
 class OrphanKiller extends Command
 {
     /**
@@ -75,6 +82,13 @@ class OrphanKiller extends Command
         parent::__construct();
     }
 
+    /**
+     * Findet und löscht Datensätze ohne zugehörigen Elternsatz.
+     *
+     * @param  string  $class  Modellklasse, deren Datensätze geprüft werden.
+     * @param  string  $relatedClass  Name der Beziehung, die vorhanden sein muss.
+     * @return void Gefundene Sätze werden unmittelbar gelöscht.
+     */
     public function findOrphans($class, $relatedClass)
     {
         $missingIds = $class::whereDoesntHave($relatedClass)->get()->pluck('id');

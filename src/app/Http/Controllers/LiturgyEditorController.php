@@ -45,8 +45,20 @@ use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
 
+/**
+ * Stellt den Liturgie-Editor und die Sortierung seiner Inhalte bereit.
+ *
+ * Die Editor-Ansicht und der Download sind ohne Anmeldung erreichbar; alle
+ * übrigen Endpunkte erfordern eine Anmeldung und die passende
+ * View- bzw. Update-Berechtigung am Gottesdienst.
+ */
 class LiturgyEditorController extends Controller
 {
+    /**
+     * Schützt alle Endpunkte außer download mit der Auth-Middleware.
+     *
+     * @return void
+     */
     public function __construct()
     {
         $this->middleware('auth')->except(['download']);

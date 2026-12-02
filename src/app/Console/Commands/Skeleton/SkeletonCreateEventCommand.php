@@ -33,6 +33,12 @@ namespace App\Console\Commands\Skeleton;
 use Illuminate\Console\Concerns\CreatesMatchingTest;
 use Symfony\Component\Console\Attribute\AsCommand;
 
+/**
+ * Erzeugt aus einer Vorlage ein Ereignis für einen abgeschlossenen Anlege-Vorgang.
+ *
+ * Der Generatorbefehl make:create-event legt die Klasse unter Models ab und
+ * erzeugt zusätzlich einen passenden Test.
+ */
 #[AsCommand(name: 'make:create-event')]
 class SkeletonCreateEventCommand extends AbstractSkeletonBuilder
 {

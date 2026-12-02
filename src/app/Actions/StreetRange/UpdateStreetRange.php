@@ -38,8 +38,20 @@ use App\Models\Places\StreetRange;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
 
+/**
+ * Ändert die Angaben eines Straßenbereichs.
+ *
+ * Die Pfarramtskennung bleibt unverändert, die übrigen Eingaben werden
+ * validiert und gespeichert. Den Abschluss bildet ein
+ * UpdatedStreetRange-Ereignis.
+ */
 class UpdateStreetRange extends AbstractUpdateAction implements UpdatesStreetRanges
 {
+    /**
+     * Gibt keine eigene Zielroute zurück.
+     *
+     * Straßenbereiche werden im Kontext des zugehörigen Pfarramts bearbeitet.
+     */
     public function redirectTo(): string
     {
         return '';

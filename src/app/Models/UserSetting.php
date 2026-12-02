@@ -64,6 +64,11 @@ class UserSetting extends Model
         return $this->belongsTo(User::class);
     }
 
+    /**
+     * Legt fest, dass Benutzereinstellungen über ihren Schlüssel adressiert werden.
+     *
+     * @return string Name der Routen-Schlüsselspalte.
+     */
     public function getRouteKeyName()
     {
         return 'key';

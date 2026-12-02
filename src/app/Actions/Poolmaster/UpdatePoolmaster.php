@@ -39,6 +39,13 @@ use Carbon\Carbon;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
 
+/**
+ * Ändert die Angaben eines Einsatzes als Poolmaster:in.
+ *
+ * Die Eingaben werden validiert, der Einsatz gespeichert und anschließend ein
+ * UpdatedPoolmaster-Ereignis ausgelöst. Die Zielroute wird auf den Monat des
+ * Einsatzbeginns gesetzt.
+ */
 class UpdatePoolmaster extends AbstractUpdateAction implements UpdatesPoolmasters
 {
     /** @var Poolmaster|null */

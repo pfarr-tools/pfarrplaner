@@ -59,6 +59,11 @@ class PlanningInput extends AbstractInput
 
     public $description = 'Beliebige Dienste für einen bestimmten Zeitraum eintragen';
 
+    /**
+     * Prüft, ob der angemeldete Benutzer mindestens eine Dienstkategorie der Planungstabelle bearbeiten darf.
+     *
+     * @return bool Wahr bei einer der Berechtigungen für Pfarrer, Organist, Mesner oder weitere Beteiligte.
+     */
     public function canEdit(): bool
     {
         return Auth::user()?->can('gd-pfarrer-bearbeiten') === true ||

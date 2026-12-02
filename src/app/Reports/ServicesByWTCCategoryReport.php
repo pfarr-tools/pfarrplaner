@@ -47,6 +47,14 @@ use PhpOffice\PhpSpreadsheet\Style\Conditional;
 use PhpOffice\PhpSpreadsheet\Style\Fill;
 use PhpOffice\PhpSpreadsheet\Worksheet\PageSetup;
 
+/**
+ * Erstellt eine AZE-Statistik als Excel-Arbeitsmappe.
+ *
+ * Der Bericht listet Gottesdienste hauptamtlicher Mitarbeitender für einen
+ * Zeitraum auf und ordnet sie den Kategorien der kirchlichen
+ * Verwaltungsstatistik zu. Die Einstiegsseite liefert Kirchengemeinden und
+ * auswählbare Personen.
+ */
 class ServicesByWTCCategoryReport extends AbstractExcelDocumentReport
 {
     public const FILE_TITLE = 'AZE-Statistik';

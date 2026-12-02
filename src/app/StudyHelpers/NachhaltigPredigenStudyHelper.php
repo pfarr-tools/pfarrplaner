@@ -32,6 +32,12 @@ namespace App\StudyHelpers;
 
 use Illuminate\Support\Str;
 
+/**
+ * Liest Predigtanregungen von nachhaltig-predigen.de.
+ *
+ * Aus den Listeneinträgen werden Datum und Titel extrahiert, das Datum auf zwei Ziffern
+ * pro Tag aufgefüllt und die Links anschließend nach Datum bereitgestellt.
+ */
 class NachhaltigPredigenStudyHelper extends AbstractStudyHelper
 {
     public $title = 'Nachhaltig predigen';

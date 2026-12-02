@@ -33,6 +33,7 @@ namespace App\Http\Controllers\Api;
 use App\Actions\AbstractAction;
 use App\Models\Seating\Booking;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 
 /**
  * Handles CRUD requests for Booking records.
@@ -43,11 +44,27 @@ class BookingController extends AbstractApiCRUDController
 {
     protected string $modelClass = Booking::class;
 
+    /**
+     * Erfordert einen angemeldeten Benutzer für alle Booking-Endpunkte.
+     *
+     * @return void
+     */
     public function __construct()
     {
         $this->middleware('auth');
     }
 
+    /**
+     * Löscht eine Sitzplatzbuchung über die zugehörige Delete-Action.
+     *
+     * Die Buchung wird anhand der Anfrage und der übergebenen ID ermittelt.
+     * Fehlt der Action das Delete-Vertragsmethoden-Set, bricht der Endpunkt mit
+     * HTTP 500 ab.
+     *
+     * @param  Request  $request  Anfrage mit dem angemeldeten Benutzer.
+     * @param  mixed  $modelId  ID der zu löschenden Buchung.
+     * @return Response Antwort ohne Inhalt.
+     */
     public function destroy(Request $request, $modelId)
     {
         $model = $this->getSingleModel($request, $modelId);

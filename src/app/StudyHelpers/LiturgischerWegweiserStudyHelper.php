@@ -33,6 +33,13 @@ namespace App\StudyHelpers;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
+/**
+ * Liest Gebets- und Liedlinks vom Liturgischen Wegweiser.
+ *
+ * Die Navigation und der Inhaltsbereich der Trinitatiszeit werden ausgewertet. Titel
+ * werden in die Kalenderbezeichnungen übersetzt; für den vorletzten Sonntag im Kirchenjahr
+ * wird der passende Sonntag aus den liturgischen Daten ermittelt.
+ */
 class LiturgischerWegweiserStudyHelper extends AbstractStudyHelper
 {
     public $title = 'Liturgischer Wegweiser';
@@ -41,7 +48,8 @@ class LiturgischerWegweiserStudyHelper extends AbstractStudyHelper
     protected $records = [];
 
     /**
-     * @param  array<string, mixed>  $data  Study helper input data.\n     * @return array<string, array<string, string>>
+     * @param  array<string, mixed>  $data  Study helper input data.
+     * @return array<string, array<string, string>>
      */
     public function read(array $data): array
     {
@@ -138,7 +146,7 @@ class LiturgischerWegweiserStudyHelper extends AbstractStudyHelper
     }
 
     /**
-     * @param  string  $date  Reference date.\n     * @return string
+     * @param  string  $date  Reference date.
      */
     protected function findSecondToLastSunday(string $date): string
     {
@@ -163,7 +171,8 @@ class LiturgischerWegweiserStudyHelper extends AbstractStudyHelper
     }
 
     /**
-     * @param  array<string, mixed>  $data  Input data.\n     * @return array<string, string>
+     * @param  array<string, mixed>  $data  Input data.
+     * @return array<string, mixed>
      */
     public function getLinks(array $data): array
     {

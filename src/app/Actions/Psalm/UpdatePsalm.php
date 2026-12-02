@@ -38,8 +38,17 @@ use App\Models\People\User;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
 
+/**
+ * Ändert die Angaben eines Psalms.
+ *
+ * Die Änderungsberechtigung wird geprüft, die Eingaben validiert und der
+ * Psalm gespeichert. Anschließend wird ein UpdatedPsalm-Ereignis ausgelöst.
+ */
 class UpdatePsalm extends AbstractUpdateAction implements UpdatesPsalms
 {
+    /**
+     * Gibt die Übersicht der Psalmen zurück.
+     */
     public function redirectTo(): string
     {
         return route('admin.psalms.index');

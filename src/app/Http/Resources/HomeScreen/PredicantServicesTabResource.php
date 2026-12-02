@@ -8,6 +8,12 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Collection;
 
+/**
+ * Ressource für den Startbildschirm-Reiter "Offene Gottesdienste".
+ *
+ * Wandelt die Gottesdienste in CalendarServiceResource um und reduziert die
+ * mitgelieferten Gemeinden auf ID und Name.
+ */
 class PredicantServicesTabResource extends JsonResource
 {
     /**

@@ -38,6 +38,13 @@ use Illuminate\Console\Command;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Log;
 
+/**
+ * Konsolenbefehl zum Veröffentlichen anstehender Termine in CommuniApp.
+ *
+ * Der Befehl durchläuft alle Gemeinden mit aktiver Integration und übermittelt die dort
+ * laufenden, sichtbaren Termine. Mit `--dry-run` werden nur die Kandidaten angezeigt, mit
+ * `--force` auch Termine deren Veröffentlichungsdatum bereits vergangen ist.
+ */
 class PushToCommuniApp extends Command
 {
     /**
@@ -108,6 +115,13 @@ class PushToCommuniApp extends Command
         }
     }
 
+    /**
+     * Gibt eine Nachricht auf der Konsole aus und schreibt sie zusätzlich ins Debug-Log.
+     *
+     * @param  string  $string  Auszugebende Nachricht.
+     * @param  'alert'|'comment'|'error'|'info'|'question'|'warn'|null  $style  Optionaler Konsolenstil.
+     * @param  8|16|32|64|128|256|'normal'|'quiet'|'v'|'vv'|'vvv'|null  $verbosity  Optionale Ausführlichkeitsstufe.
+     */
     public function line($string, $style = null, $verbosity = null)
     {
         Log::debug($string);

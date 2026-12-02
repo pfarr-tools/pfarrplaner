@@ -59,6 +59,13 @@ class CasesHomeScreenTab extends AbstractHomeScreenTab
         $this->buildQueries();
     }
 
+    /**
+     * Liefert den konfigurierten Titel des Kasualien-Reiters.
+     *
+     * Ist kein Titel konfiguriert, wird der Standardtitel verwendet.
+     *
+     * @return string Angezeigter Titel.
+     */
     public function getTitle(): string
     {
         $title = $this->config['title'];

@@ -38,8 +38,20 @@ use App\Models\ServiceGroup;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
 
+/**
+ * Legt eine neue Dienstgruppe an.
+ *
+ * Die Anlege-Berechtigung wird geprüft, die Eingaben validiert und die Gruppe
+ * gespeichert. Anschließend wird ein CreatedServiceGroup-Ereignis ausgelöst.
+ */
 class CreateServiceGroup extends AbstractCreateAction implements CreatesServiceGroups
 {
+    /**
+     * Gibt keine eigene Zielroute zurück.
+     *
+     * Die Weiterleitung erfolgt über die Übersicht, aus der die Aktion
+     * aufgerufen wurde.
+     */
     public function redirectTo(): string
     {
         return '';

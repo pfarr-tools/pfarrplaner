@@ -16,12 +16,19 @@ namespace App\Contracts\SeatingRow;
 use App\Models\People\User;
 use App\Models\Seating\SeatingRow;
 
+/**
+ * Vertrag für Dienste, die eine Sitzreihe in einem Sitzbereich anlegen.
+ *
+ * Die Umsetzung prüft die Berechtigung der handelnden Person und speichert die neue Sitzreihe.
+ */
 interface CreatesSeatingRows
 {
     /**
-     * Legt eine Sitzreihe an.
+     * Legt eine Sitzreihe aus den übergebenen Angaben an.
      *
-     * @param  array<string, mixed>  $input
+     * @param  User  $user  Handelnde Person, deren Berechtigung geprüft wird
+     * @param  array<string, mixed>  $input  Angaben zu Sitzbereich, Bezeichnung und Platzzahl
+     * @return SeatingRow Die neu gespeicherte Sitzreihe
      */
     public function create(User $user, array $input): SeatingRow;
 }

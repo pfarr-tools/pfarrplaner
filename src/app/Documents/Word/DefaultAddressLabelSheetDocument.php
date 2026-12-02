@@ -34,6 +34,14 @@ use Illuminate\Support\Facades\Auth;
 use PhpOffice\PhpWord\Element\Cell;
 use PhpOffice\PhpWord\Shared\Converter;
 
+/**
+ * Erzeugt Adressetikettbögen mit Absenderzeile und Anschrift der Empfänger.
+ *
+ * Die Absenderadresse wird aus der übergebenen Konfiguration oder dem angemeldeten Benutzer
+ * gebildet und jedem Etikett vorangestellt; die Empfängeradressen werden in drei Spalten
+ * angeordnet. Über die Konfiguration lassen sich Etiketthöhe und zu überspringende Felder
+ * an die verwendete Etikettensorte anpassen.
+ */
 class DefaultAddressLabelSheetDocument extends DefaultLabelSheetDocument
 {
     /** @var string Formatted sender address shown on each label. */

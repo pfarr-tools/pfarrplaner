@@ -40,6 +40,13 @@ class ServiceFactory extends Factory
 {
     protected $model = Service::class;
 
+    /**
+     * Erzeugt einen Gottesdienst mit zufälligem Datum und Uhrzeit sowie einer neuen Gemeinde und einem neuen Ort.
+     *
+     * Dazu kommen Angaben zu Kollekte, Kinderkirche, Predigerbedarf, Taufe und Abendmahl, Teilnehmern und internen Bemerkungen.
+     *
+     * @return array<string, mixed> Attribute für einen Gottesdienst
+     */
     public function definition()
     {
         $church = fake()->name();

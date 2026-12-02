@@ -39,6 +39,13 @@ class BookingFactory extends Factory
 {
     protected $model = Booking::class;
 
+    /**
+     * Erzeugt eine Sitzplatzbuchung für einen Gottesdienst mit Buchungscode, Name, E-Mail-Adresse und einer Platzzahl von eins bis vier.
+     *
+     * Die Felder für festen Sitzplatz und Überschreibungen sind leer.
+     *
+     * @return array<string, mixed> Attribute für eine Buchung
+     */
     public function definition(): array
     {
         return [

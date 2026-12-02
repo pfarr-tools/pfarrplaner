@@ -32,6 +32,12 @@ namespace App\StudyHelpers;
 
 use Illuminate\Support\Str;
 
+/**
+ * Liest Predigtvorschläge des Zentrums Verkündigung.
+ *
+ * Die Liste der aktuellen Predigten wird nach Datum, Titel und URL ausgewertet; auch
+ * fortlaufende Einträge ohne eigenes Datum werden dem letzten erkannten Datum zugeordnet.
+ */
 class ZVStudyHelper extends AbstractStudyHelper
 {
     public $title = 'Zentrum Verkündigung, Predigtvorschläge';

@@ -36,6 +36,11 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\URL;
 use Inertia\Inertia;
 
+/**
+ * Bereitet eine E-Mail mit der Liederliste des Gottesdienstes für die Mitwirkenden vor.
+ *
+ * Die Liste wird als mailto-Link oder bei zu langem Text in einem gesonderten Dialog angezeigt.
+ */
 class SongMailLiturgySheet extends AbstractLiturgySheet
 {
     protected $title = 'E-Mail mit Liederliste';
@@ -50,6 +55,14 @@ class SongMailLiturgySheet extends AbstractLiturgySheet
 
     protected $privileged = true;
 
+    /**
+     * Öffnet einen mailto-Link mit der Liederliste oder zeigt bei Überlänge einen Dialog an.
+     *
+     * Ohne Organist:innen wird die E-Mail-Adresse des angemeldeten Benutzers als Empfänger verwendet.
+     *
+     * @param  Service  $service  Gottesdienst, dessen Liederliste versendet wird
+     * @return mixed Inertia-Antwort oder Redirect auf den mailto-Link
+     */
     public function render(Service $service)
     {
         $dialogData = $this->getDialogData($service);
@@ -80,6 +93,12 @@ class SongMailLiturgySheet extends AbstractLiturgySheet
         return compact('body', 'subject', 'recipients');
     }
 
+    /**
+     * Bildet den Betreff aus Gottesdienstitel, Datum, Uhrzeit und Ort.
+     *
+     * @param  Service  $service  Gottesdienst, dessen Termin im Betreff steht
+     * @return string Betreffzeile der E-Mail
+     */
     protected function buildSubject(Service $service): string
     {
         return $service->titleText(false).' am '.$service->trueDate()->isoFormat(
@@ -87,6 +106,14 @@ class SongMailLiturgySheet extends AbstractLiturgySheet
         ).', '.$service->timeText().', '.$service->locationText();
     }
 
+    /**
+     * Baut den Nachrichtentext mit dem Ablauf und signierten Links zu den druckbaren Plänen.
+     *
+     * Lieder, Psalme und Lesungen werden mit ihren Referenzen und Strophenangaben aufgeführt.
+     *
+     * @param  Service  $service  Gottesdienst, dessen Ablauf beschrieben wird
+     * @return string Nachrichtentext mit Gruß und Links
+     */
     protected function buildBody(Service $service): string
     {
         $body = 'Sehr geehrte Mitwirkende am Gottesdienst'.' am '.$service->trueDate()->isoFormat(

@@ -36,6 +36,13 @@ use Illuminate\Console\Command;
 use Illuminate\Support\Str;
 use Storage;
 
+/**
+ * Aktualisiert den liturgischen Kalender aus externen Quellen.
+ *
+ * Für jedes Jahr ab 2018 wird der Kalender von kirchenjahr.pfarr.tools
+ * geladen und anschließend durch die Lernhilfen-Anbieter ergänzt. Mit
+ * --only lassen sich einzelne Jahre oder Anbieter auswählen.
+ */
 class GetLiturgyInfo extends Command
 {
     /**

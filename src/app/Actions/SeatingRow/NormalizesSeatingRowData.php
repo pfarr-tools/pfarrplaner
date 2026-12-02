@@ -13,6 +13,13 @@
 
 namespace App\Actions\SeatingRow;
 
+/**
+ * Normalisiert die Eingabewerte einer Sitzreihe.
+ *
+ * Nummerierte Titel werden auf zwei Stellen aufgefüllt und fehlende Angaben zu
+ * Aufteilung, Sitzplätzen und Abstand mit Standardwerten versehen. Leerzeichen
+ * in der Aufteilung werden entfernt.
+ */
 class NormalizesSeatingRowData
 {
     /**

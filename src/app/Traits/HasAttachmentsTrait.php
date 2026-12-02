@@ -40,6 +40,12 @@ use Illuminate\Support\Facades\Storage;
  */
 trait HasAttachmentsTrait
 {
+    /**
+     * Registriert die Bereinigung der Anhänge beim endgültigen Löschen eines Modells.
+     *
+     * Der Callback greift nur für Modelle, die diesen Trait verwenden, und ruft
+     * `purgeAttachments()` auf, damit Dateien und Datenbankbezüge verschwinden.
+     */
     public static function bootHasAttachmentsTrait(): void
     {
         static::forceDeleted(function (Model $model): void {
@@ -61,6 +67,12 @@ trait HasAttachmentsTrait
         return $this->morphMany(Attachment::class, 'attachable');
     }
 
+    /**
+     * Löscht alle Anhänge des Modells und ihre Dateien im Storage.
+     *
+     * Eine Datei wird nur entfernt, wenn kein anderer Anhang mehr auf sie verweist.
+     * Anschließend werden die Anhangdatensätze gelöscht.
+     */
     protected function purgeAttachments(): void
     {
         /** @var Attachment $attachment */

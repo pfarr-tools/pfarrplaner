@@ -38,10 +38,20 @@ use App\Models\People\User;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
 
+/**
+ * Ändert die Angaben eines Teams und seiner Mitglieder.
+ *
+ * Die Benutzerkennungen werden normalisiert, die Änderungsberechtigung
+ * geprüft und die Zuordnungen synchronisiert. Danach werden die
+ * Bearbeitungsrelationen geladen und ein UpdatedTeam-Ereignis ausgelöst.
+ */
 class UpdateTeam extends AbstractUpdateAction implements UpdatesTeams
 {
     use NormalizesTeamData;
 
+    /**
+     * Gibt die Verwaltungsübersicht der Teams zurück.
+     */
     public function redirectTo(): string
     {
         return route('admin.teams.index');

@@ -42,6 +42,13 @@ class UserSettingFactory extends Factory
 
     protected $model = UserSetting::class;
 
+    /**
+     * Erzeugt die Grundattribute einer Benutzereinstellung.
+     *
+     * Die Attribute sind derzeit leer, weil Schlüssel und Wert einer Einstellung in Tests über state() gesetzt werden.
+     *
+     * @return array<string, mixed> Attribute für eine Benutzereinstellung
+     */
     public function definition()
     {
         // TODO: Implement definition() method.

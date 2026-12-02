@@ -32,6 +32,11 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
+/**
+ * Legt Sitzreihen innerhalb eines Sitzbereichs an.
+ *
+ * Erfasst werden Bezeichnung, Sitzzahl, Teilung und Abstand; beim Löschen des Sitzbereichs werden die Reihen kaskadierend entfernt.
+ */
 class CreateSeatingRowsTable extends Migration
 {
     /**

@@ -42,6 +42,16 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Session;
 use Inertia\Middleware;
 
+/**
+ * Inertia-Middleware für gemeinsame Props und kontextbezogene Hilfe.
+ *
+ * Stellt neben Versions- und Flash-Nachrichten den angemeldeten Benutzer, das
+ * Menü, Einstellungen, Hinweismeldungen und die zur aktuellen Route passende
+ * Handbuchseite bereit. Teure Werte werden als Closure übergeben, damit
+ * Inertia sie erst bei Bedarf auswertet. Die Session wird einmalig außerhalb
+ * der Closures aufgelöst, da Request::session() ohne gebundene Session eine
+ * Ausnahme wirft.
+ */
 class HandleInertiaRequests extends Middleware
 {
     /**

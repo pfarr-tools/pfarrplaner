@@ -33,6 +33,12 @@ namespace App\Console\Commands\Liturgy;
 use App\Models\LiturgyInfo;
 use Illuminate\Console\Command;
 
+/**
+ * Exportiert die gespeicherten liturgischen Tagesinformationen als JSON.
+ *
+ * Die Daten aller LiturgyInfo-Datensätze werden nach storage/liturgy.json
+ * geschrieben und können dort von externen Auswertungen gelesen werden.
+ */
 class ExportLiturgyInfo extends Command
 {
     /**

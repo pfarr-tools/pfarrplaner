@@ -38,6 +38,13 @@ use Recurr\Rule;
 use Recurr\Transformer\ArrayTransformer;
 use Recurr\Transformer\ArrayTransformerConfig;
 
+/**
+ * Hält die Terminwiederholungen eines Gottesdienstes aktuell.
+ *
+ * Beim Anlegen und Ändern eines Gottesdienstes werden vorhandene Vorkommen gelöscht und
+ * aus dem RRULE neu berechnet, höchstens jedoch 5000 Vorkommen innerhalb von fünf Jahren.
+ * Ungültige Wiederholungsregeln werden übersprungen, der erste Termin bleibt immer erhalten.
+ */
 class EventRecurrenceObserver
 {
     /**

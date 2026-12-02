@@ -44,6 +44,14 @@ class SeatingSectionController extends AbstractCRUDController
 {
     protected string $modelClass = SeatingSection::class;
 
+    /**
+     * Füllt einen neuen Sitzabschnitt mit dem Kirchort aus der Route vor.
+     *
+     * Als Sitzmodell wird standardmäßig das reihenbasierte Modell gewählt.
+     *
+     * @param  Request  $request  Anfrage mit dem Kirchort in der Route.
+     * @return array<string, mixed> Vorbelegte Felder des neuen Sitzabschnitts.
+     */
     protected function preFillNewModel(Request $request): array
     {
         /** @var Location $location */

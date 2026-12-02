@@ -33,12 +33,16 @@ namespace App\Http\Controllers\Api;
 use App\Integrations\KonfiApp\KonfiAppIntegration;
 use App\Models\People\User;
 use App\Models\Places\City;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 
 /**
- * Class CityController
+ * API-Controller für Gemeindedaten.
+ *
+ * Stellt die für den angemeldeten Benutzer sichtbaren Gemeinden und die
+ * KonfiApp-Termintypen einer Gemeinde bereit.
  *
  * @extends AbstractApiCRUDController<City>
  */
@@ -46,6 +50,17 @@ class CityController extends AbstractApiCRUDController
 {
     protected string $modelClass = City::class;
 
+    /**
+     * Liefert die für den angemeldeten Benutzer sichtbaren Gemeinden.
+     *
+     * Administratoren erhalten alle Gemeinden, alle anderen Benutzer nur die
+     * ihnen zugeordneten. Ohne angemeldeten Benutzer endet die Anfrage mit 401.
+     *
+     * @param  Request  $request  Anfrage mit dem angemeldeten Benutzer.
+     * @return JsonResponse Liste der sichtbaren Gemeinden.
+     *
+     * @throws AuthorizationException Wenn die Ansicht nicht erlaubt ist.
+     */
     public function index(Request $request)
     {
         Gate::authorize('viewAny', $this->modelClass);

@@ -32,6 +32,11 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
+/**
+ * Legt die Kalenderverbindungen der Benutzer an.
+ *
+ * Gespeichert werden Titel, Zugangsdaten und Verbindungstyp; beim Löschen eines Benutzers werden seine Verbindungen kaskadierend entfernt.
+ */
 class CreateCalendarConnectionsTable extends Migration
 {
     /**

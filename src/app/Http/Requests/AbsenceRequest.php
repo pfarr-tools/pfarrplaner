@@ -37,6 +37,14 @@ use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Gate;
 
+/**
+ * Form-Request für das Anlegen und Bearbeiten von Abwesenheiten.
+ *
+ * Die Validierungsregeln richten sich nach dem Workflow-Status und den Rollen
+ * des angemeldeten Nutzers: Self-Administration, Prüfung und Genehmigung
+ * erlauben jeweils eigene Statusübergänge. Die aufgelöste Absence wird für
+ * Autorisierung und Validierung in der Instanz zwischengehalten.
+ */
 class AbsenceRequest extends FormRequest
 {
     /** @var Absence|null absence */
@@ -302,13 +310,20 @@ class AbsenceRequest extends FormRequest
         }
     }
 
+    /**
+     * Liefert die für diese Anfrage aufgelöste Abwesenheit.
+     *
+     * @return Absence|null Die Abwesenheit oder null, wenn sie nicht ermittelt werden konnte.
+     */
     public function getAbsence(): ?Absence
     {
         return $this->absence;
     }
 
     /**
-     * @param  Absence|null  $absence  Absence instance.\n     * @return void
+     * Hinterlegt die Abwesenheit, gegen die diese Anfrage validiert wird.
+     *
+     * @param  Absence|null  $absence  Abwesenheit oder null zum Zurücksetzen.
      */
     public function setAbsence(?Absence $absence): void
     {

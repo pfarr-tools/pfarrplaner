@@ -30,6 +30,12 @@
 
 namespace App\UI\Modules;
 
+/**
+ * UI-Modul für die Urlaubsverwaltung.
+ *
+ * Bietet den Menüeintrag für die Übersicht der Abwesenheiten und der
+ * zu bearbeitenden Genehmigungen.
+ */
 class AbsencesModule extends AbstractModule
 {
     protected $title = 'Urlaub';
@@ -40,6 +46,14 @@ class AbsencesModule extends AbstractModule
 
     protected $defaultRoute = 'absences.index';
 
+    /**
+     * Ergänzt die Menüeinträge um den Urlaubslink.
+     *
+     * Der Eintrag gilt auf den Pfaden absences* und approvals* als aktiv.
+     *
+     * @param  array<int|string, mixed>  $items  Bereits vorhandene Menüeinträge.
+     * @return array<int|string, mixed> Erweiterte Menüeinträge.
+     */
     public function addItems(array $items): array
     {
         $items[] = [

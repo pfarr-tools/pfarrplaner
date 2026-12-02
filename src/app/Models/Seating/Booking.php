@@ -38,6 +38,13 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+/**
+ * Verwaltet eine Anmeldung zu einem Gottesdienst mit Sitzplatzangaben.
+ *
+ * Das Modell hält Namen und Kontaktdaten der angemeldeten Person, die
+ * gewünschte Platzzahl sowie Angaben zu festen Plätzen und Sitzplatz-
+ * überschreibungen. Es gehört zur Fachdomäne der Sitzplatzverwaltung.
+ */
 class Booking extends AbstractModel
 {
     /** @use HasFactory<BookingFactory> */
@@ -114,6 +121,14 @@ class Booking extends AbstractModel
         });
     }
 
+    /**
+     * Liefert die Anzeigebezeichnung einer Anmeldung.
+     *
+     * Nachname und Vorname werden zusammengeführt; fehlende Werte werden
+     * übersprungen.
+     *
+     * @return string Anzeigebezeichnung der angemeldeten Person.
+     */
     public function getLabelAttribute(): string
     {
         $name = is_scalar($this->name) ? (string) $this->name : '';
@@ -122,6 +137,11 @@ class Booking extends AbstractModel
         return trim($name.($firstName !== '' ? ', '.$firstName : ''));
     }
 
+    /**
+     * Liefert die Standardwerte für eine neue Anmeldung.
+     *
+     * @return array<string, mixed> Leere Kontaktfelder und die Standard-Platzzahl.
+     */
     public function fillDefaults(): array
     {
         return [
@@ -136,6 +156,12 @@ class Booking extends AbstractModel
         ];
     }
 
+    /**
+     * Bestimmt die Inertia-Komponente für den Anmeldeeditor.
+     *
+     * @param  string  $page  Gewünschte Seite des Modell-Editors.
+     * @return string Pfad der Inertia-Komponente.
+     */
     public static function getVuePath(string $page)
     {
         return match ($page) {
@@ -152,6 +178,11 @@ class Booking extends AbstractModel
         return $this->belongsTo(Service::class);
     }
 
+    /**
+     * Erzeugt einen kurzen Buchungscode für eine Anmeldung.
+     *
+     * @return string Sechsstellige hexadezimale Kennung.
+     */
     public static function createCode(): string
     {
         return str_pad(dechex(rand(0x100000, 0xFFFFFF)), 6, '0', STR_PAD_LEFT);

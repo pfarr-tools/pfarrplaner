@@ -32,6 +32,11 @@ namespace App\Liturgy\ItemHelpers;
 
 use App\Models\Liturgy\Item;
 
+/**
+ * Stellt das gemeinsame liturgische Element für die Helferklassen bereit.
+ *
+ * Der Helfer kapselt die Daten eines Elements und erlaubt das Austauschen des bearbeiteten Elements.
+ */
 class AbstractItemHelper
 {
     /** @var Item Liturgy item handled by this helper. */
@@ -46,6 +51,11 @@ class AbstractItemHelper
         $this->item = $item;
     }
 
+    /**
+     * Gibt das liturgische Element zurück, das dieser Helfer bearbeitet.
+     *
+     * @return Item Verarbeitetes Element
+     */
     public function getItem(): Item
     {
         return $this->item;

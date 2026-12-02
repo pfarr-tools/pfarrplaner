@@ -30,6 +30,11 @@
 
 namespace App\Liturgy\PronounSets;
 
+/**
+ * Basisklasse für Fürwort-Sätze, die Platzhalter in liturgischen Texten durch geschlechtsspezifische Formen ersetzen.
+ *
+ * Die Zuordnung wird von den konkreten Sätzen geliefert und für große und kleine Anfangsbuchstaben angewandt.
+ */
 class AbstractPronounSet
 {
     /**

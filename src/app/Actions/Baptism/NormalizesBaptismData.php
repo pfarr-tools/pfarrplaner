@@ -38,7 +38,13 @@ use Carbon\Carbon;
 use DateTimeInterface;
 use Illuminate\Validation\ValidationException;
 
-/** Normalisiert Taufdaten einschließlich deutscher Datums- und Uhrzeitangaben. */
+/**
+ * Bereitet Taufdaten für die Validierung und Speicherung vor.
+ *
+ * Das Trait ergänzt fehlende Standardwerte, überträgt die Kirchengemeinde aus
+ * dem Gottesdienst, prüft die Schreibrechte und wandelt deutsche Datums- und
+ * Uhrzeitangaben in die Datenbankdarstellung um.
+ */
 trait NormalizesBaptismData
 {
     use ParsesGermanDatesTrait;

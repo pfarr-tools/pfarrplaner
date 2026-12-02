@@ -30,4 +30,9 @@
 
 namespace App\Liturgy\ItemHelpers;
 
+/**
+ * Signalisiert, dass für ein liturgisches Element kein passender Helfer gefunden wurde.
+ *
+ * Die Ausnahme wird beim Auflösen des datentypspezifischen Helfers ausgelöst.
+ */
 class ItemHelperNotFoundException extends \Exception {}

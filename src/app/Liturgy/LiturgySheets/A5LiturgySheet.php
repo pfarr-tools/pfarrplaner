@@ -30,6 +30,11 @@
 
 namespace App\Liturgy\LiturgySheets;
 
+/**
+ * Erzeugt den Ablaufplan im Format DIN A5 als PDF.
+ *
+ * Titel, Symbol und Seitenlayout werden von der Basisklasse für den Druck verwendet.
+ */
 class A5LiturgySheet extends AbstractLiturgySheet
 {
     protected $title = 'Ablaufplan (DIN A5)';

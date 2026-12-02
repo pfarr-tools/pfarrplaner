@@ -34,6 +34,14 @@ use App\Models\People\User;
 use Carbon\Carbon;
 use Illuminate\Support\Str;
 
+/**
+ * Erzeugt eindeutige, dateisystemfreundliche Namen für herunterladbare Dokumente.
+ *
+ * Der Dienst kombiniert Titel, Rufzeichen, Datum und Person zu einem Dateinamen,
+ * bereinigt Sonderzeichen und berücksichtigt die Zeitzone Europe/Berlin. Er wird
+ * von Export- und Druckfunktionen genutzt, damit erzeugte Dateien sortierbar und
+ * ohne Pfadkonflikte ablegbar sind.
+ */
 class FileNameService
 {
     /**

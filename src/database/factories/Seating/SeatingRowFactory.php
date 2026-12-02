@@ -39,6 +39,11 @@ class SeatingRowFactory extends Factory
 {
     protected $model = SeatingRow::class;
 
+    /**
+     * Erzeugt eine Sitzreihe in einem neu angelegten Sitzbereich mit zehn bis fünfzig Plätzen, einer Teilung und einer zufälligen Farbe.
+     *
+     * @return array<string, mixed> Attribute für eine Sitzreihe
+     */
     public function definition()
     {
         return [

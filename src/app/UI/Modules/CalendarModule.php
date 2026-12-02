@@ -30,6 +30,12 @@
 
 namespace App\UI\Modules;
 
+/**
+ * UI-Modul für den Kalender.
+ *
+ * Verknüpft die Kalenderansicht mit den Gottesdienst- und Terminrouten und
+ * markiert die zugehörigen Pfade als aktiv.
+ */
 class CalendarModule extends AbstractModule
 {
     protected $title = 'Kalender';
@@ -40,6 +46,14 @@ class CalendarModule extends AbstractModule
 
     protected $defaultRoute = 'calendar';
 
+    /**
+     * Ergänzt die Menüeinträge um den Kalender.
+     *
+     * Aktiv ist der Eintrag auf calendar*, service* und cal*.
+     *
+     * @param  array<int|string, mixed>  $items  Bereits vorhandene Menüeinträge.
+     * @return array<int|string, mixed> Erweiterte Menüeinträge.
+     */
     public function addItems(array $items): array
     {
         $items[] = [

@@ -35,6 +35,9 @@ use Illuminate\Broadcasting\InteractsWithSockets;
 use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
 
+/**
+ * Meldet einen geplanten neuen Gottesdienst samt der Eingabedaten, damit Listener vor dem Speichern auf die übergebenen Werte reagieren können.
+ */
 class ServiceBeforeStore
 {
     use Dispatchable, InteractsWithSockets, SerializesModels;

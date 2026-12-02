@@ -36,6 +36,12 @@ use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
+/**
+ * Verwaltet die zeitlich begrenzte Verantwortlichkeit für einen Vertretungspool.
+ *
+ * Der Datensatz verknüpft eine Person mit einem Pool und einem Gültigkeits-
+ * zeitraum und gehört zur Fachdomäne der Abwesenheitsverwaltung.
+ */
 class Poolmaster extends AbstractModel
 {
     protected $fillable = ['id',  'pool_id', 'user_id', 'start', 'end'];
@@ -90,6 +96,11 @@ class Poolmaster extends AbstractModel
         return false;
     }
 
+    /**
+     * Liefert die Anzeigebezeichnung der Poolverantwortlichkeit.
+     *
+     * @return string Poolname und Gültigkeitszeitraum.
+     */
     public function getLabelAttribute(): string
     {
         return ($this->pool !== null ? $this->pool->name.', ' : '').$this->start.'-'.$this->end;

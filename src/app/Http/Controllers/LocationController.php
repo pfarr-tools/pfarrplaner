@@ -36,7 +36,10 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 
 /**
- * Class LocationController
+ * Verwaltet Kirchorte über die generische CRUD-Basis.
+ *
+ * Ergänzt das Anlageformular um die Gemeinde aus der Anfrage und den Editor
+ * um alternative Kirchorte und die Sitzreihen des Ortes.
  *
  * @extends AbstractCRUDController<Location>
  */
@@ -55,6 +58,12 @@ class LocationController extends AbstractCRUDController
         $this->middleware('auth');
     }
 
+    /**
+     * Füllt einen neuen Kirchort mit der Gemeinde aus der Anfrage vor.
+     *
+     * @param  Request  $request  Anfrage mit dem optionalen Parameter city.
+     * @return array<string, mixed> Vorbelegte Felder des neuen Kirchorts.
+     */
     protected function preFillNewModel(Request $request): array
     {
         $data = parent::preFillNewModel($request);

@@ -38,8 +38,20 @@ use App\Models\People\User;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
 
+/**
+ * Ändert die Angaben einer Vertretung und ihrer zugeordneten Personen.
+ *
+ * Die Abwesenheitskennung bleibt unverändert, die Benutzerkennungen werden
+ * normalisiert. Sind Personen übermittelt, wird die Zuordnung synchronisiert;
+ * danach wird ein UpdatedReplacement-Ereignis ausgelöst.
+ */
 class UpdateReplacement extends AbstractUpdateAction implements UpdatesReplacements
 {
+    /**
+     * Gibt keine eigene Zielroute zurück.
+     *
+     * Vertretungen werden im Kontext der zugehörigen Abwesenheit bearbeitet.
+     */
     public function redirectTo(): string
     {
         return '';

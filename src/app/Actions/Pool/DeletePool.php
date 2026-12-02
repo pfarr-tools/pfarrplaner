@@ -38,6 +38,12 @@ use App\Models\People\User;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\Gate;
 
+/**
+ * Löscht einen Pool nach erfolgreicher Autorisierung.
+ *
+ * Das Entfernen aus der Datenbank wird von einem DeletedPool-Ereignis
+ * begleitet und über eine Erfolgsmeldung für die Anzeige quittiert.
+ */
 class DeletePool extends AbstractDeleteAction implements DeletesPools
 {
     /**

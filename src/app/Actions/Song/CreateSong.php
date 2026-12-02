@@ -38,8 +38,18 @@ use App\Models\People\User;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
 
+/**
+ * Legt ein neues Lied an und übernimmt Verse und Liederbücher.
+ *
+ * Nach Autorisierung und Validierung werden die Stammdaten gespeichert, die
+ * Beziehungen synchronisiert und die für die Bearbeitung nötigen Relationen
+ * geladen. Danach wird ein CreatedSong-Ereignis ausgelöst.
+ */
 class CreateSong extends AbstractCreateAction implements CreatesSongs
 {
+    /**
+     * Gibt die Verwaltungsübersicht der Lieder zurück.
+     */
     public function redirectTo(): string
     {
         return route('admin.songs.index');

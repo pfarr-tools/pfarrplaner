@@ -21,10 +21,21 @@ use App\Models\Rites\Wedding;
 use App\Models\Service;
 use Illuminate\Support\Facades\Gate;
 
+/**
+ * Legt eine neue Trauung mit den Standardwerten des Gottesdienstes an.
+ *
+ * Der Gottesdienst wird aus den Eingaben ermittelt und die Anlege-Berechtigung
+ * dafür geprüft. Nach dem Speichern wird ein CreatedWedding-Ereignis ausgelöst.
+ */
 class CreateWedding extends AbstractCreateAction implements CreatesWeddings
 {
     use NormalizesWeddingData;
 
+    /**
+     * Gibt keine eigene Zielroute zurück.
+     *
+     * Nach dem Anlegen einer Trauung wird die Übersicht des Starts verwendet.
+     */
     public function redirectTo(): string
     {
         return '';

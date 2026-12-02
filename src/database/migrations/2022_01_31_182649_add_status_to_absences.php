@@ -32,6 +32,11 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
+/**
+ * Ersetzt das alte Statusfeld der Abwesenheiten durch einen ausformulierten Workflow-Status.
+ *
+ * Neu sind Notizen von Verwaltung und Genehmigenden, deren Kennungen sowie Zeitpunkte für Prüfung und Genehmigung.
+ */
 class AddStatusToAbsences extends Migration
 {
     /**

@@ -83,7 +83,8 @@ return new class extends Migration
     }
 
     /**
-     * @param  string  $table  Table name.\n     * @param  string  $column  Column name.\n     * @return bool
+     * @param  string  $table  Table name.
+     * @param  string  $column  Column name.
      */
     public function isColumnNullable(string $table, string $column): bool
     {
@@ -186,7 +187,8 @@ return new class extends Migration
     }
 
     /**
-     * @param  string  $tableName  Table name.\n     * @param  string  $targetType  Target column type.\n     * @return void
+     * @param  string  $tableName  Table name.
+     * @param  string  $targetType  Target column type.
      */
     public function migrateUnconstrainedIdFields(string $tableName, string $targetType): void
     {

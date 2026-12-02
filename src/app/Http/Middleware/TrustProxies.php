@@ -34,7 +34,12 @@ use Illuminate\Http\Middleware\TrustProxies as Middleware;
 use Illuminate\Http\Request;
 
 /**
- * Class TrustProxies
+ * Vertrauenswürdige Proxies und Forwarded-Headers für die Anwendung.
+ *
+ * Die Standardeinstellung vertraut zunächst allen Proxies; der Konstruktor
+ * überschreibt sie mit der Konfiguration octane.trust_proxies. Ausgewertet
+ * werden die üblichen X-Forwarded-Headers einschließlich der AWS-ELB-Variante,
+ * damit hinter einem Reverse Proxy Protokoll, Host, Port und Client-IP stimmen.
  */
 class TrustProxies extends Middleware
 {
@@ -56,6 +61,11 @@ class TrustProxies extends Middleware
         Request::HEADER_X_FORWARDED_PROTO |
         Request::HEADER_X_FORWARDED_AWS_ELB;
 
+    /**
+     * Übernimmt die konfigurierten vertrauenswürdigen Proxies.
+     *
+     * @return void
+     */
     public function __construct()
     {
         /** @var array<int, string>|string|null $proxies */

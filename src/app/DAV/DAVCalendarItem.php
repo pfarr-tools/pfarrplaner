@@ -36,6 +36,13 @@ use Illuminate\Support\Str;
 use Sabre\VObject\Component\VCalendar;
 use Sabre\VObject\Component\VEvent;
 
+/**
+ * Repräsentiert einen CalDAV-Termin auf Basis eines Eloquent-Modells.
+ *
+ * Aus Titel, Zeitraum, Ort und Beschreibung wird ein iCalendar-VEVENT mit stabiler UID und ETag
+ * erzeugt. Die URI des Eintrags kodiert Modellklasse, Datensatz-ID und optionalen Eintragsschlüssel,
+ * sodass der Termin bei einer DAV-Anfrage wieder zugeordnet werden kann.
+ */
 class DAVCalendarItem
 {
     public const AUTO_WARNING = '<p><small>Bitte beachte: Dies ist ein automatisch vom Pfarrplaner erzeugter Eintrag. Änderungen können jederzeit ohne Vorwarnungen vom Pfarrplaner überschrieben werden.</small></p>';
@@ -156,6 +163,11 @@ class DAVCalendarItem
         return $object->getCalendarItem($tmp[2] ?? '');
     }
 
+    /**
+     * Liefert das iCalendar-Objekt mit dem erzeugten VEVENT.
+     *
+     * @return VCalendar Kalenderobjekt zur Serialisierung durch den DAV-Server.
+     */
     public function getVObject(): VCalendar
     {
         return $this->vObject;

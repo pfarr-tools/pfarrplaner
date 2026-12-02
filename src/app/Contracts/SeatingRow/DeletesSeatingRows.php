@@ -16,7 +16,19 @@ namespace App\Contracts\SeatingRow;
 use App\Models\People\User;
 use App\Models\Seating\SeatingRow;
 
+/**
+ * Vertrag für Dienste, die eine Sitzreihe löschen.
+ *
+ * Die Umsetzung prüft die Löschberechtigung und entfernt die Sitzreihe aus dem Sitzplan.
+ */
 interface DeletesSeatingRows
 {
+    /**
+     * Löscht eine Sitzreihe und meldet das Ergebnis.
+     *
+     * @param  User  $user  Handelnde Person, deren Löschberechtigung geprüft wird
+     * @param  SeatingRow  $seatingRow  Zu löschende Sitzreihe
+     * @return bool True, wenn die Sitzreihe gelöscht wurde, sonst false
+     */
     public function delete(User $user, SeatingRow $seatingRow): bool;
 }

@@ -40,8 +40,18 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 
+/**
+ * Legt eine neue Kirchengemeinde an und übernimmt die zugehörigen Bereiche.
+ *
+ * Nach Autorisierung und Validierung werden die Stammdaten gespeichert, die
+ * aus den Eingaben abgeleiteten Kindereinträge gesetzt und ein
+ * CreatedCity-Ereignis ausgelöst.
+ */
 class CreateCity extends AbstractCreateAction implements CreatesCities
 {
+    /**
+     * Gibt die Übersicht der Kirchengemeinden zurück.
+     */
     public function redirectTo(): string
     {
         return City::getSingleRoute('web', 'index');

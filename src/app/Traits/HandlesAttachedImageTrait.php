@@ -39,7 +39,11 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 /**
- * Handles uploaded images for model fields.
+ * Verarbeitet hochgeladene Bilder für Bildfelder eines Modells.
+ *
+ * Der Trait kümmert sich um Rechteprüfung, Speicherung im Storage-Disk und das Setzen
+ * des Bildpfads am Modell. Bilder können als Datei-Upload oder über eine externe URL
+ * übernommen werden; Antworten enthalten die URL für die Bildanzeige.
  */
 trait HandlesAttachedImageTrait
 {

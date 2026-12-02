@@ -32,6 +32,12 @@ namespace App\StudyHelpers;
 
 use Illuminate\Support\Str;
 
+/**
+ * Liest Predigtlinks von den Calwer Predigten online.
+ *
+ * Durchsucht die Ergebnisseiten in mehreren Schritten, bereinigt Titel und Datum der
+ * Einträge und ergänzt die gefundenen Links im Kalender unter dem jeweiligen Datum.
+ */
 class CalwerPredigtenStudyHelper extends AbstractStudyHelper
 {
     /** @var string */

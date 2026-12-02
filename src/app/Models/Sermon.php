@@ -39,6 +39,13 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
 
+/**
+ * Verwaltet eine Predigt mit Referenz, Text und Bild.
+ *
+ * Das Modell verknüpft die Predigt mit den Gottesdiensten, in denen sie
+ * gehalten wurde, und überträgt die Referenz auf zugehörige Beerdigungen,
+ * sofern dort noch kein Text hinterlegt ist.
+ */
 class Sermon extends Model
 {
     use HasAttachedImage;

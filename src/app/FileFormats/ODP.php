@@ -115,7 +115,8 @@ class ODP extends AbstractZIPBasedFileFormat
     }
 
     /**
-     * @param  string  $moduleName  Module name.\n     * @param  string  $basicCode  Basic source code.\n     * @return string
+     * @param  string  $moduleName  Module name.
+     * @param  string  $basicCode  Basic source code.
      */
     private function buildXba(string $moduleName, string $basicCode): string
     {

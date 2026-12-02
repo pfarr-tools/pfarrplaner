@@ -235,6 +235,13 @@ class FullTextLiturgySheet extends AbstractLiturgySheet
         $properties->setSubject('Komplette Liturgie');
     }
 
+    /**
+     * Ermittelt den Dateititel aus Gottesdienstitel und Predigttitel.
+     *
+     * Ohne gesetzten Gottesdienst wird der allgemeine Titel Volltext verwendet.
+     *
+     * @return string Dateititel ohne Dateiendung
+     */
     public function getFileTitle(): string
     {
         if ($this->service === null) {

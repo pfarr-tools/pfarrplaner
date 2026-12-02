@@ -30,20 +30,40 @@
 
 namespace App\Liturgy\SongBeamer;
 
+/**
+ * Repräsentiert die Datei Schedule.col mit den Einträgen des SongBeamer-Ablaufplans.
+ *
+ * Einträge werden als Konfigurationsblöcke in die Objektdatei geschrieben.
+ */
 class Schedule extends ObjectFile
 {
     protected $pathInZip = 'Schedule.col';
 
+    /**
+     * Initialisiert den Ablaufplan mit den vorgegebenen Einträgen.
+     *
+     * @param  array<array-key, array<string, mixed>|string>  $items  Vorgegebene Ablaufeinträge
+     */
     public function __construct($items = [])
     {
         parent::__construct('AblaufPlanItems', 'TAblaufPlanItems', $items);
     }
 
+    /**
+     * Gibt den festen Pfad der Ablaufdatei im ZIP-Archiv zurück.
+     *
+     * @return string Archivpfad Schedule.col
+     */
     public function getPathInZip(): string
     {
         return $this->pathInZip;
     }
 
+    /**
+     * Setzt den Pfad der Ablaufdatei im ZIP-Archiv.
+     *
+     * @param  string  $pathInZip  Neuer Archivpfad
+     */
     public function setPathInZip(string $pathInZip): void
     {
         $this->pathInZip = $pathInZip;

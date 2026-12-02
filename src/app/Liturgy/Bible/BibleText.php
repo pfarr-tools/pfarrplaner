@@ -30,6 +30,11 @@
 
 namespace App\Liturgy\Bible;
 
+/**
+ * Liest eine konfigurierte Bibeltextdatei und liefert Verse einer geparsten Perikope als Abschnitte.
+ *
+ * Bereits ausgegebene Verse werden innerhalb eines Aufrufs von get() nicht erneut geliefert.
+ */
 class BibleText
 {
     /** @var string */

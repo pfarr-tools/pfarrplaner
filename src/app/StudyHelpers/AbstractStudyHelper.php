@@ -35,6 +35,13 @@ use GuzzleHttp\Client;
 use Illuminate\Console\Command;
 use Illuminate\Support\Str;
 
+/**
+ * Basisklasse für Helfer, die aus externen Quellen Predigtlinks zu Kalendertagen sammeln.
+ *
+ * Stellt einen HTTP-Client, die Ausgabe über die aufrufende Konsolenanwendung und das
+ * Zusammenführen der gefundenen Links in die Studiendaten bereit. Konkrete Helfer lesen
+ * ihre Quelle in `read()` und ergänzen Links für einen einzelnen Tag in `getLinks()`.
+ */
 abstract class AbstractStudyHelper
 {
     /** @var string */

@@ -45,6 +45,11 @@ use PhpOffice\PhpWord\Element\TextRun;
 use PhpOffice\PhpWord\Shared\Converter;
 use PhpOffice\PhpWord\Style\Tab;
 
+/**
+ * Erzeugt ein gefaltetes Begleitblatt zur Predigt mit Terminen, Kontakten, Liedern und Texten.
+ *
+ * Das Blatt wird als Word-Dokument im Format DIN-lang an den Browser gesendet.
+ */
 class SermonHandoutLiturgySheet extends AbstractLiturgySheet
 {
     protected $title = 'Begleitblatt (Falzflyer DIN-lang)';
@@ -58,6 +63,12 @@ class SermonHandoutLiturgySheet extends AbstractLiturgySheet
     //    protected $configurationPage = 'Liturgy/LiturgySheets/A4WordSpecificLiturgySheetConfiguration';
     //    protected $configurationComponent = 'A4WordSpecificLiturgySheetConfiguration';
 
+    /**
+     * Erzeugt das Begleitblatt aus allen sechs Spalten und sendet es an den Browser.
+     *
+     * @param  Service  $service  Gottesdienst, zu dem das Begleitblatt gehört
+     * @return mixed Antwort mit dem Word-Dokument
+     */
     public function render(Service $service)
     {
 

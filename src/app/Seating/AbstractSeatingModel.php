@@ -46,11 +46,21 @@ class AbstractSeatingModel
     /** @var array<int, Booking> */
     protected $bookings = [];
 
+    /**
+     * Liefert den Klassenschlüssel des Sitzverfahrens.
+     *
+     * @return string Klassenname ohne Namensraum, verwendet als Modellkennung.
+     */
     public function getKey(): string
     {
         return str_replace('App\\Seating\\', '', basename(get_called_class()));
     }
 
+    /**
+     * Liefert den Anzeigenamen des Sitzverfahrens.
+     *
+     * @return string Titel für Auswahllisten und Ausgaben.
+     */
     public function getTitle(): string
     {
         return $this->title;

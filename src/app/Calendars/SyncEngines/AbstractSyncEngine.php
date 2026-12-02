@@ -54,36 +54,71 @@ abstract class AbstractSyncEngine
     /** @var AbstractCalendar */
     protected $calendar = null;
 
+    /**
+     * Initialisiert die Synchronisation mit der zu verwendenden Kalenderverbindung.
+     *
+     * @param  CalendarConnection  $calendarConnection  Verbindung, deren Einträge synchronisiert werden.
+     */
     public function __construct(CalendarConnection $calendarConnection)
     {
         $this->setCalendarConnection($calendarConnection);
     }
 
+    /**
+     * Liefert das Präfix, das erzeugten Kalendereinträgen vorangestellt wird.
+     *
+     * @return string Präfix zur Kennzeichnung der von Pfarrplaner stammenden Einträge.
+     */
     public function getPrefix(): string
     {
         return $this->prefix;
     }
 
+    /**
+     * Setzt das Präfix für neu erzeugte Kalendereinträge.
+     *
+     * @param  string  $prefix  Präfix, das künftigen Einträgen vorangestellt wird.
+     */
     public function setPrefix(string $prefix): void
     {
         $this->prefix = $prefix;
     }
 
+    /**
+     * Liefert die Kalenderverbindung, über die synchronisiert wird.
+     *
+     * @return CalendarConnection|null Aktive Verbindung oder null, falls noch keine gesetzt ist.
+     */
     public function getCalendarConnection(): ?CalendarConnection
     {
         return $this->calendarConnection;
     }
 
+    /**
+     * Hinterlegt die Kalenderverbindung für alle folgenden Synchronisationsläufe.
+     *
+     * @param  CalendarConnection  $calendarConnection  Verbindung mit Zugangsdaten und Optionen.
+     */
     public function setCalendarConnection(CalendarConnection $calendarConnection): void
     {
         $this->calendarConnection = $calendarConnection;
     }
 
+    /**
+     * Liefert den externen Kalender, auf dem Einträge gelesen und geschrieben werden.
+     *
+     * @return AbstractCalendar|null Kalenderadapter oder null, solange keiner gesetzt ist.
+     */
     public function getCalendar(): ?AbstractCalendar
     {
         return $this->calendar;
     }
 
+    /**
+     * Hinterlegt den Kalenderadapter, über den Einträge erzeugt, geändert und gelöscht werden.
+     *
+     * @param  AbstractCalendar  $calendar  Kalenderadapter des externen Systems.
+     */
     public function setCalendar(AbstractCalendar $calendar): void
     {
         $this->calendar = $calendar;

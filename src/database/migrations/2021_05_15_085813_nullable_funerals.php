@@ -32,6 +32,11 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
+/**
+ * Macht Angaben zu Verstorbenen und Angehörigen in Bestattungen optional.
+ *
+ * Damit können auch unvollständige Datensätze erfasst werden, ohne Pflichtfelder zu verletzen.
+ */
 class NullableFunerals extends Migration
 {
     /**

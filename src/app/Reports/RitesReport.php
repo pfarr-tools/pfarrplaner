@@ -194,6 +194,16 @@ class RitesReport extends AbstractWordDocumentReport
         $run->addText($title, ['name' => 'Yanone Kaffeesatz', 'size' => 20, 'bold' => true]);
     }
 
+    /**
+     * Erzeugt einen Textabsatz mit Tabstopps für die Liste der Kasualien.
+     *
+     * Der Absatz erhält rechtsbündige und zwei weitere Tabstopps, damit Datum,
+     * Name und Kopplung an den Gottesdienst im Word-Dokument sauber
+     * ausgerichtet werden.
+     *
+     * @param  Section  $section  Abschnitt, in den der Textlauf eingefügt wird.
+     * @return TextRun Neuer Textlauf mit den konfigurierten Tabstopps.
+     */
     public function getListRun(Section $section): TextRun
     {
         return $section->addTextRun([

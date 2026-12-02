@@ -46,6 +46,15 @@ class RitesController extends Controller
         $this->middleware('auth');
     }
 
+    /**
+     * Zeigt die Übersicht der Kasualien.
+     *
+     * Die gespeicherte Startbildschirm-Konfiguration des angemeldeten Benutzers
+     * wird an die Inertia-Seite übergeben; ohne Anmeldung endet die Anfrage
+     * mit HTTP 401.
+     *
+     * @return Response Inertia-Antwort mit der Kasualienübersicht.
+     */
     public function index(): Response
     {
         $user = Auth::user();

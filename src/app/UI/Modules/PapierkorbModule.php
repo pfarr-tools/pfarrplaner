@@ -15,6 +15,12 @@ namespace App\UI\Modules;
 
 use App\Http\Controllers\PapierkorbController;
 
+/**
+ * UI-Modul für den Papierkorb.
+ *
+ * Der Menüeintrag wird nur angezeigt, wenn der angemeldete Benutzer in
+ * mindestens einer Gemeinde schreibberechtigt ist.
+ */
 class PapierkorbModule extends AbstractModule
 {
     protected $title = 'Papierkorb';
@@ -25,6 +31,11 @@ class PapierkorbModule extends AbstractModule
 
     protected $defaultRoute = 'admin.trash.index';
 
+    /**
+     * Prüft, ob der Papierkorb für den angemeldeten Benutzer verfügbar ist.
+     *
+     * @return bool true bei Schreibrechten in mindestens einer Gemeinde.
+     */
     public function isActive(): bool
     {
         $user = auth()->user();
@@ -32,6 +43,12 @@ class PapierkorbModule extends AbstractModule
         return $user !== null && PapierkorbController::hasAdminModuleAccess($user);
     }
 
+    /**
+     * Ergänzt die Menüeinträge um den Papierkorb.
+     *
+     * @param  array<int|string, mixed>  $items  Bereits vorhandene Menüeinträge.
+     * @return array<int|string, mixed> Erweiterte Menüeinträge.
+     */
     public function addItems(array $items): array
     {
         $items[] = [

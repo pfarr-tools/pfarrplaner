@@ -34,8 +34,20 @@ use App\Models\Seating\Booking;
 use App\Models\Service;
 use Illuminate\Validation\Validator;
 
+/**
+ * Stellt benutzerdefinierte Validierungsregeln für Sitzplatzbuchungen bereit.
+ *
+ * Die Regeln fragen den Sitzplatzfinder des jeweiligen Gottesdienstes, ob eine Buchung
+ * platziert beziehungsweise geändert werden kann.
+ */
 class SeatingValidators
 {
+    /**
+     * Registriert die Sitzplatzregeln am Validator.
+     *
+     * Die Basisklasse enthält keine Registrierung; konkrete Implementierungen ergänzen
+     * hier die benötigten Validator-Erweiterungen.
+     */
     public static function register(): void {}
 
     /**

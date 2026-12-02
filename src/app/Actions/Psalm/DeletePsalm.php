@@ -37,13 +37,29 @@ use App\Models\Liturgy\Psalm;
 use App\Models\People\User;
 use Illuminate\Support\Facades\Gate;
 
+/**
+ * Löscht einen Psalm nach erfolgreicher Autorisierung.
+ *
+ * Das Entfernen aus der Datenbank wird von einem DeletedPsalm-Ereignis
+ * begleitet und über eine Erfolgsmeldung für die Anzeige quittiert.
+ */
 class DeletePsalm extends AbstractDeleteAction implements DeletesPsalms
 {
+    /**
+     * Gibt die Übersicht der Psalmen zurück.
+     */
     public function redirectTo(): string
     {
         return route('admin.psalms.index');
     }
 
+    /**
+     * Löscht den übergebenen Psalm.
+     *
+     * @param  User  $user  Benutzer, dessen Löschberechtigung geprüft wird.
+     * @param  Psalm  $psalm  Zu löschender Psalm.
+     * @return bool|null Ergebnis des Datenbanklöschvorgangs.
+     */
     public function delete(User $user, Psalm $psalm): ?bool
     {
         Gate::forUser($user)->authorize('delete', $psalm);
