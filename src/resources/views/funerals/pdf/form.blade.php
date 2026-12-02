@@ -1,6 +1,6 @@
 <html lang="de">
 <head>
-    <style>
+    <style nonce="{{ $cspNonce ?? '' }}">
         @page {
             margin-top: 9mm;
             margin-bottom: 9mm;

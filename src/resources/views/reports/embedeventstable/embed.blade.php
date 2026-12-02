@@ -1,4 +1,4 @@
-<style id="buttonstyles">
+<style nonce="{{ $cspNonce ?? '' }}" id="buttonstyles">
     .events-list-table tr.hoverable:hover {
         background-color: #B76FA5;
         cursor: pointer;

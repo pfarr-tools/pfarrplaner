@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="de">
 <head>
-    <style>
+    <style nonce="{{ $cspNonce ?? '' }}">
         @font-face {
             font-face-name: 'Sarabun Light';
         }

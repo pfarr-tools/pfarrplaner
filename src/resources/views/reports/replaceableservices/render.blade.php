@@ -1,6 +1,6 @@
 <html lang="de">
 <head>
-    <style>
+    <style nonce="{{ $cspNonce ?? '' }}">
         body,
         * {
             font-family: 'sarabunlightbunlight', sans-serif;

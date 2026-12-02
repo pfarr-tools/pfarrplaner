@@ -1,12 +1,12 @@
 @foreach ($services as $service)
-    <div class="service-entry @can('update', $service) editable @endcan
+    <a class="service-entry @can('update', $service) editable @endcan
             @if ($service->participants->contains(Auth::user())) mine @endif
             @canany(['gd-kasualien-nur-statistik', 'gd-kasualien-lesen']) @if ($service->funerals->count()) funeral @endif @endcanany
                     "
         @can('update', $service)
             style="cursor: pointer;"
             title="Klicken, um diesen Eintrag zu bearbeiten"
-            onclick="window.location.href='{{ route('service.edit', $service->slug) }}';"
+            href="{{ route('service.edit', $service->slug) }}"
             @endcan>
         @if (!is_object($service->location))
             <div class="service-time service-special-time">
@@ -85,5 +85,5 @@
                 </div>
             @endif
         @endcanany
-    </div>
+    </a>
 @endforeach

@@ -2,10 +2,13 @@
 	root * /var/www/html/public
 	encode gzip
 	header {
-		Content-Security-Policy "frame-ancestors 'self';"
 		X-Content-Type-Options nosniff
 		X-Frame-Options SAMEORIGIN
 	}
+	@frameable {
+		path_regexp frameable ^/(services/embed|user/embed|mitfeiern|report/[^/]+/embed)(/|$)
+	}
+	header @frameable -X-Frame-Options
 	@immutable_assets path /build/*
 	header @immutable_assets Cache-Control "public, max-age=31536000, immutable"
 	@immutable_bible path /bible/text/*

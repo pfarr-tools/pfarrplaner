@@ -1,4 +1,4 @@
-<script defer>
+<script nonce="{{ $cspNonce ?? '' }}" defer>
     document.addEventListener("DOMContentLoaded", function(event) {
         fetch({{ \Illuminate\Support\Js::from($url) }}).then((res) => {
             return res.text();

@@ -177,7 +177,7 @@
         @endforeach
     </ul>
 
-    <script>
+    <script nonce="{{ $cspNonce ?? '' }}">
         $('head').append(
             '<link rel="stylesheet" type="text/css" href="https://use.fontawesome.com/releases/v5.7.1/css/all.css">');
 

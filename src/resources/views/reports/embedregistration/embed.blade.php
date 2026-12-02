@@ -108,7 +108,7 @@
     </div>
     @if ($noScript == 0)
         <script src="https://code.jquery.com/jquery-3.3.1.min.js" type="text/javascript"></script>
-        <script defer>
+        <script nonce="{{ $cspNonce ?? '' }}" defer>
             var blockSubmission = false;
 
             $(document).ready(function() {

@@ -69,10 +69,9 @@
                                     class="fas fa-cogs"></i></a>
                         </li>
                         <li class="nav-item">
-                            <a class="btn btn-navbar" href="{{ route('logout') }}"
-                                onclick="event.preventDefault(); document.getElementById('legacy-logout-form').submit();">
+                            <button type="submit" form="legacy-logout-form" class="btn btn-navbar">
                                 <i class="fa fa-power-off"></i><span class="d-none d-md-inline"> Abmelden</span>
-                            </a>
+                            </button>
                         </li>
                         <form id="legacy-logout-form" action="{{ route('logout') }}" method="POST" style="display: none;">
                             @csrf
@@ -209,7 +208,7 @@
     <!-- REQUIRED SCRIPTS -->
 
     <!-- jQuery -->
-    <script>
+    <script nonce="{{ $cspNonce ?? '' }}">
         @auth
         window.Laravel = {{ Illuminate\Support\Js::from([
             'csrfToken' => csrf_token(),
@@ -223,6 +222,21 @@
         window.Laravel.loggedIn = {{ Illuminate\Support\Js::from(!Auth::guest()) }};
         window.Laravel.timeout = {{ config('session.lifetime') * 60000 - 30000 }};
         window.Laravel.expires = new Date('{!! \Carbon\Carbon::now()->addMinutes((int) config('session.lifetime'))->toIso8601String() !!}');
+
+        document.addEventListener('click', function(event) {
+            const confirmLink = event.target.closest('a[data-confirm]');
+            if (confirmLink && !window.confirm(confirmLink.dataset.confirm || '')) {
+                event.preventDefault();
+            }
+
+            const copyButton = event.target.closest('[data-copy-target]');
+            if (!copyButton) return;
+            const field = document.getElementById(copyButton.dataset.copyTarget || '');
+            if (!field) return;
+            field.focus();
+            field.select();
+            document.execCommand('copy');
+        });
 
         window.setTimeout(function() {
             if (window.Laravel.loggedIn) {
@@ -238,7 +252,7 @@
     <!-- other libraries -->
     @yield('scripts')
     @if (env('MATOMO_SITE') > 0)
-        <script>
+        <script nonce="{{ $cspNonce ?? '' }}">
             var _paq = window._paq || [];
             /* tracker methods like "setCustomDimension" should be called before "trackPageView" */
             _paq.push(['trackPageView']);

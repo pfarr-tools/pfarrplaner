@@ -7,7 +7,7 @@
     <title>@yield('title')</title>
 
     <!-- Styles -->
-    <style>
+    <style nonce="{{ $cspNonce ?? '' }}">
         html,
         body {
             background-color: #fff;

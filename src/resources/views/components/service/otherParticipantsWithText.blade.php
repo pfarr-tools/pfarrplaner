@@ -50,4 +50,4 @@
     <button class="btn btn-secondary" id="btnAddMinistryRow"><span class="fa fa-plus"></span> Weiteren Dienst
         hinzufügen</button>
 </div>
-<script></script>
+<script nonce="{{ $cspNonce ?? '' }}"></script>

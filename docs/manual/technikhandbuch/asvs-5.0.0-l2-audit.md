@@ -10,9 +10,11 @@ Diese Auswahl ist eine interne Risikoeinschätzung. Sie ist weder eine unabhäng
 
 - Standard: [OWASP ASVS 5.0.0](https://github.com/OWASP/ASVS/tree/v5.0.0), offizieller CSV-Export unter `5.0/docs_en/OWASP_Application_Security_Verification_Standard_5.0.0_en.csv`.
 - Prüfumfang: alle 253 Anforderungen, die der offiziellen Quelle Level 1 oder 2 zuordnet, einschließlich Weboberfläche und API. Betriebs- und Deployment-Anforderungen werden einbezogen, soweit sie die Sicherheitskontrollen der Anwendung betreffen.
-- Inventur erstellt am: 2026-12-01.
+- Inventur erstellt am: 2026-12-01, systematisch bewertet am 2026-12-02.
 - Matrix: [`asvs-5.0.0-l2-checkliste.csv`](asvs-5.0.0-l2-checkliste.csv).
-- Umsetzung der offenen Bewertung: [GitHub-Issue #225](https://github.com/pfarr-tools/pfarrplaner/issues/225).
+- Kapitelweise Bewertungen mit Belegen: [`docs/security/asvs-evaluations/`](../../security/asvs-evaluations/).
+- Stand der Matrix: 253 Anforderungen bewertet, davon 66 `erfüllt`, 121 `geprüft`, 66 `lücke` und 0 `offen`. Bestätigte Lücken haben eigene Folge-Issues; die vier extern nicht bewertbaren TLS-Anforderungen sind mit Prüfauftrag #299 dokumentiert.
+- Umsetzung der Bewertung: [GitHub-Issue #225](https://github.com/pfarr-tools/pfarrplaner/issues/225).
 
 OWASP veröffentlicht ASVS unter CC BY-SA 4.0. Die Matrix übernimmt nur IDs, Level und Kapitel-/Abschnittsbezeichnungen, keine Anforderungstexte. Quelle ist der fest versionierte OWASP-Tag `v5.0.0`; die offizielle Projektseite nennt 5.0.0 als stabile Ausgabe und das GitHub-Repository als maßgebliche Quelle.
 
@@ -31,4 +33,4 @@ Ungeprüfte Einträge werden nicht als erfüllt oder nicht anwendbar interpretie
 
 Vor einem größeren Sicherheitsrelease und nach wesentlichen Änderungen an Authentifizierung, Sitzungen, Berechtigungen, APIs, Dateiverarbeitung oder Infrastruktur wird die Matrix erneut geprüft. Bei einem ASVS-Update wird die neue Anforderungsliste in einem eigenen Änderungsschritt übernommen; Versionswechsel dürfen IDs und Nachweise nicht stillschweigend vermischen.
 
-Die offene Bestandsaufnahme ist in [#225](https://github.com/pfarr-tools/pfarrplaner/issues/225) nachzuverfolgen. Der allgemeine Sicherheitsaudit und konkrete vorhandene Kontrollen stehen im [Sicherheitsaudit](sicherheitsaudit.md).
+Die bewertete Bestandsaufnahme und ihre Folge-Issues sind in [#225](https://github.com/pfarr-tools/pfarrplaner/issues/225) nachverfolgt; neue Abweichungen werden dort ergänzt. Der allgemeine Sicherheitsaudit und konkrete vorhandene Kontrollen stehen im [Sicherheitsaudit](sicherheitsaudit.md).

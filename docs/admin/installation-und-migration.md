@@ -19,6 +19,35 @@ Produktionsumgebung dafür umstellen. Produktionsinstallationen sollen keine
 Composer-Entwicklungsabhängigkeiten enthalten. Nach einem Update lässt sich
 die Sperre ohne Anmeldung mit `GET /_dusk/user` prüfen: Erwartet wird HTTP 404.
 
+## Content Security Policy
+
+Die Anwendung sendet für HTML-Antworten eine vollständige Content Security
+Policy im **erzwungenen** Modus (`Content-Security-Policy`). Die Quellenliste
+liegt in `src/config/csp.php`; Inventur, Nonce-Verfahren und die beiden engen
+Ausnahmen für Einbettungen stehen im
+[Sicherheitsaudit](../manual/technikhandbuch/sicherheitsaudit.md#content-security-policy).
+
+`CSP_ENFORCE` ist standardmäßig `true`. Wenn nach einem Update unerwartet
+Ressourcen blockiert werden, setzen Sie in der `.env` der betroffenen Umgebung:
+
+```env
+CSP_ENFORCE=false
+```
+
+Anschließend die Dienste mit der vorhandenen Umgebung neu erstellen:
+
+```sh
+./planer up -d --force-recreate app horizon scheduler
+```
+
+Die Anwendung sendet dann wieder nur `Content-Security-Policy-Report-Only`;
+Datenbank und Objektspeicher bleiben unverändert, ein Image-Rollback ist für
+diesen Schalter nicht nötig. Der Caddy ergänzt bewusst keinen eigenen
+`Content-Security-Policy`-Header, weil er die Anwendungspolicy überschreiben
+würde. Auf öffentlichen Einbettungspfaden entfernt er zusätzlich
+`X-Frame-Options`, damit diese Seiten weiterhin in fremden Seiten eingebettet
+werden können.
+
 ## Zielstruktur und Erstinstallation
 
 Die Betriebsdateien liegen am Repository-Root, der Laravel-Code unter

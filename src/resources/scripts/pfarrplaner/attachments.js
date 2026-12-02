@@ -61,6 +61,19 @@ function addAttachmentRow() {
     })
 }
 
+/**
+ * Fügt über den Button eine neue Anhangzeile hinzu.
+ *
+ * @param {JQuery.ClickEvent} event Ausgelöstes Klick-Ereignis.
+ * @returns {void}
+ */
+function handleAddAttachmentRow(event) {
+    event.preventDefault()
+    addAttachmentRow()
+}
+
+$(document).on('click', '[data-add-attachment-row]', handleAddAttachmentRow)
+
 $(document).ready(function () {
     addAttachmentRow()
 })

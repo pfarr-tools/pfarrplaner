@@ -18,8 +18,7 @@
             <div class="error-reference">
                 <span>Fehlerreferenz</span>
                 <code id="error-reference">{{ $reference }}</code>
-                <button type="button" class="copy-button"
-                    onclick="navigator.clipboard?.writeText(document.getElementById('error-reference').textContent)">
+                <button type="button" class="copy-button" data-copy-error-reference>
                     Kopieren
                 </button>
             </div>
@@ -60,6 +59,13 @@
 
         <a class="back-link" href="{{ url('/') }}">Zurück zu Pfarrplaner</a>
     </div>
+    @if ($reference)
+        <script nonce="{{ $cspNonce ?? '' }}">
+            document.querySelector('[data-copy-error-reference]')?.addEventListener('click', () => {
+                navigator.clipboard?.writeText(document.getElementById('error-reference')?.textContent ?? '')
+            })
+        </script>
+    @endif
 @endsection
 @section('button')
     <span class="error-code-label">Fehler 500</span>

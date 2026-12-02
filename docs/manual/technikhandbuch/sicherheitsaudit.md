@@ -19,11 +19,116 @@ Geprüft wurden insbesondere:
 
 ## Content Security Policy
 
-HTML-Antworten erhalten eine zunächst nicht erzwingende `Content-Security-Policy-Report-Only`. Sie definiert Fallback-, Formular-, Frame-, Skript-, Style-, Bild-, Schrift-, Verbindungs-, Medien- und Worker-Quellen. Der erste Quellenkatalog basiert auf den derzeitigen Blade-Templates, den externen Integrationen und dem konfigurierten Soketi-Endpunkt. Skript- und Style-Elemente ohne passende Quelle werden gemeldet, aber noch nicht blockiert. `style-src-attr 'unsafe-inline'` bleibt als ausdrücklich begrenzte Ausnahme für datengetriebene Vue-Styles bestehen; für Skripte wird kein `unsafe-inline` zugelassen.
+HTML-Antworten erhalten eine vollständige, **erzwungene** CSP über den Header
+`Content-Security-Policy`. Sie wird aus `src/config/csp.php` von der globalen
+Middleware `ContentSecurityPolicyReportOnly` erzeugt. `CSP_ENFORCE` ist
+standardmäßig `true`; `CSP_ENFORCE=false` schaltet auf den Report-Only-Header
+zurück und ist der dokumentierte Rollback (siehe Betriebshandbuch). Der Caddy
+setzt keinen eigenen `Content-Security-Policy`-Header mehr, damit er die
+Anwendungspolicy nicht überschreibt.
 
-Browserberichte gehen an `POST /csp-report`. Der Endpunkt ist schreibgeschützt, auf 30 Anfragen pro Minute begrenzt und wegen des browsergesteuerten, nicht authentifizierten Report-POSTs von der CSRF-Prüfung ausgenommen. Der Controller verwirft Berichte über 8 KiB und protokolliert nur Direktive, Schema/Ursprung der blockierten Quelle und einen gekürzten Hash des Dokumentpfads. Vollständige URLs, Querystrings und Rohberichte werden nicht gespeichert.
+### Quelleninventar
 
-Die Policy wird erst nach Auswertung realer Browserberichte und Prüfung der bewusst öffentlichen Einbettungsabläufe erzwungen. Eine Report-Only-Meldung ist kein Beleg für eine blockierte Anfrage. Der aktuelle Stand und die offenen Arbeiten sind in [Issue #223](https://github.com/pfarr-tools/pfarrplaner/issues/223) dokumentiert.
+Die folgende Tabelle ist die verbindliche Grundlage für Erweiterungen. Neue Quellen
+werden nur aufgenommen, wenn ein konkreter Aufruf in Blade, Vue oder der
+Proxy-Schicht nachgewiesen ist. Es gibt keine pauschalen Wildcards.
+
+| Direktive | Erlaubte Quellen | Nachweis |
+| --- | --- | --- |
+| `default-src` | `'self'` | Vite-Bundles unter `/build`, lokale Skripte und Bilder. |
+| `base-uri`, `form-action` | `'self'` | Keine fremden Formularziele oder Basis-URLs, auch nicht auf Anmeldeseiten. |
+| `frame-ancestors` | `'self'` | Verhindert das Einbetten der Oberfläche auf fremden Seiten. |
+| `object-src` | `'none'` | Keine Plug-in-Objekte in der Oberfläche. |
+| `script-src` | `'self'`, `nonce-<pro Antwort>`, `cdnjs.cloudflare.com`, `cdn.datatables.net`, `cdn.jsdelivr.net`, `code.jquery.com`, `maxcdn.bootstrapcdn.com`, `use.fontawesome.com`, `www.google.com`, `www.gstatic.com`, `matomo.pfarrplaner.de` | jQuery, Moment und Tempusdominus in den Legacy-Layouts, Bootstrap auf der öffentlichen Liturgieseite, reCAPTCHA auf `was-ist-der-pfarrplaner`, Matomo nur bei gesetztem `MATOMO_SITE`, DataTables im Entwicklungs-Log-Viewer. Die Nonce gilt nur für die von der Middleware freigegebenen Inline-Skripte. |
+| `style-src` | `'self'`, `nonce-<pro Antwort>`, `'unsafe-hashes'` mit festen Hashes und dieselben CDN-Hosts wie `script-src` ohne Such- und Tracking-Hosts | Stylesheet-Links in den Legacy-Layouts, öffentlichen Ansichten und eingebetteten Berichten sowie `@import`-Regeln in SCSS. `'unsafe-hashes'` ist auf wenige feste, aus dem Vue-Bundle stammende Inline-Style-Ausdrücke begrenzt und erlaubt keine beliebige Inline-Ausführung; der ZAP-Hinweis `CSP: style-src unsafe-hashes` ist erwartet und dokumentiert. |
+| `style-src-attr` | `'unsafe-inline'` | Bewusst begrenzte Ausnahme für datengetriebene Inline-Style-Attribute in Vue-Komponenten; kein `unsafe-inline` für `script-src` oder `style-src`. |
+| `img-src` | `'self'`, `data:`, `blob:`, `backend.online-geplant.de`, `cdn.pixabay.com`, `wochenspruch.pfarr.tools`, `www.kirchenjahr-evangelisch.de`, `www.pfarrplaner.de` | Veranstaltungsbilder in Einbettungen, Pixabay-Vorschau im Datei-Uploader, Wochenspruch in Newsletter-Vorschauen, Liturgiebilder und der Lade-Spinner der Streaming-Einbettung. |
+| `font-src` | `'self'`, `data:`, `cdnjs.cloudflare.com`, `code.ionicframework.com`, `maxcdn.bootstrapcdn.com`, `use.fontawesome.com` | Icon-Fonts der extern geladenen Stylesheets. |
+| `connect-src` | `'self'`, Soketi-Origin aus `PUSHER_SCHEME`/`SOKETI_PORT` und aktuellem Host, `matomo.pfarrplaner.de`, `www.google.com` | Inertia- und API-Anfragen, private Broadcast-Kanäle, Matomo-Tracking und reCAPTCHA-Anfragen. Die Origin wird aus der Anfrage berechnet, weil Caddy sie nicht kennt. |
+| `frame-src` | `'self'`, `www.google.com`, `www.gstatic.com`, `www.youtube.com`, `www.youtube-nocookie.com` | reCAPTCHA-Rahmen und die YouTube-Einbettung der Streaming-Ausgabe. |
+| `media-src` | `'self'`, `data:`, `blob:`, `demo.pfarrplaner.de` | `demo.pfarrplaner.de` ist die im DemoBuilder tatsächlich gesetzte Aufzeichnungs-Origin; auf Einbettungsrouten entfällt die Direktive (siehe unten). |
+| `worker-src` | `'self'`, `blob:` | Aus Blobs erzeugte Worker. |
+
+Nicht mehr aufgenommen wurden `www.recaptcha.net` und die YouTube-Thumbnail-Hosts
+`i.ytimg.com`/`img.youtube.com`, weil sie in keinem ausgelieferten Template oder
+Vue-Pfad vorkommen. Sie werden bei entsprechenden Meldungen gezielt ergänzt.
+
+Zwei bewusst enge Ausnahmen betreffen ausschließlich öffentliche
+Einbettungsrouten (`/services/embed/*`, `/user/embed/*`, `/mitfeiern/*`,
+`/report/*/embed`):
+
+- Auf allen diesen Pfaden entfällt `frame-ancestors`, weil die Endpunkte
+  Produktfunktion sind und in fremden Seiten eingebettet werden. Statt einer
+  Wildcard wird die Direktive nur dort weggelassen; der Caddy entfernt für
+  diese Pfade zusätzlich `X-Frame-Options`.
+- Auf den Berichtseinbettungen (`/services/embed/*`, `/report/*/embed`)
+  entfällt `media-src`, weil `recording_url` ein benutzerdefinierter
+  Audio-Link ist und keine feste Origin existiert. Ein `https:`-Schema-Platzhalter
+  wäre eine pauschale Wildcard und wird nicht verwendet.
+
+### Inline-Ausführung
+
+Die Middleware erzeugt pro Antwort eine kryptografische Nonce, gibt sie als
+`$cspNonce` an alle Views und ergänzt `script-src` und `style-src` um
+`nonce-<Wert>`. Alle ausgelieferten Inline-`<script>`- und `<style>`-Elemente
+tragen `nonce="{{ $cspNonce }}"`. Das betrifft `@routes()` beziehungsweise
+dessen direkten `BladeRouteGenerator`-Aufruf und `window.Laravel` in
+`app.blade.php`, die Sitzungs- und Matomo-Bootstrap-Skripte in
+`layouts/app.blade.php` sowie ältere Formular- und Einbettungsvorlagen.
+`style-src-attr 'unsafe-inline'` bleibt als eng begrenzte Ausnahme für
+datengetriebene Vue-Style-Attribute bestehen; `script-src 'unsafe-inline'`,
+`style-src 'unsafe-inline'` und `unsafe-eval` werden nicht verwendet.
+
+Inline-Event-Handler wurden an der Ursache entfernt: Logout-Links sind jetzt
+Formular-Buttons, Bestätigungs- und Kopieraktionen laufen über
+`data-*`-Attribute und delegierte Event-Listener in `layouts/app.blade.php` sowie in
+`attachments.js`, und die Einbettung nutzt einen registrierten Listener statt
+eines dynamisch benannten `onclick`.
+
+### Entscheidung für die Umsetzung in Laravel
+
+Die vollständige Policy liegt in der Anwendung, nicht im Caddy. Nur die
+Anwendung kennt die konfigurierte Soketi-Origin, den `MATOMO_SITE`-Schalter und
+die Nonce der Antwort, und nur dort liegen der Report-Endpunkt und der
+Modus-Umschalter (`CSP_ENFORCE`). Die Middleware ist pro Anfrage zustandslos und
+damit auch unter Octane sicher. Der Caddy setzt keinen eigenen
+`Content-Security-Policy`-Header mehr, weil ein solcher Header die
+Anwendungspolicy überschreiben würde; `X-Content-Type-Options` und
+`X-Frame-Options` bleiben für statische und proxierte Antworten erhalten,
+wobei `X-Frame-Options` auf Einbettungspfaden gezielt entfernt wird. Die
+ZAP-Test-Caddyfile spiegelt diese Konfiguration.
+
+### Ausrollung und Erzwingung
+
+Die vollständige CSP ist jetzt **erzwungen**; `CSP_ENFORCE` ist standardmäßig
+`true`. Die Inline-Ausführung ist über Nonces freigegeben, Inline-Event-Handler
+sind entfernt, und die beiden rechtmäßigen Einbettungsfälle sind eng begrenzt
+ausgenommen. Vor dem Rollout wurden die E2E-Suite im Erzwingungsmodus und die
+ZAP-Baseline ausgeführt; `csp.spec.js` prüft dabei, dass Anmeldung und
+Startseite keine CSP-Verstöße erzeugen.
+
+**Rollback:** `CSP_ENFORCE=false` in der `.env` der betroffenen Umgebung
+setzen und die App-, Horizon- und Scheduler-Dienste mit der vorhandenen
+Umgebung neu erstellen. Die Middleware sendet dann wieder
+`Content-Security-Policy-Report-Only`; eine Datenbankänderung oder ein
+Image-Rollback ist dafür nicht nötig. Der Caddy sendet unverändert keine eigene
+CSP. Vor einem Produktiv-Update gelten weiterhin Backup und verifizierter
+Wiederherstellungspfad; Berichte des Report-Only-Modus sind kein Nachweis für
+blockierte Anfragen.
+
+Browserberichte gehen an `POST /csp-report`. Der Endpunkt ist schreibgeschützt,
+auf 30 Anfragen pro Minute begrenzt und wegen des browsergesteuerten, nicht
+authentifizierten Report-POSTs von der CSRF-Prüfung ausgenommen. Der Controller
+verwirft Berichte über 8 KiB und protokolliert nur Direktive, Schema/Ursprung
+der blockierten Quelle und einen gekürzten Hash des Dokumentpfads.
+Vollständige URLs, Querystrings und Rohberichte werden nicht gespeichert.
+
+ZAP bewertet nun einen erzwingenden Header. Verbleibende CSP-Hinweise werden
+im Ergebnis des Nachlaufs gegen die hier dokumentierten Ausnahmen geprüft; ein
+Hinweis allein ist kein Beleg für eine blockierte Anfrage. Der aktuelle Stand
+und die offenen Arbeiten sind in
+[Issue #223](https://github.com/pfarr-tools/pfarrplaner/issues/223)
+dokumentiert.
 
 ## Ergebnisübersicht
 

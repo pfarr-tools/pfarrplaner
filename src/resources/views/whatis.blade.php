@@ -27,7 +27,7 @@
         <script src="https://www.google.com/recaptcha/api.js" async defer></script>
     @endif
 
-    <style>
+    <style nonce="{{ $cspNonce ?? '' }}">
         body {
             background: linear-gradient(180deg, #f4f6f9 0%, #eef2f7 100%);
         }

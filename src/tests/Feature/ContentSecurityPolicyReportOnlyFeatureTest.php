@@ -27,6 +27,8 @@ final class ContentSecurityPolicyReportOnlyFeatureTest extends TestCase
      */
     public function test_html_response_has_report_only_policy_without_unsafe_inline_scripts(): void
     {
+        config()->set('csp.enforce', false);
+
         $response = $this->get('/__test/500');
 
         $response->assertStatus(500);

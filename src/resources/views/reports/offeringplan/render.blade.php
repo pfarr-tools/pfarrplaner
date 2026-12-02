@@ -2,7 +2,7 @@
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 <head>
     <title>Opferplan {{ $start->format('d.m.Y') }} bis {{ $end->format('d.m.Y') }} für {{ $cities->pluck('name')->join(', ') }}</title>
-    <style>
+    <style nonce="{{ $cspNonce ?? '' }}">
         body,
         * {
             font-family: sarabunlight;

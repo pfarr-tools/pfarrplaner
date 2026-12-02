@@ -14,6 +14,7 @@ Dieses Handbuch beschreibt die technische Seite von Pfarrplaner: Architektur, Ve
 - [Barrierefreiheits-Prüfliste](barrierefreiheit-pruefliste.md)
 - [Codequalität und Entwicklungsworkflow](codequalitaet-und-workflow.md)
 - [Deployment und Betrieb](deployment.md)
+- [GitHub-Environments für Release und Deployment](https://github.com/pfarr-tools/pfarrplaner/blob/main/docs/admin/github-environments.md)
 - [Sicherheitsaudit und Härtung](sicherheitsaudit.md)
 - [OWASP ASVS 5.0.0: Level-2-Prüfliste](asvs-5.0.0-l2-audit.md)
 - [API-Authentifizierung](api-authentifizierung.md)

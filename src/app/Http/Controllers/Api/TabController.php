@@ -42,6 +42,11 @@ use Illuminate\Support\Facades\Auth;
  *
  * Liefert Inhalte und Einträge eines einzelnen konfigurierten Reiters für den
  * angemeldeten Benutzer; die Reiterkonfiguration stammt aus dessen Einstellungen.
+ * Ein Tab-Schlüssel besteht aus dem Reitertyp und einem angehängten Index
+ * (beispielsweise „predicantServices1“). Weicht der Schlüssel von der
+ * gespeicherten Konfiguration ab, antworten beide Endpunkte mit einem leeren
+ * Reiter beziehungsweise dem Zähler 0. Fehler beim Aufbau eines tatsächlich
+ * konfigurierten Reiters bleiben sichtbar, weil sie weiterhin propagieren.
  */
 class TabController extends Controller
 {
@@ -56,37 +61,112 @@ class TabController extends Controller
     }
 
     /**
-     * Retrieve data for a single tab
+     * Liefert die Daten eines einzelnen Startbildschirm-Reiters.
      *
-     * @param  string  $tab  Tab key
-     * @return JsonResponse|JsonResource
+     * Ist der angeforderte Reiter nicht oder nicht mehr in der Konfiguration
+     * vorhanden, wird ein leerer, nicht gefüllter Reiter zurückgegeben. Damit
+     * bleiben veraltete oder lückenhafte Einstellungen ohne PHP-Warnung
+     * bedienbar; echte Fehler eines vorhandenen Reiters werden nicht gefangen.
+     *
+     * @param  string  $tab  Tab-Schlüssel aus dem Frontend.
+     * @return JsonResponse|JsonResource Reiterdaten oder leerer Reiter.
      */
     public function tab($tab)
     {
         $user = Auth::user();
         abort_unless($user instanceof User, 401);
-        /** @var array{tabs: array<int, array<string, mixed>>} $config */
-        $config = $user->getSetting('homeScreenTabsConfig') ?? [];
-        $tabIndex = filter_var($tab, FILTER_SANITIZE_NUMBER_INT);
-        $tabInstance = HomeScreenTabFactory::getOne($config['tabs'][(int) $tabIndex], (int) $tabIndex);
+        $resolved = $this->resolveTabDefinition($tab, $user->getSetting('homeScreenTabsConfig'));
+        if ($resolved === null) {
+            return response()->json(['data' => $this->emptyTabData($tab)]);
+        }
+
+        $tabInstance = HomeScreenTabFactory::getOne($resolved['definition'], $resolved['index']);
 
         return $tabInstance instanceof JsonResource ? $tabInstance : response()->json(['data' => $tabInstance]);
     }
 
     /**
-     * Retrieve item count for a single tab
+     * Liefert die Anzahl der Einträge eines einzelnen Startbildschirm-Reiters.
      *
-     * @param  string  $tab  Tab key
-     * @return JsonResponse
+     * Für einen nicht mehr auflösbaren Reiter wird der Zähler 0 zurückgegeben,
+     * damit die Startseite keine verwaisten Zähler anzeigt.
+     *
+     * @param  string  $tab  Tab-Schlüssel aus dem Frontend.
+     * @return JsonResponse Angeforderter Schlüssel und Einträgezahl.
      */
     public function tabCount($tab)
     {
         $user = Auth::user();
         abort_unless($user instanceof User, 401);
-        /** @var array{tabs: array<int, array<string, mixed>>} $config */
-        $config = $user->getSetting('homeScreenTabsConfig') ?? [];
-        $tabIndex = filter_var($tab, FILTER_SANITIZE_NUMBER_INT);
+        $resolved = $this->resolveTabDefinition($tab, $user->getSetting('homeScreenTabsConfig'));
+        if ($resolved === null) {
+            return response()->json(['key' => $tab, 'count' => 0]);
+        }
 
-        return response()->json(['key' => $tab, 'count' => HomeScreenTabFactory::getCount($config['tabs'][(int) $tabIndex], (int) $tabIndex)]);
+        return response()->json([
+            'key' => $tab,
+            'count' => HomeScreenTabFactory::getCount($resolved['definition'], $resolved['index']),
+        ]);
+    }
+
+    /**
+     * Ermittelt die zum Tab-Schlüssel passende gespeicherte Reiterdefinition.
+     *
+     * Der Schlüssel besteht aus einem Reitertyp und einem angehängten Index;
+     * rein numerische Schlüssel werden für alte API-Klienten ohne Typprüfung
+     * akzeptiert. Die Auflösung gelingt nur, wenn die Konfiguration an diesem
+     * Index einen Reiter desselben Typs enthält. Damit werden fehlende, leere,
+     * lückenhafte und überarbeitete Konfigurationen erkannt, bevor die Factory
+     * auf einen nicht vorhandenen Array-Eintrag zugreift.
+     *
+     * @param  string  $tab  Angeforderter Tab-Schlüssel.
+     * @param  mixed  $setting  Rohwert der Einstellung homeScreenTabsConfig.
+     * @return array{definition: array<string, mixed>, index: int}|null Reiterdefinition und Index oder null.
+     */
+    private function resolveTabDefinition(string $tab, mixed $setting): ?array
+    {
+        if (preg_match('/^(?<type>[a-zA-Z]*)(?<index>[0-9]+)$/D', $tab, $matches) !== 1) {
+            return null;
+        }
+        if (! is_array($setting) || ! isset($setting['tabs']) || ! is_array($setting['tabs'])) {
+            return null;
+        }
+
+        $index = (int) $matches['index'];
+        if (! array_key_exists($index, $setting['tabs'])) {
+            return null;
+        }
+
+        $definition = $setting['tabs'][$index];
+        if (! is_array($definition)
+            || ! isset($definition['type'])
+            || ! is_string($definition['type'])
+            || ($matches['type'] !== '' && $definition['type'] !== $matches['type'])
+        ) {
+            return null;
+        }
+        /** @var array<string, mixed> $tabDefinition */
+        $tabDefinition = $definition;
+
+        return ['definition' => $tabDefinition, 'index' => $index];
+    }
+
+    /**
+     * Baut die Antwort für einen nicht mehr auflösbaren Reiter.
+     *
+     * Die leeren Daten entsprechen dem Vertrag der Reiter-API und erlauben dem
+     * Frontend, den Reiter als geladen, aber ohne Inhalt darzustellen.
+     *
+     * @param  string  $tab  Angeforderter Tab-Schlüssel.
+     * @return array<string, mixed> Reiterdaten ohne Inhalt.
+     */
+    private function emptyTabData(string $tab): array
+    {
+        return [
+            'key' => $tab,
+            'filled' => false,
+            'count' => 0,
+            'config' => [],
+        ];
     }
 }

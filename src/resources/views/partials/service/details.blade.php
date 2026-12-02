@@ -61,6 +61,6 @@
 @endif
 <textarea id="service-credits-{{ $service->id }}"
     style="position: absolute;   opacity: .01;   height: 0;   overflow: hidden;">{{ $service->credits }}</textarea>
-<button class="btn btn-sm btn-secondary"
-    onclick="var el= document.getElementById('service-credits-{{ $service->id }}'); el.focus(); el.select(); document.execCommand('copy'); "><span
-        class="fa fa-clipboard"></span> Credits kopieren</button>
+<button type="button" class="btn btn-sm btn-secondary"
+    data-copy-target="service-credits-{{ $service->id }}"><span class="fa fa-clipboard"></span> Credits
+    kopieren</button>

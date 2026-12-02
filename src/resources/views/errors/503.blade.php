@@ -24,7 +24,7 @@
     <meta name="msapplication-TileColor" content="#da532c">
     <meta name="msapplication-config" content="/img/favicons/browserconfig.xml">
     <meta name="theme-color" content="#ffffff">
-    <style>
+    <style nonce="{{ $cspNonce ?? '' }}">
         .h-custom {
             height: calc(100% - 73px);
         }

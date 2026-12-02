@@ -8,7 +8,7 @@
     <!-- Bootstrap 4 CSS -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/css/bootstrap.min.css" />
 
-    <style>
+    <style nonce="{{ $cspNonce ?? '' }}">
         /* Full-viewport container */
         .stories {
             position: relative;
@@ -184,7 +184,7 @@
         </div>
     </div>
 
-    <script>
+    <script nonce="{{ $cspNonce ?? '' }}">
         (function() {
             var track = document.getElementById('storyTrack');
             var stories = track.querySelectorAll('.story');

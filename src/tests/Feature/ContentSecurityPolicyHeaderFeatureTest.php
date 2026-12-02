@@ -1,0 +1,156 @@
+<?php
+
+/*
+ * Pfarrplaner
+ *
+ * @package Pfarrplaner
+ * @author Christoph Fischer <chris@toph.de>
+ * @copyright (c) Christoph Fischer, https://christoph-fischer.org
+ * @license https://www.gnu.org/licenses/gpl-3.0.txt GPL 3.0 or later
+ * @link https://github.com/pfarr-tools/pfarrplaner
+ * @version git: $Id$
+ */
+
+namespace Tests\Feature;
+
+use App\Http\Middleware\ContentSecurityPolicyReportOnly;
+use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\Response;
+use Tests\TestCase;
+
+/**
+ * Prüft die gesetzten CSP-Header und den Wechsel zwischen Melde- und Erzwingungsmodus.
+ */
+final class ContentSecurityPolicyHeaderFeatureTest extends TestCase
+{
+    /**
+     * Eine HTML-Antwort enthält die vollständige Inventur ohne pauschale Wildcards.
+     */
+    public function test_report_only_header_covers_the_documented_source_inventory(): void
+    {
+        config()->set('csp.enforce', false);
+
+        $response = $this->get('/__test/500');
+        $response->assertStatus(500);
+
+        $policy = $response->headers->get('Content-Security-Policy-Report-Only');
+        self::assertIsString($policy);
+        self::assertNull($response->headers->get('Content-Security-Policy'));
+
+        foreach ([
+            "default-src 'self'",
+            "base-uri 'self'",
+            "form-action 'self'",
+            "frame-ancestors 'self'",
+            "object-src 'none'",
+            "script-src 'self'",
+            "style-src 'self'",
+            "style-src-attr 'unsafe-inline'",
+            "img-src 'self' data: blob:",
+            "font-src 'self' data:",
+            "connect-src 'self'",
+            "frame-src 'self'",
+            "media-src 'self' data: blob:",
+            "worker-src 'self' blob:",
+            'report-uri /csp-report',
+        ] as $directive) {
+            self::assertStringContainsString($directive, $policy);
+        }
+
+        self::assertStringNotContainsString('*', $policy);
+        self::assertStringNotContainsString("script-src 'self' 'unsafe-inline'", $policy);
+        self::assertSame(1, substr_count($policy, "'unsafe-inline'"));
+        self::assertStringNotContainsString('www.recaptcha.net', $policy);
+        self::assertStringContainsString('https://cdn.pixabay.com', $policy);
+        self::assertStringContainsString('https://backend.online-geplant.de', $policy);
+        self::assertStringContainsString('https://matomo.pfarrplaner.de', $policy);
+
+        $clientPort = filter_var(config('broadcasting.connections.pusher.options.client_port'), FILTER_VALIDATE_INT);
+        self::assertNotFalse($clientPort);
+        self::assertStringContainsString(":{$clientPort}", $policy);
+        $scheme = config('broadcasting.connections.pusher.options.scheme') === 'https' ? 'wss://' : 'ws://';
+        self::assertStringContainsString($scheme, $policy);
+
+        self::assertSame(1, preg_match("/script-src 'self' 'nonce-([A-Za-z0-9+\\/=]+)'/", $policy, $matches));
+        self::assertSame(2, substr_count($policy, 'nonce-'.$matches[1]));
+
+        // Die 500er-Debugseite stammt vom Framework; die Nonce-Ausgabe wird
+        // daher an einer echten Anwendungsseite geprüft.
+        $login = $this->get('/login');
+        $loginPolicy = (string) $login->headers->get('Content-Security-Policy-Report-Only');
+        self::assertSame(1, preg_match("/'nonce-([A-Za-z0-9+\\/=]+)'/", $loginPolicy, $loginMatches));
+        self::assertStringContainsString('nonce="'.$loginMatches[1].'"', (string) $login->getContent());
+    }
+
+    /**
+     * Der Erzwingungsmodus sendet dieselbe Policy unter dem erzwingenden Header.
+     */
+    public function test_enforce_mode_replaces_report_only_header(): void
+    {
+        config()->set('csp.enforce', false);
+        $reportOnly = $this->get('/__test/500')->headers->get('Content-Security-Policy-Report-Only');
+        self::assertIsString($reportOnly);
+
+        config()->set('csp.enforce', true);
+
+        $response = $this->get('/__test/500');
+        $enforced = $response->headers->get('Content-Security-Policy');
+        self::assertIsString($enforced);
+        self::assertSame($this->withoutNonceValues($reportOnly), $this->withoutNonceValues($enforced));
+        self::assertNull($response->headers->get('Content-Security-Policy-Report-Only'));
+    }
+
+    /**
+     * Nicht-HTML-Antworten erhalten keine CSP, damit Downloads und Reports unberührt bleiben.
+     */
+    public function test_non_html_responses_have_no_csp_header(): void
+    {
+        config()->set('csp.enforce', true);
+
+        $response = $this->call('POST', '/csp-report', [], [], [], ['CONTENT_TYPE' => 'application/csp-report'], '{}');
+        $response->assertNoContent();
+
+        self::assertNull($response->headers->get('Content-Security-Policy'));
+        self::assertNull($response->headers->get('Content-Security-Policy-Report-Only'));
+    }
+
+    /**
+     * Öffentliche Einbettungen dürfen fremd eingebettet werden und externe Audioquellen laden.
+     */
+    public function test_embed_routes_omit_frame_ancestors_and_media_src(): void
+    {
+        config()->set('csp.enforce', true);
+        /** @var ContentSecurityPolicyReportOnly $middleware */
+        $middleware = app(ContentSecurityPolicyReportOnly::class);
+
+        $embed = $middleware->handle(
+            Request::create('/services/embed/cities/1'),
+            static fn () => new Response('<html></html>', Response::HTTP_OK, ['Content-Type' => 'text/html']),
+        );
+        $embedPolicy = $embed->headers->get('Content-Security-Policy');
+        self::assertIsString($embedPolicy);
+        self::assertStringNotContainsString('frame-ancestors', $embedPolicy);
+        self::assertStringNotContainsString('media-src', $embedPolicy);
+
+        $app = $middleware->handle(
+            Request::create('/home'),
+            static fn () => new Response('<html></html>', Response::HTTP_OK, ['Content-Type' => 'text/html']),
+        );
+        $appPolicy = $app->headers->get('Content-Security-Policy');
+        self::assertIsString($appPolicy);
+        self::assertStringContainsString("frame-ancestors 'self'", $appPolicy);
+        self::assertStringContainsString('media-src', $appPolicy);
+        self::assertStringContainsString('https://demo.pfarrplaner.de', $appPolicy);
+    }
+
+    /**
+     * Ersetzt die zufällige Nonce, damit zwei Policies inhaltlich vergleichbar sind.
+     *
+     * @param  string  $policy  Vollständiger CSP-Header.
+     * @return string Policy ohne Nonce-Werte.
+     */
+    private function withoutNonceValues(string $policy): string
+    {
+        return preg_replace("/'nonce-[^']+'/", "'nonce-X'", $policy) ?? $policy;
+    }
+}

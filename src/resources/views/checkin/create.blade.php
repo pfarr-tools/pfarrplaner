@@ -29,7 +29,7 @@
 @endsection
 
 @section('scripts')
-    <script>
+    <script nonce="{{ $cspNonce ?? '' }}">
         const checkInFields = ['name', 'first_name', 'address', 'zip', 'city', 'phone', 'number'];
 
         $(document).ready(function() {

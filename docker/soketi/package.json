@@ -1,0 +1,21 @@
+{
+  "name": "pfarrplaner-soketi",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Soketi 1.6.1 auf unterstütztem Node.js mit angehobenen transitiven Abhängigkeiten",
+  "dependencies": {
+    "@soketi/soketi": "1.6.1"
+  },
+  "overrides": {
+    "uWebSockets.js": "github:uNetworking/uWebSockets.js#v20.72.0",
+    "semver": "7.5.2",
+    "systeminformation": "5.27.14",
+    "msgpackr": "1.10.1",
+    "mysql2": "3.9.8",
+    "basic-ftp": "5.2.0",
+    "form-data": "4.0.4",
+    "cross-spawn": "7.1.0",
+    "ws": "8.18.3",
+    "axios": "0.30.0"
+  }
+}

@@ -3,7 +3,7 @@
 @section('title', 'HTML-Code einbinden')
 
 @section('content')
-    <script defer>
+    <script nonce="{{ $cspNonce ?? '' }}" defer>
         document.addEventListener("DOMContentLoaded", function(event) {
                     @component('reports.embedhtml')
                         var url = '{{ $url }}';

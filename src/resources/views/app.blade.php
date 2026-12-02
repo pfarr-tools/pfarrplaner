@@ -11,7 +11,7 @@
 
     <title>@yield('title', '') :: {{ config('app.name', 'Pfarrplaner') }}</title>
 
-    @routes()
+    {!! app(\Tightenco\Ziggy\BladeRouteGenerator::class)->generate(null, $cspNonce ?? '') !!}
     @vite('resources/js/inertia-app.js')
     @inertiaHead
     <!-- favicons -->
@@ -34,7 +34,7 @@
     <!-- REQUIRED SCRIPTS -->
 
     <!-- jQuery -->
-    <script>
+    <script nonce="{{ $cspNonce ?? '' }}">
         @auth
         window.Laravel = {{ Illuminate\Support\Js::from([
             'csrfToken' => csrf_token(),
@@ -66,7 +66,7 @@
     <!-- other libraries -->
     @yield('scripts')
     @if (env('MATOMO_SITE') > 0)
-        <script>
+        <script nonce="{{ $cspNonce ?? '' }}">
             var _paq = window._paq || [];
             /* tracker methods like "setCustomDimension" should be called before "trackPageView" */
             _paq.push(['trackPageView']);

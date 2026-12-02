@@ -120,9 +120,9 @@
             </tbody>
         </table>
     </div>
-    <script>
+    <script nonce="{{ $cspNonce ?? '' }}">
         $('<link rel="stylesheet" href="https://use.fontawesome.com/releases/v5.7.1/css/all.css" />').appendTo("head");
-        $("<style type='text/css'>" + $('#buttonstyles').html() + "</style>").appendTo("head");
+        $("<style type='text/css'>" + $('#buttonstyles').html() + "</style>").attr('nonce', '{{ $cspNonce ?? '' }}').appendTo("head");
         $('.service-list-table tr').click(function(e) {
             e.preventDefault();
             if ($(this).data('url')) window.open($(this).data('url'));

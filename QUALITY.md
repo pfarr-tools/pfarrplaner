@@ -156,7 +156,12 @@ Runtime-Images weisen weiterhin HIGH-/CRITICAL-Befunde auf; die Zählung,
 Image-Rollen und Grenzen dieses Momentaufnahmen-Scans stehen in
 [`docs/security/production-container-scan-2026-12-01.md`](docs/security/production-container-scan-2026-12-01.md).
 Ein globales HIGH-Gate für alle Runtime-Images ist daher noch nicht
-zuverlässig. Die Ergebnisse werden in #221 und den dort verlinkten Folgeissues
+zuverlässig. Die Nachverfolgung vom 2. Dezember 2026 hat die Images auf
+unterstützte Versionen und feste Digests gehärtet; die verbleibenden HIGH-/CRITICAL-
+Befunde haben keine verfügbaren Fixes und werden als nicht blockierende
+Bestandsaufnahme in
+[`docs/security/production-container-scan-2026-12-02.md`](docs/security/production-container-scan-2026-12-02.md)
+geführt. Die Ergebnisse werden in #221 und den dort verlinkten Folgeissues
 abgearbeitet.
 
 `./planer dev security:zap` baut eine eigene Test-App, startet dafür eine
@@ -192,10 +197,11 @@ OWASP ASVS 5.0.0 Level 2 ist die interne Sicherheitsreview-Baseline. Das
 technische Handbuch enthält eine versionierte Inventur der 253 Anforderungen
 aus Level 1 und 2 in
 [`asvs-5.0.0-l2-checkliste.csv`](docs/manual/technikhandbuch/asvs-5.0.0-l2-checkliste.csv).
-Einträge starten offen und sind kein Konformitätsnachweis. Anwendbarkeit,
-Prüfbelege und bestätigte Lücken werden in
+Alle Einträge sind mit Anwendbarkeit, Status und Beleg bewertet; bestätigte
+Lücken haben eigene Folge-Issues und werden in
 [Issue #225](https://github.com/pfarr-tools/pfarrplaner/issues/225)
-nachgehalten. Dieses interne Ziel behauptet keine Zertifizierung.
+nachgehalten. Die Matrix ist kein Konformitätsnachweis und behauptet keine
+Zertifizierung.
 
 ## Regelmäßige CI-Metriken
 
@@ -254,7 +260,7 @@ Befehle. Generierte Bundles unter `public/js/*.js` werden nicht analysiert.
 | Barrierefreiheits-Altlasten (dokumentiert) | 0 |
 | JavaScript-Zeilenabdeckung | 26,20 % (Ratchet) |
 | `PropType<any>` | 0 |
-| PHP-Tests | 1425 bestanden, 7 übersprungen, 1 deprecated |
+| PHP-Tests | 1441 bestanden, 7 übersprungen, 1 deprecated |
 | JavaScript-Tests | 581 bestanden |
 
 Diese Werte sind bei jeder Änderung neu zu verifizieren. Eine Verschlechterung

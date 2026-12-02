@@ -15,22 +15,52 @@ namespace App\Http\Middleware;
 
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\View;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Sendet eine zunächst nicht erzwingende CSP zur Erfassung benötigter Quellen.
+ * Sendet die konfigurierte CSP für HTML-Antworten im Melde- oder Erzwingungsmodus.
  */
 class ContentSecurityPolicyReportOnly
 {
+    /** Platzhalter für die aus der Anfrage berechnete Soketi-Browser-Origin. */
+    private const WEBSOCKET_PLACEHOLDER = '{websocket}';
+
+    /** Platzhalter für die pro Antwort erzeugte Nonce für Inline-Skripte und -Styles. */
+    private const NONCE_PLACEHOLDER = '{nonce}';
+
+    /** Öffentliche Pfade, die bewusst in fremden Seiten eingebettet werden. */
+    private const FRAMEABLE_PATHS = [
+        'services/embed/*',
+        'user/embed/*',
+        'mitfeiern/*',
+        'report/*/embed',
+    ];
+
+    /** Einbettungspfade mit benutzerdefinierten externen Audioquellen. */
+    private const EXTERNAL_MEDIA_PATHS = [
+        'services/embed/*',
+        'report/*/embed',
+    ];
+
     /**
-     * Ergänzt HTML-Antworten um eine CSP im Report-Only-Modus.
+     * Ergänzt HTML-Antworten um die CSP aus `config/csp.php`.
+     *
+     * Die Nonce wird vor dem Rendern erzeugt und an alle Views gegeben, damit
+     * Inline-Skripte und Inline-Styles an der Ursache freigegeben werden können.
      *
      * @param  Request  $request  Eingehende HTTP-Anfrage
      * @param  Closure(Request): Response  $next  Nächste Middleware
-     * @return Response HTTP-Antwort mit CSP-Report-Only-Header
+     *
+     * @param-immediately-invoked-callable $next Middleware wird in dieser Methode direkt aufgerufen
+     *
+     * @return Response HTTP-Antwort mit CSP-Header
      */
     public function handle(Request $request, Closure $next): Response
     {
+        $nonce = base64_encode(random_bytes(16));
+        View::share('cspNonce', $nonce);
+
         $response = $next($request);
         $contentType = $response->headers->get('Content-Type', '');
 
@@ -38,31 +68,81 @@ class ContentSecurityPolicyReportOnly
             return $response;
         }
 
-        $host = $request->getHost();
+        $header = config('csp.enforce') === true
+            ? 'Content-Security-Policy'
+            : 'Content-Security-Policy-Report-Only';
+
+        $response->headers->set($header, implode('; ', $this->buildDirectives($request, $nonce)));
+
+        return $response;
+    }
+
+    /**
+     * Baut die CSP-Direktiven aus Konfiguration, Anfrage und Nonce.
+     *
+     * @param  Request  $request  Anfrage zur Ermittlung der Soketi-Origin und Einbettungsausnahmen
+     * @param  string  $nonce  Nonce dieser Antwort
+     * @return list<string> Vollständige Direktiven ohne Header-Präfix
+     */
+    private function buildDirectives(Request $request, string $nonce): array
+    {
+        $configuredSources = config('csp.sources');
+        $sources = is_array($configuredSources) ? $configuredSources : [];
+        $websocketSource = $this->websocketSource($request);
+        $skip = [];
+
+        if ($request->is(...self::FRAMEABLE_PATHS)) {
+            $skip[] = 'frame-ancestors';
+        }
+
+        if ($request->is(...self::EXTERNAL_MEDIA_PATHS)) {
+            $skip[] = 'media-src';
+        }
+
+        $directives = [];
+        foreach ($sources as $directive => $values) {
+            if (! is_string($directive) || ! is_array($values) || in_array($directive, $skip, true)) {
+                continue;
+            }
+
+            /** @var string[] $mapped */
+            $mapped = [];
+            foreach ($values as $value) {
+                if (! is_string($value)) {
+                    continue;
+                }
+
+                $mapped[] = match ($value) {
+                    self::WEBSOCKET_PLACEHOLDER => $websocketSource,
+                    self::NONCE_PLACEHOLDER => "'nonce-{$nonce}'",
+                    default => $value,
+                };
+            }
+
+            if ($mapped !== []) {
+                $directives[] = $directive.' '.implode(' ', $mapped);
+            }
+        }
+
+        $reportUri = config('csp.report_uri');
+        $directives[] = 'report-uri '.(is_string($reportUri) && $reportUri !== '' ? $reportUri : '/csp-report');
+
+        return $directives;
+    }
+
+    /**
+     * Ermittelt die Browser-Origin des konfigurierten Soketi-Dienstes.
+     *
+     * @param  Request  $request  Anfrage mit dem öffentlich erreichbaren Host
+     * @return string WebSocket-Origin mit Schema, Host und Port
+     */
+    private function websocketSource(Request $request): string
+    {
         $configuredPort = config('broadcasting.connections.pusher.options.client_port', 0);
         $port = is_numeric($configuredPort) ? (int) $configuredPort : 0;
         $scheme = config('broadcasting.connections.pusher.options.scheme') === 'https' ? 'wss' : 'ws';
-        $websocketSource = $port > 0 ? "{$scheme}://{$host}:{$port}" : "{$scheme}://{$host}";
-        $policy = [
-            "default-src 'self'",
-            "base-uri 'self'",
-            "form-action 'self'",
-            "frame-ancestors 'self'",
-            "object-src 'none'",
-            "script-src 'self' https://cdnjs.cloudflare.com https://cdn.datatables.net https://cdn.jsdelivr.net https://code.jquery.com https://maxcdn.bootstrapcdn.com https://use.fontawesome.com https://www.google.com https://www.gstatic.com https://matomo.pfarrplaner.de",
-            "style-src 'self' https://cdnjs.cloudflare.com https://cdn.datatables.net https://cdn.jsdelivr.net https://code.ionicframework.com https://maxcdn.bootstrapcdn.com https://use.fontawesome.com",
-            "style-src-attr 'unsafe-inline'",
-            "img-src 'self' data: blob: https://backend.online-geplant.de https://wochenspruch.pfarr.tools https://www.kirchenjahr-evangelisch.de https://www.pfarrplaner.de https://www.youtube.com https://i.ytimg.com https://img.youtube.com",
-            "font-src 'self' data: https://cdnjs.cloudflare.com https://code.ionicframework.com https://maxcdn.bootstrapcdn.com https://use.fontawesome.com",
-            "connect-src 'self' {$websocketSource} https://matomo.pfarrplaner.de https://www.google.com https://www.recaptcha.net",
-            "frame-src 'self' https://www.google.com https://www.recaptcha.net https://www.youtube.com https://www.youtube-nocookie.com",
-            "media-src 'self' data: blob:",
-            "worker-src 'self' blob:",
-            'report-uri /csp-report',
-        ];
+        $host = $request->getHost();
 
-        $response->headers->set('Content-Security-Policy-Report-Only', implode('; ', $policy));
-
-        return $response;
+        return $port > 0 ? "{$scheme}://{$host}:{$port}" : "{$scheme}://{$host}";
     }
 }

@@ -1,0 +1,178 @@
+# Isolierte Nachbildung der geänderten Produktionsdienste. Keine .env-Datei,
+# keine Produktionsdaten, keine Verbindung zum Anwendungsnetz.
+name: pfarrplaner-production-smoke
+
+services:
+  mariadb:
+    image: mariadb:11.8@sha256:f9c8e1499321d4fef75cd16828bfa6e64a108710ab50c27a27e27812f22afc24
+    command: ['--max_allowed_packet=256M']
+    environment:
+      MARIADB_DATABASE: pfarrplaner_smoke
+      MARIADB_USER: smoke_user
+      MARIADB_PASSWORD: smoke_password
+      MARIADB_ROOT_PASSWORD: smoke_root_password
+    volumes: [mariadb_data:/var/lib/mysql]
+    healthcheck:
+      test:
+        [
+          'CMD-SHELL',
+          'mariadb-admin ping -h localhost -u root -p"$$MARIADB_ROOT_PASSWORD" --silent',
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    networks: [backend]
+
+  redis:
+    image: redis:7-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
+    command: [redis-server, --appendonly, 'yes', --requirepass, 'smoke_redis_password']
+    environment:
+      REDIS_PASSWORD: smoke_redis_password
+    volumes: [redis_data:/data]
+    healthcheck:
+      test: ['CMD-SHELL', 'redis-cli -a "$$REDIS_PASSWORD" ping | grep -q PONG']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks: [backend]
+
+  minio:
+    image: ghcr.io/coollabsio/minio:RELEASE.2025-10-15T17-29-55Z@sha256:69b55a1c1c5dc285ce04db96689f5b2102317fc77a50680a1874ca6efd1c87f9
+    command: server /data
+    environment:
+      MINIO_ROOT_USER: smoke_access_key
+      MINIO_ROOT_PASSWORD: smoke_secret_key
+    volumes: [minio_data:/data]
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          mc alias set health http://127.0.0.1:9000 "$$MINIO_ROOT_USER"
+          "$$MINIO_ROOT_PASSWORD" >/dev/null 2>&1
+          && mc ready health >/dev/null 2>&1
+      interval: 10s
+      timeout: 10s
+      retries: 12
+    networks: [backend]
+
+  create-buckets:
+    build:
+      context: ../..
+      dockerfile: docker/minio-init/Dockerfile
+    restart: 'no'
+    environment:
+      AWS_ACCESS_KEY_ID: smoke_access_key
+      AWS_SECRET_ACCESS_KEY: smoke_secret_key
+      AWS_BUCKET: smoke-bucket
+    entrypoint: >-
+      /bin/sh -lc 'until mc alias set local http://minio:9000
+      "$${AWS_ACCESS_KEY_ID}" "$${AWS_SECRET_ACCESS_KEY}"; do sleep 2; done;
+      mc mb --ignore-existing local/$${AWS_BUCKET};'
+    volumes: [bible_resources:/bible]
+    depends_on: { minio: { condition: service_healthy } }
+    networks: [backend]
+
+  soketi:
+    build:
+      context: ../..
+      dockerfile: docker/soketi/Dockerfile
+    image: pfarrplaner-soketi:local
+    environment:
+      SOKETI_DEFAULT_APP_ID: smoke-app
+      SOKETI_DEFAULT_APP_KEY: smoke-key
+      SOKETI_DEFAULT_APP_SECRET: smoke-secret
+    networks: [backend]
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "const socket = require('node:net').connect(6001, '127.0.0.1'); socket.on('connect', () => socket.end()); socket.on('error', () => process.exit(1));"
+      interval: 10s
+      timeout: 5s
+      retries: 6
+
+  ftp:
+    build:
+      context: ../..
+      dockerfile: docker/ftp/Dockerfile
+    image: pfarrplaner-ftp:local
+    environment:
+      FTP_USER: smokeuser
+      FTP_PASS: smoke_ftp_password
+      PASV_ADDRESS: 127.0.0.1
+      PASV_MIN_PORT: 23100
+      PASV_MAX_PORT: 23110
+    ports:
+      - '127.0.0.1:${SMOKE_FTP_PORT:-23221}:21'
+      - '127.0.0.1:23100-23110:23100-23110'
+    volumes: [ftp_inbox:/home/vsftpd/smokeuser]
+    networks: [backend]
+    healthcheck:
+      test: ['CMD-SHELL', 'nc -z 127.0.0.1 21']
+      interval: 10s
+      timeout: 5s
+      retries: 6
+
+  caddy-validate:
+    image: caddy:2-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    profiles: [config]
+    restart: 'no'
+    volumes:
+      - ../../docker/caddy/Caddyfile.production:/etc/caddy/Caddyfile:ro
+    entrypoint:
+      - /usr/bin/caddy
+      - validate
+      - --config
+      - /etc/caddy/Caddyfile
+      - --adapter
+      - caddyfile
+
+  mailpit:
+    image: axllent/mailpit:v1.34.1@sha256:1c0beb8db617aa61841cfcbb166529a6c246f606059038e3b0bf08d609fbfb3d
+    networks: [backend]
+
+  postfix:
+    profiles: [mail]
+    image: boky/postfix:v5.2.1-debian@sha256:0632783c64183446c4edeae9092a2e015fdc0c4e8a3976bdf8878a7fc2146361
+    environment:
+      ALLOWED_SENDER_DOMAINS: example.test
+      POSTFIX_myhostname: mail.example.test
+      POSTFIX_mynetworks: '127.0.0.0/8,172.32.0.0/24'
+      RELAYHOST: ''
+      RELAYHOST_USERNAME: ''
+      RELAYHOST_PASSWORD_FILE: /run/secrets/mail-relay-password
+      POSTFIX_smtp_tls_security_level: may
+      DKIM_SELECTOR: mail
+    volumes:
+      - postfix_queue:/var/spool/postfix
+      - ${SMOKE_SECRETS_DIR:?SMOKE_SECRETS_DIR muss auf ein temporäres Verzeichnis zeigen}:/run/secrets:ro
+      - ${SMOKE_SECRETS_DIR:?SMOKE_SECRETS_DIR muss auf ein temporäres Verzeichnis zeigen}/dkim:/etc/opendkim/keys:ro
+    networks: [mail, mail-egress]
+    healthcheck:
+      test:
+        [
+          'CMD-SHELL',
+          'test -s /var/spool/postfix/pid/master.pid && kill -0 "$$(cat /var/spool/postfix/pid/master.pid)" 2>/dev/null',
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+networks:
+  backend:
+    internal: true
+  mail:
+    internal: true
+    ipam:
+      config:
+        - subnet: 172.32.0.0/24
+  mail-egress:
+
+volumes:
+  mariadb_data:
+  redis_data:
+  minio_data:
+  bible_resources:
+  ftp_inbox:
+  postfix_queue:

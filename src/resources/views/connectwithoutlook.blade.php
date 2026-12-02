@@ -32,7 +32,7 @@
         </div>
         <pre id="pre2">{{ env('APP_URL') . 'ical/gemeinden//' . urlencode($token) }}</pre>
 
-        <style>
+        <style nonce="{{ $cspNonce ?? '' }}">
         </style>
         <h3>So gehen Sie zum Einbinden in Microsoft Outlook vor</h3>
         <ol class="steps">
@@ -57,7 +57,7 @@
         </ol>
         <p>Der Kalender erscheint nun wie gewohnt in der Kalenderansicht.</p>
 
-        <script>
+        <script nonce="{{ $cspNonce ?? '' }}">
             var appUrl = '{{ env('APP_URL') }}';
             var ids = [];
 
