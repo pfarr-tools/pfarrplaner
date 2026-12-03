@@ -30,6 +30,13 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
+      - name: Leere Testkonfiguration bereitstellen
+        # Die Tests konfigurieren sich über phpunit.xml und planer dev test.
+        # Eine vorhandene, leere .env verhindert Dotenv-Warnungen im CI-Log,
+        # ohne zusätzliche Umgebungswerte in die Tests zu injizieren.
+        run: |
+          : > src/.env
+
       - name: Laravel-Cache-Verzeichnis vorbereiten
         run: |
           mkdir -p src/bootstrap/cache
