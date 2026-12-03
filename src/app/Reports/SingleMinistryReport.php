@@ -34,6 +34,7 @@ use App\Models\Location;
 use App\Models\People\Participant;
 use App\Models\Service;
 use App\Services\FileNameService;
+use App\Support\SpreadsheetFormulaSanitizer;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Request;
@@ -222,18 +223,18 @@ class SingleMinistryReport extends AbstractPDFDocumentReport
         if ((bool) $data['includeHeader']) {
             // title row
             $sheet->getRowDimension(1)->setRowHeight(21);
-            $sheet->setCellValue('A1', 'Dienstplan für '.implode(', ', $ministries))
+            $sheet->setCellValue('A1', SpreadsheetFormulaSanitizer::escapeFormulaInCell('Dienstplan für '.implode(', ', $ministries)))
                 ->getStyle('A1')
                 ->getFont()->setBold(true)->setSize(16);
-            $sheet->setCellValue('A2', 'Von '.$startDate.' bis '.$endDate)
+            $sheet->setCellValue('A2', SpreadsheetFormulaSanitizer::escapeFormulaInCell('Von '.$startDate.' bis '.$endDate))
                 ->getStyle('A2')
                 ->getFont()->setBold(true);
             $sheet->setCellValue(
                 'A3',
-                Carbon::now()
+                SpreadsheetFormulaSanitizer::escapeFormulaInCell(Carbon::now()
                     ->setTimezone('Europe/Berlin')
                     ->format('d.m.Y H:i')
-                .' Uhr. Immer aktuell auf www.pfarrplaner.de'
+                .' Uhr. Immer aktuell auf www.pfarrplaner.de')
             );
             $row = 5;
         }
@@ -256,24 +257,24 @@ class SingleMinistryReport extends AbstractPDFDocumentReport
             $c++;
             $sheet->getColumnDimension(chr($c))->setWidth($size);
             if ($header != '-') {
-                $sheet->setCellValue(chr($c).$row, $header)->getStyle(chr($c).$row)
+                $sheet->setCellValue(chr($c).$row, SpreadsheetFormulaSanitizer::escapeFormulaInCell($header))->getStyle(chr($c).$row)
                     ->getFont()->setBold(true);
             }
         }
         $row++;
 
         foreach ($services as $service) {
-            $sheet->setCellValue('A'.$row, $service->trueDate()->format('d.m.Y'));
-            $sheet->setCellValue('B'.$row, $service->timeText());
+            $sheet->setCellValue('A'.$row, SpreadsheetFormulaSanitizer::escapeFormulaInCell($service->trueDate()->format('d.m.Y')));
+            $sheet->setCellValue('B'.$row, SpreadsheetFormulaSanitizer::escapeFormulaInCell($service->timeText()));
             $c = 67;
             if (count($cities) > 1) {
-                $sheet->setCellValue('C'.$row, $service->city->name ?? '');
+                $sheet->setCellValue('C'.$row, SpreadsheetFormulaSanitizer::escapeFormulaInCell($service->city->name ?? ''));
                 $c = 68;
             }
-            $sheet->setCellValue(chr($c).$row, $service->locationText());
+            $sheet->setCellValue(chr($c).$row, SpreadsheetFormulaSanitizer::escapeFormulaInCell($service->locationText()));
             foreach ($ministries as $ministryKey => $ministry) {
                 $c++;
-                $sheet->setCellValue(chr($c).$row, $service->participantsText($ministryKey));
+                $sheet->setCellValue(chr($c).$row, SpreadsheetFormulaSanitizer::escapeFormulaInCell($service->participantsText($ministryKey)));
             }
 
             $row++;

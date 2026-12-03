@@ -37,6 +37,61 @@ if ($secureCookieSetting === null || $secureCookieSetting === '') {
     $secureCookieSetting = filter_var($secureCookieSetting, FILTER_VALIDATE_BOOLEAN);
 }
 
+$sessionCookieName = env('SESSION_COOKIE', Str::slug(env('APP_NAME', 'laravel'), '_').'_session');
+$sessionCookiePrefix = env('SESSION_COOKIE_PREFIX', '__Host-');
+$sessionCookieDomain = env('SESSION_DOMAIN', null);
+
+if (
+    is_string($sessionCookieName)
+    && $sessionCookieName !== ''
+    && $secureCookieSetting === true
+    && is_string($sessionCookiePrefix)
+    && $sessionCookiePrefix !== ''
+    && ($sessionCookieDomain === null || $sessionCookieDomain === '')
+    && ! str_starts_with($sessionCookieName, '__Host-')
+    && ! str_starts_with($sessionCookieName, '__Secure-')
+) {
+    $sessionCookieName = $sessionCookiePrefix.$sessionCookieName;
+}
+
+/**
+ * Liefert einen positiven, begrenzten Wert aus der Umgebung.
+ *
+ * Ungültige, nicht numerische oder außerhalb des erlaubten Bereichs liegende
+ * Werte fallen auf den sicheren Standard zurück. Damit kann eine fehlerhafte
+ * Umgebung die Sitzungsrichtlinie nicht unbeabsichtigt abschalten.
+ *
+ * @param  string  $key  Name der Umweltvariablen.
+ * @param  int  $default  Standardwert in Minuten beziehungsweise Sitzungen.
+ * @param  int  $maximum  Höchstwert in Minuten beziehungsweise Sitzungen.
+ * @return int Der geprüfte Konfigurationswert.
+ */
+$sessionPolicyValue = static function (string $key, int $default, int $maximum): int {
+    $value = env($key, $default);
+    if (! is_numeric($value)) {
+        return $default;
+    }
+
+    $number = (int) $value;
+
+    return $number > 0 && $number <= $maximum ? $number : $default;
+};
+
+$xsrfCookieName = env('XSRF_COOKIE_NAME', 'XSRF-TOKEN');
+$xsrfCookiePrefix = env('XSRF_COOKIE_PREFIX', '__Secure-');
+
+if (
+    is_string($xsrfCookieName)
+    && $xsrfCookieName !== ''
+    && $secureCookieSetting === true
+    && is_string($xsrfCookiePrefix)
+    && $xsrfCookiePrefix !== ''
+    && ! str_starts_with($xsrfCookieName, '__Host-')
+    && ! str_starts_with($xsrfCookieName, '__Secure-')
+) {
+    $xsrfCookieName = $xsrfCookiePrefix.$xsrfCookieName;
+}
+
 return [
 
     /*
@@ -69,6 +124,28 @@ return [
     'lifetime' => env('SESSION_LIFETIME', 120),
 
     'expire_on_close' => false,
+
+    /*
+    |--------------------------------------------------------------------------
+    | Absolute Session Lifetime and Session Limits
+    |--------------------------------------------------------------------------
+    |
+    | `absolute_lifetime` beendet eine Sitzung unabhängig von der letzten
+    | Aktivität. `max_concurrent_sessions` begrenzt die Zahl gleichzeitig
+    | gültiger Sitzungen je Konto; bei einer Neuanmeldung werden die ältesten
+    | darüber hinausgehenden Sitzungen verworfen. `reauthentication_window`
+    | legt fest, wie lange eine kürzliche Anmeldung für sicherheitsrelevante
+    | Kontoänderungen als ausreichend gilt. Alle Werte stehen in Minuten
+    | beziehungsweise Sitzungen und lassen sich über die gleichnamigen
+    | Umweltvariablen anpassen.
+    |
+    */
+
+    'absolute_lifetime' => $sessionPolicyValue('SESSION_ABSOLUTE_LIFETIME', 480, 10080),
+
+    'max_concurrent_sessions' => $sessionPolicyValue('SESSION_MAX_CONCURRENT_SESSIONS', 3, 10),
+
+    'reauthentication_window' => $sessionPolicyValue('SESSION_REAUTHENTICATION_WINDOW', 10, 120),
 
     /*
     |--------------------------------------------------------------------------
@@ -159,10 +236,20 @@ return [
     |
     */
 
-    'cookie' => env(
-        'SESSION_COOKIE',
-        Str::slug(env('APP_NAME', 'laravel'), '_').'_session'
-    ),
+    'cookie' => $sessionCookieName,
+
+    /*
+    |--------------------------------------------------------------------------
+    | CSRF Cookie Name
+    |--------------------------------------------------------------------------
+    |
+    | Name des JavaScript-lesbaren XSRF-Cookies. Mit XSRF_COOKIE_PREFIX
+    | (default "__Secure-") wird der Name bei Secure-Cookies präfigiert;
+    | Bestandsclients erhalten zusätzlich den Namen "XSRF-TOKEN".
+    |
+    */
+
+    'xsrf_cookie_name' => $xsrfCookieName,
 
     /*
     |--------------------------------------------------------------------------

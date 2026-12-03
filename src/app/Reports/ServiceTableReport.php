@@ -36,6 +36,7 @@ use App\Models\Places\City;
 use App\Models\Service;
 use App\Services\FileNameService;
 use App\Services\MinistryService;
+use App\Support\SpreadsheetFormulaSanitizer;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -264,7 +265,7 @@ class ServiceTableReport extends AbstractExcelDocumentReport
         $sheet->getRowDimension(1)->setRowHeight(21);
         $style = $sheet->setCellValue(
             'A1',
-            'Plan für Gottesdienste - Liturgischer Kalender für das Jahr '.$data['year']
+            SpreadsheetFormulaSanitizer::escapeFormulaInCell('Plan für Gottesdienste - Liturgischer Kalender für das Jahr '.$data['year'])
         )
             ->getStyle('A1');
         $style->getFill()
@@ -313,12 +314,12 @@ class ServiceTableReport extends AbstractExcelDocumentReport
         foreach ($headers as $index => $header) {
             $column = chr(65 + $index);
             if ($header != '') {
-                $sheet->mergeCells("{$column}3:{$column}4")->setCellValue("{$column}3", $header);
+                $sheet->mergeCells("{$column}3:{$column}4")->setCellValue("{$column}3", SpreadsheetFormulaSanitizer::escapeFormulaInCell($header));
                 $maxRow = 3;
             } else {
                 $maxRow = 4;
-                $sheet->setCellValue($this->cellAddress('J', 3, $cities), '1. Opferzähler');
-                $sheet->setCellValue($this->cellAddress('J', 4, $cities), '2. Opferzähler');
+                $sheet->setCellValue($this->cellAddress('J', 3, $cities), SpreadsheetFormulaSanitizer::escapeFormulaInCell('1. Opferzähler'));
+                $sheet->setCellValue($this->cellAddress('J', 4, $cities), SpreadsheetFormulaSanitizer::escapeFormulaInCell('2. Opferzähler'));
             }
             for ($row = 3; $row <= $maxRow; $row++) {
                 $style = $sheet->getStyle("{$column}{$row}");
@@ -423,29 +424,29 @@ class ServiceTableReport extends AbstractExcelDocumentReport
                 $richtext->createText("\n".$service->trueDate()->format('d.m.Y'));
                 $sheet->getCell($this->cellAddress('A', $row, $cities))->setValue($richtext);
                 if (count($cities) > 1) {
-                    $sheet->setCellValue("B{$row}", $service->city->name ?? '');
+                    $sheet->setCellValue("B{$row}", SpreadsheetFormulaSanitizer::escapeFormulaInCell($service->city->name ?? ''));
                 }
-                $sheet->setCellValue($this->cellAddress('B', $row, $cities), $liturgy['Bezeichnung'] ?? '');
-                $sheet->setCellValue($this->cellAddress('C', $row, $cities), $service->descriptionText());
-                $sheet->setCellValue($this->cellAddress('D', $row, $cities), $service->timeText(false));
-                $sheet->setCellValue($this->cellAddress('E', $row, $cities), $service->locationText());
+                $sheet->setCellValue($this->cellAddress('B', $row, $cities), SpreadsheetFormulaSanitizer::escapeFormulaInCell($liturgy['Bezeichnung'] ?? ''));
+                $sheet->setCellValue($this->cellAddress('C', $row, $cities), SpreadsheetFormulaSanitizer::escapeFormulaInCell($service->descriptionText()));
+                $sheet->setCellValue($this->cellAddress('D', $row, $cities), SpreadsheetFormulaSanitizer::escapeFormulaInCell($service->timeText(false)));
+                $sheet->setCellValue($this->cellAddress('E', $row, $cities), SpreadsheetFormulaSanitizer::escapeFormulaInCell($service->locationText()));
                 $sheet->setCellValue(
                     $this->cellAddress('F', $row, $cities),
-                    $this->peopleListFormatted($service->participantsByCategory('P'), $nameFormat)
+                    SpreadsheetFormulaSanitizer::escapeFormulaInCell($this->peopleListFormatted($service->participantsByCategory('P'), $nameFormat))
                 );
                 $sheet->setCellValue(
                     $this->cellAddress('G', $row, $cities),
-                    $this->peopleListFormatted($service->participantsByCategory('O'), $nameFormat)
+                    SpreadsheetFormulaSanitizer::escapeFormulaInCell($this->peopleListFormatted($service->participantsByCategory('O'), $nameFormat))
                 );
-                $sheet->setCellValue($this->cellAddress('H', $row, $cities), $service->eucharist === true ? 'X' : '');
+                $sheet->setCellValue($this->cellAddress('H', $row, $cities), SpreadsheetFormulaSanitizer::escapeFormulaInCell($service->eucharist === true ? 'X' : ''));
                 $sheet->setCellValue(
                     $this->cellAddress('I', $row, $cities),
-                    $this->peopleListFormatted($service->participantsByCategory('A'), $nameFormat)
+                    SpreadsheetFormulaSanitizer::escapeFormulaInCell($this->peopleListFormatted($service->participantsByCategory('A'), $nameFormat))
                 );
-                $sheet->setCellValue($this->cellAddress('J', $row, $cities), $service->offerings_counter1);
-                $sheet->setCellValue($this->cellAddress('A', $row2, $cities), $service->offerings_counter2);
-                $sheet->setCellValue($this->cellAddress('K', $row, $cities), $service->offeringText());
-                $sheet->setCellValue($this->cellAddress('L', $row, $cities), $service->offeringDescription());
+                $sheet->setCellValue($this->cellAddress('J', $row, $cities), SpreadsheetFormulaSanitizer::escapeFormulaInCell($service->offerings_counter1));
+                $sheet->setCellValue($this->cellAddress('A', $row2, $cities), SpreadsheetFormulaSanitizer::escapeFormulaInCell($service->offerings_counter2));
+                $sheet->setCellValue($this->cellAddress('K', $row, $cities), SpreadsheetFormulaSanitizer::escapeFormulaInCell($service->offeringText()));
+                $sheet->setCellValue($this->cellAddress('L', $row, $cities), SpreadsheetFormulaSanitizer::escapeFormulaInCell($service->offeringDescription()));
 
                 $colCtr = 0;
                 foreach ($ministries as $ministry) {
@@ -453,7 +454,7 @@ class ServiceTableReport extends AbstractExcelDocumentReport
                     $col = chr((count($cities) > 1 ? 79 : 78) + $colCtr);
                     $sheet->setCellValue(
                         "{$col}{$row}",
-                        $this->peopleListFormatted($service->participantsByCategory($ministry), $nameFormat)
+                        SpreadsheetFormulaSanitizer::escapeFormulaInCell($this->peopleListFormatted($service->participantsByCategory($ministry), $nameFormat))
                     );
                 }
 

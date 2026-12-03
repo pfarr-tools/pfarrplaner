@@ -33,6 +33,7 @@ namespace App\Http\Requests;
 use App\Models\Location;
 use App\Models\People\User;
 use App\Models\Service;
+use App\Support\SafeUrl;
 use Carbon\Carbon;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -95,12 +96,12 @@ class ServiceRequest extends FormRequest
             'cc_alt_time' => 'nullable|date_format:"H:i"',
             'internal_remarks' => 'nullable|string',
             'title' => 'nullable|string',
-            'youtube_url' => 'nullable|string',
-            'cc_streaming_url' => 'nullable|string',
-            'offerings_url' => 'nullable|string',
-            'meeting_url' => 'nullable|string',
-            'recording_url' => 'nullable|string',
-            'external_url' => 'nullable|string',
+            'youtube_url' => ['nullable', 'string', new SafeUrl],
+            'cc_streaming_url' => ['nullable', 'string', new SafeUrl],
+            'offerings_url' => ['nullable', 'string', new SafeUrl],
+            'meeting_url' => ['nullable', 'string', new SafeUrl],
+            'recording_url' => ['nullable', 'string', new SafeUrl],
+            'external_url' => ['nullable', 'string', new SafeUrl],
             'sermon_title' => 'nullable|string',
             'sermon_reference' => 'nullable|string',
             'sermon_description' => 'nullable|string',

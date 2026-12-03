@@ -88,7 +88,8 @@ if (currentToken) {
 
 // Inertia / Vue 3
 import { createApp, h, reactive } from 'vue'
-import { createInertiaApp, Link } from '@inertiajs/vue3'
+import { createInertiaApp, Link, router } from '@inertiajs/vue3'
+import { clearRiteStorageOnLogout, isLogoutUrl } from './helpers/riteAutoSave'
 
 // Plugins
 import LaravelPermission from './plugins/LaravelPermission.js'
@@ -104,6 +105,11 @@ import PfarrplanerAPIMixin from './mixins/PfarrplanerAPI.js'
 import { initializeServiceRealtime } from './services/ServiceRealtime.js'
 
 const pages = import.meta.glob('./Pages/**/*.vue')
+
+// Personenbezogene Entwürfe dürfen nach der Abmeldung nicht im Browser bleiben.
+router.on('before', (event) => {
+    if (isLogoutUrl(event.detail.visit.url)) clearRiteStorageOnLogout()
+})
 
 createInertiaApp({
     /**

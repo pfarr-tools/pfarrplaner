@@ -34,7 +34,8 @@ export interface HomeScreenSettings {
 export interface HomeScreenCity {
     id?: HomeScreenId
     name?: string
-    google_access_token?: string | null
+    /** Ob ein Google-Zugriffstoken hinterlegt ist, ohne den Wert zu enthalten. */
+    hasGoogleToken?: boolean
     youtube_channel_url?: string | null
     [key: string]: unknown
 }

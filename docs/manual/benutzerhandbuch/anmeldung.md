@@ -53,7 +53,7 @@ Melden Sie sich ab, wenn Sie Pfarrplaner nicht mehr nutzen – besonders auf gem
 1. Klicken Sie oben rechts auf Ihren **Namen**.
 2. Klicken Sie im Dropdown-Menü auf **Abmelden**.
 
-Sie werden dann zurück zur Anmeldeseite weitergeleitet.
+Sie werden dann zurück zur Anmeldeseite weitergeleitet. Lokal im Browser gespeicherte, noch nicht synchronisierte Entwürfe aus den Kasualieneditoren werden dabei entfernt.
 
 ---
 

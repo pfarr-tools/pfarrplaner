@@ -32,7 +32,7 @@
             <div class="row">
                 <div
                     class="mb-2"
-                    :class="myService.city.konfiapp_apikey ? 'col-md-4' : 'col-md-8'"
+                    :class="hasKonfiAppKey ? 'col-md-4' : 'col-md-8'"
                 >
                     <FormSelectize
                         v-model="myService.event_class"
@@ -51,7 +51,7 @@
                     />
                 </div>
                 <div
-                    v-if="myService.city.konfiapp_apikey"
+                    v-if="hasKonfiAppKey"
                     class="col-md-4"
                 >
                     <KonfiAppEventTypeSelect
@@ -290,7 +290,7 @@ import * as dateFnsLocales from 'date-fns/locale'
  * Gottesdienst mit den Feldern, die der Startbildschirm des Editors bearbeitet.
  *
  * @typedef {{
- *     city: { id: number | string, konfiapp_apikey?: string | null, [key: string]: unknown },
+ *     city: { id: number | string, hasKonfiAppKey?: boolean, [key: string]: unknown },
  *     city_id?: number | string | null,
  *     event_class: string,
  *     hidden?: boolean | number | null,
@@ -426,6 +426,14 @@ export default {
                 found = found || attachment.title === 'Bekanntgaben'
             })
             return found
+        },
+        /**
+         * Ob für die Gemeinde des Gottesdienstes ein KonfiApp-Schlüssel hinterlegt ist.
+         *
+         * @returns {boolean} Wahr, wenn die KonfiApp-Integration konfiguriert ist.
+         */
+        hasKonfiAppKey() {
+            return Boolean(this.myService.city?.hasKonfiAppKey)
         },
         /**
          * Liefert die Kennung des bereits angelegten KonfiApp-QR-Codes.

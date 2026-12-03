@@ -9,7 +9,7 @@ const location = { id: 5, name: 'Stadtkirche', city: { name: 'Musterstadt' } }
 const baseService = () => ({
     id: 1,
     city_id: 1,
-    city: { name: 'Musterstadt', konfiapp_apikey: null },
+    city: { name: 'Musterstadt', hasKonfiAppKey: false },
     event_class: 'service',
     date: '2025-01-01T10:00:00Z',
     end: null,
@@ -44,7 +44,10 @@ const stubs = {
     FormDatePicker: true,
     VueDatePicker: true,
     PropriumSelect: true,
-    KonfiAppEventTypeSelect: true,
+    KonfiAppEventTypeSelect: {
+        name: 'KonfiAppEventTypeSelect',
+        template: '<div class="konfiapp-select-stub" />',
+    },
     TagSelect: true,
     ServiceGroupSelect: true,
     FormGroup: true,
@@ -139,5 +142,34 @@ describe('HomeTab event date range bridge', () => {
             '2025-02-10 09:30:00',
         )
         expect(moment(w.vm.myService.end).format('YYYY-MM-DD HH:mm:ss')).toBe('2025-02-12 18:15:00')
+    })
+})
+
+describe('HomeTab KonfiApp configuration state', () => {
+    it('uses the flag to show the event type field for a configured city', () => {
+        const w = mountIt({
+            city: { id: 1, name: 'Musterstadt', hasKonfiAppKey: true },
+        })
+
+        expect(w.vm.hasKonfiAppKey).toBe(true)
+        expect(w.find('.konfiapp-select-stub').exists()).toBe(true)
+        expect(w.findAll('.mb-2')[0].classes()).toContain('col-md-4')
+    })
+
+    it('hides the event type field without the flag', () => {
+        const w = mountIt()
+
+        expect(w.vm.hasKonfiAppKey).toBe(false)
+        expect(w.find('.konfiapp-select-stub').exists()).toBe(false)
+        expect(w.findAll('.mb-2')[0].classes()).toContain('col-md-8')
+    })
+
+    it('ignores a removed secret value if it is still present in the props', () => {
+        const w = mountIt({
+            city: { id: 1, name: 'Musterstadt', hasKonfiAppKey: false, konfiapp_apikey: 'secret' },
+        })
+
+        expect(w.vm.hasKonfiAppKey).toBe(false)
+        expect(w.find('.konfiapp-select-stub').exists()).toBe(false)
     })
 })

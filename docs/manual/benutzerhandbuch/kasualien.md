@@ -8,7 +8,7 @@ Für die Arbeit im Gemeindebüro ist wichtig: Kasualien sollen grundsätzlich mi
 
 ## Eingaben sichern
 
-Änderungen in Beerdigungs-, Tauf- und Trauungseditoren werden automatisch gesichert. Bei einer Internetverbindung synchronisiert Pfarrplaner sie nach kurzer Eingabepause mit dem Server. Ohne Verbindung bleibt ein Entwurf im Browser gespeichert und wird synchronisiert, sobald die Verbindung zurückkehrt. Ein nicht synchronisierter Entwurf kann beim nächsten Öffnen wiederhergestellt oder verworfen werden. Verwenden Sie auf gemeinsam genutzten Geräten die Abmeldefunktion und löschen Sie nicht benötigte Browserdaten.
+Änderungen in Beerdigungs-, Tauf- und Trauungseditoren werden automatisch gesichert. Bei einer Internetverbindung synchronisiert Pfarrplaner sie nach kurzer Eingabepause mit dem Server. Ohne Verbindung bleibt ein Entwurf im Browser gespeichert und wird synchronisiert, sobald die Verbindung zurückkehrt. Ein nicht synchronisierter Entwurf kann beim nächsten Öffnen wiederhergestellt oder verworfen werden. Beim **Abmelden** entfernt Pfarrplaner diese Entwürfe aus dem Browser, damit folgende Personen auf gemeinsam genutzten Geräten keine personenbezogenen Daten sehen. Sorgen Sie vor dem Abmelden dafür, dass wichtige Änderungen gespeichert sind.
 
 ---
 

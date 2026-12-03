@@ -34,7 +34,7 @@
         >
             Diesem Gottesdienst ist noch kein Livestream zugeordnet.
             <div
-                v-if="myService['city'].google_access_token"
+                v-if="myService['city'].hasGoogleToken"
                 class="form-class"
             >
                 <button
@@ -67,7 +67,7 @@
                         name="youtube_url"
                         label="YouTube-URL"
                     />
-                    <div v-if="myService['city'].google_access_token">
+                    <div v-if="myService['city'].hasGoogleToken">
                         <FormInput
                             :model-value="myService['cc_streaming_url'] ?? null"
                             name="cc_streaming_url"
@@ -119,7 +119,7 @@
                                 ><span class="mdi mdi-youtube" /> Zum Video</a
                             >
                             <a
-                                v-if="myService['city'].google_access_token"
+                                v-if="myService['city'].hasGoogleToken"
                                 class="btn btn-light"
                                 :href="dashboardUrl"
                                 title="Öffnet das  Live-Dashboard zum Stream in einem neuen Fenster"
@@ -132,7 +132,7 @@
                 </div>
             </div>
             <div
-                v-if="myService['city'].google_access_token"
+                v-if="myService['city'].hasGoogleToken"
                 class="row"
             >
                 <div class="col-md-6">
@@ -183,7 +183,7 @@ const axios = window.axios
  * City information required for livestream creation.
  *
  * @typedef {Object} StreamingCity
- * @property {string | null} [google_access_token] Google access token for YouTube API.
+ * @property {boolean} [hasGoogleToken] Whether a Google access token is configured for the YouTube API.
  * @property {string | null} [default_offering_url] Default donation URL.
  */
 

@@ -63,7 +63,7 @@ final class ContentSecurityPolicyHeaderFeatureTest extends TestCase
         self::assertStringNotContainsString('www.recaptcha.net', $policy);
         self::assertStringContainsString('https://cdn.pixabay.com', $policy);
         self::assertStringContainsString('https://backend.online-geplant.de', $policy);
-        self::assertStringContainsString('https://matomo.pfarrplaner.de', $policy);
+        self::assertSame(1, preg_match('/connect-src \'self\' \S+ https:\/\/www.google.com(?:;|$)/', $policy));
 
         $clientPort = filter_var(config('broadcasting.connections.pusher.options.client_port'), FILTER_VALIDATE_INT);
         self::assertNotFalse($clientPort);
@@ -73,6 +73,10 @@ final class ContentSecurityPolicyHeaderFeatureTest extends TestCase
 
         self::assertSame(1, preg_match("/script-src 'self' 'nonce-([A-Za-z0-9+\\/=]+)'/", $policy, $matches));
         self::assertSame(2, substr_count($policy, 'nonce-'.$matches[1]));
+        self::assertSame(
+            1,
+            preg_match("/script-src 'self' 'nonce-[^']+' https:\/\/cdnjs.cloudflare.com https:\/\/cdn.datatables.net https:\/\/cdn.jsdelivr.net https:\/\/code.jquery.com https:\/\/maxcdn.bootstrapcdn.com https:\/\/use.fontawesome.com https:\/\/www.google.com https:\/\/www.gstatic.com(?:;|$)/", $policy),
+        );
 
         // Die 500er-Debugseite stammt vom Framework; die Nonce-Ausgabe wird
         // daher an einer echten Anwendungsseite geprüft.

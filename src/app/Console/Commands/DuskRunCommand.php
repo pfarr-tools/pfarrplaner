@@ -17,7 +17,6 @@ use Dotenv\Dotenv;
 use Illuminate\Console\Command;
 use Illuminate\Support\Env;
 use Illuminate\Support\Str;
-use Laravel\Dusk\Console\Concerns\InteractsWithTestingFrameworks;
 use NunoMaduro\Collision\Adapters\Phpunit\Subscribers\EnsurePrinterIsRegisteredSubscriber;
 use PHPUnit\Runner\Version;
 use Symfony\Component\Console\Attribute\AsCommand;
@@ -36,8 +35,6 @@ use Symfony\Component\Process\Process;
 #[AsCommand(name: 'dusk:run')]
 class DuskRunCommand extends Command
 {
-    use InteractsWithTestingFrameworks;
-
     protected const QUIET_PROGRESS_INTERVAL_SECONDS = 30;
 
     /**
@@ -348,6 +345,19 @@ class DuskRunCommand extends Command
         }
 
         return $server;
+    }
+
+    /**
+     * Ermittelt, ob der Testlauf auf Pest statt auf PHPUnit basiert.
+     *
+     * Die Prüfung ersetzt das Dev-only-Trait von Dusk, damit dieser Befehl auch
+     * in Installationen ohne Entwicklungsabhängigkeiten geladen werden kann.
+     *
+     * @return bool Wahr, wenn Pest installiert und konfiguriert ist.
+     */
+    protected function usingPest(): bool
+    {
+        return function_exists('\Pest\version') && file_exists(base_path('tests').'/Pest.php');
     }
 
     /**

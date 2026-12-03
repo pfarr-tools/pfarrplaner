@@ -38,6 +38,7 @@ use App\Models\Seating\Booking;
 use App\Models\Service;
 use App\Rules\Seatable;
 use App\Rules\SeatableFixed;
+use App\Support\Seating\BookingSeatAllocator;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
 
@@ -46,7 +47,8 @@ use Illuminate\Support\Facades\Validator;
  *
  * Die Sitzplatzverfügbarkeit wird über zusätzliche Validierungsregeln geprüft,
  * ein Buchungscode ergänzt und nach dem Speichern ein CreatedBooking-Ereignis
- * ausgelöst.
+ * ausgelöst. Prüfung und Speicherung sind gegen parallele Anmeldungen durch
+ * eine Sperre auf dem Gottesdienst serialisiert.
  */
 class CreateBooking extends AbstractCreateAction implements CreatesBookings
 {
@@ -61,26 +63,42 @@ class CreateBooking extends AbstractCreateAction implements CreatesBookings
     }
 
     /**
-     * @param  array<string, mixed>  $input
+     * Legt eine Anmeldung unter der Datenbanksperre des Gottesdienstes an.
+     *
+     * Kapazitätsprüfung, Validierung und Anlegen der Buchung laufen in einer
+     * Transaktion, sodass eine parallele Anfrage denselben Platz nicht erneut
+     * vergeben kann. Bei einer abgelehnten Buchung bleibt die Transaktion ohne
+     * Datenänderung.
+     *
+     * @param  User  $user  Angemeldete Person, für die die Buchung angelegt wird.
+     * @param  array<string, mixed>  $input  Eingaben des Anmeldeformulars.
+     * @return Booking Gespeicherte Buchung.
      */
     public function create(User $user, array $input): Booking
     {
         /** @var int|string $serviceId */
         $serviceId = $input['service_id'];
-        $this->service = Service::findOrFail((int) $serviceId);
-        Gate::forUser($user)->authorize('create', [Booking::class, $this->service]);
-        $input = $this->validateAndNormalize($input);
-        $input['code'] = $input['code'] ?? Booking::createCode();
+        /** @var BookingSeatAllocator $allocator Sperrt den Gottesdienst für die gesamte Buchungsoperation. */
+        $allocator = app(BookingSeatAllocator::class);
 
-        $booking = Booking::create($input);
-        CreatedBooking::dispatch($user, $booking);
-        /** @var int|string $number */
-        $number = $input['number'] ?? 1;
-        $this->messages = ['success' => ($number == 1)
-            ? 'Der Platz wurde reserviert.'
-            : $number.' zusammenhängende Plätze wurden reserviert.'];
+        return $allocator->forService($serviceId, function (Service $service) use ($user, $input): Booking {
+            $this->service = $service;
+            Gate::forUser($user)->authorize('create', [Booking::class, $service]);
 
-        return $booking;
+            $input['service_id'] = $service->id;
+            $input = $this->validateAndNormalize($input);
+            $input['code'] = $input['code'] ?? Booking::createCode();
+
+            $booking = Booking::create($input);
+            CreatedBooking::dispatch($user, $booking);
+            /** @var int|string $number */
+            $number = $input['number'] ?? 1;
+            $this->messages = ['success' => ($number == 1)
+                ? 'Der Platz wurde reserviert.'
+                : $number.' zusammenhängende Plätze wurden reserviert.'];
+
+            return $booking;
+        });
     }
 
     /**

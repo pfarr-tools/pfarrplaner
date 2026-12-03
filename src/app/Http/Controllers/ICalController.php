@@ -32,6 +32,7 @@ namespace App\Http\Controllers;
 
 use App\CalendarLinks\AbstractCalendarLink;
 use App\CalendarLinks\CalendarLinks;
+use App\Http\Middleware\Support\LegacyApiTokenRotation;
 use App\Models\Leave\Absence;
 use App\Models\People\User;
 use App\Models\Service;
@@ -91,15 +92,22 @@ class ICalController extends Controller
     }
 
     /**
-     * Authenticate a calendar request and store its user.
+     * Authentifiziert eine iCalendar-Anfrage und merkt sich deren Nutzer.
      *
-     * @param  string  $token  API token to validate.
+     * Ein Legacy-Wert wird nach Ablauf der Rotationsfrist abgelehnt; gültige
+     * persönliche Sanctum-Tokens behalten ihre Gültigkeit.
+     *
+     * @param  string  $token  Zu prüfende API-Zugangsdaten.
      * @return void
      */
     protected function checkToken($token)
     {
-        $tokenUser = ApiTokenAuthenticator::findUser((string) $token);
-        if ($tokenUser === null || $tokenUser->two_factor_recovery_required_at !== null) {
+        $token = (string) $token;
+        $tokenUser = ApiTokenAuthenticator::findUser($token);
+        if ($tokenUser === null
+            || (LegacyApiTokenRotation::matchesLegacyCredential($tokenUser, $token)
+                && LegacyApiTokenRotation::isRevoked($tokenUser))
+            || $tokenUser->two_factor_recovery_required_at !== null) {
             abort(401);
         }
         $this->user = $tokenUser;
@@ -221,6 +229,8 @@ class ICalController extends Controller
     /**
      * Stream the calendar export for a user after validating the API token.
      *
+     * Rotierte Legacy-Zugangsdaten werden nach Ablauf der Gnadenfrist abgelehnt.
+     *
      * @param  Request  $request  Current request carrying export options.
      * @param  User  $user  User whose calendar is exported.
      * @param  string  $token  API token from the route.
@@ -229,9 +239,12 @@ class ICalController extends Controller
      */
     public function export(Request $request, User $user, string $token, string $key)
     {
-        $tokenUser = ApiTokenAuthenticator::findUser((string) $token);
+        $token = (string) $token;
+        $tokenUser = ApiTokenAuthenticator::findUser($token);
         if ($tokenUser === null
             || $tokenUser->getKey() !== $user->getKey()
+            || (LegacyApiTokenRotation::matchesLegacyCredential($tokenUser, $token)
+                && LegacyApiTokenRotation::isRevoked($tokenUser))
             || $tokenUser->two_factor_recovery_required_at !== null) {
             return abort(403);
         }

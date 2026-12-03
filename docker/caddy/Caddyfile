@@ -4,7 +4,10 @@
     header {
         X-Content-Type-Options nosniff
         X-Frame-Options SAMEORIGIN
+        Referrer-Policy strict-origin-when-cross-origin
     }
+    @trace method TRACE
+    respond @trace 405
     php_fastcgi app:9000
     file_server
 }

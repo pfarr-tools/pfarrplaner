@@ -30,25 +30,31 @@
 
 namespace App\Http\Middleware;
 
+use Closure;
 use Illuminate\Http\Middleware\TrustProxies as Middleware;
 use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Vertrauenswürdige Proxies und Forwarded-Headers für die Anwendung.
  *
- * Die Standardeinstellung vertraut zunächst allen Proxies; der Konstruktor
- * überschreibt sie mit der Konfiguration octane.trust_proxies. Ausgewertet
- * werden die üblichen X-Forwarded-Headers einschließlich der AWS-ELB-Variante,
- * damit hinter einem Reverse Proxy Protokoll, Host, Port und Client-IP stimmen.
+ * Es werden ausschließlich konkrete IP-Adressen oder CIDR-Blöcke übernommen.
+ * Der historische Wert `TRUST_PROXY=*` wird verworfen und nie als Vertrauen
+ * aller Proxies ausgewertet; ohne gültige Konfiguration greift eine feste
+ * Liste interner Proxy-Netze. Zusätzlich wird ein clientseitig gesetzter
+ * RFC-7239-Header `Forwarded` entfernt.
  */
 class TrustProxies extends Middleware
 {
+    /** Sichere Auffangliste, wenn keine konkreten Proxies konfiguriert sind. */
+    private const DEFAULT_PROXIES = ['127.0.0.1', '::1', '10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16'];
+
     /**
      * The trusted proxies for this application.
      *
      * @var array<int, string>|string|null
      */
-    protected $proxies = '*';
+    protected $proxies = ['127.0.0.1'];
 
     /**
      * The headers that should be used to detect proxies.
@@ -62,14 +68,97 @@ class TrustProxies extends Middleware
         Request::HEADER_X_FORWARDED_AWS_ELB;
 
     /**
-     * Übernimmt die konfigurierten vertrauenswürdigen Proxies.
+     * Übernimmt ausschließlich gültige, konkrete Proxy-Adressen.
      *
      * @return void
      */
     public function __construct()
     {
-        /** @var array<int, string>|string|null $proxies */
-        $proxies = config('octane.trust_proxies', ['127.0.0.1']);
-        $this->proxies = $proxies;
+        $configured = $this->parseProxies(config('octane.trusted_proxies', ''));
+        $legacy = $this->parseProxies(config('octane.trust_proxies', ''));
+
+        $proxies = array_values(array_unique(array_merge($configured, $legacy)));
+        $this->proxies = $proxies !== [] ? $proxies : self::DEFAULT_PROXIES;
+    }
+
+    /**
+     * Entfernt einen vom Client gesetzten `Forwarded`-Header.
+     *
+     * @param  Request  $request  Eingehende Anfrage.
+     * @param  Closure(Request): Response  $next  Nächste Middleware.
+     *
+     * @param-immediately-invoked-callable $next Middleware wird in dieser Methode direkt aufgerufen
+     *
+     * @return mixed Antwort der nachgelagerten Middleware.
+     */
+    public function handle(Request $request, Closure $next)
+    {
+        if ($request->headers->has('Forwarded')) {
+            $request->headers->remove('Forwarded');
+            $request->server->remove('HTTP_FORWARDED');
+        }
+
+        return parent::handle($request, $next);
+    }
+
+    /**
+     * Wandelt eine kommaseparierte Liste in gültige Proxy-Adressen um.
+     *
+     * @param  mixed  $value  Konfigurierte Liste oder Einzelwert.
+     * @return list<string> Gültige IP-Adressen und CIDR-Blöcke.
+     */
+    private function parseProxies(mixed $value): array
+    {
+        if (is_string($value)) {
+            $items = explode(',', $value);
+        } elseif (is_array($value)) {
+            $items = $value;
+        } else {
+            return [];
+        }
+
+        $proxies = [];
+        foreach ($items as $item) {
+            if (! is_string($item)) {
+                continue;
+            }
+
+            $candidate = trim($item);
+            if ($this->isValidProxy($candidate)) {
+                $proxies[] = $candidate;
+            }
+        }
+
+        return $proxies;
+    }
+
+    /**
+     * Prüft einen Proxy-Eintrag als IP-Adresse oder CIDR-Block.
+     *
+     * @param  string  $candidate  Zu prüfender Eintrag.
+     * @return bool True bei einer konkreten IPv4-/IPv6-Adresse mit gültiger Präfixlänge.
+     */
+    private function isValidProxy(string $candidate): bool
+    {
+        if ($candidate === '' || str_contains($candidate, '*')) {
+            return false;
+        }
+
+        if (! str_contains($candidate, '/')) {
+            return filter_var($candidate, FILTER_VALIDATE_IP) !== false;
+        }
+
+        $parts = explode('/', $candidate, 2);
+        $ip = $parts[0];
+        $prefix = $parts[1] ?? '';
+
+        if (filter_var($ip, FILTER_VALIDATE_IP) === false) {
+            return false;
+        }
+
+        $prefixLength = filter_var($prefix, FILTER_VALIDATE_INT);
+        $maximum = str_contains($ip, ':') ? 128 : 32;
+
+        return is_int($prefixLength) && $prefixLength >= 0 && $prefixLength <= $maximum;
     }
 }

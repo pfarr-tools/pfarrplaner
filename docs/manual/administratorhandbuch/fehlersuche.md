@@ -80,7 +80,7 @@ Prüfen Sie:
 ## Wichtige Protokollquellen
 
 - Container-Logs mit `./planer logs` beziehungsweise `./planer logs app horizon`
-- optionale Laravel-Logs in `src/storage/logs/`, wenn `DAILY_LOGS=true` gesetzt ist
+- optionale Laravel-Logs in `src/storage/logs/`, wenn `DAILY_LOGS=true` gesetzt ist; Dateien gehören `www-data` und sind nur für Eigentümer und Gruppe beschreibbar
 - Webserver-Logs
 - PHP-FPM- oder Prozess-Logs
 - Queue- und Scheduler-Logs

@@ -30,6 +30,7 @@
 
 namespace App\Reports;
 
+use App\Support\SpreadsheetFormulaSanitizer;
 use Illuminate\Support\Facades\Response;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
@@ -103,16 +104,14 @@ abstract class AbstractCSVReport extends AbstractReport
     /**
      * Prefix spreadsheet formula markers so CSV text is treated as a literal cell.
      *
+     * The shared sanitizer keeps CSV and XLSX exports on the same escape rule.
+     *
      * @param  bool|float|int|string|null  $value  CSV cell value.
      * @return bool|float|int|string|null Escaped string value or the original non-string value.
      */
     public static function escapeFormulaInCsvCell(bool|float|int|string|null $value): bool|float|int|string|null
     {
-        if (! is_string($value)) {
-            return $value;
-        }
-
-        return preg_match('/^[=+@\\t\\0\\r\\n-]/', $value) === 1 ? "'".$value : $value;
+        return SpreadsheetFormulaSanitizer::escapeFormulaInScalarCell($value);
     }
 
     /**

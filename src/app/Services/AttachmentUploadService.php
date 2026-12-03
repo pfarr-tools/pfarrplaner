@@ -1,5 +1,16 @@
 <?php
 
+/*
+ * Pfarrplaner
+ *
+ * @package Pfarrplaner
+ * @author Christoph Fischer <chris@toph.de>
+ * @copyright (c) Christoph Fischer, https://christoph-fischer.org
+ * @license https://www.gnu.org/licenses/gpl-3.0.txt GPL 3.0 or later
+ * @link https://github.com/pfarr-tools/pfarrplaner
+ * @version git: $Id$
+ */
+
 namespace App\Services;
 
 use App\Models\Attachment;
@@ -10,6 +21,7 @@ use App\Models\Rites\Baptism;
 use App\Models\Rites\Funeral;
 use App\Models\Rites\Wedding;
 use App\Models\Service;
+use App\Support\UploadFileValidator;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -42,8 +54,13 @@ class AttachmentUploadService
     /**
      * Startet eine autorisierte Upload-Sitzung für das angegebene Ziel.
      *
+     * Neben der Berechtigung werden Maximalgröße, Nutzerkontingent,
+     * Dateiendung, MIME-Angabe und Chunk-Anzahl geprüft.
+     *
      * @param  array<string, mixed>  $input  Upload-Parameter wie Ziel, Dateiname, Größe und Chunk-Anzahl
      * @return AttachmentUploadSession Neu angelegte Upload-Sitzung
+     *
+     * @throws ValidationException Wenn eine Upload-Grenze oder ein Dateiformat unzulässig ist
      */
     public function start(User $user, array $input): AttachmentUploadSession
     {
@@ -58,6 +75,12 @@ class AttachmentUploadService
         /** @var int|numeric-string $rawSize */
         $rawSize = $input['size'];
         $size = (int) $rawSize;
+        /** @var int $maxSize */
+        $maxSize = config('attachments.upload.max_size');
+        if ($size > $maxSize) {
+            throw ValidationException::withMessages(['size' => 'Die Datei ist zu groß für einen Upload.']);
+        }
+        $this->assertUserQuota($user, $size);
         /** @var int $chunkSize */
         $chunkSize = config('attachments.upload.chunk_size');
         /** @var int|numeric-string $rawTotalChunks */
@@ -69,6 +92,14 @@ class AttachmentUploadService
 
         /** @var string $filename */
         $filename = $input['filename'];
+        $mimeType = $input['mime_type'] ?? null;
+        if (! is_string($mimeType)) {
+            $mimeType = null;
+        }
+        $filenameError = $this->validator()->filenameError($filename, $mimeType);
+        if ($filenameError !== null) {
+            throw ValidationException::withMessages(['filename' => $filenameError]);
+        }
         /** @var string $title */
         $title = $input['title'];
         /** @var int $expiryMinutes */
@@ -79,7 +110,7 @@ class AttachmentUploadService
             'attachable_type' => $target->getMorphClass(),
             'attachable_id' => $target->getKey(),
             'filename' => basename($filename),
-            'mime_type' => $input['mime_type'] ?? null,
+            'mime_type' => $mimeType,
             'size' => $size,
             'chunk_size' => $chunkSize,
             'total_chunks' => $totalChunks,
@@ -119,7 +150,18 @@ class AttachmentUploadService
         return $session->refresh();
     }
 
-    /** Complete a session and create one attachment. */
+    /**
+     * Schließt eine Sitzung ab und legt einen Anhang an.
+     *
+     * Vor dem Speichern wird der vollständige Inhalt gegen Dateiendung und
+     * MIME-Typ geprüft; ein unpassender Inhalt wird nicht abgelegt.
+     *
+     * @param  User  $user  Benutzer, dem die Sitzung gehört
+     * @param  AttachmentUploadSession  $session  Abzuschließende Upload-Sitzung
+     * @return Attachment Neuer oder bereits vorhandener Anhang
+     *
+     * @throws ValidationException Wenn Dateiinhalt oder Chunks ungültig sind
+     */
     public function complete(User $user, AttachmentUploadSession $session): Attachment
     {
         $this->assertOwner($user, $session);
@@ -137,7 +179,13 @@ class AttachmentUploadService
             $content .= Storage::get($this->chunkPath($session, $index)) ?? '';
         }
         abort_unless(strlen($content) === $session->size, 422);
-        $path = 'attachments/'.Str::random(32).'.'.pathinfo($session->filename, PATHINFO_EXTENSION);
+        /** @var string $filename */
+        $filename = $session->filename;
+        $contentError = $this->validator()->contentError($filename, $content);
+        if ($contentError !== null) {
+            throw ValidationException::withMessages(['filename' => $contentError]);
+        }
+        $path = 'attachments/'.Str::random(32).'.'.pathinfo($filename, PATHINFO_EXTENSION);
         Storage::put($path, $content);
 
         return $this->completeInTransaction(function () use ($user, $session, $path) {
@@ -174,6 +222,46 @@ class AttachmentUploadService
 
             return $attachment;
         });
+    }
+
+    /**
+     * Prüft, ob die neue Sitzung in das Nutzerkontingent für aktive Uploads passt.
+     *
+     * @param  User  $user  Benutzer, der die Sitzung anlegt
+     * @param  int  $size  Gemeldete Größe der neuen Datei in Bytes
+     *
+     * @throws ValidationException Wenn das Kontingent überschritten würde
+     */
+    private function assertUserQuota(User $user, int $size): void
+    {
+        /** @var int $quota */
+        $quota = config('attachments.upload.user_quota');
+        /** @var int|float $used */
+        $used = AttachmentUploadSession::query()
+            ->where('user_id', $user->id)
+            ->whereNull('completed_at')
+            ->where('expires_at', '>=', now())
+            ->sum('size');
+        if (((int) $used + $size) > $quota) {
+            throw ValidationException::withMessages(['size' => 'Das Nutzerkontingent für Uploads ist überschritten.']);
+        }
+    }
+
+    /**
+     * Erzeugt den Formatprüfer mit den aktuellen Konfigurationsgrenzen.
+     *
+     * @return UploadFileValidator Prüfer für Endung, MIME-Typ und Archivgrenzen
+     */
+    private function validator(): UploadFileValidator
+    {
+        /** @var int $maxUncompressed */
+        $maxUncompressed = config('attachments.archives.max_uncompressed_size');
+        /** @var int $maxFiles */
+        $maxFiles = config('attachments.archives.max_files');
+        /** @var int $maxRatio */
+        $maxRatio = config('attachments.archives.max_compression_ratio');
+
+        return new UploadFileValidator(maxUncompressed: $maxUncompressed, maxFiles: $maxFiles, maxRatio: $maxRatio);
     }
 
     /**

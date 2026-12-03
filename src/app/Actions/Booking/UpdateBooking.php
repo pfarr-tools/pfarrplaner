@@ -35,8 +35,10 @@ use App\Contracts\Booking\UpdatesBookings;
 use App\Events\Models\Booking\UpdatedBooking;
 use App\Models\People\User;
 use App\Models\Seating\Booking;
+use App\Models\Service;
 use App\Rules\Seatable;
 use App\Rules\SeatableFixed;
+use App\Support\Seating\BookingSeatAllocator;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
 
@@ -45,7 +47,8 @@ use Illuminate\Support\Facades\Validator;
  *
  * Die Eingaben werden um die Kennungen von Buchung und Gottesdienst ergänzt,
  * gegen die Sitzplatzregeln validiert und gespeichert. Anschließend wird ein
- * UpdatedBooking-Ereignis ausgelöst.
+ * UpdatedBooking-Ereignis ausgelöst. Prüfung und Speicherung sind gegen
+ * parallele Anmeldungen durch eine Sperre auf dem Gottesdienst serialisiert.
  */
 class UpdateBooking extends AbstractUpdateAction implements UpdatesBookings
 {
@@ -60,22 +63,39 @@ class UpdateBooking extends AbstractUpdateAction implements UpdatesBookings
     }
 
     /**
-     * @param  array<string, mixed>  $input
+     * Ändert eine Anmeldung unter der Datenbanksperre ihres Gottesdienstes.
+     *
+     * Die Buchung wird innerhalb der Transaktion neu geladen, damit die
+     * Sitzplatzprüfung nicht auf einem veralteten Modell arbeitet. Lehnt die
+     * Prüfung die Änderung ab, bleiben die gespeicherten Daten unverändert.
+     *
+     * @param  User  $user  Angemeldete Person, die die Buchung ändert.
+     * @param  Booking  $booking  Zu ändernde Buchung.
+     * @param  array<string, mixed>  $input  Eingaben des Bearbeitungsformulars.
+     * @return Booking Geänderte Buchung.
      */
     public function update(User $user, Booking $booking, array $input): Booking
     {
         $this->booking = $booking;
         Gate::forUser($user)->authorize('update', $booking);
-        $input['service_id'] = $booking->service_id;
-        $input['booking_id'] = $booking->id;
-        $input = $this->validateAndNormalize($input);
-        unset($input['booking_id']);
 
-        $booking->update($input);
-        UpdatedBooking::dispatch($user, $booking);
-        $this->messages = ['success' => 'Die Buchung wurde erfolgreich geändert.'];
+        /** @var BookingSeatAllocator $allocator Sperrt den Gottesdienst für die gesamte Änderung. */
+        $allocator = app(BookingSeatAllocator::class);
 
-        return $booking;
+        return $allocator->forService($booking->service_id, function (Service $service) use ($user, $booking, $input): Booking {
+            /** @var Booking $freshBooking Aktueller Stand der Buchung unter der Sperre. */
+            $freshBooking = $service->bookings()->whereKey($booking->getKey())->firstOrFail();
+            $input['service_id'] = $freshBooking->service_id;
+            $input['booking_id'] = $freshBooking->id;
+            $input = $this->validateAndNormalize($input);
+            unset($input['booking_id']);
+
+            $freshBooking->update($input);
+            UpdatedBooking::dispatch($user, $freshBooking);
+            $this->messages = ['success' => 'Die Buchung wurde erfolgreich geändert.'];
+
+            return $freshBooking;
+        });
     }
 
     /**

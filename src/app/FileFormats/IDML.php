@@ -30,6 +30,7 @@
 
 namespace App\FileFormats;
 
+use App\Support\UploadArchiveLimits;
 use App\Tools\SafeXmlParser;
 use Illuminate\Support\Str;
 use PhpOffice\PhpWord\Exception\Exception;
@@ -55,16 +56,29 @@ class IDML
     protected $prefix = '';
 
     /**
-     * IDML constructor.
+     * Öffnet ein IDML-Paket und entpackt es nach vorheriger Grenzprüfung.
      *
-     * @param  string  $fileName  Path to the IDML archive.
-     * @param  string  $prefix  Prefix for generated identifiers.
+     * @param  string  $fileName  Pfad zum IDML-Archiv.
+     * @param  string  $prefix  Präfix für erzeugte Kennungen.
      *
-     * @throws Exception
+     * @throws Exception Wenn das Paket nicht verarbeitet werden kann.
+     * @throws \RuntimeException Wenn das Archiv eine konfigurierte Grenze überschreitet.
      */
     public function __construct($fileName, $prefix)
     {
         $this->tempFolder = $this->tempdir();
+        /** @var int|null $configuredSize */
+        $configuredSize = config('attachments.archives.max_uncompressed_size');
+        /** @var int|null $configuredFiles */
+        $configuredFiles = config('attachments.archives.max_files');
+        /** @var int|null $configuredRatio */
+        $configuredRatio = config('attachments.archives.max_compression_ratio');
+        UploadArchiveLimits::assertFileWithinLimits(
+            $fileName,
+            $configuredSize ?? UploadArchiveLimits::DEFAULT_MAX_UNCOMPRESSED,
+            $configuredFiles ?? UploadArchiveLimits::DEFAULT_MAX_FILES,
+            $configuredRatio ?? UploadArchiveLimits::DEFAULT_MAX_RATIO
+        );
         $zip = new ZipArchive;
         if ($zip->open($fileName)) {
             $zip->extractTo($this->tempFolder);

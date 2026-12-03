@@ -56,9 +56,11 @@ test.describe('Echtzeitaktualisierungen über Soketi', () => {
 
         const observer = await browser.newContext()
         const actor = await browser.newContext()
+        const websocketUrls = []
         try {
             const observerPage = await observer.newPage()
             const actorPage = await actor.newPage()
+            observerPage.on('websocket', (socket) => websocketUrls.push(socket.url()))
 
             await loginAsConfiguredUser(observerPage, config)
             await loginAsConfiguredUser(actorPage, config)
@@ -73,6 +75,15 @@ test.describe('Echtzeitaktualisierungen über Soketi', () => {
                 })
             })
             await waitForRealtimeConnection(observerPage)
+
+            const expectedPrefix =
+                new URL(config.baseURL).protocol === 'https:' ? 'wss://' : 'ws://'
+            await expect
+                .poll(() => websocketUrls.find((url) => url.startsWith(expectedPrefix)), {
+                    timeout: 20_000,
+                    message: `Der Browser hat keine WebSocket-Verbindung mit ${expectedPrefix} aufgebaut.`,
+                })
+                .toBeDefined()
 
             await actorPage.goto(absoluteUrl(config, '/'))
             const token = await csrfToken(actor, config)

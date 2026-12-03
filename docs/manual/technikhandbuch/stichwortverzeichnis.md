@@ -93,7 +93,12 @@ Dieses Stichwortverzeichnis bündelt technische Begriffe, damit Architektur, Bet
 
 - **Sanctum**: [API-Authentifizierung](api-authentifizierung.md)
 - **Scheduler**: [Laufzeit, Build und Hintergrundprozesse](laufzeit-und-build.md)
+- **Schlüsselverwaltung**: [Sicherheitsrichtlinien](sicherheitsrichtlinien.md#kryptografische-schlüsselverwaltung-und-lebenszyklus-285)
 - **Scripts**: [Dateien und Verzeichnisse](dateien-und-verzeichnisse.md)
+- **Security-Audit**: [Sicherheitsaudit und Härtung](sicherheitsaudit.md)
+- **Sicherheitsrichtlinien**: [Sicherheitsrichtlinien](sicherheitsrichtlinien.md)
+- **Sitzungen**: [Sicherheitsrichtlinien](sicherheitsrichtlinien.md#sitzungs--und-reauthentifizierungsrichtlinie-291)
+- **Speicherlimits**: [Sicherheitsrichtlinien](sicherheitsrichtlinien.md#business-logic-limits-pro-benutzer-und-global-257)
 - **Storage**: [Dateien und Verzeichnisse](dateien-und-verzeichnisse.md)
 
 ## T

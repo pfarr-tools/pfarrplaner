@@ -36,6 +36,7 @@ use App\Models\Seating\Booking;
 use App\Models\Service;
 use App\Rules\SeatableFixed;
 use App\Services\FileNameService;
+use App\Support\Seating\BookingSeatAllocator;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -145,18 +146,31 @@ class BookingController extends AbstractCRUDController
     }
 
     /**
-     * Pin a booking to a fixed seatde
+     * Pinning einer Buchung an einen festen Platz unter der Gottesdienstsperre.
      *
-     * @return JsonResponse
+     * Die Platzprüfung und die Änderung der Buchung laufen in einer Transaktion,
+     * damit ein anderer Vorgang den Platz nicht inzwischen vergeben kann.
+     *
+     * @param  Request  $request  Anfrage mit dem gewünschten festen Platz.
+     * @param  Booking  $booking  Zu ändernde Buchung.
+     * @return JsonResponse Aktualisierte Buchung.
      */
     protected function pin(Request $request, Booking $booking)
     {
         Gate::authorize('update', $booking);
-        /** @var array<string, mixed> $data */
-        $data = $request->validate(['fixed_seat' => ['required', 'string', new SeatableFixed('booking_id')]]);
-        $booking->update($data);
+        /** @var BookingSeatAllocator $allocator Sperrt den Gottesdienst für Prüfung und Änderung. */
+        $allocator = app(BookingSeatAllocator::class);
+        $updated = $allocator->forService($booking->service_id, function (Service $service) use ($request, $booking): Booking {
+            /** @var array<string, mixed> $data Daten des Formulars unter der Sperre geprüft. */
+            $data = $request->validate(['fixed_seat' => ['required', 'string', new SeatableFixed('booking_id')]]);
+            /** @var Booking $freshBooking Aktueller Stand der Buchung unter der Sperre. */
+            $freshBooking = $service->bookings()->whereKey($booking->getKey())->firstOrFail();
+            $freshBooking->update($data);
 
-        return response()->json($booking);
+            return $freshBooking;
+        });
+
+        return response()->json($updated);
     }
 
     /**

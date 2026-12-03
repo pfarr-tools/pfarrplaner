@@ -11,7 +11,13 @@
     header {
         X-Content-Type-Options nosniff
         X-Frame-Options SAMEORIGIN
+        Referrer-Policy strict-origin-when-cross-origin
     }
+    # HSTS nur, wenn der vorgeschaltete Proxy HTTPS signalisiert hat.
+    @externalHttps header X-Forwarded-Proto https
+    header @externalHttps Strict-Transport-Security "max-age=31536000; includeSubDomains"
+    @trace method TRACE
+    respond @trace 405
     @frameable {
         path_regexp frameable ^/(services/embed|user/embed|mitfeiern|report/[^/]+/embed)(/|$)
     }
@@ -22,6 +28,15 @@
     header @immutable_assets Cache-Control "public, max-age=31536000, immutable"
     @immutable_bible path /bible/text/*
     header @immutable_bible Cache-Control "public, max-age=31536000, immutable"
+    # Soketi wird über denselben HTTPS-Endpunkt unter /app erreicht. Der
+    # Handshake ist ausschließlich von der Origin der eigenen App erlaubt;
+    # Caddy beendet TLS, intern läuft Soketi unverschlüsselt auf Port 6001.
+    @foreignSoketiOrigin `path('/app/*') && {header.Origin} != 'https://' + {http.request.host}`
+    respond @foreignSoketiOrigin 403
+    @soketi path /app/*
+    handle @soketi {
+        reverse_proxy soketi:6001
+    }
     @static file {
         root /var/www/html/public
     }
@@ -30,6 +45,9 @@
     }
     handle {
         reverse_proxy app:8000 {
+            # trusted_proxies_strict verwirft X-Forwarded-* von nicht vertrauten Clients;
+            # ein vom Client gelieferter RFC-7239-Header wird zusätzlich entfernt.
+            header_up -Forwarded
             header_up X-Forwarded-Proto https
             header_up X-Forwarded-Host {http.request.host}
             header_up X-Forwarded-Port 443

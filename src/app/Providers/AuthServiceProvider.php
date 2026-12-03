@@ -30,6 +30,9 @@
 
 namespace App\Providers;
 
+use App\Http\Middleware\RotateLegacyApiToken;
+use App\Http\Middleware\Support\LegacyApiTokenRotation;
+use App\Http\Middleware\ThrottleSensitiveEndpoints;
 use App\Models\Ads\AdConfig;
 use App\Models\Attachment;
 use App\Models\Calendar\Day;
@@ -78,6 +81,7 @@ use App\Policies\WeddingPolicy;
 use App\Services\ApiTokenAuthenticator;
 use Illuminate\Foundation\Support\Providers\AuthServiceProvider as ServiceProvider;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 
@@ -131,11 +135,36 @@ class AuthServiceProvider extends ServiceProvider
     public function boot()
     {
         $this->registerPolicies();
+        $this->registerAdditionalApiMiddleware();
 
+        // Legacy-Tokens werden ausschließlich über den Authorization-Header
+        // akzeptiert. Ein Query-Parameter landet in Server-, Proxy- und
+        // Browserlogs und wird deshalb bewusst nicht mehr ausgelesen.
         Auth::viaRequest('legacy-api-token', function (Request $request) {
-            $token = $request->bearerToken() ?? $request->query('api_token');
+            $token = $request->bearerToken();
+            if (! is_string($token) || $token === '') {
+                return null;
+            }
 
-            return ApiTokenAuthenticator::findUser(is_string($token) ? $token : null);
+            $legacyUser = User::query()
+                ->where('api_token', $token)
+                ->orWhere('api_token', hash('sha256', $token))
+                ->first();
+
+            if (! $legacyUser instanceof User) {
+                return ApiTokenAuthenticator::findUser($token);
+            }
+
+            if (LegacyApiTokenRotation::isRevoked($legacyUser)) {
+                return null;
+            }
+
+            $request->attributes->set(
+                LegacyApiTokenRotation::LEGACY_USER_ATTRIBUTE,
+                $legacyUser->getKey()
+            );
+
+            return $legacyUser;
         });
 
         // Super-Administrator:in can do everything except subject-specific account management.
@@ -150,5 +179,25 @@ class AuthServiceProvider extends ServiceProvider
         Gate::define('calendar.month', 'App\Policies\CalendarPolicy@month');
         Gate::define('calendar.print', 'App\Policies\CalendarPolicy@print');
         Gate::define('calendar.printsetup', 'App\Policies\CalendarPolicy@printsetup');
+    }
+
+    /**
+     * Hängt Ratenbegrenzung und Legacy-Token-Rotation an Web- und API-Gruppe.
+     *
+     * Die Registrierung erfolgt vor dem Laden der Routen, damit auch die
+     * automatisch registrierten Modell-API-Routen die Middleware erhalten.
+     * Bereits vorhandene, engere Limits einzelner Anmelde- und Passkey-Routen
+     * bleiben davon unberührt.
+     */
+    private function registerAdditionalApiMiddleware(): void
+    {
+        /** @var Router $router */
+        $router = $this->app->make('router');
+        // Das allgemeine Limit muss vor den Weiterleitungen des Security-
+        // Onboardings und der 2FA-Wiederherstellung greifen, sonst erreichen
+        // Anfragen die Zählung gar nicht erst.
+        $router->prependMiddlewareToGroup('web', ThrottleSensitiveEndpoints::class);
+        $router->pushMiddlewareToGroup('api', RotateLegacyApiToken::class);
+        $router->prependMiddlewareToGroup('api', ThrottleSensitiveEndpoints::class);
     }
 }

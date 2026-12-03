@@ -282,12 +282,17 @@ services:
       - ./secrets:/run/secrets:ro
     networks: [pfarrplaner]
   soketi:
-    image: quay.io/soketi/soketi:latest
+    build:
+      context: .
+      dockerfile: docker/soketi/Dockerfile
+    image: pfarrplaner-soketi:dev
     environment:
       SOKETI_DEBUG: '${SOKETI_DEBUG:-0}'
       SOKETI_DEFAULT_APP_ID: ${PUSHER_APP_ID:-pfarrplaner}
       SOKETI_DEFAULT_APP_KEY: ${PUSHER_APP_KEY:-pfarrplaner}
       SOKETI_DEFAULT_APP_SECRET: ${PUSHER_APP_SECRET:-pfarrplaner}
+      # Exakte Browser-Origin der Entwicklung; keine Wildcards.
+      SOKETI_ALLOWED_ORIGINS: '${SOKETI_ALLOWED_ORIGINS:-http://localhost:8180}'
     ports: ['${SOKETI_PORT:-6001}:6001']
     networks: [pfarrplaner]
   mailpit:

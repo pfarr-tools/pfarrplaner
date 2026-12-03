@@ -6,6 +6,13 @@ Dieses Kapitel beschreibt den Stand eines vollständigen Sicherheitsdurchgangs a
 
 Die versionierte [OWASP-ASVS-5.0.0-Level-2-Prüfliste](asvs-5.0.0-l2-audit.md) dokumentiert den Anforderungskatalog und den offenen Reviewstand. Die Inventur ist keine Konformitätsaussage; konkrete Evidenz und Gaps werden dort gepflegt.
 
+Die verbindlichen Regeln zu Behebungsfristen, Business-Logic-Limits,
+Eingabevalidierung, kombinierten Feldern, Ausgabekontexten, ressourcenintensiven
+Funktionen, Schlüsseln, Schutzklassen und Sitzungen stehen in
+[Sicherheitsrichtlinien](sicherheitsrichtlinien.md). Auch dort sind geplante
+Regeln ausdrücklich als solche gekennzeichnet; die Kapitel behaupten keine
+Zertifizierung.
+
 ## Ziel des Audits
 
 Geprüft wurden insbesondere:
@@ -39,12 +46,12 @@ Proxy-Schicht nachgewiesen ist. Es gibt keine pauschalen Wildcards.
 | `base-uri`, `form-action` | `'self'` | Keine fremden Formularziele oder Basis-URLs, auch nicht auf Anmeldeseiten. |
 | `frame-ancestors` | `'self'` | Verhindert das Einbetten der Oberfläche auf fremden Seiten. |
 | `object-src` | `'none'` | Keine Plug-in-Objekte in der Oberfläche. |
-| `script-src` | `'self'`, `nonce-<pro Antwort>`, `cdnjs.cloudflare.com`, `cdn.datatables.net`, `cdn.jsdelivr.net`, `code.jquery.com`, `maxcdn.bootstrapcdn.com`, `use.fontawesome.com`, `www.google.com`, `www.gstatic.com`, `matomo.pfarrplaner.de` | jQuery, Moment und Tempusdominus in den Legacy-Layouts, Bootstrap auf der öffentlichen Liturgieseite, reCAPTCHA auf `was-ist-der-pfarrplaner`, Matomo nur bei gesetztem `MATOMO_SITE`, DataTables im Entwicklungs-Log-Viewer. Die Nonce gilt nur für die von der Middleware freigegebenen Inline-Skripte. |
+| `script-src` | `'self'`, `nonce-<pro Antwort>`, `cdnjs.cloudflare.com`, `cdn.datatables.net`, `cdn.jsdelivr.net`, `code.jquery.com`, `maxcdn.bootstrapcdn.com`, `use.fontawesome.com`, `www.google.com`, `www.gstatic.com` | jQuery, Moment und Tempusdominus in den Legacy-Layouts, Bootstrap auf der öffentlichen Liturgieseite, reCAPTCHA auf `was-ist-der-pfarrplaner`, DataTables im Entwicklungs-Log-Viewer. Die Nonce gilt nur für die von der Middleware freigegebenen Inline-Skripte. |
 | `style-src` | `'self'`, `nonce-<pro Antwort>`, `'unsafe-hashes'` mit festen Hashes und dieselben CDN-Hosts wie `script-src` ohne Such- und Tracking-Hosts | Stylesheet-Links in den Legacy-Layouts, öffentlichen Ansichten und eingebetteten Berichten sowie `@import`-Regeln in SCSS. `'unsafe-hashes'` ist auf wenige feste, aus dem Vue-Bundle stammende Inline-Style-Ausdrücke begrenzt und erlaubt keine beliebige Inline-Ausführung; der ZAP-Hinweis `CSP: style-src unsafe-hashes` ist erwartet und dokumentiert. |
 | `style-src-attr` | `'unsafe-inline'` | Bewusst begrenzte Ausnahme für datengetriebene Inline-Style-Attribute in Vue-Komponenten; kein `unsafe-inline` für `script-src` oder `style-src`. |
 | `img-src` | `'self'`, `data:`, `blob:`, `backend.online-geplant.de`, `cdn.pixabay.com`, `wochenspruch.pfarr.tools`, `www.kirchenjahr-evangelisch.de`, `www.pfarrplaner.de` | Veranstaltungsbilder in Einbettungen, Pixabay-Vorschau im Datei-Uploader, Wochenspruch in Newsletter-Vorschauen, Liturgiebilder und der Lade-Spinner der Streaming-Einbettung. |
 | `font-src` | `'self'`, `data:`, `cdnjs.cloudflare.com`, `code.ionicframework.com`, `maxcdn.bootstrapcdn.com`, `use.fontawesome.com` | Icon-Fonts der extern geladenen Stylesheets. |
-| `connect-src` | `'self'`, Soketi-Origin aus `PUSHER_SCHEME`/`SOKETI_PORT` und aktuellem Host, `matomo.pfarrplaner.de`, `www.google.com` | Inertia- und API-Anfragen, private Broadcast-Kanäle, Matomo-Tracking und reCAPTCHA-Anfragen. Die Origin wird aus der Anfrage berechnet, weil Caddy sie nicht kennt. |
+| `connect-src` | `'self'`, Soketi-Origin aus `PUSHER_SCHEME`/`SOKETI_PORT` und aktuellem Host, `www.google.com` | Inertia- und API-Anfragen, private Broadcast-Kanäle und reCAPTCHA-Anfragen. Die Origin wird aus der Anfrage berechnet, weil Caddy sie nicht kennt. |
 | `frame-src` | `'self'`, `www.google.com`, `www.gstatic.com`, `www.youtube.com`, `www.youtube-nocookie.com` | reCAPTCHA-Rahmen und die YouTube-Einbettung der Streaming-Ausgabe. |
 | `media-src` | `'self'`, `data:`, `blob:`, `demo.pfarrplaner.de` | `demo.pfarrplaner.de` ist die im DemoBuilder tatsächlich gesetzte Aufzeichnungs-Origin; auf Einbettungsrouten entfällt die Direktive (siehe unten). |
 | `worker-src` | `'self'`, `blob:` | Aus Blobs erzeugte Worker. |
@@ -73,8 +80,8 @@ Die Middleware erzeugt pro Antwort eine kryptografische Nonce, gibt sie als
 `nonce-<Wert>`. Alle ausgelieferten Inline-`<script>`- und `<style>`-Elemente
 tragen `nonce="{{ $cspNonce }}"`. Das betrifft `@routes()` beziehungsweise
 dessen direkten `BladeRouteGenerator`-Aufruf und `window.Laravel` in
-`app.blade.php`, die Sitzungs- und Matomo-Bootstrap-Skripte in
-`layouts/app.blade.php` sowie ältere Formular- und Einbettungsvorlagen.
+`app.blade.php`, das Sitzungs-Bootstrap-Skript in `layouts/app.blade.php`
+sowie ältere Formular- und Einbettungsvorlagen.
 `style-src-attr 'unsafe-inline'` bleibt als eng begrenzte Ausnahme für
 datengetriebene Vue-Style-Attribute bestehen; `script-src 'unsafe-inline'`,
 `style-src 'unsafe-inline'` und `unsafe-eval` werden nicht verwendet.
@@ -88,10 +95,10 @@ eines dynamisch benannten `onclick`.
 ### Entscheidung für die Umsetzung in Laravel
 
 Die vollständige Policy liegt in der Anwendung, nicht im Caddy. Nur die
-Anwendung kennt die konfigurierte Soketi-Origin, den `MATOMO_SITE`-Schalter und
-die Nonce der Antwort, und nur dort liegen der Report-Endpunkt und der
-Modus-Umschalter (`CSP_ENFORCE`). Die Middleware ist pro Anfrage zustandslos und
-damit auch unter Octane sicher. Der Caddy setzt keinen eigenen
+Anwendung kennt die konfigurierte Soketi-Origin und die Nonce der Antwort, und
+nur dort liegen der Report-Endpunkt und der Modus-Umschalter (`CSP_ENFORCE`).
+Die Middleware ist pro Anfrage zustandslos und damit auch unter Octane sicher.
+Der Caddy setzt keinen eigenen
 `Content-Security-Policy`-Header mehr, weil ein solcher Header die
 Anwendungspolicy überschreiben würde; `X-Content-Type-Options` und
 `X-Frame-Options` bleiben für statische und proxierte Antworten erhalten,
@@ -129,6 +136,135 @@ Hinweis allein ist kein Beleg für eine blockierte Anfrage. Der aktuelle Stand
 und die offenen Arbeiten sind in
 [Issue #223](https://github.com/pfarr-tools/pfarrplaner/issues/223)
 dokumentiert.
+
+## Weitere Browser-Schutzmechanismen
+
+Die globale Middleware `ForceDomain` wendet die Schutzheader aus
+`config/security.php` auf jede Antwort an. `Referrer-Policy` ist
+`strict-origin-when-cross-origin`; Endpunkte mit einmaligen Login-Links setzen
+weiterhin gezielt `no-referrer`, weil die Middleware vorhandene Werte nicht
+überschreibt. HSTS enthält `includeSubDomains` und wird nur auf HTTPS-Antworten
+gesetzt, sodass lokale HTTP-Entwicklung nicht blockiert wird. HTTP-TRACE wird
+vor der Anwendung mit HTTP 405 abgewiesen; der produktive Caddy stoppt die
+Methode ebenfalls.
+
+CORS folgt einer festen Allowlist aus `CORS_ALLOWED_ORIGINS`, standardmäßig der
+Origin aus `APP_URL`. Anfragen mit `cors-origin` oder `corsOrigin` erhalten
+dadurch keine Freigabe mehr; ein `Access-Control-Allow-Origin: *` wird global
+auf eine erlaubte Origin reduziert oder entfernt. Eine Antwort mit CORS-Freigabe
+enthält `Vary: Origin`.
+
+Der Session-Cookie trägt bei HTTPS und ohne `SESSION_DOMAIN` den Präfix
+`__Host-`; der JavaScript-lesbare XSRF-Cookie trägt dort `__Secure-`. Für
+bestehende Clients bleibt `XSRF-TOKEN` als zweiter Cookie erhalten. Über HTTP
+werden die historischen Namen verwendet, damit Anmeldung und CSRF weiterhin
+funktionieren.
+
+Trust-Proxies werden über `TRUSTED_PROXIES` als konkrete IPs oder CIDR-Blöcke
+konfiguriert. Der Legacy-Wert `TRUST_PROXY=*` wird nicht mehr als Wildcard
+übernommen, und ein clientseitiger `Forwarded`-Header wird vor der Anwendung
+entfernt. Die Regressionstests liegen in `CorsHeadersFeatureTest`,
+`SecurityHeadersFeatureTest`, `TraceMethodHeadersFeatureTest`,
+`TrustProxiesHeadersFeatureTest` und `CookieHeadersFeatureTest`.
+
+### WebSocket-Handshake und Transport (V4.4.1, V4.4.2)
+
+Soketi wird nicht mehr mit einer pauschalen Origin freigegeben.
+`SOKETI_ALLOWED_ORIGINS` enthält in Produktion eine zwingend gesetzte,
+kommaseparierte Liste exakter Browser-Origins. Das Soketi-Entrypoint schreibt
+diese Liste in `cors.origin` der Laufzeitkonfiguration und lehnt leere Werte,
+`*` sowie Platzhalter-Hosts ab. Da Soketi 1.6.1 den Handshake selbst nicht
+nach der Origin filtert, prüft der produktive Caddy zusätzlich jede Anfrage
+unter `/app/*`: Nur wenn der `Origin`-Header exakt `https://<Host>` der
+angefragten App entspricht, wird an `soketi:6001` weitergeleitet; andere
+Origins erhalten HTTP 403. Der Caddy wartet auf den Soketi-Gesundheitscheck.
+Für die Entwicklung ist `http://localhost:8180` die dokumentierte Vorgabe.
+
+Der Browser erreicht Soketi in Produktion ausschließlich über den TLS-Endpunkt
+des Caddy unter `wss://<Host>/app/<Key>`; ein Soketi-Hostport wird nicht
+veröffentlicht. `src/config/broadcasting.php` liefert dafür getrennt den
+Browserport 443 und das Browserschema `https`, während der serverseitige
+Broadcast weiterhin über das interne `PUSHER_HOST`/`PUSHER_PORT` läuft.
+`ServiceRealtime.js` erzwingt `wss` zusätzlich aus
+`window.location.protocol`, sodass eine abweichende Serverangabe keine
+gemischten Inhalte erzeugen kann. Die Absicherung wird durch die
+JavaScript-Tests `ServiceRealtime.test.js` und
+`ServiceRealtimeSecure.test.js`, die WebSocket-URL-Prüfung in
+`realtime.spec.js` und die statische Prüfung
+`docker/soketi/check-allowed-origins.sh` belegt.
+
+## Sicherheitsprotokollierung und Log-Inventar
+
+Sicherheitsereignisse werden über einen festen Katalog protokolliert. Zuständig
+ist `App\Services\SecurityEventLogger`; die Listener unter `app/Listeners`
+liefern die Ereignisse aus den Laravel-Authentifizierungsereignissen und aus
+fertigen HTTP-Antworten. Die Umsetzung ist im
+[Design-Dokument](../../superpowers/specs/2026-12-02-security-logging.md)
+begründet und schließt die ASVS-Lücken V16.1.1, V16.3.1, V16.3.3 und V16.4.1
+aus [#252](https://github.com/pfarr-tools/pfarrplaner/issues/252),
+[#273](https://github.com/pfarr-tools/pfarrplaner/issues/273),
+[#274](https://github.com/pfarr-tools/pfarrplaner/issues/274) und
+[#289](https://github.com/pfarr-tools/pfarrplaner/issues/289).
+
+### Ereigniskatalog
+
+| Ereigniscode | Auslöser | Stufe | Verfahren |
+| --- | --- | --- | --- |
+| `auth.login.success` | `Illuminate\Auth\Events\Login` aus erfolgreicher Anmeldung | info | `passkey`, `email_link`, `totp`, `demo` oder `session`, aus dem Routennamen abgeleitet |
+| `auth.login.failure` | fehlgeschlagener Anmeldeversuch oder Ablehnung einer Passkey- beziehungsweise TOTP-Prüfung | warning | `passkey`, `totp` oder `session` |
+| `auth.logout` | `Illuminate\Auth\Events\Logout` | info | `session` |
+| `auth.admin.recovery` | administrative Wiederherstellung eines verlorenen Faktors | info oder warning | `admin_link` |
+| `control.rate_limit` | HTTP 429 auf einer beliebigen Route | warning | aus dem Routennamen abgeleitet |
+| `control.validation` | HTTP 422 auf `login.link.request`, `user.two-factor.recover`, `csp-report` (413) oder `user.passkeys.*` | warning | passend zur Route |
+| `control.authorization` | HTTP 403 auf `user.two-factor.recover` oder `user.passkeys.*` | warning | `admin_link` oder `passkey` |
+| `control.business_logic` | HTTP 422 auf `login.link.confirm`, also ein abgelaufener, bereits verbrauchter oder sonst abgelehnter Anmeldelink | warning | `email_link` |
+
+Der Katalog ist bewusst begrenzt. Normale 422-Antworten der Fachlogik werden
+nicht flächig protokolliert; nur die aufgelisteten sicherheitsrelevanten Routen
+sind erfasst. Jeder Eintrag trägt ein festes `outcome` (`success`, `failure`
+oder `blocked`), einen festen `reason` aus dem Katalog, den Routennamen und
+gegebenenfalls den HTTP-Status. Freitext aus Anfragen oder Ausnahmen wird nicht
+übernommen.
+
+### Datenminimierung und Normalisierung
+
+Protokolliert werden ausschließlich vordefinierte Codes und ein pseudonymer
+Verweis auf Akteur (`actor_ref`), Ziel (`target_ref`) und Anfragequelle
+(`source_ref`). Die Verweise sind HMAC-SHA-256-Auszüge mit `APP_KEY` als
+Schlüssel und je Zweck getrennt. Benutzerkennungen, E-Mail-Adressen, Namen,
+IP-Adressen, Passwörter, Passkeys, Anmeldelinks, TOTP- und Recovery-Codes,
+API-Tokens, Supportfall-Referenzen sowie vollständige URLs und Querystrings
+gelangen nicht in die Protokolle. `Failed::$credentials` wird von keinem
+Listener gelesen. Die persistente Audit-Tabelle `two_factor_recovery_audits`
+bleibt die fachliche Beweiskette für administrative Wiederherstellungen.
+
+Alle Kanäle mit Ausnahme des nicht konfigurierten `errorlog`-Kanals nutzen
+`App\Support\LoggingSafeLineFormatter`. Er schaltet Inline-Zeilenumbrüche und
+Stacktraces ab und normalisiert Nachricht, Kontext und Extra zentral über
+`App\Support\LoggingValueNormalizer`. CR, LF, CRLF, NEL (U+0085), die
+Unicode-Zeilentrenner U+2028/U+2029 und weitere Steuerzeichen werden als
+Escape-Sequenzen geschrieben, einzelne Textwerte auf 512 Zeichen begrenzt.
+Damit können insbesondere `user_agent`, `referer` und `x-forwarded-for` aus dem
+HTTP-419-Kanal keine gefälschten Protokollzeilen erzeugen. Ein explizit
+konfiguriertes `LOG_STDERR_FORMATTER` bleibt erhalten; ein leerer Wert fällt
+auf den sicheren Formatter zurück.
+
+### Log-Inventar
+
+| Kanal | Ziel und Format | Ereignisse | Zugriff | Aufbewahrung |
+| --- | --- | --- | --- | --- |
+| `stack` (Standard) | Bündelt die unten genannten Kanäle; keine eigene Ausgabe | alle Anwendungsereignisse | über die gebündelten Ziele | siehe dort |
+| `stderr` | `php://stderr`, eine Zeile im Format `[Datum Uhrzeit] kanal.STUFE: Nachricht Kontext Extra` | Anmeldung, Abmeldung, Kontrollablehnungen, CSRF-419, nicht unterdrückte Ausnahmen, CSP-Verstöße | Container-Log-Treiber der Umgebung; kein HTTP-Zugriff | Rotation des Host-Log-Treibers; kein eigenes Löschfenster in der Anwendung |
+| `daily` (optional, `DAILY_LOGS=true`) | `storage/logs/<sapi>/laravel.log`, tägliche Datei, Modus 0664, gleiches Zeilenformat | wie `stderr` | Dateisystem des App-Containers und Volume-Zugriff der Betreiber:innen | `days=14` |
+| `sentry_logs` (optional, `SENTRY_LOGS=true`) | konfigurierte Sentry-/GlitchTip-Senke, HTTPS über das gesonderte `sentry-egress`-Netz | wie `stderr` | Sentry-/GlitchTip-Projekt mit rollenbasierter Zugriffsvergabe | Aufbewahrung nach der Konfiguration des betriebenen Sentry/GlitchTip |
+| `csrf419` | `storage/logs/419.log`, eine Zeile je HTTP-419 mit Zeit, Methode, Route, Kanal, Pseudonymverweisen und Header-Präsenz | CSRF-/Token-Mismatch-Ablehnungen | Dateisystem des App-Containers und Volume-Zugriff der Betreiber:innen | Datei ohne eigene Rotation; Rotation und Sicherung obliegen dem Host bzw. dem Backup-Konzept |
+| `papertrail` (optional) | Syslog-UDP an `PAPERTRAIL_URL`/`PAPERTRAIL_PORT`, gleiches Zeilenformat | wie `stderr` | Konfiguration des externen Syslog-Dienstes | Aufbewahrung nach Dienstkonfiguration |
+
+Zeitstempel werden in UTC geschrieben. Log-Dateien liegen nicht im
+HTTP-Wurzelverzeichnis; der Webserver liefert sie nicht aus. Die
+Zugriffsrechte der optionalen Dateilogs und der manipulationsgeschützte
+Abgleich sind Gegenstand des gesonderten Folgeissues V16.4.2 und hier nicht
+zugesagt.
 
 ## Ergebnisübersicht
 
@@ -265,6 +401,57 @@ Der produktive Routenbestand wurde geprüft und gezielt gehärtet. Dabei wurden 
 - Angemeldete Downloads eines Datenbank-Attachments prüfen zusätzlich die Berechtigung am zugehörigen Datensatz, auch wenn der generische Dateipfad verwendet wird. Gültige signierte URLs bleiben bewusst übertragbare Bearer-Links.
 - Die öffentliche Urlaubs-Einbettung eines beliebigen Benutzers ist nicht mehr anonym erreichbar.
 
+## Sitzungsrichtlinie, Neubestätigung und Sitzungsverwaltung
+
+`config/session.php` ergänzt den Inaktivitätsablauf um die absolute maximale
+Sitzungslebensdauer (`SESSION_ABSOLUTE_LIFETIME`, Standard acht Stunden), die
+Höchstzahl paralleler Sitzungen je Konto (`SESSION_MAX_CONCURRENT_SESSIONS`,
+Standard drei) und das Fenster für eine frische Anmeldung
+(`SESSION_REAUTHENTICATION_WINDOW`, Standard zehn Minuten). Alle Werte werden
+beim Laden der Konfiguration auf einen gültigen positiven Bereich begrenzt.
+
+`SessionPolicyService` wird aus `Controller::callAction()` vor jeder
+Controller-Aktion aufgerufen und gilt damit für alle Web-Controller, ohne dass
+eine gesonderte Middleware registriert werden müsste. Er markiert den Beginn
+einer authentifizierten Sitzung, beendet sie nach Erreichen der absoluten
+Lebensdauer mit `Auth::logout()` und Session-Invalidierung und begrenzt bei der
+ersten Anfrage nach einer Anmeldung die Zahl der gespeicherten Sitzungen.
+`SessionRegistryService` löscht dazu die ältesten Datensätze der `sessions`-
+Tabelle oberhalb des konfigurierten Limits; der neue Sitzungsdatensatz wird
+erst beim Schreiben der Antwort angelegt.
+
+Sicherheitsrelevante Routen verlangen eine frische Bestätigung: E-Mail-Adresse
+nur bei tatsächlicher Änderung, außerdem TOTP-Start/-Bestätigung/-Deaktivierung,
+Passkey-Anlegen/-Umbenennen/-Widerruf sowie die Sitzungs-Widerrufendpunkte.
+Eine kürzlich begonnene Sitzung oder eine erfolgreiche Bestätigung über
+`POST /sicherheit/bestaetigen` genügt. Letztere nutzt das bereits vorhandene
+`User::attemptTwoFactorCode()` und damit TOTP- sowie Recovery-Codes mit
+Replay-Schutz und einem eigenen Rate-Limit; es gibt keine neue Passwortlogik.
+Konten ohne eigenen Faktor bestätigen sich durch eine erneute Anmeldung über
+einen der bestehenden Wege. Vertretene Sitzungen (`adminUserSwitchBack`) werden
+bei diesen Aktionen mit HTTP 403 abgewiesen. Bei veralteter Bestätigung erhalten
+JSON-Anfragen HTTP 423, Browseranfragen eine Umleitung auf die
+Bestätigungsseite.
+
+Die Sitzungsverwaltung liegt in `SessionController` mit eigenen Routen unter
+`/profil/sitzungen` und Admin-Routen unter `/admin/benutzer/{user}/sitzungen`.
+Die Inertia-Seiten `Profile/Sessions`, `Admin/User/Sessions` und das gemeinsame
+`SessionsPanel` zeigen nur eine abgeleitete Gerätebezeichnung, Beginn und
+letzte Aktivität. `SessionRegistryService` akzeptiert für die Anzeige
+ausschließlich selbst erzeugte Bezeichnungen des Musters
+`Browser auf Plattform`; gespeicherte oder manipulierte Rohwerte aus
+User-Agent, IP-Adresse oder Adressdaten erscheinen weder in der Oberfläche noch
+in Logs. Benutzer:innen können nur fremde Sitzungen des eigenen Kontos
+beenden, Super-Administratoren fremde Sitzungen nach `manageAccount`-Policy.
+Das Beenden einer Sitzung löscht deren Datenbankdatensatz; die betroffene
+Sitzung ist bei der nächsten Anfrage nicht mehr authentifiziert. Nach dem
+Anlegen oder Entfernen eines Anmeldefaktors widerruft die Anwendung alle
+anderen Sitzungen des Kontos.
+
+Die Regressionstests liegen in `SessionLifetimeFeatureTest`,
+`SessionConcurrencyFeatureTest`, `SessionManagementFeatureTest`,
+`SessionReauthenticationFeatureTest` und `SessionPolicyConfigurationTest`.
+
 ## Sicherheitsmodell nach dem Audit
 
 ### Routenmatrix nach Schutzklasse
@@ -377,12 +564,111 @@ Jetzt gilt:
 - intern: Zugriff nach Anmeldung
 - öffentlich: Zugriff nur mit signierter URL
 
+### 5. Upload- und Archivvalidierung
+
+Die resumierbaren Anhang-Uploads sind nicht mehr nur strukturell geprüft. Beim Start einer
+resumierbaren Sitzung werden Dateiendung und gemeldeter MIME-Typ gegen die
+Positivliste in `src/config/attachments.php` geprüft. Gefährliche
+Doppelendungen wie `gottesdienst.php.jpg` werden unabhängig von der letzten
+Endung abgelehnt. Beim Abschluss der Sitzung prüft
+`src/app/Support/UploadFileValidator.php` den vollständigen Inhalt gegen die
+Endung: Magic Bytes bei Bild-, PDF- und OLE2-Formaten, Pflichtbestandteile
+bei Office- und ODF-Paketen, reinen Text bei `txt` und `csv`. Getarnte aktive
+Dateien werden dadurch nicht als harmlose Anhänge gespeichert.
+
+`src/app/Services/AttachmentUploadService.php` setzt die Grenzen pro Sitzung
+und pro Benutzer:in durch. Eine Sitzung darf die konfigurierte Maximalgröße
+nicht überschreiten; die Summe der aktiven, nicht abgelaufenen Sitzungen
+einer Person einschließlich der neuen Datei darf das Nutzerkontingent nicht
+überschreiten. Die gemeldete Größe wird zusätzlich durch die
+Chunk-Längenprüfung und die Gesamtlängenprüfung beim Abschluss erzwungen.
+
+Vor der Verarbeitung von ZIP-Paketen begrenzt
+`src/app/Support/UploadArchiveLimits.php` die entpackte Gesamtgröße, die
+Anzahl der Einträge und das Kompressionsverhältnis. Die Prüfung liest nur das
+zentrale Verzeichnis und läuft sowohl beim Entpacken von IDML-Paketen in
+`src/app/FileFormats/IDML.php` als auch bei der Inhaltsprüfung hochgeladener
+Archive. Pfadtraversal-Einträge und gefährliche Dateiendungen innerhalb eines
+Archivs werden ebenfalls abgelehnt. Damit sind Zip-Bombs beziehungsweise
+Slide-Bombs vor Speicher- und Laufzeiterschöpfung eingegrenzt.
+
+Die konkreten Standardwerte, erlaubten Endungen und Umweltvariablen stehen im
+Betriebshandbuch unter „Große Datei-Uploads“. Die Inhaltsprüfung ersetzt
+keinen Virenscan; ein infiziertes Dokument mit ansonsten erlaubtem Format
+wird von ihr nicht erkannt.
+
+### 6. Tabellenformel-Injection in Exporten
+
+Freitexte aus Gottesdiensten, Kasualien und Diensteplänen landen in mehreren
+XLSX-Reporten direkt in Zellen. Werte wie `=HYPERLINK(...)` wurden beim Öffnen
+der Tabelle als Formel ausgeführt. Der zentrale Helfer
+`App\Support\SpreadsheetFormulaSanitizer` maskiert führende `=`, `+`, `-`, `@`,
+Tabulator, Wagenrücklauf, Zeilenumbruch und NUL. Er wird von allen
+XLSX-Reporten vor `setCellValue` verwendet; bewusst erzeugte Formeln etwa in der
+AZE-Statistik bleiben davon ausgenommen. Der CSV-Export nutzt denselben Helfer,
+sodass beide Exportwege nicht auseinanderlaufen.
+
+### 7. URL-Schema-Validierung für Links und Redirects
+
+`App\Support\SafeUrl` erlaubt für Linkziele nur absolute `http`- und
+`https`-URLs. `javascript:`, `data:`, `vbscript:`, `file:`, protokollrelative und
+relative Angaben sowie Benutzerangaben in der URL werden abgelehnt. Die Klasse
+ist zugleich eine Laravel-Validierungsregel: Die URL-Felder des Gottesdienstes
+werden beim Speichern geprüft. In den öffentlichen Einbettungen werden gespeicherte
+Werte zusätzlich beim Rendern gefiltert, damit auch ältere Datensätze keine
+ausführbaren Linkziele erzeugen. Die Vue-Oberfläche nutzt das Gegenstück
+`safeUrl.js`, bevor Werte an `href` oder `window.open` gelangen.
+`SafeRedirectDestination` bleibt unverändert die zuständige Prüfung für
+Same-Origin-Redirects und den YouTube-Weiterleitungsflow. Weitere Ausgaben
+außerhalb der Einbettungen, etwa Druck-, Podcast- und YouTube-Snippet-Templates,
+sowie der Gemeinde-Parameter `default_offering_url` werden derzeit nicht über
+diese Ausgabefilter geführt; die Nachrüstung bleibt als eigene Aufgabe
+dokumentiert.
+
+### 8. Serialisierte Sitzplatzvergabe
+
+Anmeldungen prüften die Kapazität bisher außerhalb der anschließenden Anlage der
+Buchung. Bei zwei parallelen Anfragen konnten deshalb beide denselben Platz oder
+das letzte Kontingent vergeben. Die Buchungen speichern keine
+`seating_row_id`/`seat_number`; die konkreten Plätze werden aus den Sitzreihen
+und der Reihenfolge der Buchungen erst bei der Darstellung berechnet. Ein
+Unique-Index auf einzelne Plätze ist daher nicht ohne Änderung des
+Sitzplatzmodells möglich und würde die automatische Platzvergabe nicht absichern.
+
+Stattdessen serialisiert `App\Services\Seating\BookingSeatAllocator` die gesamte
+Operation je Gottesdienst: Er öffnet eine Transaktion, holt als ersten Lesevorgang
+eine `SELECT ... FOR UPDATE`-Sperre auf der Zeile des Gottesdienstes und führt
+erst danach Berechtigung, Validierung und Anlegen beziehungsweise Ändern der
+Buchung aus. Alle Buchungswege – der geschützte Anmelde- und Bearbeitungsflow,
+der feste Platz und die öffentliche Einbettungsanmeldung – nutzen denselben
+Dienst. Eine nachgelagerte Anfrage liest dadurch die bereits gespeicherte Buchung
+und lehnt die doppelte Vergabe ab. Bei einer abgelehnten Validierung oder einem
+Deadlock bleibt die Transaktion ohne Datenänderung; Laravel versucht Deadlocks
+bis zu dreimal erneut.
+
+Die Sperre wirkt auf MariaDB als echte Zeilensperre. SQLite übersetzt
+`lockForUpdate()` nicht in eine Sperre; dort trägt die Datenbank die
+Schreibserialisierung, und der reguläre Testlauf prüft die fachlichen Abläufe.
+Die echte Nebenläufigkeit wird deshalb auf der isolierten MariaDB-Testinstanz
+mit zwei unabhängigen PHP-Prozessen geprüft.
+
 ## Regressionstests
 
 Für den Audit wurden spezielle Sicherheitsprüfungen als Tests ergänzt:
 
 - `tests/Builder/SecurityRouteAuditTest.php`
 - `tests/Feature/SecurityPublicAssetAccessFeatureTest.php`
+- `tests/Unit/UploadFileValidatorTest.php`
+- `tests/Unit/UploadArchiveLimitsTest.php`
+- `tests/Unit/UploadIdmlArchiveLimitTest.php`
+- `tests/Feature/AttachmentUploadFeatureTest.php`
+- `tests/Unit/SpreadsheetFormulaSanitizerUnitTest.php`
+- `tests/Unit/XlsxFormulaInjectionUnitTest.php`
+- `tests/Feature/XlsxReportFormulaInjectionFeatureTest.php`
+- `tests/Unit/SafeUrlUnitTest.php`
+- `tests/Feature/ServiceUrlValidationFeatureTest.php`
+- `tests/Feature/BookingWebFeatureTest.php`
+- `tests/Feature/BookingConcurrencyFeatureTest.php`
 
 Diese Tests prüfen unter anderem:
 
@@ -390,6 +676,12 @@ Diese Tests prüfen unter anderem:
 - keine sensiblen Zustandsänderungen mehr per `GET`
 - keine unerwarteten öffentlichen Mutationsrouten
 - Schutz öffentlicher Datei- und Bildpfade
+- Endungs-, MIME- und Inhaltsprüfung einschließlich gefährlicher Doppelendungen
+- Maximalgröße, Nutzerkontingent und Archivgrenzen bei Uploads und IDML-Paketen
+- Formelzeichen in XLSX-Zellen einschließlich echter Export-, Schreib- und Leseläufe
+- erlaubte und abgelehnte URL-Schemas in Helfern und Gottesdienst-Validierung
+- normale Anmeldungen mit und ohne festen Platz sowie Ablehnung eines doppelten festen Platzes
+- zwei parallele Anmeldungen um denselben letzten Platz auf MariaDB
 
 ## Verbleibende bewusst öffentliche Schreibpfade
 
@@ -408,3 +700,44 @@ Der kritische Härtungsdurchgang ist abgeschlossen. Weitere Prüfungen bleiben n
 - neue Spezialrouten bei künftigen Features wieder gegen diese Checkliste prüfen
 - bei neuen öffentlichen Ausgaben immer zwischen offen, signiert und authentifiziert unterscheiden
 - bei neuen verschachtelten Routen die Eltern-Kind-Zugehörigkeit explizit absichern
+
+## Nachgelagerte Härtung: Geheimnisse, OAuth-State und API-Tokens
+
+### Integrationsgeheimnisse bleiben serverseitig
+
+Die Gemeindefelder `google_auth_code`, `google_access_token`,
+`google_refresh_token`, `communiapp_token`, `konfiapp_apikey`,
+`op_customer_key` und `op_customer_token` sind im `City`-Modell über `$hidden`
+von jeder Serialisierung ausgenommen. Das betrifft JSON-Antworten,
+Inertia-Props und verschachtelte Modelle in Ressourcen gleichermaßen. Der
+API-Endpunkt `/api/city` liefert zusätzlich nur die ausdrücklich in der
+`CityResource` freigegebenen Felder; Bankverbindungsdaten sind dort ebenfalls
+nicht enthalten. Serverseitige Integrationen lesen die Geheimnisse weiterhin
+direkt aus dem Modell und sind von der Ausgabesperre nicht betroffen.
+
+Für die Frontend-Auswahl, ob eine Integration konfiguriert ist, stehen die
+unbedenklichen booleschen Felder `hasGoogleToken`, `hasKonfiAppKey` und
+`hasCommuniAppToken` zur Verfügung. Die tatsächlichen Werte werden nicht
+übermittelt. Die Regressionstests prüfen API-Antworten, Inertia-Props und die
+Ressource selbst auf das Fehlen der Geheimniswerte.
+
+### OAuth-Callback mit State und PKCE
+
+Der Google-Flow erzeugt bei jedem Start einen kryptografisch zufälligen State
+(64 hexadezimale Zeichen) und einen PKCE-Verifier. Beide werden zusammen mit
+Gemeinde-ID, Zieladresse, Benutzerkennung und Ablaufzeit in der Benutzersitzung
+gespeichert. Die Weiterleitung an Google enthält zusätzlich einen
+`code_challenge` nach `S256`. Der Callback vergleicht den übergebenen State in
+konstanter Zeit mit dem Sitzungswert, prüft Ablaufzeit und Benutzerkennung,
+übernimmt Gemeinde und Ziel ausschließlich aus der Sitzung und tauscht den Code
+mit dem gespeicherten Verifier ein. Der State wird nach erfolgreichem Austausch
+verbraucht; manipulierte, abgelaufene und fremde States werden abgelehnt.
+
+### Kein Legacy-Token im Query-String
+
+Der Kompatibilitäts-Guard `legacy-api-token` liest das Token ausschließlich aus
+dem `Authorization: Bearer …`-Header. Der frühere Query-Parameter `api_token`
+wird nicht mehr ausgewertet, weil er in Server-, Proxy- und Browserlogs
+landet. Persönliche Sanctum-Tokens im Header und die Sitzungsauthentifizierung
+bleiben unverändert nutzbar. Die OpenAPI-Angabe beschreibt den Legacy-Token
+ebenfalls als Bearer-Schema.

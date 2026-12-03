@@ -10,10 +10,12 @@ RUN apt-get update \
 
 WORKDIR /app
 COPY docker/soketi/package.json docker/soketi/package-lock.json /app/
-RUN npm ci --omit=dev \
+COPY docker/soketi/entrypoint.sh /usr/local/bin/pfarrplaner-soketi-entrypoint
+RUN chmod 0755 /usr/local/bin/pfarrplaner-soketi-entrypoint \
+  && npm ci --omit=dev \
   && apt-get purge -y python3 make g++ git \
   && apt-get autoremove -y --purge \
   && npm cache clean --force
 
 EXPOSE 6001
-ENTRYPOINT ["node", "/app/node_modules/@soketi/soketi/bin/server.js", "start"]
+ENTRYPOINT ["/usr/local/bin/pfarrplaner-soketi-entrypoint"]

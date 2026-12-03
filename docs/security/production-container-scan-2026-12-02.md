@@ -43,6 +43,51 @@ könnte. Beispiele sind `bsdutils`/`coreutils` im frischen Debian-12-Build und
 `axios` im Node-Teil des Soketi-Images. Neue Upstream-Fixes werden beim
 regelmäßigen Scan sichtbar und dann eingearbeitet.
 
+## Entwicklungsimage und Produktionsimage bei Composer
+
+Seit dem 2. Dezember 2026 installiert das gemeinsame `base`-Image keine
+Composer-Pakete mehr. Die beiden Zielimages erhalten getrennte
+Abhängigkeitsbäume:
+
+| Image | Composer-Installation | Enthaltene Pakete |
+| --- | --- | --- |
+| `development` | `composer install` in der Stufe `development-vendor`, Kopie nach `/opt/pfarrplaner-vendor` | `require` **und** `require-dev` für PHPUnit, Dusk, Telescope, Pint, PHPStan und Psalm |
+| `production` | `composer install --no-dev` direkt in der Stufe `production`, anschließend `composer dump-autoload --optimize --no-dev` | nur `require`, also ausschließlich Laufzeitabhängigkeiten |
+
+Das Entwicklungsimage behält damit alle Quality-Gates; die Test- und
+Analysewerkzeuge bleiben unter `vendor/bin` verfügbar. Im Produktionsimage
+fehlen die Entwicklungsabhängigkeiten vollständig, weil die Produktionsstufe
+aus `base` und nicht aus der Entwicklungsstufe aufbaut. `composer.lock` enthält
+weiterhin die Entwicklungspakete als Metadaten; installiert werden sie nicht.
+
+Der Einsprungpunkt `pfarrplaner-app-entrypoint` wählt die Vendor-Quelle über
+`PFARRPLANER_VENDOR_SOURCE` und installiert bei einem geänderten Lock-Hash mit
+`PFARRPLANER_COMPOSER_NO_DEV=1` ausdrücklich ohne Entwicklungsabhängigkeiten.
+Damit kann ein nachträglich eingehängtes leeres `vendor`-Volume nicht doch
+Dev-Pakete in die Produktion bringen. Das Produktionsimage enthält keine
+`/opt`-Vendor-Kopie; der produktive Compose-Betrieb mountet kein `vendor`-Volume.
+
+`src/app/Console/Commands/DuskRunCommand.php` nutzte bisher ein Trait aus
+`laravel/dusk`, das beim Laden aller Artisan-Befehle auch im Produktionsimage
+autoloadet wurde. Die kleine `usingPest()`-Prüfung liegt jetzt direkt im Befehl;
+dadurch bootet `php artisan` ohne Dev-Pakete, während der Dusk-Lauf im
+Entwicklungsimage unverändert funktioniert.
+
+**Prüfung nach einem Image-Build:**
+
+```sh
+docker build --target production -t pfarrplaner-app:local .
+docker run --rm --entrypoint sh pfarrplaner-app:local -c \
+  'cd /var/www/html && composer show --no-ansi | grep -E "phpunit/phpunit|laravel/dusk|laravel/pint|larastan/larastan|vimeo/psalm|laravel/telescope" || echo "keine Dev-Pakete installiert"'
+docker run --rm --entrypoint sh pfarrplaner-app:local -c \
+  'cd /var/www/html && php artisan --version'
+```
+
+Erwartung: keine der genannten Pakete in `composer show` und eine
+Artisan-Versionsausgabe ohne Autoload-Fehler. Diese Änderung schließt die
+ASVS-Lücke V15.2.3 aus `V13-V15-config-data-architecture.md`; sie ersetzt
+weder die Quality-Gates noch die Tests im Entwicklungsimage.
+
 ## Entscheidung zur HIGH-Schwelle
 
 `./planer dev quality` blockiert weiterhin **CRITICAL** im App-Image sowie

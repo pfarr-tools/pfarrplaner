@@ -20,11 +20,10 @@ Subressourcen, nicht URLs aus Kommentaren oder Lizenzheadern.
 | Legacy-Layouts und öffentliche Ansichten | `code.jquery.com`, `cdnjs.cloudflare.com`, `cdn.jsdelivr.net`, `maxcdn.bootstrapcdn.com`, `use.fontawesome.com`, `code.ionicframework.com` | `script-src`, `style-src`, `font-src` |
 | Entwicklungs-Log-Viewer | `cdn.datatables.net`, `code.jquery.com`, `maxcdn.bootstrapcdn.com`, `use.fontawesome.com` | `script-src`, `style-src` (nur Entwicklung, global gleiche Policy) |
 | Kontaktformular | `www.google.com/recaptcha/api.js`, Skripte und Rahmen von `www.gstatic.com` | `script-src`, `connect-src`, `frame-src` |
-| Matomo (optional) | `matomo.pfarrplaner.de/matomo.js`, `matomo.php` | `script-src`, `connect-src` |
 | Soketi/Echo | `ws(s)://<Host>:<PUSHER-Clientport>`, `/broadcasting/auth` | `connect-src` mit dynamischer Origin, `'self'` |
 | Externe Bilder | `backend.online-geplant.de`, `cdn.pixabay.com`, `wochenspruch.pfarr.tools`, `www.kirchenjahr-evangelisch.de`, `www.pfarrplaner.de`, `data:`, `blob:` | `img-src` |
 | Streaming | `www.youtube.com/embed`, alternativ `www.youtube-nocookie.com`, benutzerdefinierte `recording_url` | `frame-src`, `media-src`-Ausnahme auf Einbettungsrouten |
-| Inline-Code | `@routes()`, `window.Laravel`, Matomo-Bootstrap, Legacy-Skripte und `<style>`-Blöcke, Vue-Style-Attribute | Nonce in `script-src`/`style-src`; `style-src-attr 'unsafe-inline'` und `style-src 'unsafe-hashes'` mit festen Hashes als zwei eng begrenzte Ausnahmen |
+| Inline-Code | `@routes()`, `window.Laravel`, Legacy-Skripte und `<style>`-Blöcke, Vue-Style-Attribute | Nonce in `script-src`/`style-src`; `style-src-attr 'unsafe-inline'` und `style-src 'unsafe-hashes'` mit festen Hashes als zwei eng begrenzte Ausnahmen |
 
 Verworfen wurden `www.recaptcha.net`, `i.ytimg.com` und `img.youtube.com`,
 weil keine ausgelieferte Stelle sie lädt. `media-src` enthält nur die im
@@ -38,8 +37,8 @@ Die Policy liegt in `src/config/csp.php` und wird von der globalen Middleware
 
 - Die Soketi-Browser-Origin hängt vom Request-Host und von
   `PUSHER_SCHEME`/`SOKETI_PORT` ab; Caddy kennt diese Werte nicht.
-- `MATOMO_SITE`, der Modus und die Nonce sind Laravel-Zustand; die Nonce muss
-  vor dem Rendern an alle Views gegeben werden.
+- Der Modus und die Nonce sind Laravel-Zustand; die Nonce muss vor dem Rendern
+  an alle Views gegeben werden.
 - Der datenschutzkonforme Report-Endpunkt liegt in der Anwendung.
 - Die Middleware speichert keine anfrageübergreifenden Daten und ist unter
   Octane sicher.

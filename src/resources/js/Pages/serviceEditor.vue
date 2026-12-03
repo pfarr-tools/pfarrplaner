@@ -366,7 +366,7 @@ import { resolveApiClient } from '../components/Ui/apiClient.js'
  *   sacristans?: ServiceParticipant[],
  *   tags?: ServicePerson[],
  *   service_groups?: ServicePerson[],
- *   city?: { google_access_token?: string }|null,
+ *   city?: { hasGoogleToken?: boolean }|null,
  *   related_cities?: Array<number|string|{id: number|string}>,
  *   ministriesByCategory?: Record<string, ServiceParticipant[]>,
  *   attachments?: ServiceAttachment[],
@@ -581,8 +581,13 @@ export default {
         }
     },
     computed: {
+        /**
+         * Ob für die Gemeinde des Gottesdienstes ein Google-Token für Streaming vorliegt.
+         *
+         * @returns {boolean} Wahr, wenn ein gespeicherter Gottesdienst und ein Token vorhanden sind.
+         */
         hasStreaming() {
-            return Boolean(this.editedService.id && this.editedService.city?.google_access_token)
+            return Boolean(this.editedService.id && this.editedService.city?.hasGoogleToken)
         },
         /**
          * Ob unter den Anhängen Bekanntgaben vorhanden sind.

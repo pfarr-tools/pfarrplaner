@@ -19,6 +19,7 @@ use App\Models\Places\City;
 use App\Models\Service;
 use App\Services\FileNameService;
 use App\Services\MinistryService;
+use App\Support\SpreadsheetFormulaSanitizer;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -161,7 +162,7 @@ class ServiceExcelTableReport extends AbstractExcelDocumentReport
 
         foreach ($columns as $index => $column) {
             $letter = $this->columnLetter($index + 1);
-            $sheet->setCellValue("{$letter}1", $column['label']);
+            $sheet->setCellValue("{$letter}1", SpreadsheetFormulaSanitizer::escapeFormulaInCell($column['label']));
             $sheet->getColumnDimension($letter)->setAutoSize(false);
             $sheet->getColumnDimension($letter)->setWidth($column['width']);
         }
@@ -196,7 +197,7 @@ class ServiceExcelTableReport extends AbstractExcelDocumentReport
             foreach ($columns as $index => $column) {
                 $letter = $this->columnLetter($index + 1);
                 $value = $this->resolveColumnValue($service, $column['key'], $ministries, $localDate);
-                $sheet->setCellValue("{$letter}{$row}", $value);
+                $sheet->setCellValue("{$letter}{$row}", SpreadsheetFormulaSanitizer::escapeFormulaInCell($value));
             }
 
             $sheet->getStyle("A{$row}:{$lastColumnLetter}{$row}")->applyFromArray(

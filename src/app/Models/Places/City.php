@@ -48,6 +48,9 @@ use Illuminate\Support\Collection;
 /**
  * Class City
  *
+ * @property bool $hasGoogleToken Ob ein Google-Zugriffstoken hinterlegt ist, ohne dessen Wert preiszugeben.
+ * @property bool $hasKonfiAppKey Ob ein KonfiApp-Schlüssel hinterlegt ist, ohne dessen Wert preiszugeben.
+ * @property bool $hasCommuniAppToken Ob ein CommuniApp-Token hinterlegt ist, ohne dessen Wert preiszugeben.
  * @property-read Pivot&object{permission: string, connection_type: int|null} $pivot Pivot data when loaded through a many-to-many relation.
  */
 class City extends AbstractModel
@@ -115,6 +118,22 @@ class City extends AbstractModel
     public static $adminGroup = 'Orte';
 
     /**
+     * Integrationsgeheimnisse, die serverseitig bleiben und niemals in JSON-,
+     * Inertia- oder Resource-Ausgaben serialisiert werden dürfen.
+     *
+     * @var list<string>
+     */
+    protected $hidden = [
+        'google_auth_code',
+        'google_access_token',
+        'google_refresh_token',
+        'communiapp_token',
+        'konfiapp_apikey',
+        'op_customer_key',
+        'op_customer_token',
+    ];
+
+    /**
      * @var list<string>
      */
     protected $fillable = [
@@ -162,6 +181,17 @@ class City extends AbstractModel
         'parent_id',
         'is_org',
     ];
+
+    /**
+     * Öffentlich unbedenkliche Zusatzfelder, die den Konfigurationszustand
+     * ohne Preisgabe der zugehörigen Geheimnisse abbilden.
+     *
+     * `label` stammt aus AbstractModel und muss hier mitgeführt werden, weil
+     * eine Deklaration in der Unterklasse die Elterndeklaration ersetzt.
+     *
+     * @var list<string>
+     */
+    protected $appends = ['label', 'hasGoogleToken', 'hasKonfiAppKey', 'hasCommuniAppToken'];
 
     /**
      * @var string
@@ -320,12 +350,51 @@ class City extends AbstractModel
     }
 
     /**
-     * @return list<string>
+     * Zeigt an, ob für die Gemeinde ein Google-Zugriffstoken hinterlegt ist.
+     *
+     * Der Wert wird aus dem Rohattribut abgeleitet, damit das durch `$hidden`
+     * geschützte Token nicht über Serialisierung oder Accessor-Ketten
+     * zurückfließt.
+     *
+     * @return bool Wahr, wenn ein nicht leerer Wert gespeichert ist.
+     */
+    public function getHasGoogleTokenAttribute(): bool
+    {
+        return filled($this->getRawOriginal('google_access_token'));
+    }
+
+    /**
+     * Zeigt an, ob für die Gemeinde ein KonfiApp-API-Schlüssel hinterlegt ist.
+     *
+     * @return bool Wahr, wenn ein nicht leerer Wert gespeichert ist.
+     */
+    public function getHasKonfiAppKeyAttribute(): bool
+    {
+        return filled($this->getRawOriginal('konfiapp_apikey'));
+    }
+
+    /**
+     * Zeigt an, ob für die Gemeinde ein CommuniApp-Token hinterlegt ist.
+     *
+     * @return bool Wahr, wenn ein nicht leerer Wert gespeichert ist.
+     */
+    public function getHasCommuniAppTokenAttribute(): bool
+    {
+        return filled($this->getRawOriginal('communiapp_token'));
+    }
+
+    /**
+     * Zerlege die im Modell gespeicherte Trennliste in einzelne Dienste.
+     *
+     * Ein fehlender Datenbankwert wird als leere Liste behandelt, damit neu
+     * angelegte Gemeinden ohne gesetzte Standarddienste serialisierbar bleiben.
+     *
+     * @return list<string> Standarddienste der Gemeinde.
      */
     public function getDefaultMinistriesAttribute()
     {
         /** @var string $defaultMinistries */
-        $defaultMinistries = $this->attributes['default_ministries'];
+        $defaultMinistries = $this->attributes['default_ministries'] ?? '';
 
         return explode('||', $defaultMinistries);
     }

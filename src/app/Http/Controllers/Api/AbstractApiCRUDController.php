@@ -52,9 +52,8 @@ use OpenApi\Attributes as OA;
 )]
 #[OA\SecurityScheme(
     securityScheme: 'legacyApiToken',
-    type: 'apiKey',
-    in: 'query',
-    name: 'api_token',
+    type: 'http',
+    scheme: 'bearer',
 )]
 #[OA\SecurityScheme(
     securityScheme: 'sanctumBearer',

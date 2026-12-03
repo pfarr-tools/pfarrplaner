@@ -40,6 +40,7 @@ namespace App\Reports;
 use App\Http\CORS;
 use App\Models\Seating\Booking;
 use App\Models\Service;
+use App\Support\Seating\BookingSeatAllocator;
 use Carbon\Carbon;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\Factory;
@@ -128,7 +129,13 @@ class EmbedRegistrationReport extends AbstractEmbedReport
     }
 
     /**
-     * @return Response|Application|Factory|View|string
+     * Zeigt die öffentliche Anmeldebox und legt bei einem Formularaufruf eine Buchung an.
+     *
+     * Kapazitätsprüfung und Anlage laufen unter der Datenbanksperre des
+     * Gottesdienstes, damit parallele Anmeldungen keine Plätze doppelt vergeben.
+     *
+     * @param  Request  $request  Anfrage mit den Formulardaten der Anmeldung.
+     * @return Response|Application|Factory|View|string Gerenderte Einbettung.
      */
     public function embed(Request $request)
     {
@@ -171,12 +178,20 @@ class EmbedRegistrationReport extends AbstractEmbedReport
             /** @var array{service: int|string, number: int|string, service_id?: int, code?: string} $data */
             $data = $validator->getData();
             if (count($errors) == 0) {
-                $service = Service::findOrFail((int) $data['service']);
-                $test = $service->getSeatFinder()->find((int) $data['number']);
-                if ($test) {
-                    $data['service_id'] = $data['service'];
-                    $data['code'] = Booking::createCode();
-                    $booking = Booking::create($data);
+                /** @var BookingSeatAllocator $allocator Sperrt den Gottesdienst für Prüfung und Anlage. */
+                $allocator = app(BookingSeatAllocator::class);
+                /** @var Booking|null $booking Reservierte Buchung oder null bei fehlender Kapazität. */
+                $booking = $allocator->forService($data['service'], function (Service $service) use ($data): ?Booking {
+                    if (! $service->getSeatFinder()->find((int) $data['number'])) {
+                        return null;
+                    }
+                    $input = $data;
+                    $input['service_id'] = $service->id;
+                    $input['code'] = Booking::createCode();
+
+                    return Booking::create($input);
+                });
+                if ($booking !== null) {
                     $message = (($data['number'] == 1) ? 'Ihr Platz wurde ' : $data['number'].' Plätze wurden ')
                         .'erfolgreich reserviert. Falls eine individuelle Platzvergabe erfolgt, erfahren Sie am Eingang, '
                         .'wo genau Sie sitzen.';

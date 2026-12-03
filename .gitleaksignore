@@ -19,3 +19,31 @@ f35e637c9f468157748b1e52fecf28544ff613bc:.superpowers/sdd/2026-11-16-two-factor-
 # Ist der Webhook noch aktiv, muss er im Slack-Workspace widerrufen und durch
 # einen neuen Webhook ersetzt werden; diese Ausnahme ändert daran nichts.
 37cc252ed4fb117c9a047a4301d0226a2536308e:.env.example:slack-webhook-url:65
+
+# T3-Orchestrierungs-Checkpoints vom 3. Dezember 2026: synthetische
+# Testmarker in CitySecretExposureFeatureTest.php (keine echten Zugangsdaten).
+# Die Werte wurden im Arbeitsbaum durch hashbasierte Marker ersetzt.
+fe4ca5fc38b5456a1bc1c07e5ded14374dc4de96:src/tests/Feature/CitySecretExposureFeatureTest.php:generic-api-key:41
+00f8f9af025212ffd254c8f114096163ae50e424:src/tests/Feature/CitySecretExposureFeatureTest.php:generic-api-key:41
+a23f5fb145a334f8d10fd566be8cce628d13663d:src/tests/Feature/CitySecretExposureFeatureTest.php:generic-api-key:41
+5d7934daffa1a83c1f666316fc72dc2b68ed21bb:src/tests/Feature/CitySecretExposureFeatureTest.php:generic-api-key:41
+12888e072d3897527f70ec629a414079e50f1b7f:src/tests/Feature/CitySecretExposureFeatureTest.php:generic-api-key:41
+905f52c2bfae24e22a16adb5ccc48bfa3e7937f9:src/tests/Feature/CitySecretExposureFeatureTest.php:generic-api-key:41
+4fdb8ea616213b6faf5146392ce3d672aeebc080:src/tests/Feature/CitySecretExposureFeatureTest.php:generic-api-key:41
+96f1cf7922f82d1325357e5f4d2a36c03f39de2a:src/tests/Feature/CitySecretExposureFeatureTest.php:generic-api-key:41
+da5cab14e30f219f59d3903c3e048e5995f742d0:src/tests/Feature/CitySecretExposureFeatureTest.php:generic-api-key:41
+035c59496b7dac8def1104ebe2cf322cb9964f6d:src/tests/Feature/CitySecretExposureFeatureTest.php:generic-api-key:41
+6965445a7b877cabaf357cc87f54dc6d5940999e:src/tests/Feature/CitySecretExposureFeatureTest.php:generic-api-key:41
+d763e98c3a5071ddf239249c404068af36c009c8:src/tests/Feature/CitySecretExposureFeatureTest.php:generic-api-key:41
+a09f31786d26de0d24bea78e1e167e7b7a81df55:src/tests/Feature/CitySecretExposureFeatureTest.php:generic-api-key:41
+2445c0fdaaf6de71e5dfbb676fe72aed8da7cd79:src/tests/Feature/CitySecretExposureFeatureTest.php:generic-api-key:41
+dd0b62a67d5a992709716c8203c8c1a401389cae:src/tests/Feature/CitySecretExposureFeatureTest.php:generic-api-key:41
+a7ec7885d56929725701bb87dafdebc286f7a9c8:src/tests/Feature/CitySecretExposureFeatureTest.php:generic-api-key:41
+cbb29a18b1c337abd8c7af95572b279dc249e9eb:src/tests/Feature/CitySecretExposureFeatureTest.php:generic-api-key:41
+f4110d4f9874adf40eead896ad84a8d92f2e9d92:src/tests/Feature/CitySecretExposureFeatureTest.php:generic-api-key:41
+0c7e3ef1458dd0eb8d5d1c9fb8b7fa7ca6e893b5:src/tests/Feature/CitySecretExposureFeatureTest.php:generic-api-key:41
+f89ba875fbfee2d0075c7443285c66615be08298:src/tests/Feature/CitySecretExposureFeatureTest.php:generic-api-key:41
+b1730fcfc22859403a8eb44d5fdfcac0c3546918:src/tests/Feature/CitySecretExposureFeatureTest.php:generic-api-key:41
+8ba667a7fd2e6f247a0fac3f11f5d198715e2318:src/tests/Feature/CitySecretExposureFeatureTest.php:generic-api-key:41
+ee2d5ca26308f899ce29ddbddde54ddce87e76cf:src/tests/Feature/CitySecretExposureFeatureTest.php:generic-api-key:41
+4ff4d0d0249c4b777d41ab19db01ddfa24f2e68c:src/tests/Feature/CitySecretExposureFeatureTest.php:generic-api-key:41

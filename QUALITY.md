@@ -258,10 +258,10 @@ Befehle. Generierte Bundles unter `public/js/*.js` werden nicht analysiert.
 | PHP-Dead-Code-Befunde | 0 (nur framework-dynamische Ausnahmen) |
 | SSRF-Schutz | Validierte Remote-Datei-Fetcher |
 | Barrierefreiheits-Altlasten (dokumentiert) | 0 |
-| JavaScript-Zeilenabdeckung | 26,20 % (Ratchet) |
+| JavaScript-Zeilenabdeckung | 26,56 % (Ratchet) |
 | `PropType<any>` | 0 |
-| PHP-Tests | 1441 bestanden, 7 übersprungen, 1 deprecated |
-| JavaScript-Tests | 581 bestanden |
+| PHP-Tests | 1642 bestanden, 8 übersprungen, 1 deprecated |
+| JavaScript-Tests | 594 bestanden |
 
 Diese Werte sind bei jeder Änderung neu zu verifizieren. Eine Verschlechterung
 ist vor dem Merge nach `main` zu beheben.

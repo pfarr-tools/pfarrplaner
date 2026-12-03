@@ -39,7 +39,7 @@
                 },
                 "security": [
                     {
-                        "apiToken": []
+                        "bearerAuth": []
                     }
                 ]
             }
@@ -79,10 +79,9 @@
     },
     "components": {
         "securitySchemes": {
-            "apiToken": {
-                "type": "apiKey",
-                "name": "api_token",
-                "in": "query"
+            "bearerAuth": {
+                "type": "http",
+                "scheme": "bearer"
             }
         }
     },

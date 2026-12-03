@@ -49,6 +49,7 @@ use App\Models\Subscription;
 use App\Providers\AuthServiceProvider;
 use App\Rules\CreatedInLocalAdminDomainRule;
 use App\Services\MinistryService;
+use App\Services\SessionRegistryService;
 use App\Traits\HandlesAttachedImageTrait;
 use App\Traits\HandlesAttachmentsTrait;
 use App\UI\Modules\Modules;
@@ -718,9 +719,10 @@ class UserController extends Controller
      * Confirm TOTP enrollment with the first authenticator code.
      *
      * @param  Request  $request  Current HTTP request containing the TOTP code.
+     * @param  SessionRegistryService  $sessions  Registry used to revoke other sessions.
      * @return JsonResponse Confirmation result.
      */
-    public function confirmTwoFactor(Request $request): JsonResponse
+    public function confirmTwoFactor(Request $request, SessionRegistryService $sessions): JsonResponse
     {
         /** @var User $user */
         $user = Auth::user();
@@ -770,6 +772,7 @@ class UserController extends Controller
         }
 
         RateLimiter::clear($rateLimitKey);
+        $sessions->terminateOtherSessions($request, $user);
 
         return response()->json(['enabled' => true]);
     }
@@ -777,9 +780,11 @@ class UserController extends Controller
     /**
      * Disable TOTP for the authenticated account.
      *
+     * @param  Request  $request  Current HTTP request.
+     * @param  SessionRegistryService  $sessions  Registry used to revoke other sessions.
      * @return JsonResponse Updated factor state.
      */
-    public function disableTwoFactor(): JsonResponse
+    public function disableTwoFactor(Request $request, SessionRegistryService $sessions): JsonResponse
     {
         /** @var User $user */
         $user = Auth::user();
@@ -797,6 +802,8 @@ class UserController extends Controller
                 'Die Zwei-Faktor-Einstellungen konnten nicht geändert werden.',
             );
         }
+
+        $sessions->terminateOtherSessions($request, $user);
 
         return response()->json(['enabled' => false]);
     }

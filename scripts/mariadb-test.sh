@@ -51,6 +51,7 @@ else
     tests/Feature/SecurityAttachmentDownloadFeatureTest.php
     tests/Feature/SecurityOfferingSettlementAccessFeatureTest.php
     tests/Feature/CityServiceConcurrentInsertFeatureTest.php
+    tests/Feature/BookingConcurrencyFeatureTest.php
     tests/Feature/OfferingSettlementConcurrentFinalizationFeatureTest.php
     tests/Feature/PublicOfferingsFeatureTest.php
   )

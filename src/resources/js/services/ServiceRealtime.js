@@ -6,6 +6,11 @@ export const SERVICE_REALTIME_CHANGED_EVENT = 'pfarrplaner:service-changed'
 
 /**
  * Soketi connection settings exposed by the Laravel layout.
+ *
+ * `scheme` describes the configured server connection. On an HTTPS page the
+ * browser always uses TLS, regardless of that hint, so a misconfigured
+ * internal scheme cannot create a mixed-content WebSocket connection.
+ *
  * @typedef {{ key: string, host: string, port: number, cluster?: string, scheme?: string }} RealtimeConfig
  */
 
@@ -59,6 +64,10 @@ export function createServiceRealtime() {
 
     browser.Pusher = Pusher
 
+    // Die Seite entscheidet über TLS: auf HTTPS darf kein ws:// entstehen,
+    // selbst wenn die Serverkonfiguration noch http meldet.
+    const useTls = browser.location?.protocol === 'https:' || config.scheme === 'https'
+
     const echo = new Echo({
         broadcaster: 'pusher',
         key: config.key,
@@ -66,8 +75,8 @@ export function createServiceRealtime() {
         wsHost: config.host,
         wsPort: config.port,
         wssPort: config.port,
-        forceTLS: config.scheme === 'https',
-        enabledTransports: config.scheme === 'https' ? ['wss'] : ['ws'],
+        forceTLS: useTls,
+        enabledTransports: useTls ? ['wss'] : ['ws'],
         authEndpoint: '/broadcasting/auth',
         auth: {
             headers: { 'X-Requested-With': 'XMLHttpRequest' },

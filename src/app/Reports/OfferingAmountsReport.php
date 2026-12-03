@@ -34,6 +34,7 @@ use App\Models\Location;
 use App\Models\Places\City;
 use App\Models\Service;
 use App\Services\FileNameService;
+use App\Support\SpreadsheetFormulaSanitizer;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -146,7 +147,7 @@ class OfferingAmountsReport extends AbstractExcelDocumentReport
 
         foreach ($headers as $index => $header) {
             $column = chr(65 + $index);
-            $sheet->setCellValue("{$column}1", $header);
+            $sheet->setCellValue("{$column}1", SpreadsheetFormulaSanitizer::escapeFormulaInCell($header));
             $sheet->getStyle("{$column}1")->getFont()->setBold(true);
         }
 
@@ -158,15 +159,15 @@ class OfferingAmountsReport extends AbstractExcelDocumentReport
         $row = 1;
         foreach ($offerings as $category => $data2) {
             $row++;
-            $sheet->setCellValue("A{$row}", $category);
-            $sheet->setCellValue("B{$row}", $data2['ct']);
-            $sheet->setCellValue("C{$row}", $data2['done']);
+            $sheet->setCellValue("A{$row}", SpreadsheetFormulaSanitizer::escapeFormulaInCell($category));
+            $sheet->setCellValue("B{$row}", SpreadsheetFormulaSanitizer::escapeFormulaInCell($data2['ct']));
+            $sheet->setCellValue("C{$row}", SpreadsheetFormulaSanitizer::escapeFormulaInCell($data2['done']));
             $sheet->setCellValueExplicit(
                 "D{$row}",
                 (float) str_replace(',', '.', (string) $data2['amount']),
                 DataType::TYPE_NUMERIC
             );
-            // $sheet->setCellValue("D{$row}", ));
+            // $sheet->setCellValue("D{$row}", );
             $sheet->getStyle("D{$row}")->getNumberFormat()->setFormatCode('#,##0.00_-€');
             $sheet->getStyle("D{$row}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_RIGHT);
         }

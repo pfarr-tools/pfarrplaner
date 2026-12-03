@@ -64,6 +64,13 @@
                                 </td>
                             </tr>
                             @endif @foreach ($theseEvents as $occurence)
+                                @php
+                                    $songsheetUrl = $occurence->event->songsheet ? \App\Support\SafeUrl::sanitize($occurence->event->songsheetUrl) : null;
+                                    $offeringsUrl = \App\Support\SafeUrl::sanitize($occurence->event->offerings_url);
+                                    $ccStreamingUrl = \App\Support\SafeUrl::sanitize($occurence->event->cc_streaming_url);
+                                    $externalUrl = \App\Support\SafeUrl::sanitize($occurence->event->external_url);
+                                    $youtubeUrl = \App\Support\SafeUrl::sanitize($occurence->event->youtube_url);
+                                @endphp
                                 <tr>
                                     <td valign="top" style="vertical-align:top;">{!! $occurence->start->setTimeZone('Europe/Berlin')->isoFormat('dd.,\&\n\b\s\p;DD.MM.') !!}</td>
                                     <td valign="top">{{ $occurence->event->timeText(true, '.') }}</td>
@@ -84,27 +91,27 @@
                                         @endif
                                         @if ($occurence->event->event_class == 'service')
                                             <div>
-                                                @if ($occurence->event->songsheet)
+                                                @if ($occurence->event->songsheet && $songsheetUrl)
                                                     <span class="small-button"
-                                                        href="{{ $occurence->event->songsheetUrl }}"
+                                                        href="{{ $songsheetUrl }}"
                                                         title="Klicken Sie hier, um das Liedblatt herunterzuladen"><span
                                                             class="fa fa-file-pdf"></span> Liedblatt</span>
                                                 @endif
-                                                @if ($occurence->event->offerings_url)
+                                                @if ($offeringsUrl)
                                                     <span class="small-button"
-                                                        href="{{ $occurence->event->offerings_url }}"
+                                                        href="{{ $offeringsUrl }}"
                                                         title="Klicken Sie hier, um online zu spenden"><span
                                                             class="fa fa-coins"></span> Opfer</span>
                                                 @endif
-                                                @if ($occurence->event->cc_streaming_url)
+                                                @if ($ccStreamingUrl)
                                                     <span class="small-button"
-                                                        href="{{ $occurence->event->cc_streaming_url }}"title="Klicken Sie hier, um den Kindergottesdienst auf YouTube anzuschauen"><img
+                                                        href="{{ $ccStreamingUrl }}"title="Klicken Sie hier, um den Kindergottesdienst auf YouTube anzuschauen"><img
                                                             src="{{ asset('img/cc.png') }}" alt="" height="12px">
                                                         Kinderkirche</span>
                                                 @endif
-                                                @if ($occurence->event->external_url)
+                                                @if ($externalUrl)
                                                     <span class="small-button"
-                                                        href="{{ $occurence->event->external_url }}"
+                                                        href="{{ $externalUrl }}"
                                                         title="Klicken Sie hier, um zur Predigtseite zu gelangen"><span
                                                             class="fa fa-globe"></span> Externe Seite zur Predigt</span>
                                                 @endif
@@ -113,9 +120,9 @@
                                     </td>
                                     <td valign="top" style="vertical-align:top;">
                                         {{ count($options['cities']) > 1 ? $occurence->event->locationText() : $occurence->event->locationTextWithCity }}
-                                        @if ($occurence->event->youtube_url)
+                                        @if ($youtubeUrl)
                                             <div><a class="youtube-button" target="_blank"
-                                                    href="{{ $occurence->event->youtube_url }}"><span
+                                                    href="{{ $youtubeUrl }}"><span
                                                         class="fab fa-youtube"></span> Auf YouTube ansehen</a></div>
                                         @endif
                                         @if ($occurence->event->location && $occurence->event->location->instructions != '')

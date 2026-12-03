@@ -53,8 +53,15 @@
             <tbody>
                 <?php $lastDate = ''; ?>
                 @foreach ($services as $service)
-                    <tr data-url="{{ $service->youtube_url ?? '' }}" class="{{ $service->youtube_url ? 'youtube' : '' }}"
-                        title="{{ $service->youtube_url ? 'Klicken Sie hier, um den Gottesdienst auf Youtube anzuschauen' : '' }}">
+                    @php
+                        $youtubeUrl = \App\Support\SafeUrl::sanitize($service->youtube_url ?? null);
+                        $songsheetUrl = $service->songsheet ? \App\Support\SafeUrl::sanitize($service->songsheetUrl) : null;
+                        $offeringsUrl = \App\Support\SafeUrl::sanitize($service->offerings_url);
+                        $ccStreamingUrl = \App\Support\SafeUrl::sanitize($service->cc_streaming_url);
+                        $externalUrl = \App\Support\SafeUrl::sanitize($service->external_url);
+                    @endphp
+                    <tr data-url="{{ $youtubeUrl ?? '' }}" class="{{ $youtubeUrl ? 'youtube' : '' }}"
+                        title="{{ $youtubeUrl ? 'Klicken Sie hier, um den Gottesdienst auf Youtube anzuschauen' : '' }}">
                         @if ($lastDate != $service->date->format('d.m.'))
                             <td>{{ $lastDate = $service->date->format('d.m.') }}</td>
                         @else
@@ -83,33 +90,33 @@
                                 @endif
                                 {{ \App\Support\SafeHtmlText::withLineBreaks($service->location->instructions) }}<br />
                             @endif
-                            @if ($service->youtube_url)
+                            @if ($youtubeUrl)
                                 @if ($service->descriptionText() != '')
                                     <br />
                                 @endif
                                 <img src="{{ asset('img/brands/youtube.png') }}" alt=""
                                     style="max-height: 16px; display: inline; margin-right: 4px;" /><a
-                                    href="{{ $service->youtube_url }}" target="_blank">Klicken Sie hier, um
+                                    href="{{ $youtubeUrl }}" target="_blank">Klicken Sie hier, um
                                     den Gottesdienst auf YouTube anzuschauen</a>
                             @endif
                             <br />
-                            @if ($service->songsheet)
-                                <span class="small-button" href="{{ $service->songsheetUrl }}"
+                            @if ($service->songsheet && $songsheetUrl)
+                                <span class="small-button" href="{{ $songsheetUrl }}"
                                     title="Klicken Sie hier, um das Liedblatt herunterzuladen"><span
                                         class="fa fa-file-pdf"></span> Liedblatt</span>
                             @endif
-                            @if ($service->offerings_url)
-                                <span class="small-button" href="{{ $service->offerings_url }}"
+                            @if ($offeringsUrl)
+                                <span class="small-button" href="{{ $offeringsUrl }}"
                                     title="Klicken Sie hier, um online zu spenden"><span class="fa fa-coins"></span>
                                     Opfer</span>
                             @endif
-                            @if ($service->cc_streaming_url)
+                            @if ($ccStreamingUrl)
                                 <span class="small-button"
-                                    href="{{ $service->cc_streaming_url }}"title="Klicken Sie hier, um den Kindergottesdienst auf YouTube anzuschauen"><img
+                                    href="{{ $ccStreamingUrl }}"title="Klicken Sie hier, um den Kindergottesdienst auf YouTube anzuschauen"><img
                                         src="{{ asset('img/cc.png') }}" alt="" height="12px"> Kinderkirche</span>
                             @endif
-                            @if ($service->external_url)
-                                <span class="small-button" href="{{ $service->external_url }}"
+                            @if ($externalUrl)
+                                <span class="small-button" href="{{ $externalUrl }}"
                                     title="Klicken Sie hier, um zur Predigtseite zu gelangen"><span
                                         class="fa fa-globe"></span> Externe Seite zur Predigt</span>
                             @endif

@@ -50,7 +50,7 @@
                 name="config[includeRecipients]"
             />
             <FormCheck
-                v-if="typedService.city?.konfiapp_apikey && typedService.konfiapp_event_qr"
+                v-if="typedService.city?.hasKonfiAppKey && typedService.konfiapp_event_qr"
                 v-model="myConfig.includeFullReadings"
                 label="QR-Code für KonfiApp"
                 name="config[includeQR]"
@@ -83,7 +83,7 @@ const emptyObjectDefault = () => ({})
  *
  * @typedef {{
  *   slug: string,
- *   city?: { konfiapp_apikey?: unknown },
+ *   city?: { hasKonfiAppKey?: boolean },
  *   konfiapp_event_qr?: unknown,
  *   [key: string]: unknown,
  * }} LiturgyConfigService

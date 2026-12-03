@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\PasskeyDiagnosticRequest;
 use App\Models\People\User;
+use App\Services\SessionRegistryService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -51,9 +52,19 @@ class PasskeyManagementController extends Controller
         return response()->json(['options' => WebAuthn::toBrowserArray($options)]);
     }
 
-    /** Verify and store a new credential using the package's WebAuthn validator. */
-    public function store(PasskeyRegistrationRequest $request, StorePasskey $store): JsonResponse
-    {
+    /**
+     * Verify and store a new credential using the package's WebAuthn validator.
+     *
+     * @param  PasskeyRegistrationRequest  $request  Validierte Registrierungsanfrage.
+     * @param  StorePasskey  $store  Paketdienst zum Speichern des Passkeys.
+     * @param  SessionRegistryService  $sessions  Registry zum Widerruf fremder Sitzungen.
+     * @return JsonResponse Neuer Passkey ohne Schlüsselmaterial.
+     */
+    public function store(
+        PasskeyRegistrationRequest $request,
+        StorePasskey $store,
+        SessionRegistryService $sessions,
+    ): JsonResponse {
         $challenge = $request->session()->pull('passkey.registration.challenge');
         if (! is_array($challenge) || ($challenge['purpose'] ?? null) !== 'registration') {
             abort(Response::HTTP_UNPROCESSABLE_ENTITY, 'Passkey-Einrichtung abgelaufen. Bitte erneut versuchen.');
@@ -72,6 +83,8 @@ class PasskeyManagementController extends Controller
         } catch (ValidationException) {
             return response()->json(['message' => 'Passkey konnte nicht eingerichtet werden. Bitte erneut versuchen.'], 422);
         }
+
+        $sessions->terminateOtherSessions($request, $this->authenticatedUser($request));
 
         return response()->json([
             'id' => $passkey->getKey(),
@@ -103,11 +116,20 @@ class PasskeyManagementController extends Controller
         return response()->json(['id' => $passkey->getKey(), 'name' => $passkey->name]);
     }
 
-    /** Revoke an owned passkey. */
-    public function destroy(Request $request, Passkey $passkey): Response
+    /**
+     * Revoke an owned passkey and every other session of the account.
+     *
+     * @param  Request  $request  Aktuelle Anfrage.
+     * @param  Passkey  $passkey  Zu widerrufender Passkey.
+     * @param  SessionRegistryService  $sessions  Registry zum Widerruf fremder Sitzungen.
+     * @return Response Leere Antwort.
+     */
+    public function destroy(Request $request, Passkey $passkey, SessionRegistryService $sessions): Response
     {
+        $user = $this->authenticatedUser($request);
         $this->authorizeOwnedPasskey($request, $passkey);
         $passkey->delete();
+        $sessions->terminateOtherSessions($request, $user);
 
         return response()->noContent();
     }

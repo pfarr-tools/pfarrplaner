@@ -9,6 +9,7 @@ const STORAGE_KEY = 'pfarrplaner'
  * Shape of the Pfarrplaner entry in browser storage.
  * @typedef {Object} PfarrplanerStorage
  * @property {Record<string, Record<string, RiteDraft>>} [autosaves] Drafts grouped by rite and id.
+ * @property {Record<string, unknown>} [funerals] Legacy drafts of the funeral editor.
  */
 
 /**
@@ -84,4 +85,59 @@ export function clearRiteDraft(rite, id, snapshot) {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(storage))
 
     return true
+}
+
+/**
+ * Entfernt alle lokal gespeicherten Riten-Entwürfe beim Sitzungsende.
+ *
+ * Betroffen sind die Autosaves unter `autosaves` und die historischen
+ * Beerdigungsentwürfe unter `funerals`. Andere Einträge des gemeinsamen
+ * Browser-Speichers bleiben erhalten, damit kein `Clear-Site-Data`-Header
+ * nötig ist, der alle Daten der Origin und damit auch nicht sensible
+ * Einstellungen entfernen würde.
+ *
+ * @returns {void}
+ */
+export function clearRiteStorageOnLogout() {
+    let storage
+    try {
+        const raw = window.localStorage.getItem(STORAGE_KEY)
+        if (!raw) return
+
+        const parsed = JSON.parse(raw)
+        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+            window.localStorage.removeItem(STORAGE_KEY)
+            return
+        }
+        storage = /** @type {PfarrplanerStorage} */ (parsed)
+    } catch {
+        // Beschädigte Speicherdaten dürfen nach der Abmeldung nicht zurückbleiben.
+        window.localStorage.removeItem(STORAGE_KEY)
+        return
+    }
+
+    delete storage.autosaves
+    delete storage.funerals
+
+    if (Object.keys(storage).length === 0) {
+        window.localStorage.removeItem(STORAGE_KEY)
+        return
+    }
+
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(storage))
+}
+
+/**
+ * Erkennt, ob eine Navigation den Logout-Endpunkt aufruft.
+ *
+ * @param {string|URL} url Zieladresse der Navigation.
+ * @returns {boolean} True, wenn die Adresse auf `/logout` zeigt.
+ */
+export function isLogoutUrl(url) {
+    try {
+        const path = new URL(String(url), window.location.origin).pathname
+        return path === '/logout' || path.endsWith('/logout')
+    } catch {
+        return false
+    }
 }

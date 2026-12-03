@@ -142,6 +142,30 @@ Das Volume `ftp_inbox` wird beim FTP-Benutzer eingehängt und parallel als
 `FTP_INBOX_STORAGE_PATH`-Konfiguration lautet standardmäßig `inbox`. Der
 Eingang bleibt bewusst vom MinIO-Storage und vom MinIO-/Restic-Backup getrennt.
 
+### Servicekonten und Dateirechte im Produktionsstack
+
+Die Produktions-Compose-Datei vergibt je Dienst eigene Zugangsdaten. MariaDB
+wird von der Anwendung über `DB_USERNAME` und `DB_PASSWORD` betrieben; der
+Healthcheck nutzt `mariadb-admin ping -h 127.0.0.1 --silent` ohne
+Zugangsdaten, weil `ping` nur die Erreichbarkeit des Servers prüft. Das
+Root-Passwort aus `DB_ROOT_PASSWORD` verlässt den Datenbank-Container nicht.
+
+Für MinIO sind `MINIO_ROOT_USER` und `MINIO_ROOT_PASSWORD` vom
+Anwendungskonto getrennt. `docker/minio-init/entrypoint.sh` wird in den
+Init-Container schreibgeschützt eingehängt, legt den Bucket an und erzeugt das
+Anwendungskonto mit einer Policy, die `s3:*` nur auf `AWS_BUCKET` sowie
+`s3:ListAllMyBuckets` erlaubt. Fehlen `MINIO_ROOT_*`, greift die Compose-Datei
+für bestehende Installationen auf die AWS-Werte zurück. Soketi nutzt die
+eigene Broadcasting-App aus `PUSHER_APP_ID`, `PUSHER_APP_KEY` und
+`PUSHER_APP_SECRET`.
+
+Der App-Entrypoint setzt für `storage`, `bootstrap/cache` und
+`/var/backups/pfarrplaner` Eigentümer und Gruppe `www-data` sowie
+`u+rwX,g+rwX,o-rwx`; `query.log` erhält `660`. Optionale Tages- und
+CSRF-419-Logs werden mit `0660` angelegt. Weltweite Schreibrechte existieren
+nicht mehr. Dateilogs sind nicht über HTTP erreichbar; Zugriff erfolgt über
+`./planer logs` oder `docker compose exec`.
+
 ## 6. Erstprüfung
 
 Nach dem Start werden zuerst Containerstatus und Health-Endpunkt geprüft. Die `.env` wird nicht in die interaktive Shell exportiert; verwenden Sie daher die konkret konfigurierte URL:

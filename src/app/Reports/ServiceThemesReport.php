@@ -35,6 +35,7 @@ use App\Models\People\User;
 use App\Models\Places\City;
 use App\Models\Service;
 use App\Services\FileNameService;
+use App\Support\SpreadsheetFormulaSanitizer;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -221,7 +222,7 @@ class ServiceThemesReport extends AbstractExcelDocumentReport
 
         foreach ($headers as $index => $header) {
             $column = chr(65 + $index);
-            $sheet->setCellValue("{$column}1", $header);
+            $sheet->setCellValue("{$column}1", SpreadsheetFormulaSanitizer::escapeFormulaInCell($header));
             $style = $sheet->getStyle("{$column}1");
             $style->getFont()->setBold(true)->setSize(8);
             $style->getAlignment()->setVertical(Alignment::VERTICAL_CENTER)->setWrapText(true);
@@ -266,25 +267,25 @@ class ServiceThemesReport extends AbstractExcelDocumentReport
                 /** @var array<string, mixed> $liturgicalInfo */
                 $liturgicalInfo = $service->liturgicalInfo;
                 $sheet->getCell($this->cellAddress('A', $row))->setValue($richtext);
-                $sheet->setCellValue("B{$row}", $service->city->name ?? '');
-                $sheet->setCellValue($this->cellAddress('C', $row), $liturgicalInfo['title'] ?? '');
-                $sheet->setCellValue($this->cellAddress('D', $row), $service->descriptionText());
-                $sheet->setCellValue($this->cellAddress('E', $row), $service->timeText(false));
-                $sheet->setCellValue($this->cellAddress('F', $row), $service->locationText());
-                $sheet->setCellValue($this->cellAddress('G', $row), $liturgicalInfo['push_text'] ?? '');
+                $sheet->setCellValue("B{$row}", SpreadsheetFormulaSanitizer::escapeFormulaInCell($service->city->name ?? ''));
+                $sheet->setCellValue($this->cellAddress('C', $row), SpreadsheetFormulaSanitizer::escapeFormulaInCell($liturgicalInfo['title'] ?? ''));
+                $sheet->setCellValue($this->cellAddress('D', $row), SpreadsheetFormulaSanitizer::escapeFormulaInCell($service->descriptionText()));
+                $sheet->setCellValue($this->cellAddress('E', $row), SpreadsheetFormulaSanitizer::escapeFormulaInCell($service->timeText(false)));
+                $sheet->setCellValue($this->cellAddress('F', $row), SpreadsheetFormulaSanitizer::escapeFormulaInCell($service->locationText()));
+                $sheet->setCellValue($this->cellAddress('G', $row), SpreadsheetFormulaSanitizer::escapeFormulaInCell($liturgicalInfo['push_text'] ?? ''));
                 if ((bool) ($liturgicalInfo['litTextsWeeklyQuoteText'] ?? false)) {
                     /** @var string $weeklyQuoteText */
                     $weeklyQuoteText = $liturgicalInfo['litTextsWeeklyQuoteText'];
                     /** @var string $weeklyQuote */
                     $weeklyQuote = $liturgicalInfo['litTextsWeeklyQuote'];
-                    $sheet->setCellValue($this->cellAddress('H', $row), $weeklyQuoteText.' ('.$weeklyQuote.')');
+                    $sheet->setCellValue($this->cellAddress('H', $row), SpreadsheetFormulaSanitizer::escapeFormulaInCell($weeklyQuoteText.' ('.$weeklyQuote.')'));
                 }
                 if ((bool) ($liturgicalInfo['perikope'] ?? false)) {
                     /** @var int|string $perikope */
                     $perikope = $liturgicalInfo['perikope'];
                     /** @var string $perikopeText */
                     $perikopeText = $liturgicalInfo['litTextsPerikope'.$perikope] ?? '';
-                    $sheet->setCellValue($this->cellAddress('I', $row), $perikopeText);
+                    $sheet->setCellValue($this->cellAddress('I', $row), SpreadsheetFormulaSanitizer::escapeFormulaInCell($perikopeText));
                 }
 
                 // liturgical color

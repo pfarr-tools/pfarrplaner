@@ -49,7 +49,7 @@
                 name="config[includeRecipients]"
             />
             <FormCheck
-                v-if="sheetService.city.konfiapp_apikey"
+                v-if="sheetService.city?.hasKonfiAppKey"
                 v-model="myConfig.includeFullReadings"
                 label="QR-Code für KonfiApp"
                 name="config[includeQR]"
@@ -74,7 +74,7 @@ import FormCheck from '../../Ui/forms/FormCheck.vue'
  * Gottesdienst im Sheet-Konfigurator.
  *
  * @typedef {Object} LiturgySheetService
- * @property {{konfiapp_apikey?: string}} city Gemeinde des Gottesdienstes.
+ * @property {{hasKonfiAppKey?: boolean}} city Gemeinde des Gottesdienstes.
  */
 
 export default {

@@ -103,9 +103,10 @@ Im Repository-Stamm stehen folgende Befehle zur Verfügung:
   gepinnte Container hat nur lesenden Zugriff auf das Repository, keinen
   Netzwerkzugriff und gibt Treffer ausschließlich redigiert aus. Der Scan
   läuft als Teil von `./planer dev quality` und im Qualitätsworkflow der CI.
-  `.gitleaksignore` enthält ausschließlich vier exakt per Fingerprint
-  begrenzte, einzeln begründete Ausnahmen aus der Historie; neue oder andere
-  Funde bleiben blockierend. Drei davon sind geprüfte Fehlalarme (Fließtext
+  `.gitleaksignore` enthält ausschließlich exakt per Fingerprint begrenzte,
+  einzeln begründete Ausnahmen aus der Historie (vier dauerhafte Fehlalarme
+  beziehungsweise historische Funde sowie 24 T3-Checkpoint-Commits mit
+  synthetischen Testmarkern); neue oder andere Funde bleiben blockierend. Drei davon sind geprüfte Fehlalarme (Fließtext
   in einem Fortschrittsprotokoll, IDE-Vervollständigungsmetadaten und der
   feste JWKS-Cache-Schlüssel der DGM-Anmeldung). Die vierte betrifft einen
   historischen Slack-Webhook aus einem Legacy-Commit; der Wert ist im

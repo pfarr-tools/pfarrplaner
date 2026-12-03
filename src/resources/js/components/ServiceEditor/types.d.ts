@@ -119,8 +119,10 @@ export interface ServiceLabels {
 /** A city (parish) with the settings used by the editor tabs. */
 export interface ServiceCity {
     id: number | string
-    konfiapp_apikey?: string | null
-    google_access_token?: string | null
+    /** Ob ein KonfiApp-Schlüssel hinterlegt ist, ohne den Wert zu enthalten. */
+    hasKonfiAppKey?: boolean
+    /** Ob ein Google-Zugriffstoken hinterlegt ist, ohne den Wert zu enthalten. */
+    hasGoogleToken?: boolean
     default_ministries?: string[]
     default_offering_url?: string | null
     cc_default_location?: string | null

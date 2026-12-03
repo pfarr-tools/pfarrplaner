@@ -30,12 +30,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\SessionPolicyService;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Foundation\Bus\DispatchesJobs;
 use Illuminate\Foundation\Validation\ValidatesRequests;
 use Illuminate\Routing\Controller as BaseController;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
+use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Class Controller
@@ -43,6 +45,28 @@ use Illuminate\Support\Str;
 class Controller extends BaseController
 {
     use AuthorizesRequests, DispatchesJobs, ValidatesRequests;
+
+    /**
+     * Prüft die Sitzungsrichtlinie, bevor die angeforderte Aktion ausgeführt wird.
+     *
+     * Die zentrale Prüfung in der Basisklasse stellt sicher, dass absolute
+     * Sitzungslebensdauer und frische Bestätigung für alle Controller gelten.
+     *
+     * @param  string  $method  Name der aufzurufenden Controller-Aktion.
+     * @param  array<int, mixed>  $parameters  Aufgelöste Routenparameter.
+     * @return mixed Ergebnis der Aktion oder die Antwort der Richtlinienprüfung.
+     */
+    public function callAction($method, $parameters)
+    {
+        /** @var SessionPolicyService $policy */
+        $policy = app(SessionPolicyService::class);
+        $response = $policy->enforce(request());
+        if ($response instanceof Response) {
+            return $response;
+        }
+
+        return parent::callAction($method, $parameters);
+    }
 
     /**
      * Registriert die Standardrouten des aufgerufenen Controllers.

@@ -32,6 +32,7 @@ use App\Http\Controllers\Auth\EmailLoginLinkController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasskeyLoginController;
 use App\Http\Controllers\Auth\PasskeyManagementController;
+use App\Http\Controllers\Auth\SecurityConfirmationController;
 use App\Http\Controllers\Auth\SecurityOnboardingController;
 use App\Http\Controllers\UserController;
 use App\Http\Middleware\CorrelatePasskeyRegistration;
@@ -91,3 +92,9 @@ Route::get('/sicherheit/einrichten', [SecurityOnboardingController::class, 'show
 Route::post('/sicherheit/spaeter', [SecurityOnboardingController::class, 'later'])
     ->middleware('auth')
     ->name('security.onboarding.later');
+Route::get('/sicherheit/bestaetigen', [SecurityConfirmationController::class, 'show'])
+    ->middleware(['auth', 'throttle:6,1'])
+    ->name('security.confirm');
+Route::post('/sicherheit/bestaetigen', [SecurityConfirmationController::class, 'confirm'])
+    ->middleware(['auth', 'throttle:6,1'])
+    ->name('security.confirm.store');

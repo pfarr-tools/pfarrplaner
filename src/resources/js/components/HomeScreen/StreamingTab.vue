@@ -81,8 +81,9 @@
                                 <a
                                     class="btn btn-light"
                                     :href="
-                                        activeStream(localStreams.streams)?.service.youtube_url ||
-                                        undefined
+                                        safeUrl(
+                                            activeStream(localStreams.streams)?.service.youtube_url,
+                                        )
                                     "
                                     target="_blank"
                                     title="Gehe zum Livestream auf YouTube"
@@ -96,7 +97,11 @@
                                     "
                                     class="btn btn-light"
                                     :href="
-                                        dashboardUrl(activeStream(localStreams.streams)?.service)
+                                        safeUrl(
+                                            dashboardUrl(
+                                                activeStream(localStreams.streams)?.service,
+                                            ),
+                                        )
                                     "
                                     target="_blank"
                                     title="Gehe zum Live Dashboard auf YouTube"
@@ -155,7 +160,7 @@
                     >
                         <div v-if="!service.youtube_url">
                             <div
-                                v-if="service.city?.google_access_token && !service.creatingStream"
+                                v-if="service.city?.hasGoogleToken && !service.creatingStream"
                                 class="form-class"
                             >
                                 <button
@@ -178,7 +183,7 @@
                         <div v-else>
                             <a
                                 class="btn btn-light"
-                                :href="service.youtube_url"
+                                :href="safeUrl(service.youtube_url)"
                                 target="_blank"
                                 title="Gehe zum Livestream auf YouTube"
                                 ><span class="mdi mdi-youtube" />
@@ -187,7 +192,7 @@
                             <a
                                 v-if="dashboardUrl(service)"
                                 class="btn btn-light"
-                                :href="dashboardUrl(service)"
+                                :href="safeUrl(dashboardUrl(service))"
                                 target="_blank"
                                 title="Gehe zum Live Dashboard auf YouTube"
                                 ><span class="mdi mdi-video" />
@@ -215,6 +220,7 @@
 
 <script>
 const axios = window.axios
+import { safeUrl as sanitizeLinkUrl } from '@/libraries/safeUrl'
 import FakeTable from '../Ui/FakeTable.vue'
 import DetailsInfo from '../Service/DetailsInfo.vue'
 import CheckedProcessItem from '../Ui/elements/CheckedProcessItem.vue'
@@ -269,6 +275,15 @@ export default {
         return {}
     },
     methods: {
+        /**
+         * Gibt ein Linkziel nur frei, wenn es ein erlaubtes Schema verwendet.
+         *
+         * @param {string | null | undefined} url Zu prüfendes Linkziel.
+         * @returns {string | undefined} Erlaubte URL oder undefined.
+         */
+        safeUrl(url) {
+            return sanitizeLinkUrl(url)
+        },
         /**
          * Liefert den einzigen aktiven Stream einer Ortsgruppe.
          *
@@ -326,7 +341,7 @@ export default {
                      */
                     (data) => {
                         service.creatingStream = false
-                        service.youtube_url = data.url
+                        service.youtube_url = sanitizeLinkUrl(data.url) ?? ''
                         this.$forceUpdate()
                     },
                 )
@@ -338,7 +353,8 @@ export default {
          * @returns {void}
          */
         openTroubleShooter(url) {
-            window.open(url)
+            const target = sanitizeLinkUrl(url)
+            if (target) window.open(target)
         },
     },
 }

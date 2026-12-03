@@ -30,42 +30,79 @@
 
 namespace App\Http\Middleware;
 
+use App\Http\CORS as CorsHelper;
 use Closure;
-use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Http\Response;
+use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Class Cors
+ * Setzt CORS-Header ausschließlich für konfiguriert erlaubte Origins.
+ *
+ * Der Request-Parameter `cors-origin` wird nicht mehr ausgewertet; er durfte
+ * zuvor beliebige Origins in den Antwortheader reflektieren.
  */
 class Cors
 {
     /**
-     * Handle an incoming request.
+     * Ergänzt Antworten für erlaubte Browser-Origins um CORS-Header.
      *
-     * @param  Request  $request
-     * @return mixed
+     * @param  Request  $request  Eingehende HTTP-Anfrage mit dem Origin-Header.
+     * @param  Closure(Request): Response  $next  Nächste Middleware.
+     *
+     * @param-immediately-invoked-callable $next Middleware wird in dieser Methode direkt aufgerufen
+     *
+     * @return Response Antwort mit CORS-Header nur bei erlaubter Origin.
      */
-    public function handle($request, Closure $next)
+    public function handle(Request $request, Closure $next): Response
     {
-        $corsOrigin = $request->input('cors-origin', $request->input('corsOrigin', false));
-        /** @var Response|JsonResponse $response */
+        /** @var Response $response */
         $response = $next($request);
 
-        if ((bool) $corsOrigin) {
-            abort_unless(is_string($corsOrigin), 400);
-
-            return $response
-                ->header('Access-Control-Allow-Origin', \App\Http\CORS::formatUrl($corsOrigin))
-                ->header('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS')
-                ->header('Access-Control-Allow-Headers', '*')
-                ->header('X-CORS-MIDDLEWARE-ADDED', '1');
-        } else {
-            return $response
-                ->header('Access-Control-Allow-Origin', '*')
-                ->header('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS')
-                ->header('Access-Control-Allow-Headers', '*')
-                ->header('X-CORS-MIDDLEWARE-ADDED', '2');
+        $origin = $request->headers->get('Origin');
+        $allowedOrigin = CorsHelper::allowedOrigin(is_string($origin) ? $origin : null);
+        if ($allowedOrigin === null) {
+            return $response;
         }
+
+        $response->headers->set('Access-Control-Allow-Origin', $allowedOrigin);
+        CorsHelper::addVaryOrigin($response);
+
+        $methods = config('cors.allowed_methods');
+        $headers = config('cors.allowed_headers');
+        $response->headers->set('Access-Control-Allow-Methods', $this->headerList($methods, 'GET, OPTIONS'));
+        $response->headers->set('Access-Control-Allow-Headers', $this->headerList($headers, 'Content-Type'));
+
+        if (config('cors.allow_credentials') === true) {
+            $response->headers->set('Access-Control-Allow-Credentials', 'true');
+        }
+
+        return $response;
+    }
+
+    /**
+     * Wandelt eine konfigurierte Liste in einen Headerwert um.
+     *
+     * @param  mixed  $values  Konfigurierte Liste oder alternatives Format.
+     * @param  string  $fallback  Headerwert, wenn keine gültigen Einträge vorliegen.
+     * @return string Kommagetrennte Headerwerte.
+     */
+    private function headerList(mixed $values, string $fallback): string
+    {
+        if (is_string($values) && $values !== '') {
+            return $values;
+        }
+
+        if (! is_array($values)) {
+            return $fallback;
+        }
+
+        $parts = [];
+        foreach ($values as $value) {
+            if (is_string($value) && $value !== '') {
+                $parts[] = $value;
+            }
+        }
+
+        return $parts === [] ? $fallback : implode(', ', $parts);
     }
 }

@@ -154,6 +154,8 @@ ask_url() {
   printf '  %-28s %s\n' "$key" "$value"
 }
 random_secret() { openssl rand -hex 24; }
+# Access-Keys werden von MinIO und S3-Clients teils auf 20 Zeichen begrenzt.
+random_access_key() { openssl rand -hex 10; }
 random_app_key() { printf 'base64:%s' "$(openssl rand -base64 32 | tr -d '\n')"; }
 set_random_secret() { set_env "$1" "$(random_secret)"; }
 
@@ -236,10 +238,22 @@ if (( replace_secrets )); then
   set_random_secret DATABASE_KEY
   set_random_secret TOKEN_SALT
   set_random_secret REDIS_PASSWORD
+  set_env AWS_ACCESS_KEY_ID "$(random_access_key)"
   set_random_secret AWS_SECRET_ACCESS_KEY
   set_random_secret PUSHER_APP_KEY
   set_random_secret PUSHER_APP_SECRET
 fi
+
+# Das MinIO-Root-Konto wird ausschließlich vom Server und von der
+# Bucket-Provisionierung verwendet. Fehlende Werte werden auch in bestehenden
+# Installationen ergänzt; vorhandene Anwendungsgeheimnisse bleiben unangetastet.
+if [[ -z "$(env_value MINIO_ROOT_USER)" ]]; then
+  set_env MINIO_ROOT_USER "pfarrplaner-root-$(random_secret | cut -c1-16)"
+fi
+if [[ -z "$(env_value MINIO_ROOT_PASSWORD)" ]]; then
+  set_random_secret MINIO_ROOT_PASSWORD
+fi
+
 ask_secret FTP_PASSWORD 'FTP-Passwort' "$(random_secret)"
 
 mkdir -p src/storage/app src/storage/framework/{cache,sessions,views} src/storage/logs src/bootstrap/cache

@@ -84,11 +84,13 @@ until ready; do
 done
 
 compose exec -T mariadb sh -lc \
-  'mariadb-admin ping -h localhost -u root -p"$MARIADB_ROOT_PASSWORD" --silent' >/dev/null
+  'mariadb-admin ping -h 127.0.0.1 --silent' >/dev/null
 compose exec -T redis sh -lc \
   'redis-cli -a "$REDIS_PASSWORD" ping | grep -q PONG' >/dev/null
+# Nachweis, dass das Least-Privilege-Dienstkonto des Anwendungsobjektspeichers
+# funktioniert; das Root-Konto wird hierfür nicht benötigt.
 compose exec -T minio sh -lc \
-  'mc alias set check http://127.0.0.1:9000 "$MINIO_ROOT_USER" "$MINIO_ROOT_PASSWORD" >/dev/null \
+  'mc alias set check http://127.0.0.1:9000 smoke_access_key smoke_secret_key >/dev/null \
   && mc mb --ignore-existing check/smoke-bucket >/dev/null \
   && mc stat check/smoke-bucket >/dev/null' >/dev/null
 compose exec -T soketi node -e \

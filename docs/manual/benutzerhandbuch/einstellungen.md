@@ -75,6 +75,20 @@ Geben Sie im Bereich **Passkeys** einen wiedererkennbaren Gerätenamen ein und w
 
 Sie können mehrere Passkeys für Ihre Geräte einrichten, vorhandene umbenennen und widerrufen. Ein widerrufener Passkey kann sich nicht mehr anmelden. Die Login-Seite bietet Passkey und E-Mail-Link an.
 
+### Aktive Sitzungen
+
+Unter **Aktive Sitzungen** wählen Sie **Sitzungen anzeigen**. Die Liste zeigt, von welchen Geräten aus Ihr Konto derzeit angemeldet ist, wann die Sitzung begann und wann sie zuletzt aktiv war. Die aktuelle Sitzung ist gekennzeichnet und kann hier nicht beendet werden; nutzen Sie dafür **Abmelden**.
+
+Bei Sitzungen, die Sie nicht kennen oder nicht mehr verwenden, wählen Sie **Beenden**. Mit **Alle anderen Sitzungen beenden** widerrufen Sie alle weiteren Sitzungen auf einmal. Die Anmeldung auf diesen Geräten ist danach sofort ungültig; eine neue Anmeldung ist erst wieder mit Ihrem üblichen Anmeldeweg möglich.
+
+Eine Sitzung endet außerdem automatisch nach längerer Untätigkeit oder spätestens nach acht Stunden, auch wenn Sie sie zwischendurch benutzt haben. Gleichzeitig sind höchstens drei Sitzungen je Konto möglich; bei einer weiteren Anmeldung werden die ältesten Sitzungen beendet. Wenn Sie auf mehreren Geräten arbeiten, prüfen Sie die Liste gelegentlich.
+
+### Bestätigung bei sicherheitsrelevanten Änderungen
+
+Beim Ändern der E-Mail-Adresse, beim Einrichten oder Entfernen eines Passkeys oder einer Authenticator-App prüft Pfarrplaner, ob Ihre Anmeldung noch frisch ist. Sind seit der Anmeldung mehr als zehn Minuten vergangen, erscheint eine Seite zur erneuten Bestätigung.
+
+Haben Sie eine Authenticator-App eingerichtet, geben Sie dort einen aktuellen Code oder einen noch unbenutzten Recovery-Code ein. Ohne eigenen Faktor melden Sie sich bitte erneut mit Ihrem üblichen Anmeldeweg an und nehmen die Änderung danach vor. In einer vertretenen Sitzung sind solche Änderungen grundsätzlich gesperrt.
+
 ---
 
 ## Reiter: E-Mailbenachrichtigungen

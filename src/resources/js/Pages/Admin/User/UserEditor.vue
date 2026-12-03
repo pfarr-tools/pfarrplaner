@@ -252,6 +252,12 @@
                         >
                             Alle Passkeys widerrufen
                         </button>
+                        <a
+                            class="btn btn-outline-secondary"
+                            :href="route('admin.user.sessions.index', [myUser.id])"
+                            data-testid="manage-user-sessions"
+                            >Sitzungen anzeigen</a
+                        >
                         <button
                             type="button"
                             class="btn btn-danger"

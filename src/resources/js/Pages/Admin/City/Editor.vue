@@ -375,13 +375,18 @@
                             <span class="badge bg-secondary">veranstaltungen.qr.delete</span>
                         </p>
                         <FormInput
-                            :model-value="myCity.konfiapp_apikey ?? null"
+                            :model-value="konfiAppKey"
                             name="konfiapp_apikey"
                             label="API-Schlüssel für die KonfiApp"
-                            @update:model-value="myCity.konfiapp_apikey = $event"
+                            :help="
+                                myCity.hasKonfiAppKey
+                                    ? 'Es ist bereits ein API-Schlüssel hinterlegt. Leer lassen, um ihn zu behalten.'
+                                    : ''
+                            "
+                            @update:model-value="konfiAppKey = $event"
                         />
                         <KonfiAppEventTypeSelect
-                            v-if="myCity.konfiapp_apikey"
+                            v-if="myCity.hasKonfiAppKey || konfiAppKey"
                             :model-value="myCity.konfiapp_default_type ?? null"
                             name="konfiapp_event_type"
                             label="Veranstaltungsart in der KonfiApp"
@@ -418,9 +423,15 @@
                             muss in das untenstehende Eingabefeld kopiert werden.
                         </p>
                         <FormTextarea
-                            v-model="myCity.communiapp_token"
+                            :model-value="communiAppToken"
                             name="communiapp_token"
                             label="Zugangstoken für die CommuniApp"
+                            :help="
+                                myCity.hasCommuniAppToken
+                                    ? 'Es ist bereits ein Zugangstoken hinterlegt. Leer lassen, um es zu behalten.'
+                                    : ''
+                            "
+                            @update:model-value="communiAppToken = $event"
                         />
                         <FormInput
                             :model-value="myCity.communiapp_default_group_id ?? null"
@@ -476,6 +487,33 @@ import NavButton from '../../../components/Ui/buttons/NavButton.vue'
 import SaveButton from '../../../components/Ui/buttons/SaveButton.vue'
 
 /**
+ * Felder mit Integration secrets, die nur serverseitig verwaltet werden.
+ *
+ * @type {string[]}
+ */
+const SECRET_FIELDS = [
+    'google_auth_code',
+    'google_access_token',
+    'google_refresh_token',
+    'konfiapp_apikey',
+    'communiapp_token',
+    'op_customer_key',
+    'op_customer_token',
+]
+
+/**
+ * Kopiert die Gemeinde aus den Inertia-Props ohne Geheimniswerte.
+ *
+ * @param {Record<string, unknown>} city Gemeinde aus den Props.
+ * @returns {Record<string, unknown>} Kopie ohne tokens und API-Schlüssel.
+ */
+const cityWithoutSecrets = (city) => {
+    const copy = { ...city }
+    SECRET_FIELDS.forEach((field) => delete copy[field])
+    return copy
+}
+
+/**
  * Liefert ein leeres Array als Standardwert für Options-Properties.
  *
  * @returns {Array<unknown>} Ein neues, leeres Array.
@@ -519,9 +557,10 @@ const emptyObjectDefault = () => ({})
  * @property {boolean} [youtube_auto_startstop] Sendungen automatisch schalten.
  * @property {boolean} [youtube_self_declared_for_children] Sendungen als Kindersendungen markieren.
  * @property {number|string} [youtube_cutoff_days] Tage bis zur Privatschaltung.
- * @property {string} [konfiapp_apikey] API-Schlüssel der KonfiApp.
+ * @property {boolean} [hasGoogleToken] Ob ein Google-Zugriffstoken hinterlegt ist.
+ * @property {boolean} [hasKonfiAppKey] Ob ein KonfiApp-API-Schlüssel hinterlegt ist.
  * @property {string} [konfiapp_default_type] Standard-Veranstaltungsart in der KonfiApp.
- * @property {string} [communiapp_token] Zugangstoken der CommuniApp.
+ * @property {boolean} [hasCommuniAppToken] Ob ein CommuniApp-Zugangstoken hinterlegt ist.
  * @property {string} [communiapp_default_group_id] Standardgruppe der CommuniApp.
  * @property {string} [communiapp_url] URL der CommuniApp.
  */
@@ -603,7 +642,7 @@ export default {
             /** @type {unknown} */ ({
                 is_org: false,
                 children,
-                ...this.city,
+                ...cityWithoutSecrets(this.city),
             })
         )
         /** @type {Array<number | string>} */
@@ -619,6 +658,8 @@ export default {
             myMinistries,
             ministriesLoaded: false,
             myCity,
+            konfiAppKey: '',
+            communiAppToken: '',
             activeTab: this.tab || 'home',
             streamOptions: streamOptions,
         }
@@ -674,9 +715,19 @@ export default {
                 ? 'Kirchengemeinde "' + String(this.city['name']) + '" bearbeiten'
                 : 'Neue Kirchengemeinde anlegen'
         },
+        /**
+         * Speichert die Gemeinde und überträgt neu eingegebene Integration secrets.
+         *
+         * @returns {void}
+         */
         saveCity() {
+            const values = /** @type {Record<string, unknown>} */ (
+                /** @type {unknown} */ ({ ...this.myCity })
+            )
+            if (this.konfiAppKey) values['konfiapp_apikey'] = this.konfiAppKey
+            if (this.communiAppToken) values['communiapp_token'] = this.communiAppToken
             const payload = /** @type {import('@inertiajs/core').RequestPayload} */ (
-                /** @type {unknown} */ (this.myCity)
+                /** @type {unknown} */ (values)
             )
             // new admin route
             if (this.city['id']) {

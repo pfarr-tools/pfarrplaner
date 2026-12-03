@@ -489,6 +489,21 @@
         >
             {{ twoFactor.error }}
         </div>
+
+        <hr />
+        <section class="session-management">
+            <h3>Aktive Sitzungen</h3>
+            <p>
+                Prüfe, von welchen Geräten du angemeldet bist, und beende Sitzungen, die du nicht
+                mehr nutzt.
+            </p>
+            <a
+                class="btn btn-outline-secondary"
+                :href="sessionsRoute"
+                data-testid="manage-sessions"
+                >Sitzungen anzeigen</a
+            >
+        </section>
     </div>
 </template>
 
@@ -574,6 +589,10 @@ export default {
         /** Return recovery codes as newline-separated text for display and copying. */
         recoveryCodesText() {
             return (this.setup?.recovery_codes || []).join('\n')
+        },
+        /** URL der Sitzungsverwaltung für die angemeldete Person. */
+        sessionsRoute() {
+            return window.route('user.sessions.index')
         },
     },
     methods: {

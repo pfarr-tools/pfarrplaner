@@ -44,7 +44,6 @@ return [
             'https://use.fontawesome.com',
             'https://www.google.com',
             'https://www.gstatic.com',
-            'https://matomo.pfarrplaner.de',
         ],
         'style-src' => [
             "'self'",
@@ -87,7 +86,6 @@ return [
         'connect-src' => [
             "'self'",
             '{websocket}',
-            'https://matomo.pfarrplaner.de',
             'https://www.google.com',
         ],
         'frame-src' => [
