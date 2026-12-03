@@ -79,6 +79,7 @@ services:
       SOKETI_DEFAULT_APP_ID: smoke-app
       SOKETI_DEFAULT_APP_KEY: smoke-key
       SOKETI_DEFAULT_APP_SECRET: smoke-secret
+      SOKETI_ALLOWED_ORIGINS: http://127.0.0.1
     networks: [backend]
     healthcheck:
       test:
