@@ -9,7 +9,7 @@
   -->
 
 <script>
-import { ref, watch } from 'vue'
+import { onMounted, ref, watch } from 'vue'
 import { sanitizeHtml } from '@/libraries/sanitizeHtml'
 
 /**
@@ -28,7 +28,7 @@ export default {
         tag: {
             /** @type { import('vue').PropType<string | null> } */
             type: String,
-            default: '',
+            default: 'span',
         },
     },
     setup(props) {
@@ -46,7 +46,8 @@ export default {
             }
         }
 
-        watch(() => props.html, render, { immediate: true, flush: 'post' })
+        onMounted(render)
+        watch(() => props.html, render, { flush: 'post' })
 
         return { container }
     },
