@@ -7,17 +7,13 @@ cd "$ROOT"
 TEST_ROOT="$(mktemp -d "${TMPDIR:-/tmp}/pfarrplaner-e2e-test.XXXXXX")"
 PROJECT="pfarrplaner-e2e-test-${RANDOM}-${BASHPID}"
 COMPOSE_FILE="$ROOT/docker/e2e/test/compose.yaml"
-TEST_UID="$(id -u)"
-TEST_GID="$(id -g)"
-
 E2E_TEST_EMPTY_ENV="$TEST_ROOT/empty.env"
 COMPOSE_ENV="$TEST_ROOT/compose.env"
 FIXTURES_ENV="$TEST_ROOT/fixtures.env"
 touch "$E2E_TEST_EMPTY_ENV"
-chmod 600 "$E2E_TEST_EMPTY_ENV"
+# Der isolierte Container läuft als www-data und muss die eingehängte .env lesen.
+chmod 644 "$E2E_TEST_EMPTY_ENV"
 cat > "$COMPOSE_ENV" <<EOF
-TEST_UID=$TEST_UID
-TEST_GID=$TEST_GID
 E2E_TEST_EMPTY_ENV=$E2E_TEST_EMPTY_ENV
 EOF
 chmod 600 "$COMPOSE_ENV"

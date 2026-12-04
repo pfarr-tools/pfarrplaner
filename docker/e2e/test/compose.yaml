@@ -41,7 +41,8 @@ services:
       context: ../../..
       dockerfile: Dockerfile
       target: development
-    user: '${TEST_UID:-1000}:${TEST_GID:-1000}'
+    # Wie der Anwendungsserver, damit bootstrap/cache und storage beschreibbar sind.
+    user: 'www-data:www-data'
     working_dir: /var/www/html
     command:
       - php
