@@ -113,6 +113,7 @@ class City extends AbstractModel
     /** @var array<string, string> Casts for city-level feature switches. */
     protected $casts = [
         'electronic_offering_signatures' => 'boolean',
+        'is_org' => 'boolean',
     ];
 
     public static $adminGroup = 'Orte';

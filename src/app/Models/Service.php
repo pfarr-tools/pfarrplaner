@@ -1262,6 +1262,7 @@ class Service extends Model implements HasDAVCalendarItems
     {
         $normalizedCities = is_string($cities) ? [$cities] : $cities;
         $cityIds = collect();
+        $organizationCityIds = collect();
         /** @var iterable<int, mixed> $normalizedCities */
         $cityItems = collect($normalizedCities);
         foreach ($cityItems as $item) {
@@ -1272,8 +1273,13 @@ class Service extends Model implements HasDAVCalendarItems
             $city = $item instanceof City ? $item : City::query()->findOrFail($item);
             $cityIds->push($city->id);
             if ((bool) $city->is_org) {
-                $cityIds = $cityIds->merge($city->children->pluck('id'));
+                $organizationCityIds->push($city->id);
             }
+        }
+        if ($organizationCityIds->isNotEmpty()) {
+            $cityIds = $cityIds->merge(
+                City::query()->whereIn('parent_id', $organizationCityIds)->pluck('id')
+            );
         }
         $cityIds = $cityIds->unique()->values();
 

@@ -57,12 +57,18 @@ trait HasCityScopes
         /** @var array<array-key, City|int|string>|Collection<array-key, City|int|string> $cityList */
         $cityList = $normalizedCities;
         $cityIds = collect();
+        $organizationCityIds = collect();
         foreach ($cityList as $key => $city) {
             $cityList[$key] = $city = ($city instanceof City ? $city : City::query()->findOrFail((int) $city));
             $cityIds->push($city->id);
             if ((bool) $city->is_org) {
-                $cityIds = $cityIds->merge($city->children->pluck('id'));
+                $organizationCityIds->push($city->id);
             }
+        }
+        if ($organizationCityIds->isNotEmpty()) {
+            $cityIds = $cityIds->merge(
+                City::query()->whereIn('parent_id', $organizationCityIds)->pluck('id')
+            );
         }
 
         return $query->whereIn('city_id', $cityIds);
