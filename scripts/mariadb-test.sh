@@ -5,18 +5,17 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 TEST_ROOT="$(mktemp -d "${TMPDIR:-/tmp}/pfarrplaner-mariadb-test.XXXXXX")"
 PROJECT="pfarrplaner-mariadb-test-${RANDOM}-${BASHPID}"
 COMPOSE_FILE="$ROOT/docker/database/test/compose.yaml"
-TEST_UID="$(id -u)"
-TEST_GID="$(id -g)"
-export TEST_UID TEST_GID
 export MARIADB_TEST_EMPTY_ENV="$TEST_ROOT/empty.env"
 export PHPUNIT_RESULT_CACHE="$TEST_ROOT/phpunit.result.cache"
 touch "$MARIADB_TEST_EMPTY_ENV"
 touch "$PHPUNIT_RESULT_CACHE"
-chmod 600 "$MARIADB_TEST_EMPTY_ENV"
+# Der isolierte Container läuft als www-data, damit er dieselben Verzeichnisse
+# beschreiben kann wie der Anwendungsserver. Die eingehängten Dateien müssen dafür
+# für www-data lesbar beziehungsweise beschreibbar sein.
+chmod 644 "$MARIADB_TEST_EMPTY_ENV"
+chmod 666 "$PHPUNIT_RESULT_CACHE"
 COMPOSE_ENV="$TEST_ROOT/compose.env"
 cat > "$COMPOSE_ENV" <<EOF
-TEST_UID=$TEST_UID
-TEST_GID=$TEST_GID
 MARIADB_TEST_EMPTY_ENV=$MARIADB_TEST_EMPTY_ENV
 PHPUNIT_RESULT_CACHE=$PHPUNIT_RESULT_CACHE
 EOF
