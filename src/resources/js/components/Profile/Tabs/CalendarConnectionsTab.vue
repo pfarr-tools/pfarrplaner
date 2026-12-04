@@ -143,8 +143,10 @@ export default {
          * @returns {string | null} URL der Route.
          */
         createRoute() {
-            const router = /** @type {typeof route & { has: (name: string) => boolean }} */ (route)
-            return router.has('calendarConnection.create')
+            const ziggy = /** @type {typeof route & (() => { has: (name: string) => boolean })} */ (
+                route
+            )
+            return ziggy().has('calendarConnection.create')
                 ? route('calendarConnection.create')
                 : null
         },
