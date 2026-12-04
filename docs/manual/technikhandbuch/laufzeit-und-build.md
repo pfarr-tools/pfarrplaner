@@ -21,11 +21,14 @@ unveränderlichen Bibelantworten unter `/bible/text/` werden ein Jahr lang
 dagegen keine pauschale öffentliche Cache-Regel.
 
 Entwicklungs- und Produktions-Caddy setzen zusätzlich
-`Content-Security-Policy: frame-ancestors 'self';`,
-`X-Frame-Options: SAMEORIGIN` und `X-Content-Type-Options: nosniff`. Eine
-vollständige Ressourcen-CSP wird nach Quelleninventur und Report-Only-Prüfung
-in [Issue #223](https://github.com/pfarr-tools/pfarrplaner/issues/223)
-ausgearbeitet; die aktuelle Policy beschränkt zunächst nur das Einbetten.
+`X-Frame-Options: SAMEORIGIN` und `X-Content-Type-Options: nosniff`. Die
+vollständige Ressourcen-CSP sendet die Anwendung selbst; sie ist standardmäßig
+erzwungen und bricht weder den Vite-Entwicklungsserver noch die Vue-Bundles.
+`script-src` enthält bewusst kein `unsafe-eval`: Deshalb aliast `vite.config.js`
+`vuedraggable` auf die mitgelieferte ESM-Quelle statt auf deren UMD-Bundle,
+dessen Webpack-Global-Shim `Function('return this')()` aufrufen würde. Details
+zum Quelleninventar stehen im
+[Sicherheitsaudit](sicherheitsaudit.md#content-security-policy).
 
 ## Dokumentations-Build
 

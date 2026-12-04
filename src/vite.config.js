@@ -31,6 +31,13 @@ export default ({ mode }) => {
         resolve: {
             alias: {
                 '@': path.resolve(__dirname, 'resources/js'),
+                // Das UMD-Bundle von vuedraggable nutzt Function('return this')(),
+                // was von der CSP ohne unsafe-eval blockiert wird. Die ESM-Quelle
+                // kommt ohne diesen Fallback aus.
+                vuedraggable: path.resolve(
+                    __dirname,
+                    'node_modules/vuedraggable/src/vuedraggable.js',
+                ),
             },
             extensions: ['.mjs', '.js', '.ts', '.jsx', '.tsx', '.json', '.vue'],
         },

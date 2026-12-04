@@ -19,7 +19,10 @@
  * aktiv. Für den Rollback genügt `CSP_ENFORCE=false` in der Umgebung.
  * Der Platzhalter `{websocket}` wird in der Middleware durch die aus
  * PUSHER_SCHEME und SOKETI_PORT berechnete Browser-Origin des Soketi-Dienstes
- * ersetzt; `{nonce}` durch die pro Antwort erzeugte Inline-Nonce.
+ * ersetzt; `{nonce}` durch die pro Antwort erzeugte Inline-Nonce. `{vite}`
+ * ergänzt die HTTP-Origin des Vite-Entwicklungsservers für Asset-Direktiven,
+ * `{vite-hmr}` die zugehörige WebSocket-Origin für `connect-src`. Beide
+ * Einträge entfallen, solange kein Hot-File vorhanden ist.
  *
  * Die Liste ist bewusst auf tatsächlich verwendete Quellen begrenzt; neue
  * Einträge bedürfen eines Nachweises im Quelleninventar des Sicherheitsaudits.
@@ -48,6 +51,7 @@ return [
         'style-src' => [
             "'self'",
             '{nonce}',
+            '{vite}',
             // Gezielte Hashes für programmatische style-Zuweisungen aus den Vue-Bundles.
             "'unsafe-hashes'",
             "'sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU='",
@@ -68,6 +72,7 @@ return [
             "'self'",
             'data:',
             'blob:',
+            '{vite}',
             'https://backend.online-geplant.de',
             'https://cdn.pixabay.com',
             'https://wochenspruch.pfarr.tools',
@@ -77,6 +82,7 @@ return [
         'font-src' => [
             "'self'",
             'data:',
+            '{vite}',
             'https://cdnjs.cloudflare.com',
             'https://code.ionicframework.com',
             'https://fonts.gstatic.com',
@@ -86,6 +92,7 @@ return [
         'connect-src' => [
             "'self'",
             '{websocket}',
+            '{vite-hmr}',
             'https://www.google.com',
         ],
         'frame-src' => [

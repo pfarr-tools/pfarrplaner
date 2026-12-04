@@ -60,6 +60,18 @@ Nicht mehr aufgenommen wurden `www.recaptcha.net` und die YouTube-Thumbnail-Host
 `i.ytimg.com`/`img.youtube.com`, weil sie in keinem ausgelieferten Template oder
 Vue-Pfad vorkommen. Sie werden bei entsprechenden Meldungen gezielt ergänzt.
 
+### Lokale Entwicklung mit Vite
+
+Solange `public/hot` vorhanden ist, liefert der Vite-Entwicklungsserver Skripte,
+Styles, Fonts und Bilder von seiner eigenen Origin aus (standardmäßig
+`http://localhost:5273`). Die Middleware ergänzt diese Origin nur dann in
+`style-src`, `img-src` und `font-src` sowie als `ws://`-Variante in
+`connect-src`. Ohne Hot-File entfallen alle vier Einträge, sodass
+Produktionsantworten unverändert bleiben. Die von `@vite` erzeugten Tags tragen
+dieselbe Nonce wie die Inline-Skripte; über `<meta property="csp-nonce" ...>`
+erhält auch der Vite-Client die Nonce für injizierte Styles. Damit werden keine
+pauschalen Wildcards und keine weiteren `unsafe-inline`-Ausnahmen eingeführt.
+
 Zwei bewusst enge Ausnahmen betreffen ausschließlich öffentliche
 Einbettungsrouten (`/services/embed/*`, `/user/embed/*`, `/mitfeiern/*`,
 `/report/*/embed`):
@@ -173,7 +185,10 @@ Soketi wird nicht mehr mit einer pauschalen Origin freigegeben.
 `SOKETI_ALLOWED_ORIGINS` enthält in Produktion eine zwingend gesetzte,
 kommaseparierte Liste exakter Browser-Origins. Das Soketi-Entrypoint schreibt
 diese Liste in `cors.origin` der Laufzeitkonfiguration und lehnt leere Werte,
-`*` sowie Platzhalter-Hosts ab. Da Soketi 1.6.1 den Handshake selbst nicht
+`*` sowie Platzhalter-Hosts ab. Weil Soketi eine partielle `cors`-Sektion nicht
+mit den Standardwerten zusammenführt, schreibt das Entrypoint zugleich die
+erlaubten Methoden und Header; sonst bricht `corsMiddleware` beim ersten
+HTTP-Request ab. Da Soketi 1.6.1 den Handshake selbst nicht
 nach der Origin filtert, prüft der produktive Caddy zusätzlich jede Anfrage
 unter `/app/*`: Nur wenn der `Origin`-Header exakt `https://<Host>` der
 angefragten App entspricht, wird an `soketi:6001` weitergeleitet; andere

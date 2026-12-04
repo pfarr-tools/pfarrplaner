@@ -136,6 +136,8 @@ class Service extends Model implements HasDAVCalendarItems
         'funerals',
         'baptisms',
         'weddings',
+        // CalendarServiceResource prüft hasLiturgy ohne Lazy Loading.
+        'liturgyBlocks',
     ];
 
     /**

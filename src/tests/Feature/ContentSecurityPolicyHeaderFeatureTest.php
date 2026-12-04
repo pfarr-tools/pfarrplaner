@@ -15,6 +15,7 @@ namespace Tests\Feature;
 
 use App\Http\Middleware\ContentSecurityPolicyReportOnly;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Vite;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\TestCase;
 
@@ -63,7 +64,25 @@ final class ContentSecurityPolicyHeaderFeatureTest extends TestCase
         self::assertStringNotContainsString('www.recaptcha.net', $policy);
         self::assertStringContainsString('https://cdn.pixabay.com', $policy);
         self::assertStringContainsString('https://backend.online-geplant.de', $policy);
-        self::assertSame(1, preg_match('/connect-src \'self\' \S+ https:\/\/www.google.com(?:;|$)/', $policy));
+        self::assertSame(1, preg_match('/connect-src \'self\'(?: \S+)* https:\/\/www.google.com(?:;|$)/', $policy));
+
+        if (Vite::isRunningHot()) {
+            $hotUrl = parse_url(trim((string) file_get_contents((string) Vite::hotFile())));
+            self::assertIsArray($hotUrl);
+            $hotHost = $hotUrl['host'] ?? null;
+            $hotPort = $hotUrl['port'] ?? null;
+            self::assertIsString($hotHost);
+            self::assertIsInt($hotPort);
+            $hotOrigin = 'http://'.$hotHost.':'.$hotPort;
+            self::assertStringContainsString('ws://'.$hotHost.':'.$hotPort, $policy);
+            foreach (['style-src', 'img-src', 'font-src'] as $directive) {
+                self::assertSame(
+                    1,
+                    preg_match('/(?:^|; )'.$directive.' ([^;]+)/', $policy, $directiveSources),
+                );
+                self::assertStringContainsString($hotOrigin, $directiveSources[1]);
+            }
+        }
 
         $clientPort = filter_var(config('broadcasting.connections.pusher.options.client_port'), FILTER_VALIDATE_INT);
         self::assertNotFalse($clientPort);
@@ -84,6 +103,35 @@ final class ContentSecurityPolicyHeaderFeatureTest extends TestCase
         $loginPolicy = (string) $login->headers->get('Content-Security-Policy-Report-Only');
         self::assertSame(1, preg_match("/'nonce-([A-Za-z0-9+\\/=]+)'/", $loginPolicy, $loginMatches));
         self::assertStringContainsString('nonce="'.$loginMatches[1].'"', (string) $login->getContent());
+    }
+
+    /**
+     * Die von @vite erzeugten Skript-Tags tragen die Nonce der Antwort.
+     *
+     * Nur damit laden die Development-Skripte von der gesonderten Vite-Origin
+     * auch unter der erzwungenen CSP, ohne dass die Policy um eine Host-Origin
+     * oder unsafe-inline erweitert wird.
+     */
+    public function test_vite_tags_carry_the_response_nonce(): void
+    {
+        config()->set('csp.enforce', true);
+
+        $response = $this->get('/login');
+        $response->assertOk();
+
+        $policy = (string) $response->headers->get('Content-Security-Policy');
+        self::assertSame(1, preg_match("/script-src 'self' 'nonce-([A-Za-z0-9+\\/=]+)'/", $policy, $matches));
+
+        $html = (string) $response->getContent();
+        preg_match_all('/<script[^>]+src="[^"]+"[^>]*>/', $html, $tags);
+        self::assertNotEmpty($tags[0]);
+        foreach ($tags[0] as $tag) {
+            self::assertStringContainsString('nonce="'.$matches[1].'"', $tag);
+        }
+        self::assertSame(
+            1,
+            preg_match('/<meta property="csp-nonce" nonce="'.preg_quote($matches[1], '/').'">/', $html),
+        );
     }
 
     /**

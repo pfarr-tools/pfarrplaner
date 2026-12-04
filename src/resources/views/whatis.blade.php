@@ -5,6 +5,8 @@
     <meta content="width=device-width, initial-scale=1.0" name="viewport">
     <meta content="notranslate" name="google">
     <meta content="{{ csrf_token() }}" name="csrf-token">
+    {{-- Vite übernimmt diese Nonce für im Entwicklungsmodus injizierte Styles. --}}
+    <meta property="csp-nonce" nonce="{{ $cspNonce ?? '' }}">
     <title>Was ist der Pfarrplaner?</title>
 
     <link rel="stylesheet" href="https://use.fontawesome.com/releases/v5.7.1/css/all.css"

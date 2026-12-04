@@ -17,6 +17,7 @@ Subressourcen, nicht URLs aus Kommentaren oder Lizenzheadern.
 | Bereich | Gefundene Quellen | Direktive |
 | --- | --- | --- |
 | Vite-Bundles, Blade-Layouts, lokale Bilder | `/build/*`, `/js/*`, `/img/*` | `'self'` in allen Ressourcendirektiven |
+| Vite-Entwicklungsserver (nur mit `public/hot`) | `http://localhost:5273` für Skripte, Styles, Fonts und Bilder, `ws://localhost:5273` für HMR | Nonce auf den `@vite`-Tags, `<meta property="csp-nonce">` für vom Client injizierte Styles, HTTP-Origin in `style-src`/`img-src`/`font-src`, WebSocket-Origin in `connect-src`; ohne Hot-File entfallen alle Einträge |
 | Legacy-Layouts und öffentliche Ansichten | `code.jquery.com`, `cdnjs.cloudflare.com`, `cdn.jsdelivr.net`, `maxcdn.bootstrapcdn.com`, `use.fontawesome.com`, `code.ionicframework.com` | `script-src`, `style-src`, `font-src` |
 | Entwicklungs-Log-Viewer | `cdn.datatables.net`, `code.jquery.com`, `maxcdn.bootstrapcdn.com`, `use.fontawesome.com` | `script-src`, `style-src` (nur Entwicklung, global gleiche Policy) |
 | Kontaktformular | `www.google.com/recaptcha/api.js`, Skripte und Rahmen von `www.gstatic.com` | `script-src`, `connect-src`, `frame-src` |
@@ -56,7 +57,13 @@ Die Middleware erzeugt pro Antwort eine Base64-Nonce, gibt sie per
 `style-src` um `'nonce-<Wert>'`. Alle ausgelieferten Inline-`<script>`- und
 `<style>`-Elemente tragen `nonce="{{ $cspNonce ?? '' }}"`. `@routes()`
 wurde durch den direkten `BladeRouteGenerator`-Aufruf mit Nonce-Argument
-ersetzt, damit die Ziggy-Routen nicht unerlaubt inline bleiben.
+ersetzt, damit die Ziggy-Routen nicht unerlaubt inline bleiben. Die Middleware
+ruft zusätzlich `Vite::useCspNonce()` auf, damit auch die von `@vite` erzeugten
+Tags die Nonce tragen; ein `<meta property="csp-nonce" ...>` in den vier
+Vite-Layouts gibt sie an den Vite-Client weiter. Das ist die einzige
+Entwicklungsausnahme: sie erlaubt die gesonderte Dev-Server-Origin über die
+Nonce beziehungsweise über aus dem Hot-File berechnete Origin-Einträge, ohne
+`unsafe-inline` oder Wildcards einzuführen.
 
 Inline-Event-Handler wurden entfernt: Logout-Links wurden zu Formular-Buttons,
 Bestätigungs- und Kopieraktionen nutzen `data-*`-Attribute mit delegierten
@@ -82,8 +89,9 @@ Kontakt-Einbettung registriert ihren Listener direkt. Damit bleibt
 
 - `src/tests/Feature/ContentSecurityPolicyHeaderFeatureTest.php` prüft die
   vollständige Direktivenmenge, keine Wildcards, Nonce in Header und HTML,
-  Soketi-Origin, den Moduswechsel, Nicht-HTML-Antworten und die
-  Einbettungsausnahmen.
+  Nonce auf den Vite-Tags und am Meta-Element, die aus dem Hot-File
+  berechneten Entwicklungs-Origins, Soketi-Origin, den Moduswechsel,
+  Nicht-HTML-Antworten und die Einbettungsausnahmen.
 - `src/tests/Feature/ContentSecurityPolicyReportOnlyFeatureTest.php` bleibt für
   die datensparsame Berichtverarbeitung zuständig und erzwingt den
   Report-Only-Modus lokal per Konfiguration.

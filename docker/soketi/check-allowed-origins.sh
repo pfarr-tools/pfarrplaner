@@ -36,6 +36,10 @@ fi
 
 require_match 'origins.includes("*")' "$ENTRYPOINT" 'Das Entrypoint lehnt `*` nicht ab.'
 require_match 'new URL(origin)' "$ENTRYPOINT" 'Das Entrypoint prüft die Origin-Syntax nicht.'
+require_match 'allowedHeaders' "$ENTRYPOINT" \
+    'Das Entrypoint schreibt die erlaubten CORS-Header nicht mit.'
+require_match '"methods"' "$ENTRYPOINT" \
+    'Das Entrypoint schreibt die erlaubten CORS-Methoden nicht mit.'
 require_match "path('/app/*')" "$CADDYFILE" 'Caddy prüft den WebSocket-Pfad nicht.'
 require_match '{header.Origin}' "$CADDYFILE" 'Caddy prüft den Handshake-Origin nicht.'
 require_match 'reverse_proxy soketi:6001' "$CADDYFILE" 'Caddy leitet /app nicht an Soketi weiter.'

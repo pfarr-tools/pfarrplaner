@@ -45,6 +45,10 @@ process.stdout.write(JSON.stringify(origins))
     exit 1
 }
 
-printf '{"cors":{"origin":%s}}\n' "$ORIGINS_JSON" > /tmp/pfarrplaner-soketi.json
+# Soketi ersetzt die vollständige `cors`-Konfiguration, statt sie mit den
+# Standardwerten zusammenzuführen. Deshalb müssen Methoden und erlaubte Header
+# neben der geprüften Origin-Liste mitgeschrieben werden; sonst bricht
+# corsMiddleware beim ersten HTTP-Request mit undefined ab.
+printf '{"cors":{"credentials":true,"origin":%s,"methods":["GET","POST","PUT","DELETE","OPTIONS"],"allowedHeaders":["Origin","Content-Type","X-Auth-Token","X-Requested-With","Accept","Authorization","X-CSRF-TOKEN","XSRF-TOKEN","X-Socket-Id"]}}\n' "$ORIGINS_JSON" > /tmp/pfarrplaner-soketi.json
 
 exec node /app/node_modules/@soketi/soketi/bin/server.js start --config=/tmp/pfarrplaner-soketi.json "$@"

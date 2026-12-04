@@ -26,6 +26,10 @@ Policy im **erzwungenen** Modus (`Content-Security-Policy`). Die Quellenliste
 liegt in `src/config/csp.php`; Inventur, Nonce-Verfahren und die beiden engen
 Ausnahmen für Einbettungen stehen im
 [Sicherheitsaudit](../manual/technikhandbuch/sicherheitsaudit.md#content-security-policy).
+In der lokalen Entwicklung ergänzt die Middleware die Origin des
+Vite-Entwicklungsservers automatisch, solange `public/hot` vorhanden ist. Für
+`./planer dev up` ist dazu keine eigene CSP-Konfiguration nötig; ohne Hot-File
+und im Produktionsbetrieb bleibt die Origin aus der Policy entfernt.
 
 `CSP_ENFORCE` ist standardmäßig `true`. Wenn nach einem Update unerwartet
 Ressourcen blockiert werden, setzen Sie in der `.env` der betroffenen Umgebung:
