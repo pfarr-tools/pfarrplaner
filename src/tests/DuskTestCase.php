@@ -7,6 +7,7 @@ use Facebook\WebDriver\Remote\DesiredCapabilities;
 use Facebook\WebDriver\Remote\RemoteWebDriver;
 use Illuminate\Foundation\Testing\RefreshDatabaseState;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Env;
 use Laravel\Dusk\Browser;
 use Laravel\Dusk\TestCase as BaseTestCase;
 use RuntimeException;
@@ -160,18 +161,19 @@ abstract class DuskTestCase extends BaseTestCase
     }
 
     /**
-     * Remove the Dusk SQLite database before the first browser test of a process.
+     * Entfernt die Dusk-SQLite-Datenbank vor dem ersten Browsertest eines Prozesses.
      *
-     * Configuration is used instead of env() so the reset also works with a cached config.
+     * setUpBeforeClass() läuft ohne Application-Container. Die Werte werden daher
+     * direkt aus der Environment gelesen, wie in DuskRunCommand::resetDuskDatabase().
      */
     protected static function resetDuskDatabaseFile(): void
     {
-        $connection = config('database.default');
+        $connection = Env::get('DB_CONNECTION');
         if (! is_string($connection) || $connection !== 'sqlite') {
             return;
         }
 
-        $database = config('database.connections.sqlite.database');
+        $database = Env::get('DB_DATABASE');
         if (! is_string($database) || $database === '') {
             return;
         }
