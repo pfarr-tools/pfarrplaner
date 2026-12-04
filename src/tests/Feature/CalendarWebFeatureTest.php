@@ -13,6 +13,8 @@
 
 namespace Tests\Feature;
 
+use App\Models\Leave\Absence;
+use App\Models\Leave\Replacement;
 use App\Models\People\User;
 use App\Models\Places\City;
 use App\Models\Service;
@@ -48,11 +50,31 @@ class CalendarWebFeatureTest extends TestCase
         $childCity = City::factory()->create(['parent_id' => $organization->id]);
         $otherOrganization = City::factory()->create(['is_org' => true]);
         $otherChildCity = City::factory()->create(['parent_id' => $otherOrganization->id]);
+        $absenceDate = now()->startOfDay();
         Service::factory()->create([
             'city_id' => $childCity->id,
-            'date' => now()->startOfMonth(),
+            'date' => $absenceDate,
         ]);
-        $user = User::factory()->create();
+        $user = User::factory()->create([
+            'manage_absences' => true,
+            'show_vacations_with_services' => true,
+        ]);
+        foreach (range(1, 2) as $absenceIndex) {
+            $absence = Absence::factory()->create([
+                'user_id' => $user->id,
+                'from' => $absenceDate,
+                'to' => $absenceDate,
+                'reason' => 'Kalendertest '.$absenceIndex,
+            ]);
+            if ($absenceIndex === 1) {
+                $replacement = Replacement::factory()->create([
+                    'absence_id' => $absence->id,
+                    'from' => $absenceDate,
+                    'to' => $absenceDate,
+                ]);
+                $replacement->users()->attach(User::factory()->create()->id);
+            }
+        }
         $user->cities()->attach([
             $organization->id => ['permission' => 'r'],
             $otherOrganization->id => ['permission' => 'r'],
@@ -63,6 +85,7 @@ class CalendarWebFeatureTest extends TestCase
         $response->assertInertia(fn (Assert $page) => $page
             ->component('Calendar/Calendar')
             ->where('cities.0.childIds', [$childCity->id])
-            ->where('cities.1.childIds', [$otherChildCity->id]));
+            ->where('cities.1.childIds', [$otherChildCity->id])
+            ->has('initialCalendarData.data.'.$absenceDate->format('Y-m-d').'.absences', 2));
     }
 }

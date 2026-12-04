@@ -40,6 +40,7 @@ use App\Models\Service;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -300,11 +301,18 @@ class CalendarService
      */
     protected static function loadMonthAbsences(Carbon $start, Carbon $end, User $user): Collection
     {
-        return Absence::setEagerLoads([])->with('user', function (BelongsTo $query): void {
-            /** @var Builder<User> $relationQuery */
-            $relationQuery = $query->getQuery();
-            $relationQuery->setEagerLoads([])->with([]);
-        })->byPeriod($start, $end)
+        return Absence::setEagerLoads([])->with([
+            'user' => function (BelongsTo $query): void {
+                /** @var Builder<User> $relationQuery */
+                $relationQuery = $query->getQuery();
+                $relationQuery->setEagerLoads([])->with([]);
+            },
+            'replacements.users' => function (BelongsToMany $query): void {
+                /** @var Builder<User> $relationQuery */
+                $relationQuery = $query->getQuery();
+                $relationQuery->setEagerLoads([])->with([]);
+            },
+        ])->byPeriod($start, $end)
             ->visibleForUser($user)
             ->showInCalendar()
             ->get();
