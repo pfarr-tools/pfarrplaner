@@ -23,6 +23,14 @@ use Laravel\Dusk\Browser;
 
 class PublicScreenshotTest extends ManualScreenshotTestCase
 {
+    /**
+     * Längere Wartezeit für die öffentliche Opfererfassung.
+     *
+     * Der signierte Aufruf lädt auf langsameren CI-Runnern deutlich später als
+     * die übrigen Manual-Seiten; die Screenshots bleiben inhaltlich unverändert.
+     */
+    private const OFFERING_RENDER_TIMEOUT_SECONDS = 90;
+
     protected City $city;
 
     protected Service $service;
@@ -152,25 +160,28 @@ class PublicScreenshotTest extends ManualScreenshotTestCase
     {
         $url = URL::signedRoute('offerings.public', ['city' => $this->city]);
         $this->browse(function (Browser $browser) use ($url): void {
+            $step = 'Auswahl';
             try {
                 $browser->visit($url)
-                    ->waitFor('[data-testid="service-selection-view"]', self::APP_RENDER_TIMEOUT_SECONDS)
+                    ->waitFor('[data-testid="service-selection-view"]', self::OFFERING_RENDER_TIMEOUT_SECONDS)
                     ->pause(500);
                 $this->captureCurrentManualScreenshot($browser, 'oeffentlich-opfererfassung-auswahl');
 
+                $step = 'Eingabe';
                 $browser->click('[data-testid="service-selector"]')
-                    ->waitFor('[data-testid="offering-entry-view"]', self::APP_RENDER_TIMEOUT_SECONDS)
+                    ->waitFor('[data-testid="offering-entry-view"]', self::OFFERING_RENDER_TIMEOUT_SECONDS)
                     ->pause(300);
                 $this->captureCurrentManualScreenshot($browser, 'oeffentlich-opfererfassung-eingabe');
 
+                $step = 'Bestaetigung';
                 $browser->type('#offering-amount', '12,50')
                     ->click('[data-testid="save-offering"]')
-                    ->waitFor('[data-testid="save-confirmation"]', self::APP_RENDER_TIMEOUT_SECONDS)
+                    ->waitFor('[data-testid="save-confirmation"]', self::OFFERING_RENDER_TIMEOUT_SECONDS)
                     ->pause(300);
                 $this->captureCurrentManualScreenshot($browser, 'oeffentlich-opfererfassung-bestaetigung');
             } catch (TimeoutException $exception) {
                 // Dusk ruft das Callback nicht sofort auf; geprüfte Timeouts müssen daher als Error weitergegeben werden.
-                throw new \Error('Opfererfassung nicht rechtzeitig gerendert.', 0, $exception);
+                throw new \Error("Opfererfassung nicht rechtzeitig gerendert (Schritt: {$step}).", 0, $exception);
             }
         });
     }
