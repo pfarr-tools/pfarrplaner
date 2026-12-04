@@ -120,7 +120,7 @@ class CalController extends Controller
         $yearExpression = DB::connection()->getDriverName() == 'sqlite'
             ? "strftime('%Y', services.date)"
             : 'YEAR(DATE(services.date))';
-        $years = Service::select(DB::raw('DISTINCT '.$yearExpression.' as year'))
+        $years = Service::setEagerLoads([])->select(DB::raw('DISTINCT '.$yearExpression.' as year'))
             ->inCities($user->visibleCities)
             ->orderBy('year', 'asc')
             ->get()->pluck('year');

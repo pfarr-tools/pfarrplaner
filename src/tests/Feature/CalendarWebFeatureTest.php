@@ -15,6 +15,7 @@ namespace Tests\Feature;
 
 use App\Models\People\User;
 use App\Models\Places\City;
+use App\Models\Service;
 use App\Services\LiturgyService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
@@ -47,6 +48,10 @@ class CalendarWebFeatureTest extends TestCase
         $childCity = City::factory()->create(['parent_id' => $organization->id]);
         $otherOrganization = City::factory()->create(['is_org' => true]);
         $otherChildCity = City::factory()->create(['parent_id' => $otherOrganization->id]);
+        Service::factory()->create([
+            'city_id' => $childCity->id,
+            'date' => now()->startOfMonth(),
+        ]);
         $user = User::factory()->create();
         $user->cities()->attach([
             $organization->id => ['permission' => 'r'],
