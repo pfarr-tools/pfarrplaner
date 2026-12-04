@@ -16,12 +16,19 @@ namespace App\Contracts\SeatingSection;
 use App\Models\People\User;
 use App\Models\Seating\SeatingSection;
 
+/**
+ * Vertrag für Dienste, die einen Sitzbereich an einem Ort anlegen.
+ *
+ * Die Umsetzung prüft die Berechtigung der handelnden Person und speichert den neuen Sitzbereich.
+ */
 interface CreatesSeatingSections
 {
     /**
-     * Legt einen Sitzbereich an.
+     * Legt einen Sitzbereich aus den übergebenen Angaben an.
      *
-     * @param  array<string, mixed>  $input
+     * @param  User  $user  Handelnde Person, deren Berechtigung geprüft wird
+     * @param  array<string, mixed>  $input  Angaben zu Ort, Titel und Sitzmodell
+     * @return SeatingSection Der neu gespeicherte Sitzbereich
      */
     public function create(User $user, array $input): SeatingSection;
 }

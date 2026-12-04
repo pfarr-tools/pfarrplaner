@@ -31,64 +31,81 @@
         :title="'Bereich' + (mySection.title ? ' ' + mySection.title : '') + ' bearbeiten'"
     >
         <template #navbar-left>
-            <save-button @click="saveRow" />
-            <nav-button
-                @click="deleteRow"
+            <SaveButton @click="saveRow" />
+            <NavButton
                 title="Bereich löschen"
                 class="ms-1"
                 type="danger"
                 icon="mdi mdi-delete"
-                >Löschen</nav-button
+                @click="deleteRow"
             >
+                Löschen
+            </NavButton>
         </template>
-        <form-input
+        <FormInput
+            v-model="mySection.title"
             name="title"
             label="Bezeichnung"
-            v-model="mySection.title"
         />
-        <form-input
+        <FormInput
+            v-model="mySection.priority"
             name="priority"
             label="Prioriät"
             type="number"
-            v-model="mySection.priority"
         />
-        <form-group
+        <FormGroup
             name="color"
             label="Farbe"
         >
             <input
-                type="color"
                 v-model="mySection.color"
+                type="color"
                 class="form-control form-control-color"
             />
-        </form-group>
+        </FormGroup>
     </admin-layout>
 </template>
 
 <script>
-import FormInput from '../../../components/Ui/forms/FormInput'
+import FormInput from '../../../components/Ui/forms/FormInput.vue'
 import { fromString } from 'css-color-converter'
-import FormGroup from '../../../components/Ui/forms/FormGroup'
-import NavButton from '../../../components/Ui/buttons/NavButton'
-import SaveButton from '../../../components/Ui/buttons/SaveButton'
-import SeatingLabel from '../../../components/LocationEditor/SeatingLabel'
-import SeatingSplit from '../../../components/LocationEditor/SeatingSplit'
-import SectionSelect from '../../../components/Ui/elements/SectionSelect'
+import FormGroup from '../../../components/Ui/forms/FormGroup.vue'
+import NavButton from '../../../components/Ui/buttons/NavButton.vue'
+import SaveButton from '../../../components/Ui/buttons/SaveButton.vue'
+
+/**
+ * Bearbeitbarer Bereich eines Sitzplans.
+ *
+ * @typedef {{
+ *   id?: number | string,
+ *   title: string | null,
+ *   priority: number | string,
+ *   color?: string,
+ *   modelClass?: string,
+ *   seating_model?: string,
+ *   [key: string]: unknown,
+ * }} SeatingSection
+ */
 
 export default {
     name: 'SeatingRowEditor',
     components: {
-        SectionSelect,
-        SeatingSplit,
-        SeatingLabel,
         SaveButton,
         NavButton,
         FormGroup,
         FormInput,
     },
-    props: ['seatingSection'],
+    props: {
+        seatingSection: {
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
+            type: Object,
+            default: null,
+        },
+    },
     data() {
-        let mySection = this.seatingSection
+        const mySection = /** @type {SeatingSection} */ (
+            /** @type {unknown} */ (this.seatingSection)
+        )
         mySection.color = mySection.color ? fromString(mySection.color).toHexString() : '#000000'
         if (mySection.modelClass) mySection.seating_model = mySection.modelClass
 
@@ -100,16 +117,23 @@ export default {
         saveRow() {
             if (this.mySection.id) {
                 this.$inertia.patch(
-                    route('seatingSection.update', this.mySection.id),
-                    this.mySection,
+                    route('seatingSection.update', [this.mySection.id]),
+                    /** @type {import('@inertiajs/core').RequestPayload} */ (
+                        /** @type {unknown} */ (this.mySection)
+                    ),
                 )
             } else {
-                this.$inertia.post(route('seatingSection.store'), this.mySection)
+                this.$inertia.post(
+                    route('seatingSection.store'),
+                    /** @type {import('@inertiajs/core').RequestPayload} */ (
+                        /** @type {unknown} */ (this.mySection)
+                    ),
+                )
             }
         },
         deleteRow() {
             if (!confirm('Willst du diesen Bereich wirklich aus dem Sitzplan löschen?')) return
-            this.$inertia.delete(route('seatingSection.destroy', this.mySection.id))
+            this.$inertia.delete(route('seatingSection.destroy', [this.mySection.id]))
         },
     },
 }

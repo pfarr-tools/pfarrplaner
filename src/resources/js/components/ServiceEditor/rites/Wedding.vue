@@ -29,176 +29,178 @@
 <template>
     <div class="wedding row">
         <div
-            class="col-md-2"
             v-if="showService"
+            class="col-md-2"
         >
-            {{ moment(wedding.service.date).format('DD.MM.YYYY') }}<br />
-            {{ wedding.service.timeText }}<br />
-            {{ wedding.service.locationText }}
+            {{ moment(w.service.date).format('DD.MM.YYYY') }}<br />
+            {{ w.service.timeText }}<br />
+            {{ w.service.locationText }}
             <div v-if="showPastor">
-                <participants :participants="wedding.service.pastors" />
+                <Participants :participants="w.service.pastors || []" />
             </div>
         </div>
         <div class="col-md-2">
-            <b>{{ wedding.spouse1_name }}</b
+            <b>{{ w.spouse1_name }}</b
             ><br />
-            <small>{{ wedding.spouse1_phone }}<br />{{ wedding.spouse1_email }}</small>
+            <small>{{ w.spouse1_phone }}<br />{{ w.spouse1_email }}</small>
             <br />
-            <b>{{ wedding.spouse2_name }}</b
+            <b>{{ w.spouse2_name }}</b
             ><br />
-            <small>{{ wedding.spouse2_phone }}<br />{{ wedding.spouse2_email }}</small>
+            <small>{{ w.spouse2_phone }}<br />{{ w.spouse2_email }}</small>
         </div>
         <div class="col-md-4">
             <div>
-                <checked-process-item
-                    :check="wedding.appointment"
+                <CheckedProcessItem
+                    :check="asChecked(w.appointment)"
                     negative="Traugespräch noch nicht vereinbart"
                 >
                     <template #positive>
                         Traugespräch am
-                        {{ moment(wedding.appointment).locale('de').format('LLLL') }} Uhr
+                        {{ moment(w.appointment).locale('de').format('LLLL') }} Uhr
                     </template>
-                </checked-process-item>
+                </CheckedProcessItem>
             </div>
             <div>
-                <checked-process-item
+                <CheckedProcessItem
                     :check="hasRegistrationForm"
                     positive="Anmeldeformular erstellt"
                     negative="Anmeldeformular noch nicht erstellt"
                 />
-                <checked-process-item
-                    :check="wedding.signed"
+                <CheckedProcessItem
+                    :check="asChecked(w.signed)"
                     positive="Anmeldung unterschrieben"
                     negative="Anmeldung noch nicht unterschrieben"
                 />
             </div>
-            <checked-process-item
-                :check="wedding.text"
+            <CheckedProcessItem
+                :check="asChecked(w.text)"
                 positive="Trautext"
                 negative="Trautext noch nicht eingetragen"
             >
                 <template #positive>
-                    <bible-reference
+                    <BibleReference
                         title="Trautext:"
-                        :perikope="{ Bibelstelle: wedding.text }"
+                        :perikope="{ Bibelstelle: w.text || '' }"
                         inline="1"
                     />
                 </template>
-            </checked-process-item>
-            <div v-if="wedding.spouse1_needs_dimissorial">
-                <checked-process-item
-                    v-if="wedding.spouse1_dimissorial_requested"
-                    :check="wedding.spouse1_dimissorial_received"
+            </CheckedProcessItem>
+            <div v-if="w.spouse1_needs_dimissorial">
+                <CheckedProcessItem
+                    v-if="w.spouse1_dimissorial_requested"
+                    :check="asChecked(w.spouse1_dimissorial_received)"
                     :positive="'Dimissoriale für ' + spouseName(1) + ' erhalten'"
                 >
                     <template #negative>
                         Dimissoriale für {{ spouseName(1) }} steht noch aus (beantragt am
-                        {{ moment(wedding.spouse1_dimissorial_requested).format('DD.MM.YYYY') }})
+                        {{ moment(w.spouse1_dimissorial_requested).format('DD.MM.YYYY') }})
                     </template>
-                </checked-process-item>
-                <checked-process-item
+                </CheckedProcessItem>
+                <CheckedProcessItem
                     v-else
-                    :check="wedding.spouse1_dimissorial_requested"
+                    :check="asChecked(w.spouse1_dimissorial_requested)"
                     :negative="'Dimissoriale für ' + spouseName(1) + ' noch nicht beantragt'"
                     positive=""
                 />
             </div>
-            <div v-if="wedding.spouse2_needs_dimissorial">
-                <checked-process-item
-                    v-if="wedding.spouse2_dimissorial_requested"
-                    :check="wedding.spouse2_dimissorial_received"
+            <div v-if="w.spouse2_needs_dimissorial">
+                <CheckedProcessItem
+                    v-if="w.spouse2_dimissorial_requested"
+                    :check="asChecked(w.spouse2_dimissorial_received)"
                     :positive="'Dimissoriale für ' + spouseName(2) + ' erhalten'"
                 >
                     <template #negative>
                         Dimissoriale für {{ spouseName(2) }} steht noch aus (beantragt am
-                        {{ moment(wedding.spouse2_dimissorial_requested).format('DD.MM.YYYY') }})
+                        {{ moment(w.spouse2_dimissorial_requested).format('DD.MM.YYYY') }})
                     </template>
-                </checked-process-item>
-                <checked-process-item
+                </CheckedProcessItem>
+                <CheckedProcessItem
                     v-else
-                    :check="wedding.spouse2_dimissorial_requested"
+                    :check="asChecked(w.spouse2_dimissorial_requested)"
                     :negative="'Dimissoriale für ' + spouseName(2) + ' noch nicht beantragt'"
                     positive=""
                 />
             </div>
-            <div v-if="wedding.needs_permission != 0">
-                <checked-process-item
-                    v-if="wedding.permission_requested"
-                    :check="wedding.permission_received"
+            <div v-if="w.needs_permission != 0">
+                <CheckedProcessItem
+                    v-if="w.permission_requested"
+                    :check="asChecked(w.permission_received)"
                     positive="Genehmigung vom Dekanatamt erhalten"
                 >
                     <template #negative>
                         Genehmigung vom Dekanatamt steht noch aus (beantragt am
-                        {{ moment(wedding.permission_requested).format('DD.MM.YYYY') }})
+                        {{ moment(w.permission_requested).format('DD.MM.YYYY') }})
                     </template>
-                </checked-process-item>
-                <checked-process-item
+                </CheckedProcessItem>
+                <CheckedProcessItem
                     v-else
-                    :check="wedding.permission_requested"
+                    :check="asChecked(w.permission_requested)"
                     negative="Genehmigung des Dekanatamts noch nicht beantragt."
                     positive=""
                 />
             </div>
             <div>
-                <checked-process-item
-                    :check="wedding.docs_ready"
+                <CheckedProcessItem
+                    :check="asChecked(w.docs_ready)"
                     positive="Urkunden erstellt"
                     negative="Urkunden noch nicht erstellt"
                 >
                     <template #positive>
-                        Urkunden erstellt<small v-if="wedding.docs_where"
-                            ><br />Hinterlegt: {{ wedding.docs_where }}</small
+                        Urkunden erstellt<small v-if="w.docs_where"
+                            ><br />Hinterlegt: {{ w.docs_where }}</small
                         >
                     </template>
-                </checked-process-item>
+                </CheckedProcessItem>
             </div>
             <div>
-                <checked-process-item
-                    :check="wedding.processed"
+                <CheckedProcessItem
+                    :check="asChecked(w.processed)"
                     positive="Ins Kirchenbuch eingetragen"
                     negative="Noch nicht ins Kirchenbuch eingetragen"
                 />
             </div>
         </div>
         <div class="col-md-3">
-            <file-drag-receiver
-                multi
-                v-model="myWedding.attachments"
-                :upload-route="route('wedding.attach', myWedding.id)"
+            <FileDragReceiver
                 :key="Object.keys(myWedding.attachments).length"
+                :list="myWedding.attachments"
+                multi
+                :upload-route="route('wedding.attach', [myWedding.id])"
+                @input="myWedding.attachments = $event"
             >
-                <attachment
-                    v-for="(attachment, key, index) in wedding.attachments"
+                <Attachment
+                    v-for="(attachment, key) in myWedding.attachments"
                     :key="'attachment' + key"
                     :attachment="attachment"
                 />
-            </file-drag-receiver>
+            </FileDragReceiver>
         </div>
         <div class="col-md-1 text-end">
             <a
                 class="btn btn-sm btn-light"
                 title="Trauung bearbeiten"
-                :href="route('weddings.edit', { modelId: wedding.id })"
-                ><span class="mdi mdi-pencil"></span
-            ></a>
+                :href="route('weddings.edit', { modelId: w.id })"
+                ><span class="mdi mdi-pencil"
+            /></a>
             <button
                 class="btn btn-sm btn-danger"
                 title="Trauung löschen"
                 @click.prevent="deleteWedding"
             >
-                <span class="mdi mdi-delete"></span>
+                <span class="mdi mdi-delete" />
             </button>
         </div>
     </div>
 </template>
 
 <script>
-import CheckedProcessItem from '../../Ui/elements/CheckedProcessItem'
-import Attachment from '../../Ui/elements/Attachment'
-import DetailsInfo from '../../Service/DetailsInfo'
-import Participants from '../../Calendar/Service/Participants'
-import FileDragReceiver from '../../Ui/elements/FileDragReceiver'
-import BibleReference from '../../LiturgyEditor/Elements/BibleReference'
+import CheckedProcessItem from '../../Ui/elements/CheckedProcessItem.vue'
+import Attachment from '../../Ui/elements/Attachment.vue'
+import Participants from '../../Calendar/Service/Participants.vue'
+import FileDragReceiver from '../../Ui/elements/FileDragReceiver.vue'
+import BibleReference from '../../LiturgyEditor/Elements/BibleReference.vue'
+
+/** @typedef {import('../../../Pages/Rites/Types/RiteTypes').WeddingFormData} WeddingRecord */
 
 export default {
     name: 'Wedding',
@@ -206,26 +208,60 @@ export default {
         BibleReference,
         FileDragReceiver,
         Participants,
-        DetailsInfo,
         Attachment,
         CheckedProcessItem,
     },
-    computed: {
-        hasRegistrationForm() {
-            var found = false
-            this.myWedding.attachments.forEach((attachment) => {
-                found = found || attachment.title == 'Anmeldeformular'
-            })
-            return found
+    props: {
+        wedding: {
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
+            type: Object,
+            /** Liefert ein leeres Objekt als Standardwert. */
+            default: () => ({}),
+        },
+        showService: {
+            /** @type {import('vue').PropType<boolean>} */
+            type: Boolean,
+            default: false,
+        },
+        showPastor: {
+            /** @type {import('vue').PropType<boolean>} */
+            type: Boolean,
+            default: false,
         },
     },
     data() {
         return {
-            myWedding: this.wedding,
+            myWedding: /** @type {WeddingRecord} */ (/** @type {unknown} */ (this.wedding)),
         }
     },
-    props: ['wedding', 'showService', 'showPastor'],
+    computed: {
+        /**
+         * Liefert die Trauung mit dem Vertragstyp der Riten-Formulare.
+         *
+         * @returns {WeddingRecord} Trauungsdatensatz.
+         */
+        w() {
+            return this.myWedding
+        },
+        hasRegistrationForm() {
+            let found = false
+            const attachments = this.myWedding.attachments || []
+            attachments.forEach((attachment) => {
+                found = found || attachment.title === 'Anmeldeformular'
+            })
+            return found
+        },
+    },
     methods: {
+        /**
+         * Wandelt Datenfelder für die Wahrheitsprüfung der Fortschrittsanzeige um.
+         *
+         * @param {unknown} value Wert aus dem Trauungsdatensatz.
+         * @returns {boolean} Wahrheitswert des Feldes.
+         */
+        asChecked(value) {
+            return Boolean(value)
+        },
         deleteWedding() {
             if (
                 !confirm(
@@ -233,13 +269,21 @@ export default {
                 )
             )
                 return
-            this.$inertia.delete(route('weddings.destroy', { modelId: this.wedding.id }), {
+            this.$inertia.delete(route('weddings.destroy', { modelId: this.myWedding.id }), {
                 preserveState: false,
             })
         },
+        /**
+         * Format the surname and given name of one spouse.
+         *
+         * @param {1 | 2} index Number of the spouse.
+         * @returns {string} Formatted name.
+         */
         spouseName(index) {
-            var name = this.myWedding['spouse' + index + '_name'].split(', ')
-            return name[1] + ' ' + name[0]
+            const fullName = index === 1 ? this.myWedding.spouse1_name : this.myWedding.spouse2_name
+            /** @type {string[]} Namensteile des Ehepartners. */
+            const parts = (fullName || '').split(', ')
+            return parts[1] + ' ' + parts[0]
         },
     },
 }

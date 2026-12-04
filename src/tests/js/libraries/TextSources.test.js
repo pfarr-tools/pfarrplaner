@@ -1,5 +1,8 @@
 import { getTextSources } from '@/libraries/TextSources.js'
 
+/**
+ * Erzeugt einen Gottesdienst mit überschreibbaren Basisdaten für den Test.
+ */
 const makeService = (overrides = {}) => ({
     liturgicalInfo: {},
     baptisms: [],
@@ -48,23 +51,54 @@ describe('getTextSources()', () => {
         expect(Object.keys(getTextSources(svc))).toHaveLength(0)
     })
     it('adds funeral burial text', () => {
-        const svc = makeService({ funerals: [{ text: 'Ps 23', confirmation_text: null, wedding_text: null, buried_name: 'Müller' }] })
+        const svc = makeService({
+            funerals: [
+                {
+                    text: 'Ps 23',
+                    confirmation_text: null,
+                    wedding_text: null,
+                    buried_name: 'Müller',
+                },
+            ],
+        })
         expect(getTextSources(svc)['Beerdigungstext Müller']).toBe('Ps 23')
     })
     it('adds funeral confirmation text', () => {
-        const svc = makeService({ funerals: [{ text: null, confirmation_text: 'Joh 11,25', wedding_text: null, buried_name: 'Müller' }] })
+        const svc = makeService({
+            funerals: [
+                {
+                    text: null,
+                    confirmation_text: 'Joh 11,25',
+                    wedding_text: null,
+                    buried_name: 'Müller',
+                },
+            ],
+        })
         expect(getTextSources(svc)['Denkspruch Müller']).toBe('Joh 11,25')
     })
     it('adds funeral wedding text', () => {
-        const svc = makeService({ funerals: [{ text: null, confirmation_text: null, wedding_text: 'Koh 4,12', buried_name: 'Müller' }] })
+        const svc = makeService({
+            funerals: [
+                {
+                    text: null,
+                    confirmation_text: null,
+                    wedding_text: 'Koh 4,12',
+                    buried_name: 'Müller',
+                },
+            ],
+        })
         expect(getTextSources(svc)['Trauspruch Müller']).toBe('Koh 4,12')
     })
     it('adds wedding text', () => {
-        const svc = makeService({ weddings: [{ text: 'Koh 4,12', spouse1_name: 'Anna', spouse2_name: 'Peter' }] })
+        const svc = makeService({
+            weddings: [{ text: 'Koh 4,12', spouse1_name: 'Anna', spouse2_name: 'Peter' }],
+        })
         expect(getTextSources(svc)['Trauspruch Anna & Peter']).toBe('Koh 4,12')
     })
     it('skips wedding without text', () => {
-        const svc = makeService({ weddings: [{ text: null, spouse1_name: 'A', spouse2_name: 'B' }] })
+        const svc = makeService({
+            weddings: [{ text: null, spouse1_name: 'A', spouse2_name: 'B' }],
+        })
         expect(Object.keys(getTextSources(svc))).toHaveLength(0)
     })
 })

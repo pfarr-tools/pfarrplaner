@@ -41,6 +41,7 @@ use App\Models\Calendar\Occurence;
 use Carbon\Carbon;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\Factory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 use Inertia\Inertia;
@@ -98,8 +99,8 @@ class EmbedEventsTableReport extends AbstractEmbedReport
         );
 
         $cities = $data['cities'];
-        $days = $request->get('numDays');
-        $corsOrigin = $request->get('cors-origin');
+        $days = $request->input('numDays');
+        $corsOrigin = $request->input('cors-origin');
         $report = $this->getKey();
 
         $url = route('report.embed', compact('report', 'days', 'cities', 'corsOrigin'));
@@ -118,25 +119,25 @@ class EmbedEventsTableReport extends AbstractEmbedReport
     public function embed(Request $request)
     {
 
-        $cityIds = $request->get('cities', [$request->get('city')]);
+        $cityIds = $request->input('cities', [$request->input('city')]);
         if (empty($cityIds)) {
             abort(404);
         }
 
         /** @var int|string $days Angeforderte Anzahl der Tage. */
-        $days = $request->get('days', 8);
+        $days = $request->input('days', 8);
 
         $start = Carbon::now('Europe/Berlin')->startOfDay();
         $end = $start->copy()->addDays((int) $days)->endOfDay();
 
         $events = Occurence::with('event')
             ->between($start, $end)
-            ->whereHas('service', function ($query) use ($cityIds) {
+            ->whereHas('service', function (Builder $query) use ($cityIds): void {
                 $query->inCities($cityIds)->displayable();
             })
             ->orderBy('start')
             ->get()
-            ->groupBy(function (Occurence $item, int $key) {
+            ->groupBy(static function (Occurence $item): string {
                 return $item->start->format('Ymd');
             });
 

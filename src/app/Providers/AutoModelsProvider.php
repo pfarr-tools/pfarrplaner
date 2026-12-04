@@ -5,6 +5,12 @@ namespace App\Providers;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 
+/**
+ * Registriert beim Start die kontraktbezogenen Dienste aller Modelle.
+ *
+ * Der Provider durchsucht `app/Models`, überspringt abstrakte Klassen und ruft bei Modellen
+ * mit `registerContracts()` deren Registrierung am Anwendungcontainer auf.
+ */
 class AutoModelsProvider extends ServiceProvider
 {
     /**

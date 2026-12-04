@@ -36,6 +36,13 @@ use Illuminate\Support\Str;
 use Sabre\VObject\Component\VCalendar;
 use Sabre\VObject\Component\VEvent;
 
+/**
+ * Repräsentiert einen CalDAV-Termin auf Basis eines Eloquent-Modells.
+ *
+ * Aus Titel, Zeitraum, Ort und Beschreibung wird ein iCalendar-VEVENT mit stabiler UID und ETag
+ * erzeugt. Die URI des Eintrags kodiert Modellklasse, Datensatz-ID und optionalen Eintragsschlüssel,
+ * sodass der Termin bei einer DAV-Anfrage wieder zugeordnet werden kann.
+ */
 class DAVCalendarItem
 {
     public const AUTO_WARNING = '<p><small>Bitte beachte: Dies ist ein automatisch vom Pfarrplaner erzeugter Eintrag. Änderungen können jederzeit ohne Vorwarnungen vom Pfarrplaner überschrieben werden.</small></p>';
@@ -98,7 +105,7 @@ class DAVCalendarItem
             $event->add($name, $value);
         };
         $setProperty($vEvent, 'UID', $this->objectId(true));
-        if ($config['allDay'] ?? false) {
+        if ((bool) ($config['allDay'] ?? false)) {
             $dtStart = $this->vObject->createProperty('DTSTART', $start->format('Ymd'));
             $dtStart['VALUE'] = 'DATE';
             $vEvent->add($dtStart);
@@ -114,7 +121,7 @@ class DAVCalendarItem
         $setProperty($vEvent, 'SUMMARY', $title);
         $setProperty($vEvent, 'LOCATION', $location);
         $setProperty($vEvent, 'DESCRIPTION', $body);
-        $setProperty($vEvent, 'TRANSP', ($config['busy'] ?? 'true') ? 'OPAQUE' : 'TRANSPARENT');
+        $setProperty($vEvent, 'TRANSP', (bool) ($config['busy'] ?? 'true') ? 'OPAQUE' : 'TRANSPARENT');
         $setProperty($vEvent, 'X-MICROSOFT-CDO-BUSYSTATUS', $config['busyStatus'] ?? 'BUSY');
         $setProperty($vEvent, 'CATEGORIES', implode(',', $categories));
         $setProperty($vEvent, 'SEQUENCE', ($this->object->created_at == $this->object->updated_at) ? 1 : $this->object->updated_at->timestamp);
@@ -146,7 +153,7 @@ class DAVCalendarItem
             throw new \ErrorException($class.' is not a model class');
         }
         $object = $class::find($tmp[1]);
-        if (! $object) {
+        if ($object === null) {
             return null;
         }
         if (! $object instanceof HasDAVCalendarItems) {
@@ -156,6 +163,11 @@ class DAVCalendarItem
         return $object->getCalendarItem($tmp[2] ?? '');
     }
 
+    /**
+     * Liefert das iCalendar-Objekt mit dem erzeugten VEVENT.
+     *
+     * @return VCalendar Kalenderobjekt zur Serialisierung durch den DAV-Server.
+     */
     public function getVObject(): VCalendar
     {
         return $this->vObject;

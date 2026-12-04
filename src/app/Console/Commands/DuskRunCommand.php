@@ -17,7 +17,6 @@ use Dotenv\Dotenv;
 use Illuminate\Console\Command;
 use Illuminate\Support\Env;
 use Illuminate\Support\Str;
-use Laravel\Dusk\Console\Concerns\InteractsWithTestingFrameworks;
 use NunoMaduro\Collision\Adapters\Phpunit\Subscribers\EnsurePrinterIsRegisteredSubscriber;
 use PHPUnit\Runner\Version;
 use Symfony\Component\Console\Attribute\AsCommand;
@@ -26,11 +25,16 @@ use Symfony\Component\Process\Exception\ProcessSignaledException;
 use Symfony\Component\Process\Exception\RuntimeException;
 use Symfony\Component\Process\Process;
 
+/**
+ * Führt die Dusk-Browsertests in einer kontrollierten Testumgebung aus.
+ *
+ * Der Befehl bereitet das Frontend und die Dusk-Umgebung vor, startet
+ * gegebenenfalls einen lokalen Testserver und gibt den PHPUnit-Lauf mit
+ * fortlaufenden Statusmeldungen aus.
+ */
 #[AsCommand(name: 'dusk:run')]
 class DuskRunCommand extends Command
 {
-    use InteractsWithTestingFrameworks;
-
     protected const QUIET_PROGRESS_INTERVAL_SECONDS = 30;
 
     /**
@@ -169,6 +173,14 @@ class DuskRunCommand extends Command
         $this->components->twoColumnDetail('Frontend build', 'vite build');
     }
 
+    /**
+     * Baut das Frontend für den Dusk-Lauf.
+     *
+     * Der npm-Build erhält eine festgelegte Cacheverzeichnisvariable und wird
+     * mit Live-Ausgabe ausgeführt; eine fehlende TTY wird nur gemeldet.
+     *
+     * @return int Exit-Code des Build-Prozesses.
+     */
     protected function prepareFrontendBuild(): int
     {
         /** @var array<string, string|\Stringable|false> $environment */
@@ -188,7 +200,7 @@ class DuskRunCommand extends Command
             $this->output->writeln('Warning: '.$e->getMessage());
         }
 
-        return $process->run(function ($type, $line) {
+        return $process->run(function (string $type, string $line): void {
             $this->output->write($line);
         });
     }
@@ -273,6 +285,14 @@ class DuskRunCommand extends Command
         $this->newLine();
     }
 
+    /**
+     * Entfernt eine sqlite-Testdatenbank samt WAL- und SHM-Dateien.
+     *
+     * Die Bereinigung greift nur, wenn DB_CONNECTION gleich sqlite ist und die
+     * Datei tatsächlich existiert.
+     *
+     * @return void Vorhandene Testdatenbankdateien werden gelöscht.
+     */
     protected function resetDuskDatabase(): void
     {
         $connection = Env::get('DB_CONNECTION');
@@ -328,9 +348,22 @@ class DuskRunCommand extends Command
     }
 
     /**
+     * Ermittelt, ob der Testlauf auf Pest statt auf PHPUnit basiert.
+     *
+     * Die Prüfung ersetzt das Dev-only-Trait von Dusk, damit dieser Befehl auch
+     * in Installationen ohne Entwicklungsabhängigkeiten geladen werden kann.
+     *
+     * @return bool Wahr, wenn Pest installiert und konfiguriert ist.
+     */
+    protected function usingPest(): bool
+    {
+        return function_exists('\Pest\version') && file_exists(base_path('tests').'/Pest.php');
+    }
+
+    /**
      * Get the PHP binary to execute.
      *
-     * @return string[]
+     * @return list<string>
      */
     protected function binary()
     {
@@ -351,7 +384,7 @@ class DuskRunCommand extends Command
      * Get the array of arguments for running PHPUnit.
      *
      * @param  string[]  $options
-     * @return string[]
+     * @return list<string>
      */
     protected function phpunitArguments($options)
     {
@@ -371,7 +404,7 @@ class DuskRunCommand extends Command
             $options[] = '--stop-on-failure';
         }
 
-        $options = array_values(array_filter($options, function ($option) {
+        $options = array_values(array_filter($options, function (string $option): bool {
             return ! Str::startsWith($option, ['--env=', '--pest', '--ansi', '--no-ansi']);
         }));
 
@@ -599,6 +632,8 @@ class DuskRunCommand extends Command
      *
      * @param  \Closure  $callback
      * @return mixed
+     *
+     * @param-immediately-invoked-callable $callback Callback executed while the Dusk environment is active.
      */
     protected function withDuskEnvironment($callback)
     {

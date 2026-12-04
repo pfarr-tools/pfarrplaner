@@ -32,6 +32,11 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
+/**
+ * Fügt Gottesdienste ein alternatives liturgisches Datum hinzu.
+ *
+ * Das Feld wird genutzt, wenn das liturgische Fest nicht mit dem Termin des Gottesdienstes übereinstimmt.
+ */
 class AddAltLiturgyDateToServices extends Migration
 {
     /**

@@ -14,6 +14,7 @@
 namespace App\Services;
 
 use App\Models\People\User;
+use Illuminate\Database\Eloquent\Builder;
 use Laravel\Sanctum\PersonalAccessToken;
 
 /** Resolve a Sanctum or legacy API credential to its owning user. */
@@ -35,13 +36,13 @@ class ApiTokenAuthenticator
         }
 
         $user = User::query()
-            ->where(function ($query) use ($token) {
+            ->where(function (Builder $query) use ($token) {
                 $query->where('api_token', $token)
                     ->orWhere('api_token', hash('sha256', $token));
             })
             ->first();
 
-        if ($user) {
+        if ($user !== null) {
             return $user;
         }
 

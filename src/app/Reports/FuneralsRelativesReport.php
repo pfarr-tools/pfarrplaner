@@ -34,9 +34,11 @@ use App\Models\Places\City;
 use App\Models\Rites\Funeral;
 use App\Services\FileNameService;
 use App\Services\LiturgyService;
+use App\Support\SpreadsheetFormulaSanitizer;
 use Carbon\Carbon;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\Factory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 use Inertia\Inertia;
@@ -100,7 +102,7 @@ class FuneralsRelativesReport extends AbstractExcelDocumentReport
         $funerals = Funeral::with('service')
             ->whereHas(
                 'service',
-                function ($query) use ($city, $start) {
+                function (Builder $query) use ($city, $start) {
                     $query->where('city_id', $city->id)
                         ->startingFrom($start);
                 }
@@ -137,7 +139,7 @@ class FuneralsRelativesReport extends AbstractExcelDocumentReport
 
         foreach ($headers as $index => $header) {
             $column = chr(65 + $index);
-            $sheet->setCellValue("{$column}1", $header);
+            $sheet->setCellValue("{$column}1", SpreadsheetFormulaSanitizer::escapeFormulaInCell($header));
             $sheet->getStyle("{$column}1")->getFont()->setBold(true);
         }
 
@@ -150,18 +152,18 @@ class FuneralsRelativesReport extends AbstractExcelDocumentReport
                 continue;
             }
             $row++;
-            $sheet->setCellValue("A{$row}", $service->trueDate()->format('d.m.Y'));
-            $sheet->setCellValue("B{$row}", $funeral->buried_name);
-            $sheet->setCellValue("C{$row}", $funeral->buried_address);
-            $sheet->setCellValue("D{$row}", $funeral->buried_zip);
-            $sheet->setCellValue("E{$row}", $funeral->buried_city);
-            $sheet->setCellValue("F{$row}", $funeral->text);
-            $sheet->setCellValue("G{$row}", $service->participantsText('P'));
-            $sheet->setCellValue("H{$row}", $service->locationText());
-            $sheet->setCellValue("I{$row}", $funeral->relative_name);
-            $sheet->setCellValue("J{$row}", $funeral->relative_address);
-            $sheet->setCellValue("K{$row}", $funeral->relative_zip);
-            $sheet->setCellValue("L{$row}", $funeral->relative_city);
+            $sheet->setCellValue("A{$row}", SpreadsheetFormulaSanitizer::escapeFormulaInCell($service->trueDate()->format('d.m.Y')));
+            $sheet->setCellValue("B{$row}", SpreadsheetFormulaSanitizer::escapeFormulaInCell($funeral->buried_name));
+            $sheet->setCellValue("C{$row}", SpreadsheetFormulaSanitizer::escapeFormulaInCell($funeral->buried_address));
+            $sheet->setCellValue("D{$row}", SpreadsheetFormulaSanitizer::escapeFormulaInCell($funeral->buried_zip));
+            $sheet->setCellValue("E{$row}", SpreadsheetFormulaSanitizer::escapeFormulaInCell($funeral->buried_city));
+            $sheet->setCellValue("F{$row}", SpreadsheetFormulaSanitizer::escapeFormulaInCell($funeral->text));
+            $sheet->setCellValue("G{$row}", SpreadsheetFormulaSanitizer::escapeFormulaInCell($service->participantsText('P')));
+            $sheet->setCellValue("H{$row}", SpreadsheetFormulaSanitizer::escapeFormulaInCell($service->locationText()));
+            $sheet->setCellValue("I{$row}", SpreadsheetFormulaSanitizer::escapeFormulaInCell($funeral->relative_name));
+            $sheet->setCellValue("J{$row}", SpreadsheetFormulaSanitizer::escapeFormulaInCell($funeral->relative_address));
+            $sheet->setCellValue("K{$row}", SpreadsheetFormulaSanitizer::escapeFormulaInCell($funeral->relative_zip));
+            $sheet->setCellValue("L{$row}", SpreadsheetFormulaSanitizer::escapeFormulaInCell($funeral->relative_city));
         }
 
         // output

@@ -23,7 +23,7 @@
         </div>
     </div>
     <script src="https://code.jquery.com/jquery-3.3.1.min.js" type="text/javascript"></script>
-    <script defer>
+    <script nonce="{{ $cspNonce ?? '' }}" defer>
         $(document).ready(function() {
             $('#btnFind').click(function() {
                 var cities = $('input[name=cities]').val();
@@ -44,15 +44,15 @@
         });
     </script>
     @if ($parish)
-        <script>
+        <script nonce="{{ $cspNonce ?? '' }}">
             localStorage.setItem('parish', '{{ $parish->id }}');
 
-            function clearContactForm_{{ $randomId }}(e) {
+            document.getElementById('{{ $randomId }}_clearContactForm')?.addEventListener('click', function(e) {
                 e.preventDefault();
                 localStorage.removeItem('parish');
                 $('#{{ $randomId }}_info').hide();
                 $('#{{ $randomId }}_form').show();
-            }
+            });
         </script>
         <div id="{{ $randomId }}_info" class="row ctype-textbox listtype-none showmobdesk-0">
             <div id="{{ $randomId }}_c1050561" class="col s12 bullme ">
@@ -75,8 +75,8 @@
                             <div>
                                 @if ($user->image)
                                     <div style="float: left; width: 90px;">
-                                        <img width="80px" src="{{ url('storage/' . $user->image) }}"
-                                            align="top" />
+                                        <img width="80px" alt="Profilbild von {{ $user->fullName(true) }}"
+                                            src="{{ url('storage/' . $user->image) }}" align="top" />
                                     </div>
                                 @endif
                                 <div style="float:left;">
@@ -100,7 +100,6 @@
                     @endif
                     <div style="width: 100%; text-align: right;">
                         <a id="{{ $randomId }}_clearContactForm" href="#"
-                            onclick="clearContactForm_{{ $randomId }}(event);"
                             style="font-size: 0.8em; color: #c7c7c7;">Mit anderer Adresse suchen</a>
                     </div>
                 </div>

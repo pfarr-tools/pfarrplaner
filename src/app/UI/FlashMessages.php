@@ -55,14 +55,14 @@ class FlashMessages
     /**
      * Gibt alle aus der Session stammenden Flash-Nachrichten zurück.
      *
-     * @return array<int, array{text: mixed, class: string}> Nachrichten mit Text und Klasse
+     * @return list<array{text: mixed, class: string}> Nachrichten mit Text und Klasse
      */
     public static function all()
     {
         $msg = [];
 
         foreach (['success', 'error', 'warning', 'info'] as $class) {
-            if (Session::get($class)) {
+            if ((bool) Session::get($class)) {
                 $messages = Session::get($class);
                 $messages = is_array($messages) ? $messages : [$messages];
             } else {

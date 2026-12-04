@@ -44,6 +44,7 @@ use App\Services\QRService;
 use App\Traits\HandlesAttachedImageTrait;
 use App\Traits\HandlesAttachmentsTrait;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -57,6 +58,7 @@ use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
+use Throwable;
 
 /**
  * Controller for handling city-related functionality.
@@ -123,7 +125,7 @@ class CityController extends AbstractCRUDController
         abort_unless($user instanceof User, 401);
         $data['canDelete'] = $user->can('delete', $model);
         /** @var \Illuminate\Database\Eloquent\Collection<int, City> $children */
-        $children = $model ? $model->children : collect();
+        $children = $model !== null ? $model->children : collect();
         $data['possibleChildren'] = City::where('is_org', '!=', 1)
             ->whereNull('parent_id')
             ->get()
@@ -132,7 +134,7 @@ class CityController extends AbstractCRUDController
             ->sortBy('name');
         $data['streams'] = [];
         $data['activeTab'] = 'home';
-        if ($model) {
+        if ($model !== null) {
             $data['offeringsUrl'] = URL::signedRoute('offerings.public', ['city' => $model]);
             $data['offeringsQrUrl'] = route('offerings.qr', ['city' => $model]);
         }
@@ -148,19 +150,24 @@ class CityController extends AbstractCRUDController
      */
     public function qr(Request $request, $city)
     {
-        $city = City::where('name', 'like', '%'.Str::replace(['-', 'ae', 'oe', 'ue'], [' ', 'ä', 'ö', 'ü'], $city).'%')->first();
-        abort_unless($city !== null, 404);
+        $resolvedCity = City::where('name', 'like', '%'.Str::replace(['-', 'ae', 'oe', 'ue'], [' ', 'ä', 'ö', 'ü'], $city).'%')->first();
+        abort_unless($resolvedCity !== null, 404);
 
-        $services = Service::where('city_id', $city->id)->whereDate('date', Carbon::now()->setTime(0, 0, 0))
+        $services = Service::where('city_id', $resolvedCity->id)->whereDate('date', Carbon::now()->setTime(0, 0, 0))
             ->whereNotNull('konfiapp_event_qr')->get();
-        $types = KonfiAppIntegration::isActive($city)
-            ? KonfiAppIntegration::get($city)->listEventTypes()
+        $types = KonfiAppIntegration::isActive($resolvedCity)
+            ? KonfiAppIntegration::get($resolvedCity)->listEventTypes()
             : collect();
 
-        $servicesWithoutQR = Service::where('city_id', $city->id)->whereDate('date', Carbon::now()->setTime(0, 0, 0))
+        $servicesWithoutQR = Service::where('city_id', $resolvedCity->id)->whereDate('date', Carbon::now()->setTime(0, 0, 0))
             ->whereNull('konfiapp_event_qr')->get();
 
-        return Inertia::render('Public/City/QR', compact('services', 'city', 'types', 'servicesWithoutQR'));
+        return Inertia::render('Public/City/QR', [
+            'services' => $services,
+            'city' => $resolvedCity,
+            'types' => $types,
+            'servicesWithoutQR' => $servicesWithoutQR,
+        ]);
     }
 
     /**
@@ -256,7 +263,8 @@ class CityController extends AbstractCRUDController
             }
         }
 
-        DB::transaction(function () use ($service, $amount, $denominations, $data, $city, $settlementFinalizer): void {
+        DB::beginTransaction();
+        try {
             $service->update([
                 'offering_amount' => $amount,
                 'offering_denominations' => $denominations ?: null,
@@ -269,9 +277,14 @@ class CityController extends AbstractCRUDController
                 $signatures = $data['signatures'];
                 $settlementFinalizer->finalize($service->refresh(), $signatures);
             }
-        });
+            DB::commit();
+        } catch (Throwable $exception) {
+            DB::rollBack();
 
-        if ($city->offering_certificate_email) {
+            throw $exception;
+        }
+
+        if ($city->offering_certificate_email !== null && $city->offering_certificate_email !== '') {
             Mail::to($city->offering_certificate_email)->queue(new OfferingCertificateMail($service->refresh()));
         }
 
@@ -400,7 +413,7 @@ class CityController extends AbstractCRUDController
     {
         return Service::query()
             ->where('city_id', $city->id)
-            ->where(function ($query): void {
+            ->where(function (Builder $query): void {
                 $query->whereNull('offering_amount')->orWhere('offering_amount', '');
             })
             ->whereBetween('date', [$date->copy()->utc(), $date->copy()->endOfDay()->utc()])
@@ -419,7 +432,7 @@ class CityController extends AbstractCRUDController
     {
         return Service::query()
             ->where('city_id', $city->id)
-            ->where(function ($query): void {
+            ->where(function (Builder $query): void {
                 $query->whereNull('offering_amount')->orWhere('offering_amount', '');
             })
             ->whereBetween('date', [$date->copy()->subDays(7)->utc(), $date->copy()->addDays(7)->endOfDay()->utc()])
@@ -524,7 +537,7 @@ class CityController extends AbstractCRUDController
      */
     private function normalizeOfferingAmount(?string $amount): ?string
     {
-        if ($amount === null || trim($amount) === '' || ! preg_match('/^\d{1,3}(?:[. ]?\d{3})*(?:,\d{1,2}|\.\d{1,2})?$/', trim($amount))) {
+        if ($amount === null || trim($amount) === '' || preg_match('/^\d{1,3}(?:[. ]?\d{3})*(?:,\d{1,2}|\.\d{1,2})?$/', trim($amount)) !== 1) {
             return null;
         }
 

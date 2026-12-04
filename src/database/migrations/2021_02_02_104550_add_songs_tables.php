@@ -32,6 +32,11 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
+/**
+ * Legt Lieder und Liedstrophen an.
+ *
+ * Strophen gehören kaskadierend zu einem Lied und enthalten Nummer, Text sowie Angaben zum Refrain davor und danach.
+ */
 class AddSongsTables extends Migration
 {
     /**

@@ -34,6 +34,12 @@ use App\Models\Places\City;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 
+/**
+ * Stellt Abfragen für Kirchengemeinden bereit.
+ *
+ * Die Scopes akzeptieren Gemeindobjekte oder deren IDs und schließen bei Organisationen
+ * automatisch die zugehörigen Kindergemeinden ein.
+ */
 trait HasCityScopes
 {
     /**
@@ -47,18 +53,22 @@ trait HasCityScopes
      */
     public function scopeInCities(Builder $query, $cities)
     {
-        if (is_string($cities)) {
-            $cities = [$cities];
-        }
+        $normalizedCities = is_string($cities) ? [$cities] : $cities;
         /** @var array<array-key, City|int|string>|Collection<array-key, City|int|string> $cityList */
-        $cityList = $cities;
+        $cityList = $normalizedCities;
         $cityIds = collect();
+        $organizationCityIds = collect();
         foreach ($cityList as $key => $city) {
             $cityList[$key] = $city = ($city instanceof City ? $city : City::query()->findOrFail((int) $city));
             $cityIds->push($city->id);
-            if ($city->is_org) {
-                $cityIds = $cityIds->merge($city->children->pluck('id'));
+            if ((bool) $city->is_org) {
+                $organizationCityIds->push($city->id);
             }
+        }
+        if ($organizationCityIds->isNotEmpty()) {
+            $cityIds = $cityIds->merge(
+                City::query()->whereIn('parent_id', $organizationCityIds)->pluck('id')
+            );
         }
 
         return $query->whereIn('city_id', $cityIds);
@@ -75,11 +85,11 @@ trait HasCityScopes
      */
     public function scopeInCity(Builder $query, $city)
     {
-        $city = $city instanceof City ? $city : City::query()->findOrFail((int) $city);
-        if ($city->is_org) {
-            return $this->scopeInCities($query, [$city->id]);
+        $resolvedCity = $city instanceof City ? $city : City::query()->findOrFail((int) $city);
+        if ((bool) $resolvedCity->is_org) {
+            return $this->scopeInCities($query, [$resolvedCity->id]);
         }
 
-        return $query->where('city_id', $city->id);
+        return $query->where('city_id', $resolvedCity->id);
     }
 }

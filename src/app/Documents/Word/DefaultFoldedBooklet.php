@@ -33,8 +33,19 @@ namespace App\Documents\Word;
 use PhpOffice\PhpWord\Shared\Converter;
 use PhpOffice\PhpWord\Style\Section;
 
+/**
+ * Word-Dokument für eine gefaltete Broschüre im Querformat.
+ *
+ * Aktiviert den Buchfalten-Druck und legt eine A4-Querseite mit schmalen Rändern an, sodass
+ * die Seiten beim Drucken in der richtigen Reihenfolge gefalzt werden.
+ */
 class DefaultFoldedBooklet extends DefaultWordDocument
 {
+    /**
+     * Aktiviert den Buchfalten-Druck und ersetzt die Abschnittsdefinition der Basisklasse.
+     *
+     * @param  array<string, mixed>  $config  Layout-Konfiguration; wird von dieser Variante nicht ausgewertet.
+     */
     protected function configureLayout($config)
     {
         $this->getPhpWord()->getSettings()->setBookFoldPrinting(true);

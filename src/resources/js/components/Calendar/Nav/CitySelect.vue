@@ -36,53 +36,95 @@ export default {
     components: {
         draggable,
     },
-    inject: ['settings'],
+    inject: {
+        injectedSettings: {
+            from: 'settings',
+            /** Verwendet leere Einstellungen, wenn kein Provider Werte bereitstellt. */
+            default: () => ({}),
+        },
+    },
     props: {
         cities: {
+            /** @type {import('vue').PropType<import('../calendarTypes').CalendarCity[]>} */
             type: Array,
+            /** Ohne übergebene Städte bleibt die Auswahl anfangs leer. */
             default: () => [],
         },
+    },
+    data() {
+        const pageProps = /** @type {import('../calendarTypes').CalendarPageProps} */ (
+            /** @type {unknown} */ (this.$page.props)
+        )
+        const hiddenCities = Object.values(pageProps.currentUser.data.hiddenCities || {})
+        /** @type {{ show_cc_details?: boolean | number }} */
+        const settings = /** @type {{ show_cc_details?: boolean | number }} */ (
+            /** @type {unknown} */ (this['injectedSettings'])
+        )
+        return {
+            settings,
+            cityItems: [
+                ...this.cities.map((city) => ({ ...city, visible: true })),
+                ...hiddenCities.map((city) => ({ ...city, visible: false })),
+            ],
+            user: pageProps.currentUser.data,
+        }
     },
     computed: {
         visibleCount() {
             return this.cityItems.filter((city) => city.visible).length
         },
     },
-    data() {
-        const hiddenCities = Object.values(this.$page.props.currentUser.data.hiddenCities)
-        return {
-            cityItems: [
-                ...Object.values(this.cities).map((city) => ({ ...city, visible: true })),
-                ...hiddenCities.map((city) => ({ ...city, visible: false })),
-            ],
-            user: this.$page.props.currentUser.data,
-        }
-    },
     methods: {
+        /**
+         * Schaltet die Sichtbarkeit einer Gemeinde um.
+         *
+         * @param {import('../calendarTypes').CalendarId} cityId Kennung der Gemeinde.
+         * @returns {void}
+         */
         toggleCity(cityId) {
-            const city = this.cityItems.find((city) => city.id === cityId)
+            const city = this.cityItems.find((item) => item.id === cityId)
             if (!city) return
             city.visible = !city.visible
             this.persistState()
         },
+        /**
+         * Gibt die Sichtbarkeit einer Gemeinde zurück.
+         *
+         * @param {import('../calendarTypes').CalendarId} cityId Kennung der Gemeinde.
+         * @returns {boolean} Sichtbarkeit.
+         */
         isVisible(cityId) {
-            return !!this.cityItems.find((city) => city.id === cityId)?.visible
+            return !!this.cityItems.find((item) => item.id === cityId)?.visible
         },
+        /**
+         * Speichert Reihenfolge und Sichtbarkeit der Gemeinden.
+         *
+         * @returns {void}
+         */
         persistState() {
             const visibleCities = this.cityItems.filter((city) => city.visible)
             EventBus.publish(new CalendarNewSortOrderEvent(visibleCities))
 
+            /** @type {import('../calendarTypes').CalendarId[]} */
             const ids = visibleCities.map((city) => city.id)
-            axios.post(route('setting.set', { user: this.user.id, key: 'sorted_cities' }), {
+            window.axios.post(route('setting.set', { user: this.user.id, key: 'sorted_cities' }), {
                 value: ids.join(','),
             })
         },
+        /**
+         * Schaltet die Darstellung der Kinderkirche-Details um.
+         *
+         * @returns {void}
+         */
         toggleChildChurchDetails() {
             const nextValue = !this.settings.show_cc_details
             this.settings.show_cc_details = nextValue
-            axios.post(route('setting.set', { user: this.user.id, key: 'show_cc_details' }), {
-                value: nextValue,
-            })
+            window.axios.post(
+                route('setting.set', { user: this.user.id, key: 'show_cc_details' }),
+                {
+                    value: nextValue,
+                },
+            )
         },
     },
 }
@@ -100,7 +142,7 @@ export default {
             aria-expanded="false"
             title="Kirchengemeinden auswählen"
         >
-            <span class="mdi mdi-map-marker-outline"></span>
+            <span class="mdi mdi-map-marker-outline" />
             <span class="d-none d-md-inline">Kirchengemeinden</span>
             <span class="badge text-bg-secondary">{{ visibleCount }}</span>
         </button>
@@ -127,7 +169,7 @@ export default {
                             class="calendar-city-toggle"
                             @click="toggleCity(city.id)"
                         >
-                            <span class="calendar-city-drag-handle mdi mdi-drag-vertical"></span>
+                            <span class="calendar-city-drag-handle mdi mdi-drag-vertical" />
                             <span class="calendar-city-toggle-label">{{ city.name }}</span>
                             <span
                                 class="badge rounded-pill"

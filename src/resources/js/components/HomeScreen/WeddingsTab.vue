@@ -37,7 +37,7 @@
             <span v-else>Zur Zeit sind keine Trauungen geplant.</span>
         </div>
         <div v-else>
-            <fake-table
+            <FakeTable
                 :columns="[2, 2, 4, 3, 1]"
                 collapsed-header="Trauungen"
                 :headers="[
@@ -48,33 +48,60 @@
                     '',
                 ]"
             >
-                <wedding
+                <Wedding
                     v-for="(wedding, weddingIndex) in weddings"
-                    :wedding="wedding"
                     :key="wedding.id"
+                    :wedding="wedding"
                     :show-service="true"
                     :show-pastor="true"
                     class="mb-3 p-1"
                     :class="{ 'stripe-odd': weddingIndex % 2 == 0 }"
                 />
-            </fake-table>
+            </FakeTable>
         </div>
     </div>
 </template>
 
 <script>
-import Wedding from '../ServiceEditor/rites/Wedding'
-import FakeTable from '../Ui/FakeTable'
+import Wedding from '../ServiceEditor/rites/Wedding.vue'
+import FakeTable from '../Ui/FakeTable.vue'
 export default {
     name: 'WeddingsTab',
     components: { FakeTable, Wedding },
     props: {
-        title: String,
-        description: String,
-        user: Object,
-        config: Object,
-        weddings: Array,
-        count: null,
+        title: {
+            /** @type { import('vue').PropType<string | null> } */
+            type: String,
+            default: '',
+        },
+        description: {
+            type: String,
+            default: '',
+        },
+        user: {
+            type: Object,
+            default: null,
+        },
+        config: {
+            /** @type {import('vue').PropType<import('./homeScreenTypes').HomeScreenTabConfig>} */
+            type: Object,
+            /**
+             * Liefert als Standardwert ein leeres Objekt.
+             */
+            default: () => ({}),
+        },
+        weddings: {
+            /** @type {import('vue').PropType<import('./homeScreenTypes').HomeScreenRite[]>} */
+            type: Array,
+            /**
+             * Liefert als Standardwert eine leere Liste.
+             */
+            default: () => [],
+        },
+        count: {
+            type: Number,
+            default: null,
+        },
     },
 }
 </script>

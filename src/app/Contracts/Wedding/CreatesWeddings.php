@@ -16,12 +16,19 @@ namespace App\Contracts\Wedding;
 use App\Models\People\User;
 use App\Models\Rites\Wedding;
 
+/**
+ * Vertrag für Dienste, die eine Trauung aus den Eingabedaten eines Benutzers anlegen.
+ *
+ * Die Umsetzung prüft die Berechtigung für den zugehörigen Gottesdienst und speichert die neue Trauung.
+ */
 interface CreatesWeddings
 {
     /**
-     * Legt eine Hochzeit an.
+     * Legt eine Trauung für den in den Eingabedaten genannten Gottesdienst an.
      *
-     * @param  array<string, mixed>  $input
+     * @param  User  $user  Handelnde Person, deren Berechtigung geprüft wird
+     * @param  array<string, mixed>  $input  Eingabedaten einschließlich der Gottesdienstkennung
+     * @return Wedding Die neu gespeicherte Trauung
      */
     public function create(User $user, array $input): Wedding;
 }

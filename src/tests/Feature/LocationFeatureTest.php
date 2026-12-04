@@ -30,6 +30,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\AbstractModel;
 use App\Models\Location;
 use App\Services\RoleService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -42,11 +43,19 @@ class LocationFeatureTest extends AbstractModelFeatureTest
 {
     use RefreshDatabase;
 
+    /** @var class-string<Location> Model class exercised by this feature test. */
     protected $modelClass = Location::class;
 
+    /**
+     * Orte werden nach dem Speichern im Bearbeitungsdialog der zugehörigen Stadt geöffnet.
+     *
+     * @param  AbstractModel|null  $model  Angelegter oder geänderter Ort.
+     */
     protected function getActionRedirectUrl($model = null): string
     {
-        return route('admin.city.edit', ['modelId' => $model->city_id, 'tab' => 'locations']);
+        self::assertInstanceOf(Location::class, $model);
+
+        return route('admin.city.edit', ['modelId' => $model->getAttribute('city_id'), 'tab' => 'locations']);
     }
 
     protected function setUp(): void

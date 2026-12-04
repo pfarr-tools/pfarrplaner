@@ -34,11 +34,29 @@ use App\Models\Service;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\ResourceCollection;
 
+/**
+ * Sammlung von Gottesdiensten im Kalender, gruppiert nach Gemeinde.
+ *
+ * Die übergebenen Gottesdienste werden anhand ihrer city_id zu Listen
+ * zusammengefasst; Einträge ohne gültige Gemeinde-ID werden übersprungen. Die
+ * numerischen Schlüssel der Ressourcen bleiben erhalten.
+ */
 class CalendarServicesCollectionResource extends ResourceCollection
 {
     public $collects = CalendarServiceResource::class;
 
-    public bool $preserveKeys = true;
+    public readonly bool $preserveKeys;
+
+    /**
+     * Initialisiert die Sammlung so, dass die Schlüssel der Ressourcen erhalten bleiben.
+     *
+     * @param  mixed  $resource  Zu sammelnde Ressourcen.
+     */
+    public function __construct($resource)
+    {
+        parent::__construct($resource);
+        $this->preserveKeys = true;
+    }
 
     /**
      * Transform the resource collection into an array.

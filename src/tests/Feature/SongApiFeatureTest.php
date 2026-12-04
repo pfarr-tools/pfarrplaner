@@ -109,7 +109,7 @@ class SongApiFeatureTest extends TestCase
             ]);
 
         $response->assertOk();
-        $this->assertSame('Neu', $song->fresh()->title);
+        $this->assertSame('Neu', $song->fresh()?->title);
     }
 
     /**

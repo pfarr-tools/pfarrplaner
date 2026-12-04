@@ -29,51 +29,63 @@
 <template>
     <admin-layout title="Opferplan bearbeiten">
         <template #navbar-left>
-            <nav-button
+            <NavButton
                 type="primary"
                 title="Opferplan anzeigen"
                 icon="mdi mdi-table"
                 @click="showTable"
-                >Plan anzeigen</nav-button
             >
+                Plan anzeigen
+            </NavButton>
         </template>
-        <form-selectize
+        <FormSelectize
+            v-model="setup.cities"
             label="Opferplan für folgende Kirchengemeinden bearbeiten"
             :options="cities"
-            v-model="setup.cities"
             name="cities"
             multiple
         />
-        <form-selectize
+        <FormSelectize
+            v-model="setup.locations"
             label="Auf folgende Orte beschränken"
             placeholder="Leer lassen für alle Orte"
-            v-model="setup.locations"
             :options="locations"
             multiple
         />
-        <date-range-input
+        <DateRangeInput
             label="Zeitraum"
             :model-value="dateRange"
-            @update:modelValue="onDateRangeChange"
+            @update:model-value="onDateRangeChange"
         />
     </admin-layout>
 </template>
 
 <script>
-import FormSelectize from '../../../components/Ui/forms/FormSelectize'
-import NavButton from '../../../components/Ui/buttons/NavButton'
-import LocationSelect from '../../../components/Ui/elements/LocationSelect'
-import DateRangeInput from '../../../components/Ui/elements/DateRangeInput'
+import FormSelectize from '../../../components/Ui/forms/FormSelectize.vue'
+import NavButton from '../../../components/Ui/buttons/NavButton.vue'
+import DateRangeInput from '../../../components/Ui/elements/DateRangeInput.vue'
 export default {
     name: 'Setup',
-    components: { DateRangeInput, LocationSelect, NavButton, FormSelectize },
-    props: ['cities', 'locations'],
+    components: { DateRangeInput, NavButton, FormSelectize },
+    props: {
+        cities: {
+            /** @type { import('vue').PropType<unknown[]> } */
+            type: Array,
+            required: true,
+        },
+        locations: {
+            /** @type { import('vue').PropType<unknown[]> } */
+            type: Array,
+            required: true,
+        },
+    },
     data() {
+        const firstCity = /** @type {{ id: string | number } | undefined} */ (this.cities[0])
         return {
             setup: {
                 from: moment().startOf('year').format('DD.MM.YYYY'),
                 to: moment().endOf('year').format('DD.MM.YYYY'),
-                cities: this.cities.length ? [this.cities[0].id] : null,
+                cities: firstCity ? [firstCity.id] : null,
                 locations: [],
             },
         }
@@ -87,6 +99,12 @@ export default {
         },
     },
     methods: {
+        /**
+         * Übernimmt den gewählten Zeitraum in die Einstellungen.
+         *
+         * @param {Array<import('dayjs').Dayjs | null> | null} val Gewählter Zeitraum.
+         * @returns {void}
+         */
         onDateRangeChange(val) {
             if (val && val.length === 2 && val[1]) {
                 this.setup.from = moment(val[0]).format('DD.MM.YYYY')
@@ -94,7 +112,7 @@ export default {
             }
         },
         showTable() {
-            this.$inertia.post(route('inputs.input', 'offerings'), this.setup)
+            this.$inertia.post(route('inputs.input', { input: 'offerings' }), this.setup)
         },
     },
 }

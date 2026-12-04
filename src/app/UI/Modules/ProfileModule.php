@@ -33,6 +33,12 @@ namespace App\UI\Modules;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Support\Facades\Auth;
 
+/**
+ * UI-Modul für das Benutzerprofil.
+ *
+ * Zeigt den vollständigen Namen des angemeldeten Benutzers als Menüeintrag;
+ * ohne Anmeldung wird eine AuthenticationException geworfen.
+ */
 class ProfileModule extends AbstractModule
 {
     protected $title = 'Profil';
@@ -41,6 +47,16 @@ class ProfileModule extends AbstractModule
 
     protected $defaultRoute = 'user.profile';
 
+    /**
+     * Ergänzt die Menüeinträge um das Profil des angemeldeten Benutzers.
+     *
+     * Ohne angemeldeten Benutzer wird eine AuthenticationException geworfen.
+     *
+     * @param  array<int|string, mixed>  $items  Bereits vorhandene Menüeinträge.
+     * @return array<int|string, mixed> Erweiterte Menüeinträge.
+     *
+     * @throws AuthenticationException Bei fehlender Anmeldung.
+     */
     public function addItems(array $items): array
     {
         $user = Auth::user() ?? throw new AuthenticationException;

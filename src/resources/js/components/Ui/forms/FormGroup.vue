@@ -31,7 +31,7 @@
         class="form-group form-field"
         :class="groupClasses"
     >
-        <value-check
+        <ValueCheck
             v-if="isCheckedItem"
             :value="value"
         />
@@ -44,7 +44,7 @@
                 v-if="preLabel"
                 :class="preLabel"
                 aria-hidden="true"
-            ></span>
+            />
             {{ label }}
             <span
                 v-if="required"
@@ -84,27 +84,55 @@
 </template>
 
 <script>
-import ValueCheck from '../elements/ValueCheck'
+import ValueCheck from '../elements/ValueCheck.vue'
 
 export default {
     name: 'FormGroup',
     components: { ValueCheck },
     props: {
-        id: String,
-        name: String,
-        label: String,
-        help: String,
-        preLabel: String,
+        id: {
+            /** @type { import('vue').PropType<string | null> } */
+            type: String,
+            default: '',
+        },
+        name: {
+            /** @type { import('vue').PropType<string | null> } */
+            type: String,
+            default: '',
+        },
+        label: {
+            /** @type { import('vue').PropType<string | null> } */
+            type: String,
+            default: '',
+        },
+        help: {
+            /** @type { import('vue').PropType<string | null> } */
+            type: String,
+            default: '',
+        },
+        preLabel: {
+            /** @type { import('vue').PropType<string | null> } */
+            type: String,
+            default: '',
+        },
         required: {
+            /** @type { import('vue').PropType<boolean> } */
             type: Boolean,
             default: false,
         },
-        value: { type: null },
+        value: {
+            type: null,
+            default: null,
+        },
         isCheckedItem: {
             type: Boolean,
             default: false,
         },
-        inputId: String,
+        inputId: {
+            /** @type {import('vue').PropType<string | null>} */
+            type: String,
+            default: '',
+        },
         error: {
             type: [String, Array],
             default: null,

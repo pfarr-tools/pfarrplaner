@@ -34,6 +34,11 @@ use App\Models\Liturgy\Item;
 use ErrorException;
 use ZipArchive;
 
+/**
+ * Baut ein SongBeamer-Ablaufpaket mit Liedern, Textfolien, Psalmen und Fremddateien.
+ *
+ * Das Paket wird als temporäres ZIP-Archiv erzeugt und an den Browser übergeben.
+ */
 class ImportableSchedule
 {
     /** @var Schedule */
@@ -106,7 +111,7 @@ class ImportableSchedule
             $this->imports[] = $file;
         }
         $this->schedule->addItem([
-            'Caption' => utf8_decode($title),
+            'Caption' => mb_convert_encoding($title, 'ISO-8859-1', 'UTF-8'),
             'Color' => SongBeamer::LOGO_COLOR,
             'FileName' => 'imports://'.basename($file),
             'Props' => [],
@@ -135,7 +140,7 @@ class ImportableSchedule
     public function addSectionTitle($title)
     {
         $this->schedule->addItem([
-            'Caption' => utf8_decode($title),
+            'Caption' => mb_convert_encoding($title, 'ISO-8859-1', 'UTF-8'),
             'Color' => '@@clWhite',
             'BGColor' => SongBeamer::LOGO_COLOR,
             'Props' => [],
@@ -152,7 +157,7 @@ class ImportableSchedule
     {
         $title = is_string($item) ? $item : $item->title;
         $this->schedule->addItem([
-            'Caption' => utf8_decode($title),
+            'Caption' => mb_convert_encoding($title, 'ISO-8859-1', 'UTF-8'),
             'Color' => '@@clGray',
             'Props' => [],
         ]);
@@ -173,7 +178,7 @@ class ImportableSchedule
             $suffix = ': '.str_replace('–', '-', is_string($reference) ? $reference : '');
         }
         $this->schedule->addItem([
-            'Caption' => utf8_decode($title.$suffix),
+            'Caption' => mb_convert_encoding($title.$suffix, 'ISO-8859-1', 'UTF-8'),
             'Color' => '@@clGray',
             'Props' => [],
         ]);
@@ -191,7 +196,7 @@ class ImportableSchedule
         $zipPath = tempnam(sys_get_temp_dir(), 'pp_sb_');
         $zip = new ZipArchive;
         $res = $zip->open($zipPath, ZipArchive::CREATE);
-        if (! $res) {
+        if ($res !== true) {
             throw new ErrorException('Could not create ZIP file at '.$zipPath);
         }
 
@@ -214,6 +219,11 @@ class ImportableSchedule
         return $zipPath;
     }
 
+    /**
+     * Gibt den Ablaufplan zurück, in den alle Einträge eingetragen werden.
+     *
+     * @return Schedule Ablaufplan des Pakets
+     */
     public function getSchedule(): Schedule
     {
         return $this->schedule;

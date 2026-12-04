@@ -28,14 +28,15 @@
 
 <template>
     <div class="liturgy-item-psalm-editor">
-        <form-input
+        <FormInput
             id="psalmEditorTitle"
-            v-model="editedElement.title"
+            :model-value="editedElement.title ?? null"
             label="Titel im Ablaufplan"
+            @update:model-value="editedElement.title = $event"
         />
         <div v-if="psalms === null">Bitte warten, Liste der Psalmen wird geladen...</div>
         <div v-else>
-            <form-selectize
+            <FormSelectize
                 name="psalm"
                 label="Psalm"
                 :value="selectedPsalm"
@@ -44,70 +45,75 @@
                 @input="handlePsalmSelection"
             />
             <div v-if="editedElement.data.psalm.id == -1 || editPsalm">
-                <form-input
+                <FormInput
                     id="psalmTitle"
+                    :model-value="editedElement.data.psalm.title ?? null"
                     label="Titel des Psalms"
-                    v-model="editedElement.data.psalm.title"
+                    @update:model-value="editedElement.data.psalm.title = $event"
                 />
-                <form-textarea
+                <FormTextarea
                     id="psalmIntro"
-                    label="Einleitende Worte"
                     v-model="editedElement.data.psalm.intro"
+                    label="Einleitende Worte"
                     placeholder="Leer lassen, wenn es keinen spezielle Einleitungstext gibt"
                 />
-                <form-textarea
+                <FormTextarea
                     id="psalmText"
-                    label="Text"
-                    rows="10"
                     v-model="editedElement.data.psalm.text"
+                    label="Text"
+                    :rows="10"
                 />
-                <form-textarea
+                <FormTextarea
                     id="psalmCopyrights"
-                    label="Copyrights"
                     v-model="editedElement.data.psalm.copyrights"
+                    label="Copyrights"
                 />
                 <div class="row">
                     <div class="col-11">
-                        <form-textarea
+                        <FormTextarea
                             id="psalmSongbook"
-                            label="Liederbuch"
                             v-model="editedElement.data.psalm.songbook"
+                            label="Liederbuch"
                         />
                     </div>
                     <div class="col-1">
-                        <form-input
+                        <FormInput
                             id="psalmSongbookAbbreviation"
+                            :model-value="editedElement.data.psalm.songbook_abbreviation ?? null"
                             label="Abkürzung"
-                            v-model="editedElement.data.psalm.songbook_abbreviation"
+                            @update:model-value="
+                                editedElement.data.psalm.songbook_abbreviation = $event
+                            "
                         />
                     </div>
                 </div>
-                <form-input
+                <FormInput
                     id="psalmReference"
+                    :model-value="editedElement.data.psalm.reference ?? null"
                     label="Liednummer"
-                    v-model="editedElement.data.psalm.reference"
+                    @update:model-value="editedElement.data.psalm.reference = $event"
                 />
                 <div class="form-group">
                     <button
+                        v-if="!editPsalm"
                         class="btn btn-sm btn-light"
                         @click.prevent="saveText"
-                        v-if="!editPsalm"
                     >
                         Als neuen Psalm speichern
                     </button>
                     <button
-                        class="btn btn-sm btn-light"
-                        @click.prevent="updateText"
                         v-if="editPsalm"
+                        class="btn btn-sm btn-light"
                         :title="
                             psalmIsDirty ? 'Es existieren ungespeicherte Änderungen am Lied.' : ''
                         "
+                        @click.prevent="updateText"
                     >
                         <span
                             v-if="psalmIsDirty"
                             class="mdi mdi-alert"
                             style="color: red"
-                        ></span>
+                        />
                         Änderungen am Psalm speichern
                     </button>
                 </div>
@@ -126,13 +132,13 @@
                     <p v-if="editedElement.data.psalm.intro">
                         <i>{{ editedElement.data.psalm.intro }}</i>
                     </p>
-                    <nl2br
+                    <Nl2br
                         v-if="editedElement.data.psalm.text"
                         tag="p"
                         :text="editedElement.data.psalm.text"
                     />
                 </div>
-                <text-stats :text="editedElement.data.psalm.text" />
+                <TextStats :text="editedElement.data.psalm.text ?? null" />
             </div>
         </div>
     </div>
@@ -141,44 +147,38 @@
 <script>
 import Nl2br from '../../Ui/Nl2br.vue'
 import FormInput from '../../Ui/forms/FormInput.vue'
-import FormSelectize from '../../Ui/forms/FormSelectize'
+import FormSelectize from '../../Ui/forms/FormSelectize.vue'
 import FormTextarea from '../../Ui/forms/FormTextarea.vue'
-import TextStats from '../Elements/TextStats'
-import TimeFields from './Elements/TimeFields'
+import TextStats from '../Elements/TextStats.vue'
+import { typedApi } from '../Types/ApiClient.js'
 
 export default {
     name: 'PsalmEditor',
     components: {
         FormTextarea,
         FormInput,
-        TimeFields,
         TextStats,
         Nl2br,
         FormSelectize,
     },
     props: {
-        element: Object,
-        service: Object,
+        element: {
+            /** @type {import('vue').PropType<import('../Types/LiturgyEditorTypes').PsalmItem>} */
+            type: Object,
+            required: true,
+        },
+        service: {
+            /** @type {import('vue').PropType<import('../Types/LiturgyEditorTypes').Service>} */
+            type: Object,
+            required: true,
+        },
         agendaMode: {
             type: Boolean,
             default: false,
         },
     },
-    /**
-     * Load existing psalms
-     * @returns {Promise<void>}
-     */
-    async created() {
-        const psalms = await this.$api().get(route('api.psalms.index'))
-        if (psalms.data) {
-            psalms.data.forEach((psalm) => {
-                psalm['name'] = this.displayTitle(psalm)
-            })
-            this.psalms = psalms.data
-        }
-    },
     data() {
-        var emptyPsalm = {
+        const emptyPsalm = {
             id: -1,
             title: '',
             intro: '',
@@ -189,22 +189,42 @@ export default {
             reference: '',
         }
 
-        if (undefined == this.element.data.psalm) {
-            this.element.data = {}
-            this.element.data['psalm'] = {}
-            this.element.data['psalm'] = emptyPsalm
+        const editedElement = {
+            ...this.element,
+            data: { ...this.element.data },
         }
-        var editedElement = this.element
+        if (editedElement.data.psalm === undefined || editedElement.data.psalm === null) {
+            editedElement.data.psalm = emptyPsalm
+        }
         return {
             editedElement: editedElement,
             emptyPsalm: emptyPsalm,
             editPsalm: false,
-            psalms: null,
+            psalms: /** @type {import('../Types/LiturgyEditorTypes').Psalm[] | null} */ (null),
             psalmIsDirty: false,
             selectedPsalm: editedElement.data.psalm.id,
         }
     },
+    /**
+     * Load existing psalms
+     * @returns {Promise<void>}
+     */
+    async created() {
+        const response = await typedApi(this.$api)().get(route('api.psalms.index'))
+        const psalms = /** @type {import('../Types/LiturgyEditorTypes').Psalm[]} */ (response.data)
+        if (psalms) {
+            psalms.forEach((psalm) => {
+                psalm['name'] = this.displayTitle(psalm)
+            })
+            this.psalms = psalms
+        }
+    },
     methods: {
+        /**
+         * Speichert die Änderungen am Ablaufelement.
+         *
+         * @returns {void}
+         */
         save: function () {
             this.$inertia.patch(
                 route('liturgy.item.update', {
@@ -212,12 +232,19 @@ export default {
                     block: this.element.liturgy_block_id,
                     item: this.element.id,
                 }),
-                this.editedElement,
+                /** @type {import('@inertiajs/core').RequestPayload} */ (
+                    /** @type {unknown} */ (this.editedElement)
+                ),
                 { preserveState: false },
             )
         },
+        /**
+         * Speichert den Psalm als neuen Eintrag in der Bibliothek.
+         *
+         * @returns {void}
+         */
         saveText() {
-            this.$api()
+            typedApi(this.$api)()
                 .post(route('api.psalms.store'), this.editedElement.data.psalm)
                 .then((response) => {
                     return response.data
@@ -230,8 +257,13 @@ export default {
                 })
             this.psalmIsDirty = false
         },
+        /**
+         * Aktualisiert den Psalm in der Bibliothek.
+         *
+         * @returns {void}
+         */
         updateText() {
-            this.$api()
+            typedApi(this.$api)()
                 .patch(
                     route('api.psalm.update', {
                         psalm: this.editedElement.data.psalm.id,
@@ -249,8 +281,14 @@ export default {
                 })
             this.psalmIsDirty = false
         },
+        /**
+         * Erzeugt die Anzeigebezeichnung eines Psalms.
+         *
+         * @param {import('../Types/LiturgyEditorTypes').Psalm} psalm Der Psalm.
+         * @returns {string} Die Anzeigebezeichnung.
+         */
         displayTitle(psalm) {
-            var title = psalm.title
+            let title = psalm.title || ''
             if (psalm.reference) {
                 title = psalm.reference + ' ' + title
             }
@@ -261,9 +299,14 @@ export default {
             }
             return title
         },
+        /**
+         * Erzeugt den zitierfähigen Text des ausgewählten Psalms.
+         *
+         * @returns {string} Der formatierte Text.
+         */
         quotableText() {
-            var text = ''
-            var title = this.displayTitle(this.editedElement.data.psalm)
+            let text = ''
+            const title = this.displayTitle(this.editedElement.data.psalm)
             if (title.trim().length > 0) {
                 text = '<b>' + title + '</b>\n\n'
             }
@@ -271,12 +314,18 @@ export default {
 
             return text
         },
+        /**
+         * Übernimmt den ausgewählten Psalm in das bearbeitete Element.
+         *
+         * @param {number | string} e ID des ausgewählten Psalms.
+         * @returns {void}
+         */
         handlePsalmSelection(e) {
             this.selectedPsalm = e
 
-            var found = false
-            this.psalms.forEach(function (psalm) {
-                if (psalm.id == e) found = psalm
+            let found = /** @type {import('../Types/LiturgyEditorTypes').Psalm | false} */ (false)
+            this.psalms?.forEach(function (psalm) {
+                if (String(psalm.id) === String(e)) found = psalm
             })
             if (found) this.editedElement.data.psalm = found
             this.psalmIsDirty = this.editPsalm

@@ -34,14 +34,14 @@
                 :list="list1"
                 item-key="id"
                 group="cities"
+                class="sortable-cities"
                 @start="drag = true"
                 @end="drag = false"
-                class="sortable-cities"
                 @change="handleChange"
             >
                 <template #item="{ element: city }">
                     <div class="sortable-city">
-                        <span class="mdi mdi-church"></span>
+                        <span class="mdi mdi-church" />
                         {{ city.name }}
                     </div>
                 </template>
@@ -54,14 +54,14 @@
                 :list="list2"
                 item-key="id"
                 group="cities"
+                class="sortable-cities"
                 @start="drag = true"
                 @end="drag = false"
-                class="sortable-cities"
                 @change="handleChange"
             >
                 <template #item="{ element: city }">
                     <div class="sortable-city sortable-city-muted">
-                        <span class="mdi mdi-church-outline"></span>
+                        <span class="mdi mdi-church-outline" />
                         {{ city.name }}
                     </div>
                 </template>
@@ -80,23 +80,39 @@ export default {
     components: {
         draggable,
     },
-    props: ['cities'],
+    props: {
+        cities: {
+            /** @type {import('vue').PropType<import('../calendarTypes').CalendarCity[]>} */
+            type: Array,
+            required: true,
+        },
+    },
     data() {
+        const pageProps = /** @type {import('../calendarTypes').CalendarPageProps} */ (
+            /** @type {unknown} */ (this.$page.props)
+        )
         return {
+            drag: false,
             list1: Object.values(this.cities),
-            list2: Object.values(this.$page.props.currentUser.data.hiddenCities),
-            user: this.$page.props.currentUser.data,
+            list2: Object.values(pageProps.currentUser.data.hiddenCities || {}),
+            user: pageProps.currentUser.data,
         }
     },
     methods: {
+        /**
+         * Veröffentlicht die neue Sortierung und speichert sie in den Nutzer-Einstellungen.
+         *
+         * @returns {void}
+         */
         handleChange() {
             EventBus.publish(new CalendarNewSortOrderEvent(this.list1))
 
-            var ids = []
-            this.list1.forEach(function (city) {
+            /** @type {import('../calendarTypes').CalendarId[]} */
+            const ids = []
+            this.list1.forEach((city) => {
                 ids.push(city.id)
             })
-            axios.post(route('setting.set', { user: this.user.id, key: 'sorted_cities' }), {
+            window.axios.post(route('setting.set', { user: this.user.id, key: 'sorted_cities' }), {
                 value: ids.join(','),
             })
         },

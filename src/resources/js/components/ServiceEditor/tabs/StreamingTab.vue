@@ -29,65 +29,69 @@
 <template>
     <div class="streaming-tab">
         <div
-            v-if="!myService.youtube_url && !creatingStream"
+            v-if="!myService['youtube_url'] && !creatingStream"
             class="alert alert-info"
         >
             Diesem Gottesdienst ist noch kein Livestream zugeordnet.
             <div
-                v-if="myService.city.google_access_token"
+                v-if="myService['city'].hasGoogleToken"
                 class="form-class"
             >
                 <button
                     class="btn btn-light"
                     @click.prevent="createLivestream"
                 >
-                    <span class="mdi mdi-youtube"></span> Jetzt auf YouTube anlegen
+                    <span class="mdi mdi-youtube" /> Jetzt auf YouTube anlegen
                 </button>
             </div>
             <hr />
-            <form-input
+            <FormInput
+                :model-value="myService['youtube_url'] ?? null"
                 label="YouTube-Adresse"
                 help="Möglichkeit zur manuellen Eingabe eines YouTube-Links"
                 name="youtube_url"
-                v-model="myService.youtube_url"
+                @update:model-value="myService['youtube_url'] = $event"
             />
         </div>
         <div v-if="creatingStream">
             <div class="alert alert-info">
-                <span class="mdi mdi-spin mdi-loading"></span> Ein Livestream wird angelegt. Bitte
+                <span class="mdi mdi-spin mdi-loading" /> Ein Livestream wird angelegt. Bitte
                 warten...
             </div>
         </div>
-        <div v-if="myService.youtube_url">
+        <div v-if="myService['youtube_url']">
             <div class="row">
                 <div class="col-md-6">
-                    <form-input
+                    <FormInput
+                        v-model="myService['youtube_url']"
                         name="youtube_url"
                         label="YouTube-URL"
-                        v-model="myService.youtube_url"
                     />
-                    <div v-if="myService.city.google_access_token">
-                        <form-input
+                    <div v-if="myService['city'].hasGoogleToken">
+                        <FormInput
+                            :model-value="myService['cc_streaming_url'] ?? null"
                             name="cc_streaming_url"
                             label="URL zu einem parallel gestreamten Kindergottesdienst"
-                            v-model="myService.cc_streaming_url"
+                            @update:model-value="myService['cc_streaming_url'] = $event"
                         />
-                        <form-input
+                        <FormInput
+                            :model-value="myService['offering_url'] ?? null"
                             name="offering_url"
                             label="URL zu einer Seite für Onlinespenden"
-                            v-model="myService.offering_url"
+                            @update:model-value="myService['offering_url'] = $event"
                         />
-                        <form-input
+                        <FormInput
+                            :model-value="myService['meeting_url'] ?? null"
                             name="meeting_url"
                             label="URL zu einer Seite für ein 'virtuelles Kirchencafé'"
-                            v-model="myService.meeting_url"
+                            @update:model-value="myService['meeting_url'] = $event"
                         />
                     </div>
                 </div>
                 <div class="col-md-6">
                     <div
+                        v-if="service['youtube_url']"
                         class="form-group"
-                        v-if="service.youtube_url"
                     >
                         <iframe
                             width="560"
@@ -104,46 +108,45 @@
                                 picture-in-picture;
                             "
                             allowfullscreen
-                        ></iframe
-                        ><br />
-                        <form-group>
+                        /><br />
+                        <FormGroup>
                             <a
                                 class="btn btn-light"
-                                :href="myService.youtube_url"
+                                :href="myService['youtube_url']"
                                 title="Öffnet das YouTube-Video in einem neuen Fenster"
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                ><span class="mdi mdi-youtube"></span> Zum Video</a
+                                ><span class="mdi mdi-youtube" /> Zum Video</a
                             >
                             <a
-                                v-if="myService.city.google_access_token"
+                                v-if="myService['city'].hasGoogleToken"
                                 class="btn btn-light"
                                 :href="dashboardUrl"
                                 title="Öffnet das  Live-Dashboard zum Stream in einem neuen Fenster"
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                ><span class="mdi mdi-video"></span> Zum Live-Dashboard</a
+                                ><span class="mdi mdi-video" /> Zum Live-Dashboard</a
                             >
-                        </form-group>
+                        </FormGroup>
                     </div>
                 </div>
             </div>
             <div
+                v-if="myService['city'].hasGoogleToken"
                 class="row"
-                v-if="myService.city.google_access_token"
             >
                 <div class="col-md-6">
-                    <form-textarea
+                    <FormTextarea
+                        v-model="myService['youtube_prefix_description']"
                         name="youtube_prefix_description"
                         label="Einleitender Text für die Beschreibung auf YouTube"
-                        v-model="myService.youtube_prefix_description"
                     />
                 </div>
                 <div class="col-md-6">
-                    <form-textarea
+                    <FormTextarea
+                        v-model="myService['youtube_postfix_description']"
                         name="youtube_postfix_description"
                         label="Ergänzender Text für die Beschreibung auf YouTube"
-                        v-model="myService.youtube_postfix_description"
                     />
                 </div>
             </div>
@@ -151,16 +154,17 @@
         <hr />
         <div class="row">
             <div class="col-md-6">
-                <form-input
+                <FormInput
+                    :model-value="myService['recording_url'] ?? null"
                     name="recording_url"
                     label="URL zu einer Audioaufzeichnung des Gottesdiensts"
-                    v-model="myService.recording_url"
+                    @update:model-value="myService['recording_url'] = $event"
                 />
             </div>
             <div class="col-md-6">
                 <audio
-                    v-if="myService.recording_url"
-                    :src="myService.recording_url"
+                    v-if="myService['recording_url']"
+                    :src="myService['recording_url']"
                     controls
                 />
             </div>
@@ -169,31 +173,71 @@
 </template>
 
 <script>
-import FormInput from '../../Ui/forms/FormInput'
-import FormTextarea from '../../Ui/forms/FormTextarea'
-import FormRadioGroup from '../../Ui/forms/FormRadioGroup'
-import FormCheck from '../../Ui/forms/FormCheck'
-import FormGroup from '../../Ui/forms/FormGroup'
+import FormInput from '../../Ui/forms/FormInput.vue'
+import FormTextarea from '../../Ui/forms/FormTextarea.vue'
+import FormGroup from '../../Ui/forms/FormGroup.vue'
+
+/**
+ * City information required for livestream creation.
+ *
+ * @typedef {Object} StreamingCity
+ * @property {boolean} [hasGoogleToken] Whether a Google access token is configured for the YouTube API.
+ * @property {string | null} [default_offering_url] Default donation URL.
+ */
+
+/**
+ * Service fields used by the streaming editor.
+ *
+ * @typedef {Object} StreamingService
+ * @property {StreamingCity} city City of the service.
+ * @property {string | number} id Service identifier.
+ * @property {string | null} [youtube_url] YouTube URL of the livestream.
+ * @property {string | null} [cc_streaming_url] URL of the parallel children's service stream.
+ * @property {string | null} [offering_url] URL for online donations.
+ * @property {string | null} [meeting_url] URL of the virtual church café.
+ * @property {string | null} [youtube_prefix_description] Intro text for the YouTube description.
+ * @property {string | null} [youtube_postfix_description] Additional text for the YouTube description.
+ * @property {string | null} [recording_url] URL of the audio recording.
+ */
 
 export default {
     name: 'StreamingTab',
     components: {
         FormGroup,
-        FormCheck,
-        FormRadioGroup,
         FormTextarea,
         FormInput,
     },
     props: {
-        service: Object,
+        service: {
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
+            type: Object,
+            required: true,
+        },
+    },
+    data() {
+        const myService = /** @type {StreamingService} */ ({ ...this.service })
+        if (!myService.offering_url) {
+            const city = /** @type {StreamingCity} */ (myService.city)
+            myService.offering_url = city.default_offering_url || null
+        }
+        return {
+            myService: myService,
+            creatingStream: false,
+        }
     },
     computed: {
+        /**
+         * Extracts the YouTube video identifier from the configured URL.
+         *
+         * @returns {string} The video identifier, or an empty string.
+         */
         videoId() {
-            var url = this.myService.youtube_url
-            if (!url) return ''
-            if (url.substr(-1) == '/') url = url.substr(0, -1)
-            var tmp = url.split('/')
-            return tmp[tmp.length - 1]
+            const value = this.myService['youtube_url']
+            if (typeof value !== 'string') return ''
+            let url = value
+            if (url.substr(-1) === '/') url = url.slice(0, -1)
+            const tmp = url.split('/')
+            return tmp[tmp.length - 1] || ''
         },
         embedUrl() {
             if (!this.videoId) return ''
@@ -204,25 +248,17 @@ export default {
             return 'https://studio.youtube.com/video/' + this.videoId + '/livestreaming'
         },
     },
-    data() {
-        var myService = this.service
-        if (!myService.offering_url) myService.offering_url = this.service.city.default_offering_url
-        return {
-            myService: myService,
-            creatingStream: false,
-        }
-    },
     methods: {
         createLivestream() {
             this.creatingStream = true
-            axios
-                .get(route('broadcast.create', { service: this.service.id, json: 1 }))
+            window.axios
+                .get(route('broadcast.create', { service: this.myService.id, json: 1 }))
                 .then((response) => {
                     return response.data
                 })
                 .then((data) => {
                     this.creatingStream = false
-                    this.myService.youtube_url = data.url
+                    this.myService['youtube_url'] = data.url
                 })
         },
     },

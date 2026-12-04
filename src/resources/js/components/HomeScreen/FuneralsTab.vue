@@ -37,7 +37,7 @@
             <span v-else>Zur Zeit sind keine Beerdigungen geplant.</span>
         </div>
         <div v-else>
-            <fake-table
+            <FakeTable
                 :columns="[2, 2, 4, 3, 1]"
                 collapsed-header="Beerdigungen"
                 :headers="[
@@ -48,33 +48,64 @@
                     '',
                 ]"
             >
-                <funeral
+                <Funeral
                     v-for="(funeral, funeralIndex) in funerals"
-                    :funeral="funeral"
                     :key="funeral.id"
+                    :funeral="funeral"
                     :show-service="true"
                     :show-pastor="true"
                     class="mb-3 p-1"
                     :class="{ 'stripe-odd': funeralIndex % 2 == 0 }"
                 />
-            </fake-table>
+            </FakeTable>
         </div>
     </div>
 </template>
 
 <script>
-import Funeral from '../ServiceEditor/rites/Funeral'
-import FakeTable from '../Ui/FakeTable'
+import Funeral from '../ServiceEditor/rites/Funeral.vue'
+import FakeTable from '../Ui/FakeTable.vue'
 export default {
     name: 'FuneralsTab',
     components: { FakeTable, Funeral },
     props: {
-        title: String,
-        description: String,
-        user: Object,
-        config: Object,
-        funerals: Array,
-        count: null,
+        title: {
+            /** @type { import('vue').PropType<string | null> } */
+            type: String,
+            default: '',
+        },
+        description: {
+            /** @type { import('vue').PropType<string | null> } */
+            type: String,
+            default: '',
+        },
+        user: {
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
+            type: Object,
+            /** Liefert ein leeres Objekt als Standardwert. */
+            default: () => ({}),
+        },
+        config: {
+            /** @type {import('vue').PropType<import('./homeScreenTypes').HomeScreenTabConfig>} */
+            type: Object,
+            /**
+             * Standardwert für die Konfiguration des Tabs.
+             */
+            default: () => ({}),
+        },
+        funerals: {
+            /** @type {import('vue').PropType<import('./homeScreenTypes').HomeScreenRite[]>} */
+            type: Array,
+            /**
+             * Standardwert für die Liste der Beerdigungen.
+             */
+            default: () => [],
+        },
+        count: {
+            /** @type {import('vue').PropType<number | null>} */
+            type: Number,
+            default: 0,
+        },
     },
 }
 </script>

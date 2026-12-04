@@ -39,6 +39,13 @@ use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
+/**
+ * Erzeugt einen leeren Dienstplan als PDF zum Ausdrucken und Eintragen.
+ *
+ * Der Bericht stellt Gottesdienste im Querformat dar und bietet der Gemeinde
+ * eine Vorlage für das Umlaufverfahren, in das Dienste handschriftlich
+ * eingetragen werden.
+ */
 class MinistrySignupSheetReport extends AbstractPDFDocumentReport
 {
     public const FILE_SIGNATURE = '50.0';
@@ -90,11 +97,11 @@ class MinistrySignupSheetReport extends AbstractPDFDocumentReport
             'end' => 'required|date_format:d.m.Y',
         ]);
         /** @var array{cities: array<int, int|string>, ministries: array<int, string>, start: string, end: string} $data */
-        $cities = [];
+        $cityRecords = [];
         foreach ($data['cities'] as $key => $id) {
-            $cities[$key] = City::findOrFail($id);
+            $cityRecords[$key] = City::findOrFail($id);
         }
-        $cities = collect($cities);
+        $cities = collect($cityRecords);
         $start = $this->requireParsedDate(Carbon::createFromFormat('d.m.Y H:i:s', $data['start'].' 0:00:00'));
         $end = $this->requireParsedDate(Carbon::createFromFormat('d.m.Y H:i:s', $data['end'].' 23:59:00'));
         $services = Service::between($start, $end)

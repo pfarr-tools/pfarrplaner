@@ -59,12 +59,17 @@ class PlanningInput extends AbstractInput
 
     public $description = 'Beliebige Dienste für einen bestimmten Zeitraum eintragen';
 
+    /**
+     * Prüft, ob der angemeldete Benutzer mindestens eine Dienstkategorie der Planungstabelle bearbeiten darf.
+     *
+     * @return bool Wahr bei einer der Berechtigungen für Pfarrer, Organist, Mesner oder weitere Beteiligte.
+     */
     public function canEdit(): bool
     {
-        return Auth::user()?->can('gd-pfarrer-bearbeiten') ||
-            Auth::user()?->can('gd-organist-bearbeiten') ||
-            Auth::user()?->can('gd-mesner-bearbeiten') ||
-            Auth::user()?->can('gd-allgemein-bearbeiten');
+        return Auth::user()?->can('gd-pfarrer-bearbeiten') === true ||
+            Auth::user()?->can('gd-organist-bearbeiten') === true ||
+            Auth::user()?->can('gd-mesner-bearbeiten') === true ||
+            Auth::user()?->can('gd-allgemein-bearbeiten') === true;
     }
 
     /**
@@ -100,35 +105,35 @@ class PlanningInput extends AbstractInput
         foreach ($reqMinistries as $ministry) {
             switch ($ministry) {
                 case 'P':
-                    if (Auth::user()?->can('gd-pfarrer-bearbeiten')) {
+                    if (Auth::user()?->can('gd-pfarrer-bearbeiten') === true) {
                         /** @var string $label */
                         $label = config('labels.pastor');
                         $ministries[$ministry] = $label;
                     }
                     break;
                 case 'O':
-                    if (Auth::user()?->can('gd-organist-bearbeiten')) {
+                    if (Auth::user()?->can('gd-organist-bearbeiten') === true) {
                         /** @var string $label */
                         $label = config('labels.organist');
                         $ministries[$ministry] = $label;
                     }
                     break;
                 case 'M':
-                    if (Auth::user()?->can('gd-mesner-bearbeiten')) {
+                    if (Auth::user()?->can('gd-mesner-bearbeiten') === true) {
                         /** @var string $label */
                         $label = config('labels.sacristan');
                         $ministries[$ministry] = $label;
                     }
                     break;
                 case 'A':
-                    if (Auth::user()?->can('gd-allgemein-bearbeiten')) {
+                    if (Auth::user()?->can('gd-allgemein-bearbeiten') === true) {
                         $ministries[$ministry] = 'Weitere Beteiligte';
                     }
                     break;
                 default:
-                    if (Auth::user()?->can('gd-allgemein-bearbeiten') || Auth::user()?->can(
+                    if (Auth::user()?->can('gd-allgemein-bearbeiten') === true || Auth::user()?->can(
                         'gd-freie-dienste-bearbeiten'
-                    )) {
+                    ) === true) {
                         $ministries[$ministry] = $ministry;
                     }
             }
@@ -169,7 +174,7 @@ class PlanningInput extends AbstractInput
             ->inCities($setup['cities'])
             ->ordered();
 
-        if (count($setup['locations'] ?? [])) {
+        if (count($setup['locations'] ?? []) > 0) {
             $query->whereIn('services.location_id', $setup['locations']);
         }
 
@@ -219,7 +224,7 @@ class PlanningInput extends AbstractInput
         }
 
         $service->participants()->sync([]);
-        if (count($participants)) {
+        if (count($participants) > 0) {
             foreach ($participants as $category => $participant) {
                 $service->participants()->attach($participant);
             }

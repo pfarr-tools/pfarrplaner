@@ -119,9 +119,10 @@ trait TracksChangesTrait
             return $value->format('Y-m-d\TH:i:s.uP');
         }
         if ($value instanceof Arrayable) {
-            $value = $value->toArray();
-        } elseif ($value instanceof JsonSerializable) {
-            $value = $value->jsonSerialize();
+            return $this->normalizeSnapshotValue($value->toArray());
+        }
+        if ($value instanceof JsonSerializable) {
+            return $this->normalizeSnapshotValue($value->jsonSerialize());
         }
 
         if (is_array($value)) {
@@ -136,7 +137,19 @@ trait TracksChangesTrait
 
             if (array_is_list($value) && $value !== [] && $this->containsIdentifiableRecords($value)) {
                 /** @var list<array{id: mixed}> $value */
-                usort($value, fn (array $left, array $right): int => $left['id'] <=> $right['id']);
+                usort($value, static function (array $left, array $right): int {
+                    $leftId = $left['id'];
+                    $rightId = $right['id'];
+
+                    if (is_int($leftId) && is_int($rightId)) {
+                        return $leftId <=> $rightId;
+                    }
+                    if (is_string($leftId) && is_string($rightId)) {
+                        return strcmp($leftId, $rightId);
+                    }
+
+                    return 0;
+                });
             } else {
                 ksort($value, SORT_STRING);
             }

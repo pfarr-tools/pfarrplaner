@@ -37,21 +37,21 @@
             <span v-else>Zur Zeit sind keine Taufen geplant.</span>
         </div>
         <div v-else>
-            <fake-table
+            <FakeTable
                 :columns="[2, 2, 4, 3, 1]"
                 collapsed-header="Taufen"
                 :headers="['Gottesdienst', 'Täufling', 'Informationen zur Taufe', 'Dokumente', '']"
             >
-                <baptism
+                <Baptism
                     v-for="(baptism, baptismIndex) in baptisms"
-                    :baptism="baptism"
                     :key="baptism.id"
+                    :baptism="baptism"
                     :show-service="true"
                     :show-pastor="true"
                     class="mb-3 p-1"
                     :class="{ 'stripe-odd': baptismIndex % 2 == 0 }"
                 />
-            </fake-table>
+            </FakeTable>
         </div>
 
         <hr />
@@ -64,37 +64,68 @@
             Zur Zeit gibt es keine offenen Taufanfragen.
         </div>
         <div v-else>
-            <fake-table
+            <FakeTable
                 :columns="[2, 4, 3, 1]"
                 collapsed-header="Taufanfragen"
                 :headers="['Täufling', 'Informationen zur Taufe', 'Dokumente', '']"
             >
-                <baptism
+                <Baptism
                     v-for="(baptism, baptismIndex) in baptismRequests"
-                    :baptism="baptism"
                     :key="baptism.id"
+                    :baptism="baptism"
                     class="mb-3 p-1"
                     :class="{ 'stripe-odd': baptismIndex % 2 == 0 }"
                 />
-            </fake-table>
+            </FakeTable>
         </div>
     </div>
 </template>
 
 <script>
-import Baptism from '../ServiceEditor/rites/Baptism'
-import FakeTable from '../Ui/FakeTable'
+import Baptism from '../ServiceEditor/rites/Baptism.vue'
+import FakeTable from '../Ui/FakeTable.vue'
 
 export default {
     name: 'BaptismsTab',
     components: { FakeTable, Baptism },
     props: {
-        title: String,
-        description: String,
-        user: Object,
-        config: Object,
-        baptisms: Array,
-        baptismRequests: Array,
+        title: {
+            /** @type { import('vue').PropType<string | null> } */
+            type: String,
+            default: '',
+        },
+        description: {
+            type: String,
+            default: '',
+        },
+        user: {
+            type: Object,
+            default: null,
+        },
+        config: {
+            /** @type {import('vue').PropType<import('./homeScreenTypes').HomeScreenTabConfig>} */
+            type: Object,
+            /**
+             * Liefert als Standardwert ein leeres Objekt.
+             */
+            default: () => ({}),
+        },
+        baptisms: {
+            /** @type {import('vue').PropType<import('./homeScreenTypes').HomeScreenRite[]>} */
+            type: Array,
+            /**
+             * Liefert als Standardwert eine leere Liste.
+             */
+            default: () => [],
+        },
+        baptismRequests: {
+            /** @type {import('vue').PropType<import('./homeScreenTypes').HomeScreenRite[]>} */
+            type: Array,
+            /**
+             * Liefert als Standardwert eine leere Liste.
+             */
+            default: () => [],
+        },
     },
 }
 </script>

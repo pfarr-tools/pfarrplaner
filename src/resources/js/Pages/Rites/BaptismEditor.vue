@@ -27,7 +27,7 @@
   -->
 
 <template>
-    <admin-layout :title="'Taufe von ' + baptism.candidate_name">
+    <admin-layout :title="'Taufe von ' + baptismRecord.candidate_name">
         <template #after-flash>
             <AutoSaveNotice
                 :draft-available="Boolean(autoSaveDraft && !autoSaveDraftHandled)"
@@ -39,54 +39,57 @@
         <template #navbar-left>
             <button
                 class="btn btn-primary"
-                @click.prevent="saveBaptism"
                 title="Speichern"
+                @click.prevent="saveBaptism"
             >
-                <span class="d-inline d-md-none mdi mdi-content-save"></span>
+                <span class="d-inline d-md-none mdi mdi-content-save" />
                 <span class="d-none d-md-inline">Speichern</span></button
             >&nbsp;
             <button
                 v-if="myBaptism.id"
                 class="btn btn-danger"
-                @click.prevent="deleteBaptism"
                 title="Löschen"
+                @click.prevent="deleteBaptism"
             >
-                <span class="d-inline d-md-none mdi mdi-delete"></span>
+                <span class="d-inline d-md-none mdi mdi-delete" />
                 <span class="d-none d-md-inline">Löschen</span>
             </button>
         </template>
         <template #tab-headers>
-            <tab-headers>
-                <tab-header
-                    title="Allgemeines"
+            <TabHeaders>
+                <TabHeader
                     id="home"
+                    title="Allgemeines"
                     :active-tab="activeTab"
                     :is-checked-item="true"
-                    :check-value="!myBaptism.needs_dimissorial || myBaptism.dimissorial_received"
+                    :check-value="
+                        !myBaptism.needs_dimissorial || myBaptism.dimissorial_received ? 1 : 0
+                    "
                 />
-                <tab-header
-                    title="Vorbereitung"
+                <TabHeader
                     id="prep"
+                    title="Vorbereitung"
                     :active-tab="activeTab"
                     :is-checked-item="true"
-                    :check-value="prepChecks()"
+                    :check-value="prepChecks() ? 1 : 0"
                 />
-                <tab-header
-                    title="Dateien"
+                <TabHeader
                     id="attachments"
+                    title="Dateien"
                     :active-tab="activeTab"
-                    :count="myBaptism.attachments.length + Object.keys(attachments).length"
+                    :count="myBaptism.attachments.length + Object.keys(autoAttachments).length"
                 />
-            </tab-headers>
+            </TabHeaders>
         </template>
-        <tabs>
-            <tab
+        <Tabs>
+            <Tab
                 id="home"
                 :active-tab="activeTab"
             >
                 <fieldset>
                     <legend>Gottesdienst</legend>
-                    <form-selectize
+                    <FormSelectize
+                        v-model="myBaptism.service_id"
                         label="Taufgottesdienst"
                         name="service_id"
                         :options="services"
@@ -94,12 +97,11 @@
                         title-key="name"
                         help="Leer lassen, um dies als Taufanfrage einzuordnen"
                         :settings="myServicePickerConfig"
-                        v-model="myBaptism.service_id"
                     />
-                    <form-selectize
+                    <FormSelectize
+                        v-model="myBaptism.city_id"
                         label="Kirchengemeinde"
                         :options="cities"
-                        v-model="myBaptism.city_id"
                         id-key="id"
                         title-key="name"
                         name="city_id"
@@ -109,91 +111,91 @@
                     <legend>Täufling</legend>
                     <div class="row">
                         <div class="col-md-6">
-                            <form-input
+                            <FormInput
+                                v-model="myBaptism.candidate_name"
                                 name="candidate_name"
                                 label="Name des Täuflings"
-                                v-model="myBaptism.candidate_name"
                             />
                         </div>
                         <div class="col-md-6">
-                            <form-group label="Zu verwendendes Pronomen">
+                            <FormGroup label="Zu verwendendes Pronomen">
                                 <div>
                                     <div
-                                        class="form-check-inline"
-                                        v-for="(pronounSet, pronounSetIndex) in pronounSets"
+                                        v-for="pronounSet in pronounSetList"
                                         :key="'pronouns_' + pronounSet.key"
+                                        class="form-check-inline"
                                     >
                                         <label class="form-check-label">
                                             <input
+                                                v-model="myBaptism.pronoun_set"
                                                 type="radio"
                                                 class="form-check-input"
-                                                v-model="myBaptism.pronoun_set"
                                                 :value="pronounSet.key"
                                             />{{ pronounSet.label }}
                                         </label>
                                     </div>
                                 </div>
-                            </form-group>
+                            </FormGroup>
                         </div>
                     </div>
                     <div class="row">
                         <div class="col-md-6">
-                            <form-date-picker
+                            <FormDatePicker
+                                v-model="myBaptism.dob"
                                 label="Geburtsdatum"
                                 name="dob"
-                                v-model="myBaptism.dob"
                                 :config="myDatePickerConfig"
                             />
                         </div>
                         <div class="col-md-6">
-                            <form-input
+                            <FormInput
+                                v-model="myBaptism.birth_place"
                                 label="Geburtsort"
                                 name="birth_place"
-                                v-model="myBaptism.birth_place"
                             />
                         </div>
                     </div>
-                    <form-input
-                        label="Adresse"
+                    <FormInput
                         v-model="myBaptism.candidate_address"
+                        label="Adresse"
                     />
                     <div class="row">
                         <div class="col-md-6">
-                            <form-input
+                            <FormInput
+                                v-model="myBaptism.candidate_zip"
                                 name="candidate_zip"
                                 label="PLZ"
-                                v-model="myBaptism.candidate_zip"
                             />
                         </div>
                         <div class="col-md-6">
-                            <form-input
+                            <FormInput
+                                v-model="myBaptism.candidate_city"
                                 name="candidate_city"
                                 label="Ort"
-                                v-model="myBaptism.candidate_city"
                             />
                         </div>
                     </div>
                     <div class="row">
                         <div class="col-md-6">
-                            <form-input
+                            <FormInput
+                                v-model="myBaptism.candidate_phone"
                                 name="candidate_phone"
                                 label="Telefon"
-                                v-model="myBaptism.candidate_phone"
                             />
                         </div>
                         <div class="col-md-6">
-                            <form-input
+                            <FormInput
+                                v-model="myBaptism.candidate_email"
                                 name="candidate_email"
                                 label="E-Mailadresse"
-                                v-model="myBaptism.candidate_email"
                                 type="email"
                             />
                         </div>
                     </div>
                 </fieldset>
-                <dimissorial-form-part :parent="myBaptism" />
-            </tab>
-            <tab
+                <DimissorialFormPart :parent="myBaptism" />
+            </Tab>
+            <Tab
                 id="prep"
                 :active-tab="activeTab"
             >
@@ -201,28 +203,28 @@
                     <legend>Erstkontakt</legend>
                     <div class="row">
                         <div class="col-md-4">
-                            <form-input
+                            <FormInput
+                                v-model="myBaptism.first_contact_with"
                                 name="first_contact_with"
                                 label="Erstkontakt mit"
-                                v-model="myBaptism.first_contact_with"
-                                is-checked-item="1"
+                                :is-checked-item="true"
                             />
                         </div>
                         <div class="col-md-4">
-                            <form-date-picker
+                            <FormDatePicker
+                                v-model="myBaptism.first_contact_on"
                                 label="Datum"
                                 :is-checked-item="true"
                                 name="first_contact_on"
-                                v-model="myBaptism.first_contact_on"
                                 :config="myDatePickerConfig"
                             />
                         </div>
                         <div class="col-md-4">
-                            <form-date-picker
+                            <FormDatePicker
+                                v-model="myBaptism.appointment"
                                 label="Taufgespräch"
                                 :is-checked-item="true"
                                 name="appointment"
-                                v-model="myBaptism.appointment"
                                 :config="myDateTimePickerConfig"
                             />
                         </div>
@@ -230,17 +232,17 @@
                 </fieldset>
                 <fieldset>
                     <legend>Wichtige Informationen</legend>
-                    <form-bible-reference-input
+                    <FormBibleReferenceInput
+                        v-model="myBaptism.text"
                         name="text"
                         label="Taufspruch"
-                        v-model="myBaptism.text"
                         is-checked-item="1"
                         :sources="{}"
                     />
-                    <form-textarea
+                    <FormTextarea
+                        v-model="myBaptism.notes"
                         name="notes"
                         label="Notizen aus dem Taufgespräch"
-                        v-model="myBaptism.notes"
                     />
                 </fieldset>
                 <fieldset>
@@ -254,60 +256,60 @@
                             hier hochladen:
                         </p>
                         <form-file-uploader
+                            v-model="myBaptism.attachments"
                             :single="true"
                             :parent="myBaptism"
-                            :upload-route="route('baptism.attach', this.myBaptism.id)"
+                            :upload-route="route('baptism.attach', { baptism: myBaptism.id })"
                             title="Anmeldeformular"
-                            v-model="myBaptism.attachments"
                         />
                     </div>
                     <div v-else>
-                        <checked-process-item
-                            check="1"
+                        <CheckedProcessItem
+                            :check="true"
                             positive="Anmeldedaten aufgenommen und Anmeldeformular erstellt"
                         />
-                        <form-check
-                            label="Anmeldung unterschrieben"
+                        <FormCheck
                             v-model="myBaptism.signed"
+                            label="Anmeldung unterschrieben"
                             name="signed"
-                            is-checked-item="1"
+                            :is-checked-item="true"
                         />
-                        <form-check
-                            label="Urkunden erstellt"
+                        <FormCheck
                             v-model="myBaptism.docs_ready"
+                            label="Urkunden erstellt"
                             name="ready"
-                            is-checked-item="1"
+                            :is-checked-item="true"
                         />
-                        <form-input
-                            label="Urkunden hinterlegt"
+                        <FormInput
                             v-model="myBaptism.docs_where"
+                            label="Urkunden hinterlegt"
                             name="docs_where"
                             class="mt-3"
                             help="Wo sind die Unterlagen hinterlegt?"
-                            is-checked-item="1"
+                            :is-checked-item="true"
                         />
                     </div>
-                    <form-check
+                    <FormCheck
+                        v-model="myBaptism.processed"
                         name="processed"
                         label="Kirchenbucheintrag abgeschlossen"
-                        v-model="myBaptism.processed"
                         is-checked-item
                     />
                 </fieldset>
-            </tab>
-            <tab
+            </Tab>
+            <Tab
                 id="attachments"
                 :active-tab="activeTab"
             >
                 <fieldset>
                     <legend>Angehängte Dateien</legend>
-                    <fake-attachment
-                        v-for="(attachment, attachmentIndex) in attachments"
+                    <FakeAttachment
+                        v-for="(attachment, attachmentIndex) in autoAttachments"
+                        :key="'_auto_attachment_' + attachmentIndex"
                         :title="attachment.title"
                         :icon="attachment.icon"
                         :description="attachment.description"
                         :extension="attachment.extension"
-                        :key="'_auto_attachment_' + attachmentIndex"
                         :use-inertia="attachment.hasSetup"
                         :href="
                             route(
@@ -320,18 +322,18 @@
                             )
                         "
                     />
-                    <attachment-list
+                    <AttachmentList
+                        :key="myBaptism.attachments.length"
                         v-model="myBaptism.attachments"
                         delete-route-name="baptism.detach"
                         :parent-object="myBaptism"
                         parent-type="baptism"
-                        :upload-route="route('baptism.attach', myBaptism.id)"
+                        :upload-route="route('baptism.attach', { baptism: myBaptism.id })"
                         chunk-upload-route="/api/attachment-uploads"
                         :chunk-target="{
                             target_type: 'App\\Models\\Rites\\Baptism',
                             target_id: myBaptism.id,
                         }"
-                        :key="myBaptism.attachments.length"
                     />
                 </fieldset>
                 <fieldset>
@@ -343,8 +345,8 @@
                         >
                     </div>
                 </fieldset>
-            </tab>
-        </tabs>
+            </Tab>
+        </Tabs>
     </admin-layout>
 </template>
 
@@ -353,21 +355,21 @@ import { useForm } from '@inertiajs/vue3'
 import __ from 'lodash'
 import AutoSaveNotice from '../../components/RiteEditors/AutoSaveNotice.vue'
 import { clearRiteDraft, getRiteDraft, saveRiteDraft } from '../../helpers/riteAutoSave'
-import TabHeaders from '../../components/Ui/tabs/tabHeaders'
-import TabHeader from '../../components/Ui/tabs/tabHeader'
-import FormGroup from '../../components/Ui/forms/FormGroup'
-import FormInput from '../../components/Ui/forms/FormInput'
-import Tab from '../../components/Ui/tabs/tab'
-import Tabs from '../../components/Ui/tabs/tabs'
-import FormCheck from '../../components/Ui/forms/FormCheck'
-import FormSelectize from '../../components/Ui/forms/FormSelectize'
-import AttachmentList from '../../components/Ui/elements/AttachmentList'
-import CheckedProcessItem from '../../components/Ui/elements/CheckedProcessItem'
-import FormTextarea from '../../components/Ui/forms/FormTextarea'
-import DimissorialFormPart from '../../components/RiteEditors/DimissorialFormPart'
-import FormBibleReferenceInput from '../../components/Ui/forms/FormBibleReferenceInput'
+import TabHeaders from '../../components/Ui/tabs/tabHeaders.vue'
+import TabHeader from '../../components/Ui/tabs/tabHeader.vue'
+import FormGroup from '../../components/Ui/forms/FormGroup.vue'
+import FormInput from '../../components/Ui/forms/FormInput.vue'
+import Tab from '../../components/Ui/tabs/tab.vue'
+import Tabs from '../../components/Ui/tabs/tabs.vue'
+import FormCheck from '../../components/Ui/forms/FormCheck.vue'
+import FormSelectize from '../../components/Ui/forms/FormSelectize.vue'
+import AttachmentList from '../../components/Ui/elements/AttachmentList.vue'
+import CheckedProcessItem from '../../components/Ui/elements/CheckedProcessItem.vue'
+import FormTextarea from '../../components/Ui/forms/FormTextarea.vue'
+import DimissorialFormPart from '../../components/RiteEditors/DimissorialFormPart.vue'
+import FormBibleReferenceInput from '../../components/Ui/forms/FormBibleReferenceInput.vue'
 import FakeAttachment from '../../components/Ui/elements/FakeAttachment.vue'
-import FormDatePicker from '../../components/Ui/forms/FormDatePicker'
+import FormDatePicker from '../../components/Ui/forms/FormDatePicker.vue'
 
 /**
  * Formats a date value for the baptism form.
@@ -392,10 +394,11 @@ function formatDateTimeValue(value) {
 }
 
 /**
- * Prepares a baptism record for editing.
- * @param {Object} baptism Baptism record.
- * @param {string} currentUserName Current user's name.
- * @returns {Object} Formatted baptism form data.
+ * Bereitet eine Taufe für die Bearbeitung vor.
+ *
+ * @param {import('./Types/RiteTypes').BaptismFormData} baptism Taufeintrag.
+ * @param {string} currentUserName Name des aktuellen Benutzers.
+ * @returns {import('./Types/RiteTypes').BaptismFormData} Aufbereitete Formulardaten.
  */
 function formatBaptismForForm(baptism, currentUserName) {
     const formData = __.cloneDeep(baptism)
@@ -411,6 +414,30 @@ function formatBaptismForForm(baptism, currentUserName) {
 
     return formData
 }
+
+/**
+ * Liefert ein leeres Array als Standardwert für Options-Properties.
+ *
+ * @returns {Array<unknown>} Ein neues, leeres Array.
+ */
+const emptyArrayDefault = () => []
+
+/**
+ * Liefert ein leeres Objekt als Standardwert für Options-Properties.
+ *
+ * @returns {Object} Ein neues, leeres Objekt.
+ */
+const emptyObjectDefault = () => ({})
+
+/**
+ * @typedef {Object} AutoAttachment
+ * @property {string} title Angezeigter Name des generierten Anhangs.
+ * @property {string | null} icon Symbolklasse des Anhangs.
+ * @property {string | null} description Beschreibung des Anhangs.
+ * @property {string | null} extension Dateiendung des Anhangs.
+ * @property {boolean} hasSetup Zusätzliche Einstellungen vorhanden.
+ * @property {string | number} key Kennung für den Einstellungsaufruf.
+ */
 
 export default {
     name: 'BaptismEditor',
@@ -432,12 +459,47 @@ export default {
         TabHeader,
         TabHeaders,
     },
-    props: ['baptism', 'services', 'cities', 'pronounSets', 'attachments'],
+    props: {
+        baptism: {
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
+            type: Object,
+            default: emptyObjectDefault,
+        },
+        services: {
+            /** @type { import('vue').PropType<unknown[]> } */
+            type: Array,
+            default: emptyArrayDefault,
+        },
+        cities: {
+            /** @type { import('vue').PropType<unknown[]> } */
+            type: Array,
+            default: emptyArrayDefault,
+        },
+        pronounSets: {
+            /** @type { import('vue').PropType<unknown[]> } */
+            type: Array,
+            default: emptyArrayDefault,
+        },
+        attachments: {
+            /** @type { import('vue').PropType<unknown[]> } */
+            type: Array,
+            default: emptyArrayDefault,
+        },
+    },
     data() {
-        const myBaptism = useForm(
-            formatBaptismForForm(this.baptism, this.$page.props.currentUser.data.name),
+        const pageProps = /** @type {import('../Inputs/Types/PageTypes').PageProps} */ (
+            /** @type {unknown} */ (this.$page.props)
         )
-        const autoSaveDraft = getRiteDraft('baptisms', this.baptism.id)
+        const baptismData = /** @type {import('./Types/RiteTypes').BaptismFormData} */ (
+            /** @type {unknown} */ (this.baptism)
+        )
+        const myBaptism = useForm(
+            formatBaptismForForm(baptismData, pageProps.currentUser.data.name),
+        )
+        const autoSaveDraft =
+            /** @type {import('./Types/RiteTypes').RiteDraft<import('./Types/RiteTypes').BaptismFormData> | null} */ (
+                getRiteDraft('baptisms', baptismData.id)
+            )
         return {
             myDatePickerConfig: {
                 locale: 'de',
@@ -467,7 +529,7 @@ export default {
             myBaptism: myBaptism,
             autoSaveDraft,
             autoSaveDraftHandled: !autoSaveDraft,
-            autoSaveTimer: null,
+            autoSaveTimer: /** @type {number | null} */ (null),
             autoSavePending: false,
             autoSaveQueued: false,
             autoSaveStatus: '',
@@ -475,13 +537,44 @@ export default {
         }
     },
     computed: {
+        /**
+         * Liefert die Taufe mit dem Vertragstyp des Formulars.
+         *
+         * @returns {import('./Types/RiteTypes').BaptismFormData} Taufeintrag.
+         */
+        baptismRecord() {
+            return /** @type {import('./Types/RiteTypes').BaptismFormData} */ (
+                /** @type {unknown} */ (this.baptism)
+            )
+        },
+        /**
+         * Liefert die Fürwort-Sets als konkrete Datensätze.
+         *
+         * @returns {import('./Types/RiteTypes').PronounSet[]} Fürwort-Sets.
+         */
+        pronounSetList() {
+            return /** @type {import('./Types/RiteTypes').PronounSet[]} */ (
+                /** @type {unknown} */ (this.pronounSets)
+            )
+        },
+        /**
+         * Liefert die automatisch erzeugten Anhänge als konkrete Datensätze.
+         *
+         * @returns {AutoAttachment[]} Generierte Anhänge.
+         */
+        autoAttachments() {
+            return /** @type {AutoAttachment[]} */ (/** @type {unknown} */ (this.attachments))
+        },
         autoSaveSnapshot() {
             return JSON.stringify(this.prepareBaptismForm())
         },
         hasRegistrationForm() {
-            var found = false
-            this.myBaptism.attachments.forEach((attachment) => {
-                found = found || attachment.title == 'Anmeldeformular'
+            let found = false
+            const attachments = /** @type {import('./Types/RiteTypes').RiteAttachment[]} */ (
+                this.myBaptism.attachments
+            )
+            attachments.forEach((attachment) => {
+                found = found || attachment.title === 'Anmeldeformular'
             })
             return found
         },
@@ -496,15 +589,27 @@ export default {
     },
     beforeUnmount() {
         window.removeEventListener('online', this.retryAutoSave)
-        window.clearTimeout(this.autoSaveTimer)
+        if (this.autoSaveTimer !== null) window.clearTimeout(this.autoSaveTimer)
         if (this.hasUnsavedChanges) this.persistAutoSaveDraft(this.autoSaveSnapshot)
     },
     methods: {
+        /**
+         * Speichert einen Formular-Snapshot lokal als Entwurf.
+         *
+         * @param {string} snapshot Serialisierte Formulardaten.
+         * @returns {void}
+         */
         persistAutoSaveDraft(snapshot) {
             const data = JSON.parse(snapshot)
             saveRiteDraft('baptisms', this.myBaptism.id, data)
             this.autoSaveDraft = { data, updatedAt: new Date().toISOString() }
         },
+        /**
+         * Veranlasst das entprellte Speichern eines Formular-Snapshots.
+         *
+         * @param {string} snapshot Serialisierte Formulardaten.
+         * @returns {void}
+         */
         queueAutoSave(snapshot) {
             if (!this.autoSaveDraftHandled) return
             this.hasUnsavedChanges = true
@@ -515,9 +620,15 @@ export default {
                 return
             }
             this.autoSaveStatus = 'Änderungen werden gespeichert …'
-            window.clearTimeout(this.autoSaveTimer)
+            if (this.autoSaveTimer !== null) window.clearTimeout(this.autoSaveTimer)
             this.autoSaveTimer = window.setTimeout(() => this.syncAutoSave(snapshot), 1000)
         },
+        /**
+         * Synchronisiert einen Formular-Snapshot mit dem Server.
+         *
+         * @param {string} snapshot Serialisierte Formulardaten.
+         * @returns {Promise<void>}
+         */
         async syncAutoSave(snapshot) {
             if (this.autoSavePending) {
                 this.autoSaveQueued = true
@@ -538,7 +649,8 @@ export default {
             } catch (error) {
                 this.autoSaveStatus =
                     'Änderungen sind auf diesem Gerät gesichert; Synchronisierung fehlgeschlagen.'
-                if (!error.response && window.navigator.onLine) {
+                const requestError = /** @type {{ response?: unknown }} */ (error)
+                if (!requestError.response && window.navigator.onLine) {
                     this.autoSaveTimer = window.setTimeout(
                         () => this.syncAutoSave(this.autoSaveSnapshot),
                         5000,
@@ -552,23 +664,47 @@ export default {
                 }
             }
         },
+        /**
+         * Versucht einen lokalen Entwurf erneut zu synchronisieren.
+         *
+         * @returns {void}
+         */
         retryAutoSave() {
             if (!this.autoSaveDraftHandled || !this.autoSaveDraft) return
             this.syncAutoSave(JSON.stringify(this.autoSaveDraft.data))
         },
+        /**
+         * Stellt einen lokal gespeicherten Entwurf wieder her.
+         *
+         * @returns {void}
+         */
         restoreAutoSaveDraft() {
             if (!this.autoSaveDraft) return
             this.autoSaveDraftHandled = true
+            const pageProps = /** @type {import('../Inputs/Types/PageTypes').PageProps} */ (
+                /** @type {unknown} */ (this.$page.props)
+            )
             const restored = formatBaptismForForm(
                 { ...this.myBaptism.data(), ...this.autoSaveDraft.data },
-                this.$page.props.currentUser.data.name,
+                pageProps.currentUser.data.name,
+            )
+            const form = /** @type {Record<string, unknown>} */ (
+                /** @type {unknown} */ (this.myBaptism)
+            )
+            const source = /** @type {Record<string, unknown>} */ (
+                /** @type {unknown} */ (restored)
             )
             Object.keys(restored).forEach((key) => {
-                if (!['id', 'attachments'].includes(key)) this.myBaptism[key] = restored[key]
+                if (!['id', 'attachments'].includes(key)) form[key] = source[key]
             })
             this.myBaptism.clearErrors()
             this.autoSaveStatus = 'Entwurf wiederhergestellt.'
         },
+        /**
+         * Verwirft einen lokal gespeicherten Entwurf.
+         *
+         * @returns {void}
+         */
         discardAutoSaveDraft() {
             if (this.autoSaveDraft) {
                 clearRiteDraft(

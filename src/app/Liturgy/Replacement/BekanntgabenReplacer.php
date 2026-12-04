@@ -35,11 +35,24 @@ use App\Imports\OPEventsImport;
 use App\Models\Service;
 use App\Tools\StringTool;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
 
+/**
+ * Ersetzt den Platzhalter für Bekanntgaben durch Opferdank und eine Terminvorschau der laufenden Woche.
+ *
+ * Dazu werden Gottesdienste, Kalendertermine und Veranstaltungen der Kirchengemeinde kombiniert.
+ */
 class BekanntgabenReplacer extends AbstractReplacer
 {
     protected $description = 'Setzt automatisch die tagesaktuellen Bekanntgaben ein.';
 
+    /**
+     * Erzeugt den Bekanntgabentext mit Opferdank, Spendenzweck und den Terminen bis zum nächsten Sonntag.
+     *
+     * Termine werden nach Tagen gruppiert; Kinderkirche wird als eigener Eintrag ausgegeben.
+     *
+     * @return string Bekanntgabentext mit Zeilenumbrüchen
+     */
     protected function getReplacementText(): string
     {
         $service = $this->service;
@@ -62,10 +75,12 @@ class BekanntgabenReplacer extends AbstractReplacer
         $lastServiceDate = null;
         $offeringAmount = 0;
         foreach ($lastServices as $lastService) {
-            if ($lastServiceDate === null) {
-                $lastServiceDate = $lastService->trueDate();
+            $serviceDate = $lastService->trueDate();
+            if ($serviceDate === null) {
+                continue;
             }
-            if ($lastServiceDate != $lastService->date) {
+            $lastServiceDate ??= $serviceDate;
+            if (! $serviceDate->equalTo($lastServiceDate)) {
                 continue;
             }
             $x = trim(strtr((string) $lastService->offering_amount, [',' => '.', '€' => '']));
@@ -78,7 +93,7 @@ class BekanntgabenReplacer extends AbstractReplacer
             ->displayable()
             ->whereHas(
                 'day',
-                function ($query) use ($service, $nextWeek, $city) {
+                function (Builder $query) use ($service, $nextWeek, $city) {
                     $query->where('date', '>=', $service->trueDate());
                     $query->where('date', '<=', $nextWeek);
                     $query->where('city_id', $city->id);
@@ -100,7 +115,7 @@ class BekanntgabenReplacer extends AbstractReplacer
         $fmt = new \NumberFormatter('de_DE', \NumberFormatter::CURRENCY);
 
         $text = 'Herzlichen Dank für das Opfer der Gottesdienste vom '
-            .$lastServiceDate?->format('d.m.Y').' in Höhe von '
+            .($lastServiceDate?->format('d.m.Y') ?? '').' in Höhe von '
             .$fmt->formatCurrency($offeringAmount, 'EUR').'.'
             .PHP_EOL.PHP_EOL;
 
@@ -129,12 +144,12 @@ class BekanntgabenReplacer extends AbstractReplacer
                     $place = $event['place'] ?? '';
                     $eventPlace = is_scalar($place) ? (string) $place : '';
                 }
-                $dateFormat = $ctr ? '%A, %d. %B' : '%A, %d. %B %Y';
+                $dateFormat = $ctr > 0 ? 'dddd, D. MMMM' : 'dddd, D. MMMM YYYY';
                 $done = false;
 
                 if (is_array($event)) {
                     if ($service->trueDate()->format('Ymd') == $eventStart->format('Ymd')) {
-                        if ($event['allDay'] ?? false) {
+                        if ((bool) ($event['allDay'] ?? false)) {
                             $text .= $this->renderParagraph($eventTitle);
                             $done = true;
                         }
@@ -150,23 +165,21 @@ class BekanntgabenReplacer extends AbstractReplacer
 
                         $text .= $this->renderParagraph(
                             ($service->trueDate()->format('Ymd') == $eventStart->format('Ymd')) ?
-                                'Heute' : (string) strftime($dateFormat, $eventStart->getTimestamp())
+                                'Heute' : Carbon::parse($eventStart)->setTimezone('Europe/Berlin')->isoFormat($dateFormat)
                         );
                     }
 
                     if (is_array($event)) {
+                        $eventTime = Carbon::parse($eventStart)->setTimezone('Europe/Berlin')->format('H.i').' Uhr';
                         $text .= $this->renderParagraph(
-                            (isset($event['allDay']) && $event['allDay']) ? '' : strftime(
-                                '%H.%M Uhr',
-                                $eventStart->getTimestamp()
-                            )."\t".trim(
+                            (isset($event['allDay']) && (bool) $event['allDay']) ? '' : $eventTime."\t".trim(
                                 StringTool::sanitizeXMLString($eventTitle).' ('.StringTool::sanitizeXMLString($eventPlace).')'
                             )
                         );
                     } else {
                         $description = $event->descriptionText();
                         $description = is_scalar($description) ? (string) $description : '';
-                        $description = $description ? ' mit '.$description : '';
+                        $description = $description !== '' ? ' mit '.$description : '';
                         // take care of ampersands
                         $description = (string) preg_replace('/&(?![A-Za-z0-9#]{1,7};)/', '&amp;', $description);
                         $timeText = $event->timeText(true, '.');
@@ -181,7 +194,7 @@ class BekanntgabenReplacer extends AbstractReplacer
                         );
 
                         // add children's church
-                        if ($event->cc) {
+                        if ((bool) $event->cc) {
                             $startTime = $event->cc_alt_time ?? $event->time;
                             $startTime = is_scalar($startTime) ? (string) $startTime : '';
                             $childChurchStart = Carbon::createFromFormat(
@@ -198,7 +211,7 @@ class BekanntgabenReplacer extends AbstractReplacer
                         }
                     }
 
-                    if ((isset($event['allDay']) && $event['allDay'])) {
+                    if ((isset($event['allDay']) && (bool) $event['allDay'])) {
                         $text .= $this->renderParagraph();
                     }
 

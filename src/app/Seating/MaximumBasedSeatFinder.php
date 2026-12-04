@@ -35,6 +35,12 @@ use App\Models\Seating\SeatingRow;
 use App\Models\Service;
 use Illuminate\Support\Collection;
 
+/**
+ * Sitzplatzfinder für Gottesdienste ohne feste Plätze.
+ *
+ * Geprüft wird nur, ob die Anzahl der Anmeldungen unterhalb der maximal zulässigen
+ * Teilnehmerzahl liegt. Ohne gesetztes Maximum gilt eine praktisch unbegrenzte Kapazität.
+ */
 class MaximumBasedSeatFinder extends AbstractSeatFinder
 {
     public const UNLIMITED = 999999;
@@ -43,6 +49,12 @@ class MaximumBasedSeatFinder extends AbstractSeatFinder
 
     public $hasSeats = false;
 
+    /**
+     * Initialisiert den Finder mit dem Gottesdienst, dessen Anmeldungen gezählt werden.
+     *
+     * @param  Service  $service  Gottesdienst, für den die Kapazität geprüft wird.
+     * @param  bool  $preloadExistingBookings  Ob vorhandene Buchungen vorab geladen werden.
+     */
     public function __construct(Service $service, $preloadExistingBookings = true)
     {
         parent::__construct($service, $preloadExistingBookings);
@@ -74,6 +86,12 @@ class MaximumBasedSeatFinder extends AbstractSeatFinder
         return ($this->remainingCapacity() + $booking->number - $bookingData['number']) >= 0;
     }
 
+    /**
+     * Liefert die Buchungen alphabetisch sortiert ohne Sitzplatzzuordnung.
+     *
+     * @return array{list: array<string, array{booking: Booking, row: SeatingRow}>, empty: array<int, mixed>, number: int}
+     *                                                                                                                     Buchungen, leere Plätze und die Gesamtzahl angemeldeter Personen.
+     */
     public function finalList()
     {
         $final = [];
@@ -85,7 +103,7 @@ class MaximumBasedSeatFinder extends AbstractSeatFinder
             $name = $booking->name;
             /** @var string|null $firstName Vorname der Buchung. */
             $firstName = $booking->first_name;
-            $sortKey = $name.($firstName ? ', '.$firstName : '');
+            $sortKey = $name.($firstName !== null && $firstName !== '' ? ', '.$firstName : '');
             $final[$sortKey] = ['booking' => $booking, 'row' => new SeatingRow(['title' => ''])];
         }
         ksort($final);
@@ -93,14 +111,25 @@ class MaximumBasedSeatFinder extends AbstractSeatFinder
         return ['list' => $final, 'empty' => [], 'number' => $number];
     }
 
+    /**
+     * Liefert die konfigurierte Höchstzahl oder den Wert für unbegrenzte Plätze.
+     *
+     * @return int Maximale Anzahl an Teilnehmern.
+     */
     public function maximumCapacity()
     {
         return $this->service->registration_max ?? self::UNLIMITED;
     }
 
+    /**
+     * Zieht von der Höchstzahl die Summe aller bereits angemeldeten Personen ab.
+     *
+     * @param  Collection<int, Booking>|null  $bookings  Optionale Buchungen; die gespeicherten bleiben maßgeblich.
+     * @return int Zahl der noch freien Plätze.
+     */
     public function remainingCapacity($bookings = null)
     {
-        if ($this->service->registration_max == null) {
+        if ($this->service->registration_max === null) {
             return self::UNLIMITED;
         }
         $seated = 0;
@@ -112,6 +141,11 @@ class MaximumBasedSeatFinder extends AbstractSeatFinder
         return $this->maximumCapacity() - $seated;
     }
 
+    /**
+     * Liefert die Freiplätze als Text oder "unbegrenzt" ohne Höchstzahl.
+     *
+     * @return string Anzeigetext für freie Plätze.
+     */
     public function freeSeatsText()
     {
         if ($this->service->registration_max === null) {
@@ -134,6 +168,12 @@ class MaximumBasedSeatFinder extends AbstractSeatFinder
         return $list;
     }
 
+    /**
+     * Formatiert die verbleibenden Plätze oder nennt sie als unbegrenzt.
+     *
+     * @param  string  $format  Optionales sprintf-Muster für die Anzahl freier Plätze.
+     * @return string Formatierter Hinweis auf die freien Plätze.
+     */
     public function remainingCapacityText($format = ''): string
     {
         if ($this->service->registration_max === null) {

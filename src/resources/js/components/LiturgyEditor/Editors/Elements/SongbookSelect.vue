@@ -28,77 +28,128 @@
 
 <template>
     <div class="songbook-select">
-        <div :key="songbooks.length">
-            <form-selectize
-                :options="songbooks"
+        <div :key="mySongbooks.length">
+            <FormSelectize
                 v-model="myValue"
+                :options="mySongbooks"
                 :settings="settings"
-                @update:modelValue="handleSelect"
+                @update:model-value="handleSelect"
             />
         </div>
-        <modal
-            title="Neues Liederbuch anlegen"
+        <Modal
             v-if="showModal"
+            title="Neues Liederbuch anlegen"
+            close-button-label="Speichern"
             @close="closeModal"
             @cancel="cancelModal"
             @shown="modalShown"
-            close-button-label="Speichern"
         >
-            <form-input
-                label="Titel"
+            <FormInput
                 v-model="modalSongbook.name"
+                label="Titel"
             />
-            <form-input
-                label="Kürzel"
+            <FormInput
                 v-model="modalSongbook.code"
+                label="Kürzel"
             />
-            <form-input
+            <FormInput
+                :model-value="modalSongbook.isbn ?? null"
                 label="ISBN"
-                v-model="modalSongbook.isbn"
+                @update:model-value="modalSongbook.isbn = $event"
             />
-            <form-textarea
-                label="Beschreibung"
+            <FormTextarea
                 v-model="modalSongbook.description"
+                label="Beschreibung"
             />
-        </modal>
+        </Modal>
     </div>
 </template>
 
 <script>
-import FormSelectize from '../../../Ui/forms/FormSelectize'
-import Modal from '../../../Ui/modals/Modal'
-import FormInput from '../../../Ui/forms/FormInput'
-import FormTextarea from '../../../Ui/forms/FormTextarea'
+import FormSelectize from '../../../Ui/forms/FormSelectize.vue'
+import Modal from '../../../Ui/modals/Modal.vue'
+import FormInput from '../../../Ui/forms/FormInput.vue'
+import FormTextarea from '../../../Ui/forms/FormTextarea.vue'
+import { typedApi } from '../../Types/ApiClient.js'
 
 export default {
     name: 'SongbookSelect',
-    emits: ['update:modelValue'],
     components: { FormTextarea, FormInput, Modal, FormSelectize },
-    props: ['modelValue', 'songbooks', 'pivot'],
+    props: {
+        modelValue: {
+            /** @type {import('vue').PropType<number | import('../../Types/LiturgyEditorTypes').EditableSongbook | null>} */
+            type: [Number, Object],
+            default: null,
+        },
+        songbooks: {
+            /** @type {import('vue').PropType<import('../../Types/LiturgyEditorTypes').EditableSongbook[]>} */
+            type: Array,
+            /**
+             * Liefert als Standardwert eine leere Gesangbuchliste.
+             */
+            default: () => [],
+        },
+        pivot: {
+            /** @type {import('vue').PropType<import('../../Types/LiturgyEditorTypes').EditableSongbook['pivot']>} */
+            type: Object,
+            /**
+             * Liefert als Standardwert ein leeres Gesangbuch-Pivot-Objekt.
+             */
+            default: () => ({ reference: '', song_id: null, songbook_id: null, color: '' }),
+        },
+    },
+    emits: ['update:modelValue'],
     data() {
         return {
-            myValue: this.modelValue ? this.modelValue.id || this.modelValue : null,
+            mySongbooks: [...this.songbooks],
+            myValue:
+                /** @type {number | import('../../Types/LiturgyEditorTypes').EditableSongbook | null} */ (
+                    this.modelValue
+                        ? typeof this.modelValue === 'object'
+                            ? this.modelValue.id || 0
+                            : this.modelValue
+                        : null
+                ),
             settings: {
                 searchField: ['name', 'code'],
-                create: this.addSongbook,
+                create: this['addSongbook'],
                 render: {
-                    option_create: function (data, escape) {
+                    option_create: function (
+                        /** @type {{ input: string }} */ data,
+                        /** @type {(value: string) => string} */ escape,
+                    ) {
                         return (
                             '<div class="create">Neues Liederbuch anlegen: <strong>' +
                             escape(data.input) +
                             '</strong>&hellip;</div>'
                         )
                     },
-                    item: function (item, escape) {
+                    item: function (
+                        /** @type {import('../../Types/LiturgyEditorTypes').EditableSongbook} */ item,
+                        /** @type {(value: string) => string} */ escape,
+                    ) {
                         return '<div>' + escape(item.name) + ' (' + escape(item.code) + ')</div>'
                     },
-                    option: function (item, escape) {
+                    option: function (
+                        /** @type {import('../../Types/LiturgyEditorTypes').EditableSongbook} */ item,
+                        /** @type {(value: string) => string} */ escape,
+                    ) {
                         return '<div>' + escape(item.name) + ' (' + escape(item.code) + ')</div>'
                     },
                 },
             },
-            createCallback: null,
-            modalSongbook: {},
+            createCallback:
+                /** @type {((value: import('../../Types/LiturgyEditorTypes').EditableSongbook) => void) | null} */ (
+                    null
+                ),
+            modalSongbook:
+                /** @type {import('../../Types/LiturgyEditorTypes').EditableSongbook} */ ({
+                    id: 0,
+                    name: '',
+                    code: '',
+                    isbn: '',
+                    description: '',
+                }),
             showModal: false,
         }
     },
@@ -108,43 +159,85 @@ export default {
         },
     },
     methods: {
+        /**
+         * Öffnet den Dialog zum Anlegen eines neuen Gesangbuchs.
+         *
+         * @param {string} item Vorgeschlagener Name.
+         * @param {((value: import('../../Types/LiturgyEditorTypes').EditableSongbook) => void) | null} callback Callback des Selectize-Plugins.
+         * @returns {void}
+         */
         addSongbook(item, callback = null) {
             this.createCallback = callback
             this.modalSongbook = {
+                id: 0,
                 name: item,
                 code: '',
                 isbn: '',
                 description: '',
-                image: '',
+                pivot: { reference: '', song_id: null, songbook_id: 0, color: '' },
             }
             this.showModal = true
         },
+        /**
+         * Setzt den Fokus auf das erste Eingabefeld, sobald der Dialog sichtbar ist.
+         *
+         * @returns {void}
+         */
+        modalShown() {
+            const input = /** @type {HTMLInputElement | null} */ (this.$el.querySelector('input'))
+            input?.focus()
+        },
+        /**
+         * Speichert das neue Gesangbuch und übernimmt die Auswahl.
+         *
+         * @returns {void}
+         */
         closeModal() {
-            this.createCallback({})
-            this.$api()
+            this.createCallback?.(this.modalSongbook)
+            typedApi(this.$api)()
                 .post(route('api.songbooks.store'), this.modalSongbook)
                 .then((response) => {
-                    this.modalSongbook = response.data
-                    this.songbooks.push(this.modalSongbook)
+                    this.modalSongbook =
+                        /** @type {import('../../Types/LiturgyEditorTypes').EditableSongbook} */ (
+                            response.data
+                        )
+                    this.mySongbooks.push(this.modalSongbook)
                     this.myValue = this.modalSongbook.id
                     this.$forceUpdate()
                     this.handleSelect(this.myValue)
                 })
             this.showModal = false
         },
+        /**
+         * Schließt den Dialog ohne zu speichern.
+         *
+         * @returns {void}
+         */
         cancelModal() {
             this.showModal = false
         },
-        handleSelect(value = this.myValue) {
-            this.myValue = value
-            let filtered = this.songbooks.filter((item) => {
-                return item.id == value
+        /**
+         * Übernimmt die ausgewählte Gesangbuchzuordnung.
+         *
+         * @param {number | import('../../Types/LiturgyEditorTypes').EditableSongbook | null | undefined} value Ausgewählte Zuordnung.
+         * @returns {void}
+         */
+        handleSelect(value) {
+            const selected = value === undefined ? this.myValue : value
+            this.myValue = selected
+            const selectedId =
+                typeof selected === 'object' && selected !== null
+                    ? selected.id || 0
+                    : Number(selected || 0)
+            const filtered = this.songbooks.filter((item) => {
+                return Number(item.id) === selectedId
             })
             if (filtered.length) {
-                filtered = filtered[0]
-                filtered.pivot = this.pivot
-                filtered.pivot.songbook_id = value
-                this.$emit('update:modelValue', filtered)
+                const chosen = filtered[0]
+                if (!chosen) return
+                chosen.pivot = this.pivot
+                chosen.pivot.songbook_id = selectedId
+                this.$emit('update:modelValue', chosen)
             }
         },
     },

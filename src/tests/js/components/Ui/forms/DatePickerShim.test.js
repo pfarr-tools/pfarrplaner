@@ -8,6 +8,12 @@ const VueDatePickerStub = {
     emits: ['update:modelValue'],
 }
 
+/**
+ * Mountet den Datums-Picker mit einem einfachen Stub für VueDatePicker.
+ *
+ * @param {object} props - Props für den Datums-Picker.
+ * @returns {object} Der gemountete Vue-Wrapper.
+ */
 function mountPicker(props = {}) {
     return mount(DatePickerShim, {
         props,

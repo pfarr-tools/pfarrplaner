@@ -122,10 +122,10 @@ class AbstractModel extends Model
      */
     public static function getAdminModuleConfig()
     {
-        if (! static::$adminIcon) {
+        if (static::$adminIcon === '') {
             return false;
         }
-        if (! Auth::user() || ! Auth::user()->can('index', get_called_class())) {
+        if (Auth::user() === null || ! Auth::user()->can('index', get_called_class())) {
             return false;
         }
 
@@ -134,13 +134,13 @@ class AbstractModel extends Model
             'group' => static::$adminGroup,
             'icon' => static::$adminIcon,
             'url' => static::getSingleRoute('web', 'index'),
-            'active' => Route::currentRouteName() == static::getSingleRouteName('web', 'index'),
+            'active' => Route::currentRouteName() === static::getSingleRouteName('web', 'index'),
             'inertia' => true,
         ];
     }
 
     /**
-     * @param  string  $verb  Action verb.\n     * @return string
+     * @param  string  $verb  Action verb.
      */
     public static function getContractName(string $verb): string
     {
@@ -148,7 +148,7 @@ class AbstractModel extends Model
     }
 
     /**
-     * @param  string  $verb  Action verb.\n     * @return string
+     * @param  string  $verb  Action verb.
      */
     public static function getActionName(string $verb): string
     {
@@ -166,7 +166,7 @@ class AbstractModel extends Model
     }
 
     /**
-     * @param  string  $pattern  Related model pattern.\n     * @return string
+     * @param  string  $pattern  Related model pattern.
      */
     public static function relatedClass(string $pattern): string
     {
@@ -174,7 +174,7 @@ class AbstractModel extends Model
     }
 
     /**
-     * @param  string  $pattern  Related model pattern.\n     * @return string
+     * @param  string  $pattern  Related model pattern.
      */
     public static function relatedName(string $pattern): string
     {
@@ -182,20 +182,28 @@ class AbstractModel extends Model
     }
 
     /**
-     * @param  string  $pattern  Related model pattern.\n     * @return string
+     * @param  string  $pattern  Related model pattern.
      */
     public static function relatedUrl(string $pattern): string
     {
         return Str::replace(['###', '#p#'], [static::$prefix, static::$prefixPlural], $pattern);
     }
 
+    /**
+     * Liefert den unqualifizierten Klassennamen des aufgerufenen Modells.
+     *
+     * Der Name wird für Routen, Eventnamen und Inertia-Pfade verwendet und aus
+     * dem voll qualifizierten Namen der konkreten Modellklasse abgeleitet.
+     *
+     * @return string Klassenname ohne Namensraum.
+     */
     public static function modelName(): string
     {
         return Str::afterLast(get_called_class(), '\\');
     }
 
     /**
-     * @param  string  $verb  Action verb.\n     * @return string
+     * @param  string  $verb  Action verb.
      */
     public static function getEventName(string $verb): string
     {
@@ -210,7 +218,7 @@ class AbstractModel extends Model
      */
     public static function getVuePath(string $page)
     {
-        return (static::$path ? Str::ucfirst(static::$path).'/' : '')
+        return (static::$path !== '' ? Str::ucfirst(static::$path).'/' : '')
             .Str::ucfirst(static::relatedName('###/'.Str::ucfirst($page)));
     }
 
@@ -250,10 +258,10 @@ class AbstractModel extends Model
 
             foreach ($records as $routeKey => $routeData) {
                 $routeClassPrefix = $routeClassPrefixes[$routeClass] ?? $routeClass;
-                $keyPrefix = $routeClassPrefix ? str_replace('/', '.', $routeClassPrefix).'.' : '';
+                $keyPrefix = $routeClassPrefix !== '' ? str_replace('/', '.', $routeClassPrefix).'.' : '';
                 $fullRouteName = $keyPrefix.(Str::contains($routeData[1], '#p#') ? static::pluralKey(
                 ) : static::singularKey()).'.'.$routeKey;
-                $routeData[1] = '/'.($routeClassPrefix ? $routeClassPrefix.'/' : '').static::relatedUrl(
+                $routeData[1] = '/'.($routeClassPrefix !== '' ? $routeClassPrefix.'/' : '').static::relatedUrl(
                     $routeData[1]
                 );
                 $myRoutes[$routeClass][$fullRouteName] = [
@@ -296,7 +304,7 @@ class AbstractModel extends Model
     {
         $routeName = static::getSingleRouteName($routeClass, $verb);
 
-        return $routeName ? route($routeName) : '';
+        return $routeName !== '' ? route($routeName) : '';
     }
 
     /**

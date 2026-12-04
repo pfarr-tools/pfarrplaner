@@ -90,9 +90,9 @@ class ServiceController extends Controller
         $service->checkIfPredicantNeeded();
 
         /** @var array<array-key, mixed>|int|string|null $tags */
-        $tags = $request->get('tags');
+        $tags = $request->input('tags');
         /** @var list<int|string>|null $serviceGroups */
-        $serviceGroups = $request->get('serviceGroups');
+        $serviceGroups = $request->input('serviceGroups');
 
         $service->tags()->sync($tags ?: []);
         $service->serviceGroups()->sync(ServiceGroup::createIfMissing($serviceGroups ?: []));
@@ -110,18 +110,19 @@ class ServiceController extends Controller
     protected function presetDataForNewService($date = null, ?City $city = null): array
     {
         $data = [];
-        $location = $city ? $city->locations->first() : null;
-        $date = $date ? Carbon::parse($date) : Carbon::parse('next Sunday');
-        if ($location && $location->default_time) {
-            $date = Carbon::parse($date->format('Y-m-d').' '.$location->default_time, 'Europe/Berlin');
+        $location = $city !== null ? $city->locations->first() : null;
+        $parsedDate = ($date ?? '') !== '' ? Carbon::parse($date) : Carbon::parse('next Sunday');
+        $defaultTime = $location === null ? '' : ($location->default_time ?? '');
+        if ($defaultTime !== '') {
+            $parsedDate = Carbon::parse($parsedDate->format('Y-m-d').' '.$defaultTime, 'Europe/Berlin');
         } else {
-            $date = Carbon::parse($date->format('Y-m-d').' 10:00:00', 'Europe/Berlin');
+            $parsedDate = Carbon::parse($parsedDate->format('Y-m-d').' 10:00:00', 'Europe/Berlin');
         }
 
         return [
-            'city_id' => $city ? $city->id : null,
-            'date' => $date->setTimezone('UTC'),
-            'location_id' => $location ? $location->id : null,
+            'city_id' => $city !== null ? $city->id : null,
+            'date' => $parsedDate->setTimezone('UTC'),
+            'location_id' => $location?->id,
         ];
     }
 
@@ -164,7 +165,7 @@ class ServiceController extends Controller
      */
     public function edit(Request $request, Service $service, $tab = 'home')
     {
-        if ($request->get('tab') === 'ads') {
+        if ($request->input('tab') === 'ads') {
             return redirect()->route('service.ads', $service->slug);
         }
 
@@ -193,7 +194,7 @@ class ServiceController extends Controller
         Gate::authorize('update', $service);
         $authUser = Auth::user();
         abort_unless($authUser instanceof User, 403);
-        $tab = $request->get('tab', 'home');
+        $tab = $request->input('tab', 'home');
         $service->load(
             ['attachments', 'comments', 'bookings', 'liturgyBlocks', 'tags', 'serviceGroups', 'relatedCities', 'adConfigs']
         );
@@ -250,7 +251,7 @@ class ServiceController extends Controller
             ->first();
         $offeringCertificate = null;
         if (
-            $settlement
+            $settlement !== null
             && is_string($settlement->pdf_path)
             && app(OfferingSettlementFinalizer::class)->verify($settlement)
         ) {
@@ -318,15 +319,15 @@ class ServiceController extends Controller
 
         $service->refresh();
 
-        if ($request->get('format', null) == 'json') {
+        if ($request->input('format', null) == 'json') {
             return \response()->json($service);
         }
 
-        $closeAfterSaving = $request->get('closeAfterSaving', 1);
-        if ($closeAfterSaving) {
+        $closeAfterSaving = $request->input('closeAfterSaving', 1);
+        if ((bool) $closeAfterSaving) {
             /** @var string $route */
-            $route = $request->get('routeBack') ?: '';
-            if ($route) {
+            $route = $request->input('routeBack') ?: '';
+            if ($route !== '') {
                 return redirect($route)->with('success', $success);
             } else {
                 if (RedirectorService::backRoute() == route('calendar')) {
@@ -375,7 +376,7 @@ class ServiceController extends Controller
             'location_id' => $city->locations->first()?->id,
         ];
 
-        if ($city->konfiapp_default_type) {
+        if (($city->konfiapp_default_type ?? '') !== '') {
             $data['konfiapp_event_type'] = $city->konfiapp_default_type;
         }
 
@@ -408,7 +409,7 @@ class ServiceController extends Controller
             ->header('Cache-Control', 'must-revalidate, post-check=0, pre-check=0')
             ->header('Expires', '0')
             ->header('Content-Type', 'text/calendar')
-            ->header('Content-Disposition', 'inline; filename='.$service->slug.'.ics');
+            ->header('Content-Disposition', 'inline; filename='.($service->slug ?? (string) $service->id).'.ics');
     }
 
     /**
@@ -430,12 +431,15 @@ class ServiceController extends Controller
             ->first();
         abort_unless($lastUpdated instanceof Service && $lastCreated instanceof Service, 404);
 
-        if ($lastUpdated->updated_at > $lastCreated->created_at) {
+        $epoch = Carbon::createFromTimestamp(0);
+        $updatedAt = $lastUpdated->updated_at ?? $epoch;
+        $createdAt = $lastCreated->created_at ?? $epoch;
+        if ($updatedAt > $createdAt) {
             $service = $lastUpdated;
-            $timestamp = $service->updated_at;
+            $timestamp = $updatedAt;
         } else {
             $service = $lastCreated;
-            $timestamp = $service->created_at;
+            $timestamp = $createdAt;
         }
 
         $route = route(
@@ -505,7 +509,7 @@ class ServiceController extends Controller
         if (! $request->has($key)) {
             return [];
         }
-        $value = $request->get($key);
+        $value = $request->input($key);
         if (! is_array($value)) {
             /** @var string $stringValue */
             $stringValue = $value;
@@ -532,30 +536,30 @@ class ServiceController extends Controller
 
         if ($request->has('fields')) {
             $fields = $this->arrayFromRequest($request, 'fields');
-            if (! in_array('id', $fields)) {
+            if (! in_array('id', $fields, true)) {
                 $fields[] = 'id';
             }
-            if (! in_array('date', $fields)) {
+            if (! in_array('date', $fields, true)) {
                 $fields[] = 'date';
             }
             $serviceQuery->select($fields);
         }
-        $service = $serviceQuery->first();
-        if (! $service) {
+        $serviceModel = $serviceQuery->first();
+        if ($serviceModel === null) {
             return response()->json(null);
         }
-        Gate::authorize('view', $service);
+        Gate::authorize('view', $serviceModel);
         if ($request->has('append')) {
-            $service->setAppends($appends);
+            $serviceModel->setAppends($appends);
         }
         foreach ($load as $l) {
             /** @var string $relation */
             $relation = $l;
-            $service->load($relation);
+            $serviceModel->load($relation);
         }
 
         // NOTE: This overrides buggy JSON conversion in JsonResponse
-        return response($service->toJson())->withHeaders(['Content-Type' => 'application/json']);
+        return response($serviceModel->toJson())->withHeaders(['Content-Type' => 'application/json']);
     }
 
     /**
@@ -585,7 +589,8 @@ class ServiceController extends Controller
         Gate::authorize('update', $service);
         $city = $service->city;
         abort_unless($city instanceof City, 404);
-        if (! $city->konfiapp_apikey) {
+        $apiKey = $city->konfiapp_apikey ?? '';
+        if ($apiKey === '') {
             abort(404);
         }
 
@@ -593,11 +598,11 @@ class ServiceController extends Controller
         $validated = $request->validate(['type' => 'nullable|int']);
         /** @var int|null $type */
         $type = $validated['type'] ?? $city->konfiapp_default_type ?? null;
-        if (! $type) {
+        if ($type === null || $type === 0) {
             abort(403);
         }
 
-        $konfiApp = new KonfiAppIntegration($city->konfiapp_apikey);
+        $konfiApp = new KonfiAppIntegration($apiKey);
         $service->konfiapp_event_type = $type;
         $service->konfiapp_event_qr = $konfiApp->createQRCode($service);
         $service->save();
@@ -614,7 +619,8 @@ class ServiceController extends Controller
     {
         $city = $service->city;
         abort_unless($city instanceof City, 404);
-        if (! $city->iban) {
+        $iban = $city->iban ?? '';
+        if ($iban === '') {
             abort(404);
         }
 
@@ -622,7 +628,7 @@ class ServiceController extends Controller
 
         return redirect()->route('qrcode', GiroCodeService::codeValue(
             $city->official_name ?: 'Evang. Kirchengemeinde '.$city->name,
-            $city->iban,
+            $iban,
             null, // empty amount
             'Spende: '.$purpose,
             $city->bic ?? null,

@@ -42,6 +42,7 @@ use App\Models\Leave\Replacement;
 use App\Models\People\User;
 use App\Models\Service;
 use App\Services\CalendarService;
+use App\Support\SafeRedirectDestination;
 use App\Traits\HandlesAttachmentsTrait;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
@@ -92,7 +93,12 @@ class AbsenceController extends Controller
         $yearExpression = DB::connection()->getDriverName() == 'sqlite'
             ? "strftime('%Y', \"absences\".\"from\")"
             : 'YEAR(absences.from)';
-        $years = Absence::select(DB::raw($yearExpression.' as year'))->distinct()->get()->pluck('year')->sort();
+        $years = Absence::setEagerLoads([])
+            ->select(DB::raw($yearExpression.' as year'))
+            ->distinct()
+            ->get()
+            ->pluck('year')
+            ->sort();
         $pinList = $authUser->getSetting('planner_pinned_users', []);
         $pastorPinList = $authUser->getSetting('planner_pinned_pastors', null);
         $sectionConfig = $authUser->getSetting('planner_open_sections', null);
@@ -148,7 +154,7 @@ class AbsenceController extends Controller
     /**
      * Store a newly created resource in storage.
      *
-     * @return JsonResponse|RedirectResponse|\Symfony\Component\HttpFoundation\Response
+     * @return \Symfony\Component\HttpFoundation\Response HTTP-Antwort mit oder ohne Redirect.
      */
     public function store(AbsenceRequest $request)
     {
@@ -156,12 +162,12 @@ class AbsenceController extends Controller
         $user = $request->user();
         abort_unless($user instanceof User, 403);
         /** @var array<int|string, mixed> $replacements */
-        $replacements = $request->get('replacements') ?: [];
+        $replacements = $request->input('replacements') ?: [];
         $absence->setupReplacements($user, $replacements);
 
         event(new AbsenceUpdated($absence));
 
-        if ($request->get('noRedirect', false)) {
+        if ((bool) $request->input('noRedirect', false)) {
             $absence->refresh();
             $absence->load(['replacements', 'attachments', 'user', 'checkedBy', 'approvedBy']);
 
@@ -171,9 +177,12 @@ class AbsenceController extends Controller
             ]);
         }
 
-        if ($url = $request->get('redirectTo', false)) {
-            /** @var string $redirectTo */
-            $redirectTo = $url;
+        if ((bool) ($url = $request->input('redirectTo', false))) {
+            abort_unless(is_string($url), 422);
+            $applicationUrl = config('app.url');
+            abort_unless(is_string($applicationUrl), 500);
+            $redirectTo = SafeRedirectDestination::normalize($url, $applicationUrl);
+            abort_unless($redirectTo !== null, 422);
 
             return Inertia::location($redirectTo);
         }
@@ -197,7 +206,7 @@ class AbsenceController extends Controller
             if (($user->id == $authUser->id)
                 || ($authUser->hasPermissionTo('fremden-urlaub-bearbeiten')
                     && (! $user->hasRole('Pfarrer:in'))
-                    && (count($authUser->writableCities->intersect($user->homeCities))))
+                    && (count($authUser->writableCities->intersect($user->homeCities)) > 0))
             ) {
                 $user->canEdit = true;
             }
@@ -219,21 +228,21 @@ class AbsenceController extends Controller
         abort_unless($authUser instanceof User, 403);
 
         $startParts = explode('-', (string) $start);
-        $start = CalendarService::getStartOfPeriod((int) $startParts[0], (int) ($startParts[1] ?? 1));
-        $end = $start->copy()->addMonths(1)->subDays(1);
-        $plannerStart = $this->plannerDay($start);
+        $periodStart = CalendarService::getStartOfPeriod((int) $startParts[0], (int) ($startParts[1] ?? 1));
+        $end = $periodStart->copy()->addMonths(1)->subDays(1);
+        $plannerStart = $this->plannerDay($periodStart);
         $plannerEnd = $this->plannerDay($end);
         $days = Absence::getDaysForPlanner($plannerStart->copy());
 
         $absences = Absence::where('user_id', $user->id)
-            ->where('to', '>=', $start)
+            ->where('to', '>=', $periodStart)
             ->where('from', '<=', $end)
             ->get();
 
         $poolmasters = Poolmaster::with('pool')
             ->where('user_id', $user->id)
             ->where('start', '<=', $end)
-            ->where('end', '>=', $start)
+            ->where('end', '>=', $periodStart)
             ->get();
 
         // Find out whether current user is a replacement for this absence
@@ -293,7 +302,7 @@ class AbsenceController extends Controller
 
     /**
      * @param  Collection<int, Absence>  $realAbsences
-     * @return array<int, Absence>
+     * @return list<Absence> Synthetische Abwesenheiten der Poolmaster:innen in Plansortierung.
      */
     protected function buildPoolmasterPlannerAbsences(Poolmaster $poolmaster, User $user, $realAbsences): array
     {
@@ -335,7 +344,7 @@ class AbsenceController extends Controller
             }
 
             $segments = $updatedSegments;
-            if (! $segments) {
+            if ($segments === []) {
                 break;
             }
         }
@@ -405,13 +414,13 @@ class AbsenceController extends Controller
         $year = $month = null;
         if ($request->has('startMonth')) {
             /** @var string $startMonth */
-            $startMonth = $request->get('startMonth');
+            $startMonth = $request->input('startMonth');
             [$month, $year] = explode('-', $startMonth);
         }
-        if (! $year) {
+        if ($year === null || $year === '') {
             $year = date('Y');
         }
-        if (! $month) {
+        if ($month === null || $month === '') {
             $year = date('m');
         }
         $users = User::visibleFor($authUser)->get();
@@ -430,7 +439,7 @@ class AbsenceController extends Controller
         $fromDate = $request->query('fromDate');
         $toDate = $request->query('toDate');
 
-        if ($fromDate && $toDate) {
+        if ((bool) $fromDate && (bool) $toDate) {
             $from = Carbon::createFromFormat('Y-m-d', $fromDate, 'Europe/Berlin');
             $to = Carbon::createFromFormat('Y-m-d', $toDate, 'Europe/Berlin');
             if (! $from instanceof Carbon || ! $to instanceof Carbon) {
@@ -458,7 +467,7 @@ class AbsenceController extends Controller
      * Update the specified resource in storage.
      *
      * @param  AbsenceRequest  $request  Validated request.
-     * @return JsonResponse|RedirectResponse|Response|\Symfony\Component\HttpFoundation\Response
+     * @return \Symfony\Component\HttpFoundation\Response HTTP-Antwort mit oder ohne Redirect.
      */
     public function update(AbsenceRequest $request, Absence $absence)
     {
@@ -466,17 +475,20 @@ class AbsenceController extends Controller
         $user = $request->user();
         abort_unless($user instanceof User, 403);
         /** @var array<int|string, mixed> $replacements */
-        $replacements = $request->get('replacements') ?: [];
+        $replacements = $request->input('replacements') ?: [];
         $absence->setupReplacements($user, $replacements);
 
         event(new AbsenceUpdated($absence));
 
-        if ($request->get('noRedirect', false)) {
+        if ((bool) $request->input('noRedirect', false)) {
             return response()->json();
         }
-        if ($url = $request->get('redirectTo', false)) {
-            /** @var string $redirectTo */
-            $redirectTo = $url;
+        if ((bool) ($url = $request->input('redirectTo', false))) {
+            abort_unless(is_string($url), 422);
+            $applicationUrl = config('app.url');
+            abort_unless(is_string($applicationUrl), 500);
+            $redirectTo = SafeRedirectDestination::normalize($url, $applicationUrl);
+            abort_unless($redirectTo !== null, 422);
 
             return Inertia::location($redirectTo);
         }
@@ -496,7 +508,7 @@ class AbsenceController extends Controller
     {
         event(new AbsenceBeforeDelete($absence));
 
-        if ($request->get('sendRejectionMail', false)) {
+        if ((bool) $request->input('sendRejectionMail', false)) {
             $absenceUser = $absence->user;
             abort_unless($absenceUser instanceof User, 404);
             $authUser = Auth::user();
@@ -504,11 +516,11 @@ class AbsenceController extends Controller
 
             $recipients = collect([$absenceUser]);
             $recipients = $recipients->merge($absenceUser->vacationAdmins);
-            if ($absence->workflow_status > 0) {
+            if (($absence->workflow_status ?? 0) > 0) {
                 $recipients = $recipients->merge($absenceUser->vacationApprovers);
             }
             // filter out users without email address
-            $recipients->reject(function ($user) {
+            $recipients->reject(static function (User $user): bool {
                 return empty($user->email);
             });
             Mail::to($recipients)->queue(new AbsenceRejected($absence, $authUser));
@@ -519,8 +531,8 @@ class AbsenceController extends Controller
         return redirect()->route(
             'absences.index',
             [
-                'month' => $request->get('month', Carbon::now()->month),
-                'year' => $request->get('year', Carbon::now()->year),
+                'month' => $request->input('month', Carbon::now()->month),
+                'year' => $request->input('year', Carbon::now()->year),
             ]
         );
     }
@@ -548,7 +560,7 @@ class AbsenceController extends Controller
             $month = 12;
         }
 
-        if ((! $year) || (! $month) || (! is_numeric($month)) || (! is_numeric($year)) || (! checkdate($month, 1, $year))) {
+        if ($year === 0 || $month === 0 || (! is_numeric($month)) || (! is_numeric($year)) || (! checkdate($month, 1, $year))) {
             $year = $defaultYear;
             $month = $defaultMonth;
         }
@@ -558,8 +570,8 @@ class AbsenceController extends Controller
         }
 
         $data = compact('month', 'year');
-        $slave = $request->get('slave', 0);
-        if ($slave) {
+        $slave = $request->input('slave', 0);
+        if ((bool) $slave) {
             $data = array_merge($data, compact('slave'));
         }
 

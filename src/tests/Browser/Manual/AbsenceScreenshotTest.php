@@ -80,11 +80,7 @@ class AbsenceScreenshotTest extends ManualScreenshotTestCase
                 800
             );
 
-            $browser->waitFor('[data-dusk="create-absence-'.$this->superAdminUser->id.'"]', self::APP_RENDER_TIMEOUT_SECONDS)
-                ->click('[data-dusk="create-absence-'.$this->superAdminUser->id.'"]')
-                ->waitForText('Neue Abwesenheit anlegen', self::APP_RENDER_TIMEOUT_SECONDS)
-                ->assertSee('Neue Abwesenheit für')
-                ->assertSee('Zeitraum');
+            $this->openCreateAbsenceModal($browser);
 
             $this->captureCurrentManualElementScreenshot(
                 $browser,
@@ -119,12 +115,7 @@ class AbsenceScreenshotTest extends ManualScreenshotTestCase
                 800
             );
 
-            $browser->waitFor('[data-dusk="create-poolmaster-'.$this->superAdminUser->id.'"]', self::APP_RENDER_TIMEOUT_SECONDS)
-                ->click('[data-dusk="create-poolmaster-'.$this->superAdminUser->id.'"]')
-                ->waitForText('Poolmaster:in anlegen', self::APP_RENDER_TIMEOUT_SECONDS)
-                ->assertSee('Neuen Poolmaster-Einsatz für')
-                ->assertSee('Pool')
-                ->assertSee('Zeitraum');
+            $this->openCreatePoolmasterModal($browser);
 
             $this->captureCurrentManualElementScreenshot(
                 $browser,
@@ -158,5 +149,42 @@ class AbsenceScreenshotTest extends ManualScreenshotTestCase
 
             $this->captureCurrentManualScreenshot($browser, 'urlaubsplan-pool-oeffentlich', 800);
         });
+    }
+
+    /**
+     * Öffnet den Dialog zum Anlegen einer Abwesenheit.
+     *
+     * @param  Browser  $browser  Browser, in dem der Dialog geöffnet wird.
+     * @return void
+     *
+     * Wenn der Dialog nicht rechtzeitig erscheint, löst der Browser eine TimeoutException aus.
+     */
+    private function openCreateAbsenceModal(Browser $browser): void
+    {
+        $selector = '[data-dusk="create-absence-'.$this->superAdminUser->id.'"]';
+        $browser->waitFor($selector, self::APP_RENDER_TIMEOUT_SECONDS)
+            ->click($selector)
+            ->waitForText('Neue Abwesenheit anlegen', self::APP_RENDER_TIMEOUT_SECONDS)
+            ->assertSee('Neue Abwesenheit für')
+            ->assertSee('Zeitraum');
+    }
+
+    /**
+     * Öffnet den Dialog zum Anlegen eines Poolmaster-Einsatzes.
+     *
+     * @param  Browser  $browser  Browser, in dem der Dialog geöffnet wird.
+     * @return void
+     *
+     * Wenn der Dialog nicht rechtzeitig erscheint, löst der Browser eine TimeoutException aus.
+     */
+    private function openCreatePoolmasterModal(Browser $browser): void
+    {
+        $selector = '[data-dusk="create-poolmaster-'.$this->superAdminUser->id.'"]';
+        $browser->waitFor($selector, self::APP_RENDER_TIMEOUT_SECONDS)
+            ->click($selector)
+            ->waitForText('Poolmaster:in anlegen', self::APP_RENDER_TIMEOUT_SECONDS)
+            ->assertSee('Neuen Poolmaster-Einsatz für')
+            ->assertSee('Pool')
+            ->assertSee('Zeitraum');
     }
 }

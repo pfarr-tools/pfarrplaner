@@ -27,15 +27,15 @@
   -->
 
 <template>
-    <form-group
+    <FormGroup
         :id="myId"
+        v-slot="field"
         :input-id="`${myId}Input`"
         :label="label"
         :help="help"
         :name="name"
         :pre-label="preLabel"
         :required="required"
-        v-slot="field"
     >
         <textarea
             :id="field.fieldId"
@@ -50,52 +50,90 @@
             :aria-required="required ? 'true' : 'false'"
             :aria-invalid="field.error ? 'true' : 'false'"
             :aria-describedby="field.describedBy || undefined"
-            @input="onInput($event.target.value)"
+            @input="onInput"
         />
-    </form-group>
+    </FormGroup>
 </template>
 
 <script>
-import FormGroup from './FormGroup'
+import FormGroup from './FormGroup.vue'
 import { uid } from '../../../libraries/uid'
 export default {
     name: 'FormTextarea',
     components: { FormGroup },
-    emits: ['input', 'update:modelValue'],
     props: {
-        label: String,
-        id: String,
+        label: {
+            /** @type { import('vue').PropType<string | null> } */
+            type: String,
+            default: '',
+        },
+        id: {
+            type: String,
+            default: '',
+        },
         rows: {
             type: Number,
             default: 5,
         },
-        name: String,
-        modelValue: { type: null },
-        value: String,
-        help: String,
-        placeholder: String,
-        error: String,
-        preLabel: String,
-        required: Boolean,
+        name: {
+            type: String,
+            default: '',
+        },
+        modelValue: {
+            type: null,
+            default: null,
+        },
+        value: {
+            type: String,
+            default: '',
+        },
+        help: {
+            type: String,
+            default: '',
+        },
+        placeholder: {
+            type: String,
+            default: '',
+        },
+        error: {
+            type: String,
+            default: '',
+        },
+        preLabel: {
+            type: String,
+            default: '',
+        },
+        required: {
+            type: Boolean,
+            default: false,
+        },
         disabled: {
             type: Boolean,
             default: false,
         },
+    },
+    emits: ['input', 'update:modelValue'],
+    data() {
+        return {
+            myId: this.id || uid(),
+        }
     },
     computed: {
         currentValue() {
             return this.modelValue !== undefined ? this.modelValue : this.value
         },
     },
-    data() {
-        return {
-            myId: this.id || uid(),
-        }
-    },
     methods: {
-        onInput(v) {
-            this.$emit('input', v)
-            this.$emit('update:modelValue', v)
+        /**
+         * Emit the current value of the textarea.
+         *
+         * @param {Event} event Input event of the textarea.
+         * @returns {void}
+         */
+        onInput(event) {
+            const value = /** @type {HTMLTextAreaElement} */ (event.target).value
+            this.$emit('input', value)
+            this.$emit('update:modelValue', value)
         },
     },
 }

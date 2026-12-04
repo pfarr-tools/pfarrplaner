@@ -28,38 +28,71 @@
 
 <template>
     <div class="subscriptions-tab">
-        <fake-table
+        <FakeTable
             :columns="[4, 8]"
             collapsed-header="Kirchengemeinde"
             :headers="['Kirchengemeinde', 'Benachrichtigungseinstellungen']"
         >
             <div
-                class="row p-2"
-                v-for="(city, cityKey) in cities"
+                v-for="(city, cityKey) in typedCities"
                 :key="cityKey"
+                class="row p-2"
             >
-                <div class="col-md-4 text-bold">{{ city.name }}</div>
+                <div class="col-md-4 text-bold">
+                    {{ city.name }}
+                </div>
                 <div class="col-md-8">
-                    <form-selectize
+                    <FormSelectize
                         :options="mySubScriptionOptions"
-                        v-model="subscriptions[city.id]"
+                        :model-value="mySubscriptions[city.id]"
                         :settings="{ searchField: ['name'], valueField: 'id' }"
+                        @update:model-value="updateSubscription(city.id, $event)"
                     />
                 </div>
             </div>
-        </fake-table>
+        </FakeTable>
     </div>
 </template>
 
 <script>
-import FakeTable from '../../Ui/FakeTable'
-import FormSelectize from '../../Ui/forms/FormSelectize'
+import FakeTable from '../../Ui/FakeTable.vue'
+import FormSelectize from '../../Ui/forms/FormSelectize.vue'
+
+/**
+ * Kirchengemeinde mit den für die Benachrichtigungen genutzten Feldern.
+ *
+ * @typedef {{ id: number | string, name: string, [key: string]: unknown }} SubscriptionCity
+ */
+
 export default {
     name: 'SubscriptionsTab',
     components: { FormSelectize, FakeTable },
-    props: ['subscriptions', 'cities'],
+    props: {
+        subscriptions: {
+            /** @type { import('vue').PropType<unknown[]> } */
+            type: Array,
+            /**
+             * Liefert als Standardwert eine leere Liste.
+             */
+            default: () => [],
+        },
+        cities: {
+            /** @type { import('vue').PropType<unknown[]> } */
+            type: Array,
+            /**
+             * Liefert als Standardwert eine leere Liste.
+             */
+            default: () => [],
+        },
+    },
+    emits: ['update:subscriptions'],
     data() {
         return {
+            // Die Zuordnungen werden lokal vorgehalten und über update:subscriptions
+            // nach oben gemeldet; die Objektreferenz bleibt zum Erhalt des Zustands erhalten.
+            mySubscriptions: /** @type {Record<string, unknown>} */ (
+                /** @type {unknown} */ (this.subscriptions || {})
+            ),
             mySubScriptionOptions: [
                 { id: 0, name: 'keine Benachrichtigungen' },
                 { id: 1, name: 'nur eigene Gottesdienste' },
@@ -67,6 +100,43 @@ export default {
                 { id: 4, name: 'nur bei Zeit-/Datumsänderungen' },
             ],
         }
+    },
+    computed: {
+        /**
+         * Liefert die Gemeinden mit konkretem Elementtyp für die Anzeige.
+         *
+         * @returns {SubscriptionCity[]} Gefilterte Gemeinden.
+         */
+        typedCities() {
+            return /** @type {SubscriptionCity[]} */ (
+                this.cities.filter(
+                    (city) => Boolean(city) && typeof city === 'object' && !Array.isArray(city),
+                )
+            )
+        },
+    },
+    watch: {
+        subscriptions: {
+            deep: true,
+            handler(subscriptions) {
+                this.mySubscriptions = /** @type {Record<string, unknown>} */ (
+                    /** @type {unknown} */ (subscriptions || {})
+                )
+            },
+        },
+    },
+    methods: {
+        /**
+         * Übernimmt die Benachrichtigungseinstellung einer Gemeinde lokal und meldet sie nach oben.
+         *
+         * @param {number | string} cityId Kennung der Kirchengemeinde.
+         * @param {unknown} value Neuer Benachrichtigungswert.
+         * @returns {void}
+         */
+        updateSubscription(cityId, value) {
+            this.mySubscriptions[cityId] = value
+            this.$emit('update:subscriptions', { ...this.mySubscriptions })
+        },
     },
 }
 </script>

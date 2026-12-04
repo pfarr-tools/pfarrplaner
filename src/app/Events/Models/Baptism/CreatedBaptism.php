@@ -36,6 +36,9 @@ use Illuminate\Broadcasting\InteractsWithSockets;
 use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
 
+/**
+ * Meldet das Anlegen einer Taufe durch einen Benutzer; der Event trägt den auslösenden Benutzer und den neu angelegten Datensatz für nachgelagerte Listener.
+ */
 class CreatedBaptism
 {
     use Dispatchable, InteractsWithSockets, SerializesModels;
@@ -44,6 +47,13 @@ class CreatedBaptism
 
     protected Baptism $baptism;
 
+    /**
+     * Speichert den auslösenden Benutzer und den betroffenen Datensatz, damit Listener darauf zugreifen können.
+     *
+     * @param  User  $user  Der Benutzer, der das Ereignis ausgelöst hat.
+     * @param  Baptism  $baptism  Die Taufe, die vom Ereignis betroffen ist.
+     * @return void
+     */
     public function __construct(User $user, Baptism $baptism)
     {
         $this->user = $user;

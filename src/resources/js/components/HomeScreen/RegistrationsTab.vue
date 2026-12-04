@@ -33,7 +33,7 @@
     >
         Zur Zeit gibt es keine Gottesdienste mit Anmeldungen.
     </div>
-    <fake-table
+    <FakeTable
         v-else
         :columns="[2, 4, 2, 4]"
         :headers="['Gottesdienst', 'Informationen zum Gottesdienst', 'Plätze', '']"
@@ -51,18 +51,21 @@
                 <div>{{ service.locationText }}</div>
             </div>
             <div class="col-md-4">
-                <details-info :service="service" />
+                <DetailsInfo :service="service" />
             </div>
-            <div class="col-md-2">{{ service.freeSeatsText }}</div>
+            <div class="col-md-2">
+                {{ service.freeSeatsText }}
+            </div>
             <div class="col-md-4 text-end">
-                <nav-button
-                    :href="route('seatfinder', service.slug)"
+                <NavButton
+                    :href="route('seatfinder', { service: service.slug })"
                     title="Anmeldung hinzufügen"
                     type="success"
                     icon="mdi mdi-ticket"
-                    >Neue Anmeldung</nav-button
                 >
-                <nav-button
+                    Neue Anmeldung
+                </NavButton>
+                <NavButton
                     type="light"
                     icon="mdi mdi-ticket"
                     title="Anmeldungen anzeigen"
@@ -70,37 +73,63 @@
                 >
                     <span class="d-none d-md-inline">Anmeldungen</span>
                     <span
-                        v-if="service.bookings.length > 0"
+                        v-if="(service.bookings || []).length > 0"
                         class="badge bg-info"
-                        >{{ service.bookings.length }}</span
+                        >{{ (service.bookings || []).length }}</span
                     >
-                </nav-button>
+                </NavButton>
                 <a
-                    :href="route('booking.finalize', service.id)"
+                    :href="route('booking.finalize', [service.id])"
                     title="Anmeldeliste ausgeben"
                     class="btn btn-light"
-                    ><span class="mdi mdi-clipboard-check"></span>
+                    ><span class="mdi mdi-clipboard-check" />
                     <span class="d-none d-md-inline">Anmeldeliste</span>
                 </a>
             </div>
         </div>
-    </fake-table>
+    </FakeTable>
 </template>
 
 <script>
-import FakeTable from '../Ui/FakeTable'
-import DetailsInfo from '../Service/DetailsInfo'
-import NavButton from '../Ui/buttons/NavButton'
+import FakeTable from '../Ui/FakeTable.vue'
+import DetailsInfo from '../Service/DetailsInfo.vue'
+import NavButton from '../Ui/buttons/NavButton.vue'
 export default {
     name: 'RegistrationsTab',
     components: { NavButton, DetailsInfo, FakeTable },
     props: {
-        title: String,
-        description: String,
-        user: Object,
-        settings: Object,
-        services: Array,
-        count: Number,
+        title: {
+            /** @type { import('vue').PropType<string | null> } */
+            type: String,
+            default: '',
+        },
+        description: {
+            /** @type { import('vue').PropType<string | null> } */
+            type: String,
+            default: '',
+        },
+        user: {
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
+            type: Object,
+            default: null,
+        },
+        settings: {
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
+            type: Object,
+            /** Ohne übergebene Einstellungen werden die Standardwerte verwendet. */
+            default: () => ({}),
+        },
+        services: {
+            /** @type {import('vue').PropType<import('./homeScreenTypes').HomeScreenService[]>} */
+            type: Array,
+            /** Ohne übergebene Dienste werden keine Anmeldungen angezeigt. */
+            default: () => [],
+        },
+        count: {
+            /** @type {import('vue').PropType<number | null>} */
+            type: Number,
+            default: 0,
+        },
     },
 }
 </script>

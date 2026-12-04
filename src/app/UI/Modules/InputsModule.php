@@ -30,12 +30,26 @@
 
 namespace App\UI\Modules;
 
+/**
+ * UI-Modul für die Assistenten.
+ *
+ * Bietet den Einstieg in die geführten Eingabehilfen für Gottesdienste und
+ * Kasualien.
+ */
 class InputsModule extends AbstractModule
 {
     protected $title = 'Assistenten';
 
     protected $icon = 'mdi mdi-keyboard';
 
+    /**
+     * Ergänzt die Menüeinträge um die Assistenten.
+     *
+     * Der Eintrag ist auf input*-Pfaden aktiv.
+     *
+     * @param  array<int|string, mixed>  $items  Bereits vorhandene Menüeinträge.
+     * @return array<int|string, mixed> Erweiterte Menüeinträge.
+     */
     public function addItems(array $items): array
     {
         $items[] = [

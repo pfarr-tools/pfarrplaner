@@ -35,11 +35,24 @@ use App\Models\Rites\Funeral;
 use App\Models\Rites\Wedding;
 use App\Tools\StringTool;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
 
+/**
+ * Ersetzt den Platzhalter für Kasualien durch die Abkündigungen von Taufen, Trauungen und Bestattungen.
+ *
+ * Die Daten stammen aus den Gottesdiensten der eigenen Stadt bis zum nächsten Sonntag.
+ */
 class KasualienReplacer extends AbstractReplacer
 {
     protected $description = 'Setzt automatisch die abzukündigenden Kasualien (Beerdigungen, Taufen, Trauungen) ein.';
 
+    /**
+     * Erzeugt die Abkündigungen für Taufen, Trauungen und Bestattungen in getrennten Abschnitten.
+     *
+     * Jeder Abschnitt endet mit einem passenden liturgischen Gebet oder Bekenntnis.
+     *
+     * @return string Abkündigungstext mit Zeilenumbrüchen
+     */
     protected function getReplacementText(): string
     {
         $service = $this->service;
@@ -53,7 +66,7 @@ class KasualienReplacer extends AbstractReplacer
         $funerals = Funeral::where('announcement', $date->format('Y-m-d'))
             ->whereHas(
                 'service',
-                function ($query) use ($service) {
+                function (Builder $query) use ($service) {
                     $query->where('city_id', $service->city?->id);
                 }
             )
@@ -62,10 +75,10 @@ class KasualienReplacer extends AbstractReplacer
         $weddings = Wedding::with('service')
             ->whereHas(
                 'service',
-                function ($query) use ($service, $nextWeek) {
+                function (Builder $query) use ($service, $nextWeek) {
                     $query->displayable()->whereHas(
                         'day',
-                        function ($query2) use ($service, $nextWeek) {
+                        function (Builder $query2) use ($service, $nextWeek) {
                             $query2->where('date', '>=', $service->date);
                             $query2->where('date', '<=', $nextWeek);
                             $query2->where('city_id', $service->city?->id);
@@ -77,11 +90,11 @@ class KasualienReplacer extends AbstractReplacer
         $baptisms = Baptism::with('service')
             ->whereHas(
                 'service',
-                function ($query) use ($service, $nextWeek) {
+                function (Builder $query) use ($service, $nextWeek) {
                     $query->displayable()
                         ->whereHas(
                             'day',
-                            function ($query2) use ($service, $nextWeek) {
+                            function (Builder $query2) use ($service, $nextWeek) {
                                 $query2->where('date', '>=', $service->date);
                                 $query2->where('date', '<=', $nextWeek);
                                 $query2->where('city_id', $service->city?->id);
@@ -93,7 +106,7 @@ class KasualienReplacer extends AbstractReplacer
         $text = '';
 
         // Baptisms
-        if (count($baptisms)) {
+        if (count($baptisms) > 0) {
             $baptismArray = [];
             foreach ($baptisms as $baptism) {
                 if ($baptism->service === null) {
@@ -135,7 +148,7 @@ class KasualienReplacer extends AbstractReplacer
         }
 
         // weddings
-        if (count($weddings)) {
+        if (count($weddings) > 0) {
             $weddingArray = [];
             foreach ($weddings as $wedding) {
                 if ($wedding->service === null) {
@@ -176,7 +189,7 @@ class KasualienReplacer extends AbstractReplacer
 
         // funerals
 
-        if (count($funerals)) {
+        if (count($funerals) > 0) {
             $funeralArray = ['past' => [], 'future' => []];
             foreach ($funerals as $funeral) {
                 if ($funeral->service === null) {
@@ -186,7 +199,7 @@ class KasualienReplacer extends AbstractReplacer
                 $funeralArray[$key][] = $funeral;
             }
 
-            if (count($funeralArray['past'])) {
+            if (count($funeralArray['past']) > 0) {
                 ksort($funeralArray['past']);
                 $text .= $this->renderParagraph('Aus unserer Gemeinde '.StringTool::pluralString(
                     count($funeralArray['past']),
@@ -204,14 +217,14 @@ class KasualienReplacer extends AbstractReplacer
                     /** @var string $buriedAddress */
                     $buriedAddress = $funeral->buried_address;
                     $text .= $this->renderParagraph($this->renderName($buriedName).', '.$buriedAddress
-                                .($funeral->age ? ', '.$funeral->age.' Jahre' : '').'.');
+                                .((bool) $funeral->age ? ', '.$funeral->age.' Jahre' : '').'.');
                 }
-                if (count($funeralArray['future'])) {
+                if (count($funeralArray['future']) > 0) {
                     $text .= $this->renderParagraph();
                 }
             }
 
-            if (count($funeralArray['future'])) {
+            if (count($funeralArray['future']) > 0) {
                 ksort($funeralArray['future']);
                 $text .= $this->renderParagraph('Aus unserer Gemeinde '.StringTool::pluralString(
                     count($funeralArray['future']),
@@ -222,8 +235,8 @@ class KasualienReplacer extends AbstractReplacer
                     if ($funeral->service === null) {
                         continue;
                     }
-                    $mode = $funeral->type;
-                    if ($mode == 'Erdbestattung') {
+                    $mode = $funeral->type ?? '';
+                    if ($mode === 'Erdbestattung') {
                         $mode = 'Bestattung';
                     }
                     /** @var string $buriedName */
@@ -232,7 +245,7 @@ class KasualienReplacer extends AbstractReplacer
                     $buriedAddress = $funeral->buried_address;
                     $text .= $this->renderParagraph($this->renderName($buriedName).', '
                                 .$buriedAddress
-                                .($funeral->age ? ', '.$funeral->age.' Jahre' : '')
+                                .((bool) $funeral->age ? ', '.$funeral->age.' Jahre' : '')
                                 .'. Die '.$mode.' findet am '.$funeral->service->trueDate()->isoFormat(
                                     'dddd, DD. MMMM'
                                 )

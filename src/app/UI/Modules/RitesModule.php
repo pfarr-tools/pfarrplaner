@@ -30,6 +30,11 @@
 
 namespace App\UI\Modules;
 
+/**
+ * UI-Modul für Kasualien.
+ *
+ * Bietet den Menüeintrag zur Übersicht von Taufen, Bestattungen und Trauungen.
+ */
 class RitesModule extends AbstractModule
 {
     protected $title = 'Kasualien';
@@ -38,6 +43,14 @@ class RitesModule extends AbstractModule
 
     protected $defaultRoute = 'rites.index';
 
+    /**
+     * Ergänzt die Menüeinträge um die Kasualienübersicht.
+     *
+     * Der Eintrag ist auf rites*-Pfaden aktiv.
+     *
+     * @param  array<int|string, mixed>  $items  Bereits vorhandene Menüeinträge.
+     * @return array<int|string, mixed> Erweiterte Menüeinträge.
+     */
     public function addItems(array $items): array
     {
         $items[] = [

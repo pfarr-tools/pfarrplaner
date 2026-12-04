@@ -32,6 +32,9 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
+/**
+ * Ergänzt Gottesdienste um das Startdatum ihrer Veröffentlichung in CommuniApp.
+ */
 class AddCommuniappToServices extends Migration
 {
     /**

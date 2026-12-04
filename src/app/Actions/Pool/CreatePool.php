@@ -36,10 +36,18 @@ use App\Events\Models\Pool\CreatedPool;
 use App\Models\Leave\Pool;
 use App\Models\People\User;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 
+/**
+ * Legt einen Pool an und verknüpft ihn mit Städten und Benutzerinnen.
+ *
+ * Erzeugung und Beziehungszuordnung laufen in einer Datenbanktransaktion;
+ * bei einem Fehler wird der gesamte Vorgang zurückgerollt. Nach dem Anlegen
+ * wird ein CreatedPool-Ereignis ausgelöst.
+ */
 class CreatePool extends AbstractCreateAction implements CreatesPools
 {
     /**
@@ -61,13 +69,19 @@ class CreatePool extends AbstractCreateAction implements CreatesPools
         Gate::forUser($user)->authorize('create', Pool::class);
         /** @var array<string, mixed> $input Validierte Eingabedaten. */
         $input = Validator::make($input, Pool::$validationRules)->validateWithBag('createPool');
-        $pool = Pool::create($input);
-        /** @var array<int, int|string> $cities Validierte Städte-IDs. */
-        $cities = $input['cities'] ?? [];
-        $pool->cities()->sync($cities);
-        /** @var array<int, int|string> $users Validierte Benutzer-IDs. */
-        $users = $input['users'] ?? [];
-        $pool->users()->sync($users);
+
+        $pool = DB::transaction(function () use ($input): Pool {
+            $pool = Pool::create($input);
+            /** @var array<int, int|string> $cities Validierte Städte-IDs. */
+            $cities = $input['cities'] ?? [];
+            $pool->cities()->sync($cities);
+            /** @var array<int, int|string> $users Validierte Benutzer-IDs. */
+            $users = $input['users'] ?? [];
+            $pool->users()->sync($users);
+
+            return $pool;
+        });
+
         CreatedPool::dispatch($user, $pool);
         $this->messages = ['success' => 'Der neue Pool wurde gespeichert.'];
 

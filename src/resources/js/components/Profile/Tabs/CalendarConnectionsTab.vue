@@ -52,8 +52,10 @@
                 title="Neuen Kalender verbinden"
                 :href="createRoute"
             >
-                <span class="d-inline d-md-none mdi mdi-calendar-plus"></span
-                ><span class="d-none d-md-inline">Neue Verbindung anlegen</span>
+                <span class="d-inline d-md-none mdi mdi-calendar-plus" /><span
+                    class="d-none d-md-inline"
+                    >Neue Verbindung anlegen</span
+                >
             </inertia-link>
             <button
                 v-else
@@ -61,65 +63,113 @@
                 title="Neue Kalenderverbindungen sind in dieser Installation nicht freigeschaltet"
                 disabled
             >
-                <span class="d-inline d-md-none mdi mdi-calendar-plus"></span
-                ><span class="d-none d-md-inline">Neue Verbindung anlegen</span>
+                <span class="d-inline d-md-none mdi mdi-calendar-plus" /><span
+                    class="d-none d-md-inline"
+                    >Neue Verbindung anlegen</span
+                >
             </button>
         </div>
-        <fake-table
+        <FakeTable
             v-if="calendarConnections.length > 0"
             :columns="[5, 5, 2]"
             collapsed-header="Kalender"
             :headers="['Titel', 'URL', '']"
         >
             <div
-                class="row p-1"
                 v-for="(calendarConnection, key) in calendarConnections"
                 :key="key"
+                class="row p-1"
             >
-                <div class="col-md-5">{{ calendarConnection.title }}</div>
-                <div class="col-md-5"><copyable-code :content="calendarConnection.uri" /></div>
+                <div class="col-md-5">
+                    {{ calendarConnection.title }}
+                </div>
+                <div class="col-md-5">
+                    <CopyableCode :content="calendarConnection.uri ?? null" />
+                </div>
                 <div class="col-md-2 text-end">
                     <button
                         class="btn btn-primary btn-sm"
-                        @click="editConnection(calendarConnection)"
                         title="Verbindung bearbeiten"
+                        @click="editConnection(calendarConnection)"
                     >
-                        <span class="mdi mdi-pencil"></span>
+                        <span class="mdi mdi-pencil" />
                     </button>
                     <button
                         class="btn btn-danger btn-sm"
-                        @click="deleteConnection(calendarConnection)"
                         title="Verbindung löschen"
+                        @click="deleteConnection(calendarConnection)"
                     >
-                        <span class="mdi mdi-delete"></span>
+                        <span class="mdi mdi-delete" />
                     </button>
                 </div>
             </div>
-        </fake-table>
+        </FakeTable>
     </div>
 </template>
 
 <script>
-import FakeTable from '../../Ui/FakeTable'
+import FakeTable from '../../Ui/FakeTable.vue'
 import CopyableCode from '../../Ui/CopyableCode.vue'
+
+/**
+ * @typedef {Object} CalendarConnection
+ * @property {number} id Nummer der Kalenderverbindung.
+ * @property {string} [title] Anzeigename der Verbindung.
+ * @property {string} [uri] CalDAV-URL der Verbindung.
+ */
+
 export default {
     name: 'CalendarConnectionsTab',
     components: { CopyableCode, FakeTable },
-    props: ['user', 'calendarConnections'],
+    props: {
+        user: {
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
+            type: Object,
+            required: true,
+        },
+        calendarConnections: {
+            /** @type {import('vue').PropType<CalendarConnection[]>} */
+            type: Array,
+            /**
+             * Standardwert für die Liste der Kalenderverbindungen.
+             */
+            default: () => [],
+        },
+    },
     computed: {
+        /**
+         * Ermittelt die Route zum Anlegen einer Verbindung, sofern sie existiert.
+         *
+         * @returns {string | null} URL der Route.
+         */
         createRoute() {
-            return route().has('calendarConnection.create')
+            const ziggy = /** @type {typeof route & (() => { has: (name: string) => boolean })} */ (
+                route
+            )
+            return ziggy().has('calendarConnection.create')
                 ? route('calendarConnection.create')
                 : null
         },
     },
     methods: {
+        /**
+         * Öffnet den Editor für eine Kalenderverbindung.
+         *
+         * @param {CalendarConnection} calendarConnection Zu bearbeitende Verbindung.
+         * @returns {void}
+         */
         editConnection(calendarConnection) {
-            this.$inertia.get(route('calendarConnection.edit', calendarConnection.id))
+            this.$inertia.get(route('calendarConnection.edit', [calendarConnection.id]))
         },
+        /**
+         * Löscht eine Kalenderverbindung nach Rückfrage.
+         *
+         * @param {CalendarConnection} calendarConnection Zu löschende Verbindung.
+         * @returns {void}
+         */
         deleteConnection(calendarConnection) {
             if (confirm('Willst du diese Verbindung wirklich löschen?')) {
-                this.$inertia.delete(route('calendarConnection.destroy', calendarConnection.id))
+                this.$inertia.delete(route('calendarConnection.destroy', [calendarConnection.id]))
             }
         },
     },

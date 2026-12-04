@@ -32,6 +32,7 @@ use App\Http\Controllers\Auth\EmailLoginLinkController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasskeyLoginController;
 use App\Http\Controllers\Auth\PasskeyManagementController;
+use App\Http\Controllers\Auth\SecurityConfirmationController;
 use App\Http\Controllers\Auth\SecurityOnboardingController;
 use App\Http\Controllers\UserController;
 use App\Http\Middleware\CorrelatePasskeyRegistration;
@@ -62,36 +63,38 @@ Route::get('/login/link/confirm', [EmailLoginLinkController::class, 'showConfirm
 Route::post('/login/link/confirm', [EmailLoginLinkController::class, 'confirm'])
     ->middleware(['guest', 'throttle:6,1'])
     ->name('login.link.confirm');
-Route::middleware(['auth', PreventImpersonatedSecurityChanges::class])
-    ->prefix('/user/passkeys')
-    ->name('user.passkeys.')
-    ->group(function (): void {
-        Route::get('/', [PasskeyManagementController::class, 'index'])
-            ->middleware('throttle:6,1')
-            ->name('index');
-        Route::get('/options', [PasskeyManagementController::class, 'options'])
-            ->middleware([CorrelatePasskeyRegistration::class.':options', 'throttle:6,1'])
-            ->name('options');
-        Route::post('/', [PasskeyManagementController::class, 'store'])
-            ->middleware([CorrelatePasskeyRegistration::class.':store', RequireFreshPasskeyChallenge::class.':registration', 'throttle:6,1'])
-            ->name('store');
-        Route::post('/diagnostics', [PasskeyManagementController::class, 'diagnostics'])
-            ->middleware('throttle:6,1,passkey-diagnostics')
-            ->name('diagnostics');
-        Route::patch('/{passkey}', [PasskeyManagementController::class, 'rename'])
-            ->middleware('throttle:6,1')
-            ->name('rename');
-        Route::delete('/{passkey}', [PasskeyManagementController::class, 'destroy'])
-            ->middleware('throttle:6,1')
-            ->name('destroy');
-    });
+$passkeyMiddleware = ['auth', PreventImpersonatedSecurityChanges::class];
+Route::get('/user/passkeys', [PasskeyManagementController::class, 'index'])
+    ->middleware([...$passkeyMiddleware, 'throttle:6,1'])
+    ->name('user.passkeys.index');
+Route::get('/user/passkeys/options', [PasskeyManagementController::class, 'options'])
+    ->middleware([...$passkeyMiddleware, CorrelatePasskeyRegistration::class.':options', 'throttle:6,1'])
+    ->name('user.passkeys.options');
+Route::post('/user/passkeys', [PasskeyManagementController::class, 'store'])
+    ->middleware([...$passkeyMiddleware, CorrelatePasskeyRegistration::class.':store', RequireFreshPasskeyChallenge::class.':registration', 'throttle:6,1'])
+    ->name('user.passkeys.store');
+Route::post('/user/passkeys/diagnostics', [PasskeyManagementController::class, 'diagnostics'])
+    ->middleware([...$passkeyMiddleware, 'throttle:6,1,passkey-diagnostics'])
+    ->name('user.passkeys.diagnostics');
+Route::patch('/user/passkeys/{passkey}', [PasskeyManagementController::class, 'rename'])
+    ->middleware([...$passkeyMiddleware, 'throttle:6,1'])
+    ->name('user.passkeys.rename');
+Route::delete('/user/passkeys/{passkey}', [PasskeyManagementController::class, 'destroy'])
+    ->middleware([...$passkeyMiddleware, 'throttle:6,1'])
+    ->name('user.passkeys.destroy');
 Route::get('/login/challenge', [LoginController::class, 'showChallenge'])->name('login.challenge');
 Route::post('/login/challenge', [LoginController::class, 'verifyChallenge'])->name('login.challenge.verify');
 Route::post('/login/challenge/cancel', [LoginController::class, 'cancelChallenge'])->name('login.challenge.cancel');
 Route::post('/logout', [UserController::class, 'logout'])->name('logout');
-Route::middleware('auth')->group(function (): void {
-    Route::get('/sicherheit/einrichten', [SecurityOnboardingController::class, 'show'])
-        ->name('security.onboarding');
-    Route::post('/sicherheit/spaeter', [SecurityOnboardingController::class, 'later'])
-        ->name('security.onboarding.later');
-});
+Route::get('/sicherheit/einrichten', [SecurityOnboardingController::class, 'show'])
+    ->middleware('auth')
+    ->name('security.onboarding');
+Route::post('/sicherheit/spaeter', [SecurityOnboardingController::class, 'later'])
+    ->middleware('auth')
+    ->name('security.onboarding.later');
+Route::get('/sicherheit/bestaetigen', [SecurityConfirmationController::class, 'show'])
+    ->middleware(['auth', 'throttle:6,1'])
+    ->name('security.confirm');
+Route::post('/sicherheit/bestaetigen', [SecurityConfirmationController::class, 'confirm'])
+    ->middleware(['auth', 'throttle:6,1'])
+    ->name('security.confirm.store');

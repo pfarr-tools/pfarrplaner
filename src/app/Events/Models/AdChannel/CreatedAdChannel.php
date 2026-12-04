@@ -36,6 +36,9 @@ use Illuminate\Broadcasting\InteractsWithSockets;
 use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
 
+/**
+ * Meldet das Anlegen eines Werbekanals durch einen Benutzer; der Event trägt den auslösenden Benutzer und den neu angelegten Datensatz für nachgelagerte Listener.
+ */
 class CreatedAdChannel
 {
     use Dispatchable, InteractsWithSockets, SerializesModels;
@@ -46,6 +49,13 @@ class CreatedAdChannel
     /** @var AdChannel */
     protected $adChannel;
 
+    /**
+     * Speichert den auslösenden Benutzer und den betroffenen Datensatz, damit Listener darauf zugreifen können.
+     *
+     * @param  User  $user  Der Benutzer, der das Ereignis ausgelöst hat.
+     * @param  AdChannel  $adChannel  Der Werbekanal, der vom Ereignis betroffen ist.
+     * @return void
+     */
     public function __construct(User $user, AdChannel $adChannel)
     {
         $this->user = $user;

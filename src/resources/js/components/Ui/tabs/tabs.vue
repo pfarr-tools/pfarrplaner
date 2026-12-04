@@ -34,7 +34,7 @@
 
 <script>
 export default {
-    name: 'tabs',
+    name: 'Tabs',
 }
 </script>
 

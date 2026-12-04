@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="de">
 <head>
-    <style>
+    <style nonce="{{ $cspNonce ?? '' }}">
         @page {
             margin: 1cm 1cm 1cm 1.5cm;
             odd-footer-name: html_PageFooter;

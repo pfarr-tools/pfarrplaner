@@ -32,6 +32,11 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
+/**
+ * Legt die Tabelle für persönliche API-Zugriffstoken (Sanctum) an.
+ *
+ * Jedes Token ist einem morphischen Inhaber zugeordnet, trägt einen eindeutigen Hash und die Liste seiner Berechtigungen; Zeitstempel erfassen Erstellung, letzte Nutzung und Änderung.
+ */
 class CreatePersonalAccessTokensTable extends Migration
 {
     /**

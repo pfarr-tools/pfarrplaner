@@ -32,6 +32,9 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
+/**
+ * Legt die Tabelle für liturgische Texte mit Titel und Textinhalt an.
+ */
 class CreateLiturgicalTexts extends Migration
 {
     /**

@@ -99,7 +99,9 @@ class LiturgyApiFeatureTest extends TestCase
             ]);
 
         $response->assertOk();
-        $this->assertSame('Neu', $block->fresh()->title);
+        /** @var Block $savedBlock Reloaded block after the update. */
+        $savedBlock = $block->fresh();
+        $this->assertSame('Neu', $savedBlock->title);
     }
 
     /**
@@ -138,7 +140,31 @@ class LiturgyApiFeatureTest extends TestCase
 
         $response->assertOk();
         $response->assertJsonStructure(['item', 'focusBlock', 'focusItem']);
+        $response->assertJsonPath('item.data.responsible', []);
         $this->assertDatabaseHas('liturgy_items', ['title' => 'Lied', 'liturgy_block_id' => $block->id]);
+    }
+
+    /** Reject a non-array payload before creating a liturgy item. */
+    public function test_store_item_rejects_non_array_data(): void
+    {
+        $user = User::factory()->create();
+        $user->assignRole(RoleService::ROLE_SUPER_ADMIN);
+        $service = Service::factory()->create();
+        $block = Block::create(['title' => 'Block', 'service_id' => $service->id, 'sortable' => 1]);
+
+        $response = $this->actingAs($user, 'api')
+            ->postJson(route('api.liturgy.item.store', $block), [
+                'title' => 'Ungültiger Eintrag',
+                'data_type' => 'song',
+                'data' => 'not-an-array',
+            ]);
+
+        $response->assertUnprocessable()
+            ->assertJsonValidationErrors('data');
+        $this->assertDatabaseMissing('liturgy_items', [
+            'title' => 'Ungültiger Eintrag',
+            'liturgy_block_id' => $block->id,
+        ]);
     }
 
     /**
@@ -207,7 +233,9 @@ class LiturgyApiFeatureTest extends TestCase
             ]);
 
         $response->assertOk();
-        $this->assertSame([], $item->fresh()->data);
+        /** @var Item $savedItem Reloaded item after the update. */
+        $savedItem = $item->fresh();
+        $this->assertSame([], $savedItem->data);
     }
 
     /**
@@ -229,7 +257,9 @@ class LiturgyApiFeatureTest extends TestCase
 
         $response->assertOk();
         $response->assertJsonStructure(['tree']);
-        $this->assertSame(1, $block->fresh()->sortable);
+        /** @var Block $savedBlock Reloaded block after the tree update. */
+        $savedBlock = $block->fresh();
+        $this->assertSame(1, $savedBlock->sortable);
     }
 
     /**

@@ -28,18 +28,18 @@
 
 <template>
     <div class="template-info-pane">
-        <form-input
-            label="Titel"
+        <FormInput
             v-model="myTemplate.title"
+            label="Titel"
             autofocus
         />
-        <form-textarea
-            label="Beschreibung"
+        <FormTextarea
             v-model="myTemplate.description"
+            label="Beschreibung"
         />
-        <form-input
-            label="Quelle"
+        <FormInput
             v-model="myTemplate.special_location"
+            label="Quelle"
         />
     </div>
 </template>
@@ -48,16 +48,36 @@
 import FormInput from '../../Ui/forms/FormInput.vue'
 import FormTextarea from '../../Ui/forms/FormTextarea.vue'
 
+/**
+ * Bearbeitbare Vorlageninformationen.
+ *
+ * @typedef {Object} EditableTemplateInfo
+ * @property {string|null} title Titel der Vorlage.
+ * @property {string|null} description Beschreibung der Vorlage.
+ * @property {string|null} special_location Quelle der Vorlage.
+ * @property {number|string} [id] Datenbankkennung der Vorlage.
+ */
+
 export default {
     name: 'InfoPane',
-    emits: ['update:modelValue'],
     components: { FormTextarea, FormInput },
+    props: {
+        modelValue: {
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
+            type: Object,
+            /** Liefert ein leeres Objekt als Standardwert. */
+            default: () => ({}),
+        },
+    },
+    emits: ['update:modelValue'],
     data() {
         return {
-            myTemplate: this.modelValue,
+            myTemplate: /** @type {EditableTemplateInfo} */ (
+                /** @type {unknown} */ (this.modelValue)
+            ),
+            editing: false,
         }
     },
-    props: ['modelValue'],
     watch: {
         myTemplate: {
             deep: true,
@@ -71,12 +91,26 @@ export default {
             this.editing = true
         },
         saveTemplateInfo() {
-            if (undefined == this.template.id) {
-                this.$inertia.post(route('template.store'), this.template, { preserveState: false })
-            } else {
-                this.$inertia.patch(route('template.update', this.template.id), this.template, {
+            const payload = /** @type {import('@inertiajs/core').RequestPayload} */ (
+                /** @type {unknown} */ (this.myTemplate)
+            )
+            if (this.myTemplate.id === undefined) {
+                this.$inertia.post(route('template.store'), payload, {
                     preserveState: false,
                 })
+            } else {
+                this.$inertia.patch(
+                    route(
+                        'template.update',
+                        /** @type {Record<string, unknown>} */ (
+                            /** @type {unknown} */ (this.myTemplate.id)
+                        ),
+                    ),
+                    payload,
+                    {
+                        preserveState: false,
+                    },
+                )
             }
         },
     },

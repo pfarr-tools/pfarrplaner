@@ -53,7 +53,7 @@ class LocationPolicy
         if ($user->can('ort-bearbeiten') || $user->can('gd-opfer-bearbeiten')) {
             return true;
         }
-        if (count($user->writableCities)) {
+        if (count($user->writableCities) > 0) {
             return true;
         }
 
@@ -90,7 +90,7 @@ class LocationPolicy
     public function update(User $user, Location $location)
     {
         $city = $location->city;
-        if ($user->hasRole('Administrator:in') && $city?->administeredBy($user)) {
+        if ($user->hasRole('Administrator:in') && $city?->administeredBy($user) === true) {
             return true;
         }
         if ($user->can('kirche-bearbeiten') && $city !== null && $user->writableCities->contains($city)) {
@@ -108,7 +108,7 @@ class LocationPolicy
     public function delete(User $user, Location $location)
     {
         $city = $location->city;
-        if ($user->hasRole('Administrator:in') && $city?->administeredBy($user)) {
+        if ($user->hasRole('Administrator:in') && $city?->administeredBy($user) === true) {
             return true;
         }
         if ($user->can('kirche-bearbeiten') && $city !== null && $user->writableCities->contains($city)) {
@@ -126,7 +126,7 @@ class LocationPolicy
     public function restore(User $user, Location $location)
     {
         $city = $location->city;
-        if ($user->hasRole('Administrator:in') && $city?->administeredBy($user)) {
+        if ($user->hasRole('Administrator:in') && $city?->administeredBy($user) === true) {
             return true;
         }
         if ($user->can('kirche-bearbeiten') && $city !== null && $user->writableCities->contains($city)) {
@@ -144,7 +144,7 @@ class LocationPolicy
     public function forceDelete(User $user, Location $location)
     {
         $city = $location->city;
-        if ($user->hasRole('Administrator:in') && $city?->administeredBy($user)) {
+        if ($user->hasRole('Administrator:in') && $city?->administeredBy($user) === true) {
             return true;
         }
         if ($user->can('kirche-bearbeiten') && $city !== null && $user->writableCities->contains($city)) {

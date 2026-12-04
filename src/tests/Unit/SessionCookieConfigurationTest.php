@@ -40,8 +40,11 @@ final class SessionCookieConfigurationTest extends TestCase
             $this->setEnvironmentValue('APP_URL', $appUrl);
             $this->setEnvironmentValue('SESSION_SECURE_COOKIE', $secureSetting);
             $sessionConfiguration = require base_path('config/session.php');
+            self::assertIsArray($sessionConfiguration);
+            $secure = $sessionConfiguration['secure'];
+            self::assertIsBool($secure);
 
-            return (bool) $sessionConfiguration['secure'];
+            return $secure;
         } finally {
             foreach ($original as $key => $value) {
                 if ($value['env_exists']) {

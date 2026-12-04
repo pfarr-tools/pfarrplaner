@@ -28,19 +28,37 @@
 
 <template>
     <div class="next-services-tab-config">
-        <form-check
+        <FormCheck
+            v-model="myConfig.mine"
             label="Nur meine eigenen Gottesdienste anzeigen"
-            v-model="tab.config.mine"
         />
     </div>
 </template>
 
 <script>
-import FormCheck from '../../Ui/forms/FormCheck'
+import FormCheck from '../../Ui/forms/FormCheck.vue'
+
+/**
+ * Konfiguration des Tabs für die nächsten Gottesdienste.
+ *
+ * @typedef {{ mine?: boolean, [key: string]: unknown }} NextServicesConfig
+ */
+
 export default {
     name: 'NextServicesTabConfig',
     components: { FormCheck },
-    props: ['tab'],
+    props: {
+        tab: {
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
+            type: Object,
+            default: null,
+        },
+    },
+    data() {
+        return {
+            myConfig: /** @type {NextServicesConfig} */ (this.tab?.['config'] ?? {}),
+        }
+    },
 }
 </script>
 

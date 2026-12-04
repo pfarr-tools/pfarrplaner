@@ -21,7 +21,6 @@ const BUILD_DIR = path.join(ROOT, 'build')
 const UNIFIED_BUILD_DIR = path.join(BUILD_DIR, 'manual-site')
 const DOCS_SOURCE_DIR = path.join(UNIFIED_BUILD_DIR, 'source')
 const PDF_TEMPLATE_DIR = path.join(UNIFIED_BUILD_DIR, 'pdf-templates')
-const THEME_OVERRIDE_DIR = path.join(UNIFIED_BUILD_DIR, 'theme-overrides')
 const CONFIG_FILE = path.join(UNIFIED_BUILD_DIR, 'mkdocs.handbook.yml')
 const SITE_DIR = path.resolve(ROOT, process.env.MANUAL_SITE_DIR || 'build/handbuch-site')
 const FONTS_SRC_DIR = path.join(ROOT, 'resources', 'fonts')
@@ -172,14 +171,23 @@ const PDF_LINK_CSS = `
 }
 `.trimStart()
 
+/**
+ * Maskiert einen Wert für die sichere Verwendung als YAML-Zeichenkette.
+ */
 function yamlString(value) {
     return `'${String(value).replaceAll("'", "''")}'`
 }
 
+/**
+ * Erstellt ein Verzeichnis einschließlich aller übergeordneten Verzeichnisse, falls es fehlt.
+ */
 function ensureDirectory(directory) {
     fs.mkdirSync(directory, { recursive: true })
 }
 
+/**
+ * Entfernt ein Verzeichnis rekursiv und ignoriert nicht vorhandene Pfade.
+ */
 function removeDirectory(directory) {
     fs.rmSync(directory, {
         recursive: true,
@@ -189,6 +197,9 @@ function removeDirectory(directory) {
     })
 }
 
+/**
+ * Kopiert ein Verzeichnis rekursiv samt Inhalt in ein Zielverzeichnis.
+ */
 function copyDirectory(source, target) {
     ensureDirectory(target)
 
@@ -207,6 +218,9 @@ function copyDirectory(source, target) {
     }
 }
 
+/**
+ * Setzt die Kapitelüberschrift und nummeriert die Unterüberschriften eines Handbuchkapitels.
+ */
 function applyManualChapterHeading(content) {
     const match = getTocMatch(content)
     if (!match) return content
@@ -249,6 +263,9 @@ function applyManualChapterHeading(content) {
         .join('\n')
 }
 
+/**
+ * Kopiert die Handbuchquellen und passt Markdown-Kapitelüberschriften an.
+ */
 function copyManualSource(source, target) {
     ensureDirectory(target)
 
@@ -275,11 +292,17 @@ function copyManualSource(source, target) {
     }
 }
 
+/**
+ * Liest die Anwendungsversion aus der package.json.
+ */
 function getPackageVersion() {
     const packageJson = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'))
     return packageJson.version
 }
 
+/**
+ * Liefert das aktuelle Datum im deutschen Format für Europe/Berlin.
+ */
 function getBuildDate() {
     return new Intl.DateTimeFormat('de-DE', {
         day: '2-digit',
@@ -289,12 +312,16 @@ function getBuildDate() {
     }).format(new Date())
 }
 
+/**
+ * Vergleicht zwei Kapitelnummern numerisch für die Sortierung.
+ */
 function compareChapterNumbers(left, right) {
     const leftParts = left.split('.').map((part) => Number(part))
     const rightParts = right.split('.').map((part) => Number(part))
     const length = Math.max(leftParts.length, rightParts.length)
 
     for (let index = 0; index < length; index += 1) {
+        /** Numerische Differenz des aktuellen Kapitelnummernsegments. */
         const diff = (leftParts[index] || 0) - (rightParts[index] || 0)
         if (diff !== 0) return diff
     }
@@ -302,10 +329,16 @@ function compareChapterNumbers(left, right) {
     return 0
 }
 
+/**
+ * Ermittelt die Inhaltsverzeichnis-Markierung am Anfang eines Handbuchkapitels.
+ */
 function getTocMatch(content) {
     return content.match(/\[\/\/\]: # \(TOC: ((?:\d+\.)*)\s*(.*?)\)/)
 }
 
+/**
+ * Ermittelt und sortiert die Kapitel eines Handbuchs anhand ihrer Nummerierung.
+ */
 function getManualChapters(sourceDir) {
     return fs
         .readdirSync(sourceDir)
@@ -331,6 +364,9 @@ function getManualChapters(sourceDir) {
         .sort((left, right) => compareChapterNumbers(left.number, right.number))
 }
 
+/**
+ * Erzeugt die Startseite mit Weiterleitung zum Benutzerhandbuch.
+ */
 function makeHomepageContent() {
     return [
         '<meta http-equiv="refresh" content="0; url=benutzerhandbuch/">',
@@ -343,6 +379,9 @@ function makeHomepageContent() {
     ].join('\n')
 }
 
+/**
+ * Kopiert die gemeinsam genutzten Medien und Lizenzdateien in die MkDocs-Quellen.
+ */
 function copySharedRootAssets() {
     const mediaRoot = path.join(DOCS_SOURCE_DIR, 'media')
     ensureDirectory(mediaRoot)
@@ -350,6 +389,9 @@ function copySharedRootAssets() {
     copyDirectory(SHARED_LICENSE_ASSETS_DIR, path.join(mediaRoot, 'licenses'))
 }
 
+/**
+ * Bereitet die vereinheitlichte MkDocs-Quellstruktur für alle Handbücher vor.
+ */
 function prepareUnifiedSource() {
     removeDirectory(UNIFIED_BUILD_DIR)
     ensureDirectory(DOCS_SOURCE_DIR)
@@ -385,6 +427,9 @@ function prepareUnifiedSource() {
     fs.writeFileSync(path.join(jsDir, 'pdf-links.js'), makePdfLinkScript())
 }
 
+/**
+ * Erzeugt das JavaScript für die PDF-Download-Links in der Kopfzeile.
+ */
 function makePdfLinkScript() {
     const links = MANUALS.map((manual) => ({
         label: manual.shortTitle,
@@ -428,9 +473,15 @@ function makePdfLinkScript() {
     ].join('\n')
 }
 
+/**
+ * Schreibt die Styles und die Titelvorlage für die PDF-Erzeugung.
+ */
 function writePdfTemplates() {
     ensureDirectory(PDF_TEMPLATE_DIR)
 
+    /**
+     * Erzeugt eine file-URL für eine Schriftdatei.
+     */
     const fontUrl = (filename) =>
         `file://${path.join(FONTS_SRC_DIR, filename).replaceAll('\\', '/')}`
     const pdfStyles = [
@@ -504,6 +555,9 @@ function writePdfTemplates() {
     )
 }
 
+/**
+ * Baut den Navigationsabschnitt eines Handbuchs für die MkDocs-Konfiguration.
+ */
 function sectionNav(manual, chapters) {
     const lines = [`  - ${yamlString(manual.shortTitle)}:`]
 
@@ -514,6 +568,9 @@ function sectionNav(manual, chapters) {
     return lines.join('\n')
 }
 
+/**
+ * Schreibt die MkDocs-Konfiguration für die vereinheitlichte Handbuch-Site.
+ */
 function writeUnifiedConfig(manualChapters) {
     const navSections = MANUALS.map((manual) => sectionNav(manual, manualChapters[manual.id])).join(
         '\n',
@@ -574,6 +631,9 @@ function writeUnifiedConfig(manualChapters) {
     fs.writeFileSync(CONFIG_FILE, config)
 }
 
+/**
+ * Liefert die Build-Pfade für die PDF-Erzeugung eines Handbuchs.
+ */
 function pdfBuildPaths(manual) {
     const buildDir = path.join(UNIFIED_BUILD_DIR, `pdf-${manual.id}`)
     return {
@@ -584,6 +644,9 @@ function pdfBuildPaths(manual) {
     }
 }
 
+/**
+ * Bereitet die MkDocs-Quellen für den PDF-Build eines Handbuchs vor.
+ */
 function preparePdfSource(manual, paths) {
     ensureDirectory(paths.docsDir)
     copyManualSource(manual.sourceDir, paths.docsDir)
@@ -596,6 +659,9 @@ function preparePdfSource(manual, paths) {
     }
 }
 
+/**
+ * Schreibt die MkDocs-Konfiguration für den PDF-Build eines Handbuchs.
+ */
 function writePdfConfig(manual, chapters, paths) {
     ensureDirectory(paths.buildDir)
 
@@ -649,6 +715,9 @@ function writePdfConfig(manual, chapters, paths) {
     fs.writeFileSync(paths.configFile, config)
 }
 
+/**
+ * Führt einen externen Befehl aus und wartet auf seinen Abschluss.
+ */
 async function run(command, args, options = {}) {
     return new Promise((resolve, reject) => {
         const child = spawn(command, args, {
@@ -670,6 +739,9 @@ async function run(command, args, options = {}) {
     })
 }
 
+/**
+ * Baut die vereinheitlichte Handbuch-Site mit MkDocs.
+ */
 async function buildUnifiedSite() {
     const manualChapters = Object.fromEntries(
         MANUALS.map((manual) => [manual.id, getManualChapters(manual.sourceDir)]),
@@ -691,6 +763,9 @@ async function buildUnifiedSite() {
     return manualChapters
 }
 
+/**
+ * Erzeugt das PDF eines Handbuchs und kopiert es in die fertige Site.
+ */
 async function buildPdf(manual, chapters) {
     const paths = pdfBuildPaths(manual)
     removeDirectory(paths.buildDir)

@@ -31,12 +31,20 @@
         <table class="table table-bordered">
             <thead>
                 <tr>
-                    <th></th>
-                    <th v-for="city in cities">{{ city.name.substr(0, 5) }}</th>
+                    <th />
+                    <th
+                        v-for="city in cities"
+                        :key="city.id"
+                    >
+                        {{ city.name.substr(0, 5) }}
+                    </th>
                 </tr>
             </thead>
             <tbody>
-                <tr v-for="(day, index) in days">
+                <tr
+                    v-for="day in days"
+                    :key="day.date"
+                >
                     <th :title="dayTooltip(day)">
                         <span
                             class="badge"
@@ -45,25 +53,29 @@
                             {{ moment(day.date).locale('de').format('ddd DD') }}
                         </span>
                         <div
-                            v-if="day.liturgy.title"
+                            v-if="liturgyTitle(day)"
                             class="liturgy"
                         >
-                            {{ day.liturgy.title }}
+                            {{ liturgyTitle(day) }}
                         </div>
                     </th>
                     <td
+                        v-for="city in cities"
+                        :key="city.id"
                         class="day-cell"
-                        v-for="(city, index) in cities"
                         @click="goToDay(day.date, city.id)"
                     >
                         <div v-if="city.loading">
-                            <span class="mdi mdi-spin mdi-loading"></span>
+                            <span class="mdi mdi-spin mdi-loading" />
                         </div>
                         <div
-                            class="service-info"
-                            v-for="(service, serviceIndex) in getServices(city, day)"
+                            v-for="service in getServices(city, day)"
                             :key="service.id"
-                            :class="{ mine: service.isMine, funeral: service.funerals.length > 0 }"
+                            class="service-info"
+                            :class="{
+                                mine: service.isMine,
+                                funeral: (service.funerals || []).length > 0,
+                            }"
                         >
                             <div>{{ service.timeText }}</div>
                             <div>{{ service.locationText }}</div>
@@ -78,32 +90,114 @@
 <script>
 export default {
     name: 'CalendarPaneMobile',
-    props: ['date', 'days', 'cities', 'services', 'years', 'canCreate', 'loading'],
+    props: {
+        date: {
+            /** @type { import('vue').PropType<string | null> } */
+            type: String,
+            default: '',
+        },
+        days: {
+            /** @type {import('vue').PropType<import('../calendarTypes').CalendarDayData[]>} */
+            type: Array,
+            /** Standardmäßig werden keine Tage dargestellt. */
+            default: () => [],
+        },
+        cities: {
+            /** @type {import('vue').PropType<import('../calendarTypes').CalendarCity[]>} */
+            type: Array,
+            /** Ohne übergebene Gemeinden bleibt die Auswahl leer. */
+            default: () => [],
+        },
+        services: {
+            /** @type {import('vue').PropType<Record<import('../calendarTypes').CalendarId, Record<string, import('../calendarTypes').CalendarService[]>>>} */
+            type: Object,
+            /** Ohne übergebene Gottesdienste bleibt die Kalenderansicht leer. */
+            default: () => ({}),
+        },
+        years: {
+            /** @type {import('vue').PropType<number[]>} */
+            type: Array,
+            /** Standardmäßig stehen keine Jahre zur Auswahl. */
+            default: () => [],
+        },
+        canCreate: Boolean,
+        loading: Boolean,
+    },
     methods: {
+        /**
+         * Formatiert einen Monat als Titel.
+         *
+         * @param {string | Date} d Datum des Monats.
+         * @returns {string} Formatierter Titel.
+         */
         title: function (d) {
             return moment(d).locale('de').format('MMMM YYYY')
         },
+        /**
+         * Gibt die Gottesdienste einer Gemeinde an einem Tag zurück.
+         *
+         * @param {import('../calendarTypes').CalendarCity} city Gemeinde.
+         * @param {import('../calendarTypes').CalendarDayData} day Tag.
+         * @returns {import('../calendarTypes').CalendarService[]} Gottesdienste des Tages.
+         */
         getServices(city, day) {
-            if (this.services[city.id] == undefined) return []
-            if (this.services[city.id][day.date] == undefined) return []
-            return this.services[city.id][day.date]
+            const cityServices = this.services[city.id]
+            if (!cityServices) return []
+            return cityServices[day.date] ?? []
         },
+        /**
+         * Liefert die liturgische Bezeichnung eines Tages.
+         *
+         * @param {import('../calendarTypes').CalendarDayData} day Tag.
+         * @returns {string} Liturgische Bezeichnung.
+         */
+        liturgyTitle(day) {
+            const liturgy = Array.isArray(day.liturgy) ? day.liturgy[0] : day.liturgy
+            return liturgy?.title || ''
+        },
+        /**
+         * Gibt die CSS-Klasse des Tagesabzeichens zurück.
+         *
+         * @param {import('../calendarTypes').CalendarDayData} day Tag.
+         * @returns {string} CSS-Klasse.
+         */
         dayBadgeClass(day) {
-            if (moment(day.date).isoWeekday() == 7) return 'badge-danger'
+            if (moment(day.date).isoWeekday() === 7) return 'badge-danger'
             return 'badge-light'
         },
+        /**
+         * Erzeugt den Tooltip eines Tages.
+         *
+         * @param {import('../calendarTypes').CalendarDayData} day Tag.
+         * @returns {string} Tooltip-Text.
+         */
         dayTooltip(day) {
-            var items = [moment(day.date).locale('de').format('dddd, DD. MMMM YYYY')]
-            if (day.liturgy.title) items.push(day.liturgy.title)
+            const items = [moment(day.date).locale('de').format('dddd, DD. MMMM YYYY')]
+            const liturgyTitle = this.liturgyTitle(day)
+            if (liturgyTitle) items.push(liturgyTitle)
             return items.join('&#10;')
         },
+        /**
+         * Gibt die CSS-Klasse für die Gottesdienste einer Gemeinde zurück.
+         *
+         * @param {import('../calendarTypes').CalendarCity} city Gemeinde.
+         * @param {import('../calendarTypes').CalendarDayData} day Tag.
+         * @returns {string} CSS-Klasse.
+         */
         servicesBadgeClass(city, day) {
-            var mine = false
+            let mine = false
             this.getServices(city, day).forEach((service) => {
-                mine = mine || service.isMine
+                mine = mine || !!service.isMine
             })
             return mine ? 'badge-success' : 'badge-secondary'
         },
+        /**
+         * Öffnet die Tagesansicht für eine Gemeinde.
+         *
+         * @param {string} dayId Datum des Tages.
+         * @param {import('../calendarTypes').CalendarId} cityId Kennung der Gemeinde.
+         * @returns {void}
+         */
         goToDay(dayId, cityId) {
             this.$inertia.visit(route('calendar.day', { day: dayId, city: cityId }), {
                 preserveScroll: false,

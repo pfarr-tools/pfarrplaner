@@ -6,7 +6,7 @@
 * Absender: {{ $name }} ({{ $email }})
 
 @component('mail::panel')
-{!! $message !!}
+{{ $message }}
 @endcomponent
 
 {{ config('app.name') }}

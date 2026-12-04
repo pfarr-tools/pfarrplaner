@@ -34,7 +34,7 @@
         <TabHeaders>
             <TabHeader
                 id="colorscheme"
-                active="1"
+                :active="true"
                 title="Farbschema"
             />
             <TabHeader
@@ -57,60 +57,61 @@
         <Tabs>
             <Tab
                 id="colorscheme"
-                active="1"
+                :active="true"
             >
                 <input
+                    v-model="myConfig.backgroundColor"
                     type="hidden"
                     name="config[backgroundColor]"
-                    v-model="myConfig.backgroundColor"
                 />
                 <FormSelectize
-                    label="Hintergrundfarbe für Folien mit Text"
                     v-model="myConfig.backgroundColor"
+                    label="Hintergrundfarbe für Folien mit Text"
                     :options="myColorOptions"
                 />
                 <input
+                    v-model="myConfig.backgroundColorEmpty"
                     type="hidden"
                     name="config[backgroundColorEmpty]"
-                    v-model="myConfig.backgroundColorEmpty"
                 />
                 <FormSelectize
-                    label="Hintergrundfarbe für Folien ohne Text"
                     v-model="myConfig.backgroundColorEmpty"
+                    label="Hintergrundfarbe für Folien ohne Text"
                     :options="myColorOptions"
                 />
                 <input
+                    v-model="myConfig.textColor"
                     type="hidden"
                     name="config[textColor]"
-                    v-model="myConfig.textColor"
                 />
                 <FormSelectize
-                    label="Textfarbe"
                     v-model="myConfig.textColor"
+                    label="Textfarbe"
                     :options="myColorOptions"
                 />
                 <input
+                    v-model="myConfig.verticalAlignment"
                     type="hidden"
                     name="config[verticalAlignment]"
-                    v-model="myConfig.verticalAlignment"
                 />
             </Tab>
             <Tab id="layout">
                 <FormSelectize
-                    label="Vertikale Ausrichtung der Texte"
                     v-model="myConfig.verticalAlignment"
+                    label="Vertikale Ausrichtung der Texte"
                     :options="myAlignmentOptions"
                 />
                 <FormInput
+                    :model-value="myConfig.fontSize ?? null"
                     label="Schrifgröße"
                     type="number"
-                    v-model="myConfig.fontSize"
+                    @update:model-value="myConfig.fontSize = $event"
                 />
             </Tab>
             <Tab id="content">
                 <FormSelectize
-                    label="Folie zwischen den Elementen einfügen"
                     v-model="myConfig.slideBetweenElements"
+                    label="Folie zwischen den Elementen einfügen"
                     name="config[slideBetweenElements]"
                     :options="[
                         { id: 'none', name: 'Keine' },
@@ -120,25 +121,27 @@
                 />
                 <template v-if="myConfig.slideBetweenElements === 'title'">
                     <FormInput
+                        :model-value="myConfig.titleSlideTitle ?? null"
                         label="Titel der Titelfolie"
-                        v-model="myConfig.titleSlideTitle"
                         name="config[titleSlideTitle]"
+                        @update:model-value="myConfig.titleSlideTitle = $event"
                     />
                     <FormInput
+                        :model-value="myConfig.titleSlideSubtitle ?? null"
                         label="Untertitel der Titelfolie"
-                        v-model="myConfig.titleSlideSubtitle"
                         name="config[titleSlideSubtitle]"
+                        @update:model-value="myConfig.titleSlideSubtitle = $event"
                     />
                     <input
+                        v-model="myConfig.titleSlideAttachmentId"
                         type="hidden"
                         name="config[titleSlideAttachmentId]"
-                        v-model="myConfig.titleSlideAttachmentId"
                     />
                     <FormFileUploader
                         v-if="!titleSlideAttachments.length"
                         title="Titelfolie"
                         :single="true"
-                        :upload-route="route('service.attach', service.slug)"
+                        :upload-route="route('service.attach', [service.slug])"
                         chunk-upload-route="/api/attachment-uploads"
                         :chunk-target="{
                             target_type: 'App\\Models\\Service',
@@ -159,72 +162,73 @@
                     />
                 </template>
                 <FormCheck
-                    label="Platzhalter für Jingle, Intro, ..."
                     v-model="myConfig.includeJingleAndIntro"
+                    label="Platzhalter für Jingle, Intro, ..."
                     name="config[includeJingleAndIntro]"
                 />
                 <FormCheck
-                    label="Mitwirkende anzeigen"
                     v-model="myConfig.includeCredits"
+                    label="Mitwirkende anzeigen"
                     name="config[includeCredits]"
                 />
                 <hr />
                 <FormCheck
-                    label="Liederliste am Anfang"
                     v-model="myConfig.includeSongList"
+                    label="Liederliste am Anfang"
                     name="config[includeSongList]"
                 />
                 <FormCheck
-                    label="Hinweis auf Liederbuch vor jedem Lied"
                     v-model="myConfig.includeSongbookReference"
+                    label="Hinweis auf Liederbuch vor jedem Lied"
                     name="config[includeSongbookReference]"
                 />
                 <FormCheck
-                    label="Wo möglich, Noten statt Text verwenden"
                     v-model="myConfig.renderMusic"
+                    label="Wo möglich, Noten statt Text verwenden"
                     name="config[renderMusic]"
                 />
                 <FormCheck
-                    label="QR-Code für digitales Liedblatt anzeigen"
                     v-model="myConfig.includeVirtualSongsheetQR"
+                    label="QR-Code für digitales Liedblatt anzeigen"
                     name="config[includeVirtualSongsheetQR]"
                 />
             </Tab>
             <Tab id="ads">
                 <FormCheck
-                    label="Veranstaltungswerbung am Anfang einfügen"
                     v-model="myConfig.includeAdLoopStart"
+                    label="Veranstaltungswerbung am Anfang einfügen"
                     name="config[includeAdLoopStart]"
                 />
                 <FormCheck
-                    label="Veranstaltungswerbung am Ende einfügen"
                     v-model="myConfig.includeAdLoopEnd"
+                    label="Veranstaltungswerbung am Ende einfügen"
                     name="config[includeAdLoopEnd]"
                 />
                 <FormSelectize
+                    v-model="myConfig.includeAdLoopElements"
                     label="Veranstaltungswerbung bei folgenden Elementen einfügen"
                     multiple
                     :options="myItems"
-                    v-model="myConfig.includeAdLoopElements"
                     name="config[includeAdLoopElements][]"
                 />
                 <hr />
                 <FormSelectize
-                    label="Veranstaltungen aus folgenden Kirchengemeinden einschließen"
-                    :key="this.myCities.length"
-                    multiple
+                    :key="myCities.length"
                     v-model="myConfig.showAdsFromCities"
+                    label="Veranstaltungen aus folgenden Kirchengemeinden einschließen"
+                    multiple
                     name="config[showAdsFromCities][]"
                     :options="myCities"
                 />
                 <hr />
                 <FormInput
+                    :model-value="myConfig.adLoopDelay ?? null"
                     label="Werbefolien nach ___ Sekunden weiterschalten"
-                    v-model="myConfig.adLoopDelay"
                     name="config[adLoopDelay]"
                     type="number"
                     min="0"
                     help="Bei 0 erfolgt keine automatische Weiterschaltung"
+                    @update:model-value="myConfig.adLoopDelay = $event"
                 />
             </Tab>
             <Tab id="format">
@@ -243,18 +247,18 @@
 </template>
 
 <script>
-import LiturgySheetConfigurationForm from './LiturgySheetConfigurationForm'
-import FormCheck from '../../Ui/forms/FormCheck'
+import LiturgySheetConfigurationForm from './LiturgySheetConfigurationForm.vue'
+import FormCheck from '../../Ui/forms/FormCheck.vue'
 import FormRadioGroup from '../../Ui/forms/FormRadioGroup.vue'
-import FormSelectize from '../../Ui/forms/FormSelectize'
-import FormInput from '../../Ui/forms/FormInput'
+import FormSelectize from '../../Ui/forms/FormSelectize.vue'
+import FormInput from '../../Ui/forms/FormInput.vue'
 import FormFileUploader from '../../Ui/forms/FormFileUploader.vue'
 import AttachmentList from '../../Ui/elements/AttachmentList.vue'
-import Tabs from '../../Ui/tabs/tabs'
-import Tab from '../../Ui/tabs/tab'
-import TabHeaders from '../../Ui/tabs/tabHeaders'
-import TabHeader from '../../Ui/tabs/tabHeader'
-/* global route */
+import Tabs from '../../Ui/tabs/tabs.vue'
+import Tab from '../../Ui/tabs/tab.vue'
+import TabHeaders from '../../Ui/tabs/tabHeaders.vue'
+import TabHeader from '../../Ui/tabs/tabHeader.vue'
+import { typedApi } from '../Types/ApiClient.js'
 export default {
     name: 'SongPPTLiturgySheetConfiguration',
     components: {
@@ -270,34 +274,45 @@ export default {
         FormCheck,
         LiturgySheetConfigurationForm,
     },
-    props: ['service', 'sheet'],
-    created() {
-        this.$api()
-            .get(route('api.cities.index'))
-            .then((response) => {
-                this.myCities = response.data
-            })
+    props: {
+        service: {
+            /** @type {import('vue').PropType<import('../Types/LiturgyEditorTypes').Service>} */
+            type: Object,
+            required: true,
+        },
+        sheet: {
+            /** @type {import('vue').PropType<import('../Types/LiturgyEditorTypes').LiturgySheet>} */
+            type: Object,
+            required: true,
+        },
     },
     data() {
         /** Keep attachment selection reactive without mutating the service prop. */
-        const myAttachments = [...(this.service.attachments || [])]
-        const myConfig = this.sheet.config
+        const myAttachments = /** @type {import('../Types/LiturgyEditorTypes').Attachment[]} */ ([
+            ...(this.service.attachments || []),
+        ])
+        const myConfig =
+            /** @type {{ showAdsFromCities?: number[], adLoopDelay?: number | string, outputFormat?: string, slideBetweenElements?: string, includeAdLoopElements?: number[], includeAdsLoopElements?: number[], titleSlideAttachmentId?: number | null, backgroundColor?: string, backgroundColorEmpty?: string, textColor?: string, fontSize?: number | string, verticalAlignment?: string, titleSlideTitle?: string, titleSlideSubtitle?: string, includeJingleAndIntro?: boolean, includeCredits?: boolean, includeSongList?: boolean, includeSongbookReference?: boolean, renderMusic?: boolean, includeVirtualSongsheetQR?: boolean, includeAdLoopStart?: boolean, includeAdLoopEnd?: boolean }} */ (
+                /** @type {unknown} */ (this.sheet.config || {})
+            )
         if (!(myConfig.showAdsFromCities || []).length)
-            myConfig.showAdsFromCities = [this.service.city_id]
-        myConfig.adLoopDelay = parseInt(myConfig.adLoopDelay || '7')
+            myConfig.showAdsFromCities = [this.service.city_id || 0]
+        myConfig.adLoopDelay = Math.floor(Number(myConfig.adLoopDelay || 7))
         if (!myConfig.outputFormat) myConfig.outputFormat = 'ppt'
         if (!myConfig.slideBetweenElements) myConfig.slideBetweenElements = 'empty'
 
-        const myItems = []
+        const myItems = /** @type {Array<{ id: number, name?: string }>} */ ([])
         if (!(myConfig.includeAdsLoopElements || []).length) myConfig.includeAdLoopElements = []
         this.service.liturgy_blocks.forEach((block) => {
             block.items.forEach((item) => {
-                myItems.push({ id: item.id, name: item.title })
+                myItems.push(
+                    item.title === undefined ? { id: item.id } : { id: item.id, name: item.title },
+                )
             })
         })
 
         return {
-            myCities: [],
+            myCities: /** @type {Array<{ id: number, name?: string }>} */ ([]),
             myAttachments,
             myConfig,
             myItems,
@@ -315,8 +330,18 @@ export default {
         }
     },
     computed: {
+        /**
+         * Liefert die als Titelfolie markierten Anhänge für die Anhangsliste.
+         *
+         * @returns {import('../../Ui/elements/attachmentTypes').AttachmentRecord[]} Anhänge der Titelfolie.
+         */
         titleSlideAttachments() {
-            return this.myAttachments.filter((attachment) => attachment.cut === 'ppt-title-slide')
+            const attachments = this.myAttachments.filter(
+                (attachment) => attachment.cut === 'ppt-title-slide',
+            )
+            return /** @type {import('../../Ui/elements/attachmentTypes').AttachmentRecord[]} */ (
+                /** @type {unknown} */ (attachments)
+            )
         },
         titleSlidePreset() {
             return {
@@ -327,8 +352,25 @@ export default {
             }
         },
     },
+    /**
+     * Lädt die verfügbaren Kirchengemeinden.
+     *
+     * @returns {void}
+     */
+    created() {
+        typedApi(this.$api)()
+            .get(route('api.cities.index'))
+            .then((response) => {
+                this.myCities = /** @type {Array<{ id: number, name?: string }>} */ (response.data)
+            })
+    },
     methods: {
-        /** Store the uploaded title-slide attachment in the export configuration. */
+        /**
+         * Store the uploaded title-slide attachment in the export configuration.
+         *
+         * @param {import('../Types/LiturgyEditorTypes').Attachment[] | null | undefined} attachments Hochgeladene Anhänge.
+         * @returns {void}
+         */
         setTitleSlideAttachment(attachments) {
             /** The selected title-slide attachment, when one is present. */
             const attachment = (attachments || []).find((item) => item.cut === 'ppt-title-slide')

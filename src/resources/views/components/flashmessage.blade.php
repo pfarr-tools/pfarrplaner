@@ -13,7 +13,7 @@
         @foreach ($messages as $message)
             <div class="alert alert-{{ $alertClass[$class] }} alert-block">
                 <button type="button" class="close" data-dismiss="alert">×</button>
-                {!! $message !!}
+                {{ $message }}
             </div>
         @endforeach
     @endif
@@ -26,7 +26,7 @@
         <small>
             <ul>
                 @foreach ($errors->all() as $message)
-                    <li>{!! $message !!}</li>
+                    <li>{{ $message }}</li>
                 @endforeach
             </ul>
         </small>

@@ -59,6 +59,11 @@ class AbstractInput
     /** @var string */
     protected $setupView = 'inputs.setup';
 
+    /**
+     * Gibt an, ob der aktuelle Benutzer dieses Eingabefeld bearbeiten darf.
+     *
+     * @return bool Wahr, wenn die Bearbeitung erlaubt ist; die Basisklasse erlaubt sie grundsätzlich.
+     */
     public function canEdit(): bool
     {
         return true;

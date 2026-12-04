@@ -28,8 +28,8 @@
 
 <template>
     <div
+        :key="String(dragging)"
         class="file-drag-receiver"
-        :key="dragging"
         :class="{ dragging: dragging }"
         @drop.prevent.stop="dropped"
         @dragenter.prevent="dragging = true"
@@ -50,49 +50,84 @@
 <script>
 export default {
     name: 'FileDragReceiver',
+    props: {
+        list: {
+            /** @type { import('vue').PropType<unknown[]> } */
+            type: Array,
+            required: true,
+        },
+        uploadRoute: {
+            /** @type { import('vue').PropType<string | null> } */
+            type: String,
+            required: true,
+        },
+        title: {
+            /** @type { import('vue').PropType<string | null> } */
+            type: String,
+            default: '',
+        },
+        multi: {
+            /** @type { import('vue').PropType<boolean> } */
+            type: Boolean,
+            default: false,
+        },
+    },
     emits: ['input'],
-    props: ['list', 'uploadRoute', 'title', 'multi'],
     data() {
         return {
             dragging: false,
+            uploading: false,
             myList: this.list,
         }
     },
     methods: {
+        /**
+         * Upload all files dropped onto the receiver.
+         *
+         * @param {DragEvent} e Drop event.
+         * @returns {void}
+         */
         dropped(e) {
             this.dragging = false
-            if (e.dataTransfer.files.length > 0) {
-                if (this.multi) {
-                    Array.from(e.dataTransfer.files).forEach((file) => {
-                        this.upload(file)
-                    })
-                } else {
-                    this.upload(e.dataTransfer.files[0])
-                }
+            const files = e.dataTransfer?.files
+            if (!files || !files.length) return
+            if (this.multi) {
+                Array.from(files).forEach((file) => {
+                    this.upload(file)
+                })
+            } else {
+                const firstFile = files[0]
+                if (firstFile) this.upload(firstFile)
             }
         },
+        /**
+         * Upload a single file, asking for a description when needed.
+         *
+         * @param {File} file File to upload.
+         * @returns {void}
+         */
         upload(file) {
-            let title = this.title
-            let fileName = file.name
+            let title = /** @type {string|null} */ (this.title || null)
+            const fileName = file.name
             if (!title) {
                 title = file.name
                 title = title.substr(0, title.lastIndexOf('.'))
                 title = title.charAt(0).toUpperCase() + title.slice(1)
-                if (title == 'Brief ans Pfarramt') title = 'Datenblatt'
+                if (title === 'Brief ans Pfarramt') title = 'Datenblatt'
                 title = window.prompt(
                     'Bitte gib eine Beschreibung für die Datei "' + fileName + '" an.',
                     title,
                 )
             }
-            if (null == title) return
+            if (title === null || title === undefined) return
 
-            let fd = new FormData()
+            const fd = new FormData()
             fd.append('attachment_text[0]', title)
             fd.append('attachments[0]', file)
 
             this.uploading = true
-            axios
-                .post(this.uploadRoute, fd, {
+            window.axios
+                .post(this.uploadRoute ?? '', fd, {
                     headers: {
                         'Content-Type': 'multipart/form-data',
                     },

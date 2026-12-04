@@ -32,8 +32,19 @@ namespace App\Documents\Word;
 
 use PhpOffice\PhpWord\Shared\Converter;
 
+/**
+ * Word-Dokument für Etikettbögen im A4-Hochformat.
+ *
+ * Der Abschnitt wird mit randlosem A4-Layout angelegt; die übergebene Konfiguration kann
+ * einzelne Layoutwerte überschreiben. Die eigentlichen Etiketten erzeugt `renderLabels()`.
+ */
 class DefaultLabelSheetDocument extends DefaultWordDocument
 {
+    /**
+     * Legt das randlose A4-Layout für Etikettbögen fest.
+     *
+     * @param  array<string, mixed>  $config  Layout-Werte, die die Standardmaße überschreiben.
+     */
     protected function configureLayout($config)
     {
         $this->section = $this->phpWord->addSection(

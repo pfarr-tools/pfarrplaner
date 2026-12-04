@@ -70,7 +70,7 @@ class BaptismsHomeScreenTab extends AbstractHomeScreenTab
      */
     public function getTitle(): string
     {
-        if ($this->config['mine']) {
+        if ((bool) $this->config['mine']) {
             return 'Meine Taufen';
         }
 
@@ -129,39 +129,42 @@ class BaptismsHomeScreenTab extends AbstractHomeScreenTab
     {
         $start = Carbon::now()->setTime(0, 0, 0);
         $end = Carbon::now()->addMonth();
+        $now = Carbon::now();
+        $twoWeeksAgo = $now->copy()->subWeeks(2);
+        $user = $this->user();
 
-        $order = $this->config['newestFirst'] ? 'desc' : 'asc';
+        $order = (bool) $this->config['newestFirst'] ? 'desc' : 'asc';
 
         $this->baptismQuery = Baptism::with(['service'])
             ->select('baptisms.*')
             ->join('services', 'baptisms.service_id', 'services.id')
-            ->whereHas('service', function ($service) {
-                if (! $this->config['excludeProcessed']) {
-                    $service->startingFrom(Carbon::now()->subWeeks(2));
+            ->whereHas('service', function (Builder $service) use ($twoWeeksAgo, $now, $user): void {
+                if (! (bool) $this->config['excludeProcessed']) {
+                    $service->startingFrom($twoWeeksAgo);
                 } else {
-                    $service->where(function ($q) {
-                        $q->startingFrom(Carbon::now());
+                    $service->where(function (Builder $q) use ($now): void {
+                        $q->startingFrom($now);
                         $q->orWhere('baptisms.processed', '!=', 1);
                     });
                 }
-                if ($this->config['mine']) {
+                if ((bool) $this->config['mine']) {
                     $service->whereHas(
                         'participants',
-                        function ($query) {
-                            $query->where('user_id', $this->user()->id);
+                        function (Builder $query) use ($user): void {
+                            $query->where('user_id', $user->id);
                         }
                     );
                 } else {
-                    $service->inCities($this->user()->writableCities->pluck('id'));
+                    $service->inCities($user->writableCities->pluck('id'));
                 }
             })->orderBy('services.date', $order);
 
-        if ($this->config['excludeProcessed']) {
+        if ((bool) $this->config['excludeProcessed']) {
             $this->baptismQuery->where('processed', '!=', 1);
         }
 
         $this->baptismRequestQuery = Baptism::whereNull('service_id')
-            ->inCities($this->user()->writableCities->pluck('id'));
+            ->inCities($user->writableCities->pluck('id'));
 
     }
 }

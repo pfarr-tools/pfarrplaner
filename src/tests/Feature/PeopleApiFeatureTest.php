@@ -39,7 +39,9 @@ class PeopleApiFeatureTest extends TestCase
             ->postJson(route('api.people.search', ['searchString' => 'Brigitte']));
 
         $response->assertOk();
-        $ids = collect($response->json())->pluck('id');
+        /** @var list<array<string, mixed>> $people People returned by the search endpoint. */
+        $people = $response->json();
+        $ids = collect($people)->pluck('id');
         $this->assertTrue($ids->contains($other->id));
     }
 
@@ -60,7 +62,9 @@ class PeopleApiFeatureTest extends TestCase
             ->postJson(route('api.people.search', ['searchString' => 'Sichtbar']));
 
         $response->assertOk();
-        $ids = collect($response->json())->pluck('id');
+        /** @var list<array<string, mixed>> $people People returned by the search endpoint. */
+        $people = $response->json();
+        $ids = collect($people)->pluck('id');
         $this->assertFalse($ids->contains($inCity->id));
     }
 
@@ -79,7 +83,9 @@ class PeopleApiFeatureTest extends TestCase
             ->postJson(route('api.people.search', ['searchString' => 'Gesucht']));
 
         $response->assertOk();
-        $this->assertTrue(collect($response->json())->pluck('id')->contains($other->id));
+        /** @var list<array<string, mixed>> $people People returned by the search endpoint. */
+        $people = $response->json();
+        $this->assertTrue(collect($people)->pluck('id')->contains($other->id));
     }
 
     /**
@@ -107,7 +113,9 @@ class PeopleApiFeatureTest extends TestCase
             ->postJson(route('api.people.activate', ['user' => $target->id, 'city' => $city->id]));
 
         $response->assertOk();
-        $this->assertTrue($target->fresh()->cityScopes()->where('city_id', $city->id)->exists());
+        /** @var User $activatedUser Reloaded target after activation. */
+        $activatedUser = $target->fresh();
+        $this->assertTrue($activatedUser->cityScopes()->where('city_id', $city->id)->exists());
     }
 
     /**

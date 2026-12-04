@@ -26,7 +26,7 @@
   - along with this program.  If not, see <http://www.gnu.org/licenses/>.
   -->
 
-<template xmlns="http://www.w3.org/1999/html">
+<template>
     <div
         class="bible-reference"
         :class="{ 'bible-reference-inline': inline }"
@@ -49,13 +49,13 @@
             <span
                 v-if="loading"
                 class="mdi mdi-spin mdi-loading"
-            ></span>
+            />
             <span
                 v-if="!loading"
                 class="mdi mdi-content-copy"
-                @click.prevent.stop="copyToClipboard"
                 title="Klicken, um den Text in die Zwischenablage zu kopieren"
-            ></span>
+                @click.prevent.stop="copyToClipboard"
+            />
         </div>
     </div>
 </template>
@@ -63,26 +63,45 @@
 <script>
 export default {
     name: 'BibleReference',
-    props: ['perikope', 'title', 'inline'],
+    props: {
+        perikope: {
+            /** @type {import('vue').PropType<string | { Bibelstelle?: string, URL?: string | null }>} */
+            type: [String, Object],
+            default: '',
+        },
+        title: {
+            /** @type {import('vue').PropType<string | null>} */
+            type: String,
+            default: '',
+        },
+        inline: {
+            type: [Boolean, String],
+            default: false,
+        },
+    },
     data() {
-        let myPerikope = this.perikope
-        if (typeof myPerikope != 'object')
-            myPerikope = {
-                Bibelstelle: myPerikope || '',
-                URL: null,
-            }
+        const myPerikope = /** @type {{ Bibelstelle?: string, URL?: string | null }} */ (
+            typeof this.perikope === 'object'
+                ? this.perikope
+                : { Bibelstelle: this.perikope || '', URL: null }
+        )
         if (undefined === myPerikope.Bibelstelle) myPerikope.Bibelstelle = ''
 
         return {
             text: '',
-            reference: {},
+            reference: /** @type {{ correctedReference?: string }} */ ({}),
             myPerikope,
             loading: true,
         }
     },
+    /**
+     * Lädt den Text der angezeigten Bibelstelle.
+     *
+     * @returns {void}
+     */
     mounted() {
         if (this.myPerikope.Bibelstelle) {
-            axios
+            window.axios
                 .get(route('bible.text', { reference: this.myPerikope.Bibelstelle }))
                 .then((result) => {
                     this.text = result.data.text
@@ -93,11 +112,14 @@ export default {
         }
     },
     methods: {
+        /**
+         * Kopiert den Bibeltext mit Quellenangabe in die Zwischenablage.
+         *
+         * @returns {void}
+         */
         copyToClipboard() {
             const cb = navigator.clipboard
-            cb.writeText(this.text + '\n(' + this.reference.correctedReference + ')').then(
-                (result) => {},
-            )
+            cb.writeText(this.text + '\n(' + this.reference.correctedReference + ')').then(() => {})
         },
     },
 }

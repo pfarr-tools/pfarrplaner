@@ -37,9 +37,17 @@ use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Gate;
 
+/**
+ * Form-Request für das Anlegen und Bearbeiten von Abwesenheiten.
+ *
+ * Die Validierungsregeln richten sich nach dem Workflow-Status und den Rollen
+ * des angemeldeten Nutzers: Self-Administration, Prüfung und Genehmigung
+ * erlauben jeweils eigene Statusübergänge. Die aufgelöste Absence wird für
+ * Autorisierung und Validierung in der Instanz zwischengehalten.
+ */
 class AbsenceRequest extends FormRequest
 {
-    /** @var Absence absence */
+    /** @var Absence|null absence */
     protected ?Absence $absence = null;
 
     /**
@@ -84,7 +92,7 @@ class AbsenceRequest extends FormRequest
             'sick_days' => 'nullable|bool',
             'internal_notes' => 'nullable|string',
         ];
-        if ($this->route()?->getName() == 'absence.store') {
+        if ($this->route()?->getName() === 'absence.store') {
             $rules['user_id'] = 'required|exists:users,id';
         }
 
@@ -168,15 +176,16 @@ class AbsenceRequest extends FormRequest
         }
 
         // check if admin/approver id needs to be set
+        $workflowStatus = $this->normalizeWorkflowStatus($data['workflow_status'] ?? null);
         if ($absence !== null && $actor instanceof User
-            && isset($data['workflow_status']) && ($absence->workflow_status != $data['workflow_status'])) {
+            && isset($data['workflow_status']) && ($absence->workflow_status !== $workflowStatus)) {
             if ($data['workflow_status'] == Absence::STATUS_NEW) {
                 $data['admin_id'] = null;
                 $data['approver_id_id'] = null;
                 $data['checked_at'] = null;
                 $data['approved_at'] = null;
             }
-            if ($data['workflow_status'] >= Absence::STATUS_CHECKED && ($absence->admin_id === null)) {
+            if ($workflowStatus !== null && $workflowStatus >= Absence::STATUS_CHECKED && ($absence->admin_id === null)) {
                 $data['admin_id'] = $actor->id;
                 $data['checked_at'] = Carbon::now();
             }
@@ -190,6 +199,17 @@ class AbsenceRequest extends FormRequest
     }
 
     /**
+     * Normalize a validated workflow status to an integer value.
+     *
+     * @param  mixed  $value  Validated status value.
+     * @return int|null Normalized status, or null when the value is not numeric.
+     */
+    private function normalizeWorkflowStatus(mixed $value): ?int
+    {
+        return is_numeric($value) ? (int) $value : null;
+    }
+
+    /**
      * Resolve the absence that is being stored or updated.
      */
     protected function resolveAbsence(): ?Absence
@@ -199,7 +219,7 @@ class AbsenceRequest extends FormRequest
         }
 
         if ($this->has('id')) {
-            $this->absence = Absence::query()->whereKey($this->get('id'))->first();
+            $this->absence = Absence::query()->whereKey($this->input('id'))->first();
 
             return $this->absence;
         }
@@ -208,7 +228,7 @@ class AbsenceRequest extends FormRequest
             return null;
         }
 
-        $user = User::query()->whereKey($this->get('user_id'))->first();
+        $user = User::query()->whereKey($this->input('user_id'))->first();
         if ($user === null) {
             return null;
         }
@@ -245,7 +265,7 @@ class AbsenceRequest extends FormRequest
 
         $value = trim($value);
 
-        if (preg_match('/T.*(?:Z|[+\-]\d{2}:\d{2})$/', $value)) {
+        if (preg_match('/T.*(?:Z|[+\-]\d{2}:\d{2})$/', $value) === 1) {
             return Carbon::parse($value)->setTimezone('UTC');
         }
 
@@ -271,15 +291,15 @@ class AbsenceRequest extends FormRequest
         }
 
         $value = trim($value);
-        if (preg_match('/^\d{2}\.\d{2}\.\d{4}$/', $value)) {
+        if (preg_match('/^\d{2}\.\d{2}\.\d{4}$/', $value) === 1) {
             return Carbon::createFromFormat('d.m.Y', $value, 'Europe/Berlin');
         }
 
-        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $value)) {
+        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $value) === 1) {
             return Carbon::createFromFormat('Y-m-d', $value, 'Europe/Berlin');
         }
 
-        if (preg_match('/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/', $value)) {
+        if (preg_match('/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/', $value) === 1) {
             return Carbon::createFromFormat('Y-m-d H:i:s', $value, 'Europe/Berlin');
         }
 
@@ -290,13 +310,20 @@ class AbsenceRequest extends FormRequest
         }
     }
 
+    /**
+     * Liefert die für diese Anfrage aufgelöste Abwesenheit.
+     *
+     * @return Absence|null Die Abwesenheit oder null, wenn sie nicht ermittelt werden konnte.
+     */
     public function getAbsence(): ?Absence
     {
         return $this->absence;
     }
 
     /**
-     * @param  Absence|null  $absence  Absence instance.\n     * @return void
+     * Hinterlegt die Abwesenheit, gegen die diese Anfrage validiert wird.
+     *
+     * @param  Absence|null  $absence  Abwesenheit oder null zum Zurücksetzen.
      */
     public function setAbsence(?Absence $absence): void
     {

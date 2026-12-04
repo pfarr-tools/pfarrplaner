@@ -133,14 +133,14 @@ class EventListReport extends AbstractWordDocumentReport
 
         $events = [];
 
-        if ($data['mixOutlook'] ?? false) {
+        if ((bool) ($data['mixOutlook'] ?? false)) {
             $calendar = new EventCalendarImport($city->public_events_calendar_url);
             $events = $calendar->mix($events, $start, $end->copy()->subDay(), true);
         }
 
         $events = Service::mix($events, $services, $start, $end);
 
-        if ($data['mixOP'] ?? false) {
+        if ((bool) ($data['mixOP'] ?? false)) {
             $op = new OPEventsImport($city);
             $events = $op->mix($events, $start, $end);
         }
@@ -223,7 +223,7 @@ class EventListReport extends AbstractWordDocumentReport
                     $liturgyName = is_string($liturgyName) ? $liturgyName : null;
 
                     // remove optional verses
-                    if ($pericope) {
+                    if ($pericope !== '') {
                         $pericope = (string) preg_replace('/\([\d–]*\)/', '+', $pericope);
                         if (substr($pericope, -1) == '+') {
                             $pericope = substr($pericope, 0, -1);
@@ -252,14 +252,14 @@ class EventListReport extends AbstractWordDocumentReport
                     }
 
                     $title = $event->title ?: 'Gottesdienst';
-                    if ($event->eucharist) {
+                    if ($event->eucharist === true) {
                         $title = 'Abendmahlsgottesdienst';
                     }
-                    if ($event->baptism) {
+                    if ($event->baptism === true) {
                         $title = 'Taufgottesdienst';
                     }
 
-                    if ($p = $event->participantsText('P', true)) {
+                    if (($p = $event->participantsText('P', true)) !== '') {
                         $this->renderParagraph(
                             self::DEFAULT,
                             [
@@ -279,7 +279,7 @@ class EventListReport extends AbstractWordDocumentReport
                         $run
                     );
 
-                    if ($description = $event->description) {
+                    if ((bool) ($description = $event->description)) {
                         if (strlen($description) > 25) {
                             $description = str_replace('; ', ';<w:br />', $description);
                         }
@@ -304,7 +304,7 @@ class EventListReport extends AbstractWordDocumentReport
                         );
                     }
 
-                    if ($event->offeringGoal()) {
+                    if ($event->offeringGoal() !== '') {
                         $this->renderParagraph(
                             self::DEFAULT,
                             [
@@ -315,7 +315,7 @@ class EventListReport extends AbstractWordDocumentReport
                         );
                     }
 
-                    if ($event->cc) {
+                    if ($event->cc === true) {
                         $ccLocation = $event->ccLocationText();
                         $ccLocation = is_string($ccLocation) ? $ccLocation : '';
                         $this->renderParagraph(
@@ -423,10 +423,8 @@ class EventListReport extends AbstractWordDocumentReport
      */
     protected function renderLiteral($text)
     {
-        if (! is_array($text)) {
-            $text = [$text];
-        }
-        foreach ($text as $paragraph) {
+        $paragraphs = is_array($text) ? $text : [$text];
+        foreach ($paragraphs as $paragraph) {
             switch (substr($paragraph, 0, 1)) {
                 case '*':
                     $format = self::BOLD;

@@ -76,7 +76,7 @@ class ChildrensChurchReport extends AbstractPDFDocumentReport
     }
 
     /**
-     * @return mixed|string
+     * @return mixed
      */
     public function render(Request $request)
     {
@@ -110,7 +110,7 @@ class ChildrensChurchReport extends AbstractPDFDocumentReport
 
         $city = City::findOrFail((int) $data['city']);
 
-        if (count($dates)) {
+        if (count($dates) > 0) {
             $minDate = $dates->min();
             $maxDate = $dates->max();
         } else {

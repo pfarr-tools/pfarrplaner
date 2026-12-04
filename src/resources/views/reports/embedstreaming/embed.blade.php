@@ -50,7 +50,7 @@
                                     @if ($nextService->cc_streaming_url)
                                         <tr>
                                             <td valign="top"><img src="{{ asset('img/cc.png') }}" width="30px"
-                                                    style="margin-left: -4px;" /></td>
+                                                    alt="" style="margin-left: -4px;" /></td>
                                             <td valign="top">
                                                 Auch ein Kindergottesdienst wird
                                                 am {{ $nextService->date->format('d.m.Y') }}
@@ -177,7 +177,7 @@
         @endforeach
     </ul>
 
-    <script>
+    <script nonce="{{ $cspNonce ?? '' }}">
         $('head').append(
             '<link rel="stylesheet" type="text/css" href="https://use.fontawesome.com/releases/v5.7.1/css/all.css">');
 

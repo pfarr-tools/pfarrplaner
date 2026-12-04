@@ -28,20 +28,19 @@
 
 <template>
     <div class="default-fields">
-        <form-input
+        <FormInput
             id="defaultFieldTitle"
+            v-model="editedElement.title"
             label="Titel im Ablaufplan"
-            v-model="element.title"
         />
-        <form-textarea
+        <FormTextarea
             v-if="agendaMode"
             id="agendaInstructions"
-            label="Agendarische Hinweise"
             v-model="editedElement.data.agenda_instructions"
+            label="Agendarische Hinweise"
         />
         <div
-            v-else
-            v-if="editedElement.data.agenda_instructions"
+            v-else-if="editedElement.data.agenda_instructions"
             class="agenda-instructions"
         >
             {{ editedElement.data.agenda_instructions }}
@@ -53,21 +52,36 @@
 import FormInput from '../../../Ui/forms/FormInput.vue'
 import FormTextarea from '../../../Ui/forms/FormTextarea.vue'
 
+/**
+ * Ablaufelement mit garantiert gesetztem Titel für die Formularbindung.
+ *
+ * @typedef {import('../../Types/LiturgyEditorTypes').LiturgyItem & { title: string | null }} EditableLiturgyItem
+ */
+
 export default {
     name: 'DefaultFields',
     components: { FormTextarea, FormInput },
     props: {
-        element: Object,
-        service: Object,
+        element: {
+            /** @type {import('vue').PropType<import('../../Types/LiturgyEditorTypes').LiturgyElement>} */
+            type: Object,
+            required: true,
+        },
+        service: {
+            /** @type {import('vue').PropType<import('../../Types/LiturgyEditorTypes').Service>} */
+            type: Object,
+            required: true,
+        },
         agendaMode: {
             type: Boolean,
             default: false,
         },
     },
     data() {
-        var e = this.element
-        if (undefined == e.data) e.data = {}
-        if (undefined == e.data.agenda_instructions) e.data.agenda_instructions = ''
+        const e = /** @type {EditableLiturgyItem} */ (/** @type {unknown} */ (this.element))
+        if (e.data === undefined || e.data === null) e.data = { responsible: [] }
+        if (e.data.agenda_instructions === undefined || e.data.agenda_instructions === null)
+            e.data.agenda_instructions = ''
         return {
             editedElement: e,
         }

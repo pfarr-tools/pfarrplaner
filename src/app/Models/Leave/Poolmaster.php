@@ -36,6 +36,12 @@ use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
+/**
+ * Verwaltet die zeitlich begrenzte Verantwortlichkeit für einen Vertretungspool.
+ *
+ * Der Datensatz verknüpft eine Person mit einem Pool und einem Gültigkeits-
+ * zeitraum und gehört zur Fachdomäne der Abwesenheitsverwaltung.
+ */
 class Poolmaster extends AbstractModel
 {
     protected $fillable = ['id',  'pool_id', 'user_id', 'start', 'end'];
@@ -90,9 +96,14 @@ class Poolmaster extends AbstractModel
         return false;
     }
 
+    /**
+     * Liefert die Anzeigebezeichnung der Poolverantwortlichkeit.
+     *
+     * @return string Poolname und Gültigkeitszeitraum.
+     */
     public function getLabelAttribute(): string
     {
-        return ($this->pool ? $this->pool->name.', ' : '').$this->start.'-'.$this->end;
+        return ($this->pool !== null ? $this->pool->name.', ' : '').$this->start.'-'.$this->end;
     }
 
     /**
@@ -116,7 +127,7 @@ class Poolmaster extends AbstractModel
      */
     public function setStartAttribute($value): void
     {
-        $this->attributes['start'] = $value && (is_string($value) || is_int($value) || is_float($value) || $value instanceof \DateTimeInterface)
+        $this->attributes['start'] = (bool) $value && (is_string($value) || is_int($value) || is_float($value) || $value instanceof \DateTimeInterface)
             ? Carbon::parse($value)->toDateString()
             : null;
     }
@@ -128,7 +139,7 @@ class Poolmaster extends AbstractModel
      */
     public function setEndAttribute($value): void
     {
-        $this->attributes['end'] = $value && (is_string($value) || is_int($value) || is_float($value) || $value instanceof \DateTimeInterface)
+        $this->attributes['end'] = (bool) $value && (is_string($value) || is_int($value) || is_float($value) || $value instanceof \DateTimeInterface)
             ? Carbon::parse($value)->toDateString()
             : null;
     }

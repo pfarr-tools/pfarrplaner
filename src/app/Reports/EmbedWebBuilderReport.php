@@ -43,6 +43,7 @@ use App\Models\Scopes\ServicesOnlyScope;
 use App\Models\Tag;
 use Carbon\Carbon;
 use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\URL;
@@ -94,7 +95,7 @@ class EmbedWebBuilderReport extends AbstractEmbedReport
     ];
 
     /**
-     * @return array<int, array<string, mixed>>
+     * @return list<array<string, mixed>> Verfügbare Layouts mit existierenden Templates.
      */
     protected function getAvailableLayouts(): array
     {
@@ -172,7 +173,7 @@ class EmbedWebBuilderReport extends AbstractEmbedReport
     {
         $validationRules = $this->validationRules;
         if ($request->has('template')) {
-            $template = $request->get('template');
+            $template = $request->input('template');
             if (! is_string($template)) {
                 return $validationRules;
             }
@@ -186,7 +187,7 @@ class EmbedWebBuilderReport extends AbstractEmbedReport
                     continue;
                 }
                 $rules = $field['rules'] ?? false;
-                if (is_string($rules) && $rules) {
+                if (is_string($rules) && $rules !== '') {
                     $validationRules[($addOptions ? 'options.' : '').$fieldKey] = $rules;
                 }
             }
@@ -200,7 +201,7 @@ class EmbedWebBuilderReport extends AbstractEmbedReport
      */
     public function embed(Request $request)
     {
-        if (! $request->hasValidSignatureWhileIgnoring(['cors-origin'])) {
+        if (! (bool) $request->hasValidSignatureWhileIgnoring(['cors-origin'])) {
             abort(401);
         }
 
@@ -218,7 +219,7 @@ class EmbedWebBuilderReport extends AbstractEmbedReport
 
         $eventQuery = Occurence::with('event')
             ->between($start, $end)
-            ->whereHas('service', function ($query) use ($data) {
+            ->whereHas('service', function (Builder $query) use ($data) {
                 $query
                     ->notHidden()
                     ->inCities($data['cities']);
@@ -251,22 +252,23 @@ class EmbedWebBuilderReport extends AbstractEmbedReport
                 }
 
                 if (count($data['locations'] ??= []) > 0) {
-                    $query->whereHas('location', function ($query) use ($data) {
+                    $query->whereHas('location', function (Builder $query) use ($data) {
                         $query->whereIn('location_id', $data['locations']);
                     });
                 }
                 if (count($data['tags'] ??= []) > 0) {
-                    $query->whereHas('tags', function ($query) use ($data) {
+                    $query->whereHas('tags', function (Builder $query) use ($data) {
                         $query->whereIn('tags.id', $data['tags']);
                     });
                 }
             })->orderBy('start');
 
-        if ($data['limit'] ?? null) {
+        if (($data['limit'] ?? null) !== null) {
             $eventQuery->limit($data['limit']);
         }
-        if ($data['adChannelCode'] ?? false) {
-            $eventQuery->adRunningAt($data['adChannelCode'], $start);
+        $adChannelCode = $data['adChannelCode'] ?? null;
+        if ($adChannelCode !== null && $adChannelCode !== '') {
+            $eventQuery->adRunningAt($adChannelCode, $start);
         }
 
         $viewPath = ViewFacade::getFinder()->find('embed.webbuilder.'.$data['template']);

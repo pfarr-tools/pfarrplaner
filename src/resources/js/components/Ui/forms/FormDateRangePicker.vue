@@ -29,15 +29,15 @@
 -->
 
 <template>
-    <form-group
+    <FormGroup
         :id="myId"
+        v-slot="field"
         :input-id="`${myId}Input`"
         :label="label"
-        v-slot="field"
     >
         <VueDatePicker
             :id="field.fieldId"
-            :model-value="pickerRange"
+            :model-value="datePickerRange"
             range
             multi-calendars
             timezone="Europe/Berlin"
@@ -53,20 +53,20 @@
         />
         <input
             type="hidden"
-            :name="nameFrom"
+            :name="nameFrom ?? undefined"
             :value="hiddenFrom"
         />
         <input
             type="hidden"
-            :name="nameTo"
+            :name="nameTo ?? undefined"
             :value="hiddenTo"
         />
-    </form-group>
+    </FormGroup>
 </template>
 
 <script>
 import { VueDatePicker } from '@vuepic/vue-datepicker'
-import FormGroup from './FormGroup'
+import FormGroup from './FormGroup.vue'
 import * as dateFnsLocales from 'date-fns/locale'
 import { uid } from '../../../libraries/uid'
 import {
@@ -80,13 +80,39 @@ export default {
     components: { FormGroup, VueDatePicker },
 
     props: {
-        from: { type: null, default: null },
-        to: { type: null, default: null },
-        label: String,
-        nameFrom: { type: String, default: 'start' },
-        nameTo: { type: String, default: 'end' },
-        isoDate: { type: Boolean, default: false },
-        disabled: { type: Boolean, default: false },
+        from: {
+            type: null,
+            default: null,
+        },
+        to: {
+            type: null,
+            default: null,
+        },
+        label: {
+            /** @type { import('vue').PropType<string | null> } */
+            type: String,
+            default: '',
+        },
+        nameFrom: {
+            /** @type { import('vue').PropType<string | null> } */
+            type: String,
+            default: '',
+        },
+        nameTo: {
+            /** @type { import('vue').PropType<string | null> } */
+            type: String,
+            default: '',
+        },
+        isoDate: {
+            /** @type { import('vue').PropType<boolean> } */
+            type: Boolean,
+            default: false,
+        },
+        disabled: {
+            /** @type { import('vue').PropType<boolean> } */
+            type: Boolean,
+            default: false,
+        },
     },
 
     emits: ['update:from', 'update:to'],
@@ -94,13 +120,23 @@ export default {
     data() {
         return {
             myId: uid(),
-            pickerRange: [null, null],
+            pickerRange: /** @type {Array<Date|null>} */ ([null, null]),
         }
     },
 
     computed: {
         dpLocale() {
             return dateFnsLocales.de
+        },
+
+        /**
+         * Range prepared for the date picker component.
+         *
+         * @returns {Date[]|undefined}
+         */
+        datePickerRange() {
+            const [start, end] = this.pickerRange
+            return start && end ? [start, end] : undefined
         },
 
         propRange() {
@@ -138,24 +174,63 @@ export default {
             }
         },
 
+        /**
+         * Convert a planner value into a picker date.
+         *
+         * @param {unknown} val Planner date value.
+         * @returns {Date|null} Picker date.
+         */
         toDate(val) {
             return plannerValueToPickerDate(val)
         },
 
+        /**
+         * Format a date for display.
+         *
+         * @param {Date|string|null} value Date to format.
+         * @returns {string} Formatted date.
+         */
         formatDisplayDate(value) {
             return formatPlannerDateForDisplay(value)
         },
 
+        /**
+         * Format a date as an ISO date string.
+         *
+         * @param {Date|string|null} value Date to format.
+         * @returns {string} ISO date string.
+         */
         formatIsoDate(value) {
             return serializePlannerDateToBerlinDateString(value)
         },
 
+        /**
+         * Compare two dates by timestamp.
+         *
+         * @param {Date|null} a First date.
+         * @param {Date|null} b Second date.
+         * @returns {boolean} Whether both dates are equal.
+         */
         isSameDate(a, b) {
             if (!a && !b) return true
             if (!a || !b) return false
             return a.getTime() === b.getTime()
         },
 
+        /**
+         * Compare two date ranges.
+         *
+         * @param {Array<Date|null>} a First range.
+         * @param {Array<Date|null>} b Second range.
+         * @returns {boolean} Whether both ranges are equal.
+         */
+        /**
+         * Compare two date ranges.
+         *
+         * @param {Array<Date|null>} a First range.
+         * @param {Array<Date|null>} b Second range.
+         * @returns {boolean} Whether both ranges are equal.
+         */
         isSameRange(a, b) {
             return (
                 this.isSameDate(a?.[0] || null, b?.[0] || null) &&
@@ -163,16 +238,23 @@ export default {
             )
         },
 
+        /**
+         * Handle a range selected in the date picker.
+         *
+         * @param {unknown} range Range emitted by the picker.
+         * @returns {void}
+         */
         onRangeChange(range) {
-            if (!range || !range[0]) {
+            const values = /** @type {Array<Date|null>} */ (range)
+            if (!values || !values[0]) {
                 this.pickerRange = [null, null]
                 this.$emit('update:from', null)
                 this.$emit('update:to', null)
                 return
             }
-            if (range.length < 2 || !range[1]) return
-            const start = this.toDate(range[0])
-            const end = this.toDate(range[1])
+            if (values.length < 2 || !values[1]) return
+            const start = this.toDate(values[0])
+            const end = this.toDate(values[1])
             const nextRange = [start, end]
             if (!this.isSameRange(this.pickerRange, nextRange)) {
                 this.pickerRange = nextRange

@@ -26,7 +26,15 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+/**
+ * Ereignis über eine geänderte Reihenfolge der Kalenderstädte.
+ */
 export class CalendarNewSortOrderEvent {
+    /**
+     * Speichert die neue Städtereihenfolge für die Empfänger des Ereignisses.
+     *
+     * @param {import('../components/Calendar/calendarTypes').CalendarCity[]} list Städte in der neuen Reihenfolge.
+     */
     constructor(list) {
         this.list = list
     }

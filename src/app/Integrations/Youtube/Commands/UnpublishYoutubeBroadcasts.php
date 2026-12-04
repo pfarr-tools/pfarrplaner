@@ -40,6 +40,13 @@ use Google\Service\YouTube\Resource\LiveBroadcasts;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
 
+/**
+ * Konsolenbefehl zum Privatisieren alter YouTube-Übertragungen.
+ *
+ * Für Gemeinden mit konfiguriertem Kanal und Ablaufgrenze werden die passenden Gottesdienste
+ * ermittelt und ihre noch öffentlichen Übertragungen auf privaten Status gesetzt. Fehlgeschlagene
+ * Authentifizierungen werden protokolliert und übersprungen.
+ */
 class UnpublishYoutubeBroadcasts extends Command
 {
     /**
@@ -106,7 +113,7 @@ class UnpublishYoutubeBroadcasts extends Command
             }
             $channelId = YoutubeHelper::getChannelId($city->youtube_channel_url ?? '');
 
-            $this->output('Configured cut-off after '.$city->youtube_cutoff_days.' days');
+            $this->output('Configured cut-off after '.($city->youtube_cutoff_days ?? 0).' days');
             $cutoffDate = Carbon::now()->subDays($city->youtube_cutoff_days ?? 0);
             $this->output('Cut-off date: '.$cutoffDate->format('Y-m-d H:i:s'));
 
@@ -130,7 +137,7 @@ class UnpublishYoutubeBroadcasts extends Command
 
                     continue;
                 }
-                if ($broadcastRecord) {
+                if ($broadcastRecord !== null) {
                     $broadcast = $broadcastRecord->getLiveBroadcast();
                     $pubDate = (new Carbon($broadcast->getSnippet()->getScheduledStartTime()))
                         ->shiftTimezone('UTC')->setTimezone('Europe/Berlin');

@@ -39,15 +39,15 @@
                 ><span
                     :class="preLabel"
                     aria-hidden="true"
-                ></span> </span
+                /> </span
             >{{ label }}
         </legend>
         <div>
             <div
-                class="form-check"
-                :class="{ 'form-check-inline': inline }"
                 v-for="(subLabel, subValue, index) in items"
                 :key="subValue"
+                class="form-check"
+                :class="{ 'form-check-inline': inline }"
             >
                 <input
                     :id="`radio${myId}${index}`"
@@ -88,16 +88,43 @@
 import { uid } from '../../../libraries/uid'
 export default {
     name: 'FormRadioGroup',
-    emits: ['input', 'update:modelValue'],
     props: {
-        id: String,
-        label: String,
-        name: String,
-        modelValue: { type: null },
-        value: String,
-        help: String,
-        items: Object,
-        preLabel: String,
+        id: {
+            /** @type { import('vue').PropType<string | null> } */
+            type: String,
+            default: '',
+        },
+        label: {
+            type: String,
+            default: '',
+        },
+        name: {
+            type: String,
+            default: '',
+        },
+        modelValue: {
+            type: null,
+            default: null,
+        },
+        value: {
+            type: String,
+            default: '',
+        },
+        help: {
+            type: String,
+            default: '',
+        },
+        items: {
+            type: Object,
+            /**
+             * Liefert als Standardwert ein leeres Objekt.
+             */
+            default: () => ({}),
+        },
+        preLabel: {
+            type: String,
+            default: '',
+        },
         disabled: {
             type: Boolean,
             default: false,
@@ -106,6 +133,13 @@ export default {
             type: Boolean,
             default: true,
         },
+    },
+    emits: ['input', 'update:modelValue'],
+    data() {
+        return {
+            myId: this.id || uid(),
+            myValue: (this.modelValue !== undefined ? this.modelValue : this.value) || '',
+        }
     },
     computed: {
         pageError() {
@@ -141,12 +175,6 @@ export default {
                 .join(' ')
         },
     },
-    data() {
-        return {
-            myId: this.id || uid(),
-            myValue: (this.modelValue !== undefined ? this.modelValue : this.value) || '',
-        }
-    },
     watch: {
         modelValue(v) {
             this.myValue = v
@@ -156,17 +184,30 @@ export default {
         },
     },
     methods: {
+        /**
+         * Convert a radio value into its runtime type.
+         *
+         * @param {unknown} value Raw radio value.
+         * @returns {unknown} Normalized value.
+         */
         normalizeValue(value) {
             if (value === '') return ''
-            if (!isNaN(value) && value !== null && value !== false) return parseInt(value)
+            if (!isNaN(Number(value)) && value !== null && value !== false)
+                return parseInt(String(value))
             return value
         },
+        /**
+         * Update the selected radio value and notify listeners.
+         *
+         * @param {Event} event Change event of a radio input.
+         * @returns {void}
+         */
         changed(event) {
-            let result = Array.isArray(event.target.value)
-                ? event.target.value[0]
-                : event.target.value
-            if (result !== '' && !isNaN(result)) result = parseInt(result)
-            if (event.target.checked) {
+            const target = /** @type {HTMLInputElement & {value: string|string[]}} */ (event.target)
+            /** @type {string|number} */
+            let result = Array.isArray(target.value) ? (target.value[0] ?? '') : target.value
+            if (result !== '' && !isNaN(Number(result))) result = parseInt(String(result))
+            if (target.checked) {
                 this.myValue = result
                 this.$emit('input', result)
                 this.$emit('update:modelValue', result)

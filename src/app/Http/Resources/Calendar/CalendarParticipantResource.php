@@ -34,6 +34,11 @@ use App\Models\People\User;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
+/**
+ * Ressource für Mitwirkende im Kalender.
+ *
+ * Liefert ID, Anzeigename, Vor- und Nachname sowie Titel einer Person.
+ */
 class CalendarParticipantResource extends JsonResource
 {
     /**

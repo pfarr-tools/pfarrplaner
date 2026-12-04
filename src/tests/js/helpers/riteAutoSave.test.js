@@ -1,4 +1,10 @@
-import { clearRiteDraft, getRiteDraft, saveRiteDraft } from '@/helpers/riteAutoSave'
+import {
+    clearRiteDraft,
+    clearRiteStorageOnLogout,
+    getRiteDraft,
+    isLogoutUrl,
+    saveRiteDraft,
+} from '@/helpers/riteAutoSave'
 import { beforeEach } from 'vitest'
 
 describe('rite autosave drafts', () => {
@@ -15,6 +21,51 @@ describe('rite autosave drafts', () => {
         expect(getRiteDraft('funerals', 4).data.notes).toBe('newer')
         expect(clearRiteDraft('funerals', 4, JSON.stringify({ id: 4, notes: 'newer' }))).toBe(true)
         expect(getRiteDraft('funerals', 4)).toBeNull()
+    })
+
+    it('removes autosaves and legacy drafts on logout but keeps other settings', () => {
+        window.localStorage.setItem(
+            'pfarrplaner',
+            JSON.stringify({
+                autosaves: { funerals: { 4: { data: { id: 4 }, updatedAt: 'now' } } },
+                funerals: { 7: { notes: 'legacy draft' } },
+                sidebarPinned: true,
+            }),
+        )
+        window.localStorage.setItem('pfarrplaner_sidebar_pinned', 'true')
+
+        clearRiteStorageOnLogout()
+
+        const stored = JSON.parse(window.localStorage.getItem('pfarrplaner'))
+        expect(stored.autosaves).toBeUndefined()
+        expect(stored.funerals).toBeUndefined()
+        expect(stored.sidebarPinned).toBe(true)
+        expect(window.localStorage.getItem('pfarrplaner_sidebar_pinned')).toBe('true')
+        expect(getRiteDraft('funerals', 4)).toBeNull()
+    })
+
+    it('removes the storage key when it only contained drafts', () => {
+        saveRiteDraft('baptisms', 8, { notes: 'draft' })
+
+        clearRiteStorageOnLogout()
+
+        expect(window.localStorage.getItem('pfarrplaner')).toBeNull()
+    })
+
+    it('removes malformed storage on logout', () => {
+        window.localStorage.setItem('pfarrplaner', '{not json')
+
+        clearRiteStorageOnLogout()
+
+        expect(window.localStorage.getItem('pfarrplaner')).toBeNull()
+    })
+
+    it('detects logout navigation targets only', () => {
+        expect(isLogoutUrl('/logout')).toBe(true)
+        expect(isLogoutUrl('https://example.test/logout')).toBe(true)
+        expect(isLogoutUrl('https://example.test/app/logout')).toBe(true)
+        expect(isLogoutUrl('/')).toBe(false)
+        expect(isLogoutUrl('/api/health')).toBe(false)
     })
 
     it('preserves unrelated browser backups', () => {

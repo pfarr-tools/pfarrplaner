@@ -28,28 +28,31 @@
 
 <template>
     <admin-layout title="Liederbuch bearbeiten">
-        <template v-slot:navbar-left>
-            <save-button @click="saveSongbook" />
+        <template #navbar-left>
+            <SaveButton @click="saveSongbook" />
         </template>
-        <form-input
+        <FormInput
+            :model-value="mySongbook.name ?? null"
             label="Titel"
             name="name"
-            v-model="mySongbook.name"
+            @update:model-value="mySongbook.name = $event"
         />
-        <form-input
+        <FormInput
+            :model-value="mySongbook.code ?? null"
             label="Kürzel"
             name="code"
-            v-model="mySongbook.code"
+            @update:model-value="mySongbook.code = $event"
         />
-        <form-input
+        <FormInput
+            :model-value="mySongbook.isbn ?? null"
             label="ISBN"
             name="isbn"
-            v-model="mySongbook.isbn"
+            @update:model-value="mySongbook.isbn = $event"
         />
-        <form-textarea
+        <FormTextarea
+            v-model="mySongbook.description"
             label="Beschreibung"
             name="description"
-            v-model="mySongbook.description"
         />
         <div
             v-if="!mySongbook.id"
@@ -58,40 +61,65 @@
             Du musst das Liederbuch erst einmal speichern, um ein Bild hinzufügen zu können.
         </div>
         <div v-else>
-            <form-image-attacher
+            <FormImageAttacher
+                v-model="mySongbook.image"
                 :attach-route="route('songbook.cover.attach', { model: mySongbook.id })"
                 :detach-route="route('songbook.cover.detach', { model: mySongbook.id })"
                 label="Titelbild"
                 :handle-paste="true"
-                v-model="mySongbook.image"
             />
         </div>
     </admin-layout>
 </template>
 
 <script>
-import SaveButton from '../../../components/Ui/buttons/SaveButton'
-import FormInput from '../../../components/Ui/forms/FormInput'
-import FormTextarea from '../../../components/Ui/forms/FormTextarea'
-import FormImageAttacher from '../../../components/Ui/forms/FormImageAttacher'
+import SaveButton from '../../../components/Ui/buttons/SaveButton.vue'
+import FormInput from '../../../components/Ui/forms/FormInput.vue'
+import FormTextarea from '../../../components/Ui/forms/FormTextarea.vue'
+import FormImageAttacher from '../../../components/Ui/forms/FormImageAttacher.vue'
+
+/**
+ * Liederbuchdatensatz mit den vom Editor bearbeiteten Feldern.
+ *
+ * @typedef {Object} SongbookRecord
+ * @property {number|string} [id] Kennung des Liederbuchs.
+ * @property {string} [name] Titel des Liederbuchs.
+ * @property {string} [code] Kürzel des Liederbuchs.
+ * @property {string} [isbn] ISBN des Liederbuchs.
+ * @property {string} [description] Beschreibung des Liederbuchs.
+ * @property {string|null} image Titelbild des Liederbuchs.
+ */
+
 export default {
     name: 'SongbookEditor',
     components: { FormImageAttacher, FormTextarea, FormInput, SaveButton },
-    props: ['songbook'],
+    props: {
+        songbook: {
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
+            type: Object,
+            default: null,
+        },
+    },
     data() {
         return {
-            mySongbook: this.songbook,
+            mySongbook: /** @type {SongbookRecord} */ (/** @type {unknown} */ (this.songbook)),
         }
     },
     methods: {
+        /**
+         * Speichert das bearbeitete Liederbuch oder legt ein neues an.
+         *
+         * @returns {void}
+         */
         saveSongbook() {
+            /** @type {import('@inertiajs/core').RequestPayload} */
+            const payload = /** @type {import('@inertiajs/core').RequestPayload} */ (
+                /** @type {unknown} */ (this.mySongbook)
+            )
             if (this.mySongbook.id) {
-                this.$inertia.patch(
-                    route('admin.songbook.update', this.mySongbook.id),
-                    this.mySongbook,
-                )
+                this.$inertia.patch(route('admin.songbook.update', [this.mySongbook.id]), payload)
             } else {
-                this.$inertia.post(route('admin.songbooks.store'), this.mySongbook)
+                this.$inertia.post(route('admin.songbooks.store'), payload)
             }
         },
     },

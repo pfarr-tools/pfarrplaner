@@ -27,18 +27,18 @@
   -->
 
 <template>
-    <form-group
+    <FormGroup
         :id="myId"
+        v-slot="field"
         :input-id="`${myId}Input`"
         :name="name"
         :label="label"
         :help="help"
-        :error="error"
-        v-slot="field"
+        v-bind="error ? { error } : {}"
     >
         <select
             :id="field.fieldId"
-            :name="name"
+            :name="name ?? undefined"
             class="form-control"
             :class="{ 'is-invalid': field.error }"
             :value="myValue"
@@ -48,43 +48,97 @@
         >
             <option
                 v-for="day in days"
+                :key="day.id"
                 :value="day.id"
             >
                 {{ moment(day.date).format('DD.MM.YYYY') }}
             </option>
         </select>
-    </form-group>
+    </FormGroup>
 </template>
 
 <script>
-import FormGroup from '../forms/FormGroup'
+import FormGroup from '../forms/FormGroup.vue'
 import { uid } from '../../../libraries/uid'
+
+/**
+ * @typedef {Object} SelectableDay
+ * @property {number|string} id Identifier of the day.
+ * @property {string|Date} date Date represented by the day.
+ */
 
 export default {
     name: 'DaySelect',
-    emits: ['input', 'update:modelValue'],
     components: { FormGroup },
     props: {
-        label: String,
-        id: String,
+        label: {
+            /** @type { import('vue').PropType<string | null> } */
+            type: String,
+            default: null,
+        },
+        id: {
+            /** @type { import('vue').PropType<string | null> } */
+            type: String,
+            default: null,
+        },
         type: {
+            /** @type { import('vue').PropType<string | null> } */
             type: String,
             default: 'text',
         },
-        name: String,
-        modelValue: { type: null },
-        value: Object,
-        help: String,
-        placeholder: String,
-        error: String,
-        city: Object,
-        days: Array,
+        name: {
+            /** @type {import('vue').PropType<string | null>} */
+            type: String,
+            default: null,
+        },
+        modelValue: {
+            /** @type {import('vue').PropType<Record<string, unknown>>} */
+            type: Object,
+            default: null,
+        },
+        value: {
+            /** @type {import('vue').PropType<Record<string, unknown>>} */
+            type: Object,
+            default: null,
+        },
+        help: {
+            /** @type {import('vue').PropType<string | null>} */
+            type: String,
+            default: null,
+        },
+        placeholder: {
+            /** @type {import('vue').PropType<string | null>} */
+            type: String,
+            default: null,
+        },
+        error: {
+            /** @type {import('vue').PropType<string | null>} */
+            type: String,
+            default: null,
+        },
+        city: {
+            /** @type {import('vue').PropType<Record<string, unknown>>} */
+            type: Object,
+            default: null,
+        },
+        days: {
+            /** @type {import('vue').PropType<SelectableDay[]>} */
+            type: Array,
+            /**
+             * Liefert als Standardwert ein leeres Array verfügbarer Tage.
+             */
+            default: () => [],
+        },
     },
+    emits: ['input', 'update:modelValue'],
     data() {
-        const initVal = this.modelValue !== undefined ? this.modelValue : this.value
+        /** @type {{ id?: number | string } | null} */
+        const initVal = /** @type {{ id?: number | string } | null} */ (
+            /** @type {unknown} */ (this.modelValue !== undefined ? this.modelValue : this.value)
+        )
         return {
             myId: this.id || uid(),
-            myValue: initVal ? initVal.id : null,
+            myValue: initVal?.id ?? null,
         }
     },
     watch: {
@@ -96,12 +150,15 @@ export default {
         },
     },
     methods: {
+        /**
+         * Emit the day selected in the dropdown.
+         *
+         * @param {Event} event Change event of the select element.
+         * @returns {void}
+         */
         changed(event) {
-            let found = false
-            const target = event.target.value
-            this.days.forEach(function (day) {
-                if (target == day.id) found = day
-            })
+            const target = /** @type {HTMLSelectElement} */ (event.target).value
+            const found = this.days.find((day) => String(day.id) === target)
             if (found) {
                 this.myValue = found.id
                 this.$emit('input', found)

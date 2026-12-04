@@ -34,7 +34,9 @@ class LiturgicalTextsApiFeatureTest extends TestCase
             ->getJson(route('api.liturgy.text.list'));
 
         $response->assertOk();
-        $this->assertCount(2, $response->json());
+        /** @var list<array<string, mixed>> $texts Texts returned by the list endpoint. */
+        $texts = $response->json();
+        $this->assertCount(2, $texts);
     }
 
     /**

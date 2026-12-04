@@ -1,7 +1,7 @@
 <template>
     <admin-layout title="Opferurkunde">
-        <template v-slot:navbar-left>
-            <save-button
+        <template #navbar-left>
+            <SaveButton
                 label="Erstellen"
                 title="Opferurkunde erstellen"
                 @click="renderReport"
@@ -38,7 +38,7 @@
 </template>
 
 <script>
-import SaveButton from '../../../components/Ui/buttons/SaveButton'
+import SaveButton from '../../../components/Ui/buttons/SaveButton.vue'
 
 /**
  * Select a recorded service for the offering certificate report.
@@ -47,7 +47,12 @@ export default {
     name: 'OfferingCertificateSetup',
     components: { SaveButton },
     props: {
-        services: { type: Array, default: () => [] },
+        services: {
+            /** @type {import('vue').PropType<Array<{ id: number; dateText: string; timeText: string; titleText: string; city: { name: string } }>>} */
+            type: Array,
+            /** Standardmäßig stehen keine Gottesdienste zur Auswahl. */
+            default: () => [],
+        },
     },
     methods: {
         /**
@@ -56,7 +61,10 @@ export default {
          * @returns {void}
          */
         renderReport() {
-            this.$refs.reportForm.submit()
+            const form = /** @type {{ submit: () => void } | undefined} */ (
+                /** @type {unknown} */ (this.$refs['reportForm'])
+            )
+            if (form) form.submit()
         },
     },
 }

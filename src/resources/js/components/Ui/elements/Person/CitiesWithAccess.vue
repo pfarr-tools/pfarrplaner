@@ -30,6 +30,7 @@
     <div>
         <span
             v-for="city in allCities"
+            :key="city.id"
             class="badge me-1"
             :class="city.badge"
             >{{ city.name }}</span
@@ -38,37 +39,69 @@
 </template>
 
 <script>
+/**
+ * @typedef {Object} AccessCity
+ * @property {number|string} id Identifier of the city.
+ * @property {string} name Displayed name of the city.
+ *
+ * @typedef {Object} CityBadge
+ * @property {number|string} id Identifier of the city.
+ * @property {string} name Displayed name of the city.
+ * @property {string} badge CSS class describing the access level.
+ *
+ * @typedef {Object} UserWithCities
+ * @property {AccessCity[]} admin_cities Cities the user administers.
+ * @property {AccessCity[]} writable_cities Cities the user may write to.
+ * @property {AccessCity[]} cities Cities the user belongs to.
+ */
+
 export default {
     name: 'CitiesWithAccess',
-    props: ['user'],
+    props: {
+        user: {
+            /** @type {import('vue').PropType<UserWithCities>} */
+            type: Object,
+            required: true,
+        },
+    },
     data() {
+        const props = /** @type {{data: {cities: Array<number|string>, isAdmin?: boolean}}} */ (
+            /** @type {Record<string, unknown>} */ (this.$page.props)['currentUser']
+        )
         return {
-            visibleCities: this.$page.props.currentUser.data.cities,
+            visibleCities: props.data.cities,
+            currentUserIsAdmin: Boolean(props.data.isAdmin),
         }
     },
     computed: {
+        /**
+         * Cities the displayed user has access to, grouped by level.
+         *
+         * @returns {CityBadge[]}
+         */
         allCities() {
-            let cities = {}
-            this.user.admin_cities.forEach((city) => {
-                if (undefined == cities[city.name])
-                    cities[city.name] = { name: city.name, badge: 'bg-admin', id: city.id }
-            })
-            this.user.writable_cities.forEach((city) => {
-                if (undefined == cities[city.name])
-                    cities[city.name] = { name: city.name, badge: 'bg-success', id: city.id }
-            })
-            this.user.cities.forEach((city) => {
-                if (undefined == cities[city.name])
-                    cities[city.name] = { name: city.name, badge: 'bg-warning', id: city.id }
-            })
-            if (this.$page.props.currentUser.data.isAdmin) return cities
-
-            let filteredCities = []
-            for (const cityIndex in cities) {
-                if (this.visibleCities.includes(cities[cityIndex].id))
-                    filteredCities.push(cities[cityIndex])
+            /** @type {Record<string, CityBadge>} */
+            const cities = {}
+            /**
+             * Register cities with their access level badge.
+             *
+             * @param {AccessCity[]} list Cities to register.
+             * @param {string} badge Access level CSS class.
+             * @returns {void}
+             */
+            const addCities = (list, badge) => {
+                list.forEach((city) => {
+                    if (cities[city.name] === undefined)
+                        cities[city.name] = { name: city.name, badge, id: city.id }
+                })
             }
-            return filteredCities
+            addCities(this.user.admin_cities, 'bg-admin')
+            addCities(this.user.writable_cities, 'bg-success')
+            addCities(this.user.cities, 'bg-warning')
+
+            const values = Object.values(cities)
+            if (this.currentUserIsAdmin) return values
+            return values.filter((city) => this.visibleCities.includes(city.id))
         },
     },
 }

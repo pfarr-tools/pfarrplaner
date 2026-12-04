@@ -38,10 +38,22 @@ use App\Models\Rites\Baptism;
 use App\Models\Service;
 use Illuminate\Support\Facades\Gate;
 
+/**
+ * Legt eine neue Taufe mit sinnvollen Ausgangswerten an.
+ *
+ * Die Aktion bestimmt den zugehörigen Gottesdienst, prüft die
+ * Anlege-Berechtigung und löst nach dem Speichern ein CreatedBaptism-Ereignis
+ * aus. Die eigentlichen Eingaben werden beim Anlegen noch nicht übernommen.
+ */
 class CreateBaptism extends AbstractCreateAction implements CreatesBaptisms
 {
     use NormalizesBaptismData;
 
+    /**
+     * Gibt keine eigene Zielroute zurück.
+     *
+     * Nach dem Anlegen einer Taufe wird die Übersicht des Starts verwendet.
+     */
     public function redirectTo(): string
     {
         return '';
@@ -56,7 +68,7 @@ class CreateBaptism extends AbstractCreateAction implements CreatesBaptisms
 
         /** @var int|string|null $serviceId Kennung des zugehörigen Gottesdienstes. */
         $serviceId = $input['service_id'] ?? $input['service'] ?? null;
-        $service = $serviceId ? Service::find((int) $serviceId) : null;
+        $service = (bool) $serviceId ? Service::find((int) $serviceId) : null;
         $baptism = Baptism::create($this->draftDefaults($user, $service));
 
         CreatedBaptism::dispatch($user, $baptism);

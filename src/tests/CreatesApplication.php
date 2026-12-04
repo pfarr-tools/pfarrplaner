@@ -30,8 +30,11 @@
 
 namespace Tests;
 
+use Illuminate\Broadcasting\Broadcasters\Broadcaster;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Foundation\Application;
+use Illuminate\Support\Facades\Broadcast;
+use Tests\Support\BroadcastAuthorizationBroadcaster;
 
 /**
  * Trait CreatesApplication
@@ -39,15 +42,26 @@ use Illuminate\Foundation\Application;
 trait CreatesApplication
 {
     /**
-     * Creates the application.
+     * Erzeugt die Anwendung und ersetzt den Null-Broadcaster durch einen Test-Broadcaster.
      *
-     * @return Application
+     * Der Null-Broadcaster autorisiert keine Kanäle und antwortet mit leerer 200. Für
+     * Tests wird stattdessen ein Broadcaster verwendet, der die registrierten
+     * Channel-Callbacks prüft und keine externen Dienste kontaktiert. Die Channel-
+     * Callbacks werden beim Booten registriert und daher auf dem Ersatz-Treiber
+     * erneut registriert.
+     *
+     * @return Application Die bootstrapte Testanwendung.
      */
-    public function createApplication()
+    public function createApplication(): Application
     {
+        /** @var Application $app */
         $app = require __DIR__.'/../bootstrap/app.php';
 
         $app->make(Kernel::class)->bootstrap();
+
+        Broadcast::extend('null', static fn (): Broadcaster => new BroadcastAuthorizationBroadcaster);
+        Broadcast::forgetDrivers();
+        require base_path('routes/channels.php');
 
         return $app;
     }

@@ -37,7 +37,15 @@ use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
+/**
+ * Exportiert Gottesdienste mehrerer Kirchengemeinden als CSV-Datei.
+ *
+ * Der Bericht bietet eine Inertia-Auswahl für Gemeinden und Zeitraum und
+ * gibt die passenden Gottesdienste gruppiert nach Datum aus; verborgene
+ * Gottesdienste bleiben unberücksichtigt.
+ */
 class ServicesByCitiesCSVReport extends AbstractCSVReport
 {
     public const FILE_TITLE = 'Gottesdienste';
@@ -66,6 +74,16 @@ class ServicesByCitiesCSVReport extends AbstractCSVReport
         return Inertia::render('Report/ServicesByCitiesCSV/Setup', compact('cities'));
     }
 
+    /**
+     * Erzeugt die CSV-Datei mit Gottesdiensten der gewählten Kirchengemeinden.
+     *
+     * Der Zeitraum und die Gemeinden werden aus der Anfrage validiert. Die
+     * Ausgabe enthält Datum und Gottesdienste, wobei auf Wunsch der vollständige
+     * Ort mit Kirchengemeinde angezeigt wird. Das Datum wird im deutschen Format
+     * für die Zeitzone Europe/Berlin ausgegeben.
+     *
+     * @return BinaryFileResponse CSV-Download.
+     */
     public function render(Request $request)
     {
         $data = $request->validate(
@@ -91,7 +109,7 @@ class ServicesByCitiesCSVReport extends AbstractCSVReport
             ->displayable(Carbon::now())
             ->ordered()
             ->get()
-            ->groupBy(function ($service) {
+            ->groupBy(function (Service $service): string {
                 return $service->trueDate()->format('Y-m-d');
             });
 
@@ -104,14 +122,14 @@ class ServicesByCitiesCSVReport extends AbstractCSVReport
             ),
             $services,
             [
-                'Datum' => function ($item, $key): string {
+                'Datum' => function (array $item): string {
                     /** @var array<int, Service> $item */
                     /** @var Carbon $date */
                     $date = $item[0]->date;
 
                     return $date->setTimezone('Europe/Berlin')->isoFormat('dddd, DD. MMMM');
                 },
-                'Gottesdienste' => function ($item, $key) use ($data): string {
+                'Gottesdienste' => function (array $item) use ($data): string {
                     /** @var array<int, Service> $item */
                     $records = [];
                     foreach ($item as $service) {

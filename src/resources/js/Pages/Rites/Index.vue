@@ -32,59 +32,60 @@
             <a
                 class="btn btn-primary"
                 :href="route('calendar')"
-                ><span class="mdi mdi-calendar"></span>
+                ><span class="mdi mdi-calendar" />
                 <span class="d-none d-md-inline">Zum Kalender</span></a
             >&nbsp;
             <inertia-link
-                v-if="config.wizardButtons == '1'"
+                v-if="config['wizardButtons'] == '1'"
                 class="btn btn-light"
                 :href="route('baptisms.create')"
             >
-                <span class="mdi mdi-water"></span>
-                <span class="d-none d-md-inline">Taufe anlegen...</span></inertia-link
+                <span class="mdi mdi-water" />
+                <span class="d-none d-md-inline">Taufe anlegen...</span> </inertia-link
             >&nbsp;
             <inertia-link
-                v-if="config.wizardButtons == '1'"
+                v-if="config['wizardButtons'] == '1'"
                 class="btn btn-light"
                 :href="route('funerals.wizard')"
             >
-                <span class="mdi mdi-grave-stone"></span>
-                <span class="d-none d-md-inline">Beerdigung anlegen...</span></inertia-link
+                <span class="mdi mdi-grave-stone" />
+                <span class="d-none d-md-inline">Beerdigung anlegen...</span> </inertia-link
             >&nbsp;
             <a
-                v-if="config.wizardButtons == '1'"
+                v-if="config['wizardButtons'] == '1'"
                 class="btn btn-light"
                 :href="route('weddings.wizard')"
-                ><span class="mdi mdi-ring"></span>
+                ><span class="mdi mdi-ring" />
                 <span class="d-none d-md-inline">Trauung anlegen...</span></a
             >&nbsp;
         </template>
         <div
-            class="mb-3"
             v-if="!searching"
+            class="mb-3"
         >
-            <form-input
+            <FormInput
+                v-model="query"
                 label="Nach Namen suchen"
                 placeholder="Name"
-                v-model="query"
                 autofocus
                 @keyup.enter="doSearch(query)"
             />
-            <nav-button
+            <NavButton
                 icon="mdi mdi-magnify"
                 title="Suchen"
                 type="primary"
-                @click="doSearch(query)"
                 :force-icon="true"
-                >Suchen
-            </nav-button>
+                @click="doSearch(query)"
+            >
+                Suchen
+            </NavButton>
         </div>
         <div
             v-if="searching"
             class="text-small text-muted"
         >
-            <span class="mdi mdi-spin mdi-loading"></span> Suche nach "{{ query }}" läuft... Das
-            kann etwas länger dauern, weil die Daten nur verschlüsselt vorliegen.
+            <span class="mdi mdi-spin mdi-loading" /> Suche nach "{{ query }}" läuft... Das kann
+            etwas länger dauern, weil die Daten nur verschlüsselt vorliegen.
         </div>
         <div v-else>
             <div
@@ -98,7 +99,7 @@
                 <h2>Suchergebnisse</h2>
                 <div v-if="results.funerals.length > 0">
                     <h3>Beerdigungen</h3>
-                    <fake-table
+                    <FakeTable
                         :columns="[2, 2, 4, 3, 1]"
                         collapsed-header="Beerdigungen"
                         :headers="[
@@ -109,20 +110,20 @@
                             '',
                         ]"
                     >
-                        <funeral
+                        <Funeral
                             v-for="(funeral, funeralIndex) in results.funerals"
-                            :funeral="funeral"
                             :key="funeral.id"
+                            :funeral="funeral"
                             :show-service="true"
                             :show-pastor="true"
                             class="mb-3 p-1"
                             :class="{ 'stripe-odd': funeralIndex % 2 == 0 }"
                         />
-                    </fake-table>
+                    </FakeTable>
                 </div>
                 <div v-if="results.baptisms.length > 0">
                     <h3>Taufen</h3>
-                    <fake-table
+                    <FakeTable
                         :columns="[2, 2, 4, 3, 1]"
                         collapsed-header="Taufen"
                         :headers="[
@@ -133,20 +134,20 @@
                             '',
                         ]"
                     >
-                        <baptism
+                        <Baptism
                             v-for="(baptism, baptismIndex) in results.baptisms"
-                            :baptism="baptism"
                             :key="baptism.id"
+                            :baptism="baptism"
                             :show-service="true"
                             :show-pastor="true"
                             class="mb-3 p-1"
                             :class="{ 'stripe-odd': baptismIndex % 2 == 0 }"
                         />
-                    </fake-table>
+                    </FakeTable>
                 </div>
                 <div v-if="results.weddings.length > 0">
                     <h3>Trauungen</h3>
-                    <fake-table
+                    <FakeTable
                         :columns="[2, 2, 4, 3, 1]"
                         collapsed-header="Trauungen"
                         :headers="[
@@ -157,16 +158,16 @@
                             '',
                         ]"
                     >
-                        <wedding
+                        <Wedding
                             v-for="(wedding, weddingIndex) in results.weddings"
-                            :wedding="wedding"
                             :key="wedding.id"
+                            :wedding="wedding"
                             :show-service="true"
                             :show-pastor="true"
                             class="mb-3 p-1"
                             :class="{ 'stripe-odd': weddingIndex % 2 == 0 }"
                         />
-                    </fake-table>
+                    </FakeTable>
                 </div>
             </div>
             <div v-else>Es wurden keine Ergebnisse gefunden.</div>
@@ -175,20 +176,30 @@
 </template>
 
 <script>
-import FormInput from '../../components/Ui/forms/FormInput'
-import FakeTable from '../../components/Ui/FakeTable'
-import Baptism from '../../components/ServiceEditor/rites/Baptism'
-import Wedding from '../../components/ServiceEditor/rites/Wedding'
-import Funeral from '../../components/ServiceEditor/rites/Funeral'
-import NavButton from '../../components/Ui/buttons/NavButton'
+import FormInput from '../../components/Ui/forms/FormInput.vue'
+import FakeTable from '../../components/Ui/FakeTable.vue'
+import Baptism from '../../components/ServiceEditor/rites/Baptism.vue'
+import Wedding from '../../components/ServiceEditor/rites/Wedding.vue'
+import Funeral from '../../components/ServiceEditor/rites/Funeral.vue'
+import NavButton from '../../components/Ui/buttons/NavButton.vue'
 
 export default {
     name: 'Index',
-    props: ['config'],
     components: { NavButton, Funeral, Wedding, Baptism, FakeTable, FormInput },
+    props: {
+        config: {
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
+            type: Object,
+            default: null,
+        },
+    },
     data() {
+        const pageProps = /** @type {import('../Inputs/Types/PageTypes').PageProps} */ (
+            /** @type {unknown} */ (this.$page.props)
+        )
+
         return {
-            apiToken: this.$page.props.currentUser.data.api_token,
+            apiToken: pageProps.currentUser.data.api_token,
             component: this,
             query: '',
             searching: false,
@@ -200,8 +211,14 @@ export default {
         }
     },
     methods: {
+        /**
+         * Sucht Gottesdienste, Taufen, Trauungen und Beerdigungen.
+         *
+         * @param {string} query Suchbegriff.
+         * @returns {void}
+         */
         doSearch(query) {
-            if (query.trim() == '') {
+            if (query.trim() === '') {
                 this.results = {
                     baptisms: [],
                     funerals: [],
@@ -210,12 +227,14 @@ export default {
                 return
             }
             this.searching = true
-            this.$api()
-                .get(route('api.rites.query', { query: query }))
-                .then((response) => {
-                    this.searching = false
-                    this.results = response.data
-                })
+            const api = /** @type {import('../Inputs/Types/PageTypes').ApiComponent} */ (
+                /** @type {unknown} */ (this)
+            ).$api()
+
+            api.get(route('api.rites.query', { query: query })).then((response) => {
+                this.searching = false
+                this.results = response.data
+            })
         },
     },
 }

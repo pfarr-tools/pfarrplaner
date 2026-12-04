@@ -33,6 +33,7 @@ namespace App\HomeScreen\Tabs;
 use App\Models\Service;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\Resources\Json\JsonResource;
 
 /** Home screen tab showing the next offerings. */
 class NextOfferingsHomeScreenTab extends AbstractHomeScreenTab
@@ -47,7 +48,8 @@ class NextOfferingsHomeScreenTab extends AbstractHomeScreenTab
     protected $query = null;
 
     /**
-     * @param  array<string, mixed>  $config  Tab configuration.\n     * @return void
+     * @param  array<string, mixed>  $config  Tab configuration.
+     * @return void
      */
     public function __construct($config = [])
     {
@@ -56,7 +58,7 @@ class NextOfferingsHomeScreenTab extends AbstractHomeScreenTab
     }
 
     /**
-     * @param  bool  $full  Whether to show the full title.\n     * @return string
+     * @param  bool  $full  Whether to show the full title.
      */
     public function getTitle(bool $full = true): string
     {
@@ -76,7 +78,8 @@ class NextOfferingsHomeScreenTab extends AbstractHomeScreenTab
     }
 
     /**
-     * @param  array<string, mixed>  $data  View data.\n     * @return mixed
+     * @param  array<string, mixed>  $data  View data.
+     * @return mixed
      */
     public function getContent($data = [])
     {
@@ -86,7 +89,8 @@ class NextOfferingsHomeScreenTab extends AbstractHomeScreenTab
     }
 
     /**
-     * @param  array<string, mixed>  $data  Additional data.\n     * @return array<string, mixed>
+     * @param  array<string, mixed>  $data  Additional data.
+     * @return array<string, mixed>|JsonResource
      */
     public function toArray($data = [])
     {

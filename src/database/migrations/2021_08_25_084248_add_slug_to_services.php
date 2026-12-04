@@ -34,6 +34,11 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
+/**
+ * Fügt Gottesdiensten einen Slug hinzu und erzeugt ihn für alle vorhandenen Einträge.
+ *
+ * Dadurch sind Gottesdienste über lesbare Adressen erreichbar.
+ */
 class AddSlugToServices extends Migration
 {
     /**

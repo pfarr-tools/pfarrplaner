@@ -34,7 +34,8 @@
             <code>targets</code>, <code>list</code> und <code>verify</code> für Status und
             Prüfungen.
         </p>
-        <fake-table
+        <FakeTable
+            v-else
             :headers="[
                 'Ziel',
                 'Erreichbar',
@@ -43,53 +44,92 @@
                 'Neuestes Backup',
                 'Benötigter Speicherplatz',
             ]"
-            v-else
             :columns="[2, 2, 2, 2, 2, 2]"
             collapsed-header="Backups"
         >
             <div
+                v-for="backup in backupStatuses"
+                :key="backup.disk"
                 class="row"
-                v-for="backup in backups"
             >
                 <div class="col-md-2">
-                    <checked-process-item
+                    <CheckedProcessItem
                         :check="backup.diskCheck"
                         :positive="backup.disk"
                         :negative="backup.disk"
                     />
                 </div>
                 <div class="col-md-2">
-                    <checked-process-item
+                    <CheckedProcessItem
                         :check="backup.reachable"
                         positive="online"
                         negative="offline"
                     />
                 </div>
                 <div class="col-md-2">
-                    <checked-process-item
+                    <CheckedProcessItem
                         :check="backup.healthy"
                         positive="gesund"
                         negative="ungesund"
                     />
                 </div>
-                <div class="col-md-2">{{ backup.amount }}</div>
-                <div class="col-md-2">{{ backup.newest }}</div>
-                <div class="col-md-2">{{ backup.usedStorage }}</div>
+                <div class="col-md-2">
+                    {{ backup.amount }}
+                </div>
+                <div class="col-md-2">
+                    {{ backup.newest }}
+                </div>
+                <div class="col-md-2">
+                    {{ backup.usedStorage }}
+                </div>
             </div>
-        </fake-table>
+        </FakeTable>
     </div>
 </template>
 
 <script>
-import FakeTable from '../Ui/FakeTable'
-import CheckedProcessItem from '../Ui/elements/CheckedProcessItem'
+import FakeTable from '../Ui/FakeTable.vue'
+import CheckedProcessItem from '../Ui/elements/CheckedProcessItem.vue'
+
+/**
+ * Status eines Backup-Ziels, wie er vom HomeScreen-Tab geliefert wird.
+ *
+ * @typedef {{
+ *     disk: string,
+ *     diskCheck: boolean,
+ *     reachable: boolean,
+ *     healthy: boolean,
+ *     amount: number | string,
+ *     newest: string | null,
+ *     usedStorage: string | null
+ * }} BackupStatus
+ */
 
 export default {
     name: 'AdminBackupTab',
     components: { CheckedProcessItem, FakeTable },
-    props: ['backups'],
+    props: {
+        backups: {
+            /** @type { import('vue').PropType<unknown[]> } */
+            type: Array,
+            /**
+             * Liefert als Standardwert eine leere Liste.
+             */
+            default: () => [],
+        },
+    },
     data() {
         return {}
+    },
+    computed: {
+        /**
+         * Liefert die Backup-Statuseinträge mit ihrer dokumentierten Struktur.
+         *
+         * @returns {BackupStatus[]} Typisierte Backup-Statuseinträge.
+         */
+        backupStatuses() {
+            return /** @type {BackupStatus[]} */ (/** @type {unknown} */ (this.backups))
+        },
     },
 }
 </script>

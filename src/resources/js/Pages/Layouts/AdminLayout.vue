@@ -39,7 +39,7 @@
             :hovered="sidebarHovered"
             @hover="sidebarHovered = $event"
             @pin="togglePin"
-        ></Sidebar>
+        />
 
         <!-- Mobile Overlay Sidebar -->
         <transition name="slide">
@@ -48,27 +48,27 @@
                 class="d-lg-none position-fixed top-0 start-0 w-100 h-100 z-0"
                 :mobile="true"
                 :layout="layout"
-                :package="package"
-                @close="mobileMenuOpen = false"
-                :appName="layout.appName"
+                :package="layout.package"
+                :app-name="layout.appName"
                 :menu="layout.menu"
-            ></Sidebar>
+                @close="mobileMenuOpen = false"
+            />
         </transition>
 
         <div class="admin-main d-flex flex-column">
             <Topbar
-                @toggleMobileMenu="toggleMobileMenu"
-                :mobileMenuOpen="mobileMenuOpen"
-                :enableControlSidebar="enableControlSidebar"
+                :mobile-menu-open="mobileMenuOpen"
+                :enable-control-sidebar="enableControlSidebar"
+                @toggle-mobile-menu="toggleMobileMenu"
             >
-                <template v-slot:navbar-left>
-                    <slot name="navbar-left"></slot>
+                <template #navbar-left>
+                    <slot name="navbar-left" />
                 </template>
-                <template v-slot:navbar-right>
-                    <slot name="navbar-right"></slot>
+                <template #navbar-right>
+                    <slot name="navbar-right" />
                 </template>
-                <template v-slot:control-sidebar>
-                    <slot name="control-sidebar"></slot>
+                <template #control-sidebar>
+                    <slot name="control-sidebar" />
                 </template>
             </Topbar>
 
@@ -78,18 +78,18 @@
             >
                 <h1
                     v-if="title && !noContentHeader"
-                    class="m-0 mb-4 text-dark"
                     :key="title"
+                    class="m-0 mb-4 text-dark"
                 >
                     {{ title }}
                 </h1>
                 <slot name="before-flash" />
                 <transition name="fade">
                     <FlashMessage
-                        v-if="flash.message"
-                        :type="flash.type"
-                        :message="flash.message"
-                    ></FlashMessage>
+                        v-if="flash['message']"
+                        :type="flash['type']"
+                        :message="flash['message']"
+                    />
                 </transition>
                 <slot name="after-flash" />
                 <div
@@ -106,7 +106,7 @@
                         noContentScroll ? 'overflow-hidden' : 'overflow-auto',
                     ]"
                 >
-                    <slot></slot>
+                    <slot />
                 </main>
             </div>
         </div>
@@ -125,21 +125,55 @@ export default {
     name: 'AdminLayout',
     components: { Sidebar, Topbar, FlashMessage, InterstitialOverlay },
     props: {
-        flash: { type: Object, default: () => ({}) },
+        flash: {
+            type: Object,
+            /**
+             * Liefert als Standardwert ein leeres Objekt.
+             */
+            default: () => ({}),
+        },
         enableControlSidebar: {
             type: Boolean,
             default: false,
         },
         noNavBar: {
+            type: Boolean,
             default: false,
         },
         title: {
+            type: String,
             default: '',
         },
-        noContentHeader: Boolean,
-        noPadding: Boolean,
-        noContentScroll: Boolean,
-        noOuterPadding: Boolean,
+        noContentHeader: {
+            type: Boolean,
+            default: false,
+        },
+        noPadding: {
+            type: Boolean,
+            default: false,
+        },
+        noContentScroll: {
+            type: Boolean,
+            default: false,
+        },
+        noOuterPadding: {
+            type: Boolean,
+            default: false,
+        },
+    },
+    data() {
+        const currentUser = /** @type {{ data?: unknown }} */ (this.$page.props.currentUser ?? {})
+
+        return {
+            sidebarPinned: false,
+            sidebarHovered: false,
+            mobileMenuOpen: false,
+            dev: this.$page.props.dev,
+            package: this.$page.props.package,
+            user: currentUser.data ?? null,
+            collapsed: true,
+            layout: this.$page.props,
+        }
     },
     computed: {
         contentShellClasses() {
@@ -150,19 +184,7 @@ export default {
         },
     },
     mounted() {
-        if (this.title != '') document.title = this.title + ' :: ' + this.layout.appName
-    },
-    data() {
-        return {
-            sidebarPinned: false,
-            sidebarHovered: false,
-            mobileMenuOpen: false,
-            dev: this.$page.props.dev,
-            package: this.$page.props.package,
-            user: this.$page.props.currentUser.data,
-            collapsed: true,
-            layout: this.$page.props,
-        }
+        if (this.title !== '') document.title = this.title + ' :: ' + this.layout.appName
     },
     created() {
         // Pin-Status beim Laden aus localStorage lesen
@@ -175,7 +197,7 @@ export default {
         togglePin() {
             this.sidebarPinned = !this.sidebarPinned
             // Pin-Status speichern
-            localStorage.setItem('pfarrplaner_sidebar_pinned', this.sidebarPinned)
+            localStorage.setItem('pfarrplaner_sidebar_pinned', String(this.sidebarPinned))
         },
         toggleMobileMenu() {
             this.mobileMenuOpen = !this.mobileMenuOpen

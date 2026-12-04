@@ -37,6 +37,13 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 
+/**
+ * Verwaltet die Elemente innerhalb eines liturgischen Blocks.
+ *
+ * Erzeugt, aktualisiert und löscht Elemente und führt beim Anlegen und
+ * Ändern die typbezogenen Zusatzaktionen des Elements aus. Die Zugehörigkeit
+ * von Block und Gottesdienst wird vor jedem Zugriff geprüft.
+ */
 class LiturgyItemController extends Controller
 {
     /**
@@ -80,7 +87,7 @@ class LiturgyItemController extends Controller
         abort_unless((int) $item->liturgy_block_id === (int) $block->id, 404);
         $data = $this->validateRequest($request);
         $item->update($data);
-        if ($data['data']) {
+        if ((bool) $data['data']) {
             /** @var array<string, mixed> $itemData */
             $itemData = $data['data'];
             $item->data = $itemData;
@@ -117,8 +124,7 @@ class LiturgyItemController extends Controller
                 'title' => 'required|string',
                 'instructions' => 'nullable|string',
                 'data_type' => 'required|string',
-                'serialized_data' => 'nullable',
-                'data' => 'nullable',
+                'data' => 'nullable|array',
             ]
         );
 

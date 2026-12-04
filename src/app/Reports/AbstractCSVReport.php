@@ -30,6 +30,7 @@
 
 namespace App\Reports;
 
+use App\Support\SpreadsheetFormulaSanitizer;
 use Illuminate\Support\Facades\Response;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
@@ -81,19 +82,36 @@ abstract class AbstractCSVReport extends AbstractReport
             throw new \RuntimeException('Temporäre CSV-Datei konnte nicht geöffnet werden.');
         }
         if (isset($records[0])) {
-            fputcsv($handle, array_keys($records[0]));
+            fputcsv($handle, array_map(self::escapeFormulaInCsvCell(...), array_keys($records[0])));
         }
 
         foreach ($records as $record) {
-            fputcsv($handle, array_map(
-                static fn ($value): bool|float|int|string|null => is_scalar($value) || $value === null ? $value : null,
+            $values = array_map(
+                static fn (mixed $value): bool|float|int|string|null => is_scalar($value) || $value === null ? $value : null,
                 array_values($record)
+            );
+            fputcsv($handle, array_map(
+                self::escapeFormulaInCsvCell(...),
+                $values
             ));
         }
         fclose($handle);
 
         return Response::download($tempFile, $fileName, $headers)->deleteFileAfterSend(true);
 
+    }
+
+    /**
+     * Prefix spreadsheet formula markers so CSV text is treated as a literal cell.
+     *
+     * The shared sanitizer keeps CSV and XLSX exports on the same escape rule.
+     *
+     * @param  bool|float|int|string|null  $value  CSV cell value.
+     * @return bool|float|int|string|null Escaped string value or the original non-string value.
+     */
+    public static function escapeFormulaInCsvCell(bool|float|int|string|null $value): bool|float|int|string|null
+    {
+        return SpreadsheetFormulaSanitizer::escapeFormulaInScalarCell($value);
     }
 
     /**

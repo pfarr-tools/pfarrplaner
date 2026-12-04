@@ -28,29 +28,65 @@
 
 <template>
     <div class="service-group-select">
-        <form-selectize
+        <FormSelectize
             :name="name"
             :label="label"
             :help="help"
             :options="serviceGroups"
             :value="myValue"
-            @input="handleInput"
             multiple
+            @input="handleInput"
         />
     </div>
 </template>
 
 <script>
-import FormSelectize from '../forms/FormSelectize'
+import FormSelectize from '../forms/FormSelectize.vue'
+
+/**
+ * @typedef {Object} ServiceGroup
+ * @property {number|string} id Identifier of the service group.
+ * @property {string} [name] Name of the service group.
+ */
+
 export default {
     name: 'ServiceGroupSelect',
-    emits: ['update:modelValue'],
     components: { FormSelectize },
-    props: ['serviceGroups', 'name', 'label', 'help', 'modelValue'],
+    props: {
+        serviceGroups: {
+            /** @type { import('vue').PropType<unknown[]> } */
+            type: Array,
+            /** Liefert eine leere Liste als Standardwert. */
+            default: () => [],
+        },
+        name: {
+            /** @type {import('vue').PropType<string | null>} */
+            type: String,
+            default: '',
+        },
+        label: {
+            /** @type {import('vue').PropType<string | null>} */
+            type: String,
+            default: '',
+        },
+        help: {
+            /** @type {import('vue').PropType<string | null>} */
+            type: String,
+            default: '',
+        },
+        modelValue: {
+            type: Array,
+            /** Liefert eine leere Liste als Standardwert. */
+            default: () => [],
+        },
+    },
+    emits: ['update:modelValue'],
     data() {
-        var myValue = []
+        /** @type {(number|string)[]} */
+        const myValue = []
         if (this.modelValue) {
-            this.modelValue.forEach((item) => {
+            const selectedGroups = /** @type {ServiceGroup[]} */ (this.modelValue)
+            selectedGroups.forEach((item) => {
                 myValue.push(item.id)
             })
         }
@@ -60,10 +96,18 @@ export default {
         }
     },
     methods: {
+        /**
+         * Emit the service groups matching the current selection.
+         *
+         * @param {(number|string)[]} e Selected group identifiers.
+         * @returns {void}
+         */
         handleInput(e) {
-            var items = []
-            this.serviceGroups.forEach((group) => {
-                if (e.includes(group.id.toString())) items.push(group)
+            /** @type {ServiceGroup[]} */
+            const items = []
+            const serviceGroups = /** @type {ServiceGroup[]} */ (this.serviceGroups)
+            serviceGroups.forEach((group) => {
+                if (e.map(String).includes(String(group.id))) items.push(group)
             })
             this.$emit('update:modelValue', items)
         },

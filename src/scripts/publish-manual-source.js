@@ -21,6 +21,9 @@ const REMOTE =
     process.env.MANUAL_SOURCE_REMOTE || 'ssh://git@codeberg.org/pfarr.tools/pfarrplaner-manual.git'
 const BRANCH = process.env.MANUAL_SOURCE_BRANCH || 'main'
 
+/**
+ * Führt einen externen Befehl aus und wartet auf seinen Abschluss.
+ */
 function run(command, args, options = {}) {
     return new Promise((resolve, reject) => {
         const child = spawn(command, args, {
@@ -41,6 +44,9 @@ function run(command, args, options = {}) {
     })
 }
 
+/**
+ * Kopiert ein Verzeichnis rekursiv in ein Zielverzeichnis.
+ */
 function copyDirectory(source, target) {
     fs.mkdirSync(target, { recursive: true })
 

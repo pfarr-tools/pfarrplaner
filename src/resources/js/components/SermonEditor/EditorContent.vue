@@ -26,15 +26,15 @@
   - along with this program.  If not, see <http://www.gnu.org/licenses/>.
   -->
 
-<template></template>
-
 <script>
+/** @typedef {{ element?: Element | null, setContent: (value: string) => void, on: (event: string, callback: (payload: { getHTML: () => string }) => void) => void, setParentComponent: (component: unknown) => void }} EditorApi */
+
 export default {
     name: 'EditorContent',
-    emits: ['input'],
     props: {
         editor: {
             default: null,
+            /** @type {import('vue').PropType<EditorApi | null>} */
             type: Object,
         },
         value: {
@@ -42,37 +42,70 @@ export default {
             type: String,
         },
     },
+    emits: ['input'],
+
+    /**
+     * Hält die Editor-Instanz lokal, damit sie ohne Mutation des Props verwaltet werden kann.
+     *
+     * @returns {{ localEditor: EditorApi | null }} Lokaler Komponentenzustand.
+     */
+    data() {
+        return {
+            localEditor: /** @type {EditorApi | null} */ (null),
+        }
+    },
 
     watch: {
         editor: {
             immediate: true,
+            /**
+             * Bindet den Editor-Inhalt beim Wechsel der Editor-Instanz.
+             *
+             * @param {EditorApi | null} editor Neue Editor-Instanz.
+             * @returns {void}
+             */
             handler(editor) {
                 if (!editor || !editor.element) return
 
-                this.editor.setContent(this.value)
-                this.editor.on('update', ({ getHTML }) => {
-                    this.$emit('input', getHTML())
+                this.localEditor = editor
+                editor.setContent(this.value)
+                editor.on('update', (/** @type {{ getHTML: () => string }} */ payload) => {
+                    this.$emit('input', payload.getHTML())
                 })
 
                 this.$nextTick(() => {
+                    if (!editor.element) return
                     this.$el.appendChild(editor.element.firstChild)
                     editor.setParentComponent(this)
                 })
             },
         },
         value: {
+            /**
+             * Übernimmt geänderte Inhalte in den Editor.
+             *
+             * @param {string} value Neuer Inhalt.
+             * @returns {void}
+             */
             handler(value) {
+                if (!this.editor) return
                 this.editor.setContent(value)
             },
         },
     },
 
-    render(createElement) {
-        return createElement('div')
+    beforeUnmount() {
+        if (this.localEditor) this.localEditor.element = this.$el
     },
 
-    beforeUnmount() {
-        this.editor.element = this.$el
+    /**
+     * Erzeugt das leere Wurzelelement für den Editor-Inhalt.
+     *
+     * @param {(tag: string) => import('vue').VNode} createElement Render-Funktion.
+     * @returns {import('vue').VNode} Erzeugtes Wurzelelement.
+     */
+    render(createElement) {
+        return createElement('div')
     },
 }
 </script>

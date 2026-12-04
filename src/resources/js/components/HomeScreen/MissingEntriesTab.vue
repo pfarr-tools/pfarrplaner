@@ -34,7 +34,7 @@
         >
             Zur Zeit gibt es keine fehlenden Einträge.
         </div>
-        <fake-table
+        <FakeTable
             v-else
             :columns="[2, 4, 4, 2]"
             :headers="['Gottesdienst', 'Details', 'Fehlende Daten', '']"
@@ -42,15 +42,15 @@
         >
             <div
                 v-for="(service, serviceIndex) in missing"
+                :key="serviceIndex"
                 class="row mb-3 p-1"
                 :class="{ 'stripe-odd': serviceIndex % 2 == 0 }"
-                :key="serviceIndex"
             >
                 <div class="col-md-2">
-                    <basic-info :service="service" />
+                    <BasicInfo :service="service" />
                 </div>
                 <div class="col-md-4">
-                    <details-info :service="service" />
+                    <DetailsInfo :service="service" />
                 </div>
                 <div class="col-md-4">
                     <span
@@ -63,47 +63,98 @@
                 <div class="col-md-2 text-end">
                     <inertia-link
                         class="btn btn-primary"
-                        :href="route('service.edit', service.slug)"
+                        :href="route('service.edit', { service: service.slug })"
                         title="Eintrag bearbeiten"
-                        ><span class="mdi mdi-pencil"></span
-                    ></inertia-link>
+                    >
+                        <span class="mdi mdi-pencil" />
+                    </inertia-link>
                 </div>
             </div>
-        </fake-table>
+        </FakeTable>
     </div>
 </template>
 
 <script>
-import FakeTable from '../Ui/FakeTable'
-import DetailsInfo from '../Service/DetailsInfo'
-import BasicInfo from '../Service/BasicInfo'
+import FakeTable from '../Ui/FakeTable.vue'
+import DetailsInfo from '../Service/DetailsInfo.vue'
+import BasicInfo from '../Service/BasicInfo.vue'
 export default {
+    name: 'MissingEntriesTab',
+    components: { BasicInfo, DetailsInfo, FakeTable },
+    props: {
+        title: {
+            /** @type { import('vue').PropType<string | null> } */
+            type: String,
+            default: '',
+        },
+        description: {
+            /** @type { import('vue').PropType<string | null> } */
+            type: String,
+            default: '',
+        },
+        user: {
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
+            type: Object,
+            default: null,
+        },
+        settings: {
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
+            type: Object,
+            /** Ohne übergebene Einstellungen werden die Standardwerte verwendet. */
+            default: () => ({}),
+        },
+        missing: {
+            /** @type {import('vue').PropType<import('./homeScreenTypes').HomeScreenService[]>} */
+            type: Array,
+            /** Ohne übergebene Dienste gibt es keine fehlenden Einträge. */
+            default: () => [],
+        },
+        count: {
+            /** @type {import('vue').PropType<number | null>} */
+            type: Number,
+            default: 0,
+        },
+        config: {
+            /** @type {import('vue').PropType<import('./homeScreenTypes').HomeScreenTabConfig>} */
+            type: Object,
+            /** Ohne Konfiguration werden die Standardeinstellungen verwendet. */
+            default: () => ({}),
+        },
+    },
     methods: {
+        /**
+         * Ermittelt die Dienste, bei denen Einträge fehlen.
+         *
+         * @param {import('./homeScreenTypes').HomeScreenService} service Gottesdienst.
+         * @returns {string[]} Namen der fehlenden Dienste.
+         */
         missingMinistries(service) {
-            let missingMinistryItems = []
-            this.config.ministries.forEach((ministry) => {
+            /** @type {string[]} */
+            const missingMinistryItems = []
+            const labels = /** @type {Record<string, string>} */ (
+                /** @type {unknown} */ (this.$page.props.labels)
+            )
+            const ministries = this.config?.ministries || []
+            ministries.forEach((ministry) => {
                 let examine = null
                 switch (ministry) {
-                    case this.$page.props.labels.pastor:
+                    case labels['pastor']:
                         examine = service.pastors
                         break
-                    case this.$page.props.labels.organist:
+                    case labels['organist']:
                         examine = service.organists
                         break
-                    case this.$page.props.labels.sacristan:
+                    case labels['sacristan']:
                         examine = service.sacristans
                         break
                     default:
-                        examine = service.ministriesByCategory[ministry]
+                        examine = service.ministriesByCategory?.[ministry]
                 }
                 if (!examine) missingMinistryItems.push(ministry)
             })
             return missingMinistryItems
         },
     },
-    name: 'MissingEntriesTab',
-    components: { BasicInfo, DetailsInfo, FakeTable },
-    props: ['title', 'description', 'user', 'settings', 'missing', 'count', 'config'],
 }
 </script>
 

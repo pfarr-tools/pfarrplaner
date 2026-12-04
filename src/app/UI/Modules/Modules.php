@@ -30,6 +30,13 @@
 
 namespace App\UI\Modules;
 
+/**
+ * Liefert die Modulkonfiguration für Menü und Benutzereinstellungen.
+ *
+ * Die Modulgruppen werden aus config('modules.groups') gelesen und in eine
+ * Struktur für das Frontend überführt; zusätzlich wird die Standardaktivierung
+ * aller Module erzeugt.
+ */
 class Modules
 {
     /**

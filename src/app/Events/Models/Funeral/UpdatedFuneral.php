@@ -19,6 +19,9 @@ use Illuminate\Broadcasting\InteractsWithSockets;
 use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
 
+/**
+ * Meldet die Änderung einer Bestattung durch einen Benutzer; der Event trägt den auslösenden Benutzer und den geänderten Datensatz für nachgelagerte Listener.
+ */
 class UpdatedFuneral
 {
     use Dispatchable, InteractsWithSockets, SerializesModels;
@@ -27,6 +30,13 @@ class UpdatedFuneral
 
     protected Funeral $funeral;
 
+    /**
+     * Speichert den auslösenden Benutzer und den betroffenen Datensatz, damit Listener darauf zugreifen können.
+     *
+     * @param  User  $user  Der Benutzer, der das Ereignis ausgelöst hat.
+     * @param  Funeral  $funeral  Die Bestattung, die vom Ereignis betroffen ist.
+     * @return void
+     */
     public function __construct(User $user, Funeral $funeral)
     {
         $this->user = $user;

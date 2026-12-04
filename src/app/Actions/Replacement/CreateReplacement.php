@@ -39,8 +39,21 @@ use App\Models\People\User;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
 
+/**
+ * Legt eine Vertretung für eine Abwesenheit an.
+ *
+ * Die Anlege-Berechtigung wird gegen die Abwesenheit geprüft, die
+ * Benutzerkennungen aus den Eingaben normalisiert und die Vertretung mit den
+ * zugeordneten Personen gespeichert. Danach wird ein
+ * CreatedReplacement-Ereignis ausgelöst.
+ */
 class CreateReplacement extends AbstractCreateAction implements CreatesReplacements
 {
+    /**
+     * Gibt keine eigene Zielroute zurück.
+     *
+     * Vertretungen werden im Kontext der zugehörigen Abwesenheit bearbeitet.
+     */
     public function redirectTo(): string
     {
         return '';

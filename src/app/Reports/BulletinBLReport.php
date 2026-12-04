@@ -39,12 +39,12 @@ use App\Models\ServiceGroup;
 use App\Services\LiturgyService;
 use App\Tools\StringTool;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\View as ViewFacade;
 use Illuminate\View\View;
-use PhpOffice\PhpWord\Exception\Exception;
 use Throwable;
 
 /**
@@ -159,9 +159,9 @@ class BulletinBLReport extends AbstractPDFDocumentReport
             ]
         );
 
-        $includeCities = $request->get('includeCities');
-        $start = $request->get('start');
-        $end = $request->get('end');
+        $includeCities = $request->input('includeCities');
+        $start = $request->input('start');
+        $end = $request->input('end');
 
         $locations = Location::with('alternateLocation')->inCities($includeCities)->get();
         $user = $this->authenticatedUser();
@@ -176,7 +176,7 @@ class BulletinBLReport extends AbstractPDFDocumentReport
      */
     public function empty(Request $request)
     {
-        $locationIds = $request->get('locations');
+        $locationIds = $request->input('locations');
         $locationIds = is_array($locationIds) ? $locationIds : [];
         $user = $this->authenticatedUser();
         $user->setSetting(
@@ -185,11 +185,11 @@ class BulletinBLReport extends AbstractPDFDocumentReport
         );
         $locations = Location::whereIn('id', $locationIds)->get();
 
-        $start = $request->get('start');
-        $end = $request->get('end');
+        $start = $request->input('start');
+        $end = $request->input('end');
         $start = is_string($start) ? $start : '';
         $end = is_string($end) ? $end : '';
-        $includeCities = $request->get('includeCities');
+        $includeCities = $request->input('includeCities');
 
         $empty = [];
 
@@ -210,7 +210,7 @@ class BulletinBLReport extends AbstractPDFDocumentReport
                     ->displayable()
                     ->whereDate('date', $day)
                     ->get();
-                if (! count($service)) {
+                if (count($service) === 0) {
                     // check if there is a replacement
                     $replacement = '';
                     if ($location->alternateLocation !== null) {
@@ -218,13 +218,13 @@ class BulletinBLReport extends AbstractPDFDocumentReport
                             ->displayable()
                             ->whereDate('date', $day)
                             ->get();
-                        if (count($service)) {
+                        if (count($service) > 0) {
                             $serviceInstance = $service->firstOrFail();
-                            $replacement = 'Gottesdienst '.$serviceInstance->timeText(
+                            $replacement = 'Gottesdienst '.($serviceInstance->timeText(
                                 true,
                                 '.',
                                 true
-                            )."\r\n".$location->alternateLocation->general_location_name;
+                            ) ?? '')."\r\n".($location->alternateLocation->general_location_name ?? '');
                         }
                     }
 
@@ -234,7 +234,7 @@ class BulletinBLReport extends AbstractPDFDocumentReport
         }
 
         $empty = $empty;
-        $dayList = $dates->reject(function ($item) use ($empty) {
+        $dayList = $dates->reject(function (mixed $item) use ($empty) {
             if (! is_string($item)) {
                 return false;
             }
@@ -266,7 +266,6 @@ class BulletinBLReport extends AbstractPDFDocumentReport
     /**
      * @return string|void
      *
-     * @throws Exception
      * @throws Throwable
      */
     public function render(Request $request)
@@ -285,11 +284,11 @@ class BulletinBLReport extends AbstractPDFDocumentReport
             $data = [];
         }
 
-        $start = $request->get('start');
-        $end = $request->get('end');
+        $start = $request->input('start');
+        $end = $request->input('end');
         $start = is_string($start) ? $start : '';
         $end = is_string($end) ? $end : '';
-        $empty = $request->get('empty');
+        $empty = $request->input('empty');
 
         $dayListInput = $data['dayList'];
         $dayList = is_array($dayListInput) ? $dayListInput : [];
@@ -306,7 +305,7 @@ class BulletinBLReport extends AbstractPDFDocumentReport
             ->get()
             ->groupBy(['location_id', 'key_date']);
 
-        $includeCities = $request->get('includeCities');
+        $includeCities = $request->input('includeCities');
         $dayIds = $days = $dayList;
 
         $locationOrder = array_flip($locationIds);
@@ -318,7 +317,7 @@ class BulletinBLReport extends AbstractPDFDocumentReport
         $specialDays = Day::with('cities')
             ->whereHas(
                 'cities',
-                function ($query) use ($includeCities) {
+                function (Builder $query) use ($includeCities) {
                     $query->whereIn('city_id', $includeCities);
                 }
             )
@@ -339,7 +338,7 @@ class BulletinBLReport extends AbstractPDFDocumentReport
                 ->whereHas('serviceGroups')
                 ->ordered()
                 ->get();
-            if (count($svc)) {
+            if (count($svc) > 0) {
                 $specialServices[$group->name]['services'] = $svc;
             }
         }
@@ -362,7 +361,7 @@ class BulletinBLReport extends AbstractPDFDocumentReport
             $specialServices[$group]['options'] = compact('sameLocation', 'sameTime', 'location', 'time', 'group');
         }
 
-        $emptyInput = $request->get('empty');
+        $emptyInput = $request->input('empty');
         $empty = is_array($emptyInput) ? $emptyInput : [];
 
         $this->idml = new IDML(base_path('assets/idml/ev3.idml'), 'ev3');
@@ -403,7 +402,7 @@ class BulletinBLReport extends AbstractPDFDocumentReport
             } else {
                 $location = $locationsTemp->splice(0, 1)->first();
                 $text = $location->name ?? '';
-                if ($location?->default_time) {
+                if ($location?->default_time !== null && $location->default_time !== '') {
                     $text .= (strlen($text) < 28) ? $this->idml->BR() : ' - ';
                     $text .= StringTool::timeString($location->default_time, true, '.');
                 }
@@ -459,7 +458,7 @@ class BulletinBLReport extends AbstractPDFDocumentReport
                 $text = '';
                 $service = null;
                 $dayServices = $serviceList[$location->id][$day] ?? null;
-                if ($dayServices instanceof Collection && $dayServices->count() > 0) {
+                if ($dayServices instanceof Collection && ! $dayServices->isEmpty()) {
                     $candidate = $dayServices->first();
                     if ($candidate instanceof Service) {
                         $service = $candidate;
@@ -468,7 +467,7 @@ class BulletinBLReport extends AbstractPDFDocumentReport
                             .((is_object($service->location)) && ($defaultTime != $service->timeText(true, '.')) ? ' '.$defaultTime : '')
                             .$defaultTime
                             .$this->idml->BR()
-                            .$service->description;
+                            .($service->description ?? '');
                     }
                 } else {
                     $emptyForLocation = $empty[$location->id] ?? null;
@@ -488,14 +487,14 @@ class BulletinBLReport extends AbstractPDFDocumentReport
                             }
                         }
                     }
-                    if ($service->eucharist) {
+                    if ($service->eucharist === true) {
                         $tags[] = 'abendmahl';
                     }
                     $baptisms = $service->baptisms;
-                    if ($service->baptism || (is_countable($baptisms) && count($baptisms) > 0)) {
+                    if ($service->baptism === true || (is_countable($baptisms) && count($baptisms) > 0)) {
                         $tags[] = 'taufe';
                     }
-                    if ($service->cc) {
+                    if ($service->cc === true) {
                         $tags[] = 'kiki';
                     }
                     $spreadCode .= $this->setTags($col, $rowCtr, $tags);

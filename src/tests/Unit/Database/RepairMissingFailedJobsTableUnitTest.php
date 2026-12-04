@@ -13,6 +13,7 @@
 
 namespace Tests\Unit\Database;
 
+use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
@@ -29,7 +30,10 @@ class RepairMissingFailedJobsTableUnitTest extends TestCase
         Schema::dropIfExists('failed_jobs');
 
         $migration = require database_path('migrations/2026_11_20_110000_repair_missing_failed_jobs_table.php');
-        $migration->up();
+        $this->assertInstanceOf(Migration::class, $migration);
+        /** @var callable(): void $up */
+        $up = [$migration, 'up'];
+        $up();
 
         $this->assertTrue(Schema::hasTable('failed_jobs'));
         $this->assertSame(

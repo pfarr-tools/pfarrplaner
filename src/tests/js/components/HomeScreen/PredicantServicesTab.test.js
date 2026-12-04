@@ -12,16 +12,27 @@ describe('PredicantServicesTab', () => {
                     { id: 1, city_id: 1, titleText: 'Stadt A' },
                     { id: 2, city_id: 2, titleText: 'Stadt B' },
                 ],
-                cities: [{ id: 1, name: 'Stadt A' }, { id: 2, name: 'Stadt B' }],
+                cities: [
+                    { id: 1, name: 'Stadt A' },
+                    { id: 2, name: 'Stadt B' },
+                ],
                 settings: { predicantServicesCities: [1] },
                 user: { id: 1 },
             },
             global: {
                 mocks: {
+                    /**
+                     * Mockt den API-Dienst für den Test.
+                     */
                     $api: () => ({ post }),
                     $settings: {},
                 },
-                stubs: { 'form-selectize': true, 'basic-info': true, 'details-info': true, 'fake-table': true },
+                stubs: {
+                    'form-selectize': true,
+                    'basic-info': true,
+                    'details-info': true,
+                    'fake-table': true,
+                },
             },
         })
 

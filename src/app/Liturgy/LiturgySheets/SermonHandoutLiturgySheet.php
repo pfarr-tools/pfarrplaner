@@ -45,6 +45,11 @@ use PhpOffice\PhpWord\Element\TextRun;
 use PhpOffice\PhpWord\Shared\Converter;
 use PhpOffice\PhpWord\Style\Tab;
 
+/**
+ * Erzeugt ein gefaltetes Begleitblatt zur Predigt mit Terminen, Kontakten, Liedern und Texten.
+ *
+ * Das Blatt wird als Word-Dokument im Format DIN-lang an den Browser gesendet.
+ */
 class SermonHandoutLiturgySheet extends AbstractLiturgySheet
 {
     protected $title = 'Begleitblatt (Falzflyer DIN-lang)';
@@ -58,6 +63,12 @@ class SermonHandoutLiturgySheet extends AbstractLiturgySheet
     //    protected $configurationPage = 'Liturgy/LiturgySheets/A4WordSpecificLiturgySheetConfiguration';
     //    protected $configurationComponent = 'A4WordSpecificLiturgySheetConfiguration';
 
+    /**
+     * Erzeugt das Begleitblatt aus allen sechs Spalten und sendet es an den Browser.
+     *
+     * @param  Service  $service  Gottesdienst, zu dem das Begleitblatt gehört
+     * @return mixed Antwort mit dem Word-Dokument
+     */
     public function render(Service $service)
     {
 
@@ -149,18 +160,18 @@ class SermonHandoutLiturgySheet extends AbstractLiturgySheet
 
         $urls = [];
         foreach ($this->service->pastors as $pastor) {
-            if ($pastor->own_website) {
+            if ($pastor->own_website !== null && $pastor->own_website !== '') {
                 $urls[] = $pastor;
             }
         }
-        if (count($urls)) {
+        if (count($urls) > 0) {
             if (count($urls) == 1) {
-                $run->addText('Weiteres Material zu dieser Predigt findest du online unter '.$urls[0]->own_website.'.');
+                $run->addText('Weiteres Material zu dieser Predigt findest du online unter '.($urls[0]->own_website ?? '').'.');
             } else {
                 $run->addText('Weiteres Material zu dieser Predigt findest du online unter:');
                 foreach ($urls as $url) {
                     $run->addTextBreak();
-                    $run->addText(' - '.$url->own_website.' ('.$url->fullName(true).')');
+                    $run->addText(' - '.($url->own_website ?? '').' ('.$url->fullName(true).')');
                 }
             }
             $run->addTextBreak(2);
@@ -168,11 +179,11 @@ class SermonHandoutLiturgySheet extends AbstractLiturgySheet
 
         $podcasts = [];
         foreach ($this->service->pastors as $pastor) {
-            if ($pastor->own_podcast_title) {
+            if ($pastor->own_podcast_title !== null && $pastor->own_podcast_title !== '') {
                 $podcasts[] = $pastor;
             }
         }
-        if (count($podcasts)) {
+        if (count($podcasts) > 0) {
             if (count($podcasts) == 1) {
                 $run->addText($this->podcastText($podcasts[0], true));
             } else {
@@ -189,31 +200,35 @@ class SermonHandoutLiturgySheet extends AbstractLiturgySheet
         $run = $cell->addTextRun(['align' => 'center']);
         $run->addImage(resource_path('img/logo/ELKW.png'), ['width' => (int) Converter::cmToPoint(5)]);
         $run->addTextBreak(2);
-        $run->addText('Kirchengemeinde '.$city?->name, ['bold' => true, 'size' => 9]);
+        $officialName = $city?->official_name;
+        $cityTitle = $officialName !== null && $officialName !== ''
+            ? trim(str_replace('Evangelische', '', $officialName))
+            : 'Kirchengemeinde '.($city->name ?? '');
+        $run->addText($cityTitle, ['bold' => true, 'size' => 9]);
 
         foreach ($this->service->pastors as $pastor) {
             $run->addTextBreak(2);
             $run->addText($pastor->fullName(true), ['bold' => true, 'size' => 9]);
-            if ($pastor->office) {
+            if ($pastor->office !== null && $pastor->office !== '') {
                 $run->addTextBreak();
                 $run->addText($pastor->office, ['size' => 9]);
             }
-            if ($pastor->address) {
+            if ($pastor->address !== null && $pastor->address !== '') {
                 $run->addTextBreak();
                 $run->addText($pastor->address, ['size' => 9]);
             }
-            if ($pastor->phone || $pastor->email || $city?->homepage) {
+            if (($pastor->phone !== null && $pastor->phone !== '') || ($pastor->email !== null && $pastor->email !== '') || ($city !== null && $city->homepage !== null && $city->homepage !== '')) {
                 $run->addTextBreak();
                 $parts = [];
-                if ($pastor->phone) {
+                if ($pastor->phone !== null && $pastor->phone !== '') {
                     $parts[] = 'Fon '.$pastor->phone;
                 }
-                if ($pastor->email) {
+                if ($pastor->email !== null && $pastor->email !== '') {
                     $parts[] = $pastor->email;
                 }
                 $run->addText(implode(' | ', $parts), ['size' => 9]);
             }
-            if ($city !== null && $city->homepage) {
+            if ($city !== null && $city->homepage !== null && $city->homepage !== '') {
                 $run->addTextBreak();
                 $parsedUrl = parse_url($city->homepage);
                 if (is_array($parsedUrl) && isset($parsedUrl['host'])) {
@@ -240,7 +255,7 @@ class SermonHandoutLiturgySheet extends AbstractLiturgySheet
 
         $centerHeight = 15.5;
         $city = $this->service->city;
-        if ($city?->logo) {
+        if ($city !== null && $city->logo !== null && $city->logo !== '') {
             $cell->addTextRun(['align' => 'right'])
                 ->addImage(StoragePath::for($city->logo), ['width' => (int) Converter::cmToPoint(3)]);
 
@@ -251,16 +266,16 @@ class SermonHandoutLiturgySheet extends AbstractLiturgySheet
         $run = $cell->addTextRun([]);
         $sermon = $this->service->sermon;
         $run->addText($sermon->title ?? 'Predigttitel', ['name' => 'Sarabun Semibold', 'size' => 20, 'bold' => false, 'color' => '951981']);
-        if ($sermon?->subtitle) {
+        if ($sermon !== null && $sermon->subtitle !== null && $sermon->subtitle !== '') {
             $run->addTextBreak();
             $run->addText($sermon->subtitle, ['name' => 'Sarabun Light', 'size' => 20, 'bold' => false, 'color' => '951981']);
         }
-        if ($sermon?->image) {
+        if ($sermon !== null && $sermon->image !== null && $sermon->image !== '') {
             $run->addTextBreak();
             $run->addImage(StoragePath::for($sermon->image), ['width' => (int) Converter::cmToPoint(8)]);
 
             $license = ImageHelper::getEmbeddedLicenseString(StoragePath::for($sermon->image));
-            if ($license) {
+            if ($license !== '') {
                 $run->addTextBreak();
                 $run->addText('Bild: '.$license, ['size' => 6, 'color' => '777777']);
             }
@@ -270,7 +285,7 @@ class SermonHandoutLiturgySheet extends AbstractLiturgySheet
         $run->addTextBreak();
         $run->addText($this->service->participantsText('P', true));
         $run->addTextBreak();
-        $run->addText($this->service->date?->format('d.m.Y').', '.$this->service->locationText());
+        $run->addText(($this->service->date?->format('d.m.Y') ?? '').', '.$this->service->locationText());
         $table->addRow((int) Converter::cmToTwip(0.66));
         $table->addCell((int) Converter::cmToTwip(6));
         $textRun = $table->addCell((int) Converter::cmToTwip(3.75), ['valign' => 'bottom', 'borderLeftSize' => (int) Converter::pointToTwip(1), 'borderLeftColor' => '951981'])
@@ -316,15 +331,15 @@ class SermonHandoutLiturgySheet extends AbstractLiturgySheet
     {
         /** @var User $podcast */
         $sites = [];
-        if ($podcast->own_podcast_itunes) {
+        if ($podcast->own_podcast_itunes === true) {
             $sites[] = 'iTunes';
         }
-        if ($podcast->own_podcast_spotify) {
+        if ($podcast->own_podcast_spotify === true) {
             $sites[] = 'Spotify';
         }
 
-        $text = $fullText ? 'Die Aufnahme dieser Predigt wird '.(count($sites) ? 'auf ' : ' im Podcast ') : (count($sites) ? 'Auf ' : 'Im Podcast ');
-        if (count($sites)) {
+        $text = $fullText ? 'Die Aufnahme dieser Predigt wird '.(count($sites) > 0 ? 'auf ' : ' im Podcast ') : (count($sites) > 0 ? 'Auf ' : 'Im Podcast ');
+        if (count($sites) > 0) {
             $text .= implode(' und ', $sites).' unter ';
         }
         $podcastTitle = $podcast->own_podcast_title;
@@ -344,7 +359,7 @@ class SermonHandoutLiturgySheet extends AbstractLiturgySheet
         /** @var array{psalm?: array{text?: mixed}} $data */
         $data = $item->data;
         $psalmText = $data['psalm']['text'] ?? null;
-        if (! $psalmText) {
+        if (! (bool) $psalmText) {
             return;
         }
         /** @var PsalmItemHelper $helper */
@@ -368,20 +383,20 @@ class SermonHandoutLiturgySheet extends AbstractLiturgySheet
         $helper = $item->getHelper();
         $doc->renderNormalText($helper->getTitleText(), ['size' => 9, 'bold' => true]);
         $copyrights = $songDetails['copyrights'] ?? null;
-        if ($copyrights) {
+        if ((bool) $copyrights) {
             $doc->renderNormalText(is_scalar($copyrights) ? (string) $copyrights : '', ['size' => 7]);
         }
 
         $refrain = $songDetails['refrain'] ?? null;
         $refrainText = is_scalar($refrain) ? (string) $refrain : '';
         foreach ($helper->getActiveVerses() as $verse) {
-            if ($verse['refrain_before']) {
+            if ((bool) $verse['refrain_before']) {
                 $doc->renderNormalText($refrainText, ['italic' => true, 'size' => 9]);
             }
             $verseNumber = $verse['number'] ?? '';
             $verseText = $verse['text'] ?? '';
             $doc->renderNormalText((is_scalar($verseNumber) ? (string) $verseNumber : '').'. '.(is_scalar($verseText) ? (string) $verseText : ''), ['size' => 9]);
-            if ($verse['refrain_after']) {
+            if ((bool) $verse['refrain_after']) {
                 $doc->renderNormalText($refrainText, ['italic' => true, 'size' => 9]);
             }
         }
@@ -392,10 +407,10 @@ class SermonHandoutLiturgySheet extends AbstractLiturgySheet
      */
     protected function renderSermonItem(DefaultWordDocument $doc, Item $item)
     {
-        if (! $this->service->sermon) {
+        if ($this->service->sermon === null) {
             return;
         }
-        $doc->renderNormalText('Predigt: '.$this->service->sermon->title, ['size' => 9, 'bold' => true]);
+        $doc->renderNormalText('Predigt: '.($this->service->sermon->title ?? ''), ['size' => 9, 'bold' => true]);
         $doc->renderNormalText($this->service->sermon->reference ?? '', ['size' => 8, 'italic' => true]);
         $doc->renderNormalText($this->service->sermon->summary ?? '', ['size' => 9]);
     }

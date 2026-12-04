@@ -51,6 +51,7 @@ use App\Models\Service;
 use App\Services\ImageService;
 use App\Services\QRService;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use PhpOffice\Common\Drawing;
@@ -215,12 +216,12 @@ class SongPPTLiturgySheet extends AbstractLiturgySheet
         $highlightedTextColor = new Color('FFF79646');
         $this->ppt->removeSlideByIndex(0);
 
-        if ($this->config['includeAdLoopStart']) {
+        if ((bool) $this->config['includeAdLoopStart']) {
             $this->renderAdLoop($service);
         }
 
-        if ($this->config['includeSongList']) {
-            if (! $this->config['includeAdLoopStart']) {
+        if ((bool) $this->config['includeSongList']) {
+            if (! (bool) $this->config['includeAdLoopStart']) {
                 $slide = $this->createEmptySlide($this->config['backgroundColor']);
                 $this->renderSongListSlide($slide, $service);
             }
@@ -228,12 +229,12 @@ class SongPPTLiturgySheet extends AbstractLiturgySheet
             $this->renderInterElementSlide($service);
         }
 
-        if ($this->config['includeVirtualSongsheetQR'] && (! $this->config['includeAdLoopStart'])) {
+        if ((bool) $this->config['includeVirtualSongsheetQR'] && ! (bool) $this->config['includeAdLoopStart']) {
             $slide = $this->createEmptySlide($this->config['backgroundColor']);
             $this->renderVirtualSongsheetQR($slide, $service);
         }
 
-        if ($this->config['includeJingleAndIntro']) {
+        if ((bool) $this->config['includeJingleAndIntro']) {
             $this->slide('Hier Jingle einfügen');
             $this->slide('Hier Intro einfügen');
         }
@@ -249,13 +250,22 @@ class SongPPTLiturgySheet extends AbstractLiturgySheet
 
         foreach ($service->liturgyBlocks as $block) {
             foreach ($block->items as $item) {
-                if (in_array($item->id, $this->config['includeAdLoopElements'])) {
+                // Die Config-Werte stammen aus einem HTML-Formular und liegen daher teils als Strings vor.
+                $adLoopConfig = $this->config['includeAdLoopElements'] ?? [];
+                $adLoopValues = is_array($adLoopConfig)
+                    ? $adLoopConfig
+                    : (is_scalar($adLoopConfig) ? [$adLoopConfig] : []);
+                $adLoopElements = array_map(
+                    static fn (mixed $value): string => is_scalar($value) ? (string) $value : '',
+                    $adLoopValues
+                );
+                if (in_array((string) $item->id, $adLoopElements, true)) {
                     $this->renderAdLoop($service);
                 }
                 if ($item->data_type == 'song') {
                     $this->renderSongItem($item);
                 } elseif ($item->data_type == 'freetext') {
-                    if ($lastItem && ($lastItem->data_type == 'psalm')) {
+                    if ($lastItem !== null && ($lastItem->data_type == 'psalm')) {
                         if (($item->title == 'Ehr sei dem Vater') && (isset($item->data['description']))) {
                             /** @var FreetextItemHelper $ftHelper */
                             $ftHelper = $item->getHelper();
@@ -269,7 +279,7 @@ class SongPPTLiturgySheet extends AbstractLiturgySheet
                     }
 
                 } elseif ($item->data_type == 'psalm') {
-                    if ($this->config['includeSongbookReference']) {
+                    if ((bool) $this->config['includeSongbookReference']) {
                         $this->songbookReferenceSlide($item);
                     }
                     /** @var PsalmItemHelper $helper */
@@ -282,14 +292,14 @@ class SongPPTLiturgySheet extends AbstractLiturgySheet
                 $lastItem = $item;
             }
         }
-        if ($this->config['includeCredits']) {
+        if ((bool) $this->config['includeCredits']) {
             $this->creditsSlide($service->credits);
         }
-        if ($this->config['includeJingleAndIntro']) {
+        if ((bool) $this->config['includeJingleAndIntro']) {
             $this->slide('Hier Jingle einfügen', 18);
         }
 
-        if ($this->config['includeAdLoopEnd']) {
+        if ((bool) $this->config['includeAdLoopEnd']) {
             $this->renderAdLoop($service, true);
         }
 
@@ -299,9 +309,9 @@ class SongPPTLiturgySheet extends AbstractLiturgySheet
         }
 
         // we need to patch the PPTX to become a PPTM right here:
-        if (($this->config['includeAdLoopStart'])
-            || $this->config['includeAdLoopEnd']
-            || count($this->config['includeAdLoopElements']) && $this->config['adLoopDelay']) {
+        if ((bool) $this->config['includeAdLoopStart']
+            || (bool) $this->config['includeAdLoopEnd']
+            || (count($this->config['includeAdLoopElements']) > 0 && $this->config['adLoopDelay'] !== 0)) {
             if ($this->config['outputFormat'] == 'ppt') {
                 $this->setExtension('pptm');
             }
@@ -349,25 +359,25 @@ class SongPPTLiturgySheet extends AbstractLiturgySheet
         $attachments = $service->relationLoaded('attachments')
             ? $service->getRelation('attachments')
             : $service->attachments()->get();
-        $attachment = $attachmentId ? $attachments->firstWhere('id', (int) $attachmentId) : null;
+        $attachment = ! empty($attachmentId) ? $attachments->firstWhere('id', (int) $attachmentId) : null;
 
         $title = (string) ($this->config['titleSlideTitle'] ?? '');
         /** @var Sermon|null $sermon */
         $sermon = $service->relationLoaded('sermon')
             ? $service->getRelation('sermon')
             : $service->sermon()->first();
-        $sermonTitle = trim((string) ($sermon ? $sermon->title : ''));
+        $sermonTitle = trim((string) ($sermon !== null ? $sermon->title : ''));
         $pastorNames = $this->getTitleSlidePastorNames($service);
 
         if ($title === '') {
-            $title = $sermonTitle ?: 'Gottesdienst am '.$service->date?->isoFormat('dddd, DD.MM.YYYY');
+            $title = $sermonTitle ?: 'Gottesdienst am '.($service->date?->isoFormat('dddd, DD.MM.YYYY') ?? '');
         }
 
         $subtitle = (string) ($this->config['titleSlideSubtitle'] ?? '');
         if ($subtitle === '') {
             $subtitle = 'mit '.$pastorNames;
-            $sermonReference = trim((string) ($sermon ? $sermon->reference : ''));
-            if ($sermonTitle && $sermonReference !== '') {
+            $sermonReference = trim((string) ($sermon !== null ? $sermon->reference : ''));
+            if ($sermonTitle !== '' && $sermonReference !== '') {
                 $subtitle .= ' zu '.$sermonReference;
             }
         }
@@ -375,7 +385,7 @@ class SongPPTLiturgySheet extends AbstractLiturgySheet
         return [
             'title' => $title,
             'subtitle' => $subtitle,
-            'image' => $attachment instanceof Attachment && $attachment->file
+            'image' => $attachment instanceof Attachment && $attachment->file !== ''
                 ? StoragePath::for($attachment->file)
                 : null,
         ];
@@ -394,7 +404,7 @@ class SongPPTLiturgySheet extends AbstractLiturgySheet
             ? $service->getRelation('pastors')
             : $service->pastors;
         $names = $pastors
-            ->map(fn ($pastor) => $pastor->fullName(true))
+            ->map(fn (User $pastor) => $pastor->fullName(true))
             ->filter()
             ->values()
             ->all();
@@ -418,7 +428,7 @@ class SongPPTLiturgySheet extends AbstractLiturgySheet
         $data = $this->getTitleSlideData($service);
         $slide = $this->createEmptySlide($this->config['backgroundColor']);
 
-        if ($data['image']) {
+        if ($data['image'] !== null && $data['image'] !== '') {
             $slide->createDrawingShape()
                 ->setPath($data['image'])
                 ->setOffsetX(0)
@@ -497,14 +507,14 @@ class SongPPTLiturgySheet extends AbstractLiturgySheet
      */
     protected function renderFreeTextSlides(Item $item)
     {
-        if (! ($item->data['slideText'] ?? false)) {
+        if (empty($item->data['slideText'])) {
             return;
         }
         $helper = $item->getHelper();
 
         /** @var string $slideText */
         $slideText = $item->data['slideText'];
-        $slides = collect(explode("\n---", $slideText))->map(fn ($slideLine) => trim($slideLine));
+        $slides = collect(explode("\n---", $slideText))->map(fn (string $slideLine) => trim($slideLine));
         foreach ($slides as $slideText) {
             $this->slide(
                 $slideText,
@@ -562,7 +572,7 @@ class SongPPTLiturgySheet extends AbstractLiturgySheet
                     $listItems[] = [
                         'ref' => $psalm['reference'] ?? '',
                         'verses' => $psalm['title'] ?? '',
-                        'image' => $songbook ? $songbook->image : '',
+                        'image' => $songbook !== null ? $songbook->image : '',
                         'code' => $psalm['songbook_abbreviation'] ?? '',
                         'color' => $refColor,
                         'psalm' => true,
@@ -572,7 +582,7 @@ class SongPPTLiturgySheet extends AbstractLiturgySheet
         }
 
         /** @var list<array{ref: string, verses: string, image: string, code: string, color: string, psalm: bool}> $listItems */
-        if (count($listItems)) {
+        if (count($listItems) > 0) {
             $this->createTextBox($slide, .5, 'Singen & Beten:', $color, 1);
             $offset = 3;
             foreach ($listItems as $listItem) {
@@ -583,7 +593,7 @@ class SongPPTLiturgySheet extends AbstractLiturgySheet
                     $color,
                     6
                 );
-                if ($listItem['verses']) {
+                if ($listItem['verses'] !== '') {
                     $this->createTextBox(
                         $slide,
                         $offset,
@@ -598,7 +608,7 @@ class SongPPTLiturgySheet extends AbstractLiturgySheet
                     $listItem['code'],
                     $color,
                     2.5);
-                if ($listItem['color']) {
+                if ($listItem['color'] !== '') {
                     $shapeColor = new Color(str_replace('#', 'FF', $listItem['color']));
                     $shape = $slide->createRichTextShape()
                         ->setOffsetY($this->centimetersToPixels($offset + .4))
@@ -608,7 +618,7 @@ class SongPPTLiturgySheet extends AbstractLiturgySheet
                     $shape->getFill()?->setStartColor($shapeColor)->setEndColor($shapeColor)->setFillType(Fill::FILL_SOLID);
                     $shape->getBorder()->setLineStyle(Border::LINE_NONE);
                 }
-                if ($listItem['image']) {
+                if ($listItem['image'] !== '') {
                     $shape = $slide->createDrawingShape();
                     $shape->setName('')
                         ->setPath(StoragePath::for($listItem['image']))
@@ -635,7 +645,7 @@ class SongPPTLiturgySheet extends AbstractLiturgySheet
         $songData = $item->data['song'] ?? [];
         /** @var array{notation?: mixed, copyrights?: string, refrain?: string} $songDetails */
         $songDetails = $songData['song'] ?? [];
-        if ($this->config['includeSongbookReference']) {
+        if ((bool) $this->config['includeSongbookReference']) {
             $this->songbookReferenceSlide($item);
         }
         if ($this->config['renderMusic'] && (isset($songDetails['notation']))) {
@@ -647,8 +657,8 @@ class SongPPTLiturgySheet extends AbstractLiturgySheet
         /** @var SongItemHelper $helper */
         $helper = $item->getHelper();
         $copyrights = $songDetails['copyrights'] ?? '';
-        if ($copyrights) {
-            if ($songData['code'] ?? null) {
+        if ($copyrights !== '') {
+            if (($songData['code'] ?? '') !== '') {
                 $copyrights = $songData['code'].' '.($songData['reference'] ?? '').'. '.$copyrights;
             }
         }
@@ -656,7 +666,7 @@ class SongPPTLiturgySheet extends AbstractLiturgySheet
         foreach ($activeVerses as $verse) {
             $showVerseNumber = ! ((count($activeVerses) == 1) && ($verse['number'] == 1));
 
-            if ($verse['refrain_before']) {
+            if (! empty($verse['refrain_before'])) {
                 $this->slide(
                     $songDetails['refrain'] ?? '',
                     $this->config['fontSize'],
@@ -676,7 +686,7 @@ class SongPPTLiturgySheet extends AbstractLiturgySheet
                 true,
                 $copyrights
             );
-            if ($verse['refrain_after']) {
+            if (! empty($verse['refrain_after'])) {
                 $this->slide(
                     $songDetails['refrain'] ?? '',
                     $this->config['fontSize'],
@@ -808,7 +818,7 @@ class SongPPTLiturgySheet extends AbstractLiturgySheet
         // (this turns into "\n" + "\t" after the normalization above)
         // Also keep legacy replacement if someone passed "\n\t" literally somewhere
         // (doesn't hurt, but no longer required)
-        $lines = array_map(static function ($line) {
+        $lines = array_map(static function (string $line): string {
             return str_replace("\n\t", "\r\t", $line);
         }, $lines);
 
@@ -818,7 +828,7 @@ class SongPPTLiturgySheet extends AbstractLiturgySheet
                 $backgroundColor ?: $this->config['backgroundColorEmpty']
             );
 
-            if ($copyrights) {
+            if ($copyrights !== '') {
                 $copyrightShape = $slide->createRichTextShape()
                     ->setWidth(950)
                     ->setHeight(30)
@@ -887,13 +897,13 @@ class SongPPTLiturgySheet extends AbstractLiturgySheet
 
                 // Create the slide for part1
                 $slide = $this->createEmptySlide(
-                    $backgroundColor ?: ($part1Lines && trim(implode('', $part1Lines)) !== ''
+                    $backgroundColor ?: ($part1Lines !== [] && trim(implode('', $part1Lines)) !== ''
                         ? $this->config['backgroundColor']
                         : $this->config['backgroundColorEmpty'])
                 );
 
                 // Add the main text if any
-                if ($part1Lines && ! (count($part1Lines) === 1 && trim($part1Lines[0]) === '')) {
+                if ($part1Lines !== [] && ! (count($part1Lines) === 1 && trim($part1Lines[0]) === '')) {
                     $shape = $this->createFullScreenRichTextShape($slide);
                     // If your createFullScreenRichTextShape() does not clear paragraphs,
                     // we handle paragraph creation explicitly below.
@@ -927,12 +937,12 @@ class SongPPTLiturgySheet extends AbstractLiturgySheet
                 }
 
                 // Copyrights must appear on every slide
-                if ($copyrights) {
+                if ($copyrights !== '') {
                     $copyrightShape = $slide->createRichTextShape()
                         ->setWidth(950)
                         ->setHeight(30)
                         ->setOffsetX(10)
-                        ->setOffsetY(($part1Lines && trim(implode('', $part1Lines)) !== '') ? 505 : 485);
+                        ->setOffsetY(($part1Lines !== [] && trim(implode('', $part1Lines)) !== '') ? 505 : 485);
 
                     $copyrightParagraph = $copyrightShape->getActiveParagraph();
                     $copyrightParagraph->getAlignment()->setHorizontal(Alignment::HORIZONTAL_RIGHT);
@@ -943,7 +953,7 @@ class SongPPTLiturgySheet extends AbstractLiturgySheet
                 $lastCreatedSlide = $slide;
 
                 // If there's no overflow, we're done with this manual chunk
-                if (! $part2Lines || trim(implode('', $part2Lines)) === '') {
+                if ($part2Lines === [] || trim(implode('', $part2Lines)) === '') {
                     break;
                 }
 
@@ -986,7 +996,7 @@ class SongPPTLiturgySheet extends AbstractLiturgySheet
                 $songbook = Songbook::where('code', $psalm['songbook_abbreviation'])->first();
                 $referenceData['songbook'] = [
                     'code' => $psalm['songbook_abbreviation'],
-                    'image' => $songbook ? ($songbook->image ?: '') : '',
+                    'image' => $songbook !== null ? ($songbook->image ?: '') : '',
                     'name' => $psalm['songbook'] ?? '',
                 ];
             } else {
@@ -1015,7 +1025,7 @@ class SongPPTLiturgySheet extends AbstractLiturgySheet
                 ->setName('Sarabun');
             $paragraph->createTextRun($referenceData['songbook']['name'] ?? '');
         } else {
-            if (trim($referenceData['songbook']['image'])) {
+            if (trim($referenceData['songbook']['image']) !== '') {
                 $shape = $slide->createDrawingShape();
                 $shape->setName('')
                     ->setPath(StoragePath::for($referenceData['songbook']['image']))
@@ -1038,7 +1048,7 @@ class SongPPTLiturgySheet extends AbstractLiturgySheet
 
         if ($item->data_type == 'song') {
             $verses = $referenceData['verses'] ?? '';
-            $refText = ($verses ? ', '.$verses : '');
+            $refText = ($verses !== '' ? ', '.$verses : '');
         } else {
             $refText = ' '.($referenceData['title'] ?? '');
         }
@@ -1206,7 +1216,7 @@ class SongPPTLiturgySheet extends AbstractLiturgySheet
             ->setDescription($titleLine)
             ->setCategory('Gottesdienst')
             ->setKeywords('Gottesdienst, Lieder, Psalm, Mitwirkende')
-            ->setCompany('Evangelische Kirchengemeinde '.$service->city?->name);
+            ->setCompany('Evangelische Kirchengemeinde '.($service->city->name ?? ''));
     }
 
     /**
@@ -1217,7 +1227,7 @@ class SongPPTLiturgySheet extends AbstractLiturgySheet
      */
     protected function renderAdLoop(Service $service, bool $isFinalLoop = false)
     {
-        if (! count($this->config['showAdsFromCities'] ?? [])) {
+        if (count($this->config['showAdsFromCities'] ?? []) === 0) {
             return;
         }
 
@@ -1234,29 +1244,29 @@ class SongPPTLiturgySheet extends AbstractLiturgySheet
         $announcements = new Announcements($service, $this->config['showAdsFromCities'], false, 'YYYY-MM-DD');
 
         // get the events to be listed (if not already cached)
-        if (! count($this->adEventsToBeListed)) {
+        if (count($this->adEventsToBeListed) === 0) {
             /** @var Collection<int|string, Occurence> $events */
             $events = $announcements->getEvents();
             $this->adEventsToBeListed = $events;
         }
 
         // get the events to be highlighted (if not already cached)
-        if (! count($this->adEventsToBeHighlighted)) {
+        if (count($this->adEventsToBeHighlighted) === 0) {
             $this->adEventsToBeHighlighted = Occurence::adRunningAt('ppt', $date)
-                ->whereHas('service', function ($query) use ($service) {
+                ->whereHas('service', function (Builder $query) use ($service) {
                     $query->inCities($this->config['showAdsFromCities'])
                         ->notHidden()
                         ->displayable($service->date);
                 })->orderBy('start')
                 ->get()
-                ->groupBy(function ($occurence) {
+                ->groupBy(function (Occurence $occurence) {
                     return $occurence->start->setTimeZone('Europe/Berlin')->format('Y-m-d');
                 });
         }
 
         $renderableHighlightedEvents = collect($this->adEventsToBeHighlighted)
-            ->map(function ($events) {
-                /** @var array<int, Occurence> $events */
+            ->map(function (mixed $events) {
+                /** @var Collection<int, Occurence> $events */
                 return collect($events)
                     ->filter(function (Occurence $event) {
                         return ! empty($event->service?->getImageCutPath('bildschirm-16x9'));
@@ -1274,7 +1284,7 @@ class SongPPTLiturgySheet extends AbstractLiturgySheet
         $listedSlidesCount = collect($eventListSlideChunks)->sum(function (array $pages) {
             return count($pages);
         });
-        $highlightedSlidesCount = $renderableHighlightedEvents->sum(function ($events) {
+        $highlightedSlidesCount = $renderableHighlightedEvents->sum(function (Collection $events): int {
             return count($events);
         });
 
@@ -1286,11 +1296,11 @@ class SongPPTLiturgySheet extends AbstractLiturgySheet
         if ($isFirstLoop) {
             $adSlidesCount += (int) $this->config['includeVirtualSongsheetQR'] + (int) $this->config['includeSongList'];
             $finalAdSlideNumber += (int) $this->config['includeVirtualSongsheetQR'] + (int) $this->config['includeSongList'];
-            if ($this->config['includeSongList']) {
+            if ((bool) $this->config['includeSongList']) {
                 $slide = $this->createEmptyAdSlide(1, $finalAdSlideNumber, false);
                 $this->renderSongListSlide($slide, $service);
             }
-            if ($this->config['includeVirtualSongsheetQR']) {
+            if ((bool) $this->config['includeVirtualSongsheetQR']) {
                 $slide = $this->createEmptyAdSlide(1, $finalAdSlideNumber, false);
                 $this->renderVirtualSongsheetQR($slide, $service);
             }
@@ -1307,7 +1317,7 @@ class SongPPTLiturgySheet extends AbstractLiturgySheet
             }
             /** @var Collection<int, Occurence> $highlightedEventsForDay */
             $highlightedEventsForDay = $renderableHighlightedEvents[$cursor->format('Y-m-d')] ?? collect();
-            if (count($highlightedEventsForDay)) {
+            if (count($highlightedEventsForDay) > 0) {
                 foreach ($highlightedEventsForDay as $event) {
                     $this->renderEventHighlightSlide($cursor,
                         $event,
@@ -1367,7 +1377,7 @@ class SongPPTLiturgySheet extends AbstractLiturgySheet
         foreach ($highlightedEventsByDate as $date => $events) {
             /** @var array<int, mixed> $events */
             $highlightKeysByDate[$date] = collect($events)
-                ->map(function ($event) {
+                ->map(function (mixed $event): ?string {
                     return $this->getEventListComparisonKey($event);
                 })
                 ->filter()
@@ -1378,12 +1388,12 @@ class SongPPTLiturgySheet extends AbstractLiturgySheet
         foreach ($pagesByDate as $date => $pages) {
             $highlightKeys = $highlightKeysByDate[$date] ?? [];
 
-            if (! count($highlightKeys)) {
+            if (count($highlightKeys) === 0) {
                 continue;
             }
 
             $pagesByDate[$date] = array_values(array_filter($pages, function (Collection $page) use ($highlightKeys) {
-                return $page->contains(function ($event) use ($highlightKeys) {
+                return $page->contains(function (mixed $event) use ($highlightKeys): bool {
                     $comparisonKey = $this->getEventListComparisonKey($event);
 
                     return empty($comparisonKey) || ! in_array($comparisonKey, $highlightKeys, true);
@@ -1398,7 +1408,7 @@ class SongPPTLiturgySheet extends AbstractLiturgySheet
      * Split a single day's event list into multiple slide-sized chunks.
      *
      * @param  Collection<int, mixed>  $events  Events of the day.
-     * @return array<int, Collection<int, mixed>>
+     * @return list<Collection<int, mixed>>
      */
     protected function paginateEventListSlides(Collection $events): array
     {
@@ -1454,11 +1464,11 @@ class SongPPTLiturgySheet extends AbstractLiturgySheet
             return null;
         }
 
-        if (isset($listEvent->id) && $listEvent->id) {
+        if (isset($listEvent->id) && ! empty($listEvent->id)) {
             return 'id:'.$listEvent->id;
         }
 
-        if (method_exists($listEvent, 'getKey') && $listEvent->getKey()) {
+        if (method_exists($listEvent, 'getKey') && ! empty($listEvent->getKey())) {
             /** @var int|string $key */
             $key = $listEvent->getKey();
 
@@ -1545,7 +1555,7 @@ class SongPPTLiturgySheet extends AbstractLiturgySheet
             );
 
         /** @var string $locationText */
-        $locationText = $listEvent->service ? $listEvent->service->locationTextWithCity : '';
+        $locationText = $listEvent->service !== null ? $listEvent->service->locationTextWithCity : '';
 
         return [
             'titleLines' => $titleLines,
@@ -1580,7 +1590,7 @@ class SongPPTLiturgySheet extends AbstractLiturgySheet
     protected function createEmptyAdSlide(int $firstAdSlideNumber, int $finalAdSlideNumber, bool $isFinalLoop): Slide
     {
         $slide = $this->createEmptySlide($this->config['backgroundColor']);
-        if ($this->config['adLoopDelay']) {
+        if ($this->config['adLoopDelay'] !== 0) {
             $transition = new Slide\Transition;
             $transition->setTimeTrigger(true, $this->config['adLoopDelay'] * 1000);
             $slide->setTransition($transition);
@@ -1629,7 +1639,7 @@ class SongPPTLiturgySheet extends AbstractLiturgySheet
         $slideHeight = (int) Drawing::emuToPixels((int) $this->ppt->getLayout()->getCY());
 
         $slide = $this->createEmptyAdSlide($firstAdSlideNumber, $finalAdSlideNumber, $isFinalLoop);
-        $shape = $slide->createDrawingShape()
+        $slide->createDrawingShape()
             ->setPath($imageCutPath)
             ->setOffsetX(0)
             ->setOffsetY(0)
@@ -1646,7 +1656,7 @@ class SongPPTLiturgySheet extends AbstractLiturgySheet
 
         $paragraph = $shape->getActiveParagraph();
         $paragraph->getAlignment()->setHorizontal(Alignment::HORIZONTAL_LEFT)->setMarginLeft(150);
-        if (! $event->event?->is_allday) {
+        if ($event->event?->is_allday !== true) {
             $run = $paragraph->createTextRun($event->start->copy()->setTimezone('Europe/Berlin')->format('H:i').' Uhr')->getFont()
                 ->setBold(false)
                 ->setSize((int) ($this->config['fontSize'] * 0.5))
@@ -1674,9 +1684,9 @@ class SongPPTLiturgySheet extends AbstractLiturgySheet
             ->setSize($this->config['fontSize'])
             ->setColor($inverseTextColor);
 
-        $multiDay = $event->event?->is_allday && ($event->start->copy()->setTimeZone('Europe/Berlin')->format('Ymd') != $event->end->copy()->setTimeZone('Europe/Berlin')->format('Ymd'));
+        $multiDay = $event->event?->is_allday === true && ($event->start->copy()->setTimeZone('Europe/Berlin')->format('Ymd') != $event->end->copy()->setTimeZone('Europe/Berlin')->format('Ymd'));
 
-        $shape = $slide->createAutoShape()
+        $slide->createAutoShape()
             ->setType(AutoShape::TYPE_OVAL)
             ->setWidth(150)
             ->setHeight(150)
@@ -1685,25 +1695,25 @@ class SongPPTLiturgySheet extends AbstractLiturgySheet
             ->getFill()?->setFillType(Fill::FILL_SOLID)
             ->setStartColor($overlayColor);
 
-        $shape = $slide->createRichTextShape()
+        $dayShape = $slide->createRichTextShape()
             ->setWidth(150)
             ->setHeight(150)
             ->setOffsetX(20)
             ->setOffsetY($slideHeight - 240);
-        $paragraph = $shape->getActiveParagraph();
+        $paragraph = $dayShape->getActiveParagraph();
         $paragraph->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
         $paragraph->createTextRun(($multiDay ? 'Ab ' : '').$event->start->copy()->setTimeZone('Europe/Berlin')->isoFormat('dddd'))->getFont()
             ->setBold(false)
             ->setSize(12)
             ->setColor($overlayTextColor)
             ->setName('Sarabun Light');
-        $paragraph = $shape->createParagraph();
+        $paragraph = $dayShape->createParagraph();
         $paragraph->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
         $paragraph->createTextRun($event->start->copy()->setTimeZone('Europe/Berlin')->isoFormat('D'))->getFont()
             ->setSize(50)
             ->setColor($overlayTextColor)
             ->setName('Sarabun ExtraBold');
-        $paragraph = $shape->createParagraph();
+        $paragraph = $dayShape->createParagraph();
         $paragraph->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
         $paragraph->createTextRun($event->start->copy()->setTimeZone('Europe/Berlin')->isoFormat('MMMM'))->getFont()
             ->setBold(false)
@@ -1764,7 +1774,7 @@ class SongPPTLiturgySheet extends AbstractLiturgySheet
         foreach ($events as $event) {
             /** @var Occurence $listEvent */
             $listEvent = $event;
-            $timeText = (! $listEvent->event?->is_allday) ? $listEvent->service?->timeText() ?? '' : '';
+            $timeText = ($listEvent->event?->is_allday !== true) ? $listEvent->service?->timeText() ?? '' : '';
             $entryLayout = $this->getEventListEntryLayout($listEvent, $layout);
             $titleLines = $entryLayout['titleLines'];
             $descriptionLines = $entryLayout['descriptionLines'];
@@ -1927,8 +1937,8 @@ class SongPPTLiturgySheet extends AbstractLiturgySheet
             ->setColor(new Color($this->config['textColor']))
             ->setName('Sarabun SemiBold');
 
-        $shape = $slide->createDrawingShape();
-        $shape->setName('')
+        $drawingShape = $slide->createDrawingShape();
+        $drawingShape->setName('')
             ->setPath(QRService::generate(route('service.publicLiturgy', $service->slug)))
             ->setResizeProportional(true)
             ->setHeight(350)

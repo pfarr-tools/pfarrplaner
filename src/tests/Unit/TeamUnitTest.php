@@ -22,6 +22,7 @@ use Tests\AbstractModelUnitTest;
 
 class TeamUnitTest extends AbstractModelUnitTest
 {
+    /** @var class-string<Team> Model class exercised by this test. */
     protected $modelClass = Team::class;
 
     private City $city;
@@ -33,6 +34,11 @@ class TeamUnitTest extends AbstractModelUnitTest
         $this->testUser->cities()->attach($this->city->id, ['permission' => 'w']);
     }
 
+    /**
+     * Build a team factory that is assigned to the test city.
+     *
+     * @return Factory<Team> Factory producing teams in the prepared city.
+     */
     protected function factory(): Factory
     {
         return Team::factory()->state(['city_id' => $this->city->id]);

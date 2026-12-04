@@ -28,10 +28,10 @@
 
 <template>
     <div
-        class="tag-select"
         :key="tagsUpdated"
+        class="tag-select"
     >
-        <form-selectize
+        <FormSelectize
             :name="name"
             :label="label"
             :help="help"
@@ -39,38 +39,90 @@
             :value="myValue"
             :item-renderer="renderOption"
             :option-renderer="renderOption"
-            @input="handleInput"
             :settings="mySelectizeSettings"
             multiple
+            @input="handleInput"
         />
     </div>
 </template>
 
 <script>
-import FormSelectize from '../forms/FormSelectize'
+import FormSelectize from '../forms/FormSelectize.vue'
+import { resolveApiClient } from '../apiClient.js'
+
+/**
+ * @typedef {Object} Tag
+ * @property {number|string} id Identifier of the tag.
+ * @property {string} name Name of the tag.
+ */
+
+/**
+ * Liefert ein leeres Array als Standardwert für Options-Properties.
+ *
+ * @returns {Array<unknown>} Ein neues, leeres Array.
+ */
+const emptyArrayDefault = () => []
+
 export default {
     name: 'TagSelect',
-    emits: ['update:modelValue'],
     components: { FormSelectize },
-    props: ['tags', 'name', 'label', 'help', 'modelValue', 'return'],
+    props: {
+        tags: {
+            /** @type { import('vue').PropType<unknown[]> } */
+            type: Array,
+            default: emptyArrayDefault,
+        },
+        name: {
+            /** @type {import('vue').PropType<string | null>} */
+            type: String,
+            default: null,
+        },
+        label: {
+            /** @type {import('vue').PropType<string | null>} */
+            type: String,
+            default: null,
+        },
+        help: {
+            /** @type {import('vue').PropType<string | null>} */
+            type: String,
+            default: null,
+        },
+        modelValue: {
+            /** @type { import('vue').PropType<unknown[]> } */
+            type: Array,
+            default: emptyArrayDefault,
+        },
+        return: {
+            /** @type {import('vue').PropType<string | null>} */
+            type: String,
+            default: null,
+        },
+    },
+    emits: ['update:modelValue'],
     data() {
-        var myValue = []
+        /** @type {(number|string)[]} */
+        const myValue = []
         if (this.modelValue) {
-            this.modelValue.forEach((item) => {
+            const selectedTags = /** @type {Tag[]} */ (this.modelValue)
+            selectedTags.forEach((item) => {
                 myValue.push(item.id)
             })
         }
 
-        let myTags = this.tags
-        let myReturnProperty = this.return || ''
+        /** @type {Tag[]} */
+        const myTags = /** @type {Tag[]} */ (this.tags)
+        const myReturnProperty = this.return || ''
 
         return {
             myValue: myValue,
             mySelectizeSettings: {
                 options: myTags,
-                create: this.addTag,
+                create: this['addTag'],
                 render: {
-                    option_create: function (data, escape) {
+                    option_create: function (
+                        /** @type {{input: string}} */ data,
+                        /** @type {(value: string) => string} */ escape,
+                    ) {
                         return (
                             '<div class="create">Neue Kennzeichnung anlegen: <strong>' +
                             escape(data.input) +
@@ -84,30 +136,49 @@ export default {
         }
     },
     methods: {
-        renderOption(item, escape) {
+        /**
+         * Render the selectize option for a tag.
+         *
+         * @param {unknown} itemValue Tag to render.
+         * @param {unknown} escapeValue HTML escaper.
+         * @returns {string} Rendered option markup.
+         */
+        renderOption(itemValue, escapeValue) {
+            const item = /** @type {{name: string}} */ (itemValue)
+            const escape = /** @type {(value: string) => string} */ (escapeValue)
             return (
                 '<div class="item" style="padding-left: 3px;"><span class="mdi mdi-tag"></span> ' +
                 escape(item.name) +
                 '</div>'
             )
         },
+        /**
+         * Emit the tags matching the current selectize selection.
+         *
+         * @param {(number|string)[]} e Selected tag identifiers.
+         * @returns {void}
+         */
         handleInput(e) {
             this.myValue = e
-            var items = []
+            /** @type {unknown[]} */
+            const items = []
             const selectedIds = e.map((item) => String(item))
-            if (!this.myReturnProperty) {
-                this.tags.forEach((tag) => {
-                    if (selectedIds.includes(String(tag.id))) items.push(tag)
-                })
-            } else {
-                this.tags.forEach((tag) => {
-                    if (selectedIds.includes(String(tag.id))) items.push(tag[this.myReturnProperty])
-                })
-            }
+            const tags = /** @type {Tag[]} */ (this.tags)
+            tags.forEach((tag) => {
+                if (!selectedIds.includes(String(tag.id))) return
+                if (!this.myReturnProperty) items.push(tag)
+                else items.push(/** @type {Record<string, unknown>} */ (tag)[this.myReturnProperty])
+            })
             this.$emit('update:modelValue', items)
         },
+        /**
+         * Persist a new tag and add it to the current selection.
+         *
+         * @param {string} e Name entered by the user.
+         * @returns {{name: string}} Option representing the new tag.
+         */
         addTag(e) {
-            this.$api()
+            resolveApiClient(this.$api)
                 .post(route('api.tags.store'), { name: e })
                 .then((response) => {
                     this.mySelectizeSettings.options.push(response.data)

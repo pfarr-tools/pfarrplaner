@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="de">
 <head>
-    <style>
+    <style nonce="{{ $cspNonce ?? '' }}">
         @font-face {
             font-face-name: 'Sarabun Light';
         }
@@ -29,6 +29,7 @@
                         @if ($item->data['song']['code'] != 'EG')
                             @if (isset($item->data['song']['songbook']['image']))
                                 <img
+                                    alt="Titelbild des Liederbuchs {{ $item->data['song']['songbook']['name'] ?? '' }}"
                                     src="{{ asset(str_replace('attachments/', 'image/', $item->data['song']['songbook']['image'])) }}" />
                             @else
                                 {{ $item->data['song']['code'] ?: ($item['song']['songbook']['name'] ?: '') }}
@@ -46,6 +47,7 @@
                         @if ($item->data['song']['code'] != 'EG')
                             @if (isset($item->data['song']['songbook']['image']))
                                 <img
+                                    alt="Titelbild des Liederbuchs {{ $item->data['song']['songbook']['name'] ?? '' }}"
                                     src="{{ asset(str_replace('attachments/', 'image/', $item->data['song']['songbook']['image'])) }}" />
                             @else
                                 {{ $item->data['song']['code'] ?: ($item['song']['songbook']['name'] ?: '') }}

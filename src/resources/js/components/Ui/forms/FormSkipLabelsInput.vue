@@ -31,9 +31,30 @@ import FormGroup from './FormGroup.vue'
 
 export default {
     name: 'FormSkipLabelsInput',
-    props: ['label', 'labels', 'length', 'modelValue'],
-    emits: ['update:modelValue', 'input'],
     components: { FormGroup },
+    props: {
+        label: {
+            /** @type { import('vue').PropType<string | null> } */
+            type: String,
+            default: null,
+        },
+        labels: {
+            /** @type { import('vue').PropType<number | null> } */
+            type: Number,
+            default: null,
+        },
+        length: {
+            /** @type { import('vue').PropType<number | null> } */
+            type: Number,
+            default: null,
+        },
+        modelValue: {
+            /** @type { import('vue').PropType<number | null> } */
+            type: Number,
+            default: null,
+        },
+    },
+    emits: ['update:modelValue', 'input'],
     data() {
         return {
             myValue: this.modelValue,
@@ -41,7 +62,7 @@ export default {
     },
     computed: {
         states() {
-            return Array.from({ length: this.labels }, (_, index) => index)
+            return Array.from({ length: this.labels ?? 0 }, (_, index) => index)
         },
     },
     watch: {
@@ -50,6 +71,12 @@ export default {
         },
     },
     methods: {
+        /**
+         * Persist a new skip label value.
+         *
+         * @param {number} value Value selected by the user.
+         * @returns {void}
+         */
         setValue(value) {
             this.myValue = value
             this.$emit('update:modelValue', value)
@@ -60,7 +87,7 @@ export default {
 </script>
 
 <template>
-    <form-group :label="label">
+    <FormGroup :label="label">
         <div class="row">
             <div class="col-12 col-md-4">
                 <div
@@ -74,16 +101,20 @@ export default {
                         type="button"
                         class="col-4 label p-3"
                         :class="
-                            labelIndex < myValue
+                            labelIndex < (myValue ?? 0)
                                 ? 'skipped'
-                                : labelIndex < myValue + length
+                                : labelIndex < (myValue ?? 0) + (length ?? 0)
                                   ? 'active'
                                   : 'empty'
                         "
                         :aria-selected="labelIndex === myValue ? 'true' : 'false'"
                         @click="setValue(labelIndex)"
                     >
-                        <span v-if="labelIndex >= myValue && labelIndex < myValue + length"
+                        <span
+                            v-if="
+                                labelIndex >= (myValue ?? 0) &&
+                                labelIndex < (myValue ?? 0) + (length ?? 0)
+                            "
                             >Dieses Etikett wird bedruckt.</span
                         >
                         <span
@@ -95,7 +126,7 @@ export default {
                 </div>
             </div>
         </div>
-    </form-group>
+    </FormGroup>
 </template>
 
 <style scoped>

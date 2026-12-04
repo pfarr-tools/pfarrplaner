@@ -34,7 +34,7 @@ return new class extends Migration
     {
         $userIdColumn = collect(Schema::getColumns('two_factor_login_challenges'))->firstWhere('name', 'user_id');
 
-        if (! $userIdColumn) {
+        if ($userIdColumn === null) {
             throw new LogicException('Die Tabelle two_factor_login_challenges hat keine user_id-Spalte.');
         }
 
@@ -50,11 +50,11 @@ return new class extends Migration
         $foreignKey = collect(Schema::getForeignKeys('two_factor_login_challenges'))
             ->firstWhere('columns', ['user_id']);
 
-        if ($foreignKey && $foreignKey['foreign_table'] === 'users' && $foreignKey['foreign_columns'] === ['id']) {
+        if ($foreignKey !== null && $foreignKey['foreign_table'] === 'users' && $foreignKey['foreign_columns'] === ['id']) {
             return;
         }
 
-        if ($foreignKey) {
+        if ($foreignKey !== null) {
             Schema::table('two_factor_login_challenges', function (Blueprint $table) use ($foreignKey): void {
                 $table->dropForeign((string) ($foreignKey['name'] ?? ''));
             });

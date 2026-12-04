@@ -28,8 +28,10 @@ class AbsenceListenerUnitTest extends TestCase
 
     public function test_send_absence_workflow_notification_can_be_instantiated(): void
     {
+        /** @var class-string $listenerClass Erwartete Listener-Klasse für die Laufzeitprüfung. */
+        $listenerClass = SendAbsenceWorkflowNotification::class;
         $listener = new SendAbsenceWorkflowNotification;
-        $this->assertInstanceOf(SendAbsenceWorkflowNotification::class, $listener);
+        $this->assertInstanceOf($listenerClass, $listener);
     }
 
     public function test_handle_does_nothing_when_no_workflow_defined(): void

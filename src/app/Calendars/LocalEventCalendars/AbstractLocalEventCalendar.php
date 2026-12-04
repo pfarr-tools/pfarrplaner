@@ -34,6 +34,13 @@ use App\Models\Service;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Str;
 
+/**
+ * Basisklasse für lokal auswählbare Kalender.
+ *
+ * Ein Kalender wird über eine ID identifiziert, filtert Gottesdienste über eine Eloquent-Abfrage
+ * und liefert Vorgabewerte für neu anzulegende Termine. Konkrete Kalender steuern außerdem,
+ * welche Kalender für den angemeldeten Benutzer zur Auswahl stehen.
+ */
 abstract class AbstractLocalEventCalendar
 {
     /** @var string Calendar group label. */

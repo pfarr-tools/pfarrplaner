@@ -14,6 +14,7 @@
 namespace Tests\Unit\Policies;
 
 use App\Models\People\User;
+use App\Models\Places\City;
 use App\Policies\UserPolicy;
 use App\Services\RoleService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -78,6 +79,62 @@ class UserPolicyUnitTest extends TestCase
         $superAdmin = User::factory()->create();
         $superAdmin->assignRole(RoleService::ROLE_SUPER_ADMIN);
         $this->assertFalse($this->policy->delete($admin, $superAdmin));
+    }
+
+    /** A city administrator cannot update a person whose home city is elsewhere. */
+    public function test_city_administrator_cannot_update_user_from_another_city(): void
+    {
+        $administrator = User::factory()->create();
+        $administrator->givePermissionTo('benutzer-bearbeiten');
+        $administrator->cities()->attach(City::factory()->create()->getKey(), ['permission' => 'a']);
+
+        $subject = User::factory()->create();
+        $subject->homeCities()->attach(City::factory()->create()->getKey());
+
+        $this->assertFalse($this->policy->update($administrator, $subject));
+    }
+
+    /** A city administrator may update a user associated with the administered city. */
+    public function test_city_administrator_can_update_user_from_their_city(): void
+    {
+        $city = City::factory()->create();
+        $administrator = User::factory()->create();
+        $administrator->givePermissionTo('benutzer-bearbeiten');
+        $administrator->cities()->attach($city->getKey(), ['permission' => 'a']);
+
+        $subject = User::factory()->create();
+        $subject->cities()->attach($city->getKey(), ['permission' => 'r']);
+        $subject->homeCities()->attach($city->getKey());
+
+        $this->assertTrue($this->policy->update($administrator, $subject));
+    }
+
+    /** A city administrator may delete a user associated with the administered city. */
+    public function test_city_administrator_can_delete_user_from_their_city(): void
+    {
+        $city = City::factory()->create();
+        $administrator = User::factory()->create();
+        $administrator->givePermissionTo('benutzer-bearbeiten');
+        $administrator->cities()->attach($city->getKey(), ['permission' => 'a']);
+
+        $subject = User::factory()->create();
+        $subject->cities()->attach($city->getKey(), ['permission' => 'r']);
+        $subject->homeCities()->attach($city->getKey());
+
+        $this->assertTrue($this->policy->delete($administrator, $subject));
+    }
+
+    /** A city administrator cannot delete a person whose home city is elsewhere. */
+    public function test_city_administrator_cannot_delete_user_from_another_city(): void
+    {
+        $administrator = User::factory()->create();
+        $administrator->givePermissionTo('benutzer-bearbeiten');
+        $administrator->cities()->attach(City::factory()->create()->getKey(), ['permission' => 'a']);
+
+        $subject = User::factory()->create();
+        $subject->homeCities()->attach(City::factory()->create()->getKey());
+
+        $this->assertFalse($this->policy->delete($administrator, $subject));
     }
 
     public function test_find_duplicates_requires_super_admin(): void

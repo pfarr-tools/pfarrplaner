@@ -38,7 +38,9 @@
                     />
                 </div>
                 <div class="col-md-8 col-lg-6 col-xl-4 offset-xl-1">
-                    <h1 class="ps-0 pl-0 ms-0 ms-0 mb-4">{{ layout.appName }}</h1>
+                    <h1 class="ps-0 pl-0 ms-0 ms-0 mb-4">
+                        {{ layout.appName }}
+                    </h1>
                     <h2
                         v-if="layout.appProvider"
                         class="ps-0 pl-0 ms-0 ms-0 mb-4"
@@ -46,10 +48,10 @@
                         &mdash; {{ layout.appProvider }} &mdash;
                     </h2>
                     <form
-                        method="POST"
                         id="loginForm"
-                        @submit.prevent.stop="submit"
+                        method="POST"
                         novalidate
+                        @submit.prevent.stop="submit"
                     >
                         <FormCsrfToken />
                         <div v-if="!demo">
@@ -65,7 +67,7 @@
                                     <i
                                         class="fa fa-fingerprint me-2"
                                         aria-hidden="true"
-                                    ></i>
+                                    />
                                     {{
                                         passkeyLoading
                                             ? 'Passkey wird geprüft …'
@@ -94,7 +96,7 @@
                                     <i
                                         class="fa fa-envelope me-2"
                                         aria-hidden="true"
-                                    ></i>
+                                    />
                                     {{
                                         emailLinkLoading
                                             ? 'Anmeldelink wird angefordert …'
@@ -127,14 +129,12 @@
                             </div>
                             <p
                                 v-if="
-                                    $page.props.flash?.status &&
-                                    !emailLinkRequested &&
-                                    !emailLinkStatusDismissed
+                                    flashStatus && !emailLinkRequested && !emailLinkStatusDismissed
                                 "
                                 class="text-success mt-2"
                                 role="status"
                             >
-                                {{ $page.props.flash.status }}
+                                {{ flashStatus }}
                             </p>
                             <p
                                 v-if="emailLinkError"
@@ -154,9 +154,9 @@
                                 >
                                 <select
                                     id="users"
+                                    v-model="form.email"
                                     name="email"
                                     class="form-control"
-                                    v-model="form.email"
                                     aria-describedby="usersHelp"
                                 >
                                     <option
@@ -177,12 +177,12 @@
                             </div>
                         </div>
                         <p
-                            v-if="$page.props.flash?.status"
+                            v-if="flashStatus"
                             class="alert alert-warning mt-3"
                             role="alert"
                             data-testid="login-status"
                         >
-                            {{ $page.props.flash.status }}
+                            {{ flashStatus }}
                         </p>
                         <p
                             v-for="(error, field) in $page.props.errors || {}"
@@ -239,7 +239,7 @@
                     href="https://pfarr.tools"
                     class="text-white"
                 >
-                    <i class="fa fa-wrench"></i> pfarr.tools
+                    <i class="fa fa-wrench" /> pfarr.tools
                 </a>
             </div>
             <!-- Right -->
@@ -253,20 +253,21 @@ import FormCsrfToken from '../../components/Ui/forms/FormCsrfToken.vue'
 import DonationNotice from '../../components/Ui/DonationNotice.vue'
 import { Passkeys } from '@laravel/passkeys'
 
+/** @typedef {{ email: string, name: string, title?: string }} DemoUser */
+/** @typedef {{ status?: string, success?: string }} FlashMessages */
+/** @typedef {{ dev?: boolean, demo?: boolean, users?: DemoUser[], flash?: FlashMessages, [key: string]: unknown }} LoginPageProps */
+/** @typedef {{ name?: string, status?: number }} PasskeyFailure */
+
 export default {
     name: 'Login',
     components: { DonationNotice, FormCsrfToken, FormInput },
-    computed: {
-        layout() {
-            return this.$page.props
-        },
-    },
     data() {
+        const pageProps = /** @type {LoginPageProps} */ (/** @type {unknown} */ (this.$page.props))
         return {
             csrf: null,
-            dev: this.$page.props.dev,
-            demo: this.$page.props.demo,
-            users: this.$page.props.users || [],
+            dev: pageProps.dev,
+            demo: pageProps.demo,
+            users: /** @type {DemoUser[]} */ (pageProps.users || []),
             loggingIn: false,
             passkeyLoading: false,
             emailLinkLoading: false,
@@ -275,9 +276,25 @@ export default {
             passkeyError: '',
             emailLinkError: '',
             form: {
-                email: this.$page.props.users?.[0]?.email || '',
+                email: pageProps.users?.[0]?.email || '',
             },
         }
+    },
+    computed: {
+        layout() {
+            return this.$page.props
+        },
+        /**
+         * Statusmeldung aus den Flash-Daten der Anmeldeseite.
+         *
+         * @returns {string} Anzuzeigende Statusmeldung.
+         */
+        flashStatus() {
+            const pageProps = /** @type {LoginPageProps} */ (
+                /** @type {unknown} */ (this.$page.props)
+            )
+            return pageProps.flash?.status || ''
+        },
     },
     /** Focus the email or demo-user input after Vue has rendered. */
     mounted() {
@@ -308,6 +325,9 @@ export default {
                         options: window.route('passkey.login-options'),
                         submit: window.route('passkey.login'),
                     },
+                    /**
+                     * Gibt an, dass die Anmeldung nicht dauerhaft gespeichert wird.
+                     */
                     remember: () => false,
                 })
                 if (response.redirect) window.location.assign(response.redirect)
@@ -317,13 +337,22 @@ export default {
                 this.passkeyLoading = false
             }
         },
-        /** Explain common browser and device failures without exposing server details. */
+        /**
+         * Explain common browser and device failures without exposing server details.
+         *
+         * @param {unknown} error Fehlerobjekt der Passkey-API.
+         * @returns {string} Verständliche Fehlermeldung.
+         */
         passkeyErrorMessage(error) {
             if (!window.isSecureContext) {
                 return 'Passkeys benötigen eine sichere Verbindung (HTTPS). Öffne Pfarrplaner über eine HTTPS-Adresse oder nutze den E-Mail-Link.'
             }
 
-            switch (error?.name) {
+            const failure = /** @type {PasskeyFailure} */ (
+                /** @type {unknown} */ (error && typeof error === 'object' ? error : {})
+            )
+
+            switch (failure.name) {
                 case 'NotSupportedError':
                     return 'Dieser Browser oder dieses Gerät unterstützt die Passkey-Anmeldung nicht.'
                 case 'InvalidDomainError':
@@ -331,7 +360,7 @@ export default {
                 case 'UserCancelledError':
                     return 'Der Browser oder Geräteschlüssel hat die Passkey-Anmeldung abgebrochen. Prüfe, ob auf diesem Gerät ein Passkey für Pfarrplaner verfügbar ist, oder melde dich per E-Mail-Link an.'
                 case 'ServerError':
-                    return error.status === 429
+                    return failure.status === 429
                         ? 'Zu viele Passkey-Versuche. Bitte warte kurz oder melde dich per E-Mail-Link an.'
                         : 'Die Passkey-Anmeldung konnte nicht abgeschlossen werden. Bitte versuche es erneut oder nutze den E-Mail-Link.'
                 default:
@@ -349,13 +378,22 @@ export default {
                     window.route('login.link.request'),
                     { email: this.form.email, _token: response.data.token },
                     {
+                        /**
+                         * Wird nach erfolgreichem Anfordern des Anmeldelinks aufgerufen.
+                         */
                         onSuccess: () => {
                             this.emailLinkRequested = true
                         },
+                        /**
+                         * Wird bei einem Fehler beim Anfordern des Anmeldelinks aufgerufen.
+                         */
                         onError: () => {
                             this.emailLinkError =
                                 'Der Anmeldelink konnte nicht angefordert werden. Bitte prüfe die E-Mail-Adresse.'
                         },
+                        /**
+                         * Setzt nach Abschluss des Vorgangs den Ladezustand zurück.
+                         */
                         onFinish: () => {
                             this.emailLinkLoading = false
                         },
@@ -367,11 +405,17 @@ export default {
                 this.emailLinkLoading = false
             }
         },
-        /** Submit the demo account selector form. */
+        /**
+         * Submit the demo account selector form with a fresh CSRF token.
+         *
+         * @param {SubmitEvent} event Absende-Ereignis des Anmeldeformulars.
+         * @returns {void}
+         */
         submit(event) {
             if (this.loggingIn || !this.demo) return
-            this.loggingIn = true
             const form = event.currentTarget
+            if (!(form instanceof window.HTMLFormElement)) return
+            this.loggingIn = true
             window.axios
                 .get(window.route('csrf.keepalive'))
                 .then((response) => {
@@ -379,6 +423,9 @@ export default {
                     data.set('_token', response.data.token)
                     this.$inertia.post(window.route('login'), data, {
                         preserveState: true,
+                        /**
+                         * Setzt nach Abschluss des Vorgangs den Ladezustand zurück.
+                         */
                         onFinish: () => {
                             this.loggingIn = false
                         },

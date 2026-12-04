@@ -27,7 +27,7 @@
   -->
 
 <template>
-    <modal
+    <Modal
         title="Liturgische Informationen"
         :allow-cancel="false"
         close-button-label="Schließen"
@@ -36,17 +36,20 @@
         <img
             class="img-fluid"
             :src="'https://www.kirchenjahr-evangelisch.de/' + liturgy['litDetailsImage']"
+            :alt="'Illustration zu ' + liturgy['title']"
         />
         <h3>{{ liturgy['title'] }}</h3>
-        <h4 v-if="liturgy['litProfileTitle']">{{ liturgy['litProfileTitle'] }}</h4>
+        <h4 v-if="liturgy['litProfileTitle']">
+            {{ liturgy['litProfileTitle'] }}
+        </h4>
         <h5>Kernaussage</h5>
-        <p v-html="liturgy['litProfileGist']" />
+        <p><RichText :html="liturgy['litProfileGist'] ?? null" /></p>
         <h5>{{ liturgy['litDetailsHeadline'] }}</h5>
-        <p v-html="liturgy['litDetailsTeaser']" />
-        <p v-html="liturgy['litDetailsText']" />
+        <p><RichText :html="liturgy['litDetailsTeaser'] ?? null" /></p>
+        <p><RichText :html="liturgy['litDetailsText'] ?? null" /></p>
         <h5>{{ liturgy['litRitesTitle'] }}</h5>
-        <p v-html="liturgy['litRitesTeaser']" />
-        <div v-html="liturgy['litRitesText']" />
+        <p><RichText :html="liturgy['litRitesTeaser'] ?? null" /></p>
+        <div><RichText :html="liturgy['litRitesText'] ?? null" /></div>
         <hr />
         <small
             >Quelle:
@@ -59,18 +62,38 @@
                 >, Bild: {{ liturgy['litDetailsImageCopyright'] }}</span
             >
         </small>
-    </modal>
+    </Modal>
 </template>
 
 <script>
-import Modal from '../../Ui/modals/Modal'
+import Modal from '../../Ui/modals/Modal.vue'
+import RichText from '@/components/Ui/elements/RichText.vue'
+
+/**
+ * Liturgische Angaben, die im Informationsfenster dargestellt werden.
+ *
+ * @typedef {import('../Types/LiturgyEditorTypes').LiturgicalInfo} LiturgicalInfo
+ */
+
 export default {
     name: 'InfoWindow',
-    components: { Modal },
-    props: ['service'],
+    components: { Modal, RichText },
+    props: {
+        service: {
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
+            type: Object,
+            /** Liefert ein leeres Objekt als Standardwert. */
+            default: () => ({}),
+        },
+    },
+    emits: ['close'],
     data() {
+        /** @type {LiturgicalInfo} */
+        const liturgy = /** @type {LiturgicalInfo} */ (
+            /** @type {unknown} */ (this.service['liturgicalInfo'])
+        )
         return {
-            liturgy: this.service.liturgicalInfo,
+            liturgy,
         }
     },
 }

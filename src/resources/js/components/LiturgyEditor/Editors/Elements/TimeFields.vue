@@ -33,7 +33,7 @@
             <span
                 class="text-bold"
                 :class="open ? 'mdi mdi-chevron-down-circle' : 'mdi mdi-chevron-right-circle'"
-            ></span>
+            />
             Zusätzliche Zeitangaben</small
         >
         <div
@@ -41,17 +41,17 @@
             class="row"
         >
             <div class="col-sm-6">
-                <form-input
-                    label="Benötigte Zeit"
+                <FormInput
                     v-model="editedElement.data.time"
+                    label="Benötigte Zeit"
                     placeholder="MM:SS"
                 />
             </div>
             <div class="col-sm-6">
-                <form-input
+                <FormInput
+                    v-model="editedElement.data.wpm"
                     label="Abweichende Geschwindigkeit"
                     help="Worte pro Minute"
-                    v-model="editedElement.data.wpm"
                 />
             </div>
         </div>
@@ -59,19 +59,53 @@
 </template>
 
 <script>
-import FormInput from '../../../Ui/forms/FormInput'
+import FormInput from '../../../Ui/forms/FormInput.vue'
+
+/**
+ * @typedef {Object} TimeFieldData
+ * @property {string | number} time Benötigte Zeit im Format MM:SS.
+ * @property {string | number} wpm Abweichende Lesegeschwindigkeit.
+ */
+
+/**
+ * @typedef {Object} TimedElement
+ * @property {TimeFieldData} data Zeitangaben des Liturgieelements.
+ */
+
 export default {
     name: 'TimeFields',
     components: { FormInput },
-    props: ['service', 'element', 'agendaMode'],
+    props: {
+        service: {
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
+            type: Object,
+            /** Liefert ein leeres Objekt als Standardwert. */
+            default: () => ({}),
+        },
+        element: {
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
+            type: Object,
+            /** Liefert ein leeres Objekt als Standardwert. */
+            default: () => ({}),
+        },
+        agendaMode: {
+            /** @type {import('vue').PropType<boolean>} */
+            type: Boolean,
+            default: false,
+        },
+    },
     data() {
-        var editedElement = this.element
-        editedElement.data.time = editedElement.data.time || ''
-        editedElement.data.wpm = editedElement.data.wpm || ''
+        const editedElement = /** @type {TimedElement} */ (/** @type {unknown} */ (this.element))
+        const data = /** @type {TimeFieldData} */ (
+            /** @type {unknown} */ (editedElement['data'] || {})
+        )
+        data['time'] = data['time'] || ''
+        data['wpm'] = data['wpm'] || ''
+        editedElement['data'] = data
 
         return {
             editedElement: editedElement,
-            open: editedElement.data.time || editedElement.data.wpm ? true : false,
+            open: Boolean(data['time'] || data['wpm']),
         }
     },
 }

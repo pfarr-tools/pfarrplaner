@@ -34,11 +34,22 @@ use App\Models\Leave\Absence;
 use App\Models\People\User;
 use App\Services\LiturgyService;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 
+/**
+ * Ressource für einen einzelnen Kalendertag.
+ *
+ * Fasst liturgische Informationen, für den angemeldeten Nutzer sichtbare
+ * Abwesenheiten und die Gottesdienste des Tages zusammen. Die Gottesdienste
+ * werden bewusst per Rohabfrage statt über Eloquent-Beziehungen gelesen, damit
+ * keine Beziehungen geladen werden; ohne angemeldeten Nutzer bleibt die
+ * Abwesenheitsliste leer.
+ */
 class CalendarDayResource extends JsonResource
 {
     /**
@@ -58,8 +69,10 @@ class CalendarDayResource extends JsonResource
         $services = DB::select('SELECT id, slug, date, city_id FROM services WHERE date(`date`) = ? AND event_class=\'service\' ORDER BY date', [$this->resource]);
 
         $actor = Auth::user();
-        $absenceQuery = Absence::setEagerLoads([])->with('user', function ($query) {
-            $query->setEagerLoads([])->with([]);
+        $absenceQuery = Absence::setEagerLoads([])->with('user', function (BelongsTo $query): void {
+            /** @var Builder<User> $relationQuery */
+            $relationQuery = $query->getQuery();
+            $relationQuery->setEagerLoads([])->with([]);
         })->byPeriod($date, $date->copy()->endOfDay());
         if ($actor instanceof User) {
             $absenceQuery->visibleForUser($actor);

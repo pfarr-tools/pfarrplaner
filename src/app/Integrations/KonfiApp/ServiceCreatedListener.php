@@ -32,8 +32,19 @@ namespace App\Integrations\KonfiApp;
 
 use App\Events\ServiceCreated;
 
+/**
+ * Reagiert auf neu angelegte Gottesdienste und überträgt sie an KonfiApp.
+ *
+ * Die Übertragung erfolgt nur für Gemeinden mit aktiver Integration und nur wenn am
+ * Gottesdienst ein KonfiApp-Veranstaltungstyp hinterlegt ist.
+ */
 class ServiceCreatedListener
 {
+    /**
+     * Übermittelt einen neu angelegten Gottesdienst an die KonfiApp der Gemeinde.
+     *
+     * @param  ServiceCreated  $event  Ereignis mit dem neu angelegten Gottesdienst.
+     */
     public function handle(ServiceCreated $event): void
     {
         $city = $event->service->city;

@@ -39,6 +39,11 @@ class DayFactory extends Factory
 {
     protected $model = Day::class;
 
+    /**
+     * Erzeugt einen Kalendertag mit zufälligem Datum im Format d.m.Y, einem der zulässigen Tagestypen sowie Bezeichnung und Beschreibung.
+     *
+     * @return array<string, mixed> Attribute für einen Kalendertag
+     */
     public function definition()
     {
         return [

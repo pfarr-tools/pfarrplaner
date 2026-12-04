@@ -584,6 +584,17 @@ def verify(config: dict, backup: str | None, target: str | None) -> None:
                 fail(f"{name}: Manifest-Backup-ID stimmt nicht überein.")
             if manifest["database"]["checksum"] != sha256_file(restored / manifest["database"]["filename"]):
                 fail(f"{name}: SQL-Prüfsumme stimmt nicht überein.")
+            # Die Manifestliste stammt ausschließlich aus capture.include_paths;
+            # jeder dort genannte Pfad muss auch tatsächlich im Snapshot liegen.
+            included = manifest.get("included_configuration_paths")
+            if not isinstance(included, list) or not included:
+                fail(f"{name}: Manifest führt keine Konfigurationsdateien als Sicherungsgut.")
+            for relative in included:
+                path = Path(relative)
+                if path.is_absolute() or ".." in path.parts:
+                    fail(f"{name}: Ungültiger Konfigurationspfad im Manifest: {relative}")
+                if not (restored / "deployment" / path).is_file():
+                    fail(f"{name}: Konfigurationsdatei fehlt im Snapshot: {relative}")
             files = sorted(
                 ({"key": item.relative_to(restored / "objects").as_posix(), "size": item.stat().st_size}
                  for item in (restored / "objects").rglob("*") if item.is_file()),

@@ -77,7 +77,7 @@ class OfferingCertificateReport extends AbstractPDFDocumentReport
             ->where('status', 'finalized')
             ->latest('revision')
             ->first();
-        if ($settlement && app(OfferingSettlementFinalizer::class)->verify($settlement)) {
+        if ($settlement !== null && app(OfferingSettlementFinalizer::class)->verify($settlement)) {
             abort_unless(is_string($settlement->pdf_path), 404);
 
             return Storage::download(

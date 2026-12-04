@@ -12,6 +12,21 @@ const errors = [
     'TypeError',
 ]
 
+/**
+ * Step of the registration flow in which a failure occurred.
+ * @typedef {'options'|'authenticator'|'store'} RegistrationPhase
+ */
+
+/**
+ * Routes of the WebAuthn adapter used by the registration flow.
+ * @typedef {{ options: string, submit: string, diagnostics: string }} PasskeyRoutes
+ */
+
+/**
+ * Error fields that may safely be read from a registration failure.
+ * @typedef {{ name?: string, response?: { status?: number } }} RegistrationErrorDetails
+ */
+
 /** Reduce browser identification to families; never transmit the raw user agent. */
 function environment() {
     const agent = window.navigator.userAgent
@@ -38,7 +53,14 @@ function environment() {
     return { browser, platform }
 }
 
-/** Explain a failed registration step without exposing provider or server payloads. */
+/**
+ * Explain a failed registration step without exposing provider or server payloads.
+ *
+ * @param {RegistrationPhase} phase Step in which the failure occurred.
+ * @param {string} name Error name reported by the browser or adapter.
+ * @param {number|null} status HTTP status of a server response, if any.
+ * @returns {string} German message for the affected step.
+ */
 function failureMessage(phase, name, status) {
     if (!window.isSecureContext) return 'Passkeys benötigen eine sichere Verbindung (HTTPS).'
     if (status === 401 || status === 419) return 'Die Sitzung ist abgelaufen. Melde dich erneut an.'
@@ -67,17 +89,17 @@ function failureMessage(phase, name, status) {
  * Register with the existing WebAuthn adapter, retaining the phase of failures.
  * Diagnostic delivery is best effort and never delays a retry or includes credentials.
  *
- * @param {object} settings Name and application endpoint URLs.
- * @returns {Promise<object>} Stored passkey's safe management fields.
+ * @param {{ name: string, routes: PasskeyRoutes }} settings Name and application endpoint URLs.
+ * @returns {Promise<Record<string, unknown>>} Stored passkey's safe management fields.
  */
 async function register({ name, routes }) {
     const bytes = window.crypto.getRandomValues(new Uint8Array(16))
-    bytes[6] = (bytes[6] & 0x0f) | 0x40
-    bytes[8] = (bytes[8] & 0x3f) | 0x80
+    bytes[6] = ((bytes[6] ?? 0) & 0x0f) | 0x40
+    bytes[8] = ((bytes[8] ?? 0) & 0x3f) | 0x80
     const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('')
     const correlationId = `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`
     const config = { headers: { 'X-Passkey-Request-ID': correlationId } }
-    let phase = 'options'
+    let phase = /** @type {RegistrationPhase} */ ('options')
     try {
         if (!window.isSecureContext || !window.PublicKeyCredential) {
             phase = 'authenticator'
@@ -90,8 +112,14 @@ async function register({ name, routes }) {
         const response = await axios.post(routes.submit, { name, credential }, config)
         return response.data
     } catch (error) {
-        const errorName = errors.includes(error?.name) ? error.name : 'Other'
-        const status = error?.response?.status || null
+        const details = /** @type {RegistrationErrorDetails} */ (
+            /** @type {unknown} */ (typeof error === 'object' && error !== null ? error : {})
+        )
+        const errorName =
+            typeof details.name === 'string' && errors.includes(details.name)
+                ? details.name
+                : 'Other'
+        const status = typeof details.response?.status === 'number' ? details.response.status : null
         const diagnosis = {
             correlation_id: correlationId,
             phase,

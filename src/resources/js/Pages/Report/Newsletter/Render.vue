@@ -28,36 +28,43 @@
 
 <template>
     <admin-layout title="Gottesdienstliste für den Newsletter">
-        <form-textarea
-            label="HTML-Code zum Kopieren"
+        <FormTextarea
             v-model="myHtml"
-            rows="20"
+            label="HTML-Code zum Kopieren"
+            :rows="20"
         />
-        <nav-button
+        <NavButton
             type="light"
             icon="mdi mdi-content-copy"
             force-icon
-            @click="copyToClipboard"
             title="In die Zwischenablage kopieren"
-            >Kopieren</nav-button
+            @click="copyToClipboard"
         >
+            Kopieren
+        </NavButton>
     </admin-layout>
 </template>
 
 <script>
-import FormTextarea from '../../../components/Ui/forms/FormTextarea'
-import NavButton from '../../../components/Ui/buttons/NavButton'
+import FormTextarea from '../../../components/Ui/forms/FormTextarea.vue'
+import NavButton from '../../../components/Ui/buttons/NavButton.vue'
 export default {
     name: 'Render',
     components: { NavButton, FormTextarea },
-    props: ['html'],
+    props: {
+        html: {
+            /** @type { import('vue').PropType<string | null> } */
+            type: String,
+            default: '',
+        },
+    },
     data() {
         return { myHtml: this.html }
     },
     methods: {
         copyToClipboard() {
             const cb = navigator.clipboard
-            cb.writeText(this.myHtml).then((result) => {})
+            cb.writeText(this.myHtml ?? '').then(() => {})
         },
     },
 }

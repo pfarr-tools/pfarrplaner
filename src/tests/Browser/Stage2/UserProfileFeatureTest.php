@@ -13,11 +13,26 @@
 
 namespace Tests\Browser\Stage2;
 
+use Closure;
 use Laravel\Dusk\Browser;
 use Tests\AbstractPageLoadTest;
 
 class UserProfileFeatureTest extends AbstractPageLoadTest
 {
+    /**
+     * Führt den Dusk-Callback sofort aus, damit geprüfte Ausnahmen nachvollziehbar bleiben.
+     *
+     * @param  Closure  $callback  Callback, der die Browser-Instanzen erhält.
+     *
+     * @param-immediately-invoked-callable  $callback
+     *
+     * @return Browser|void
+     */
+    public function browse(Closure $callback)
+    {
+        return parent::browse($callback);
+    }
+
     public function test_profile_editor_renders_without_error(): void
     {
         $this->browse(function (Browser $browser) {

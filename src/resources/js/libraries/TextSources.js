@@ -28,29 +28,64 @@
 
 import { romanize } from '@pfarr.tools/romanize'
 
+/**
+ * Liturgical text entry with its Bible reference.
+ * @typedef {{ Bibelstelle?: string }} LiturgicalText
+ */
+
+/**
+ * Service relations consumed when collecting text sources.
+ * @typedef {Object} TextSourceService
+ * @property {Record<string, unknown>} [liturgicalInfo] Liturgical information of the service.
+ * @property {Array<{text?: string|null, candidate_name?: string|null}>} [baptisms] Baptism entries.
+ * @property {Array<{text?: string|null, buried_name?: string|null, confirmation_text?: string|null, wedding_text?: string|null}>} [funerals] Funeral entries.
+ * @property {Array<{text?: string|null, spouse1_name?: string|null, spouse2_name?: string|null}>} [weddings] Wedding entries.
+ */
+
+/**
+ * Collect the Bible references of a service for liturgical text editors.
+ *
+ * @param {unknown} service Service with liturgical information and rite entries.
+ * @returns {Record<string, string>} Text sources by placeholder name.
+ */
 export function getTextSources(service) {
-    let textSources = {}
-    if (undefined !== service.liturgicalInfo.Bezeichnung) {
+    /** @type {Record<string, string>} */
+    const textSources = {}
+    const data = /** @type {TextSourceService} */ (/** @type {unknown} */ (service ?? {}))
+    const liturgicalInfo = data.liturgicalInfo
+
+    if (liturgicalInfo && liturgicalInfo['Bezeichnung'] !== undefined) {
         ;['Predigt', 'Wochenspruch', 'Psalm'].forEach((key) => {
-            if (undefined !== service.liturgicalInfo.key)
-                textSources[key] = service.liturgicalInfo[key].Bibelstelle
+            if (liturgicalInfo['key'] !== undefined) {
+                const entry = /** @type {LiturgicalText|undefined} */ (liturgicalInfo[key])
+                if (typeof entry?.Bibelstelle === 'string') textSources[key] = entry.Bibelstelle
+            }
         })
-        for (const key in service.liturgicalInfo.Perikopen) {
-            textSources[isNaN(key) ? key : romanize(key)] =
-                service.liturgicalInfo.Perikopen[key].Bibelstelle
+
+        const perikopen = /** @type {Record<string, LiturgicalText>|undefined} */ (
+            liturgicalInfo['Perikopen']
+        )
+        if (perikopen) {
+            for (const key in perikopen) {
+                const bibelstelle = perikopen[key]?.Bibelstelle
+                if (typeof bibelstelle !== 'string') continue
+                const numericKey = Number(key)
+                textSources[Number.isNaN(numericKey) ? key : romanize(numericKey)] = bibelstelle
+            }
         }
     }
-    service.baptisms.forEach((baptism) => {
+
+    data.baptisms?.forEach((baptism) => {
         if (baptism.text) textSources['Taufspruch ' + baptism.candidate_name] = baptism.text
     })
-    service.funerals.forEach((funeral) => {
+    data.funerals?.forEach((funeral) => {
         if (funeral.text) textSources['Beerdigungstext ' + funeral.buried_name] = funeral.text
         if (funeral.confirmation_text)
             textSources['Denkspruch ' + funeral.buried_name] = funeral.confirmation_text
         if (funeral.wedding_text)
             textSources['Trauspruch ' + funeral.buried_name] = funeral.wedding_text
     })
-    service.weddings.forEach((wedding) => {
+    data.weddings?.forEach((wedding) => {
         if (wedding.text)
             textSources['Trauspruch ' + wedding.spouse1_name + ' & ' + wedding.spouse2_name] =
                 wedding.text

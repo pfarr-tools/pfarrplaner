@@ -36,8 +36,8 @@
             role="group"
         >
             <inertia-link
-                class="btn btn-outline-secondary"
                 v-if="numericDate > 201801"
+                class="btn btn-outline-secondary"
                 :href="
                     route('absences.index', {
                         year: moment(date).subtract(1, 'months').format('YYYY'),
@@ -46,7 +46,7 @@
                 "
                 title="Einen Monat zurück"
             >
-                <span class="mdi mdi-chevron-left"></span>
+                <span class="mdi mdi-chevron-left" />
             </inertia-link>
             <inertia-link
                 class="btn btn-outline-secondary"
@@ -58,8 +58,9 @@
                 "
                 title="Gehe zum aktuellen Monat"
             >
-                <span class="mdi mdi-calendar-today"></span
-                ><span class="d-none d-md-inline"> Gehe zu Heute </span>
+                <span class="mdi mdi-calendar-today" /><span class="d-none d-md-inline">
+                    Gehe zu Heute
+                </span>
             </inertia-link>
 
             <!-- TODO month / year dropdown -->
@@ -84,63 +85,75 @@
                     <inertia-link
                         class="dropdown-item"
                         :href="monthLink(1)"
-                        >Januar</inertia-link
                     >
+                        Januar
+                    </inertia-link>
                     <inertia-link
                         class="dropdown-item"
                         :href="monthLink(2)"
-                        >Februar</inertia-link
                     >
+                        Februar
+                    </inertia-link>
                     <inertia-link
                         class="dropdown-item"
                         :href="monthLink(3)"
-                        >März</inertia-link
                     >
+                        März
+                    </inertia-link>
                     <inertia-link
                         class="dropdown-item"
                         :href="monthLink(4)"
-                        >April</inertia-link
                     >
+                        April
+                    </inertia-link>
                     <inertia-link
                         class="dropdown-item"
                         :href="monthLink(5)"
-                        >Mai</inertia-link
                     >
+                        Mai
+                    </inertia-link>
                     <inertia-link
                         class="dropdown-item"
                         :href="monthLink(6)"
-                        >Juni</inertia-link
                     >
+                        Juni
+                    </inertia-link>
                     <inertia-link
                         class="dropdown-item"
                         :href="monthLink(7)"
-                        >Juli</inertia-link
                     >
+                        Juli
+                    </inertia-link>
                     <inertia-link
                         class="dropdown-item"
                         :href="monthLink(8)"
-                        >August</inertia-link
                     >
+                        August
+                    </inertia-link>
                     <inertia-link
                         class="dropdown-item"
                         :href="monthLink(9)"
-                        >September</inertia-link
                     >
+                        September
+                    </inertia-link>
                     <inertia-link
                         class="dropdown-item"
                         :href="monthLink(10)"
-                        >Oktober</inertia-link
                     >
+                        Oktober
+                    </inertia-link>
                     <inertia-link
                         class="dropdown-item"
                         :href="monthLink(11)"
-                        >November</inertia-link
                     >
+                        November
+                    </inertia-link>
                     <inertia-link
                         class="dropdown-item"
                         :href="monthLink(12)"
-                        >Dezember</inertia-link
                     >
+                        Dezember
+                    </inertia-link>
                 </div>
             </div>
             <div
@@ -162,12 +175,13 @@
                     aria-labelledby="btnGroupDrop2"
                 >
                     <inertia-link
-                        v-for="year in years"
+                        v-for="navYear in years"
+                        :key="navYear"
                         class="dropdown-item"
-                        :key="year"
-                        :year="year"
-                        :href="yearLink(year)"
-                        >{{ year }}
+                        :year="navYear"
+                        :href="yearLink(navYear)"
+                    >
+                        {{ navYear }}
                     </inertia-link>
                 </div>
             </div>
@@ -182,7 +196,7 @@
                 "
                 title="Einen Monat weiter"
             >
-                <span class="mdi mdi-chevron-right"></span>
+                <span class="mdi mdi-chevron-right" />
             </inertia-link>
         </div>
     </div>
@@ -191,22 +205,54 @@
 <script>
 export default {
     name: 'AbsenceNav',
+    props: {
+        years: {
+            /** @type {import('vue').PropType<number[]>} */
+            type: Array,
+            /**
+             * Liefert als Standardwert eine leere Jahresliste.
+             */
+            default: () => [],
+        },
+        year: {
+            /** @type {import('vue').PropType<number>} */
+            type: Number,
+            required: true,
+        },
+        month: {
+            /** @type {import('vue').PropType<number>} */
+            type: Number,
+            required: true,
+        },
+    },
     data() {
+        const date = new Date(this.year, this.month - 1, 1)
         return {
             slave: false,
             allColumnsOpen: false,
-            numericDate: parseInt(moment(this.date).format('YYYYMM')),
-            date: new Date(this.year, this.month - 1, 1),
+            numericDate: parseInt(moment(date).format('YYYYMM')),
+            date,
         }
     },
-    props: ['years', 'year', 'month'],
     methods: {
+        /**
+         * Erzeugt die URL für den gewählten Monat.
+         *
+         * @param {number} month Monatsnummer.
+         * @returns {string} URL der Monatsansicht.
+         */
         monthLink: function (month) {
             return route('absences.index', {
                 year: this.date.getFullYear(),
                 month,
             })
         },
+        /**
+         * Erzeugt die URL für das gewählte Jahr.
+         *
+         * @param {number} year Jahreszahl.
+         * @returns {string} URL der Jahresansicht.
+         */
         yearLink: function (year) {
             return route('absences.index', {
                 year: year,

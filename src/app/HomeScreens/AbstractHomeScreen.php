@@ -42,18 +42,28 @@ use App\Models\Leave\Replacement;
 use App\Models\People\User;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Contracts\View\Factory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
 
 /**
- * Class AbstractHomeScreen
+ * Basisklasse für Startbildschirme.
+ *
+ * Stellt den angemeldeten Benutzer, das Rendern von Views und die
+ * Abwesenheitsdaten für Benutzer mit Abwesenheitsverwaltung bereit.
+ * Konkrete Startbildschirme implementieren render().
  */
 abstract class AbstractHomeScreen
 {
     /** @var bool true, if this view can be configured in user profile settings */
     protected $hasConfiguration = false;
 
+    /**
+     * Initialisiert den Startbildschirm.
+     *
+     * @return void
+     */
     public function __construct() {}
 
     /**
@@ -89,7 +99,7 @@ abstract class AbstractHomeScreen
      */
     public function renderView(string $viewName, array $data)
     {
-        if ($this->user()->manage_absences) {
+        if ($this->user()->manage_absences === true) {
             $data = array_merge($data, $this->getAbsences());
         }
 
@@ -109,7 +119,7 @@ abstract class AbstractHomeScreen
         $replacements = Replacement::with('absence')
             ->whereHas(
                 'users',
-                function ($query) use ($userId) {
+                function (Builder $query) use ($userId): void {
                     $query->where('users.id', $userId);
                 }
             )

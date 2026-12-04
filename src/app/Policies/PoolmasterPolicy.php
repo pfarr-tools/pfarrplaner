@@ -5,6 +5,12 @@ namespace App\Policies;
 use App\Models\Leave\Poolmaster;
 use App\Models\People\User;
 
+/**
+ * Regelt den Zugriff auf Urlaubsvertretungen mit Selbsterlaubnis und besonderen Vertretungsrollen.
+ *
+ * Ansehen und Anlegen sind frei; Ändern und Löschen erfordern die eigene Vertretung,
+ * die Berechtigung fremden-urlaub-bearbeiten in einer passenden Stadt oder die Rolle als Urlaubsadministration.
+ */
 class PoolmasterPolicy
 {
     /**
@@ -41,7 +47,7 @@ class PoolmasterPolicy
         }
 
         $poolmasterUser = $poolmaster->user;
-        if (! $poolmasterUser) {
+        if ($poolmasterUser === null) {
             return false;
         }
 

@@ -34,6 +34,13 @@ use Database\Factories\Liturgy\TextFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
+/**
+ * Verwaltet einen liturgischen Textbaustein.
+ *
+ * Das Modell hält Titel, Text, Agende-Code und Quellenangaben und markiert,
+ * ob der Text vor der Verwendung ersetzt werden muss. Es gehört zur
+ * Fachdomäne der Liturgieplanung.
+ */
 class Text extends Model
 {
     /** @use HasFactory<TextFactory> */

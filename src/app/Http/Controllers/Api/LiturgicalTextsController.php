@@ -82,7 +82,7 @@ class LiturgicalTextsController extends Controller
                 $class = get_class($e);
                 if (method_exists($class, 'getText')) {
                     /** @var WordText $e */
-                    $text .= $e->getText();
+                    $text .= $e->getText() ?? '';
                 } else {
                     if (get_class($e) === TextRun::class) {
                         /** @var TextRun $e */
@@ -90,7 +90,7 @@ class LiturgicalTextsController extends Controller
                         /** @var AbstractElement $textRunElement */
                         foreach ($textRunElements as $textRunElement) {
                             /** @var WordText $textRunElement */
-                            $text .= $textRunElement->getText();
+                            $text .= $textRunElement->getText() ?? '';
                         }
                         $text .= "\n";
                     } else {

@@ -33,6 +33,12 @@ namespace App\StudyHelpers;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 
+/**
+ * Liest Predigtmeditationen aus Württemberg von fachstelle-gottesdienst.de.
+ *
+ * Der Titel des Kalendertags wird in einen URL-Slug übersetzt; die gefundenen Links werden
+ * im Cache zwischengespeichert und bei späteren Anfragen daraus gelesen.
+ */
 class PMWueStudyHelper extends AbstractStudyHelper
 {
     /** @var string */
@@ -104,7 +110,11 @@ class PMWueStudyHelper extends AbstractStudyHelper
 
             $doc = new \DOMDocument;
             $doc->loadHTML(
-                utf8_decode(Str::between($content, '<!--TYPO3SEARCH_begin-->', '<!--TYPO3SEARCH_end-->'))
+                mb_convert_encoding(
+                    Str::between($content, '<!--TYPO3SEARCH_begin-->', '<!--TYPO3SEARCH_end-->'),
+                    'ISO-8859-1',
+                    'UTF-8'
+                )
             );
             $finder = new \DomXPath($doc);
             $sections = $finder->query("//*[contains(concat(' ', normalize-space(@class), ' '), ' section ')]");

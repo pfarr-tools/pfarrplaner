@@ -27,53 +27,62 @@
   -->
 
 <template>
-    <liturgy-sheet-configuration-form
+    <LiturgySheetConfigurationForm
         :service="service"
         :sheet="sheet"
     >
-        <form-check
-            label="Platzhalter für Jingle, Intro, ..."
+        <FormCheck
             v-model="myConfig.includeJingleAndIntro"
+            label="Platzhalter für Jingle, Intro, ..."
             name="config[includeJingleAndIntro]"
         />
-        <form-check
-            label="Mitwirkende anzeigen"
+        <FormCheck
             v-model="myConfig.includeCredits"
+            label="Mitwirkende anzeigen"
             name="config[includeCredits]"
         />
-        <form-check
-            label="Liederliste am Anfang"
+        <FormCheck
             v-model="myConfig.includeSongList"
+            label="Liederliste am Anfang"
             name="config[includeSongList]"
         />
-    </liturgy-sheet-configuration-form>
+    </LiturgySheetConfigurationForm>
 </template>
 
 <script>
-import LiturgySheetConfigurationForm from './LiturgySheetConfigurationForm'
-import FormCheck from '../../Ui/forms/FormCheck'
-import FormSelectize from '../../Ui/forms/FormSelectize'
-import FormInput from '../../Ui/forms/FormInput'
-import Tabs from '../../Ui/tabs/tabs'
-import Tab from '../../Ui/tabs/tab'
-import TabHeaders from '../../Ui/tabs/tabHeaders'
-import TabHeader from '../../Ui/tabs/tabHeader'
+import LiturgySheetConfigurationForm from './LiturgySheetConfigurationForm.vue'
+import FormCheck from '../../Ui/forms/FormCheck.vue'
+
+/**
+ * Konfigurationsfelder des Liturgieblatts für den Spendenbericht.
+ *
+ * @typedef {Object} SbSheetConfig
+ * @property {boolean} [includeJingleAndIntro] Platzhalter für Jingle und Intro anzeigen.
+ * @property {boolean} [includeCredits] Mitwirkende anzeigen.
+ * @property {boolean} [includeSongList] Liederliste am Anfang anzeigen.
+ */
+
 export default {
     name: 'SBLiturgySheetConfiguration',
     components: {
-        TabHeader,
-        TabHeaders,
-        Tab,
-        Tabs,
-        FormInput,
-        FormSelectize,
         FormCheck,
         LiturgySheetConfigurationForm,
     },
-    props: ['service', 'sheet'],
+    props: {
+        service: {
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
+            type: Object,
+            required: true,
+        },
+        sheet: {
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
+            type: Object,
+            required: true,
+        },
+    },
     data() {
         return {
-            myConfig: this.sheet.config,
+            myConfig: /** @type {SbSheetConfig} */ (/** @type {unknown} */ (this.sheet['config'])),
         }
     },
 }

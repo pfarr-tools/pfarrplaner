@@ -11,6 +11,13 @@ namespace App\Helpers;
 
 use Illuminate\Support\Facades\Storage;
 
+/**
+ * Liefert lokale Dateipfade für Objekte aus dem konfigurierten Storage-Disk.
+ *
+ * Bei lokalen Disks wird der Pfad direkt verwendet. Bei Remote-Disks wird das Objekt bei Bedarf
+ * in den Framework-Cache kopiert, damit Bibliotheken, die einen echten Dateipfad benötigen,
+ * damit arbeiten können.
+ */
 class StoragePath
 {
     /**

@@ -80,9 +80,9 @@ class AllServicesCalendarLink extends AbstractCalendarLink
      */
     public function setDataFromRequest(Request $request)
     {
-        $cities = $request->get('includeCities');
+        $cities = $request->input('includeCities');
         $this->data['cities'] = implode('-', array_map(
-            static fn ($city): string => is_scalar($city) ? (string) $city : '',
+            static fn (mixed $city): string => is_scalar($city) ? (string) $city : '',
             is_array($cities) ? $cities : [],
         ));
     }
@@ -92,11 +92,11 @@ class AllServicesCalendarLink extends AbstractCalendarLink
      */
     public function getRenderData(Request $request, User $user)
     {
-        $cities = $request->get('cities', '');
+        $cities = $request->input('cities', '');
         $cityIds = explode('-', is_string($cities) ? $cities : '');
         $serviceQuery = Service::with(['location'])
             ->inCities($cityIds)->startingFrom(Carbon::now()->subYears(1)->startOfYear());
-        if (! $request->get('includeHidden', 0)) {
+        if (! (bool) $request->input('includeHidden', 0)) {
             $serviceQuery->notHidden();
         }
 

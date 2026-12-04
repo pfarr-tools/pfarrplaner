@@ -26,6 +26,9 @@ const eventStubs = {
     },
     DatasetItem: {
         template: '<tbody><slot :row="row" :rowIndex="0" /></tbody>',
+        /**
+         * Stellt eine Beispielzeile für den DatasetItem-Stub bereit.
+         */
         data: () => ({
             row: {
                 city: { name: 'Gemeinde A' },

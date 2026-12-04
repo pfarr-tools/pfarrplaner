@@ -32,6 +32,11 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
+/**
+ * Ergänzt Benutzerprofile um die eigene Website und Podcast-Angaben.
+ *
+ * Erfasst werden Podcast-Titel und -Adresse sowie Schalter für Spotify und iTunes.
+ */
 class AddExternalSiteFieldsToUsers extends Migration
 {
     /**

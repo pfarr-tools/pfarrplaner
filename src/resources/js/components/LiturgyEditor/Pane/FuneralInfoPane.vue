@@ -28,34 +28,35 @@
 
 <template>
     <div class="card">
-        <div class="card-header">{{ funeral.type }} von {{ funeral.buried_name }}</div>
+        <div class="card-header">{{ funeral['type'] }} von {{ funeral['buried_name'] }}</div>
         <div class="card-body">
             <div class="row">
                 <div class="col-md-2">
-                    Geboren: {{ moment(funeral.dob).locale('de').format('LL') }}
+                    Geboren: {{ moment(funeral['dob']).locale('de').format('LL') }}
                 </div>
                 <div class="col-md-5">
                     Verstorben: {{ dodString }}
                     <span
                         class="mdi mdi-content-copy"
-                        @click.prevent.stop="copyToClipboard"
                         title="Klicken, um den Text in die Zwischenablage zu kopieren"
-                    ></span>
+                        @click.prevent.stop="copyToClipboard"
+                    />
                 </div>
                 <div class="col-md-2">
-                    <bible-reference
-                        v-if="funeral.text"
-                        :perikope="funeral.text"
+                    <BibleReference
+                        v-if="funeral['text']"
+                        :perikope="funeral['text']"
                         title="Text:"
                     />
                 </div>
                 <div class="col-md-3 text-end">
                     <inertia-link
                         class="btn btn-light btn-sm"
-                        :href="route('funerals.edit', funeral.id)"
+                        :href="route('funerals.edit', funeral['id'])"
                         title="Beerdigung bearbeiten"
-                        ><span class="mdi mdi-pencil"></span
-                    ></inertia-link>
+                    >
+                        <span class="mdi mdi-pencil" />
+                    </inertia-link>
                 </div>
             </div>
         </div>
@@ -64,20 +65,35 @@
 
 <script>
 import RelativeDate from '@pfarr.tools/relative-date'
-import BibleReference from '../Elements/BibleReference'
+import BibleReference from '../Elements/BibleReference.vue'
 
 export default {
     name: 'FuneralInfoPane',
     components: { BibleReference },
-    props: ['service', 'funeral'],
+    props: {
+        service: {
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
+            type: Object,
+            default: null,
+        },
+        funeral: {
+            type: Object,
+            default: null,
+        },
+    },
+    data() {
+        return {
+            liturgy: { funeral: this.funeral['text'] },
+        }
+    },
     computed: {
         age() {
-            if (!this.funeral.dod || !this.funeral.dob) return null
-            return moment(this.funeral.dod).diff(moment(this.funeral.dob), 'years')
+            if (!this.funeral['dod'] || !this.funeral['dob']) return null
+            return moment(this.funeral['dod']).diff(moment(this.funeral['dob']), 'years')
         },
         dodString() {
-            if (!this.funeral.dod) return ''
-            let dod = moment(this.funeral.dod).locale('de')
+            if (!this.funeral['dod']) return ''
+            const dod = moment(this.funeral['dod']).locale('de')
             return (
                 dod.format('LL') +
                 ' (' +
@@ -88,22 +104,20 @@ export default {
             )
         },
     },
-    data() {
-        return {
-            liturgy: { funeral: this.funeral.text },
-        }
-    },
     methods: {
         copyToClipboard() {
-            if (!this.funeral.dod) return
-            let dod = moment(this.funeral.dod).locale('de')
+            if (!this.funeral['dod']) return
+            const dod = moment(this.funeral['dod']).locale('de')
+            const serviceDate = /** @type {string | number | Date | null | undefined} */ (
+                this.service?.['date']
+            )
             const cb = navigator.clipboard
             cb.writeText(
                 dod.format('LL') +
                     ' = ' +
                     RelativeDate(
                         dod.format('DD.MM.YYYY'),
-                        moment(this.service.date).format('DD.MM.YYYY'),
+                        moment(serviceDate).format('DD.MM.YYYY'),
                     ) +
                     ', im Alter von ' +
                     this.age +

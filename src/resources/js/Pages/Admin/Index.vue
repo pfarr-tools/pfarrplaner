@@ -29,7 +29,10 @@
 <template>
     <admin-layout title="Administration">
         <div class="admin-index">
-            <div v-for="(groupModules, groupName) in modules">
+            <div
+                v-for="(groupModules, groupName) in groupedModules"
+                :key="groupName"
+            >
                 <h3
                     v-if="groupModules.length"
                     class="mt-3"
@@ -43,8 +46,9 @@
                             class="btn btn-success"
                             :href="route('admin.cities.create')"
                             icon="mdi mdi-plus"
-                            >Neuer Ort</inertia-link
                         >
+                            Neuer Ort
+                        </inertia-link>
                     </div>
                 </h3>
                 <div
@@ -53,16 +57,17 @@
                 >
                     <div
                         v-for="module in groupModules"
+                        :key="module.url"
                         class="col-md-4 p-2 module"
-                        @click="$inertia.get(module.url)"
                         :title="'Klicken, um ' + module.text + ' zu verwalten'"
+                        @click="$inertia.get(module.url)"
                     >
                         <div class="fw-semibold">
                             <span
                                 v-if="module.icon"
                                 :class="module.icon"
                                 class="me-1"
-                            ></span>
+                            />
                             {{ module.text }}
                         </div>
                     </div>
@@ -73,21 +78,40 @@
 </template>
 
 <script>
-import { Dataset, DatasetItem, DatasetSearch } from 'vue-dataset'
-import DatasetInfo from '../../components/Ui/dataset/DatasetInfo'
-import DatasetShow from '../../components/Ui/dataset/DatasetShow'
-import DatasetPager from '../../components/Ui/dataset/DatasetPager'
+/**
+ * Ein Eintrag im Administrationsmenü.
+ *
+ * @typedef {Object} AdminModule
+ * @property {string} url Ziel-URL des Eintrags.
+ * @property {string} text Angezeigter Text des Eintrags.
+ * @property {string} [icon] CSS-Klasse des Symbols.
+ */
 
 export default {
     name: 'Index',
-    props: ['modules', 'canCreateCities'],
-    components: {
-        Dataset,
-        DatasetItem,
-        DatasetInfo,
-        DatasetPager,
-        DatasetSearch,
-        DatasetShow,
+    props: {
+        modules: {
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
+            type: Object,
+            required: true,
+        },
+        canCreateCities: {
+            /** @type { import('vue').PropType<boolean> } */
+            type: Boolean,
+            default: false,
+        },
+    },
+    computed: {
+        /**
+         * Liefert die Menüeinträge mit konkreten Feldtypen je Gruppe.
+         *
+         * @returns {Record<string, AdminModule[]>} Module je Gruppenname.
+         */
+        groupedModules() {
+            return /** @type {Record<string, AdminModule[]>} */ (
+                /** @type {unknown} */ (this.modules)
+            )
+        },
     },
 }
 </script>

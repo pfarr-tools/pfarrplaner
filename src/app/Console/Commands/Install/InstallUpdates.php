@@ -32,6 +32,12 @@ namespace App\Console\Commands\Install;
 
 use Illuminate\Console\Command;
 
+/**
+ * Führt das Update-Skript des npm-Pakets aus.
+ *
+ * Mit --dry-run werden die vorgesehenen Schritte nur angezeigt; der
+ * Exit-Code des Skripts bestimmt den Status des Befehls.
+ */
 class InstallUpdates extends Command
 {
     /**

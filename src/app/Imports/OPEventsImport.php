@@ -69,7 +69,7 @@ class OPEventsImport
      */
     public function mix(array $events, Carbon $start, Carbon $end, bool $removeMatching = false): array
     {
-        if (empty($this->city->op_customer_token.$this->city->op_customer_key)) {
+        if (empty(($this->city->op_customer_token ?? '').($this->city->op_customer_key ?? ''))) {
             return $events;
         }
 
@@ -87,7 +87,7 @@ class OPEventsImport
             if (! $eventStart instanceof Carbon) {
                 continue;
             }
-            if (($eventStart <= $end && ((! isset($myEvent['end']) || ($myEvent['end'] >= $eventStart))))) {
+            if ($eventStart <= $end && (! isset($myEvent['end']) || ($myEvent['end'] instanceof Carbon && $myEvent['end'] >= $eventStart))) {
                 if (isset($myEvent['event_dates']) && is_array($myEvent['event_dates'])) {
                     foreach ($myEvent['event_dates'] as $key => $date) {
                         if (! is_array($myEvent['event_dates'][$key])) {
@@ -99,7 +99,7 @@ class OPEventsImport
                 $locationTitle = $myEvent['locationtitle'] ?? '';
                 $locationLocation = $myEvent['locationlocation'] ?? null;
                 $myEvent['place'] = (is_scalar($locationTitle) ? (string) $locationTitle : '')
-                    .(is_scalar($locationLocation) && $locationLocation ? ', '.(string) $locationLocation : '');
+                    .(is_scalar($locationLocation) && ! empty($locationLocation) ? ', '.(string) $locationLocation : '');
 
                 // check for existing events
                 $startKey = $eventStart->format('YmdHis');
@@ -135,10 +135,10 @@ class OPEventsImport
      */
     public function getEvents()
     {
-        if (empty($this->city->op_customer_token.$this->city->op_customer_key)) {
+        if (empty(($this->city->op_customer_token ?? '').($this->city->op_customer_key ?? ''))) {
             return [];
         }
-        $url = 'https://backend.online-geplant.de/public/event/'.$this->city->op_customer_token.'/'.$this->city->op_customer_key;
+        $url = 'https://backend.online-geplant.de/public/event/'.($this->city->op_customer_token ?? '').'/'.($this->city->op_customer_key ?? '');
         $cacheKey = 'OPEventsImport_'.$url;
         if (Cache::has($cacheKey)) {
             $events = Cache::get($cacheKey);
@@ -181,7 +181,7 @@ class OPEventsImport
             $event['start']->setTimeFromTimeString((string) $timeStart);
         }
         $endDate = $event['enddate'] ?? null;
-        if ($endDate && is_scalar($endDate)) {
+        if (! empty($endDate) && is_scalar($endDate)) {
             $event['end'] = new Carbon((string) $endDate, 'Europe/Berlin');
         }
         $timeEnd = $event['timeend'] ?? null;
@@ -190,7 +190,7 @@ class OPEventsImport
         } else {
             unset($event['end']);
         }
-        if (isset($event['end']) && ($event['end'] <= $event['start'])) {
+        if (isset($event['end']) && $event['end'] instanceof Carbon && $event['end'] <= $event['start']) {
             $event['end'] = $event['start']->copy()->addHour();
         }
     }

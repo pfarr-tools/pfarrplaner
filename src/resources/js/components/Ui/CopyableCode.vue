@@ -29,7 +29,7 @@
 <template>
     <div class="row">
         <div class="col-1">
-            <nav-button
+            <NavButton
                 type="light btn-sm"
                 icon="mdi mdi-content-copy"
                 force-icon
@@ -56,16 +56,22 @@ import NavButton from './buttons/NavButton.vue'
 export default {
     name: 'CopyableCode',
     components: { NavButton },
+    props: {
+        content: {
+            /** @type { import('vue').PropType<string | null> } */
+            type: String,
+            required: true,
+        },
+    },
     data() {
         return {
             copied: false,
         }
     },
-    props: ['content'],
     methods: {
         copyCode() {
             const cb = navigator.clipboard
-            cb.writeText(this.content).then((result) => {
+            cb.writeText(this.content ?? '').then(() => {
                 this.copied = true
             })
         },

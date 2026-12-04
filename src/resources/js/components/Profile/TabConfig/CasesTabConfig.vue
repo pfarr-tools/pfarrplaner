@@ -28,27 +28,85 @@
 
 <template>
     <div class="cases-tab-config">
-        <form-input
+        <FormInput
             label="Titel"
-            v-model="tab.config.title"
+            :model-value="myConfig.title ?? null"
+            @update:model-value="updateConfig('title', $event)"
         />
-        <form-selectize
+        <FormSelectize
             label="Kasualien für folgende Gemeinden anzeigen"
             multiple
             :options="cities"
             :settings="{ searchField: ['name'] }"
-            v-model="tab.config.includeCities"
+            :model-value="myConfig.includeCities"
+            @update:model-value="updateConfig('includeCities', $event)"
         />
     </div>
 </template>
 
 <script>
-import FormInput from '../../Ui/forms/FormInput'
-import FormSelectize from '../../Ui/forms/FormSelectize'
+import FormInput from '../../Ui/forms/FormInput.vue'
+import FormSelectize from '../../Ui/forms/FormSelectize.vue'
+
+/**
+ * Konfiguration des Kasualien-Tabs.
+ *
+ * @typedef {{
+ *   title?: string | null,
+ *   includeCities?: unknown[],
+ *   [key: string]: unknown,
+ * }} CasesTabConfiguration
+ */
+
 export default {
     name: 'CasesTabConfig',
     components: { FormSelectize, FormInput },
-    props: ['tab', 'cities'],
+    props: {
+        tab: {
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
+            type: Object,
+            /** Liefert ein leeres Objekt als Standardwert. */
+            default: () => ({}),
+        },
+        cities: {
+            type: Array,
+            /** Liefert eine leere Liste als Standardwert. */
+            default: () => [],
+        },
+    },
+    emits: ['update:config'],
+    data() {
+        // Die Konfiguration wird lokal vorgehalten und über update:config nach oben
+        // gemeldet; die Objektreferenz bleibt zur Wahrung des übergeordneten Zustands erhalten.
+        return {
+            myConfig: /** @type {CasesTabConfiguration} */ (
+                /** @type {unknown} */ (this.tab['config'] || {})
+            ),
+        }
+    },
+    watch: {
+        'tab.config': {
+            deep: true,
+            handler(config) {
+                this.myConfig = /** @type {CasesTabConfiguration} */ (
+                    /** @type {unknown} */ (config || {})
+                )
+            },
+        },
+    },
+    methods: {
+        /**
+         * Übernimmt eine Einstellung lokal und meldet die geänderte Konfiguration nach oben.
+         *
+         * @param {string} key Name der Einstellung.
+         * @param {unknown} value Neuer Wert der Einstellung.
+         * @returns {void}
+         */
+        updateConfig(key, value) {
+            this.myConfig[key] = value
+            this.$emit('update:config', { ...this.myConfig })
+        },
+    },
 }
 </script>
 

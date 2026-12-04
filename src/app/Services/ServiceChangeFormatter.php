@@ -27,7 +27,7 @@ class ServiceChangeFormatter
      *
      * @param  Service  $service  Changed service model.
      * @param  array<string, array{original: mixed, changed: mixed}>  $changes  Flat field diff.
-     * @return array<int, array{label: string, original: string, changed: string}> Formatted rows.
+     * @return list<array{label: string, original: string, changed: string}> Formatted rows.
      */
     public static function format(Service $service, array $changes): array
     {

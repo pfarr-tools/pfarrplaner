@@ -30,17 +30,17 @@
     <div class="home-tab">
         <div class="row">
             <div class="col-md-6">
-                <form-input
+                <FormInput
+                    v-model="myService.offerings_counter1"
                     name="offerings_counter1"
                     label="Opferzähler*in 1"
-                    v-model="myService.offerings_counter1"
                 />
             </div>
             <div class="col-md-6">
-                <form-input
+                <FormInput
+                    v-model="myService.offerings_counter2"
                     name="offerings_counter2"
                     label="Opferzähler*in 2"
-                    v-model="myService.offerings_counter2"
                 />
             </div>
         </div>
@@ -56,21 +56,21 @@
         </div>
         <div class="row">
             <div class="col-md-6">
-                <form-input
+                <FormInput
+                    v-model="myService.offering_goal"
                     name="offering_goal"
                     label="Opferzweck"
-                    v-model="myService.offering_goal"
                 />
-                <form-input
+                <FormInput
+                    v-model="myService.offering_description"
                     name="offering_description"
                     label="Anmerkungen zum Opfer"
-                    v-model="myService.offering_description"
                     help="Anmerkungen für den Opferplan"
                 />
-                <form-radio-group
+                <FormRadioGroup
+                    v-model="myService.offering_type"
                     name="offering_type"
                     label="Opfertyp"
-                    v-model="myService.offering_type"
                     :items="{
                         '': 'eigener Beschluss',
                         eO: 'empfohlenes Opfer',
@@ -79,27 +79,42 @@
                 />
             </div>
             <div class="col-md-6">
-                <form-textarea
+                <FormTextarea
+                    v-model="myService.offering_text"
                     name="offering_text"
                     label="Text zum Opfer"
                     placeholder="z.B. Brief des Landesbischofs"
-                    v-model="myService.offering_text"
                 />
             </div>
         </div>
         <hr />
-        <form-input
+        <FormInput
+            v-model="myService.offering_amount"
             name="offering_amount"
             label="Eingegangene Summe"
-            v-model="myService.offering_amount"
         />
     </div>
 </template>
 
 <script>
-import FormInput from '../../Ui/forms/FormInput'
-import FormTextarea from '../../Ui/forms/FormTextarea'
-import FormRadioGroup from '../../Ui/forms/FormRadioGroup'
+import FormInput from '../../Ui/forms/FormInput.vue'
+import FormTextarea from '../../Ui/forms/FormTextarea.vue'
+import FormRadioGroup from '../../Ui/forms/FormRadioGroup.vue'
+
+/**
+ * Opferbezogene Felder des Gottesdienstes, die dieser Tab bearbeitet.
+ *
+ * @typedef {{
+ *   offerings_counter1: string,
+ *   offerings_counter2: string,
+ *   offering_goal: string,
+ *   offering_description: string,
+ *   offering_type: string,
+ *   offering_text: string,
+ *   offering_amount: string | number,
+ *   attachments: import('../types').ServiceAttachment[]
+ * }} OfferingService
+ */
 
 export default {
     name: 'OfferingsTab',
@@ -109,21 +124,30 @@ export default {
         FormInput,
     },
     props: {
-        service: Object,
+        service: {
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
+            type: Object,
+            required: true,
+        },
+    },
+    data() {
+        /** @type {OfferingService} */
+        const myService = /** @type {OfferingService} */ (/** @type {unknown} */ (this.service))
+        return {
+            myService,
+        }
     },
     computed: {
         hasAnnouncements() {
             let found = false
-            this.service.attachments.forEach((attachment) => {
-                found = found || attachment.title == 'Bekanntgaben'
+            const attachments = /** @type {import('../types').ServiceAttachment[]} */ (
+                /** @type {unknown} */ (this.service['attachments'] ?? [])
+            )
+            attachments.forEach((attachment) => {
+                found = found || attachment.title === 'Bekanntgaben'
             })
             return found
         },
-    },
-    data() {
-        return {
-            myService: this.service,
-        }
     },
     methods: {},
 }

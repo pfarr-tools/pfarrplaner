@@ -16,6 +16,12 @@ namespace App\Console\Commands;
 use Illuminate\Console\Command;
 use OpenApi\Generator;
 
+/**
+ * Generiert die OpenAPI-Spezifikation aus den Attributen der API-Controller.
+ *
+ * Das Ergebnis wird als formatiertes JSON nach public/openapi.json oder in
+ * den mit --output angegebenen Pfad geschrieben.
+ */
 class GenerateOpenApiSpec extends Command
 {
     protected $signature = 'openapi:generate
@@ -23,6 +29,11 @@ class GenerateOpenApiSpec extends Command
 
     protected $description = 'Generate OpenAPI spec from PHP attributes in app/Http/Controllers/Api/';
 
+    /**
+     * Schreibt die erzeugte OpenAPI-Spezifikation in eine JSON-Datei.
+     *
+     * @return int Status 0 bei erfolgreichem Schreiben.
+     */
     public function handle(): int
     {
         $output = $this->option('output') ?: public_path('openapi.json');

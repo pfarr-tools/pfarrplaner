@@ -60,14 +60,14 @@ class SendRejectionNotification
     {
         /** @var AbsenceRejected&object{absence: Absence} $event */
         $user = $event->absence->user;
-        if (! $user) {
+        if ($user === null) {
             return;
         }
 
         $users = clone $user->approvers;
         $users->push($user);
 
-        if (config('app.dev')) {
+        if ((bool) config('app.dev')) {
             foreach ($users as $user) {
                 $user->email = 'dev@peregrinus.de';
             }

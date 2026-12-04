@@ -28,6 +28,7 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+use App\Support\LoggingSafeLineFormatter;
 use Monolog\Handler\StreamHandler;
 use Monolog\Handler\SyslogUdpHandler;
 
@@ -76,6 +77,7 @@ return [
             'driver' => 'single',
             'path' => storage_path('logs/laravel.log'),
             'level' => 'debug',
+            'formatter' => LoggingSafeLineFormatter::class,
         ],
 
         'daily' => [
@@ -83,13 +85,15 @@ return [
             'path' => storage_path('logs/'.php_sapi_name().'/laravel.log'),
             'level' => 'debug',
             'days' => 14,
-            'permission' => 0664,
+            'permission' => 0660,
+            'formatter' => LoggingSafeLineFormatter::class,
         ],
 
         'papertrail' => [
             'driver' => 'monolog',
             'level' => 'debug',
             'handler' => SyslogUdpHandler::class,
+            'formatter' => LoggingSafeLineFormatter::class,
             'handler_with' => [
                 'host' => env('PAPERTRAIL_URL'),
                 'port' => env('PAPERTRAIL_PORT'),
@@ -99,7 +103,7 @@ return [
         'stderr' => [
             'driver' => 'monolog',
             'handler' => StreamHandler::class,
-            'formatter' => env('LOG_STDERR_FORMATTER'),
+            'formatter' => env('LOG_STDERR_FORMATTER') ?: LoggingSafeLineFormatter::class,
             'with' => [
                 'stream' => 'php://stderr',
             ],
@@ -108,6 +112,7 @@ return [
         'syslog' => [
             'driver' => 'syslog',
             'level' => 'debug',
+            'formatter' => LoggingSafeLineFormatter::class,
         ],
 
         'errorlog' => [
@@ -118,6 +123,8 @@ return [
             'driver' => 'single',
             'path' => storage_path('logs/419.log'),
             'level' => 'info',
+            'permission' => 0660,
+            'formatter' => LoggingSafeLineFormatter::class,
             'replace_placeholders' => true,
         ],
     ],

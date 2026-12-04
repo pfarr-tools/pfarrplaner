@@ -28,8 +28,8 @@
 
 <template>
     <admin-layout title="GiroCodes für Gottesdienste erstellen">
-        <template v-slot:navbar-left>
-            <save-button
+        <template #navbar-left>
+            <SaveButton
                 label="Erstellen"
                 title="GiroCodes für Gottesdienste erstellen"
                 @click="renderReport"
@@ -40,52 +40,72 @@
             :action="route('reports.render', { report: 'giroCodeQR' })"
             @submit.prevent="renderReport"
         >
-            <form-csrf-token />
-            <form-selectize
+            <FormCsrfToken />
+            <FormSelectize
+                v-model="myCity"
                 name="city"
                 label="GiroCodes für folgende Kirchengemeinde erstellen"
-                v-model="myCity"
                 :options="cities"
             />
             <input
+                v-model="myCity"
                 type="hidden"
                 name="city"
-                v-model="myCity"
             />
-            <form-date-range-picker
-                label="Gottesdienste von"
+            <FormDateRangePicker
                 v-model:from="myStart"
                 v-model:to="myEnd"
+                label="Gottesdienste von"
                 iso-date
             />
-            <form-input
+            <FormInput
+                v-model="myCopies"
                 name="copies"
                 label="Anzahl Kopien pro QR-Code"
                 type="number"
-                v-model="myCopies"
             />
         </form>
     </admin-layout>
 </template>
 
 <script>
-import SaveButton from '../../../components/Ui/buttons/SaveButton'
-import FormSelectize from '../../../components/Ui/forms/FormSelectize'
-import FormCsrfToken from '../../../components/Ui/forms/FormCsrfToken'
-import FormInput from '../../../components/Ui/forms/FormInput'
-import FormDateRangePicker from '../../../components/Ui/forms/FormDateRangePicker'
+import SaveButton from '../../../components/Ui/buttons/SaveButton.vue'
+import FormSelectize from '../../../components/Ui/forms/FormSelectize.vue'
+import FormCsrfToken from '../../../components/Ui/forms/FormCsrfToken.vue'
+import FormInput from '../../../components/Ui/forms/FormInput.vue'
+import FormDateRangePicker from '../../../components/Ui/forms/FormDateRangePicker.vue'
 import { submitReportForm } from '../../../helpers/submitReportForm'
+
+/**
+ * Kirchengemeinde mit ihrer Kennung für die GiroCode-Auswahl.
+ *
+ * @typedef {{ id: number | string, name?: string, [key: string]: unknown }} GiroCodeCity
+ */
+
 export default {
     name: 'Setup',
-    props: ['cities', 'start'],
     components: { FormDateRangePicker, FormInput, FormCsrfToken, FormSelectize, SaveButton },
+    props: {
+        cities: {
+            /** @type { import('vue').PropType<unknown[]> } */
+            type: Array,
+            required: true,
+        },
+        start: {
+            /** @type { import('vue').PropType<string | null> } */
+            type: String,
+            default: '',
+        },
+    },
     data() {
-        let myStart = moment()
-        let myEnd = moment().add(3, 'months')
-        let myCopies = 1
+        const myStart = moment()
+        const myEnd = moment().add(3, 'months')
+        const myCopies = 1
 
         return {
-            myCity: this.cities.length ? this.cities[0].id : null,
+            myCity: this.cities.length
+                ? /** @type {GiroCodeCity} */ (/** @type {unknown} */ (this.cities[0])).id
+                : null,
             myStart,
             myEnd,
             myCopies,

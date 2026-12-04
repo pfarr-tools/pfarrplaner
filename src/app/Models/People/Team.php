@@ -38,6 +38,13 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
+/**
+ * Verwaltet ein Team innerhalb einer Kirchengemeinde.
+ *
+ * Das Modell verknüpft eine benannte Gruppe mit ihrer Kirchengemeinde und den
+ * zugehörigen Benutzerinnen und Benutzern und unterliegt den
+ * Kirchengemeinde-Filtern.
+ */
 class Team extends AbstractModel
 {
     /** @use HasFactory<TeamFactory> */
@@ -65,6 +72,12 @@ class Team extends AbstractModel
 
     protected $fillable = ['name', 'city_id'];
 
+    /**
+     * Bestimmt die Inertia-Komponenten für die Teamverwaltung.
+     *
+     * @param  string  $page  Gewünschte Seite des Modell-Editors.
+     * @return string Pfad der Inertia-Komponente.
+     */
     public static function getVuePath($page)
     {
         return match ($page) {
@@ -90,6 +103,11 @@ class Team extends AbstractModel
         return $this->belongsToMany(User::class);
     }
 
+    /**
+     * Liefert die Standardwerte für ein neues Team.
+     *
+     * @return array<string, mixed> Leere Benutzerauswahl.
+     */
     public function fillDefaults(): array
     {
         return [

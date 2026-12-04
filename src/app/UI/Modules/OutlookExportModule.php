@@ -30,6 +30,12 @@
 
 namespace App\UI\Modules;
 
+/**
+ * UI-Modul für den Outlook-Export.
+ *
+ * Verknüpft die iCal-Anbindung mit dem Seitenmenü und markiert alle ical*-Pfade
+ * als aktiv.
+ */
 class OutlookExportModule extends AbstractModule
 {
     protected $title = 'Outlook-Export';
@@ -38,6 +44,12 @@ class OutlookExportModule extends AbstractModule
 
     protected $defaultRoute = 'ical.connect';
 
+    /**
+     * Ergänzt die Menüeinträge um den Outlook-Export.
+     *
+     * @param  array<int|string, mixed>  $items  Bereits vorhandene Menüeinträge.
+     * @return array<int|string, mixed> Erweiterte Menüeinträge.
+     */
     public function addItems(array $items): array
     {
         $items[] = [

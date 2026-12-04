@@ -28,37 +28,69 @@
 
 <template>
     <div>
-        <form-selectize
+        <FormSelectize
+            v-model="myValue"
             :name="name"
             :items="items"
-            v-model="myValue"
-            @input="handleInput"
             :label="label"
             :help="help"
             id-key="id"
             title-key="name"
+            @input="handleInput"
         />
     </div>
 </template>
 
 <script>
-import FormSelectize from '../forms/FormSelectize'
+import FormSelectize from '../forms/FormSelectize.vue'
+import { resolveApiClient } from '../apiClient.js'
 
 export default {
     name: 'KonfiAppEventTypeSelect',
-    emits: ['input', 'update:modelValue'],
-    props: {
-        city: Object,
-        name: String,
-        modelValue: { type: null },
-        value: Number,
-        label: String,
-        help: String,
-    },
     components: { FormSelectize },
+    props: {
+        city: {
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
+            type: Object,
+            /** Liefert ein leeres Objekt als Standardwert. */
+            default: () => ({}),
+        },
+        name: {
+            /** @type {import('vue').PropType<string | null>} */
+            type: String,
+            default: '',
+        },
+        modelValue: {
+            /** @type {import('vue').PropType<string | number | Record<string, unknown> | null>} */
+            type: [String, Number, Object],
+            default: undefined,
+        },
+        value: {
+            /** @type {import('vue').PropType<number | null>} */
+            type: Number,
+            default: null,
+        },
+        label: {
+            /** @type {import('vue').PropType<string | null>} */
+            type: String,
+            default: '',
+        },
+        help: {
+            /** @type {import('vue').PropType<string | null>} */
+            type: String,
+            default: '',
+        },
+    },
+    emits: ['input', 'update:modelValue'],
+    data() {
+        return {
+            items: /** @type {Array<Record<string, unknown>>} */ ([]),
+            myValue: this.modelValue !== undefined ? this.modelValue : this.value,
+        }
+    },
     created() {
-        this.$api()
-            .get('/api/city/' + this.city.id + '/konfiapp-types')
+        resolveApiClient(this.$api)
+            .get('/api/city/' + String(this.city?.['id']) + '/konfiapp-types')
             .then((response) => {
                 return response.data
             })
@@ -66,13 +98,13 @@ export default {
                 this.items = Array.isArray(data) ? data : []
             })
     },
-    data() {
-        return {
-            items: [],
-            myValue: this.modelValue !== undefined ? this.modelValue : this.value,
-        }
-    },
     methods: {
+        /**
+         * Emit the selected event type.
+         *
+         * @param {unknown} e Value emitted by the multiselect.
+         * @returns {void}
+         */
         handleInput(e) {
             const value = e && typeof e === 'object' && 'id' in e ? e.id : e
             this.$emit('input', value)

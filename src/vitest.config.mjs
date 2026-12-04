@@ -6,7 +6,7 @@ export default defineConfig({
     plugins: [vue()],
     resolve: {
         alias: { '@': path.resolve(__dirname, 'resources/js') },
-        extensions: ['.mjs', '.js', '.jsx', '.json', '.vue'],
+        extensions: ['.mjs', '.js', '.jsx', '.json', '.ts', '.vue'],
     },
     test: {
         environment: 'jsdom',
@@ -14,6 +14,12 @@ export default defineConfig({
         setupFiles: ['tests/js/setup.js'],
         include: ['tests/js/**/*.{test,spec}.js'],
         coverage: {
+            thresholds: {
+                statements: 25,
+                branches: 23,
+                functions: 18,
+                lines: 26,
+            },
             provider: 'v8',
             reportsDirectory: 'tests/js/coverage',
             reporter: ['text', 'html', 'clover'],

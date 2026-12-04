@@ -32,17 +32,27 @@ import { h } from 'vue'
 export default {
     name: 'Nl2br',
     props: {
-        tag: { type: String, default: 'span' },
-        text: { type: String, default: '' },
+        tag: {
+            /** @type { import('vue').PropType<string | null> } */
+            type: String,
+            default: 'span',
+        },
+        text: {
+            /** @type { import('vue').PropType<string | null> } */
+            type: String,
+            default: '',
+        },
     },
     render() {
-        const lines = (this.text ?? '').split('\n')
+        const text = this.text ?? ''
+        const lines = text.split('\n')
+        /** @type {Array<import('vue').VNode | string>} */
         const children = []
         lines.forEach((line, i) => {
             if (i > 0) children.push(h('br'))
             children.push(line)
         })
-        return h(this.tag, children)
+        return h(this.tag ?? 'span', children)
     },
 }
 </script>

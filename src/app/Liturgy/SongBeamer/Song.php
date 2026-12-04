@@ -33,6 +33,11 @@ namespace App\Liturgy\SongBeamer;
 use App\Liturgy\ItemHelpers\SongItemHelper;
 use App\Models\Liturgy\Item;
 
+/**
+ * Erzeugt eine SNG-Datei für ein Lied samt Urheberrechten, Refrain und ausgewählten Strophen.
+ *
+ * Die Strophenreihenfolge wird zusätzlich für den SongBeamer-Ablaufplan geliefert.
+ */
 class Song extends AbstractSngFile
 {
     /** @var Item */
@@ -41,6 +46,11 @@ class Song extends AbstractSngFile
     /** @var SongItemHelper */
     protected $helper;
 
+    /**
+     * Initialisiert die Lieddatei mit dem Titel aus den Lieddaten des Elements.
+     *
+     * @param  Item  $item  Liturgisches Element mit Lieddaten
+     */
     public function __construct(Item $item)
     {
         $this->item = $item;
@@ -66,11 +76,11 @@ class Song extends AbstractSngFile
             'CCLI' => '-',
         ]);
 
-        if ($author = $this->helper->getTextAuthor()) {
+        if (($author = $this->helper->getTextAuthor()) !== '') {
             $this->addHeader('Author', $author);
         }
 
-        if ($composer = $this->helper->getComposer()) {
+        if (($composer = $this->helper->getComposer()) !== '') {
             $this->addHeader('Melody', $composer);
         }
 
@@ -82,7 +92,7 @@ class Song extends AbstractSngFile
 
         $refrain = $songDetails['refrain'] ?? '';
         $refrain = is_string($refrain) ? $refrain : '';
-        if ($refrain) {
+        if ($refrain !== '') {
             $text .= $this->line('---')
                 .$this->line('Refrain')
                 .$this->wordWrap($refrain);
@@ -103,7 +113,7 @@ class Song extends AbstractSngFile
                 .$this->wordWrap($verseText);
         }
 
-        return utf8_decode($text);
+        return mb_convert_encoding($text, 'ISO-8859-1', 'UTF-8');
     }
 
     /**
@@ -126,12 +136,12 @@ class Song extends AbstractSngFile
     {
         $order = [];
         foreach ($this->helper->getActiveVerses() as $verse) {
-            if ($verse['refrain_before']) {
+            if ((bool) $verse['refrain_before']) {
                 $order[] = 'Refrain';
             }
             $number = $verse['number'] ?? '';
             $order[] = 'Vers '.(is_scalar($number) ? (string) $number : '');
-            if ($verse['refrain_after']) {
+            if ((bool) $verse['refrain_after']) {
                 $order[] = 'Refrain';
             }
         }
@@ -139,11 +149,21 @@ class Song extends AbstractSngFile
         return implode(',', $order);
     }
 
+    /**
+     * Gibt das liturgische Element zurück, aus dem das Lied erzeugt wird.
+     *
+     * @return Item Zugehöriges Element
+     */
     public function getItem(): Item
     {
         return $this->item;
     }
 
+    /**
+     * Setzt das liturgische Element, aus dem das Lied erzeugt wird.
+     *
+     * @param  Item  $item  Neues Element mit Lieddaten
+     */
     public function setItem(Item $item): void
     {
         $this->item = $item;
@@ -159,7 +179,7 @@ class Song extends AbstractSngFile
         $verses = $this->item->data['verses'] ?? '';
         $verses = is_scalar($verses) ? (string) $verses : '';
 
-        return $this->item->title.': '.$this->getTitle().($verses ? ', '.$verses : '');
+        return $this->item->title.': '.$this->getTitle().($verses !== '' ? ', '.$verses : '');
     }
 
     /**

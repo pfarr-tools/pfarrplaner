@@ -2,6 +2,9 @@ import { mount } from '@vue/test-utils'
 import { vi } from 'vitest'
 import VerticalPane from '@/components/Calendar/Pane/Vertical.vue'
 
+/**
+ * Mountet die vertikale Kalenderansicht mit Testprops und API-Mock.
+ */
 function mountVerticalPane(props = {}, apiMock = { get: vi.fn() }) {
     return mount(VerticalPane, {
         props: {
@@ -30,6 +33,9 @@ function mountVerticalPane(props = {}, apiMock = { get: vi.fn() }) {
                 NavButton: true,
             },
             mocks: {
+                /**
+                 * Stellt den API-Mock für den Kalender bereit.
+                 */
                 $api: () => apiMock,
             },
         },
@@ -48,25 +54,30 @@ describe('Calendar vertical pane', () => {
 
     it('loads data from the month API when no initial data is present', async () => {
         const apiMock = {
-            get: vi.fn(() => Promise.resolve({
-                data: {
-                    loadedDate: '2024-02',
+            get: vi.fn(() =>
+                Promise.resolve({
                     data: {
-                        '2024-02-04': {
-                            date: '2024-02-04',
-                            liturgy: {},
-                            absences: [],
-                            services: { 1: [{ id: 11, titleText: 'Abendgottesdienst' }] },
+                        loadedDate: '2024-02',
+                        data: {
+                            '2024-02-04': {
+                                date: '2024-02-04',
+                                liturgy: {},
+                                absences: [],
+                                services: { 1: [{ id: 11, titleText: 'Abendgottesdienst' }] },
+                            },
                         },
                     },
-                },
-            })),
+                }),
+            ),
         }
 
-        const wrapper = mountVerticalPane({
-            date: '2024-02',
-            initialData: null,
-        }, apiMock)
+        const wrapper = mountVerticalPane(
+            {
+                date: '2024-02',
+                initialData: null,
+            },
+            apiMock,
+        )
 
         await Promise.resolve()
         await Promise.resolve()
@@ -82,25 +93,31 @@ describe('Calendar vertical pane', () => {
 
     it('reloads the current month after a browser realtime event', async () => {
         const apiMock = {
-            get: vi.fn(() => Promise.resolve({
-                data: {
-                    loadedDate: '2024-01',
+            get: vi.fn(() =>
+                Promise.resolve({
                     data: {
-                        '2024-01-20': {
-                            date: '2024-01-20',
-                            liturgy: {},
-                            absences: [],
-                            services: { 1: [{ id: 7, titleText: 'Aktualisierter Gottesdienst' }] },
+                        loadedDate: '2024-01',
+                        data: {
+                            '2024-01-20': {
+                                date: '2024-01-20',
+                                liturgy: {},
+                                absences: [],
+                                services: {
+                                    1: [{ id: 7, titleText: 'Aktualisierter Gottesdienst' }],
+                                },
+                            },
                         },
                     },
-                },
-            })),
+                }),
+            ),
         }
         const wrapper = mountVerticalPane({}, apiMock)
 
-        window.dispatchEvent(new CustomEvent('pfarrplaner:service-changed', {
-            detail: { change: 'updated', serviceId: 7, date: '2024-01-14' },
-        }))
+        window.dispatchEvent(
+            new CustomEvent('pfarrplaner:service-changed', {
+                detail: { change: 'updated', serviceId: 7, date: '2024-01-14' },
+            }),
+        )
         await Promise.resolve()
         await Promise.resolve()
 
@@ -116,9 +133,16 @@ describe('Calendar vertical pane', () => {
         const apiMock = { get: vi.fn() }
         const wrapper = mountVerticalPane({}, apiMock)
 
-        window.dispatchEvent(new CustomEvent('pfarrplaner:service-changed', {
-            detail: { change: 'updated', serviceId: 7, date: '2024-02-20', oldDate: '2024-02-20' },
-        }))
+        window.dispatchEvent(
+            new CustomEvent('pfarrplaner:service-changed', {
+                detail: {
+                    change: 'updated',
+                    serviceId: 7,
+                    date: '2024-02-20',
+                    oldDate: '2024-02-20',
+                },
+            }),
+        )
         await Promise.resolve()
 
         expect(apiMock.get).not.toHaveBeenCalled()
@@ -127,15 +151,24 @@ describe('Calendar vertical pane', () => {
 
     it('reloads when a service moves into or out of the displayed month', async () => {
         const apiMock = {
-            get: vi.fn(() => Promise.resolve({
-                data: { loadedDate: '2024-01', data: {} },
-            })),
+            get: vi.fn(() =>
+                Promise.resolve({
+                    data: { loadedDate: '2024-01', data: {} },
+                }),
+            ),
         }
         const wrapper = mountVerticalPane({}, apiMock)
 
-        window.dispatchEvent(new CustomEvent('pfarrplaner:service-changed', {
-            detail: { change: 'updated', serviceId: 7, date: '2024-02-20', oldDate: '2024-01-20' },
-        }))
+        window.dispatchEvent(
+            new CustomEvent('pfarrplaner:service-changed', {
+                detail: {
+                    change: 'updated',
+                    serviceId: 7,
+                    date: '2024-02-20',
+                    oldDate: '2024-01-20',
+                },
+            }),
+        )
         await Promise.resolve()
         await Promise.resolve()
 
@@ -145,21 +178,25 @@ describe('Calendar vertical pane', () => {
 
     it('preserves the scroll position when reloading the current month', async () => {
         const apiMock = {
-            get: vi.fn(() => Promise.resolve({
-                data: {
-                    loadedDate: '2024-01',
-                    data: {},
-                },
-            })),
+            get: vi.fn(() =>
+                Promise.resolve({
+                    data: {
+                        loadedDate: '2024-01',
+                        data: {},
+                    },
+                }),
+            ),
         }
         const wrapper = mountVerticalPane({}, apiMock)
         const scrollContainer = wrapper.find('.calendar-grid-wrapper').element
         scrollContainer.scrollTop = 321
         scrollContainer.scrollLeft = 17
 
-        window.dispatchEvent(new CustomEvent('pfarrplaner:service-changed', {
-            detail: { change: 'updated', serviceId: 7, date: '2024-01-14' },
-        }))
+        window.dispatchEvent(
+            new CustomEvent('pfarrplaner:service-changed', {
+                detail: { change: 'updated', serviceId: 7, date: '2024-01-14' },
+            }),
+        )
         await Promise.resolve()
         await Promise.resolve()
         await wrapper.vm.$nextTick()
@@ -175,24 +212,22 @@ describe('Calendar vertical pane', () => {
         const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
         const wrapper = mountVerticalPane({}, apiMock)
 
-        window.dispatchEvent(new CustomEvent('pfarrplaner:service-changed', {
-            detail: { change: 'updated', serviceId: 7, date: '2024-01-14' },
-        }))
+        window.dispatchEvent(
+            new CustomEvent('pfarrplaner:service-changed', {
+                detail: { change: 'updated', serviceId: 7, date: '2024-01-14' },
+            }),
+        )
         await Promise.resolve()
         await Promise.resolve()
 
-        expect(consoleError).toHaveBeenCalledWith(
-            '[Pfarrplaner] Calendar month refresh failed',
-            {
-                date: '2024-01',
-                error,
-                status: undefined,
-                url: undefined,
-                responseData: undefined,
-            },
-        )
+        expect(consoleError).toHaveBeenCalledWith('[Pfarrplaner] Calendar month refresh failed', {
+            date: '2024-01',
+            error,
+            status: undefined,
+            url: undefined,
+            responseData: undefined,
+        })
         consoleError.mockRestore()
         wrapper.unmount()
     })
-
 })

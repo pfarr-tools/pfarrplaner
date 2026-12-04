@@ -32,6 +32,9 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
+/**
+ * Fügt Sitzbereichen eine Priorität für die Sortierung im Sitzplan hinzu; der Standardwert ist 100.
+ */
 class AddPriorityToSeatingSections extends Migration
 {
     /**

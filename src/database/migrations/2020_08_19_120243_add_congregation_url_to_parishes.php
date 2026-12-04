@@ -32,6 +32,11 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
+/**
+ * Ergänzt Kirchengemeinden um eine optionale Website-Adresse.
+ *
+ * Die Adresse erscheint in gedruckten und digitalen Veröffentlichungen.
+ */
 class AddCongregationUrlToParishes extends Migration
 {
     /**

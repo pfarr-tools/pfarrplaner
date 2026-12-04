@@ -40,6 +40,13 @@ class CommentFactory extends Factory
 {
     protected $model = Comment::class;
 
+    /**
+     * Erzeugt einen nicht privaten Kommentar mit zufälligem Text zu einem neu angelegten Gottesdienst.
+     *
+     * Seiteneffekt: Der kommentierte Gottesdienst wird über seine Factory angelegt.
+     *
+     * @return array<string, mixed> Attribute für einen Kommentar
+     */
     public function definition()
     {
         $commentable = Service::factory()->create();

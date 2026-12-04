@@ -40,12 +40,14 @@ class PsalmUnitTest extends TestCase
     public function test_psalm_title_is_required(): void
     {
         $psalm = Psalm::factory()->create(['title' => 'Test Psalm']);
-        $this->assertEquals('Test Psalm', $psalm->fresh()->title);
+        $psalm->refresh();
+        $this->assertEquals('Test Psalm', $psalm->title);
     }
 
     public function test_psalm_extends_abstract_model(): void
     {
-        $this->assertTrue(is_subclass_of(Psalm::class, AbstractModel::class));
+        $parents = class_parents(Psalm::class);
+        $this->assertContains(AbstractModel::class, is_array($parents) ? $parents : []);
     }
 
     public function test_psalm_controller_classes_exist(): void
@@ -67,7 +69,9 @@ class PsalmUnitTest extends TestCase
         $user = User::factory()->create();
         $user->assignRole(RoleService::ROLE_SUPER_ADMIN);
 
-        $psalm = app(Psalm::getContractName('create'))->create($user, ['title' => 'Psalm 23']);
+        /** @var CreatePsalm $createAction Aufgelöste Erzeugungs-Aktion des Psalms. */
+        $createAction = app(Psalm::getContractName('create'));
+        $psalm = $createAction->create($user, ['title' => 'Psalm 23']);
 
         $this->assertSame('Psalm 23', $psalm->title);
         Event::assertDispatched(CreatedPsalm::class);
@@ -80,7 +84,9 @@ class PsalmUnitTest extends TestCase
         $user->assignRole(RoleService::ROLE_SUPER_ADMIN);
         $psalm = Psalm::factory()->create(['title' => 'Alt']);
 
-        $updated = app(Psalm::getContractName('update'))->update($user, $psalm, ['title' => 'Neu']);
+        /** @var UpdatePsalm $updateAction Aufgelöste Änderungs-Aktion des Psalms. */
+        $updateAction = app(Psalm::getContractName('update'));
+        $updated = $updateAction->update($user, $psalm, ['title' => 'Neu']);
 
         $this->assertSame('Neu', $updated->title);
         Event::assertDispatched(UpdatedPsalm::class);
@@ -93,7 +99,9 @@ class PsalmUnitTest extends TestCase
         $user->assignRole(RoleService::ROLE_SUPER_ADMIN);
         $psalm = Psalm::factory()->create();
 
-        $result = app(Psalm::getContractName('delete'))->delete($user, $psalm);
+        /** @var DeletePsalm $deleteAction Aufgelöste Lösch-Aktion des Psalms. */
+        $deleteAction = app(Psalm::getContractName('delete'));
+        $result = $deleteAction->delete($user, $psalm);
 
         $this->assertTrue($result);
         $this->assertCount(0, Psalm::all());

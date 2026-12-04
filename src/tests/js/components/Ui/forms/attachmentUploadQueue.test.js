@@ -5,6 +5,9 @@ import {
     duplicateUploadItem,
 } from '@/components/Ui/forms/attachmentUploadQueue.js'
 
+/**
+ * Erzeugt eine Testdatei mit Name und MIME-Typ.
+ */
 const file = (name, type = 'image/jpeg') => new File(['data'], name, { type })
 
 describe('attachment upload queue', () => {
@@ -29,8 +32,8 @@ describe('attachment upload queue', () => {
         const queue = appendFiles([], [file('one.jpg'), file('two.pdf', 'application/pdf')])
 
         expect(queue).toHaveLength(2)
-        expect(queue.map(item => item.file.name)).toEqual(['one.jpg', 'two.pdf'])
-        expect(new Set(queue.map(item => item.id)).size).toBe(2)
+        expect(queue.map((item) => item.file.name)).toEqual(['one.jpg', 'two.pdf'])
+        expect(new Set(queue.map((item) => item.id)).size).toBe(2)
     })
 
     it('duplicates a source as an independent variant', () => {

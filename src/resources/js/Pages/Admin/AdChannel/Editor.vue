@@ -27,54 +27,112 @@
   -->
 
 <template>
-    <admin-layout :title="myAdChannel.name ? myAdChannel.name + ' bearbeiten' : 'Neuer Werbekanal'">
-        <template v-slot:navbar-left>
-            <save-button @click="saveAdChannel" />
-            <nav-button
+    <admin-layout :title="adChannelName ? adChannelName + ' bearbeiten' : 'Neuer Werbekanal'">
+        <template #navbar-left>
+            <SaveButton @click="saveAdChannel" />
+            <NavButton
+                v-if="adChannelId"
                 class="ms-1"
-                v-if="myAdChannel.id"
-                @click="deleteAdChannel"
                 type="danger"
                 title="Werbekanal löschen"
                 icon="mdi mdi-delete"
-                >Löschen</nav-button
+                @click="deleteAdChannel"
             >
+                Löschen
+            </NavButton>
         </template>
-        <form-input
+        <FormInput
+            :model-value="
+                typeof myAdChannel['name'] === 'string' || typeof myAdChannel['name'] === 'number'
+                    ? myAdChannel['name']
+                    : null
+            "
             name="name"
             label="Bezeichnung"
-            v-model="myAdChannel.name"
+            @update:model-value="myAdChannel['name'] = $event"
         />
     </admin-layout>
 </template>
 
 <script>
-import FormInput from '../../../components/Ui/forms/FormInput'
-import SaveButton from '../../../components/Ui/buttons/SaveButton'
-import NavButton from '../../../components/Ui/buttons/NavButton'
+import FormInput from '../../../components/Ui/forms/FormInput.vue'
+import SaveButton from '../../../components/Ui/buttons/SaveButton.vue'
+import NavButton from '../../../components/Ui/buttons/NavButton.vue'
 export default {
     name: 'Editor',
     components: { NavButton, SaveButton, FormInput },
-    props: ['adChannel', 'city'],
+    props: {
+        adChannel: {
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
+            type: Object,
+            default: null,
+        },
+        city: {
+            type: Object,
+            default: null,
+        },
+    },
     data() {
         return {
-            myAdChannel: this.adChannel || { name: '', city_id: this.city ? this.city.id : null },
+            myAdChannel: this.adChannel || {
+                name: '',
+                city_id: this.city && typeof this.city === 'object' ? this.city['id'] : null,
+            },
         }
+    },
+    computed: {
+        /**
+         * Liefert den Bezeichnungstext des Werbekanals für die Kopfzeile.
+         *
+         * @returns {string} Bezeichnung des Werbekanals.
+         */
+        adChannelName() {
+            const name = this.myAdChannel['name']
+            return typeof name === 'string' ? name : ''
+        },
+        /**
+         * Liefert die Kennung des Werbekanals, sofern er gespeichert ist.
+         *
+         * @returns {string | number | undefined} Kennung des Werbekanals.
+         */
+        adChannelId() {
+            const id = this.myAdChannel['id']
+            return typeof id === 'string' || typeof id === 'number' ? id : undefined
+        },
     },
     methods: {
         saveAdChannel() {
-            if (this.myAdChannel.id) {
+            if (this.adChannelId !== undefined) {
                 this.$inertia.patch(
-                    route('admin.adchannel.update', this.myAdChannel.id),
-                    this.myAdChannel,
+                    route(
+                        'admin.adchannel.update',
+                        /** @type {Record<string, unknown>} */ (
+                            /** @type {unknown} */ (this.adChannelId)
+                        ),
+                    ),
+                    /** @type {import('@inertiajs/core').RequestPayload} */ (
+                        /** @type {unknown} */ (this.myAdChannel)
+                    ),
                 )
             } else {
-                this.$inertia.post(route('admin.adchannels.store'), this.myAdChannel)
+                this.$inertia.post(
+                    route('admin.adchannels.store'),
+                    /** @type {import('@inertiajs/core').RequestPayload} */ (
+                        /** @type {unknown} */ (this.myAdChannel)
+                    ),
+                )
             }
         },
         deleteAdChannel() {
             if (!confirm('Willst du diesen Werbekanal wirklich komplett löschen?')) return
-            this.$inertia.delete(route('admin.adchannel.destroy', this.myAdChannel.id))
+            this.$inertia.delete(
+                route(
+                    'admin.adchannel.destroy',
+                    /** @type {Record<string, unknown>} */ (
+                        /** @type {unknown} */ (this.adChannelId)
+                    ),
+                ),
+            )
         },
     },
 }

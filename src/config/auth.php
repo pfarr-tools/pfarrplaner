@@ -79,6 +79,66 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Anti-Automation Limits
+    |--------------------------------------------------------------------------
+    |
+    | Zusätzliche, konfigurierbare Ratenlimits für sicherheitsrelevante
+    | Endpunkte. Die Werte werden von der Middleware
+    | App\Http\Middleware\ThrottleSensitiveEndpoints zur Laufzeit gelesen.
+    | Enge Limits einzelner Routen (Anmeldung, Passkeys, CSP-Report) bleiben
+    | davon unberührt; diese Werte wirken zusätzlich und greifen nur für die
+    | hier aufgeführten Kategorien. Ein Wert unter 1 deaktiviert die Kategorie.
+    |
+    */
+
+    'anti_automation' => [
+        'enabled' => env('ANTI_AUTOMATION_ENABLED', true),
+        'limits' => [
+            'login' => [
+                'attempts' => (int) env('LOGIN_RATE_LIMIT', 60),
+                'decay_seconds' => 60,
+            ],
+            'offering' => [
+                'attempts' => (int) env('OFFERING_RATE_LIMIT', 60),
+                'decay_seconds' => 60,
+            ],
+            'registration' => [
+                'attempts' => (int) env('REGISTRATION_RATE_LIMIT', 60),
+                'decay_seconds' => 60,
+            ],
+            'api_read' => [
+                'attempts' => (int) env('API_READ_RATE_LIMIT', 600),
+                'decay_seconds' => 60,
+            ],
+            'api_write' => [
+                'attempts' => (int) env('API_WRITE_RATE_LIMIT', 120),
+                'decay_seconds' => 60,
+            ],
+        ],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Rotation des Legacy-API-Tokens
+    |--------------------------------------------------------------------------
+    |
+    | Beim ersten Bearer-Header-Login mit einem Legacy-`api_token` wird ein
+    | persönliches Sanctum-Token ausgestellt und im Antwort-Header
+    | `X-Rotated-Api-Token` einmalig im Klartext geliefert. Der alte Wert bleibt
+    | während der Gnadenfrist gültig und wird danach abgelehnt. Der Name des
+    | rotierten Tokens entspricht dem der manuellen Rotation im Tokenbereich.
+    |
+    */
+
+    'api_token_rotation' => [
+        'enabled' => env('API_TOKEN_ROTATION_ENABLED', true),
+        'grace_minutes' => (int) env('API_TOKEN_ROTATION_GRACE_MINUTES', 10080),
+        'header' => 'X-Rotated-Api-Token',
+        'token_name' => 'API-Token',
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | User Providers
     |--------------------------------------------------------------------------
     |

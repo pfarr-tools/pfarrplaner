@@ -44,18 +44,29 @@ class PoolmasterController extends AbstractCRUDController
 {
     protected string $modelClass = Poolmaster::class;
 
+    /**
+     * Liefert die Daten für den Poolmaster-Editor.
+     *
+     * Der Benutzer wird aus der Anfrage oder dem vorhandenen Modell ermittelt;
+     * ohne Benutzer bricht die Anfrage mit HTTP 404 ab. Jahr und Monat für die
+     * Monatsansicht stammen aus der Anfrage oder vom aktuellen Datum.
+     *
+     * @param  Request  $request  Anfrage mit den optionalen Parametern user, year und month.
+     * @param  Poolmaster|null  $model  Zu bearbeitender Poolmaster oder null.
+     * @return array<string, mixed> Daten mit date, user und pools.
+     */
     protected function getResourcesForEditor(Request $request, $model = null): array
     {
-        $user = $request->get('user', $model ? $model->user_id : null);
-        if (! $user) {
+        $user = $request->input('user', $model !== null ? $model->user_id : null);
+        if (! (bool) $user) {
             abort(404);
         }
 
         $user = User::query()->whereKey($user)->firstOrFail();
         $pools = $user->pools;
 
-        $year = $request->get('year', Carbon::now()->year);
-        $month = $request->get('month', Carbon::now()->month);
+        $year = $request->input('year', Carbon::now()->year);
+        $month = $request->input('month', Carbon::now()->month);
         $date = Carbon::parse(sprintf(
             '%s-%s-01',
             is_scalar($year) ? $year : Carbon::now()->year,

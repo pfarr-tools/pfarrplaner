@@ -47,14 +47,15 @@
         <div v-else>
             <div v-if="check.length > 0">
                 <h3>Zur Überprüfung</h3>
-                <fake-table
+                <FakeTable
                     :columns="[3, 3, 3, 3]"
                     :headers="['Benutzer', 'Beschreibung', '', '']"
                     collapsed-header="Abwesenheiten"
                 >
                     <div
-                        class="row mb-3 p-1"
                         v-for="absence in myCheckableAbsences"
+                        :key="absence.id"
+                        class="row mb-3 p-1"
                     >
                         <div class="col-md-3">
                             <b>{{ absence.user.name }}</b
@@ -67,9 +68,9 @@
                             {{ moment(absence.from).locale('de').format('DD.MM.YYYY') }} -
                             {{ moment(absence.to).locale('de').format('DD.MM.YYYY') }}
                         </div>
-                        <div class="col-md-3"></div>
+                        <div class="col-md-3" />
                         <div class="col-md-3 text-end">
-                            <nav-button
+                            <NavButton
                                 v-if="!absence.checking"
                                 type="success"
                                 icon="mdi mdi-check"
@@ -81,15 +82,15 @@
                                 v-else
                                 class="mdi mdi-spin mdi-loading"
                                 title="Wird als überprüft markiert..."
-                            ></span>
-                            <nav-button
+                            />
+                            <NavButton
                                 type="primary"
                                 icon="mdi mdi-pencil"
                                 title="Zur Überprüfung des Antrags"
                                 force-icon
                                 @click="editAbsence(absence)"
                             />
-                            <nav-button
+                            <NavButton
                                 type="danger"
                                 icon="mdi mdi-delete"
                                 title="Antrag kommentarlos löschen"
@@ -98,19 +99,20 @@
                             />
                         </div>
                     </div>
-                </fake-table>
+                </FakeTable>
             </div>
             <div v-if="approve.length > 0">
                 <hr v-if="check.length > 0" />
                 <h3>Zur Genehmigung</h3>
-                <fake-table
+                <FakeTable
                     :columns="[3, 3, 3, 3]"
                     :headers="['Benutzer', 'Beschreibung', 'Status', '']"
                     collapsed-header="Abwesenheiten"
                 >
                     <div
-                        class="row mb-3 p-1"
                         v-for="absence in myApprovableAbsences"
+                        :key="absence.id"
+                        class="row mb-3 p-1"
                     >
                         <div class="col-md-3">
                             <b>{{ absence.user.name }}</b
@@ -124,7 +126,7 @@
                             {{ moment(absence.to).locale('de').format('DD.MM.YYYY') }}
                         </div>
                         <div class="col-md-3">
-                            <checked-process-item check="1">
+                            <CheckedProcessItem :check="true">
                                 <template #positive>
                                     Überprüft
                                     <span v-if="absence.checked_at">
@@ -144,10 +146,10 @@
                                         >von {{ absence.checked_by.name }}</span
                                     >
                                 </template>
-                            </checked-process-item>
+                            </CheckedProcessItem>
                         </div>
                         <div class="col-md-3 text-end">
-                            <nav-button
+                            <NavButton
                                 v-if="!absence.approving"
                                 type="success"
                                 icon="mdi mdi-check"
@@ -159,8 +161,8 @@
                                 v-else
                                 class="mdi mdi-spin mdi-loading"
                                 title="Wird als genehmigt markiert..."
-                            ></span>
-                            <nav-button
+                            />
+                            <NavButton
                                 type="primary"
                                 icon="mdi mdi-pencil"
                                 title="Zur Genehmigung des Antrags"
@@ -169,31 +171,83 @@
                             />
                         </div>
                     </div>
-                </fake-table>
+                </FakeTable>
             </div>
         </div>
     </div>
 </template>
 
 <script>
-import FakeTable from '../Ui/FakeTable'
-import NavButton from '../Ui/buttons/NavButton'
-import CheckedProcessItem from '../Ui/elements/CheckedProcessItem'
+import FakeTable from '../Ui/FakeTable.vue'
+import NavButton from '../Ui/buttons/NavButton.vue'
+import CheckedProcessItem from '../Ui/elements/CheckedProcessItem.vue'
 
 export default {
     name: 'AbsenceRequestsTab',
     components: { CheckedProcessItem, NavButton, FakeTable },
-    props: ['title', 'description', 'user', 'settings', 'check', 'approve', 'count', 'config'],
-    data() {
-        let myCheckableAbsences = this.check
-        let myApprovableAbsences = this.approve
+    props: {
+        title: {
+            /** @type { import('vue').PropType<string | null> } */
+            type: String,
+            default: '',
+        },
+        description: {
+            /** @type { import('vue').PropType<string | null> } */
+            type: String,
+            default: '',
+        },
+        user: {
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
+            type: Object,
+            /** Liefert ein leeres Objekt als Standardwert. */
+            default: () => ({}),
+        },
+        settings: {
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
+            type: Object,
+            /** Liefert ein leeres Objekt als Standardwert. */
+            default: () => ({}),
+        },
+        check: {
+            /** @type {import('vue').PropType<import('./homeScreenTypes').AbsenceRequest[]>} */
+            type: Array,
 
-        for (let id in myCheckableAbsences) {
-            myCheckableAbsences[id].checking = false
-        }
-        for (let id in myApprovableAbsences) {
-            myApprovableAbsences[id].approving = false
-        }
+            /**
+             * Standardwert für die Liste der zu prüfenden Abwesenheitsanträge.
+             */
+            default: () => [],
+        },
+        approve: {
+            /** @type {import('vue').PropType<import('./homeScreenTypes').AbsenceRequest[]>} */
+            type: Array,
+
+            /**
+             * Standardwert für die Liste der zu genehmigenden Abwesenheitsanträge.
+             */
+            default: () => [],
+        },
+        count: {
+            /** @type {import('vue').PropType<number | null>} */
+            type: Number,
+            default: 0,
+        },
+        config: {
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
+            type: Object,
+            /** Liefert ein leeres Objekt als Standardwert. */
+            default: () => ({}),
+        },
+    },
+    data() {
+        const myCheckableAbsences = this.check
+        const myApprovableAbsences = this.approve
+
+        myCheckableAbsences.forEach((absence) => {
+            absence.checking = false
+        })
+        myApprovableAbsences.forEach((absence) => {
+            absence.approving = false
+        })
 
         return {
             myCheckableAbsences,
@@ -202,26 +256,50 @@ export default {
     },
     methods: {
         /**
-         * Mark an absence as being checked and persist that state.
+         * Stellt den cookie-authentifizierten HTTP-Client des API-Mixins bereit.
          *
-         * @param {object} absence Absence request to check.
+         * @returns {import('axios').AxiosInstance} Authentifizierter HTTP-Client.
+         */
+        apiClient() {
+            return /** @type {import('../Calendar/calendarTypes').CalendarApiClient} */ (
+                /** @type {unknown} */ (this.$api)
+            )()
+        },
+        /**
+         * Markiert einen Urlaubsantrag als in Prüfung.
+         *
+         * @param {import('./homeScreenTypes').AbsenceRequest} absence Zu prüfender Antrag.
+         * @returns {void}
          */
         checkAbsence(absence) {
             absence.checking = true
             this.forceChecked(absence)
         },
         /**
-         * Mark an absence as being approved and persist that state.
+         * Markiert einen Urlaubsantrag als in Genehmigung.
          *
-         * @param {object} absence Absence request to approve.
+         * @param {import('./homeScreenTypes').AbsenceRequest} absence Zu genehmigender Antrag.
+         * @returns {void}
          */
         approveAbsence(absence) {
             absence.approving = true
             this.forceApproved(absence)
         },
+        /**
+         * Öffnet die Bearbeitung eines Urlaubsantrags.
+         *
+         * @param {import('./homeScreenTypes').AbsenceRequest} absence Antrag.
+         * @returns {void}
+         */
         editAbsence(absence) {
-            this.$inertia.get(route('absence.edit', absence.id))
+            this.$inertia.get(route('absence.edit', [absence.id]))
         },
+        /**
+         * Löscht einen Urlaubsantrag nach Rückfrage.
+         *
+         * @param {import('./homeScreenTypes').AbsenceRequest} absence Antrag.
+         * @returns {void}
+         */
         deleteAbsence(absence) {
             if (
                 !confirm(
@@ -229,44 +307,56 @@ export default {
                 )
             )
                 return
-            this.$api()
+            this.apiClient()
                 .delete(
                     route('api.absence.destroy', {
                         absence: absence.id,
                     }),
                 )
-                .then((response) => {
+                .then((_response) => {
                     this.myCheckableAbsences = this.myCheckableAbsences.filter(
-                        (item) => item.id != absence.id,
+                        (item) => String(item.id) !== String(absence.id),
                     )
                     this.myApprovableAbsences = this.myApprovableAbsences.filter(
-                        (item) => item.id != absence.id,
+                        (item) => String(item.id) !== String(absence.id),
                     )
                 })
         },
+        /**
+         * Setzt den Prüfstatus eines Antrags serverseitig.
+         *
+         * @param {import('./homeScreenTypes').AbsenceRequest} absence Antrag.
+         * @returns {void}
+         */
         forceChecked(absence) {
-            this.$api()
+            this.apiClient()
                 .post(
                     route('api.absence.set-checked', {
                         absence: absence.id,
                     }),
                 )
-                .then((response) => {
+                .then((_response) => {
                     this.myCheckableAbsences = this.myCheckableAbsences.filter(
-                        (item) => item.id != absence.id,
+                        (item) => String(item.id) !== String(absence.id),
                     )
                 })
         },
+        /**
+         * Setzt den Genehmigungsstatus eines Antrags serverseitig.
+         *
+         * @param {import('./homeScreenTypes').AbsenceRequest} absence Antrag.
+         * @returns {void}
+         */
         forceApproved(absence) {
-            this.$api()
+            this.apiClient()
                 .post(
                     route('api.absence.set-approved', {
                         absence: absence.id,
                     }),
                 )
-                .then((response) => {
+                .then((_response) => {
                     this.myApprovableAbsences = this.myApprovableAbsences.filter(
-                        (item) => item.id != absence.id,
+                        (item) => String(item.id) !== String(absence.id),
                     )
                 })
         },

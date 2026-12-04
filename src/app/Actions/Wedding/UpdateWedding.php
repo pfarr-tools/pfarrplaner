@@ -23,12 +23,25 @@ use App\Models\Service;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
 
+/**
+ * Aktualisiert eine Trauung und die Standardwerte ihres Gottesdienstes.
+ *
+ * Die Eingaben werden normalisiert und validiert, die Schreibrechte für den
+ * Gottesdienst geprüft und anschließend ein ServiceUpdated- sowie ein
+ * UpdatedWedding-Ereignis ausgelöst.
+ */
 class UpdateWedding extends AbstractUpdateAction implements UpdatesWeddings
 {
     use NormalizesWeddingData;
 
     protected string $redirectUrl = '';
 
+    /**
+     * Gibt die gemerkte Zielroute oder die Startseite zurück.
+     *
+     * Bei einem zugeordneten Gottesdienst verweist die Route auf dessen
+     * Bearbeitungsseite mit dem Reiter für Riten.
+     */
     public function redirectTo(): string
     {
         return $this->redirectUrl ?: route('home');
@@ -50,7 +63,7 @@ class UpdateWedding extends AbstractUpdateAction implements UpdatesWeddings
         $validated = Validator::make($input, Wedding::$validationRules)->validateWithBag('updateWedding');
 
         $wedding->update($this->normalizeValidatedInput($validated));
-        if ($wedding->service) {
+        if ($wedding->service !== null) {
             $wedding->service->setDefaultOfferingValues();
             $wedding->service->save();
             ServiceUpdated::dispatch($wedding->service, $wedding->service->participants);
@@ -66,7 +79,13 @@ class UpdateWedding extends AbstractUpdateAction implements UpdatesWeddings
     }
 
     /**
-     * @param  Service  $service  Service to derive the slug from.\n     * @return string
+     * Ermittelt den URL-Schlüssel des Gottesdienstes für die Zielroute.
+     *
+     * Fehlt ein vorhandener Schlüssel, wird er am Gottesdienst erzeugt und
+     * damit dauerhaft gespeichert.
+     *
+     * @param  Service  $service  Gottesdienst, dessen Schlüssel benötigt wird.
+     * @return string URL-Schlüssel des Gottesdienstes.
      */
     protected function getServiceSlug(Service $service): string
     {

@@ -20,6 +20,7 @@ use App\Models\Places\City;
 use App\Models\Service;
 use App\Services\RoleService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
 class UserDuplicatesFeatureTest extends TestCase
@@ -39,19 +40,19 @@ class UserDuplicatesFeatureTest extends TestCase
         $this->regularUser = User::factory()->create();
     }
 
-    public function test_super_admin_can_access_find_duplicates()
+    public function test_super_admin_can_access_find_duplicates(): void
     {
         $response = $this->actingAs($this->superAdmin)->get(route('users.duplicates'));
         $response->assertStatus(200);
     }
 
-    public function test_non_super_admin_cannot_access_find_duplicates()
+    public function test_non_super_admin_cannot_access_find_duplicates(): void
     {
         $response = $this->actingAs($this->regularUser)->get(route('users.duplicates'));
         $response->assertStatus(403);
     }
 
-    public function test_super_admin_can_post_fix_duplicates()
+    public function test_super_admin_can_post_fix_duplicates(): void
     {
         $source = User::factory()->create();
         $target = User::factory()->create();
@@ -62,7 +63,7 @@ class UserDuplicatesFeatureTest extends TestCase
         $response->assertRedirect(route('users.index'));
     }
 
-    public function test_non_super_admin_cannot_post_fix_duplicates()
+    public function test_non_super_admin_cannot_post_fix_duplicates(): void
     {
         $source = User::factory()->create();
         $target = User::factory()->create();
@@ -73,7 +74,7 @@ class UserDuplicatesFeatureTest extends TestCase
         $response->assertStatus(403);
     }
 
-    public function test_fix_duplicates_merges_users_and_deletes_source()
+    public function test_fix_duplicates_merges_users_and_deletes_source(): void
     {
         $source = User::factory()->create(['first_name' => 'Max', 'last_name' => 'Mustermann']);
         $target = User::factory()->create(['first_name' => 'Max', 'last_name' => 'Mustermann']);
@@ -86,7 +87,7 @@ class UserDuplicatesFeatureTest extends TestCase
         $this->assertDatabaseHas('users', ['id' => $target->id]);
     }
 
-    public function test_fix_duplicates_transfers_participants()
+    public function test_fix_duplicates_transfers_participants(): void
     {
         $source = User::factory()->create();
         $target = User::factory()->create();
@@ -103,7 +104,7 @@ class UserDuplicatesFeatureTest extends TestCase
         $this->assertEquals(0, Participant::where('user_id', $source->id)->count());
     }
 
-    public function test_fix_duplicates_transfers_absences()
+    public function test_fix_duplicates_transfers_absences(): void
     {
         $source = User::factory()->create();
         $target = User::factory()->create();
@@ -117,7 +118,7 @@ class UserDuplicatesFeatureTest extends TestCase
         $this->assertEquals(0, Absence::where('user_id', $source->id)->count());
     }
 
-    public function test_fix_duplicates_handles_non_existent_source_gracefully()
+    public function test_fix_duplicates_handles_non_existent_source_gracefully(): void
     {
         $target = User::factory()->create();
         $nonExistentId = 99999;
@@ -129,7 +130,7 @@ class UserDuplicatesFeatureTest extends TestCase
         $this->assertDatabaseHas('users', ['id' => $target->id]);
     }
 
-    public function test_fix_duplicates_handles_non_existent_target_gracefully()
+    public function test_fix_duplicates_handles_non_existent_target_gracefully(): void
     {
         $source = User::factory()->create();
         $nonExistentTargetId = 99999;
@@ -141,7 +142,7 @@ class UserDuplicatesFeatureTest extends TestCase
         $this->assertDatabaseHas('users', ['id' => $source->id]);
     }
 
-    public function test_fix_duplicates_skips_self_merge()
+    public function test_fix_duplicates_skips_self_merge(): void
     {
         $user = User::factory()->create();
 
@@ -152,7 +153,7 @@ class UserDuplicatesFeatureTest extends TestCase
         $this->assertDatabaseHas('users', ['id' => $user->id]);
     }
 
-    public function test_fix_duplicates_merges_multiple_sources_into_one_target()
+    public function test_fix_duplicates_merges_multiple_sources_into_one_target(): void
     {
         $target = User::factory()->create();
         $sourceA = User::factory()->create();
@@ -166,7 +167,7 @@ class UserDuplicatesFeatureTest extends TestCase
         $this->assertDatabaseMissing('users', ['id' => $sourceB->id]);
     }
 
-    public function test_find_duplicates_groups_users_with_same_name()
+    public function test_find_duplicates_groups_users_with_same_name(): void
     {
         User::factory()->create(['first_name' => 'Erika', 'last_name' => 'Musterfrau']);
         User::factory()->create(['first_name' => 'Erika', 'last_name' => 'Musterfrau']);
@@ -175,7 +176,7 @@ class UserDuplicatesFeatureTest extends TestCase
         $response = $this->actingAs($this->superAdmin)->get(route('users.duplicates'));
 
         $response->assertStatus(200);
-        $response->assertInertia(fn ($page) => $page
+        $response->assertInertia(fn (Assert $page) => $page
             ->component('Admin/User/DuplicatesWizard')
             ->has('possibleDuplicates')
             ->has('withoutDuplicates')

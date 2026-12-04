@@ -82,11 +82,9 @@
                 <a class="dropdown-item" href="{{ route('user.profile') }}">
                     Mein Profil
                 </a>
-                <a class="dropdown-item" href="{{ route('logout') }}"
-                    onclick="event.preventDefault();
-                                                     document.getElementById('logout-form').submit();">
+                <button type="submit" form="logout-form" class="dropdown-item">
                     {{ __('Logout') }}
-                </a>
+                </button>
 
                 <form id="logout-form" action="{{ route('logout') }}" method="POST" style="display: none;">
                     @csrf

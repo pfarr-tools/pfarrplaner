@@ -28,88 +28,95 @@
 
 <template>
     <admin-layout title="HTML-Code für eine Liste von Gottesdiensten erstellen">
-        <template v-slot:navbar-left>
-            <save-button
+        <template #navbar-left>
+            <SaveButton
                 label="Erstellen"
                 title="HTML-Code für eine Liste von Gottesdiensten erstellen"
                 @click="renderReport"
             />
         </template>
-        <form-selectize
+        <FormSelectize
+            v-model="myForm.listType"
             name="listType"
             label="Art der Liste"
             :options="myTables"
-            v-model="myForm.listType"
         />
         <div :key="myForm.listType">
-            <form-selectize
+            <FormSelectize
                 v-if="myForm.listType != 'table-locations'"
+                v-model="myForm.cities"
                 name="cities[]"
                 label="Liste für folgende Kirchengemeinden erstellen"
-                v-model="myForm.cities"
                 :options="cities"
                 multiple
             />
-            <form-selectize
+            <FormSelectize
                 v-if="myForm.listType == 'table-locations'"
+                v-model="myForm.locations"
                 name="locations[]"
                 label="Liste für folgende Orte erstellen"
-                v-model="myForm.locations"
                 :options="locations"
                 multiple
             />
-            <form-input
+            <FormInput
+                v-if="myForm.listType == 'table-baptismalservices'"
+                v-model="myForm.maxBaptisms"
                 name="maxBaptisms"
                 label="Maximale Anzahl von Taufen pro Gottesdienst"
                 type="number"
-                v-model="myForm.maxBaptisms"
-                v-if="myForm.listType == 'table-baptismalservices'"
             />
         </div>
-        <form-input
+        <FormInput
+            v-model="myForm.limit"
             name="limit"
             label="Maximale Anzahl der anzuzeigenden Gottesdienste"
             type="number"
-            v-model="myForm.limit"
         />
-        <form-input
+        <FormInput
+            v-model="myForm['cors-origin']"
             name="cors-origin"
             label="Aufrufende Website"
             placeholder="z.B. https://www.tailfingen-evangelisch.de"
-            v-model="myForm['cors-origin']"
         />
     </admin-layout>
 </template>
 
 <script>
-import SaveButton from '../../../components/Ui/buttons/SaveButton'
-import FormSelectize from '../../../components/Ui/forms/FormSelectize'
-import FormCsrfToken from '../../../components/Ui/forms/FormCsrfToken'
-import FormInput from '../../../components/Ui/forms/FormInput'
-import FormDatePicker from '../../../components/Ui/forms/FormDatePicker'
-import FormCheck from '../../../components/Ui/forms/FormCheck'
-import FormGroup from '../../../components/Ui/forms/FormGroup'
+import SaveButton from '../../../components/Ui/buttons/SaveButton.vue'
+import FormSelectize from '../../../components/Ui/forms/FormSelectize.vue'
+import FormInput from '../../../components/Ui/forms/FormInput.vue'
 
 export default {
     name: 'Setup',
-    props: ['cities', 'locations'],
     components: {
-        FormGroup,
-        FormCheck,
-        FormDatePicker,
         FormInput,
-        FormCsrfToken,
         FormSelectize,
         SaveButton,
     },
+    props: {
+        cities: {
+            /** @type { import('vue').PropType<unknown[]> } */
+            type: Array,
+            /** Liefert eine leere Liste als Standardwert. */
+            default: () => [],
+        },
+        locations: {
+            /** @type { import('vue').PropType<unknown[]> } */
+            type: Array,
+            /** Liefert eine leere Liste als Standardwert. */
+            default: () => [],
+        },
+    },
     data() {
-        let myStart = moment()
-        let myEnd = moment().add(7, 'days')
+        /** @type {Array<{ id: number | string }>} */
+        const cities = /** @type {Array<{ id: number | string }>} */ (this.cities)
+        /** @type {Array<{ id: number | string }>} */
+        const locations = /** @type {Array<{ id: number | string }>} */ (this.locations)
 
         return {
             myForm: {
-                cities: this.cities.length ? [this.cities[0].id] : [],
-                locations: this.locations.length ? [this.locations[0].id] : [],
+                cities: cities.length ? [cities[0]?.id ?? null] : [],
+                locations: locations.length ? [locations[0]?.id ?? null] : [],
                 maxBaptisms: 3,
                 limit: 5,
                 listType: 'table-cities',
@@ -131,7 +138,10 @@ export default {
     },
     methods: {
         renderReport() {
-            this.$inertia.post(route('reports.render', 'embedServiceTable'), this.myForm)
+            this.$inertia.post(
+                route('reports.render', { report: 'embedServiceTable' }),
+                this.myForm,
+            )
         },
     },
 }

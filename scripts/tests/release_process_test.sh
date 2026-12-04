@@ -20,6 +20,16 @@ grep -q '^  workflow_dispatch:$' "$WORKFLOW"
 test "$(grep -Fc "if: github.event_name == 'push'" "$WORKFLOW")" -eq 5
 grep -q 'docker/build-push-action' "$WORKFLOW"
 grep -Fq 'tags: ${{ env.IMAGE_REPOSITORY }}:${{ github.ref_name }}' "$WORKFLOW"
+grep -q '^  quality-gate:' "$WORKFLOW"
+test "$(grep -Fc 'needs: [quality-gate]' "$WORKFLOW")" -eq 2
+grep -q './planer dev format:check' "$WORKFLOW"
+grep -q './planer dev quality' "$WORKFLOW"
+grep -q './planer dev test --no-browser --no-js' "$WORKFLOW"
+grep -q './planer dev test:mariadb' "$WORKFLOW"
+grep -q './planer dev migration:test' "$WORKFLOW"
+grep -q './planer dev backup:restore:test' "$WORKFLOW"
+grep -q 'docker/bake-action@59cb1203cd42bcefd40a1b6d73b589e48c86040e # v7' "$WORKFLOW"
+grep -q 'actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6' "$WORKFLOW"
 grep -q 'manual all' "$WORKFLOW"
 grep -q 'manual deploy' "$WORKFLOW"
 grep -q 'DOCKERHUB_TOKEN' "$WORKFLOW"
@@ -38,6 +48,78 @@ grep -q './planer prod update --ref' "$WORKFLOW"
 grep -q -- '--backup-confirmed' "$WORKFLOW"
 grep -q 'pfarrtools/pfarrplaner:vVERSION' "$ROOT/docs/admin/installation-und-migration.md"
 grep -q 'pfarrtools/pfarrplaner:vVERSION' "$ROOT/docs/manual/technikhandbuch/deployment.md"
+
+# Nicht veröffentlichender Release-Smoke-Test: Die Workflow-Struktur wird
+# statisch geprüft, ohne GitHub-Zugriff, ohne echte Zugangsdaten und ohne
+# Veröffentlichung. Secret-Zugriffe sind nur in Jobs mit Environment erlaubt.
+
+workflow_job_block() {
+  awk -v header="  ${1}:" '
+    /^  [A-Za-z0-9_-]+:$/ { inside = ($0 == header) }
+    inside { print }
+  ' "$WORKFLOW"
+}
+
+assert_job_environment() {
+  test "$(workflow_job_block "$1" | grep -Ec "^    environment: ${2}$")" -eq 1
+}
+
+assert_job_secret() {
+  workflow_job_block "$1" | grep -Fq "secrets.${2}"
+}
+
+assert_job_push_guard() {
+  workflow_job_block "$1" | grep -Fq "if: github.event_name == 'push'"
+}
+
+assert_job_environment 'production-image' 'dockerhub'
+assert_job_environment 'manual' 'manual'
+assert_job_environment 'deploy-production' 'production'
+
+assert_job_secret 'production-image' 'DOCKERHUB_USERNAME'
+assert_job_secret 'production-image' 'DOCKERHUB_TOKEN'
+assert_job_secret 'manual' 'MANUAL_DEPLOY_SSH_KEY'
+assert_job_secret 'manual' 'MANUAL_DEPLOY_KNOWN_HOSTS'
+assert_job_secret 'deploy-production' 'PRODUCTION_DEPLOY_SSH_KEY'
+assert_job_secret 'deploy-production' 'PRODUCTION_DEPLOY_KNOWN_HOSTS'
+
+used_secrets=$(grep -oE 'secrets[.][A-Z][A-Z0-9_]*' "$WORKFLOW" | cut -d. -f2 | sort -u)
+expected_secrets=$(
+  printf '%s\n' \
+    DOCKERHUB_TOKEN \
+    DOCKERHUB_USERNAME \
+    MANUAL_DEPLOY_KNOWN_HOSTS \
+    MANUAL_DEPLOY_SSH_KEY \
+    PRODUCTION_DEPLOY_KNOWN_HOSTS \
+    PRODUCTION_DEPLOY_SSH_KEY | sort -u
+)
+test "$used_secrets" = "$expected_secrets"
+
+secret_environment_errors=$(
+  awk '
+    /^  [A-Za-z0-9_-]+:$/ {
+      if (job != "" && uses_secret && !has_environment) {
+        print "Job " job " nutzt Secrets ohne Environment."
+      }
+      job = substr($0, 3, length($0) - 3)
+      uses_secret = 0
+      has_environment = 0
+    }
+    /secrets[.]/ { uses_secret = 1 }
+    /^    environment:[[:space:]]/ { has_environment = 1 }
+    END {
+      if (job != "" && uses_secret && !has_environment) {
+        print "Job " job " nutzt Secrets ohne Environment."
+      }
+    }
+  ' "$WORKFLOW"
+)
+test -z "$secret_environment_errors"
+
+assert_job_push_guard 'production-image'
+assert_job_push_guard 'deploy-production'
+test "$(workflow_job_block 'manual' | grep -Fc "if: github.event_name == 'push'")" -eq 3
+test -z "$(workflow_job_block 'quality-gate' | grep -o 'secrets[.][A-Z_]*' || true)"
 
 test ! -e "$ROOT/src/scripts/docker-build.js"
 test ! -e "$ROOT/src/.woodpecker.yml"

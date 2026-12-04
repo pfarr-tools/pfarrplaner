@@ -34,6 +34,11 @@ use App\Models\Liturgy\Psalm;
 use App\Models\People\User;
 use Illuminate\Auth\Access\HandlesAuthorization;
 
+/**
+ * Regelt den Zugriff auf Psalme; alle angemeldeten Benutzer dürfen sie uneingeschränkt verwalten.
+ *
+ * Es werden keine Rollen oder Stadtzuordnungen geprüft.
+ */
 class PsalmPolicy
 {
     use HandlesAuthorization;

@@ -29,8 +29,9 @@
 <template>
     <div class="form-bible-reference-input">
         <FormGroup
-            :name="name"
             :id="myId"
+            v-slot="field"
+            :name="name"
             :input-id="`${myId}Input`"
             :label="label"
             :help="help"
@@ -38,7 +39,6 @@
             :required="required"
             :is-checked-item="isCheckedItem"
             :value="currentValue"
-            v-slot="field"
         >
             <div class="input-group">
                 <div
@@ -57,7 +57,7 @@
                         <span
                             class="mdi mdi-book-open-variant"
                             aria-hidden="true"
-                        ></span>
+                        />
                         <span class="visually-hidden">Vorschlag übernehmen</span>
                     </button>
                     <div class="dropdown-menu">
@@ -66,7 +66,7 @@
                             :key="optionIndex"
                             type="button"
                             class="dropdown-item"
-                            @click="setTextFromList(option.id)"
+                            @click="setTextFromList(option.id ?? '')"
                         >
                             {{ option.name }}
                         </button>
@@ -77,10 +77,10 @@
                     type="text"
                     class="form-control"
                     :class="{ 'is-invalid': field.error }"
-                    :aria-label="label"
+                    :aria-label="label ?? undefined"
                     :aria-invalid="field.error ? 'true' : 'false'"
                     :aria-describedby="field.describedBy || undefined"
-                    :name="name"
+                    :name="name ?? undefined"
                     :value="myReference"
                     :disabled="disabled"
                     :required="required"
@@ -116,27 +116,27 @@
         </FormGroup>
         <div :key="myVersion">
             <small
+                v-if="myVersion != 'Eigener Text'"
                 class="form-text text-muted mt-0 p-0"
                 :title="myBibleText"
-                v-if="myVersion != 'Eigener Text'"
             >
                 <span
                     v-if="myBibleTextLoading"
                     class="mdi mdi-spin mdi-loading"
                     title="Bibeltext wird geladen..."
-                ></span>
+                />
                 <span v-else>{{ myBibleText }}</span>
                 <button
                     v-if="!myBibleTextLoading && myBibleText && clipboard"
                     type="button"
                     class="btn btn-link btn-sm p-0 ms-2 align-baseline"
-                    @click.prevent.stop="copyToClipboard"
                     title="Klicken, um den Text in die Zwischenablage zu kopieren"
+                    @click.prevent.stop="copyToClipboard"
                 >
                     <span
                         class="mdi mdi-content-copy"
                         aria-hidden="true"
-                    ></span>
+                    />
                     <span class="visually-hidden">Text in die Zwischenablage kopieren</span>
                 </button>
             </small>
@@ -146,19 +146,26 @@
 
 <script>
 import axios from 'axios'
-import FormGroup from './FormGroup'
+import FormGroup from './FormGroup.vue'
 import __ from 'lodash'
 import { uid } from '../../../libraries/uid'
-/* global navigator, route */
 
 export default {
     name: 'FormBibleReferenceInput',
     components: { FormGroup },
-    emits: ['input', 'update:modelValue'],
     props: {
-        label: String,
-        id: String,
+        label: {
+            /** @type { import('vue').PropType<string | null> } */
+            type: String,
+            default: '',
+        },
+        id: {
+            /** @type { import('vue').PropType<string | null> } */
+            type: String,
+            default: '',
+        },
         type: {
+            /** @type { import('vue').PropType<string | null> } */
             type: String,
             default: 'text',
         },
@@ -166,11 +173,31 @@ export default {
             type: Boolean,
             default: false,
         },
-        name: String,
-        modelValue: { type: null },
-        value: { type: null },
-        help: String,
-        placeholder: String,
+        name: {
+            /** @type {import('vue').PropType<string | null>} */
+            type: String,
+            default: '',
+        },
+        modelValue: {
+            /** @type {import('vue').PropType<string | number | null>} */
+            type: [String, Number],
+            default: undefined,
+        },
+        value: {
+            /** @type {import('vue').PropType<string | number | null>} */
+            type: [String, Number],
+            default: undefined,
+        },
+        help: {
+            /** @type {import('vue').PropType<string | null>} */
+            type: String,
+            default: '',
+        },
+        placeholder: {
+            /** @type {import('vue').PropType<string | null>} */
+            type: String,
+            default: '',
+        },
         autofocus: Boolean,
         disabled: {
             type: Boolean,
@@ -181,6 +208,7 @@ export default {
             default: false,
         },
         sources: {
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             default() {
                 return {}
@@ -207,31 +235,32 @@ export default {
             default: false,
         },
     },
-    computed: {
-        currentValue() {
-            return this.modelValue !== undefined ? this.modelValue : this.value
-        },
-    },
+    emits: ['input', 'update:modelValue'],
     data() {
-        const sources = this.sources || {}
+        const sources = /** @type {Record<string, string>} */ (this.sources || {})
+        const pageProps = /** @type {Record<string, {versions: string[]}>} */ (this.$page.props)
 
         const myOptions = []
         for (const sourceKey in sources) {
             myOptions.push({ id: sources[sourceKey], name: sourceKey + ': ' + sources[sourceKey] })
         }
 
-        const availableVersions = [...this.$page.props.bible.versions]
+        const availableVersions = [...(pageProps['bible']?.versions ?? [])]
         if (this.allowOwnVersion) {
             availableVersions.push('Eigener Text')
         }
 
         /** The current Bible reference including its selected translation version. */
-        let myValue = (this.modelValue !== undefined ? this.modelValue : this.value) || ''
+        const rawValue = this.modelValue !== undefined ? this.modelValue : this.value
+        let myValue = String(rawValue || '')
         if (!myValue.includes('['))
-            myValue += ' [' + (this.version || this.$page.props.bible.versions[0] || '') + ']'
+            myValue += ' [' + (this.version || pageProps['bible']?.versions[0] || '') + ']'
+        /** @type {string[]} Bestandteile von Referenz und Übersetzung. */
         const parts = myValue.split('[')
-        const myVersion = parts[1].replace(']', '').trim()
-        const myReference = parts[0].replace(/ $/, '')
+        /** @type {string} Gewählte Bibelübersetzung. */
+        const myVersion = (parts[1] ?? '').replace(']', '').trim()
+        /** @type {string} Bibelreferenz ohne Übersetzungsangabe. */
+        const myReference = (parts[0] ?? '').replace(/ $/, '')
 
         return {
             myId: this.id || uid(),
@@ -244,8 +273,10 @@ export default {
             myOptions,
         }
     },
-    mounted() {
-        if (this.currentValue) this.bibleText(this)
+    computed: {
+        currentValue() {
+            return this.modelValue !== undefined ? this.modelValue : this.value
+        },
     },
     watch: {
         currentValue(newVal) {
@@ -263,6 +294,9 @@ export default {
             this.myVersion = parts[1].replace(']', '').trim()
             this.myReference = parts[0].replace(/ $/, '')
         },
+    },
+    mounted() {
+        if (this.currentValue) this.bibleText(this)
     },
     methods: {
         bibleText: __.debounce((component) => {
@@ -295,23 +329,43 @@ export default {
                 ?.writeText(this.myBibleText + ' (' + this.myReference + ')')
                 .then(() => {})
         },
+        /**
+         * Select a Bible reference from the source list.
+         *
+         * @param {string} id Reference selected by the user.
+         * @returns {void}
+         */
         setTextFromList(id) {
             this.myReference = id
             this.setNewValue()
-            this.$refs.sourceToggle?.click()
+            const toggle = /** @type {HTMLElement|undefined} */ (this.$refs['sourceToggle'])
+            toggle?.click()
         },
+        /**
+         * Select a Bible translation version.
+         *
+         * @param {string} option Version selected by the user.
+         * @returns {void}
+         */
         setVersion(option) {
             this.myVersion = option
             this.setNewValue()
-            this.$refs.versionToggle?.click()
+            const toggle = /** @type {HTMLElement|undefined} */ (this.$refs['versionToggle'])
+            toggle?.click()
         },
         setNewValue(fetchBibleText = true) {
             this.myValue = this.myReference + ' [' + this.myVersion + ']'
             this.returnInput()
             if (fetchBibleText) this.bibleText(this)
         },
+        /**
+         * Update the reference from the text input.
+         *
+         * @param {Event} e Input event of the reference field.
+         * @returns {void}
+         */
         handleInput(e) {
-            this.myReference = e.target.value
+            this.myReference = /** @type {HTMLInputElement} */ (e.target).value
             this.setNewValue()
         },
         returnInput() {

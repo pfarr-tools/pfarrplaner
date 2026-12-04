@@ -10,6 +10,9 @@ use Illuminate\Broadcasting\PrivateChannel;
 use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
 
+/**
+ * Meldet das Anlegen einer Kirchengemeinde durch einen Benutzer; der Event trägt den auslösenden Benutzer und den neu angelegten Datensatz für nachgelagerte Listener.
+ */
 class CreatedCity
 {
     use Dispatchable, InteractsWithSockets, SerializesModels;
@@ -32,7 +35,7 @@ class CreatedCity
     /**
      * Get the channels the event should broadcast on.
      *
-     * @return array<int, Channel>
+     * @return list<Channel>
      */
     public function broadcastOn(): array
     {

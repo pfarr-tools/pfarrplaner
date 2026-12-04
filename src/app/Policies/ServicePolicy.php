@@ -35,6 +35,7 @@ use App\Models\Service;
 use App\Providers\AuthServiceProvider;
 use App\Services\RoleService;
 use Illuminate\Auth\Access\HandlesAuthorization;
+use Illuminate\Database\Eloquent\Builder;
 
 /**
  * Class ServicePolicy
@@ -92,7 +93,7 @@ class ServicePolicy
      */
     public function update(User $user, Service $service)
     {
-        if ($service->isTemplate()) {
+        if ($service->isTemplate() instanceof Builder) {
             return $user->hasPermissionTo('gd-bearbeiten');
         }
         $service->load('pastors');
@@ -113,11 +114,25 @@ class ServicePolicy
         return false;
     }
 
+    /**
+     * Prüft, ob die Person den Gottesdienst selbst übernehmen darf.
+     *
+     * @param  User  $user  Zu prüfende Person.
+     * @param  Service  $service  Gottesdienst.
+     * @return bool Ob die Zuweisung erlaubt ist.
+     */
     public function selfAssign(User $user, Service $service): bool
     {
-        return $this->update($user, $service) || $this->claimPredicant($user, $service);
+        return $this->update($user, $service) === true || $this->claimPredicant($user, $service);
     }
 
+    /**
+     * Prüft, ob die Person als Prediger:in eingetragen werden darf.
+     *
+     * @param  User  $user  Zu prüfende Person.
+     * @param  Service  $service  Gottesdienst.
+     * @return bool Ob die Eintragung erlaubt ist.
+     */
     public function claimPredicant(User $user, Service $service): bool
     {
         if (! $user->hasAnyRole([
@@ -128,9 +143,9 @@ class ServicePolicy
             return false;
         }
 
-        return $service->need_predicant
+        return $service->need_predicant === true
             && ! $service->pastors()->exists()
-            && ($service->date?->isToday() || $service->date?->isFuture())
+            && ($service->date?->isToday() === true || $service->date?->isFuture() === true)
             && $user->visibleCities()->whereKey($service->city_id)->exists();
     }
 

@@ -36,7 +36,11 @@ use Carbon\Carbon;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
- * Class StoreBaptismRequest
+ * Form-Request für das Anlegen einer Taufe.
+ *
+ * Die Autorisierung prüft die update-Berechtigung für Taufen; die Regeln
+ * beschränken die Gemeinde auf die für den Benutzer schreibbaren Gemeinden
+ * und normalisieren die übergebenen Daten vor dem Speichern.
  */
 class StoreBaptismRequest extends FormRequest
 {
@@ -91,6 +95,18 @@ class StoreBaptismRequest extends FormRequest
         ];
     }
 
+    /**
+     * Liefert die validierten Taufdaten in der von der Anwendung erwarteten Form.
+     *
+     * Optionale Adress-, Kontakt- und Terminfelder werden auf leere Werte bzw. 0
+     * normiert; deutsche Datumsangaben werden in Carbon-Instanzen umgewandelt und
+     * der Termin von Europe/Berlin nach UTC normalisiert. Die beiden
+     * Compatibility-Parameter der Basisklasse bleiben unberücksichtigt.
+     *
+     * @param  string|null  $key  Optionaler Schlüssel, wird nicht ausgewertet.
+     * @param  mixed  $default  Fallbackwert der FormRequest-Basisklasse.
+     * @return array<string, mixed> Normierte Taufdaten.
+     */
     public function validated($key = null, $default = null)
     {
         $data = parent::validated();

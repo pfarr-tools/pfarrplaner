@@ -28,8 +28,8 @@
 
 <template>
     <admin-layout title="Gottesdienstliste für eine Person erstellen">
-        <template v-slot:navbar-left>
-            <save-button
+        <template #navbar-left>
+            <SaveButton
                 label="Erstellen"
                 title="Gottesdienstliste für eine Person erstellen"
                 @click="renderReport"
@@ -40,17 +40,17 @@
             :action="route('reports.render', { report: 'person' })"
             @submit.prevent="renderReport"
         >
-            <form-csrf-token />
-            <form-selectize
+            <FormCsrfToken />
+            <FormSelectize
+                v-model="myUser"
                 name="person"
                 label="Nach folgender Person suchen"
                 :options="users"
-                v-model="myUser"
             />
-            <form-date-range-picker
-                label="Gottesdienste von"
+            <FormDateRangePicker
                 v-model:from="myStart"
                 v-model:to="myEnd"
+                label="Gottesdienste von"
                 iso-date
             />
         </form>
@@ -58,19 +58,35 @@
 </template>
 
 <script>
-import SaveButton from '../../../components/Ui/buttons/SaveButton'
-import FormSelectize from '../../../components/Ui/forms/FormSelectize'
-import FormCsrfToken from '../../../components/Ui/forms/FormCsrfToken'
-import FormInput from '../../../components/Ui/forms/FormInput'
-import FormDateRangePicker from '../../../components/Ui/forms/FormDateRangePicker'
+import SaveButton from '../../../components/Ui/buttons/SaveButton.vue'
+import FormSelectize from '../../../components/Ui/forms/FormSelectize.vue'
+import FormCsrfToken from '../../../components/Ui/forms/FormCsrfToken.vue'
+import FormDateRangePicker from '../../../components/Ui/forms/FormDateRangePicker.vue'
 import { submitReportForm } from '../../../helpers/submitReportForm'
+/**
+ * Liefert ein leeres Array als Standardwert für Options-Properties.
+ *
+ * @returns {Array<unknown>} Ein neues, leeres Array.
+ */
+const emptyArrayDefault = () => []
+
 export default {
     name: 'Setup',
-    props: ['users'],
-    components: { FormDateRangePicker, FormInput, FormCsrfToken, FormSelectize, SaveButton },
+    components: { FormDateRangePicker, FormCsrfToken, FormSelectize, SaveButton },
+    props: {
+        users: {
+            /** @type { import('vue').PropType<unknown[]> } */
+            type: Array,
+            default: emptyArrayDefault,
+        },
+    },
     data() {
+        const pageProps = /** @type {import('../../Inputs/Types/PageTypes').PageProps} */ (
+            /** @type {unknown} */ (this.$page.props)
+        )
+
         return {
-            myUser: this.$page.props.currentUser.data.id,
+            myUser: pageProps.currentUser.data.id,
             myStart: moment(),
             myEnd: moment().endOf('year'),
         }

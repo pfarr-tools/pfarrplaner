@@ -36,6 +36,11 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\URL;
 use Inertia\Inertia;
 
+/**
+ * Bereitet eine E-Mail mit der Liederliste des Gottesdienstes für die Mitwirkenden vor.
+ *
+ * Die Liste wird als mailto-Link oder bei zu langem Text in einem gesonderten Dialog angezeigt.
+ */
 class SongMailLiturgySheet extends AbstractLiturgySheet
 {
     protected $title = 'E-Mail mit Liederliste';
@@ -50,6 +55,14 @@ class SongMailLiturgySheet extends AbstractLiturgySheet
 
     protected $privileged = true;
 
+    /**
+     * Öffnet einen mailto-Link mit der Liederliste oder zeigt bei Überlänge einen Dialog an.
+     *
+     * Ohne Organist:innen wird die E-Mail-Adresse des angemeldeten Benutzers als Empfänger verwendet.
+     *
+     * @param  Service  $service  Gottesdienst, dessen Liederliste versendet wird
+     * @return mixed Inertia-Antwort oder Redirect auf den mailto-Link
+     */
     public function render(Service $service)
     {
         $dialogData = $this->getDialogData($service);
@@ -80,6 +93,12 @@ class SongMailLiturgySheet extends AbstractLiturgySheet
         return compact('body', 'subject', 'recipients');
     }
 
+    /**
+     * Bildet den Betreff aus Gottesdienstitel, Datum, Uhrzeit und Ort.
+     *
+     * @param  Service  $service  Gottesdienst, dessen Termin im Betreff steht
+     * @return string Betreffzeile der E-Mail
+     */
     protected function buildSubject(Service $service): string
     {
         return $service->titleText(false).' am '.$service->trueDate()->isoFormat(
@@ -87,13 +106,21 @@ class SongMailLiturgySheet extends AbstractLiturgySheet
         ).', '.$service->timeText().', '.$service->locationText();
     }
 
+    /**
+     * Baut den Nachrichtentext mit dem Ablauf und signierten Links zu den druckbaren Plänen.
+     *
+     * Lieder, Psalme und Lesungen werden mit ihren Referenzen und Strophenangaben aufgeführt.
+     *
+     * @param  Service  $service  Gottesdienst, dessen Ablauf beschrieben wird
+     * @return string Nachrichtentext mit Gruß und Links
+     */
     protected function buildBody(Service $service): string
     {
         $body = 'Sehr geehrte Mitwirkende am Gottesdienst'.' am '.$service->trueDate()->isoFormat(
             'dddd, DD. MMMM YYYY'
         )
             .', '.$service->timeText().
-            (($service->location && $service->location->at_text) ? ' '.$service->location->at_text : ', '.$service->locationText())
+            (($service->location !== null && $service->location->at_text !== null && $service->location->at_text !== '') ? ' '.$service->location->at_text : ', '.$service->locationText())
             .','.PHP_EOL.PHP_EOL.'Hier der geplante Ablauf für den Gottesdienst:'.PHP_EOL.PHP_EOL;
         foreach ($service->liturgyBlocks as $block) {
             foreach ($block->items as $item) {
@@ -103,12 +130,13 @@ class SongMailLiturgySheet extends AbstractLiturgySheet
 
                 $responsible = $data['responsible'] ?? null;
                 if (is_array($responsible)) {
-                    $concernsOrganists = in_array('ministry:organists', $responsible);
+                    $concernsOrganists = in_array('ministry:organists', $responsible, true);
                     if (! $concernsOrganists) {
                         foreach ($service->organists as $organist) {
                             $concernsOrganists = $concernsOrganists || in_array(
                                 'user:'.$organist->id,
-                                $responsible
+                                $responsible,
+                                true
                             );
                         }
                     }
@@ -132,7 +160,7 @@ class SongMailLiturgySheet extends AbstractLiturgySheet
                         .(($altEg !== null && is_scalar($altEg)) ? '(EG '.(string) $altEg.') ' : '')
                         .(is_scalar($songTitle) ? (string) $songTitle : '')
                         .$helper->forceVerseString(', ')
-                        .($verseCount ? ' ('.$verseCount.')' : '')
+                        .((bool) $verseCount ? ' ('.$verseCount.')' : '')
                         .PHP_EOL;
                 } elseif ($item->data_type == 'psalm') {
                     if (isset($data['psalm'])) {

@@ -38,7 +38,23 @@
 <script>
 export default {
     name: 'CalendarServiceWedding',
-    props: ['wedding', 'trail', 'trailer'],
+    props: {
+        wedding: {
+            /** @type {import('vue').PropType<import('../calendarTypes').CalendarRite>} */
+            type: Object,
+            required: true,
+        },
+        trail: {
+            /** @type {import('vue').PropType<boolean | unknown[] | null>} */
+            type: [Boolean, Array],
+            default: false,
+        },
+        trailer: {
+            /** @type {import('vue').PropType<string | null>} */
+            type: String,
+            default: '',
+        },
+    },
 }
 </script>
 

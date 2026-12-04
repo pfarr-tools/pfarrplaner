@@ -28,8 +28,8 @@
 
 <template>
     <admin-layout title="Themenplan der Gottesdienste erstellen">
-        <template v-slot:navbar-left>
-            <save-button
+        <template #navbar-left>
+            <SaveButton
                 label="Erstellen"
                 title="Themenplan der Gottesdienste erstellen"
                 @click="renderReport"
@@ -40,20 +40,20 @@
             :action="route('reports.render', { report: 'serviceThemes' })"
             @submit.prevent="renderReport"
         >
-            <form-csrf-token />
-            <city-location-filter
-                :cities="cities"
-                :locations="locations"
+            <FormCsrfToken />
+            <CityLocationFilter
+                v-model:city-model-value="myCities"
+                v-model:location-model-value="myLocations"
+                :cities="filterCities"
+                :locations="filterLocations"
                 city-label="Themenplan für folgende Kirchengemeinden erstellen"
                 location-label="Auf folgende Orte beschränken"
                 location-placeholder="Leer lassen für alle Orte"
-                v-model:city-model-value="myCities"
-                v-model:location-model-value="myLocations"
             />
-            <form-input
+            <FormInput
+                v-model="myYear"
                 name="year"
                 label="Jahr"
-                v-model="myYear"
                 type="number"
             />
         </form>
@@ -61,22 +61,66 @@
 </template>
 
 <script>
-import SaveButton from '../../../components/Ui/buttons/SaveButton'
-import FormCsrfToken from '../../../components/Ui/forms/FormCsrfToken'
-import FormInput from '../../../components/Ui/forms/FormInput'
+import SaveButton from '../../../components/Ui/buttons/SaveButton.vue'
+import FormCsrfToken from '../../../components/Ui/forms/FormCsrfToken.vue'
+import FormInput from '../../../components/Ui/forms/FormInput.vue'
 import CityLocationFilter from '../../../components/Reports/CityLocationFilter.vue'
 import { submitReportForm } from '../../../helpers/submitReportForm'
+
+/** @typedef {string | number} FilterValue */
+/** @typedef {{ id?: FilterValue, city_id?: FilterValue, [key: string]: unknown }} FilterLocation */
+
 export default {
     name: 'Setup',
-    props: ['cities', 'locations'],
     components: { CityLocationFilter, FormInput, FormCsrfToken, SaveButton },
+    props: {
+        cities: {
+            /** @type { import('vue').PropType<unknown[]> } */
+            type: Array,
+            /**
+             * Liefert als Standardwert eine leere Liste.
+             */
+            default: () => [],
+        },
+        locations: {
+            /** @type { import('vue').PropType<unknown[]> } */
+            type: Array,
+            /**
+             * Liefert als Standardwert eine leere Liste.
+             */
+            default: () => [],
+        },
+    },
     data() {
+        const pageProps = /** @type {import('../../Inputs/Types/PageTypes').PageProps} */ (
+            /** @type {unknown} */ (this.$page.props)
+        )
+        const firstCity = /** @type {{ id: FilterValue } | undefined} */ (this.cities[0])
+
         return {
-            myUser: this.$page.props.currentUser.data.id,
-            myCities: this.cities.length > 0 ? [this.cities[0].id] : [],
+            myUser: pageProps.currentUser.data.id,
+            myCities: firstCity ? [firstCity.id] : [],
             myLocations: [],
             myYear: moment().format('YYYY'),
         }
+    },
+    computed: {
+        /**
+         * Stellt die Städte in der vom Filter erwarteten Form bereit.
+         *
+         * @returns {FilterValue[]} Städte des Filters.
+         */
+        filterCities() {
+            return /** @type {FilterValue[]} */ (this.cities)
+        },
+        /**
+         * Stellt die Orte in der vom Filter erwarteten Form bereit.
+         *
+         * @returns {FilterLocation[]} Orte des Filters.
+         */
+        filterLocations() {
+            return /** @type {FilterLocation[]} */ (this.locations)
+        },
     },
     methods: {
         renderReport() {

@@ -117,7 +117,7 @@ return new class extends Migration
                 continue;
             }
 
-            $service->update(['alt_proprium' => $this->translateToCode($lit->title ?? '').'-'.$lit->perikope]);
+            $service->update(['alt_proprium' => $this->translateToCode($lit->title ?? '').'-'.($lit->perikope ?? '')]);
         }
 
     }

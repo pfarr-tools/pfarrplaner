@@ -22,10 +22,20 @@ use App\Models\Seating\SeatingSection;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
 
+/**
+ * Legt einen neuen Sitzbereich an einem Ort an.
+ *
+ * Die Anlege-Berechtigung wird für den Sitzbereich und zusätzlich für den Ort
+ * geprüft. Der Ort wird für die Zielroute gemerkt, die Eingaben werden
+ * normalisiert und ein CreatedSeatingSection-Ereignis ausgelöst.
+ */
 class CreateSeatingSection extends AbstractCreateAction implements CreatesSeatingSections
 {
     protected Location $location;
 
+    /**
+     * Gibt die Bearbeitungsseite des Orts mit dem Reiter für Sitzpläne zurück.
+     */
     public function redirectTo(): string
     {
         return route('admin.location.edit', ['modelId' => $this->location->id, 'tab' => 'seating']);
@@ -43,9 +53,9 @@ class CreateSeatingSection extends AbstractCreateAction implements CreatesSeatin
         $this->location = Location::findOrFail((int) $input['location_id']);
         Gate::forUser($user)->authorize('update', $this->location);
 
-        $input = NormalizesSeatingSectionData::normalize($input);
+        $normalizedInput = NormalizesSeatingSectionData::normalize($input);
 
-        $seatingSection = SeatingSection::create($input);
+        $seatingSection = SeatingSection::create($normalizedInput);
         CreatedSeatingSection::dispatch($user, $seatingSection);
         $this->messages = ['success' => 'Der Sitzbereich wurde gespeichert.'];
 

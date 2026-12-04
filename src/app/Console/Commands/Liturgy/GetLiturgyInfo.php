@@ -36,6 +36,13 @@ use Illuminate\Console\Command;
 use Illuminate\Support\Str;
 use Storage;
 
+/**
+ * Aktualisiert den liturgischen Kalender aus externen Quellen.
+ *
+ * Für jedes Jahr ab 2018 wird der Kalender von kirchenjahr.pfarr.tools
+ * geladen und anschließend durch die Lernhilfen-Anbieter ergänzt. Mit
+ * --only lassen sich einzelne Jahre oder Anbieter auswählen.
+ */
 class GetLiturgyInfo extends Command
 {
     /**
@@ -80,7 +87,8 @@ class GetLiturgyInfo extends Command
             }
         }
 
-        $only = $this->option('only') ? explode(',', $this->option('only')) : [];
+        $onlyOption = $this->option('only') ?? '';
+        $only = $onlyOption !== '' ? explode(',', $onlyOption) : [];
 
         $this->getOutput()->section('Verzeichnisse lesen');
 
@@ -135,6 +143,9 @@ class GetLiturgyInfo extends Command
      *
      * @param  string  $title  Angezeigter Name des Arbeitsschritts
      * @param  callable  $callback  Auszuführender Arbeitsschritt
+     *
+     * @param-immediately-invoked-callable  $callback
+     *
      * @return mixed Ergebnis des Arbeitsschritts oder null bei Fehlern
      */
     protected function processItem(string $title, callable $callback): mixed

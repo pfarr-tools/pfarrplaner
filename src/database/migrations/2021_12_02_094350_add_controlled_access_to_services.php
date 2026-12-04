@@ -32,6 +32,9 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
+/**
+ * Fügt Gottesdienste ein Kennzeichen für zugangsbeschränkte Veranstaltungen hinzu.
+ */
 class AddControlledAccessToServices extends Migration
 {
     /**

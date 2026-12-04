@@ -32,6 +32,9 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
+/**
+ * Ergänzt Sitzplatzbuchungen um eine optionale E-Mail-Adresse für die Bestätigung.
+ */
 class AddEmailToBookings extends Migration
 {
     /**

@@ -27,22 +27,29 @@
   -->
 
 <template>
-    <nav-button
+    <NavButton
         type="primary"
         icon="mdi mdi-content-save"
         title="Änderungen speichern"
         @click="$emit('click')"
-        >{{ label || 'Speichern' }}</nav-button
     >
+        {{ label || 'Speichern' }}
+    </NavButton>
 </template>
 
 <script>
-import NavButton from './NavButton'
+import NavButton from './NavButton.vue'
 export default {
     name: 'SaveButton',
-    emits: ['click'],
-    props: ['label'],
     components: { NavButton },
+    props: {
+        label: {
+            /** @type { import('vue').PropType<string | null> } */
+            type: String,
+            default: null,
+        },
+    },
+    emits: ['click'],
 }
 </script>
 

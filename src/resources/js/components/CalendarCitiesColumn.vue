@@ -30,33 +30,63 @@
     <tbody>
         <tr
             v-for="city in cities"
-            v-bind:key="city.id"
+            :key="city.id"
         >
-            <td class="no-print">{{ city.name }}</td>
+            <td class="no-print">
+                {{ city.name }}
+            </td>
             <td
-                v-for="day in days"
-                v-bind:key="day.id"
+                v-for="day in dayItems"
+                :key="day.id"
             >
-                <calendar-day-events-by-city
+                <CalendarDayEventsByCity
                     :day="day"
                     :city="city"
-                ></calendar-day-events-by-city>
+                />
             </td>
         </tr>
     </tbody>
 </template>
 
 <script>
-import CalendarDayEventsByCity from './CalendarDayEventsByCity'
+import CalendarDayEventsByCity from './CalendarDayEventsByCity.vue'
+import { typedApi } from './LiturgyEditor/Types/ApiClient.js'
+
+/** @typedef {import('./Calendar/calendarTypes').CalendarCity} CalendarCity */
+/** @typedef {{ id: import('./Calendar/calendarTypes').CalendarId, [key: string]: unknown }} CalendarDayRef */
+
+/**
+ * Liefert ein leeres Array als Standardwert für Options-Properties.
+ *
+ * @returns {Array<unknown>} Ein neues, leeres Array.
+ */
+const emptyArrayDefault = () => []
 
 export default {
     name: 'CalendarCitiesColumn',
     components: { CalendarDayEventsByCity },
-    props: ['days'],
+    props: {
+        days: {
+            /** @type { import('vue').PropType<unknown[]> } */
+            type: Array,
+            default: emptyArrayDefault,
+        },
+    },
     data() {
         return {
-            cities: [],
+            cities: /** @type {CalendarCity[]} */ ([]),
         }
+    },
+
+    computed: {
+        /**
+         * Liefert die Kalendertage mit ihrer dokumentierten Kennung.
+         *
+         * @returns {CalendarDayRef[]} Kalendertage der aktuellen Ansicht.
+         */
+        dayItems() {
+            return /** @type {CalendarDayRef[]} */ (/** @type {unknown} */ (this.days))
+        },
     },
 
     created() {
@@ -64,10 +94,16 @@ export default {
     },
 
     methods: {
+        /**
+         * Lädt die im Kalender darzustellenden Gemeinden.
+         *
+         * @param {string} [api_url] Alternative API-URL.
+         * @returns {void}
+         */
         getData(api_url) {
-            api_url = api_url || '/api/cities'
-            this.$api()
-                .get(api_url)
+            const url = api_url || '/api/cities'
+            typedApi(this.$api)()
+                .get(url)
                 .then((response) => {
                     this.cities = response.data
                 })

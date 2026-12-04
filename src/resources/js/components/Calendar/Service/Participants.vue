@@ -36,13 +36,15 @@
         <span
             v-if="predicant"
             class="need-predicant"
-            >{{ $page.props.labels.predicant }} benötigt</span
+            >{{ labels['predicant'] }} benötigt</span
         >
         <template v-if="text">
             <span>{{ text }}</span>
         </template>
         <template v-else>
-            <span v-for="(person, index) in participants"
+            <span
+                v-for="(person, index) in participants"
+                :key="index"
                 ><span :class="{ me: person.id == user.id }">{{ formatName(person) }}</span
                 ><span v-if="index < participants.length - 1"> | </span></span
             >
@@ -51,24 +53,60 @@
 </template>
 
 <script>
-import EventBus from '../../../plugins/EventBus'
-import { CalendarNewNameFormatEvent } from '../../../events/CalendarNewNameFormatEvent'
-
 export default {
     name: 'CalendarServiceParticipants',
-    props: ['participants', 'category', 'predicant', 'text'],
+    props: {
+        participants: {
+            /** @type {import('vue').PropType<import('../calendarTypes').CalendarPerson[]>} */
+            type: Array,
+            /**
+             * Standardwert für die Liste der Mitwirkenden.
+             */
+            default: () => [],
+        },
+        category: {
+            /** @type {import('vue').PropType<string | number>} */
+            type: [String, Number],
+            default: '',
+        },
+        predicant: {
+            /** @type {import('vue').PropType<boolean | number | null>} */
+            type: [Boolean, Number],
+            default: false,
+        },
+        text: {
+            type: String,
+            default: '',
+        },
+    },
     data() {
+        const pageProps = /** @type {import('../calendarTypes').CalendarPageProps} */ (
+            /** @type {unknown} */ (this.$page.props)
+        )
         return {
-            nameFormat: this.$page.props.settings.calendar_name_format,
-            user: this.$page.props.currentUser.data,
+            nameFormat: pageProps.settings.calendar_name_format || '',
+            user: pageProps.currentUser.data,
+            labels: pageProps.labels,
         }
     },
     methods: {
+        /**
+         * Formatiert den Namen einer mitwirkenden Person entsprechend der Einstellung.
+         *
+         * @param {import('../calendarTypes').CalendarPerson} person Mitwirkende Person.
+         * @returns {string} Formatierter Name.
+         */
         formatName(person) {
             if (!person.last_name) return person.name
             if (!person.first_name) return person.name
             return [person.title, person.first_name, person.last_name].join(' ').trim()
         },
+        /**
+         * Übernimmt eine Änderung des Namensformats aus dem EventBus.
+         *
+         * @param {{ format: string }} e Ereignis mit dem neuen Namensformat.
+         * @returns {void}
+         */
         handeNameFormatChange(e) {
             this.nameFormat = e.format
         },

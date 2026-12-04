@@ -32,6 +32,11 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
+/**
+ * Legt Sitzplatzbuchungen zu Gottesdiensten mit Buchungscode, Name, Kontakt und Platzzahl an.
+ *
+ * Beim Löschen eines Gottesdienstes werden dessen Buchungen kaskadierend entfernt.
+ */
 class CreateBookingsTable extends Migration
 {
     /**

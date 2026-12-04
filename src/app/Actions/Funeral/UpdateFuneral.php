@@ -23,12 +23,25 @@ use App\Models\Service;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
 
+/**
+ * Aktualisiert eine Bestattung und die Standardwerte ihres Gottesdienstes.
+ *
+ * Die Eingaben werden normalisiert und validiert, die Schreibrechte für den
+ * Gottesdienst geprüft und anschließend ein ServiceUpdated- sowie ein
+ * UpdatedFuneral-Ereignis ausgelöst.
+ */
 class UpdateFuneral extends AbstractUpdateAction implements UpdatesFunerals
 {
     use NormalizesFuneralData;
 
     protected string $redirectUrl = '';
 
+    /**
+     * Gibt die gemerkte Zielroute oder die Startseite zurück.
+     *
+     * Bei einem zugeordneten Gottesdienst verweist die Route auf dessen
+     * Bearbeitungsseite mit dem Reiter für Riten.
+     */
     public function redirectTo(): string
     {
         return $this->redirectUrl ?: route('home');
@@ -54,7 +67,7 @@ class UpdateFuneral extends AbstractUpdateAction implements UpdatesFunerals
         $validated = Validator::make($input, Funeral::$validationRules)->validateWithBag('updateFuneral');
 
         $funeral->update($this->normalizeValidatedInput($validated));
-        if ($funeral->service) {
+        if ($funeral->service !== null) {
             $funeral->service->setDefaultOfferingValues();
             $funeral->service->save();
             ServiceUpdated::dispatch($funeral->service, $funeral->service->participants);
@@ -70,7 +83,13 @@ class UpdateFuneral extends AbstractUpdateAction implements UpdatesFunerals
     }
 
     /**
-     * @param  Service  $service  Service to derive the slug from.\n     * @return string
+     * Ermittelt den URL-Schlüssel des Gottesdienstes für die Zielroute.
+     *
+     * Fehlt ein vorhandener Schlüssel, wird er am Gottesdienst erzeugt und
+     * damit dauerhaft gespeichert.
+     *
+     * @param  Service  $service  Gottesdienst, dessen Schlüssel benötigt wird.
+     * @return string URL-Schlüssel des Gottesdienstes.
      */
     protected function getServiceSlug(Service $service): string
     {

@@ -32,6 +32,9 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
+/**
+ * Fügt Gottesdienste die Kennung des zugehörigen CommuniApp-Eintrags hinzu.
+ */
 class AddCommuniappIdToServices extends Migration
 {
     /**

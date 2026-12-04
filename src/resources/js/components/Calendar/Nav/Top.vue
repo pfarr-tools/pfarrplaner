@@ -36,19 +36,20 @@
             role="group"
         >
             <button
-                class="btn btn-sm btn-outline-secondary"
                 v-if="numericDate > 201801"
-                @click.prevent.stop="navigate(moment(date).subtract(1, 'months').format('YYYY-MM'))"
+                class="btn btn-sm btn-outline-secondary"
                 title="Einen Monat zurück"
+                @click.prevent.stop="navigate(moment(date).subtract(1, 'months').format('YYYY-MM'))"
             >
-                <span class="mdi mdi-chevron-left"></span>
+                <span class="mdi mdi-chevron-left" />
             </button>
             <button
                 class="btn btn-sm btn-outline-secondary"
                 @click.prevent.stop="today"
             >
-                <span class="mdi mdi-calendar-today"></span
-                ><span class="d-none d-md-inline"> Gehe zu Heute </span>
+                <span class="mdi mdi-calendar-today" /><span class="d-none d-md-inline">
+                    Gehe zu Heute
+                </span>
             </button>
 
             <!-- TODO month / year dropdown -->
@@ -164,35 +165,35 @@
                 >
                     <a
                         v-for="year in years"
+                        :key="year"
                         class="dropdown-item"
                         href="#"
                         @click.prevent.stop="navigate(year + '-' + moment(date).format('MM'))"
-                        :key="year"
                         >{{ year }}
                     </a>
                 </div>
             </div>
             <button
-                class="btn btn-sm btn-outline-secondary"
                 v-if="numericDate > 201801"
-                @click.prevent.stop="navigate(moment(date).add(1, 'months').format('YYYY-MM'))"
+                class="btn btn-sm btn-outline-secondary"
                 title="Einen Monat weiter"
+                @click.prevent.stop="navigate(moment(date).add(1, 'months').format('YYYY-MM'))"
             >
-                <span class="mdi mdi-chevron-right"></span>
+                <span class="mdi mdi-chevron-right" />
             </button>
         </div>
 
-        <create-service-wizard-button
+        <CreateServiceWizardButton
             v-if="canCreate"
+            :key="moment(date).toISOString() + calendarMode"
             type="success"
             :cities="creatableCities"
             class="ms-2 me-2"
-            :date="date"
+            :date="date ? moment(date).format('YYYY-MM-DD') : null"
             :events="!(calendarMode == 'services')"
-            :key="moment(date).toISOString() + calendarMode"
         />
 
-        <nav-button
+        <NavButton
             v-if="calendarMode == 'services'"
             class="me-2"
             :type="targetMode ? 'warning' : 'outline-secondary'"
@@ -214,70 +215,136 @@
             @click="$emit('toggle-target-mode', !targetMode)"
         >
             {{ targetTitle() }}
-        </nav-button>
+        </NavButton>
 
-        <nav-button
+        <NavButton
             type="outline-secondary"
             icon="mdi mdi-email"
             force-icon
             :href="route('reports.setup', { report: 'ministryRequest' })"
         >
             Anfrage senden
-        </nav-button>
+        </NavButton>
     </div>
 </template>
 
 <script>
-import NavButton from '../../Ui/buttons/NavButton'
+import NavButton from '../../Ui/buttons/NavButton.vue'
 import CreateServiceWizardButton from '../../Ui/wizards/CreateServiceWizardButton.vue'
 
 export default {
     name: 'CalendarNavTop',
     components: { CreateServiceWizardButton, NavButton },
+    props: {
+        date: {
+            /** @type { import('vue').PropType<Date | null> } */
+            type: Date,
+            required: true,
+        },
+        writableCities: {
+            /** @type {import('vue').PropType<import('../calendarTypes').CalendarCity[]>} */
+            type: Array,
+            /**
+             * Liefert als Standardwert eine leere Liste beschreibbarer Städte.
+             */
+            default: () => [],
+        },
+        years: {
+            /** @type {import('vue').PropType<number[]>} */
+            type: Array,
+            /**
+             * Liefert als Standardwert eine leere Jahresliste.
+             */
+            default: () => [],
+        },
+        targetMode: Boolean,
+        target: {
+            /** @type {import('vue').PropType<import('../calendarTypes').CalendarTarget>} */
+            type: Object,
+            /**
+             * Liefert als Standardwert ein leeres Kalenderziel ohne Ministerium.
+             */
+            default: () => ({ people: [], ministry: null }),
+        },
+        canCreate: Boolean,
+        calendarMode: {
+            /** @type {import('vue').PropType<string | null>} */
+            type: String,
+            default: null,
+        },
+        calendars: {
+            /** @type {import('vue').PropType<import('../calendarTypes').CalendarOption[]>} */
+            type: Array,
+            /**
+             * Liefert als Standardwert eine leere Kalenderliste.
+             */
+            default: () => [],
+        },
+    },
+    emits: ['toggle-target-mode'],
     data() {
         return {
             numericDate: parseInt(moment(this.date).format('YYYYMM')),
             creatableCities: this.writableCities.filter((item) => !item.is_org),
         }
     },
-    props: {
-        date: Date,
-        writableCities: Array,
-        years: Array,
-        targetMode: Boolean,
-        target: Object,
-        canCreate: Boolean,
-        calendarMode: String,
-        calendars: Array,
-    },
     methods: {
+        /**
+         * Erzeugt die URL für einen Monat.
+         *
+         * @param {number} month Nummer des Monats.
+         * @returns {string} Ziel-URL oder ein leerer String ohne Datum.
+         */
         monthLink: function (month) {
+            if (!this.date) return ''
             return route('calendar', {
                 date: this.date.getFullYear() + '-' + month,
             })
         },
+        /**
+         * Erzeugt die URL für ein Jahr.
+         *
+         * @param {number} year Jahr, zu dem navigiert werden soll.
+         * @returns {string} Ziel-URL oder ein leerer String ohne Datum.
+         */
         yearLink: function (year) {
+            if (!this.date) return ''
             return route('calendar', {
                 date: year + '-' + (this.date.getUTCMonth() + 1),
             })
         },
+        /**
+         * Springt zum aktuellen Monat bzw. zum markierten Tag.
+         *
+         * @returns {void}
+         */
         today() {
-            if (moment(this.date).format('YYYYMM') == moment().format('YYYYMM')) {
-                var el = document.getElementsByClassName('scroll-to-me')
-                if (el) {
-                    el[0].parentElement.scrollIntoView()
-                    window.scroll(0, window.scrollY - 84)
-                }
+            if (moment(this.date).format('YYYYMM') === moment().format('YYYYMM')) {
+                const el = document.getElementsByClassName('scroll-to-me')[0]
+                el?.parentElement?.scrollIntoView()
+                if (el) window.scroll(0, window.scrollY - 84)
             } else {
                 this.navigate(moment().format('YYYY-MM'))
             }
         },
+        /**
+         * Beschreibt das aktuelle Ziel der schnellen Personen-Zuordnung.
+         *
+         * @returns {string} Beschreibung des Ziels.
+         */
         targetTitle() {
-            if (!this.targetMode) return ''
-            let people = []
+            if (!this.targetMode || !this.target?.people) return ''
+            /** @type {string[]} */
+            const people = []
             this.target.people.forEach((person) => people.push(person.name))
             return this.target.ministry + ': ' + people.join(', ')
         },
+        /**
+         * Navigiert zu einem Datum.
+         *
+         * @param {string} targetDate Ziel-Datum im Format YYYY-MM.
+         * @returns {void}
+         */
         navigate(targetDate) {
             this.$inertia.get(route('calendar', { date: targetDate }))
         },

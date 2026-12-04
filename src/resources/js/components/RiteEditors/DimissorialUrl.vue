@@ -30,26 +30,32 @@
     <div class="dimissorial-url">
         <b>Link zum automatischen Erteilen des Dimissoriale:</b>
         <a
-            :href="url"
+            :href="url ?? undefined"
             target="_blank"
             >{{ url }}</a
         >
         <span
             class="mdi mdi-content-copy"
-            @click.prevent.stop="copyToClipboard"
             title="Klicken, um den Text in die Zwischenablage zu kopieren"
-        ></span>
+            @click.prevent.stop="copyToClipboard"
+        />
     </div>
 </template>
 
 <script>
 export default {
     name: 'DimissorialUrl',
-    props: ['url'],
+    props: {
+        url: {
+            /** @type { import('vue').PropType<string | null> } */
+            type: String,
+            required: true,
+        },
+    },
     methods: {
         copyToClipboard() {
             const cb = navigator.clipboard
-            cb.writeText(this.url).then((result) => {})
+            cb.writeText(this.url ?? '').then(() => {})
         },
     },
 }

@@ -30,52 +30,68 @@
     <div class="external-content-tab">
         <fieldset>
             <legend>Homepage</legend>
-            <form-input
+            <FormInput
+                v-model="editedUser.own_website"
                 name="own_website"
                 label="Eigene Homepage"
                 help="URL der eigenen Homepage"
-                v-model="editedUser.own_website"
                 placeholder="https://..."
             />
         </fieldset>
         <fieldset>
             <legend>Podcast</legend>
-            <form-input
+            <FormInput
+                v-model="editedUser.own_podcast_title"
                 name="own_podcast_title"
                 label="Titel"
-                v-model="editedUser.own_podcast_title"
             />
-            <form-input
+            <FormInput
+                v-model="editedUser.own_podcast_url"
                 name="own_podcast_url"
                 label="Adresse"
-                v-model="editedUser.own_podcast_url"
                 placeholder="https://..."
                 help="URL des eigenen Podcasts"
             />
-            <form-check
+            <FormCheck
+                v-model="editedUser.own_podcast_spotify"
                 name="own_podcast_spotify"
                 label="Auf Spotify verfügbar"
-                v-model="editedUser.own_podcast_spotify"
             />
-            <form-check
+            <FormCheck
+                v-model="editedUser.own_podcast_itunes"
                 name="own_podcast_itunes"
                 label="Auf iTunes verfügbar"
-                v-model="editedUser.own_podcast_itunes"
             />
         </fieldset>
     </div>
 </template>
 
 <script>
-import FormInput from '../../Ui/forms/FormInput'
-import FormCheck from '../../Ui/forms/FormCheck'
+import FormInput from '../../Ui/forms/FormInput.vue'
+import FormCheck from '../../Ui/forms/FormCheck.vue'
+
+/**
+ * @typedef {Object} ExternalContent
+ * @property {string | null} own_website Adresse der eigenen Homepage.
+ * @property {string | null} own_podcast_title Titel des eigenen Podcasts.
+ * @property {string | null} own_podcast_url Adresse des eigenen Podcasts.
+ * @property {boolean} own_podcast_spotify Auf Spotify verfügbar.
+ * @property {boolean} own_podcast_itunes Auf iTunes verfügbar.
+ */
+
 export default {
-    components: { FormCheck, FormInput },
-    props: ['user'],
     name: 'ExternalContentTab',
+    components: { FormCheck, FormInput },
+    props: {
+        user: {
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
+            type: Object,
+            required: true,
+        },
+    },
     data() {
         return {
-            editedUser: this.user,
+            editedUser: /** @type {ExternalContent} */ (/** @type {unknown} */ (this.user)),
         }
     },
 }

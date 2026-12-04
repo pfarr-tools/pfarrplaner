@@ -31,14 +31,14 @@
         <div class="row">
             <div class="col-sm-9">
                 <div
-                    class="liturgy-editor-details-pane p-1"
-                    v-scroll-to
                     :key="state"
+                    v-scroll-to
+                    class="liturgy-editor-details-pane p-1"
                 >
                     <component
                         :is="editorComponent"
-                        :element="editedElement"
                         v-model="editedElement"
+                        :element="editedElement"
                         :service="service"
                         :agenda-mode="agendaMode"
                         :markers="markers"
@@ -47,17 +47,17 @@
                 </div>
             </div>
             <div class="col-sm-3">
-                <people-pane
+                <PeoplePane
                     :service="service"
                     :element="editedElement"
                     :agenda-mode="agendaMode"
-                    @close="doneEditingResponsibles(item)"
-                    :ministries="lists.ministries"
+                    :ministries="ministriesForPeoplePane"
+                    @save="save"
                 />
             </div>
         </div>
         <div class="p-1">
-            <time-fields
+            <TimeFields
                 v-if="element.data_type != 'block'"
                 :service="service"
                 :element="editedElement"
@@ -82,15 +82,15 @@
 </template>
 
 <script>
-import BlockEditor from '../Editors/BlockEditor'
-import FreetextEditor from '../Editors/FreetextEditor'
-import PsalmEditor from '../Editors/PsalmEditor'
-import ReadingEditor from '../Editors/ReadingEditor'
-import SermonEditor from '../Editors/SermonEditor'
-import SongEditor from '../Editors/SongEditor'
-import __ from 'lodash'
-import TimeFields from '../Editors/Elements/TimeFields'
+import BlockEditor from '../Editors/BlockEditor.vue'
+import FreetextEditor from '../Editors/FreetextEditor.vue'
+import PsalmEditor from '../Editors/PsalmEditor.vue'
+import ReadingEditor from '../Editors/ReadingEditor.vue'
+import SermonEditor from '../Editors/SermonEditor.vue'
+import SongEditor from '../Editors/SongEditor.vue'
+import TimeFields from '../Editors/Elements/TimeFields.vue'
 import PeoplePane from './PeoplePane.vue'
+import { typedApi } from '../Types/ApiClient.js'
 
 export default {
     name: 'DetailsPane',
@@ -104,58 +104,103 @@ export default {
         SermonEditor,
         SongEditor,
     },
+    inject: ['lists'],
     props: {
-        element: Object,
-        service: Object,
+        element: {
+            /** @type {import('vue').PropType<import('../Types/LiturgyEditorTypes').LiturgyElement>} */
+            type: Object,
+            required: true,
+        },
+        service: {
+            /** @type {import('vue').PropType<import('../Types/LiturgyEditorTypes').Service>} */
+            type: Object,
+            required: true,
+        },
         agendaMode: {
             type: Boolean,
             default: false,
         },
         markers: {
             type: Object,
-            default: false,
+            default: null,
         },
     },
-    inject: ['lists'],
+    emits: ['unfocus'],
     data() {
+        const dataType = String(this.element.data_type || '')
         return {
-            savedState: Object.assign({}, this.element),
-            editorComponent:
-                this.element.data_type.charAt(0).toUpperCase() +
-                this.element.data_type.slice(1) +
-                'Editor',
-            editedElement: this.element,
+            savedState: /** @type {import('../Types/LiturgyEditorTypes').LiturgyItem} */ (
+                /** @type {unknown} */ (Object.assign({}, this.element))
+            ),
+            editorComponent: dataType.charAt(0).toUpperCase() + dataType.slice(1) + 'Editor',
+            editedElement: /** @type {import('../Types/LiturgyEditorTypes').LiturgyItem} */ (
+                /** @type {unknown} */ (this.element)
+            ),
             state: 1,
         }
     },
+    computed: {
+        /**
+         * Gibt die vom übergeordneten Editor bereitgestellten Auswahllisten zurück.
+         *
+         * @returns {import('../Types/LiturgyEditorTypes').InjectedLists} Die Auswahllisten.
+         */
+        injectedLists() {
+            const ctx =
+                /** @type {{ lists: import('../Types/LiturgyEditorTypes').InjectedLists }} */ (
+                    /** @type {unknown} */ (this)
+                )
+            return ctx.lists
+        },
+        /**
+         * Gibt die ministriesliste in der von PeoplePane erwarteten Form zurück.
+         *
+         * @returns {Record<string, unknown>} Die Ministries.
+         */
+        ministriesForPeoplePane() {
+            return /** @type {Record<string, unknown>} */ (
+                /** @type {unknown} */ (this.injectedLists.ministries)
+            )
+        },
+    },
     methods: {
+        /**
+         * Speichert die Änderungen am Element oder Abschnitt.
+         *
+         * @returns {void}
+         */
         save: function () {
-            if (this.editedElement.data_type == 'block') {
-                this.$api()
+            if (this.editedElement.data_type === 'block') {
+                typedApi(this.$api)()
                     .patch(
                         route('api.liturgy.block.update', {
                             block: this.editedElement.id,
                         }),
                         this.editedElement,
                     )
-                    .then((response) => {
+                    .then(() => {
                         this.editedElement.editing = false
                         this.$emit('unfocus', this.editedElement)
                     })
             } else {
-                this.$api()
+                typedApi(this.$api)()
                     .patch(
                         route('api.liturgy.item.update', {
                             item: this.editedElement.id,
                         }),
                         this.editedElement,
                     )
-                    .then((response) => {
+                    .then(() => {
                         this.editedElement.editing = false
                         this.$emit('unfocus', this.editedElement)
                     })
             }
         },
+        /**
+         * Verwirft die Änderungen am Element.
+         *
+         * @returns {void}
+         */
         cancel: function () {
             this.editedElement = Object.assign({}, this.savedState)
             this.state++

@@ -30,6 +30,11 @@
 
 namespace App\Liturgy\Bible;
 
+/**
+ * Liest eine konfigurierte Bibeltextdatei und liefert Verse einer geparsten Perikope als Abschnitte.
+ *
+ * Bereits ausgegebene Verse werden innerhalb eines Aufrufs von get() nicht erneut geliefert.
+ */
 class BibleText
 {
     /** @var string */
@@ -50,7 +55,7 @@ class BibleText
         /** @var array<string, string> $versions Konfigurierte Bibeltextdateien. */
         $versions = config('bible.versions');
         $textFile = $versions[$version] ?? null;
-        if (! $textFile) {
+        if ($textFile === null || $textFile === '') {
             throw new \Exception('Bibeltextdatei für '.$version.' nicht gefunden.');
         }
         if (! file_exists($textFile)) {
@@ -65,7 +70,7 @@ class BibleText
 
     /**
      * @param  array{parsed: array<int, array<string, mixed>>}  $reference
-     * @return array<int, array<string, mixed>>
+     * @return list<array<string, mixed>>
      */
     public function get(array $reference): array
     {
@@ -97,14 +102,14 @@ class BibleText
                 if ($copy && (! $this->matches($line, $reference[1]))) {
                     return $output;
                 }
-                if ($data = $this->parse($line)) {
+                if (($data = $this->parse($line)) !== null) {
                     if ($copy && (! isset($this->renderedVerses[$data['referenceKey']]))) {
                         $output[$data['referenceKey']] = $data;
                         $this->renderedVerses[$data['referenceKey']] = $data;
                     }
                 }
             } else {
-                if ($data = $this->parse($line)) {
+                if (($data = $this->parse($line)) !== null) {
                     if ($copy && (! isset($this->renderedVerses[$data['referenceKey']]))) {
                         $output[$data['referenceKey']] = $data;
                         $this->renderedVerses[$data['referenceKey']] = $data;

@@ -20,6 +20,14 @@ use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
 use Stringable;
 
+/**
+ * Begleitet die Erstinstallation der Anwendung.
+ *
+ * Der Dienst befüllt eine Umgebungsdatei-Vorlage mit den eingegebenen Werten,
+ * schreibt die Datei, legt bei SQLite eine leere Datenbank an und übernimmt die
+ * Einstellungen in die laufende Konfiguration. Außerdem legt er den ersten
+ * Super-Administrator an und vergibt die dafür nötige Rolle.
+ */
 class FirstRunInstallerService
 {
     /**
@@ -39,7 +47,8 @@ class FirstRunInstallerService
     }
 
     /**
-     * @param  string  $path  Environment file path.\n     * @param  string  $contents  File contents.\n     * @return bool
+     * @param  string  $path  Environment file path.
+     * @param  string  $contents  File contents.
      */
     public function writeEnvironmentFile(string $path, string $contents): bool
     {
@@ -47,7 +56,7 @@ class FirstRunInstallerService
     }
 
     /**
-     * @param  string  $path  Database file path.\n     * @return void
+     * @param  string  $path  Database file path.
      */
     public function ensureSqliteDatabaseExists(string $path): void
     {
@@ -172,7 +181,7 @@ class FirstRunInstallerService
         $line = $key.'='.$this->formatEnvironmentValue($value);
         $pattern = '/^'.preg_quote($key, '/').'=.*$/m';
 
-        if (preg_match($pattern, $template)) {
+        if (preg_match($pattern, $template) === 1) {
             return preg_replace($pattern, $line, $template, 1) ?? $template;
         }
 
@@ -192,7 +201,7 @@ class FirstRunInstallerService
             return '';
         }
 
-        if (preg_match('/[\s#"\']/', $value)) {
+        if (preg_match('/[\s#"\']/', $value) === 1) {
             return '"'.addcslashes($value, '\\"').'"';
         }
 

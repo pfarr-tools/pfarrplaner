@@ -30,4 +30,10 @@
 
 namespace App\Actions;
 
+/**
+ * Basisklasse für Aktionen, die ein neues Modell anlegen.
+ *
+ * Sie kennzeichnet Erzeugungsaktionen und überlässt die eigentliche
+ * Validierung, Speicherung und Ausgabe der Zielroute den konkreten Klassen.
+ */
 abstract class AbstractCreateAction extends AbstractAction {}

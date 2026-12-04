@@ -32,6 +32,11 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
+/**
+ * Legt die Tabelle für abweichende Kalendereinträge an.
+ *
+ * Sie enthält zunächst nur Kennung und Zeitstempel und wird von der Synchronisation alternativer Termine genutzt.
+ */
 class CreateCalendarConnectionAlternateEntries extends Migration
 {
     /**

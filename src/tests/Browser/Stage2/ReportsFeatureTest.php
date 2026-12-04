@@ -22,8 +22,9 @@ class ReportsFeatureTest extends AbstractPageLoadTest
     {
         $this->browse(function (Browser $browser) {
             $browser->loginAs($this->superAdminUser, 'web')
-                ->visit(route('reports.list'))
-                ->waitFor('#app', 10)
+                ->visit(route('reports.list'));
+
+            $this->waitForApp($browser)
                 ->assertDontSee('500')
                 ->assertDontSee('Whoops');
         });
@@ -33,8 +34,9 @@ class ReportsFeatureTest extends AbstractPageLoadTest
     {
         $this->browse(function (Browser $browser) {
             $browser->loginAs($this->superAdminUser, 'web')
-                ->visit(route('reports.list'))
-                ->waitFor('#app', 10)
+                ->visit(route('reports.list'));
+
+            $this->waitForApp($browser)
                 ->assertPresent('a, .card, .list-group-item');
         });
     }
@@ -43,8 +45,9 @@ class ReportsFeatureTest extends AbstractPageLoadTest
     {
         $this->browse(function (Browser $browser) {
             $browser->loginAs($this->superAdminUser, 'web')
-                ->visit(route('reports.list'))
-                ->waitFor('#app', 10)
+                ->visit(route('reports.list'));
+
+            $this->waitForApp($browser)
                 ->assertSee('Jahresplan der Gottesdienste')
                 ->assertSee('Excel-Tabelle der Gottesdienste');
         });
@@ -54,8 +57,9 @@ class ReportsFeatureTest extends AbstractPageLoadTest
     {
         $this->browse(function (Browser $browser) {
             $browser->loginAs($this->superAdminUser, 'web')
-                ->visit(route('reports.setup', 'ServiceTable'))
-                ->waitFor('#app', 10)
+                ->visit(route('reports.setup', 'ServiceTable'));
+
+            $this->waitForApp($browser)
                 ->assertDontSee('500')
                 ->assertDontSee('Whoops');
         });
@@ -65,8 +69,9 @@ class ReportsFeatureTest extends AbstractPageLoadTest
     {
         $this->browse(function (Browser $browser) {
             $browser->loginAs($this->superAdminUser, 'web')
-                ->visit(route('reports.setup', 'ServiceTable'))
-                ->waitFor('#app', 10)
+                ->visit(route('reports.setup', 'ServiceTable'));
+
+            $this->waitForApp($browser)
                 ->assertPresent('button[type="submit"], button.btn-primary, .btn-primary');
         });
     }
@@ -75,8 +80,9 @@ class ReportsFeatureTest extends AbstractPageLoadTest
     {
         $this->browse(function (Browser $browser) {
             $browser->loginAs($this->superAdminUser, 'web')
-                ->visit(route('reports.setup', 'ServiceExcelTable'))
-                ->waitFor('#app', 10)
+                ->visit(route('reports.setup', 'ServiceExcelTable'));
+
+            $this->waitForApp($browser)
                 ->assertDontSee('500')
                 ->assertDontSee('Whoops');
         });
@@ -86,8 +92,9 @@ class ReportsFeatureTest extends AbstractPageLoadTest
     {
         $this->browse(function (Browser $browser) {
             $browser->loginAs($this->superAdminUser, 'web')
-                ->visit(route('reports.setup', 'ServiceExcelTable'))
-                ->waitFor('#app', 10)
+                ->visit(route('reports.setup', 'ServiceExcelTable'));
+
+            $this->waitForApp($browser)
                 ->assertPresent('button[type="submit"], button.btn-primary, .btn-primary');
         });
     }
@@ -96,12 +103,23 @@ class ReportsFeatureTest extends AbstractPageLoadTest
     {
         $this->browse(function (Browser $browser) {
             $browser->loginAs($this->superAdminUser, 'web')
-                ->visit(route('reports.setup', 'ServiceExcelTable'))
-                ->waitFor('#app', 10)
+                ->visit(route('reports.setup', 'ServiceExcelTable'));
+
+            $this->waitForApp($browser)
                 ->assertSee('Zeitraum')
                 ->assertSee('Folgende weiteren Dienste mit einschließen')
                 ->assertSee('Lesbare Überschriften')
                 ->assertSee('Nur Gottesdienste');
         });
+    }
+
+    /**
+     * Wait until the Vue application root has been rendered by the page.
+     */
+    private function waitForApp(Browser $browser): Browser
+    {
+        $browser->waitFor('#app', 10);
+
+        return $browser;
     }
 }

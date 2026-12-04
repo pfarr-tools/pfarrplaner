@@ -34,6 +34,12 @@ use Illuminate\Console\Concerns\CreatesMatchingTest;
 use Illuminate\Support\Str;
 use Symfony\Component\Console\Attribute\AsCommand;
 
+/**
+ * Erzeugt das vollständige Skelett für ein neues Modell.
+ *
+ * Der Befehl ruft die einzelnen Generatoren für Contracts, Events und
+ * Actions auf und legt damit neun miteinander verbundene Klassen an.
+ */
 #[AsCommand(name: 'make:skeleton')]
 class SkeletonMakeCommand extends AbstractSkeletonBuilder
 {
@@ -67,6 +73,14 @@ class SkeletonMakeCommand extends AbstractSkeletonBuilder
         return $this->resolveStubPath('/stubs/contracts.create.stub');
     }
 
+    /**
+     * Erzeugt die Contracts, Events und Actions für den angegebenen Namen.
+     *
+     * Aus dem Eingabenamen werden Singular- und Pluralformen abgeleitet und die
+     * Einzelgeneratoren der Reihe nach aufgerufen.
+     *
+     * @return null Es wird kein eigener Status zurückgegeben.
+     */
     public function handle()
     {
         $basename = Str::studly($this->getNameInput());

@@ -8,6 +8,8 @@
 
     <!-- CSRF Token -->
     <meta name="csrf-token" content="{{ csrf_token() }}">
+    {{-- Vite übernimmt diese Nonce für im Entwicklungsmodus injizierte Styles. --}}
+    <meta property="csp-nonce" nonce="{{ $cspNonce ?? '' }}">
 
     <title>@yield('title', '') :: {{ config('app.name', 'Pfarrplaner') }}</title>
 
@@ -69,10 +71,9 @@
                                     class="fas fa-cogs"></i></a>
                         </li>
                         <li class="nav-item">
-                            <a class="btn btn-navbar" href="{{ route('logout') }}"
-                                onclick="event.preventDefault(); document.getElementById('legacy-logout-form').submit();">
+                            <button type="submit" form="legacy-logout-form" class="btn btn-navbar">
                                 <i class="fa fa-power-off"></i><span class="d-none d-md-inline"> Abmelden</span>
-                            </a>
+                            </button>
                         </li>
                         <form id="legacy-logout-form" action="{{ route('logout') }}" method="POST" style="display: none;">
                             @csrf
@@ -88,7 +89,7 @@
                 <!-- Brand Logo -->
                 <a href="{{ route('home') }}" class="brand-link" style="margin-left: 5px;" title="Startseite">
                     <img src="{{ asset('img/logo/pfarrplaner.png') }}" width="22" height="22" class="brand-image"
-                        style="opacity: .8; margin-top: 7px;" />
+                        alt="Zur Startseite" style="opacity: .8; margin-top: 7px;" />
                     <span class="brand-text font-weight-light">{{ config('app.name', 'Pfarrplaner') }}</span>
                 </a>
 
@@ -209,20 +210,35 @@
     <!-- REQUIRED SCRIPTS -->
 
     <!-- jQuery -->
-    <script>
+    <script nonce="{{ $cspNonce ?? '' }}">
         @auth
-        window.Laravel = {!! json_encode([
+        window.Laravel = {{ Illuminate\Support\Js::from([
             'csrfToken' => csrf_token(),
-        ]) !!};
+        ]) }};
         @endauth
         @guest
         window.Laravel = {};
         @endguest
         window._asset = '{{ asset('') }}';
 
-        window.Laravel.loggedIn = {{ json_encode(!Auth::guest()) }};
+        window.Laravel.loggedIn = {{ Illuminate\Support\Js::from(!Auth::guest()) }};
         window.Laravel.timeout = {{ config('session.lifetime') * 60000 - 30000 }};
         window.Laravel.expires = new Date('{!! \Carbon\Carbon::now()->addMinutes((int) config('session.lifetime'))->toIso8601String() !!}');
+
+        document.addEventListener('click', function(event) {
+            const confirmLink = event.target.closest('a[data-confirm]');
+            if (confirmLink && !window.confirm(confirmLink.dataset.confirm || '')) {
+                event.preventDefault();
+            }
+
+            const copyButton = event.target.closest('[data-copy-target]');
+            if (!copyButton) return;
+            const field = document.getElementById(copyButton.dataset.copyTarget || '');
+            if (!field) return;
+            field.focus();
+            field.select();
+            document.execCommand('copy');
+        });
 
         window.setTimeout(function() {
             if (window.Laravel.loggedIn) {
@@ -237,26 +253,5 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/moment.js/2.29.1/moment.min.js"></script>
     <!-- other libraries -->
     @yield('scripts')
-    @if (env('MATOMO_SITE') > 0)
-        <script>
-            var _paq = window._paq || [];
-            /* tracker methods like "setCustomDimension" should be called before "trackPageView" */
-            _paq.push(['trackPageView']);
-            _paq.push(['enableLinkTracking']);
-            (function() {
-                var u = "//matomo.pfarrplaner.de/";
-                _paq.push(['setTrackerUrl', u + 'matomo.php']);
-                _paq.push(['setSiteId', '{{ env('MATOMO_SITE') }}']);
-                var d = document,
-                    g = d.createElement('script'),
-                    s = d.getElementsByTagName('script')[0];
-                g.type = 'text/javascript';
-                g.async = true;
-                g.defer = true;
-                g.src = u + 'matomo.js';
-                s.parentNode.insertBefore(g, s);
-            })();
-        </script>
-    @endif
 </body>
 </html>

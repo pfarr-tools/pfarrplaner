@@ -34,6 +34,14 @@ use App\Models\People\User;
 use Carbon\Carbon;
 use Illuminate\Support\Str;
 
+/**
+ * Erzeugt eindeutige, dateisystemfreundliche Namen für herunterladbare Dokumente.
+ *
+ * Der Dienst kombiniert Titel, Rufzeichen, Datum und Person zu einem Dateinamen,
+ * bereinigt Sonderzeichen und berücksichtigt die Zeitzone Europe/Berlin. Er wird
+ * von Export- und Druckfunktionen genutzt, damit erzeugte Dateien sortierbar und
+ * ohne Pfadkonflikte ablegbar sind.
+ */
 class FileNameService
 {
     /**
@@ -53,21 +61,18 @@ class FileNameService
             $extension = '.'.$extension;
         }
         $date = null;
-        if ($dates) {
-            if (! is_array($dates)) {
-                $dates = [$dates];
-            }
-            foreach ($dates as $index => $date) {
-                if (! $date instanceof Carbon) {
-                    $date = Carbon::parse($date);
-                }
+        if ((bool) $dates) {
+            $dateValues = is_array($dates) ? $dates : [$dates];
+            $formattedDates = [];
+            foreach ($dateValues as $dateValue) {
+                $formattedDate = $dateValue instanceof Carbon ? $dateValue : Carbon::parse($dateValue);
                 $dateFormat = $forceDateFormat ?? ($withTime ? 'Ymd-Hi' : 'Ymd');
-                $dates[$index] = $date->setTimezone('Europe/Berlin')->format($dateFormat);
+                $formattedDates[] = $formattedDate->setTimezone('Europe/Berlin')->format($dateFormat);
             }
-            $date = implode('-', $dates).' ';
+            $date = implode('-', $formattedDates).' ';
         }
 
-        if ($person) {
+        if ((bool) $person) {
             $name = ($person instanceof User ? NameService::fromUser($person) : NameService::fromName($person))->format(NameService::LAST_COMMA_FIRST).' ';
         } else {
             $name = '';
@@ -78,7 +83,7 @@ class FileNameService
 
         $callSign = is_string($callSign) ? $callSign : '';
 
-        return ($callSign ? $callSign.($date ? '_' : '') : '')
+        return ((bool) $callSign ? $callSign.($date !== null ? '_' : '') : '')
             .($date ?? ' ').$name.$title.($extension ?: '');
 
     }

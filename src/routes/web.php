@@ -39,29 +39,60 @@
 |
 */
 
+use App\Http\Controllers\CspReportController;
 use App\Http\Controllers\ErrorFeedbackController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 
 Route::match(['GET', 'POST'], '/csrf-cookie', fn () => response()->noContent());
 
+Route::post('/csp-report', CspReportController::class)
+    ->middleware('throttle:30,1')
+    ->name('security.csp-report');
+
 Route::post('/error-feedback', [ErrorFeedbackController::class, 'store'])
     ->middleware('throttle:5,10')
     ->name('errors.feedback');
 
 Route::get('/__test/500', function (Request $request) {
-    abort_unless(app()->environment(['local', 'testing']), 404);
+    if (! app()->environment(['local', 'testing'])) {
+        return response()->view('errors.404', [], 404);
+    }
 
     $request->attributes->set('error_reference', str_repeat('a', 32));
 
     return response()->view('errors.500', [], 500);
 })->name('errors.test');
 
-Route::get('/debug-glitchtip', function () {
-    abort_unless(app()->environment(['local', 'testing']), 404);
+if (! function_exists('debugGlitchTipError')) {
+    /**
+     * Liefert die 404-Seite außerhalb der Entwicklungsumgebung.
+     *
+     * @return mixed Antwort der Anwendung.
+     */
+    function debugGlitchTipError(): mixed
+    {
+        if (! app()->environment(['local', 'testing'])) {
+            return response()->view('errors.404', [], 404);
+        }
 
-    throw new Exception('Test GlitchTip error!');
-})->name('errors.debug-glitchtip');
+        return throwTestGlitchTipError();
+    }
+}
+
+Route::get('/debug-glitchtip', fn () => debugGlitchTipError())->name('errors.debug-glitchtip');
+
+if (! function_exists('throwTestGlitchTipError')) {
+    /**
+     * Erzeugt einen Testfehler für die GlitchTip-Überwachung.
+     *
+     * @throws Exception Immer, damit der Fehler als Ereignis gemeldet wird.
+     */
+    function throwTestGlitchTipError(): never
+    {
+        throw new Exception('Test GlitchTip error!');
+    }
+}
 
 if (! function_exists('routeNames')) {
     /**

@@ -59,11 +59,18 @@ class CasesHomeScreenTab extends AbstractHomeScreenTab
         $this->buildQueries();
     }
 
+    /**
+     * Liefert den konfigurierten Titel des Kasualien-Reiters.
+     *
+     * Ist kein Titel konfiguriert, wird der Standardtitel verwendet.
+     *
+     * @return string Angezeigter Titel.
+     */
     public function getTitle(): string
     {
         $title = $this->config['title'];
 
-        return is_string($title) && $title ? $title : $this->title;
+        return is_string($title) && $title !== '' ? $title : $this->title;
     }
 
     /**
@@ -105,7 +112,7 @@ class CasesHomeScreenTab extends AbstractHomeScreenTab
         $this->queries['funerals'] = Funeral::with(['service'])
             ->select(['funerals.*'])
             ->join('services', 'services.id', 'funerals.service_id')
-            ->whereHas('service', function ($service) use ($cities) {
+            ->whereHas('service', function (Builder $service) use ($cities) {
                 $service->inCities($cities);
             })->orderBy('services.date', 'desc')
             ->limit(10);
@@ -113,7 +120,7 @@ class CasesHomeScreenTab extends AbstractHomeScreenTab
         $this->queries['weddings'] = Wedding::with(['service'])
             ->select(['weddings.*', 'services.*'])
             ->join('services', 'services.id', 'weddings.service_id')
-            ->whereHas('service', function ($service) use ($cities) {
+            ->whereHas('service', function (Builder $service) use ($cities) {
                 $service->inCities($cities);
             })->orderBy('services.date', 'desc')
             ->limit(10);
@@ -121,7 +128,7 @@ class CasesHomeScreenTab extends AbstractHomeScreenTab
         $this->queries['baptisms'] = Baptism::with(['service'])
             ->select(['baptisms.*', 'services.*'])
             ->join('services', 'services.id', 'baptisms.service_id')
-            ->whereHas('service', function ($service) use ($cities) {
+            ->whereHas('service', function (Builder $service) use ($cities) {
                 $service->inCities($cities);
             })->orderBy('services.date', 'desc')
             ->limit(10);

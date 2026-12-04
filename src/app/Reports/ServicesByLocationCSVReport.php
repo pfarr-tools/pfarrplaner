@@ -37,7 +37,14 @@ use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
+/**
+ * Exportiert Gottesdienste eines einzelnen Ortes als CSV-Datei.
+ *
+ * Über die Inertia-Einstiegsseite werden Ort und Zeitraum gewählt; der Bericht
+ * gibt anschließend Datum, Uhrzeit und Titel der passenden Gottesdienste aus.
+ */
 class ServicesByLocationCSVReport extends AbstractCSVReport
 {
     public const FILE_TITLE = 'Gottesdienste';
@@ -66,6 +73,15 @@ class ServicesByLocationCSVReport extends AbstractCSVReport
         return Inertia::render('Report/ServicesByLocationCSV/Setup', compact('locations'));
     }
 
+    /**
+     * Erzeugt die CSV-Datei mit Gottesdiensten am gewählten Ort.
+     *
+     * Zeitraum und Ort werden aus der Anfrage validiert; ungültige Angaben führen
+     * zu einem Abbruch mit 400. Die Ausgabe enthält Datum, Uhrzeit und Titel und
+     * verwendet die deutsche Datumsformatierung in Europe/Berlin.
+     *
+     * @return BinaryFileResponse CSV-Download.
+     */
     public function render(Request $request)
     {
         $data = $request->validate(
@@ -87,11 +103,11 @@ class ServicesByLocationCSVReport extends AbstractCSVReport
             abort(400, 'Ungültige Angaben für den Zeitraum oder den Ort.');
         }
 
-        $start = Carbon::parse($start);
-        $end = Carbon::parse($end);
+        $startDate = Carbon::parse($start);
+        $endDate = Carbon::parse($end);
         $location = Location::findOrFail((int) $locationId);
 
-        $services = Service::between($start, $end)->where('location_id', $location->id)->ordered()->get();
+        $services = Service::between($startDate, $endDate)->where('location_id', $location->id)->ordered()->get();
 
         Carbon::setLocale('de');
 
@@ -103,11 +119,11 @@ class ServicesByLocationCSVReport extends AbstractCSVReport
                 self::FILE_TITLE.' '.$locationName,
                 null,
                 static::FILE_SIGNATURE,
-                [$start, $end]
+                [$startDate, $endDate]
             ),
             $services,
             [
-                'Datum' => function ($item, $key) {
+                'Datum' => function (mixed $item) {
                     if (! $item instanceof Service) {
                         return '';
                     }
@@ -118,7 +134,7 @@ class ServicesByLocationCSVReport extends AbstractCSVReport
 
                     return $date->setTimezone('Europe/Berlin')->isoFormat('dddd, DD. MMMM');
                 },
-                'Uhrzeit' => function ($item, $key) {
+                'Uhrzeit' => function (mixed $item) {
                     if (! $item instanceof Service) {
                         return '';
                     }
@@ -129,7 +145,7 @@ class ServicesByLocationCSVReport extends AbstractCSVReport
 
                     return $date->setTimezone('Europe/Berlin')->format('H:i').' Uhr';
                 },
-                'Titel' => function ($item, $key) {
+                'Titel' => function (mixed $item) {
                     if (! $item instanceof Service) {
                         return '';
                     }

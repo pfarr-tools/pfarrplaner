@@ -28,8 +28,8 @@
 
 <template>
     <admin-layout title="Übersicht der Gottesdienste nach AZE-Kategorie">
-        <template v-slot:navbar-left>
-            <save-button
+        <template #navbar-left>
+            <SaveButton
                 label="Erstellen"
                 title="Übersicht der eingenommenen Opfer erstellen"
                 @click="renderReport"
@@ -40,24 +40,24 @@
             :action="route('reports.render', { report: 'servicesByWTCCategory' })"
             @submit.prevent="renderReport"
         >
-            <form-csrf-token />
-            <form-selectize
+            <FormCsrfToken />
+            <FormSelectize
+                v-model="myCities"
                 name="cities[]"
                 label="Bericht für folgende Kirchengemeinden erstellen"
-                v-model="myCities"
                 :options="cities"
                 multiple
             />
-            <people-select
+            <PeopleSelect
+                v-model="myPeople"
                 name="people[]"
                 label="Bericht für folgende Personen erstellen"
                 :people="people"
-                v-model="myPeople"
             />
             <form-date-range-picker
-                label="Gottesdienste von"
                 v-model:from="myStart"
                 v-model:to="myEnd"
+                label="Gottesdienste von"
                 iso-date
             />
         </form>
@@ -65,30 +65,40 @@
 </template>
 
 <script>
-import SaveButton from '../../../components/Ui/buttons/SaveButton'
-import FormSelectize from '../../../components/Ui/forms/FormSelectize'
-import FormCsrfToken from '../../../components/Ui/forms/FormCsrfToken'
-import FormInput from '../../../components/Ui/forms/FormInput'
-import FormDatePicker from '../../../components/Ui/forms/FormDatePicker'
-import PeopleSelect from '../../../components/Ui/elements/PeopleSelect'
+import SaveButton from '../../../components/Ui/buttons/SaveButton.vue'
+import FormSelectize from '../../../components/Ui/forms/FormSelectize.vue'
+import FormCsrfToken from '../../../components/Ui/forms/FormCsrfToken.vue'
+import PeopleSelect from '../../../components/Ui/elements/PeopleSelect.vue'
 import { submitReportForm } from '../../../helpers/submitReportForm'
 export default {
     name: 'Setup',
-    props: ['people', 'cities'],
     components: {
         PeopleSelect,
-        FormDatePicker,
-        FormInput,
         FormCsrfToken,
         FormSelectize,
         SaveButton,
     },
+    props: {
+        people: {
+            /** @type { import('vue').PropType<unknown[]> } */
+            type: Array,
+            /** Liefert eine leere Liste als Standardwert. */
+            default: () => [],
+        },
+        cities: {
+            /** @type { import('vue').PropType<unknown[]> } */
+            type: Array,
+            /** Liefert eine leere Liste als Standardwert. */
+            default: () => [],
+        },
+    },
     data() {
-        let myStart = moment().startOf('year')
-        let myEnd = moment().endOf('year')
+        const myStart = moment().startOf('year')
+        const myEnd = moment().endOf('year')
+        const firstCity = /** @type {{ id: string | number } | undefined} */ (this.cities[0])
 
         return {
-            myCities: this.cities.length ? [this.cities[0].id] : null,
+            myCities: firstCity ? [firstCity.id] : null,
             myPeople: [],
             myStart,
             myEnd,

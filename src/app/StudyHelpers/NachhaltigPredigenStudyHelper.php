@@ -32,6 +32,12 @@ namespace App\StudyHelpers;
 
 use Illuminate\Support\Str;
 
+/**
+ * Liest Predigtanregungen von nachhaltig-predigen.de.
+ *
+ * Aus den Listeneinträgen werden Datum und Titel extrahiert, das Datum auf zwei Ziffern
+ * pro Tag aufgefüllt und die Links anschließend nach Datum bereitgestellt.
+ */
 class NachhaltigPredigenStudyHelper extends AbstractStudyHelper
 {
     public $title = 'Nachhaltig predigen';
@@ -53,7 +59,7 @@ class NachhaltigPredigenStudyHelper extends AbstractStudyHelper
         preg_match_all('/<li><h4>(?:.*?)href="(.*?)">(?:<span class="mod-articles-category-title "(?: style="font-size: medium;")?>)?(.*?)(?:<\/span>)?<\/a>(?:.*?)<\/h4>/', $content, $matches);
 
         foreach ($matches[0] as $index => $match) {
-            if (preg_match('/(.*?) \((\d+\.\d+\.\d+)\)/', $matches[2][$index], $parts)) {
+            if (preg_match('/(.*?) \((\d+\.\d+\.\d+)\)/', $matches[2][$index], $parts) === 1) {
                 $date = Str::padLeft($parts[2], 2, '0');
                 if (! isset($this->records[$date])) {
                     $this->records[$date] = [];

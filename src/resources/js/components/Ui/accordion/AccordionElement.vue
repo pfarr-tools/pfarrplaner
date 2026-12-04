@@ -27,8 +27,8 @@
   -->
 
 <template>
-    <card>
-        <card-header :id="'heading' + uid">
+    <Card>
+        <CardHeader :id="'heading' + uid">
             <h2 class="mb-0">
                 <button
                     class="btn btn-block text-left pl-0 accordion-button"
@@ -43,9 +43,10 @@
                     <span
                         v-if="icon"
                         :class="icon"
-                    ></span>
+                    />
                     <img
                         v-if="image"
+                        alt=""
                         class="mx-2"
                         style="max-height: 2em"
                         :src="image"
@@ -53,7 +54,7 @@
                     {{ title }}
                 </button>
             </h2>
-        </card-header>
+        </CardHeader>
         <div
             :id="'collapse' + uid"
             class="collapse"
@@ -61,23 +62,44 @@
             :aria-labelledby="'heading' + uid"
             :data-parent="'#' + accordionId"
         >
-            <card-body>
+            <CardBody>
                 <slot />
-            </card-body>
+            </CardBody>
         </div>
-    </card>
+    </Card>
 </template>
 
 <script>
-import Card from '../cards/card'
-import CardHeader from '../cards/cardHeader'
-import CardBody from '../cards/cardBody'
+import Card from '../cards/card.vue'
+import CardHeader from '../cards/cardHeader.vue'
+import CardBody from '../cards/cardBody.vue'
+import { inject } from 'vue'
 import { uid } from '../../../libraries/uid'
 export default {
     name: 'AccordionElement',
-    props: ['title', 'icon', 'image'],
     components: { CardBody, CardHeader, Card },
-    inject: ['accordionId'],
+    props: {
+        title: {
+            /** @type { import('vue').PropType<string | null> } */
+            type: String,
+            default: null,
+        },
+        icon: {
+            /** @type { import('vue').PropType<string | null> } */
+            type: String,
+            default: null,
+        },
+        image: {
+            /** @type { import('vue').PropType<string | null> } */
+            type: String,
+            default: null,
+        },
+    },
+    setup() {
+        return {
+            accordionId: inject('accordionId', ''),
+        }
+    },
     data() {
         return {
             open: false,

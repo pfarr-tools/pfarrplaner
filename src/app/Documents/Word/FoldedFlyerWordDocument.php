@@ -32,8 +32,19 @@ namespace App\Documents\Word;
 
 use PhpOffice\PhpWord\Shared\Converter;
 
+/**
+ * Word-Dokument für einen dreifach gefalteten Flyer im A4-Querformat.
+ *
+ * Die Seite wird in drei Spalten unterteilt und mit durchlaufendem Seitenumbruch versehen,
+ * damit die Flyersegmente hintereinander auf einer Seite liegen.
+ */
 class FoldedFlyerWordDocument extends DefaultWordDocument
 {
+    /**
+     * Legt das Querformat mit drei Spalten und durchlaufendem Umbruch fest.
+     *
+     * @param  array<string, mixed>  $config  Layout-Konfiguration; wird von dieser Variante nicht ausgewertet.
+     */
     protected function configureLayout($config)
     {
         $this->section = $this->phpWord->addSection(

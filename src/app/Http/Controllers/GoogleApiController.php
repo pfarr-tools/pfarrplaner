@@ -34,6 +34,7 @@ use App\Integrations\Youtube\YoutubeIntegration;
 use App\Models\Places\City;
 use App\Models\Service;
 use App\Models\Streaming\Broadcast;
+use App\Support\SafeRedirectDestination;
 use Google_Client;
 use Google_Exception;
 use Google_Service_YouTube;
@@ -50,6 +51,12 @@ use Illuminate\Support\Facades\Session;
  */
 class GoogleApiController extends Controller
 {
+    /** Sitzungsschlüssel für den noch nicht abgeschlossenen OAuth-Vorgang. */
+    private const SESSION_KEY = 'google.oauth.pending';
+
+    /** Gültigkeitsdauer des State in Sekunden. */
+    private const STATE_TTL_SECONDS = 600;
+
     /**
      * Protect all Google integration endpoints with authentication.
      */
@@ -59,8 +66,13 @@ class GoogleApiController extends Controller
     }
 
     /**
-     * Authorize the Google API client and redirect to the next step or the OAuth consent screen.
+     * Authorize the Google API client or complete an OAuth callback.
      *
+     * Beim Start wird ein kryptografisch zufälliger State samt PKCE-Verifier in
+     * der Sitzung gespeichert. Der Callback vertraut ausschließlich diesem
+     * Eintrag und übernimmt weder Gemeinde noch Zieladresse aus dem Request.
+     *
+     * @param  Request  $request  Aktuelle Anfrage mit State und optionalem Code.
      * @return Application|RedirectResponse|Redirector|null Redirect response, or null when a token is already available.
      *
      * @throws Google_Exception
@@ -70,74 +82,187 @@ class GoogleApiController extends Controller
         abort_unless(YoutubeIntegration::isConfigured(), 503, 'Die Google-YouTube-Integration ist nicht konfiguriert.');
 
         if ($request->has('state')) {
-            $stateParam = $request->get('state');
-            abort_unless(is_string($stateParam), 404);
-            $state = json_decode($stateParam, true);
-            abort_unless(is_array($state) && isset($state['city']), 404);
-            $city = City::query()->whereKey($state['city'])->firstOrFail();
-            $nextStep = $state['nextStep'] ?? '';
-        } elseif ($request->has('city')) {
-            $city = City::query()->whereKey($request->get('city'))->firstOrFail();
-            $nextStep = $request->get('nextStep', '');
-        } else {
-            abort(404);
+            return $this->completeAuthorization($request);
         }
-        abort_unless(is_string($nextStep), 404);
 
-        $client = new Google_Client;
+        return $this->startAuthorization($request);
+    }
+
+    /**
+     * Starte eine neue Autorisierung und hinterlege State und PKCE-Verifier in der Sitzung.
+     *
+     * Bestehen bereits gültige Tokens, wird der Zugriff ohne erneuten
+     * Consent-Dialog aufgefrischt. Andernfalls enthält die Weiterleitung an
+     * Google einen einmaligen State sowie einen S256-Code-Challenge.
+     *
+     * @param  Request  $request  Anfrage mit Gemeinde und optionale Zieladresse.
+     * @return RedirectResponse Weiterleitung zum Google-Consent oder zum Ziel.
+     *
+     * @throws Google_Exception Wenn die Autorisierungs-URL nicht gebaut werden kann.
+     */
+    private function startAuthorization(Request $request): RedirectResponse
+    {
+        $cityId = $request->input('city');
+        abort_unless(is_int($cityId) || is_string($cityId), 404);
+        /** @var City $city */
+        $city = City::query()->whereKey($cityId)->firstOrFail();
+
+        $nextStepInput = $request->input('nextStep', '');
+        abort_unless(is_string($nextStepInput), 404);
+        $applicationUrl = config('app.url');
+        abort_unless(is_string($applicationUrl), 500);
+        $nextStep = SafeRedirectDestination::normalize(
+            $nextStepInput !== '' ? $nextStepInput : '/',
+            $applicationUrl
+        ) ?? abort(404);
+
+        if (filled($city->google_access_token) && filled($city->google_refresh_token)) {
+            $client = $this->newGoogleClient();
+            try {
+                $token = $client->refreshToken((string) $city->google_refresh_token);
+                if (is_array($token) && isset($token['access_token']) && is_string($token['access_token'])) {
+                    $city->update(['google_access_token' => $token['access_token']]);
+
+                    return redirect($nextStep);
+                }
+            } catch (\Throwable $exception) {
+                Log::warning(
+                    'Google OAuth refresh failed for city ID '.$city->id
+                    .' ('.$exception::class.'). Starting authorization again.'
+                );
+            }
+        }
+
+        $state = bin2hex(random_bytes(32));
+        $codeVerifier = rtrim(strtr(base64_encode(random_bytes(32)), '+/', '-_'), '=');
+        $currentUserId = $request->user()?->getAuthIdentifier();
+        abort_unless(is_int($currentUserId) || is_string($currentUserId), 401);
+
+        Session::put(self::SESSION_KEY, [
+            'state' => $state,
+            'city_id' => $city->id,
+            'user_id' => (string) $currentUserId,
+            'next_step' => $nextStep,
+            'code_verifier' => $codeVerifier,
+            'expires_at' => time() + self::STATE_TTL_SECONDS,
+        ]);
+
+        $client = $this->newGoogleClient();
+        $client->setState($state);
+        $client->getOAuth2Service()->setCodeVerifier($codeVerifier);
+
+        return redirect($client->createAuthUrl());
+    }
+
+    /**
+     * Schließe den OAuth-Callback nach Prüfung des sitzungsgebundenen State ab.
+     *
+     * @param  Request  $request  Callback mit State und Autorisierungscode.
+     * @return RedirectResponse Weiterleitung zum gespeicherten Ziel.
+     *
+     * @throws Google_Exception Wenn der Code nicht eingetauscht werden kann.
+     */
+    private function completeAuthorization(Request $request): RedirectResponse
+    {
+        $state = $request->input('state');
+        abort_unless(is_string($state), 400);
+        $pending = $this->validatedPendingAuthorization($request, $state);
+
+        $code = $request->input('code');
+        if (! is_string($code) || $code === '') {
+            Session::forget(self::SESSION_KEY);
+            abort(400);
+        }
+
+        /** @var City $city */
+        $city = City::query()->whereKey($pending['city_id'])->firstOrFail();
+        $applicationUrl = config('app.url');
+        abort_unless(is_string($applicationUrl), 500);
+        $nextStep = SafeRedirectDestination::normalize($pending['next_step'], $applicationUrl) ?? abort(404);
+
+        $client = $this->newGoogleClient();
+        $client->fetchAccessTokenWithAuthCode($code, $pending['code_verifier']);
+        $token = $client->getAccessToken();
+        abort_unless(is_array($token) && isset($token['access_token']) && is_string($token['access_token']), 500);
+
+        Session::forget(self::SESSION_KEY);
+        Session::put('google_access_token', $token);
+        $data = [
+            'google_auth_code' => $code,
+            'google_access_token' => $token['access_token'],
+        ];
+        if (isset($token['refresh_token']) && is_string($token['refresh_token'])) {
+            $data['google_refresh_token'] = $token['refresh_token'];
+        }
+        $city->update($data);
+
+        return redirect($nextStep);
+    }
+
+    /**
+     * Prüfe den übergebenen State gegen die Sitzung und gib den Vorgang zurück.
+     *
+     * @param  Request  $request  Anfrage mit dem angemeldeten Benutzer.
+     * @param  string  $state  Vom OAuth-Provider zurückgegebener State.
+     * @return array{city_id: int, user_id: string, next_step: string, code_verifier: string} Validierter Vorgang.
+     */
+    private function validatedPendingAuthorization(Request $request, string $state): array
+    {
+        /** @var mixed $pending */
+        $pending = Session::get(self::SESSION_KEY);
+        if (! is_array($pending)
+            || ! isset($pending['state'], $pending['city_id'], $pending['user_id'], $pending['next_step'], $pending['code_verifier'], $pending['expires_at'])
+            || ! is_string($pending['state'])
+            || ! is_int($pending['city_id'])
+            || ! is_string($pending['user_id'])
+            || ! is_string($pending['next_step'])
+            || ! is_string($pending['code_verifier'])
+            || ! is_int($pending['expires_at'])
+        ) {
+            abort(400);
+        }
+
+        if (! hash_equals($pending['state'], $state)) {
+            abort(400);
+        }
+
+        if ($pending['expires_at'] <= time()) {
+            Session::forget(self::SESSION_KEY);
+            abort(400);
+        }
+
+        $currentUserId = $request->user()?->getAuthIdentifier();
+        abort_unless(is_int($currentUserId) || is_string($currentUserId), 401);
+        if ($pending['user_id'] !== (string) $currentUserId) {
+            abort(403);
+        }
+
+        return [
+            'city_id' => $pending['city_id'],
+            'user_id' => $pending['user_id'],
+            'next_step' => $pending['next_step'],
+            'code_verifier' => $pending['code_verifier'],
+        ];
+    }
+
+    /**
+     * Erzeuge einen Google-Client mit der konfigurierten Anwendung und dem YouTube-Scope.
+     *
+     * @return Google_Client Vorkonfigurierter Client ohne Token und ohne State.
+     */
+    private function newGoogleClient(): Google_Client
+    {
+        /** @var Google_Client $client */
+        $client = app(Google_Client::class);
         $googleConfig = config('google');
         abort_unless(is_array($googleConfig), 500);
         $client->setAuthConfig($googleConfig);
         $client->addScope(Google_Service_YouTube::YOUTUBE);
         $client->setRedirectUri(route('google-auth'));
         $client->setAccessType('offline');
-        $oauthState = json_encode(['city' => $city->id, 'nextStep' => $nextStep]);
-        abort_unless(is_string($oauthState), 500);
-        $client->setState($oauthState);
         $client->setIncludeGrantedScopes(true);
 
-        if (! $request->has('code')) {
-            if (($city->google_access_token != '') && ($city->google_refresh_token != '')) {
-                try {
-                    $token = $client->refreshToken($city->google_refresh_token);
-                    if (isset($token['access_token'])) {
-                        $city->update(['google_access_token' => $token['access_token']]);
-
-                        return redirect($nextStep);
-                    }
-                } catch (\Throwable $exception) {
-                    Log::warning(
-                        'Google OAuth refresh failed for city ID '.$city->id
-                        .' ('.$exception::class.'). Starting authorization again.'
-                    );
-                }
-
-            }
-            if (! $client->getAccessToken()) {
-                $auth_url = $client->createAuthUrl();
-
-                return redirect($auth_url);
-            }
-        } else {
-            $code = $request->get('code');
-            abort_unless(is_string($code), 400);
-            $client->fetchAccessTokenWithAuthCode($code);
-            $token = $client->getAccessToken();
-            abort_unless(is_array($token) && isset($token['access_token']), 500);
-            Session::put('google_access_token', $token);
-            $data = [
-                'google_auth_code' => $code,
-                'google_access_token' => $token['access_token'],
-            ];
-            if (isset($token['refresh_token'])) {
-                $data['google_refresh_token'] = $token['refresh_token'];
-            }
-            $city->update($data);
-
-            return redirect($nextStep);
-        }
-
-        return null;
+        return $client;
     }
 
     /**
@@ -151,7 +276,7 @@ class GoogleApiController extends Controller
     {
         $broadcast = Broadcast::create($service);
         $service->update(['youtube_url' => $broadcast->getSharerUrl()]);
-        if ($request->get('json', false)) {
+        if ((bool) $request->input('json', false)) {
             return response()->json(
                 ['url' => $broadcast->getSharerUrl(), 'liveDashboard' => $broadcast->getLiveDashboardUrl()]
             );

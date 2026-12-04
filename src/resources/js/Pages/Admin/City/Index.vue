@@ -27,15 +27,14 @@
   -->
 
 <template>
-    <model-index-page
+    <ModelIndexPage
         title="Kirchengemeinden"
         :records="cities"
         :can-create="canCreate"
         create-label="Neue Kirchengemeinde"
         create-route-name="admin.cities.create"
         model-label="Kirchengemeinde"
-    >
-    </model-index-page>
+    />
 </template>
 
 <script>
@@ -46,7 +45,19 @@ export default {
     components: {
         ModelIndexPage,
     },
-    props: ['cities', 'canCreate'],
+    props: {
+        cities: {
+            /** @type { import('vue').PropType<unknown[]> } */
+            type: Array,
+            /** Liefert eine leere Liste als Standardwert. */
+            default: () => [],
+        },
+        canCreate: {
+            /** @type {import('vue').PropType<boolean>} */
+            type: Boolean,
+            default: false,
+        },
+    },
 }
 </script>
 

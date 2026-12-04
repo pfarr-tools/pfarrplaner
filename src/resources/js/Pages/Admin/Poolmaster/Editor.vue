@@ -34,7 +34,7 @@
                 title="Speichern"
                 @click="savePoolmaster"
             >
-                <span class="d-inline d-md-none mdi mdi-content-save"></span>
+                <span class="d-inline d-md-none mdi mdi-content-save" />
                 <span class="d-none d-md-inline">Speichern</span>
             </button>
             <button
@@ -42,16 +42,16 @@
                 title="Löschen"
                 @click="deletePoolmaster"
             >
-                <span class="d-inline d-md-none mdi mdi-delete"></span>
+                <span class="d-inline d-md-none mdi mdi-delete" />
                 <span class="d-none d-md-inline">Löschen</span>
             </button>
         </template>
-        <form-selectize
+        <FormSelectize
+            v-model="myPoolmaster.pool_id"
             label="Pool"
             :options="pools"
-            v-model="myPoolmaster.pool_id"
         />
-        <date-range-input
+        <DateRangeInput
             label="Zeitraum"
             :from="myPoolmaster.start"
             :to="myPoolmaster.end"
@@ -61,31 +61,73 @@
 </template>
 
 <script>
-import FormInput from '../../../components/Ui/forms/FormInput.vue'
 import FormSelectize from '../../../components/Ui/forms/FormSelectize.vue'
-import PeopleSelect from '../../../components/Ui/elements/PeopleSelect.vue'
 import DateRangeInput from '../../../components/Ui/elements/DateRangeInput.vue'
 import { serializePlannerDateToBerlinDateString } from '../../../helpers/plannerDates'
 
+/**
+ * Poolmaster-Einsatz mit den bearbeitbaren Feldern des Editors.
+ *
+ * @typedef {{
+ *   id?: number | string | null,
+ *   user_id?: number | string | null,
+ *   pool_id?: number | string | null,
+ *   start?: string | import('dayjs').Dayjs | null,
+ *   end?: string | import('dayjs').Dayjs | null,
+ *   [key: string]: unknown
+ * }} PoolmasterView
+ */
+
 export default {
     name: 'Editor',
-    components: { DateRangeInput, PeopleSelect, FormSelectize, FormInput },
-    props: ['poolmaster', 'pools', 'date', 'user'],
+    components: { DateRangeInput, FormSelectize },
+    props: {
+        poolmaster: {
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
+            type: Object,
+            required: true,
+        },
+        pools: {
+            /** @type { import('vue').PropType<unknown[]> } */
+            type: Array,
+            required: true,
+        },
+        date: {
+            /** @type { import('vue').PropType<string | null> } */
+            type: String,
+            required: true,
+        },
+        user: {
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
+            type: Object,
+            required: true,
+        },
+    },
     data() {
+        const poolmaster = /** @type {PoolmasterView} */ (this.poolmaster)
+        const user = /** @type {{ id: number | string }} */ (this.user)
+        const pools = /** @type {Array<{ id: number | string }>} */ (this.pools)
+
         return {
-            myPoolmaster: this.poolmaster.id
-                ? {
-                      start: moment(this.poolmaster.start).startOf('day'),
-                      end: moment(this.poolmaster.end).endOf('day'),
-                      ...this.poolmaster,
-                  }
-                : {
-                      id: null,
-                      user_id: this.user.id,
-                      pool_id: this.pools.length ? this.pools[0].id : null,
-                      start: this.date,
-                      end: moment(this.date).endOf('month'),
-                  },
+            myPoolmaster: /** @type {PoolmasterView} */ (
+                poolmaster.id
+                    ? {
+                          start: moment(
+                              /** @type {import('dayjs').ConfigType} */ (poolmaster.start),
+                          ).startOf('day'),
+                          end: moment(
+                              /** @type {import('dayjs').ConfigType} */ (poolmaster.end),
+                          ).endOf('day'),
+                          ...poolmaster,
+                      }
+                    : {
+                          id: null,
+                          user_id: user.id,
+                          pool_id: pools.length ? (pools[0]?.id ?? null) : null,
+                          start: this.date,
+                          end: moment(this.date).endOf('month'),
+                      }
+            ),
         }
     },
     methods: {
@@ -93,26 +135,43 @@ export default {
             if (!this.myPoolmaster.id) return 'Poolmaster:in werden'
             return 'Einsatz als Poolmaster:in bearbeiten'
         },
+        /**
+         * Übernimmt den gewählten Zeitraum in den Einsatz.
+         *
+         * @param {[string | Date | import('luxon').DateTime, string | Date | import('luxon').DateTime]} e Gewählter Zeitraum.
+         * @returns {void}
+         */
         setDateRange(e) {
             this.myPoolmaster.start = serializePlannerDateToBerlinDateString(e[0])
             this.myPoolmaster.end = serializePlannerDateToBerlinDateString(e[1])
         },
+        /**
+         * Speichert den bearbeiteten Poolmaster-Einsatz oder legt ihn neu an.
+         *
+         * @returns {void}
+         */
         savePoolmaster() {
+            const payload = /** @type {import('@inertiajs/core').RequestPayload} */ (
+                /** @type {unknown} */ (this.myPoolmaster)
+            )
             if (!this.myPoolmaster.id) {
-                this.$inertia.post(route('admin.poolmasters.store'), this.myPoolmaster)
+                this.$inertia.post(route('admin.poolmasters.store'), payload)
             } else {
                 this.$inertia.patch(
-                    route('admin.poolmaster.update', { modelId: this.myPoolmaster.id }),
-                    this.myPoolmaster,
+                    route('admin.poolmaster.update', [this.myPoolmaster.id]),
+                    payload,
                 )
             }
         },
+        /**
+         * Entfernt den Poolmaster-Einsatz nach ausdrücklicher Bestätigung.
+         *
+         * @returns {void}
+         */
         deletePoolmaster() {
             if (!this.myPoolmaster.id) window.history.back()
             if (!confirm('Willst du diese Poolmaster-Zuordnung wirklich löschen?')) return
-            this.$inertia.delete(
-                route('admin.poolmaster.destroy', { modelId: this.myPoolmaster.id }),
-            )
+            this.$inertia.delete(route('admin.poolmaster.destroy', [this.myPoolmaster.id]))
         },
     },
 }

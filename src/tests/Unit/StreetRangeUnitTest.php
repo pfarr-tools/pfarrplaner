@@ -27,6 +27,7 @@ use App\Models\People\User;
 use App\Models\Places\StreetRange;
 use App\Services\RoleService;
 use Illuminate\Support\Facades\Event;
+use ReflectionClass;
 use Tests\TestCase;
 
 class StreetRangeUnitTest extends TestCase
@@ -41,7 +42,7 @@ class StreetRangeUnitTest extends TestCase
 
     public function test_street_range_extends_abstract_model(): void
     {
-        $this->assertTrue(is_subclass_of(StreetRange::class, AbstractModel::class));
+        $this->assertTrue((new ReflectionClass(StreetRange::class))->isSubclassOf(AbstractModel::class));
     }
 
     public function test_street_range_controller_classes_exist(): void
@@ -61,8 +62,10 @@ class StreetRangeUnitTest extends TestCase
     {
         Event::fake();
 
-        $parish = Parish::factory()->create();
-        $streetRange = app(StreetRange::getContractName('create'))->create($this->user, $parish, [
+        $parish = Parish::factory()->createOne();
+        /** @var CreateStreetRange $createAction Über den Vertrag aufgelöste Erzeugungsaktion. */
+        $createAction = app(StreetRange::getContractName('create'));
+        $streetRange = $createAction->create($this->user, $parish, [
             'parish_id' => $parish->id,
             'name' => 'Hauptstraße',
             'odd_start' => 1,
@@ -80,8 +83,10 @@ class StreetRangeUnitTest extends TestCase
     {
         Event::fake();
 
-        $streetRange = StreetRange::factory()->create();
-        $updated = app(StreetRange::getContractName('update'))->update($this->user, $streetRange, [
+        $streetRange = StreetRange::factory()->createOne();
+        /** @var UpdateStreetRange $updateAction Über den Vertrag aufgelöste Änderungsaktion. */
+        $updateAction = app(StreetRange::getContractName('update'));
+        $updated = $updateAction->update($this->user, $streetRange, [
             'name' => 'Bahnhofstraße',
             'odd_start' => 11,
             'odd_end' => 21,
@@ -97,8 +102,10 @@ class StreetRangeUnitTest extends TestCase
     {
         Event::fake();
 
-        $streetRange = StreetRange::factory()->create();
-        $result = app(StreetRange::getContractName('delete'))->delete($this->user, $streetRange);
+        $streetRange = StreetRange::factory()->createOne();
+        /** @var DeleteStreetRange $deleteAction Über den Vertrag aufgelöste Löschaktion. */
+        $deleteAction = app(StreetRange::getContractName('delete'));
+        $result = $deleteAction->delete($this->user, $streetRange);
 
         $this->assertTrue($result);
         $this->assertCount(0, StreetRange::all());

@@ -68,7 +68,7 @@ class AbsencePolicy
             return true;
         }
 
-        return $user->manage_absences || $user->hasPermissionTo('fremden-urlaub-bearbeiten');
+        return (bool) $user->manage_absences || $user->hasPermissionTo('fremden-urlaub-bearbeiten');
     }
 
     /**
@@ -99,7 +99,8 @@ class AbsencePolicy
         if ($absenceUser->vacationAdmins->pluck('id')->contains($user->id)) {
             return true;
         }
-        if (($absence->workflow_status > 0) && $absenceUser->vacationApprovers->pluck('id')->contains($user->id)) {
+        if ($absence->workflow_status !== null && $absence->workflow_status > 0
+            && $absenceUser->vacationApprovers->pluck('id')->contains($user->id)) {
             return true;
         }
 

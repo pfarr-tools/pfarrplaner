@@ -28,55 +28,59 @@
 
 <template>
     <admin-layout title="HTML-Code für Ansprechpartnerformular erstellen">
-        <template v-slot:navbar-left>
-            <save-button
+        <template #navbar-left>
+            <SaveButton
                 label="Erstellen"
                 title="HTML-Code für Ansprechpartnerformular erstellen"
                 @click="renderReport"
             />
         </template>
-        <form-selectize
+        <FormSelectize
+            v-model="myForm.includeCities"
             name="includeCities[]"
             label="Folgende Kirchengemeinden mit einbeziehen"
-            v-model="myForm.includeCities"
             :options="cities"
             multiple
         />
-        <form-input
+        <FormInput
+            v-model="myForm['cors-origin']"
             name="cors-origin"
             label="Aufrufende Website"
             placeholder="z.B. https://www.tailfingen-evangelisch.de"
-            v-model="myForm['cors-origin']"
         />
     </admin-layout>
 </template>
 
 <script>
-import SaveButton from '../../../components/Ui/buttons/SaveButton'
-import FormSelectize from '../../../components/Ui/forms/FormSelectize'
-import FormCsrfToken from '../../../components/Ui/forms/FormCsrfToken'
-import FormInput from '../../../components/Ui/forms/FormInput'
-import FormDatePicker from '../../../components/Ui/forms/FormDatePicker'
-import FormCheck from '../../../components/Ui/forms/FormCheck'
+import SaveButton from '../../../components/Ui/buttons/SaveButton.vue'
+import FormSelectize from '../../../components/Ui/forms/FormSelectize.vue'
+import FormInput from '../../../components/Ui/forms/FormInput.vue'
 
 export default {
     name: 'Setup',
-    props: ['cities'],
-    components: { FormCheck, FormDatePicker, FormInput, FormCsrfToken, FormSelectize, SaveButton },
+    components: { FormInput, FormSelectize, SaveButton },
+    props: {
+        cities: {
+            /** @type { import('vue').PropType<unknown[]> } */
+            type: Array,
+            required: true,
+        },
+    },
     data() {
-        let myStart = moment()
-        let myEnd = moment().add(7, 'days')
-
+        const firstCity = /** @type {{ id: number | string } | undefined} */ (this.cities[0])
         return {
             myForm: {
-                includeCities: this.cities.length ? [this.cities[0].id] : null,
+                includeCities: firstCity ? [firstCity.id] : null,
                 'cors-origin': null,
             },
         }
     },
     methods: {
         renderReport() {
-            this.$inertia.post(route('reports.render', 'embedContactLookup'), this.myForm)
+            this.$inertia.post(
+                route('reports.render', { report: 'embedContactLookup' }),
+                this.myForm,
+            )
         },
     },
 }

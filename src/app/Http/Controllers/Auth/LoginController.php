@@ -32,6 +32,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\People\User;
+use Illuminate\Cache\RateLimiter as RateLimiterService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -74,9 +75,9 @@ class LoginController extends Controller
     {
         $request->session()->regenerateToken();
         $demo = config('app.demo_mode');
-        $users = $demo ? User::with('roles', 'homeCities')->where('is_official_user', true)->orderBy('id')->get() : [];
+        $users = (bool) $demo ? User::with('roles', 'homeCities')->where('is_official_user', true)->orderBy('id')->get() : [];
 
-        if ($demo) {
+        if ((bool) $demo) {
             return Inertia::render('Auth/DemoLogin', compact('users'));
         } else {
             return Inertia::render('Auth/Login');
@@ -118,15 +119,17 @@ class LoginController extends Controller
     public function showChallenge(Request $request): HttpResponse
     {
         $challenge = $request->session()->get('login.challenge');
-        if (! is_array($challenge) || ($challenge['expires_at'] ?? 0) <= now()->timestamp) {
+        $expiresAt = is_array($challenge) ? ($challenge['expires_at'] ?? 0) : 0;
+        $expiresTimestamp = is_numeric($expiresAt) ? (int) $expiresAt : 0;
+        if (! is_array($challenge) || $expiresTimestamp <= now()->getTimestamp()) {
             $request->session()->forget('login.challenge');
             abort(404);
         }
 
         $userId = $challenge['user_id'] ?? null;
-        $user = $userId ? User::query()->whereKey($userId)->first() : null;
+        $user = (bool) $userId ? User::query()->whereKey($userId)->first() : null;
 
-        abort_unless($user && $user->isOfficialUser && ! $user->isLocked && $user->hasTwoFactorEnabled(), 404);
+        abort_unless($user !== null && $user->isOfficialUser && ! $user->isLocked && $user->hasTwoFactorEnabled(), 404);
 
         $response = Inertia::render('Auth/LoginChallenge')->toResponse($request);
         $response->headers->add([
@@ -146,7 +149,7 @@ class LoginController extends Controller
     public function verifyChallenge(Request $request): RedirectResponse
     {
         $challenge = $this->activeChallenge($request);
-        if (! $challenge) {
+        if ($challenge === null || $challenge === []) {
             return redirect()->route('login')->withErrors([
                 'login' => 'Die Anmeldung ist abgelaufen. Bitte beginne erneut.',
             ]);
@@ -156,14 +159,14 @@ class LoginController extends Controller
         $validated = $request->validate(['code' => ['required', 'string', 'max:128']]);
         $result = DB::transaction(function () use ($challenge, $validated, $request): array {
             $user = User::query()->lockForUpdate()->whereKey($challenge['user_id'])->first();
-            if (! $user || ! $user->isOfficialUser || $user->isLocked || ! $user->hasTwoFactorEnabled()) {
+            if ($user === null || ! $user->isOfficialUser || $user->isLocked || ! $user->hasTwoFactorEnabled()) {
                 return ['state' => 'inactive'];
             }
 
             /** @var int|string $userId */
             $userId = $user->getKey();
-            $key = 'two-factor-login:'.$userId.':'.$request->ip();
-            if (RateLimiter::tooManyAttempts($key, 5)) {
+            $key = 'two-factor-login:'.$userId.':'.($request->ip() ?? '');
+            if (app(RateLimiterService::class)->tooManyAttempts($key, 5)) {
                 return ['state' => 'limited', 'key' => $key, 'user' => $user];
             }
 
@@ -230,7 +233,9 @@ class LoginController extends Controller
     {
         /** @var array<string, mixed>|null $challenge */
         $challenge = $request->session()->get('login.challenge');
-        if (! is_array($challenge) || ($challenge['expires_at'] ?? 0) <= now()->timestamp) {
+        $expiresAt = is_array($challenge) ? ($challenge['expires_at'] ?? 0) : 0;
+        $expiresTimestamp = is_numeric($expiresAt) ? (int) $expiresAt : 0;
+        if (! is_array($challenge) || $expiresTimestamp <= now()->getTimestamp()) {
             $request->session()->forget('login.challenge');
 
             return null;

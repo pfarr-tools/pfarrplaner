@@ -20,6 +20,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
+use Laravel\Passkeys\Passkey;
 
 /** Serve and defer the full-screen account-security onboarding flow. */
 class SecurityOnboardingController extends Controller
@@ -37,7 +38,7 @@ class SecurityOnboardingController extends Controller
         if ($onboarding->shouldShow($user)) {
             $onboarding->markShown($user);
         }
-        $passkeys = $user->passkeys()->latest()->get()->map(static fn ($passkey): array => [
+        $passkeys = $user->passkeys()->latest()->get()->map(static fn (Passkey $passkey): array => [
             'id' => $passkey->getKey(),
             'name' => $passkey->name,
             'authenticator' => $passkey->authenticator,

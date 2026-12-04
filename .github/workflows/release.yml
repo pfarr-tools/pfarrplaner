@@ -17,28 +17,93 @@ env:
   IMAGE_REPOSITORY: pfarrtools/pfarrplaner
 
 jobs:
-  production-image:
-    name: Produktionsimage veröffentlichen
-    if: github.event_name == 'push'
+  quality-gate:
+    name: Qualitätsprüfung vor dem Release
     runs-on: ubuntu-latest
+    env:
+      QUALITY_BASE_REF: origin/main
     steps:
       - name: Quelltext des Release-Tags auschecken
-        uses: actions/checkout@v6
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           ref: ${{ github.ref }}
           fetch-depth: 0
+          persist-credentials: false
+
+      - name: Leere Testkonfiguration bereitstellen
+        # Die Tests konfigurieren sich über phpunit.xml und planer dev test.
+        # Eine vorhandene, leere .env verhindert Dotenv-Warnungen im CI-Log,
+        # ohne zusätzliche Umgebungswerte in die Tests zu injizieren.
+        run: |
+          : > src/.env
+
+      - name: Laravel-Cache-Verzeichnis vorbereiten
+        run: |
+          mkdir -p src/bootstrap/cache
+          chmod -R a+rwX src/bootstrap/cache
+
+      - name: Docker-Builder-Cache einrichten
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
+
+      - name: Abhängigkeiten und Qualitätsprüfung bauen
+        uses: docker/bake-action@59cb1203cd42bcefd40a1b6d73b589e48c86040e # v7
+        with:
+          files: compose.yaml
+          targets: app,vite
+          set: |
+            *.cache-from=type=gha
+            *.cache-to=type=gha,mode=max
+
+      - name: Entwicklungsumgebung starten
+        run: ./planer dev up -d
+
+      - name: Formatierung prüfen
+        run: ./planer dev format:check
+
+      - name: Qualitätsgates ausführen
+        run: ./planer dev quality
+
+      - name: PHP-Tests ausführen
+        run: ./planer dev test --no-browser --no-js
+
+      - name: Featuretests gegen isolierte MariaDB ausführen
+        run: ./planer dev test:mariadb
+
+      - name: Migrationskette prüfen
+        run: ./planer dev migration:test
+
+      - name: Backup-Wiederherstellung isoliert prüfen
+        run: ./planer dev backup:restore:test
+
+      - name: Umgebung beenden
+        if: always()
+        run: ./planer dev down -v
+
+  production-image:
+    name: Produktionsimage veröffentlichen
+    if: github.event_name == 'push'
+    needs: [quality-gate]
+    runs-on: ubuntu-latest
+    environment: dockerhub
+    steps:
+      - name: Quelltext des Release-Tags auschecken
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.ref }}
+          fetch-depth: 0
+          persist-credentials: false
 
       - name: Docker Buildx einrichten
-        uses: docker/setup-buildx-action@v4
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
 
       - name: Bei Docker Hub anmelden
-        uses: docker/login-action@v3
+        uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
       - name: Produktionsimage bauen und veröffentlichen
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
         with:
           context: .
           target: production
@@ -49,13 +114,16 @@ jobs:
 
   manual:
     name: Handbuch bauen und veröffentlichen
+    needs: [quality-gate]
     runs-on: ubuntu-latest
+    environment: manual
     steps:
       - name: Quelltext des Release-Tags auschecken
-        uses: actions/checkout@v6
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           ref: ${{ github.ref }}
           fetch-depth: 0
+          persist-credentials: false
 
       - name: CI-Testumgebung konfigurieren
         run: |
@@ -77,13 +145,15 @@ jobs:
 
       - name: Manual-Webserver prüfen
         run: |
-          for attempt in {1..30}; do
+          # Der App-Container kann "healthy" sein, während der EntryPOINT noch
+          # Composer-Abhängigkeiten synchronisiert und php-fpm noch nicht lauscht.
+          for attempt in {1..90}; do
             if docker compose -f compose.yaml exec -T app curl --fail --silent http://web/api/health; then
               exit 0
             fi
             sleep 1
           done
-          echo 'Der Manual-Webserver wurde innerhalb von 30 Sekunden nicht erreichbar.' >&2
+          echo "Der Manual-Webserver wurde nach ${attempt} Versuchen nicht erreichbar." >&2
           exit 1
 
       - name: Manual-Webserver bei Fehler diagnostizieren
@@ -102,7 +172,7 @@ jobs:
 
       - name: SSH-Agent für Manual-Deployment einrichten
         if: github.event_name == 'push'
-        uses: webfactory/ssh-agent@v0.9.1
+        uses: webfactory/ssh-agent@a6f90b1f127823b31d4d4a8d96047790581349bd # v0.9.1
         with:
           ssh-private-key: ${{ secrets.MANUAL_DEPLOY_SSH_KEY }}
 
@@ -140,7 +210,7 @@ jobs:
       matrix: ${{ fromJSON(vars.PRODUCTION_HOSTS) }}
     steps:
       - name: SSH-Agent für Produktionsdeployment einrichten
-        uses: webfactory/ssh-agent@v0.9.1
+        uses: webfactory/ssh-agent@a6f90b1f127823b31d4d4a8d96047790581349bd # v0.9.1
         with:
           ssh-private-key: ${{ secrets.PRODUCTION_DEPLOY_SSH_KEY }}
 

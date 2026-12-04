@@ -28,6 +28,19 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+/**
+ * Browserseitige TLS-Nutzung für die Soketi-Verbindung.
+ *
+ * Der Server sendet Broadcasts intern weiterhin über PUSHER_HOST/PUSHER_PORT
+ * und PUSHER_SCHEME. Der Browser erreicht Soketi in Produktion und bei HTTPS
+ * ausschließlich über den TLS-Endpunkt des Caddy, daher stehen Port und Schema
+ * für den Browser getrennt zur Verfügung.
+ *
+ * @var bool $browserUsesTls Ob der Browser die Verbindung über TLS aufbaut.
+ */
+$browserUsesTls = env('APP_ENV') === 'production'
+    || parse_url((string) env('APP_URL', ''), PHP_URL_SCHEME) === 'https';
+
 return [
 
     /*
@@ -44,6 +57,19 @@ return [
     */
 
     'default' => env('BROADCAST_DRIVER', 'null'),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Browser Scheme
+    |--------------------------------------------------------------------------
+    |
+    | Schema für window.Laravel.realtime. Abweichend von den Serveroptionen
+    | erzwingt die Produktion wss, damit der WebSocket-Handshake nicht über
+    | eine unsichere Verbindung läuft.
+    |
+    */
+
+    'scheme' => $browserUsesTls ? 'https' : env('PUSHER_SCHEME', 'http'),
 
     /*
     |--------------------------------------------------------------------------
@@ -68,6 +94,10 @@ return [
                 'encrypted' => true,
                 'host' => env('PUSHER_HOST'),
                 'port' => env('PUSHER_PORT', 443),
+                // Browserport: über HTTPS immer der gemeinsame TLS-Endpunkt.
+                'client_port' => $browserUsesTls
+                    ? (int) env('PUSHER_CLIENT_PORT', 443)
+                    : (int) env('SOKETI_PORT', env('PUSHER_PORT', 443)),
                 'scheme' => env('PUSHER_SCHEME', 'https'),
                 'useTLS' => env('PUSHER_SCHEME', 'https') === 'https',
             ],

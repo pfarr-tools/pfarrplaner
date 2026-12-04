@@ -43,6 +43,7 @@ use App\Services\FileNameService;
 use App\Services\LiturgyService;
 use App\Services\NameService;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
@@ -148,16 +149,16 @@ class BillBoardReport extends AbstractWordDocumentReport
         $cities = City::whereIn('id', $cityIds)->get();
         /** @var array<int, int> $parishIds */
         $parishIds = $data['parishes'] ?? [];
-        $parishes = (count($parishIds)) ? Parish::with('users')->whereIn('id', $parishIds)->get() : collect();
+        $parishes = (count($parishIds) > 0) ? Parish::with('users')->whereIn('id', $parishIds)->get() : collect();
 
         $events = Occurence::with('event')
             ->between($start, $end)
-            ->whereHas('service', function ($query) use ($cities, $start) {
+            ->whereHas('service', function (Builder $query) use ($cities, $start) {
                 $query->inCities($cities)->displayable($start);
             })
             ->orderBy('start')
             ->get()
-            ->groupBy(function (Occurence $item, int $key) {
+            ->groupBy(function (Occurence $item) {
                 return $item->start->format('Ymd');
             });
 
@@ -165,7 +166,7 @@ class BillBoardReport extends AbstractWordDocumentReport
 
         /** @var array<int, int> $pastorIds */
         $pastorIds = $data['pastors'] ?? [];
-        $absences = (count($pastorIds)) ? Absence::whereIn('user_id', $pastorIds)->byPeriod($start, $end)->get() : collect();
+        $absences = (count($pastorIds) > 0) ? Absence::whereIn('user_id', $pastorIds)->byPeriod($start, $end)->get() : collect();
 
         $this->section = $this->wordDocument->addSection(
             [
@@ -230,14 +231,15 @@ class BillBoardReport extends AbstractWordDocumentReport
         $this->renderBibleText($start);
         $this->section->addTextBreak(2);
 
-        if ($firstService?->announcements) {
-            foreach (explode("\n", str_replace("\r", '', (string) $firstService->announcements)) as $announcement) {
+        $announcements = $firstService?->announcements;
+        if ($announcements !== null && $announcements !== '') {
+            foreach (explode("\n", str_replace("\r", '', $announcements)) as $announcement) {
                 $this->doc->renderParagraph(static::DEFAULT, [[$announcement, []]]);
             }
             $this->section->addTextBreak(2);
         }
 
-        if ($data['printHeaders']) {
+        if ((bool) $data['printHeaders']) {
             $this->renderInfoHeader($cities, $parishes);
         }
         $this->doc->renderParagraph();
@@ -262,7 +264,7 @@ class BillBoardReport extends AbstractWordDocumentReport
         $liturgyDay = $start->dayOfWeek == 0 ? $start->copy() : $start->copy()->parse('next sunday');
         /** @var array<int, array<string, mixed>> $liturgyDays */
         $liturgyDays = LiturgyService::getLiturgyInfoByDate($liturgyDay);
-        if ($liturgyDays && isset($liturgyDays[0])) {
+        if ($liturgyDays !== [] && isset($liturgyDays[0])) {
             /** @var array<string, mixed> $liturgy */
             $liturgy = $liturgyDays[0];
             /** @var array<string, mixed> $verse */
@@ -284,9 +286,20 @@ class BillBoardReport extends AbstractWordDocumentReport
     {
         $run = $this->section->addTextRun(static::DEFAULT);
         $run->addText($text."\t", $textFormat);
-        if ($image && Storage::exists('app/'.$image)) {
+        if ($image !== null && $image !== '' && Storage::exists('app/'.$image)) {
             $run->addImage(StoragePath::for($image), $imageOptions);
         }
+    }
+
+    /**
+     * Return the configured official city name, or the conventional fallback.
+     *
+     * @param  City  $city  City whose billboard heading is rendered.
+     * @return string Official city name or generated heading.
+     */
+    protected function getCityTitle(City $city): string
+    {
+        return $city->official_name ?: 'Evangelische Kirchengemeinde '.$city->name;
     }
 
     /**
@@ -302,8 +315,8 @@ class BillBoardReport extends AbstractWordDocumentReport
         foreach ($cities as $city) {
 
             // headings
-            $title = self::stringify($city->getAttribute('official_title') ?: 'Evangelische Kirchengemeinde '.(string) $city->name);
-            if (in_array($title, $rendered)) {
+            $title = $this->getCityTitle($city);
+            if (in_array($title, $rendered, true)) {
                 continue;
             }
             $rendered[] = $title;
@@ -314,8 +327,8 @@ class BillBoardReport extends AbstractWordDocumentReport
             foreach ($parishes as $parish) {
                 /** @var Collection<int, User> $users */
                 $users = $parish->users;
-                if (count($users)) {
-                    $pastors = (string) $users->map(function (User $item, int $key) {
+                if (count($users) > 0) {
+                    $pastors = (string) $users->map(function (User $item) {
                         return NameService::fromUser($item)->format(NameService::TITLE_FIRST_LAST);
                     })->join(', ', ' und ');
                     $logo = $city->logo;
@@ -333,19 +346,19 @@ class BillBoardReport extends AbstractWordDocumentReport
 
                 $emails = [];
                 foreach ($users as $pastor) {
-                    if ($pastor->email) {
+                    if (($pastor->email ?? '') !== '') {
                         $emails[] = (string) $pastor->email;
                     }
                 }
-                if ($parish->email) {
+                if (($parish->email ?? '') !== '') {
                     $emails[] = (string) $parish->email;
                 }
                 $this->doc->renderParagraph(static::INDENT, [["E-Mail:\t".implode('<w:br/>', $emails), []]]);
                 $homepage = (string) parse_url(self::stringify($city->homepage ?? ''), PHP_URL_HOST);
                 $this->doc->renderParagraph(static::INDENT, [["Homepage:\t".$homepage, []]]);
-                if ($parish->opening_hours) {
+                if (($parish->opening_hours ?? '') !== '') {
                     $assistant = self::stringify($parish->assistant ?? '');
-                    $this->doc->renderParagraph(static::DEFAULT, [['Sprechzeiten im Pfarrbüro'.($assistant ? ', '.$assistant : ''), []]]);
+                    $this->doc->renderParagraph(static::DEFAULT, [['Sprechzeiten im Pfarrbüro'.($assistant !== '' ? ', '.$assistant : ''), []]]);
                     $this->doc->renderParagraph(static::DEFAULT, [[$parish->opening_hours, []]], 1);
                 }
             }
@@ -363,7 +376,7 @@ class BillBoardReport extends AbstractWordDocumentReport
     {
         /** @var Collection<int, City> $cities */
         /** @var Collection<array-key, Collection<int, Occurence>> $events */
-        if (! count($events)) {
+        if (count($events) === 0) {
             return;
         }
 
@@ -388,7 +401,7 @@ class BillBoardReport extends AbstractWordDocumentReport
             $firstEvent = $firstOccurence?->event;
             /** @var array<string, mixed> $liturgicalInfo */
             $liturgicalInfo = $firstEvent->liturgicalInfo ?? [];
-            if ($liturgicalInfo['title'] ?? false) {
+            if ((bool) ($liturgicalInfo['title'] ?? false)) {
                 $title .= ' - '.self::stringify($liturgicalInfo['title']).' - ';
             }
             $this->doc->renderParagraph(static::DEFAULT, [[trim($title), static::BOLD]]);
@@ -400,7 +413,7 @@ class BillBoardReport extends AbstractWordDocumentReport
                 $line = [
                     htmlspecialchars((string) $service->titleText(false, false)).(count(
                         $pastors
-                    ) ? ' mit '.$this->getNameListLine($pastors) : ''),
+                    ) > 0 ? ' mit '.$this->getNameListLine($pastors) : ''),
                 ];
                 if ($service->descriptionText() != '') {
                     $line[] = (string) $service->descriptionText();
@@ -409,19 +422,19 @@ class BillBoardReport extends AbstractWordDocumentReport
                 // figure out whether city name must be added to location string
                 /** @var Location|null $location */
                 $location = $event->getAttribute('location');
-                if (($cityCount == 1) && (($location === null) || ($location->city_id == $firstCity?->id))) {
+                if (($cityCount === 1) && (($location === null) || ($location->city_id === $firstCity?->id))) {
                     $line[] = self::stringify($service->locationText);
                 } else {
                     $line[] = self::stringify($service->locationTextWithCity);
                 }
 
-                if ($service->event_class == 'service') {
+                if ($service->event_class === 'service') {
                     $organists = $service->organists;
                     $organists = $organists instanceof Collection ? $organists : collect();
-                    if ($s = $this->getNameListLine($organists)) {
+                    if (($s = $this->getNameListLine($organists)) !== '') {
                         $line[] = 'Musik: '.(string) $s;
                     }
-                    if ($service->offeringGoal()) {
+                    if ($service->offeringGoal() !== '') {
                         $line[] = 'Opfer: '.$service->offeringGoal();
                     }
                     $line[] = '';
@@ -442,7 +455,7 @@ class BillBoardReport extends AbstractWordDocumentReport
     protected function renderAbsences($absences)
     {
         /** @var Collection<int, Absence> $absences */
-        if (! count($absences)) {
+        if (count($absences) === 0) {
             return;
         }
         /** @var Absence $absence */

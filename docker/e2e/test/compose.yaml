@@ -1,0 +1,199 @@
+services:
+  mariadb:
+    image: mariadb:11
+    environment:
+      MARIADB_DATABASE: pfarrplaner_e2e_test
+      MARIADB_USER: e2e_test
+      MARIADB_PASSWORD: e2e_test_password
+      MARIADB_ROOT_PASSWORD: e2e_test_root_password
+    healthcheck:
+      test:
+        [
+          'CMD-SHELL',
+          'mariadb-admin ping -h localhost -u root -p"$$MARIADB_ROOT_PASSWORD" --silent',
+        ]
+      interval: 3s
+      timeout: 5s
+      retries: 30
+    volumes:
+      - mariadb_data:/var/lib/mysql
+    networks: [e2e]
+
+  assets:
+    build:
+      context: ../../..
+      dockerfile: Dockerfile
+      target: node
+    entrypoint: ['/usr/local/bin/pfarrplaner-vite-entrypoint']
+    command: ['npm', 'run', 'build']
+    working_dir: /app
+    volumes:
+      - type: bind
+        source: ../../../src
+        target: /app
+      - type: volume
+        source: node_modules
+        target: /app/node_modules
+    networks: [e2e]
+
+  app:
+    build:
+      context: ../../..
+      dockerfile: Dockerfile
+      target: development
+    # Wie der Anwendungsserver, damit bootstrap/cache und storage beschreibbar sind.
+    user: 'www-data:www-data'
+    working_dir: /var/www/html
+    command:
+      - php
+      - artisan
+      - serve
+      - --host=0.0.0.0
+      - --port=8000
+    environment:
+      APP_NAME: Pfarrplaner
+      APP_ENV: dusk
+      APP_DEBUG: 'false'
+      APP_KEY: base64:MTIzNDU2Nzg5MDEyMzQ1Njc4OTAxMjM0NTY3ODkwMTI=
+      APP_URL: http://web:8000
+      DUSK_ENABLED: 'true'
+      DB_CONNECTION: mysql
+      DB_HOST: mariadb
+      DB_PORT: '3306'
+      DB_DATABASE: pfarrplaner_e2e_test
+      DB_USERNAME: e2e_test
+      DB_PASSWORD: e2e_test_password
+      DB_URL: ''
+      DATABASE_KEY: base64:MTIzNDU2Nzg5MDEyMzQ1Njc4OTAxMjM0NTY3ODkwMTI=
+      SESSION_DRIVER: file
+      CACHE_STORE: array
+      QUEUE_CONNECTION: sync
+      FILESYSTEM_DISK: local
+      MAIL_MAILER: array
+      LOG_CHANNEL: stderr
+      BROADCAST_CONNECTION: pusher
+      BROADCAST_DRIVER: pusher
+      PUSHER_APP_ID: '1'
+      PUSHER_APP_KEY: e2e-test-key
+      PUSHER_APP_SECRET: e2e-test-secret
+      PUSHER_APP_CLUSTER: mt1
+      PUSHER_HOST: soketi
+      PUSHER_PORT: '6001'
+      PUSHER_SCHEME: http
+      SOKETI_PORT: '6001'
+      PHP_CLI_SERVER_WORKERS: '8'
+      XDG_CONFIG_HOME: /tmp/config
+    volumes:
+      - type: bind
+        source: ../../../src
+        target: /var/www/html
+      - type: volume
+        source: vendor
+        target: /var/www/html/vendor
+      - type: bind
+        source: ${E2E_TEST_EMPTY_ENV:?E2E_TEST_EMPTY_ENV must point to a temporary empty file}
+        target: /var/www/html/.env
+        read_only: true
+      - type: bind
+        source: ./seed.php
+        target: /scripts/seed.php
+        read_only: true
+    depends_on:
+      assets:
+        condition: service_completed_successfully
+      mariadb:
+        condition: service_healthy
+      soketi:
+        condition: service_healthy
+    healthcheck:
+      test:
+        ['CMD-SHELL', 'curl -fsS http://127.0.0.1:8000/api/health | grep -q ''"db":"connected"''']
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+    networks: [e2e]
+
+  soketi:
+    image: quay.io/soketi/soketi:latest
+    environment:
+      SOKETI_DEBUG: '0'
+      SOKETI_DEFAULT_APP_ID: '1'
+      SOKETI_DEFAULT_APP_KEY: e2e-test-key
+      SOKETI_DEFAULT_APP_SECRET: e2e-test-secret
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "const socket = require('node:net').connect(6001, '127.0.0.1'); socket.on('connect', () => socket.end()); socket.on('error', () => process.exit(1));"
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    networks: [e2e]
+
+  web:
+    image: caddy:2-alpine
+    volumes:
+      - type: bind
+        source: ./Caddyfile
+        target: /etc/caddy/Caddyfile
+        read_only: true
+    depends_on:
+      app:
+        condition: service_healthy
+      soketi:
+        condition: service_healthy
+    healthcheck:
+      test: ['CMD-SHELL', 'wget -qO /dev/null http://127.0.0.1:8000/api/health']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 10s
+    networks: [e2e]
+
+  playwright:
+    build:
+      context: ../../..
+      dockerfile: Dockerfile
+      target: node
+    working_dir: /app
+    entrypoint: ['sh', '/e2e/playwright-entrypoint.sh']
+    command: ['npm', 'run', 'test:e2e']
+    environment:
+      PLAYWRIGHT_E2E: '1'
+      PLAYWRIGHT_BASE_URL: http://web:8000
+      PLAYWRIGHT_CHROMIUM_PATH: /usr/bin/chromium
+      PLAYWRIGHT_SOKETI_HOST: soketi
+      PLAYWRIGHT_SOKETI_PORT: '6001'
+      PUSHER_APP_ID: '1'
+      PUSHER_APP_KEY: e2e-test-key
+      PUSHER_APP_SECRET: e2e-test-secret
+      PUSHER_APP_CLUSTER: mt1
+      CI: '${CI:-}'
+    volumes:
+      - type: bind
+        source: ../../../src
+        target: /app
+      - type: volume
+        source: node_modules
+        target: /app/node_modules
+      - type: bind
+        source: ./playwright-entrypoint.sh
+        target: /e2e/playwright-entrypoint.sh
+        read_only: true
+    depends_on:
+      web:
+        condition: service_healthy
+      soketi:
+        condition: service_healthy
+    networks: [e2e]
+
+volumes:
+  mariadb_data:
+  vendor:
+  node_modules:
+
+networks:
+  e2e:
+    driver: bridge

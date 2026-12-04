@@ -19,17 +19,18 @@ use App\Models\Places\City;
 use App\Models\Service;
 use App\Services\FileNameService;
 use App\Services\MinistryService;
+use App\Support\SpreadsheetFormulaSanitizer;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Inertia\Inertia;
 use Inertia\Response;
+use PhpOffice\PhpSpreadsheet\Exception;
 use PhpOffice\PhpSpreadsheet\Shared\Date as ExcelDate;
 use PhpOffice\PhpSpreadsheet\Style\Alignment;
 use PhpOffice\PhpSpreadsheet\Style\Border;
 use PhpOffice\PhpSpreadsheet\Style\Fill;
 use PhpOffice\PhpSpreadsheet\Worksheet\PageSetup;
-use PhpOffice\PhpSpreadsheet\Writer\Exception;
 
 /**
  * Class ServiceExcelTableReport
@@ -94,7 +95,6 @@ class ServiceExcelTableReport extends AbstractExcelDocumentReport
     /**
      * @return mixed
      *
-     * @throws \PhpOffice\PhpSpreadsheet\Exception
      * @throws Exception
      */
     public function render(Request $request)
@@ -162,7 +162,7 @@ class ServiceExcelTableReport extends AbstractExcelDocumentReport
 
         foreach ($columns as $index => $column) {
             $letter = $this->columnLetter($index + 1);
-            $sheet->setCellValue("{$letter}1", $column['label']);
+            $sheet->setCellValue("{$letter}1", SpreadsheetFormulaSanitizer::escapeFormulaInCell($column['label']));
             $sheet->getColumnDimension($letter)->setAutoSize(false);
             $sheet->getColumnDimension($letter)->setWidth($column['width']);
         }
@@ -197,7 +197,7 @@ class ServiceExcelTableReport extends AbstractExcelDocumentReport
             foreach ($columns as $index => $column) {
                 $letter = $this->columnLetter($index + 1);
                 $value = $this->resolveColumnValue($service, $column['key'], $ministries, $localDate);
-                $sheet->setCellValue("{$letter}{$row}", $value);
+                $sheet->setCellValue("{$letter}{$row}", SpreadsheetFormulaSanitizer::escapeFormulaInCell($value));
             }
 
             $sheet->getStyle("A{$row}:{$lastColumnLetter}{$row}")->applyFromArray(
@@ -248,7 +248,7 @@ class ServiceExcelTableReport extends AbstractExcelDocumentReport
      * @param  array<int, string>  $ministries  Ministry identifiers to include as extra columns.
      * @param  bool  $readableHeaders  Whether the human readable labels are used.
      * @param  bool  $servicesOnly  Whether only services instead of all event types are listed.
-     * @return array<int, array{key: string, label: string, width: int}> Column definitions with key, label and width.
+     * @return list<array{key: string, label: string, width: int}> Column definitions with key, label and width.
      */
     protected function buildColumns(array $ministries, bool $readableHeaders, bool $servicesOnly): array
     {
@@ -332,9 +332,9 @@ class ServiceExcelTableReport extends AbstractExcelDocumentReport
     protected function toPascalCaseHeading(string $value): string
     {
         $words = preg_split('/[^[:alnum:]]+/u', $value) ?: [];
-        $words = array_filter($words, fn ($word) => $word !== '');
+        $words = array_filter($words, fn (string $word) => $word !== '');
 
-        return implode('', array_map(fn ($word) => mb_convert_case($word, MB_CASE_TITLE, 'UTF-8'), $words));
+        return implode('', array_map(fn (string $word) => mb_convert_case($word, MB_CASE_TITLE, 'UTF-8'), $words));
     }
 
     /**
@@ -365,9 +365,9 @@ class ServiceExcelTableReport extends AbstractExcelDocumentReport
             'liturgy' => $service->liturgicalInfo['Bezeichnung'] ?? '',
             'date' => ExcelDate::PHPToExcel($localDate->copy()->startOfDay()),
             'time' => ExcelDate::PHPToExcel($localDate),
-            'hidden' => $service->hidden ? 'X' : '',
-            'baptism' => $service->baptism ? 'X' : '',
-            'eucharist' => $service->eucharist ? 'X' : '',
+            'hidden' => $service->hidden === true ? 'X' : '',
+            'baptism' => $service->baptism === true ? 'X' : '',
+            'eucharist' => $service->eucharist === true ? 'X' : '',
             'title' => $service->titleText(false, false),
             'description' => (string) $service->description,
             'location' => $service->locationText(),

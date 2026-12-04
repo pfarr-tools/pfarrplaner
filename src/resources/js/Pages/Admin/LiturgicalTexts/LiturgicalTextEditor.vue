@@ -50,20 +50,49 @@ export default {
         FormTextarea,
         FormInput,
     },
-    props: { text: Object, codes: Array },
+    props: {
+        text: {
+            /** @type {import('vue').PropType<import('./LiturgicalTextTypes').LiturgicalText>} */
+            type: Object,
+            required: true,
+        },
+        codes: {
+            /** @type {import('vue').PropType<import('./LiturgicalTextTypes').SelectOption[]>} */
+            type: Array,
+            /**
+             * Liefert als Standardwert eine leere Textliste.
+             */
+            default: () => [],
+        },
+    },
     data() {
+        /** @type {import('./LiturgicalTextTypes').LiturgicalText} */
+        const myText = this.text
         return {
-            myText: this.text,
+            myText,
             replacementOptions: [
                 { id: 'funeral', name: 'Beerdigung' },
                 { id: 'baptism', name: 'Taufe' },
                 { id: 'wedding', name: 'Trauung' },
             ],
             selectizeSettings: {
+                /**
+                 * Erzeugt eine neue Option aus der Benutzereingabe.
+                 *
+                 * @param {string} input Benutzereingabe.
+                 * @returns {import('./LiturgicalTextTypes').SelectOption} Neue Option.
+                 */
                 create: function (input) {
                     return { id: input, name: input }
                 },
                 render: {
+                    /**
+                     * Rendert den Eintrag zum Anlegen eines neuen Codes.
+                     *
+                     * @param {{ input: string }} data Selectize-Daten.
+                     * @param {(value: string) => string} escape Funktion zum Escapen von HTML.
+                     * @returns {string} HTML des Eintrags.
+                     */
                     option_create: function (data, escape) {
                         return (
                             '<div class="create">Neuen Code anlegen: <strong>' +
@@ -77,8 +106,11 @@ export default {
                 new Editor({
                     content: this.text.text || '',
                     extensions: [StarterKit, Underline],
+                    /**
+                     * Übernimmt den HTML-Inhalt des Editors in den Text.
+                     */
                     onUpdate: ({ editor }) => {
-                        this.myText.text = editor.getHTML()
+                        myText.text = editor.getHTML()
                     },
                 }),
             ),
@@ -90,14 +122,14 @@ export default {
     methods: {
         saveText() {
             if (this.myText.id) {
-                this.$inertia.patch(route('admin.text.update', this.myText.id), this.myText)
+                this.$inertia.patch(route('admin.text.update', [this.myText.id]), this.myText)
             } else {
                 this.$inertia.post(route('admin.text.store'), this.myText)
             }
         },
         deleteText() {
             if (!confirm('Willst du diesen Text wirklich unwiderruflich löschen?')) return
-            this.$inertia.delete(route('admin.text.destroy', this.myText.id))
+            this.$inertia.delete(route('admin.text.destroy', [this.myText.id]))
         },
     },
 }
@@ -105,49 +137,51 @@ export default {
 
 <template>
     <admin-layout title="Text bearbeiten">
-        <template v-slot:navbar-left>
-            <save-button
+        <template #navbar-left>
+            <SaveButton
                 label="Speichern"
                 title="Text speichern"
                 @click="saveText"
             />
-            <nav-button
+            <NavButton
                 v-if="myText.id"
                 class="ms-1"
                 title="Text löschen"
                 icon="mdi mdi-delete"
                 type="danger"
                 @click="deleteText"
-                >Löschen</nav-button
             >
+                Löschen
+            </NavButton>
         </template>
-        <form-input
+        <FormInput
+            :model-value="myText.title ?? null"
             label="Titel"
-            v-model="myText.title"
+            @update:model-value="myText.title = $event"
         />
-        <form-group label="Text">
-            <editor-content
+        <FormGroup label="Text">
+            <EditorContent
                 :editor="editor"
                 class="form-control tiptap-editor"
             />
-        </form-group>
-        <form-textarea
-            label="Quellenangaben"
+        </FormGroup>
+        <FormTextarea
             v-model="myText.source"
+            label="Quellenangaben"
         />
-        <form-textarea
-            label="Anmerkungen"
+        <FormTextarea
             v-model="myText.notice"
+            label="Anmerkungen"
         />
-        <form-selectize
-            label="Code"
+        <FormSelectize
             v-model="myText.agenda_code"
+            label="Code"
             :options="codes"
             :settings="selectizeSettings"
-        ></form-selectize>
-        <form-selectize
-            label="Enthält Variablen für"
+        />
+        <FormSelectize
             v-model="myText.needs_replacement"
+            label="Enthält Variablen für"
             :options="replacementOptions"
         />
     </admin-layout>

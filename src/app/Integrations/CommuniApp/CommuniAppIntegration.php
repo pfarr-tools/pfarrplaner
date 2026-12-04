@@ -39,6 +39,13 @@ use GuzzleHttp\Exception\GuzzleException;
 use Illuminate\Console\Scheduling\Schedule;
 use Psr\Http\Message\ResponseInterface;
 
+/**
+ * Integration für die Veröffentlichung von Gottesdiensten über die CommuniApp-API.
+ *
+ * Die Integration hält einen HTTP-Client mit dem Token der jeweiligen Gemeinde bereit und
+ * erlaubt das tägliche Puschen passender Termine. Datum und Ort werden für die API in die
+ * Zeitzone Europe/Berlin umgerechnet.
+ */
 class CommuniAppIntegration extends AbstractIntegration
 {
     const AUTH_HEADER = 'X-Authorization';
@@ -68,7 +75,7 @@ class CommuniAppIntegration extends AbstractIntegration
      */
     public static function isActive(City $city): bool
     {
-        return ($city->communiapp_token != '') && ($city->communiapp_default_group_id !== null);
+        return ($city->communiapp_token ?? '') !== '' && $city->communiapp_default_group_id !== null;
     }
 
     /**

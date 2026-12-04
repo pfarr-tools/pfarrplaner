@@ -35,6 +35,13 @@ use App\Models\Service;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Collection;
 
+/**
+ * Startbildschirm-Reiter für Gottesdienste mit fehlenden Einträgen.
+ *
+ * Zeigt anstehende Gottesdienste, bei denen Dienste noch offen sind, und
+ * bietet Filter für Dienste und Kirchorte. Der Reiter meldet eine rote
+ * Badge, solange Einträge fehlen.
+ */
 class MissingEntriesHomeScreenTab extends AbstractHomeScreenTab
 {
     protected $title = 'Fehlende Einträge';
@@ -112,7 +119,7 @@ class MissingEntriesHomeScreenTab extends AbstractHomeScreenTab
     {
         $ministries = $this->config['ministries'] ?? [];
         $ministries = is_array($ministries)
-            ? array_values(array_map(static fn ($ministry): string => is_string($ministry) ? $ministry : '', $ministries))
+            ? array_values(array_map(static fn (mixed $ministry): string => is_string($ministry) ? $ministry : '', $ministries))
             : [];
         $missing = Service::havingOpenMinistries($ministries)
             ->startingFrom(Carbon::now());

@@ -31,22 +31,23 @@
         enable-control-sidebar="true"
         title="Liturgische Texte"
     >
-        <template v-slot:navbar-left>
-            <nav-button
+        <template #navbar-left>
+            <NavButton
                 :href="route('admin.text.create')"
                 type="success"
-                >Neuen Text anlegen</nav-button
             >
+                Neuen Text anlegen
+            </NavButton>
         </template>
-        <dataset
-            v-slot="{ ds }"
+        <Dataset
+            v-slot="{}"
             :ds-data="texts"
             ds-sort-by="title"
             :ds-search-in="['title', 'code', 'quelle']"
         >
-            <dataset-search
-                ds-search-placeholder="Suchen..."
+            <DatasetSearch
                 ref="search"
+                ds-search-placeholder="Suchen..."
                 autofocus
             />
             <div class="row">
@@ -57,11 +58,11 @@
                                 <tr>
                                     <th>Titel</th>
                                     <th>Code</th>
-                                    <th></th>
+                                    <th />
                                 </tr>
                             </thead>
-                            <dataset-item tag="tbody">
-                                <template #default="{ row, rowIndex }">
+                            <DatasetItem tag="tbody">
+                                <template #default="{ row }">
                                     <tr>
                                         <td>
                                             <b>{{ row.title }}</b>
@@ -71,26 +72,26 @@
                                         </td>
                                         <td>{{ row.agenda_code }}</td>
                                         <td class="text-end">
-                                            <nav-button
+                                            <NavButton
                                                 type="light"
                                                 icon="mdi mdi-pencil"
                                                 title="Text bearbeiten"
-                                                @click="editText(row)"
                                                 force-icon
                                                 force-no-text
+                                                @click="editText(row)"
                                             />
-                                            <nav-button
+                                            <NavButton
                                                 type="danger"
                                                 icon="mdi mdi-delete"
                                                 title="Text löschen"
-                                                @click="deleteText(row)"
                                                 force-icon
                                                 force-no-text
+                                                @click="deleteText(row)"
                                             />
                                         </td>
                                     </tr>
                                 </template>
-                            </dataset-item>
+                            </DatasetItem>
                         </table>
                     </div>
                 </div>
@@ -98,18 +99,17 @@
             <div
                 class="d-flex flex-md-row flex-column justify-content-between align-items-center border-top pt-2"
             >
-                <dataset-info class="mb-2 mb-md-0" />
-                <dataset-pager />
+                <DatasetInfo class="mb-2 mb-md-0" />
+                <DatasetPager />
             </div>
-        </dataset>
+        </Dataset>
     </admin-layout>
 </template>
 
 <script>
 import { Dataset, DatasetItem, DatasetSearch } from 'vue-dataset'
-import DatasetInfo from '../../../components/Ui/dataset/DatasetInfo'
-import DatasetPager from '../../../components/Ui/dataset/DatasetPager'
-import DatasetShow from '../../../components/Ui/dataset/DatasetShow'
+import DatasetInfo from '../../../components/Ui/dataset/DatasetInfo.vue'
+import DatasetPager from '../../../components/Ui/dataset/DatasetPager.vue'
 import NavButton from '../../../components/Ui/buttons/NavButton.vue'
 
 export default {
@@ -120,9 +120,14 @@ export default {
         DatasetInfo,
         DatasetPager,
         DatasetSearch,
-        DatasetShow,
     },
-    props: ['texts'],
+    props: {
+        texts: {
+            /** @type { import('vue').PropType<unknown[]> } */
+            type: Array,
+            required: true,
+        },
+    },
     data() {
         return {
             selectedText: null,
@@ -131,12 +136,24 @@ export default {
         }
     },
     methods: {
+        /**
+         * Öffnet den Editor für den gewählten Text.
+         *
+         * @param {import('./LiturgicalTextTypes').LiturgicalText & { id: number | string }} text Zu bearbeitender Text.
+         * @returns {void}
+         */
         editText(text) {
-            this.$inertia.get(route('admin.text.edit', text.id))
+            this.$inertia.get(route('admin.text.edit', [text.id]))
         },
+        /**
+         * Löscht den gewählten Text nach Rückfrage.
+         *
+         * @param {import('./LiturgicalTextTypes').LiturgicalText & { id: number | string }} text Zu löschender Text.
+         * @returns {void}
+         */
         deleteText(text) {
             if (!confirm('Willst du diesen Text wirklich unwiderruflich löschen?')) return
-            this.$inertia.delete(route('admin.text.destroy', text.id))
+            this.$inertia.delete(route('admin.text.destroy', [text.id]))
         },
     },
 }

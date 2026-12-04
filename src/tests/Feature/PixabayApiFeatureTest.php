@@ -45,9 +45,12 @@ class PixabayApiFeatureTest extends TestCase
             ->assertJsonPath('hits.0.id', 42);
 
         Http::assertSent(function (Request $request): bool {
+            $page = $request['page'];
+
             return rtrim((string) parse_url($request->url(), PHP_URL_PATH), '/') === '/api'
                 && $request['key'] === 'test-key'
-                && (int) $request['page'] === 2
+                && is_numeric($page)
+                && (int) $page === 2
                 && $request['q'] === 'moon';
         });
     }

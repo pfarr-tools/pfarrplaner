@@ -32,6 +32,11 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
+/**
+ * Legt Teams einer Gemeinde und die Zuordnung von Benutzern zu Teams an.
+ *
+ * Beim Löschen eines Teams, eines Benutzers oder einer Gemeinde werden die abhängigen Zuordnungen kaskadierend entfernt.
+ */
 class CreateTeamsTable extends Migration
 {
     /**

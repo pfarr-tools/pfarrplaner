@@ -29,23 +29,21 @@
 <template>
     <div class="comments-tab">
         <div
-            v-for="(comment, key, index) in service.comments"
+            v-for="(comment, key) in myService.comments"
             :key="key"
-            :index="index"
             class="alert alert-info"
         >
             <div class="row">
                 <div class="col-11">
                     <p class="comment-header pull-left">
                         <span class="comment-author"
-                            ><span class="mdi mdi-account"></span> {{ comment.user.name }}</span
+                            ><span class="mdi mdi-account" /> {{ comment.user.name }}</span
                         >
                         <span
                             v-if="comment.private"
                             class="mdi mdi-lock"
                             title="Dieser Kommentar ist nur für mich sichtbar."
-                        ></span
-                        ><br />
+                        /><br />
                         {{ moment(comment.created_at).locale('de').format('LLLL') }}
                     </p>
                 </div>
@@ -53,24 +51,26 @@
                     <button
                         class="btn btn-sm btn-danger"
                         title="Kommentar löschen"
-                        @click.prevent="deleteComment(comment.id, key, index)"
+                        @click.prevent="deleteComment(comment.id, key)"
                     >
-                        <span class="mdi mdi-delete"></span>
+                        <span class="mdi mdi-delete" />
                     </button>
                 </div>
             </div>
-            <p class="comment-body">{{ comment.body }}</p>
+            <p class="comment-body">
+                {{ comment.body }}
+            </p>
         </div>
         <hr />
         <h3>Neuen Kommentar hinzufügen</h3>
-        <form-check
-            name="private"
+        <FormCheck
             v-model="newComment.private"
+            name="private"
             label="Dieser Kommentar soll nur für mich sichtbar sein"
         />
-        <form-textarea
-            name="body"
+        <FormTextarea
             v-model="newComment.body"
+            name="body"
             label="Kommentar"
         />
         <button
@@ -83,19 +83,41 @@
 </template>
 
 <script>
-import FormCheck from '../../Ui/forms/FormCheck'
-import FormTextarea from '../../Ui/forms/FormTextarea'
+import FormCheck from '../../Ui/forms/FormCheck.vue'
+import FormTextarea from '../../Ui/forms/FormTextarea.vue'
+
+/**
+ * @typedef {{
+ *   id: number | string,
+ *   user: { name: string, [key: string]: unknown },
+ *   private?: boolean,
+ *   created_at: string,
+ *   body: string,
+ *   [key: string]: unknown
+ * }} CommentRecord
+ */
+
+/** @typedef {{ comments: CommentRecord[], id?: number | string, [key: string]: unknown }} ServiceRecord */
+
 export default {
     name: 'CommentsTab',
     components: { FormTextarea, FormCheck },
-    props: ['service'],
+    props: {
+        service: {
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
+            type: Object,
+            required: true,
+        },
+    },
     data() {
+        const service = /** @type {ServiceRecord} */ (/** @type {unknown} */ (this.service))
+
         return {
-            myService: this.service,
+            myService: service,
             newComment: {
                 private: false,
                 body: '',
-                commentable_id: this.service.id,
+                commentable_id: service.id,
                 commentable_type: 'App\\Models\\Service',
             },
         }
@@ -103,20 +125,29 @@ export default {
     methods: {
         saveComment() {
             if (!this.newComment.body.trim()) return
-            axios
+            window.axios
                 .post(route('comment.store'), this.newComment, {
                     headers: { Accept: 'application/json' },
                 })
                 .then((response) => {
-                    this.myService.comments.push(response.data)
+                    const comment = /** @type {CommentRecord} */ (
+                        /** @type {unknown} */ (response.data)
+                    )
+                    this.myService.comments.push(comment)
                     this.newComment.body = ''
                     this.newComment.private = false
                 })
         },
-        deleteComment(id, key, index) {
+        /**
+         * Remove a comment from the service after it was deleted on the server.
+         *
+         * @param {number | string} id Id of the comment.
+         * @param {number | string} key Index of the comment in the list.
+         */
+        deleteComment(id, key) {
             if (!confirm('Willst du diesen Kommentar wirklich löschen?')) return
-            axios.delete(route('comment.destroy', id)).then(() => {
-                this.myService.comments.splice(key, 1)
+            window.axios.delete(route('comment.destroy', [id])).then(() => {
+                this.myService.comments.splice(Number(key), 1)
             })
         },
     },

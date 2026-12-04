@@ -3,6 +3,7 @@
 namespace Tests\Browser;
 
 use App\Models\People\User;
+use Closure;
 use Illuminate\Support\Str;
 use Laravel\Dusk\Browser;
 use Tests\AbstractPageLoadTest;
@@ -20,9 +21,11 @@ class LoginTest extends AbstractPageLoadTest
      */
     public function test_login_screen_visible(): void
     {
-        $this->browse(function (Browser $browser) {
+        /** @var string $appName Configured application name shown on the login page. */
+        $appName = config('app.name');
+        $this->browse(function (Browser $browser) use ($appName) {
             $browser->visit('/login')
-                ->assertSeeIn('h1', config('app.name'))
+                ->assertSeeIn('h1', $appName)
                 ->assertSee('E-Mailadresse')
                 ->assertSee('Passwort')
                 ->assertSee('Anmelden');
@@ -31,15 +34,27 @@ class LoginTest extends AbstractPageLoadTest
 
     public function test_login_works(): void
     {
-        $this->browse(function (Browser $browser) {
+        $this->runBrowserSteps(function (Browser $browser) {
             $browser->visit('/')
                 ->waitFor('[name="email"]')
-                ->type('[name="email"]', $this->testUser->email)
+                ->type('[name="email"]', (string) $this->testUser->email)
                 ->type('[name="password"]', $this->password)
                 ->press('Anmelden')
                 ->waitForLocation('/')
                 ->assertRouteIs('home');
         });
+    }
+
+    /**
+     * Führt die Browser-Schritte unmittelbar aus, damit Dusk-Timeouts nachvollziehbar weitergegeben werden.
+     *
+     * @param  Closure(Browser): void  $callback  Auszuführende Browser-Schritte.
+     *
+     * @param-immediately-invoked-callable $callback
+     */
+    private function runBrowserSteps(Closure $callback): void
+    {
+        $this->browse($callback);
     }
 
     protected function setUp(): void

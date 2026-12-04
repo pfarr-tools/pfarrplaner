@@ -177,7 +177,7 @@ class BulletinReport extends AbstractWordDocumentReport
                     $textRun->addText(htmlspecialchars($service->location->name)."\t");
                 }
                 $textRun->addText(htmlspecialchars($service->participantsText('P', false, false)));
-                if ($x = $service->titleAndDescriptionCombinedText()) {
+                if (($x = $service->titleAndDescriptionCombinedText()) !== '') {
                     $textRun->addText(' - '.htmlspecialchars($x));
                 }
             }
@@ -252,7 +252,7 @@ class BulletinReport extends AbstractWordDocumentReport
                     isset($liturgy[0]['Predigt']) ? ($liturgy[0]['Predigt']['Bibelstelle'] ?? '') : ''
                 );
                 $table->addCell((int) Converter::cmToTwip(2.5))->addText(
-                    $service->offeringGoal() ? 'Opfer für '.$service->offeringGoal() : ''
+                    $service->offeringGoal() !== '' ? 'Opfer für '.$service->offeringGoal() : ''
                 );
                 $first = false;
             }
@@ -297,7 +297,7 @@ class BulletinReport extends AbstractWordDocumentReport
                 .$dayDate->getTranslatedMonthName(),
                 ['name' => 'Lora', 'bold' => true, 'size' => 10]
             );
-            if (count($liturgy)) {
+            if (count($liturgy) > 0) {
                 $run->addText(' | '.($liturgy[0]['Bezeichnung'] ?? ''), ['name' => 'Lora', 'bold' => true, 'size' => 8]);
             }
 
@@ -325,7 +325,7 @@ class BulletinReport extends AbstractWordDocumentReport
                 $run->addText($location."\t", ['name' => 'Lora', 'bold' => false, 'size' => 10]);
 
                 $description = $service->description;
-                if ($description && substr($description, 0, 1) == '"') {
+                if ($description !== null && $description !== '' && substr($description, 0, 1) == '"') {
                     $run->addText($description."\t", ['name' => 'Lora']);
                 }
 

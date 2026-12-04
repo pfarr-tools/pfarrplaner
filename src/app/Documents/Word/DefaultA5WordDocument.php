@@ -33,8 +33,19 @@ namespace App\Documents\Word;
 use PhpOffice\PhpWord\Shared\Converter;
 use PhpOffice\PhpWord\Style\Paper;
 
+/**
+ * Word-Dokument im Hochformat auf A5-Papier.
+ *
+ * Überschreibt das Seitenlayout der Basisklasse mit A5-Maßen und schmalen Rändern, damit
+ * erzeugte Dokumente auf gefaltete A5-Broschüren passen.
+ */
 class DefaultA5WordDocument extends DefaultWordDocument
 {
+    /**
+     * Legt das A5-Seitenlayout fest und ersetzt die Abschnittsdefinition der Basisklasse.
+     *
+     * @param  array<string, mixed>  $config  Layout-Konfiguration; wird von dieser Variante nicht ausgewertet.
+     */
     protected function configureLayout($config)
     {
         $paper = new Paper;

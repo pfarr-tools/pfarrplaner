@@ -47,10 +47,12 @@ Der Root-Befehl wählt ohne Unterbefehl den Produktionskontext. Für Entwicklung
 | --- | --- |
 | Produktion | `./planer up`, `down`, `restart`, `status`, `logs`, `exec`, `shell`, `artisan` |
 | Entwicklung | `./planer dev up`, `down`, `restart`, `status`, `logs`, `exec`, `shell`, `artisan` |
-| Entwicklung prüfen | `./planer dev test`, `composer`, `npm`, `pint`, `format`, `format:check`, `analyse`, `lint`, `docs:check`, `quality` |
+| Entwicklung prüfen | `./planer dev test`, `./planer dev test:mariadb`, `composer`, `npm`, `pint`, `format`, `format:check`, `analyse`, `lint`, `docs:check`, `quality` |
 | Handbücher | `./planer dev manual build`, `dusk`, `site`, `all`, `deploy`, `source-publish` |
 | Produktion vorbereiten | `./planer install` bzw. `./planer bootstrap`, `./planer build`, `./planer release`, `./planer update`, `./planer migrate legacy` |
 | Daten und Sicherungen | `./planer backup create`, `list`, `verify`, `restore`, `prune`, `check`, `init`; `./planer data` |
+| Backup-Restore-Test | `./planer dev backup:restore:test` |
+| Octane-Performance-Test | `./planer dev performance:check` |
 
 Unterbefehle und Optionen werden an `./planer` weitergereicht. Für die Manual-Befehle ist auch die Kurzform `./planer dev manual:site` beziehungsweise die entsprechende `manual:*`-Variante verfügbar. `./planer dev fresh --force` setzt die lokale Entwicklungsdatenbank vollständig zurück und darf nicht gegen eine produktive Umgebung verwendet werden.
 
@@ -140,6 +142,30 @@ Das Volume `ftp_inbox` wird beim FTP-Benutzer eingehängt und parallel als
 `FTP_INBOX_STORAGE_PATH`-Konfiguration lautet standardmäßig `inbox`. Der
 Eingang bleibt bewusst vom MinIO-Storage und vom MinIO-/Restic-Backup getrennt.
 
+### Servicekonten und Dateirechte im Produktionsstack
+
+Die Produktions-Compose-Datei vergibt je Dienst eigene Zugangsdaten. MariaDB
+wird von der Anwendung über `DB_USERNAME` und `DB_PASSWORD` betrieben; der
+Healthcheck nutzt `mariadb-admin ping -h 127.0.0.1 --silent` ohne
+Zugangsdaten, weil `ping` nur die Erreichbarkeit des Servers prüft. Das
+Root-Passwort aus `DB_ROOT_PASSWORD` verlässt den Datenbank-Container nicht.
+
+Für MinIO sind `MINIO_ROOT_USER` und `MINIO_ROOT_PASSWORD` vom
+Anwendungskonto getrennt. `docker/minio-init/entrypoint.sh` wird in den
+Init-Container schreibgeschützt eingehängt, legt den Bucket an und erzeugt das
+Anwendungskonto mit einer Policy, die `s3:*` nur auf `AWS_BUCKET` sowie
+`s3:ListAllMyBuckets` erlaubt. Fehlen `MINIO_ROOT_*`, greift die Compose-Datei
+für bestehende Installationen auf die AWS-Werte zurück. Soketi nutzt die
+eigene Broadcasting-App aus `PUSHER_APP_ID`, `PUSHER_APP_KEY` und
+`PUSHER_APP_SECRET`.
+
+Der App-Entrypoint setzt für `storage`, `bootstrap/cache` und
+`/var/backups/pfarrplaner` Eigentümer und Gruppe `www-data` sowie
+`u+rwX,g+rwX,o-rwx`; `query.log` erhält `660`. Optionale Tages- und
+CSRF-419-Logs werden mit `0660` angelegt. Weltweite Schreibrechte existieren
+nicht mehr. Dateilogs sind nicht über HTTP erreichbar; Zugriff erfolgt über
+`./planer logs` oder `docker compose exec`.
+
 ## 6. Erstprüfung
 
 Nach dem Start werden zuerst Containerstatus und Health-Endpunkt geprüft. Die `.env` wird nicht in die interaktive Shell exportiert; verwenden Sie daher die konkret konfigurierte URL:
@@ -155,6 +181,13 @@ Für einen lokalen Entwicklungsstart mit dem Standardport lautet die Prüfung be
 curl -fsS http://127.0.0.1:8180/api/health
 ```
 
+Der Performance-Test `./planer dev performance:check` startet dafür ein
+isoliertes Compose-Projekt mit einem lokal gebauten Produktionsimage, einer
+temporären MariaDB und k6. Er prüft den öffentlichen Health-Endpunkt unter
+konfigurierbarer Last und misst den Speicherverbrauch des Octane-Containers.
+Er verwendet keine vorhandene `.env`-Datei und entfernt eigene Container und
+Volumes nach dem Lauf.
+
 ## 6.1 Öffentliche HTTPS-Adresse
 
 Die Produktions-Compose-Datei veröffentlicht Caddy absichtlich nur auf `127.0.0.1:${APP_PORT}`. DNS und TLS werden deshalb auf dem Host oder einem vorgeschalteten Reverse-Proxy eingerichtet. Bei einem Host-Caddy mit automatischer Zertifikatsverwaltung genügt beispielsweise:
@@ -166,6 +199,11 @@ pfarrplaner.example.org {
 ```
 
 Setzen Sie `APP_URL=https://pfarrplaner.example.org`, öffnen Sie in der Firewall nur 80/443 für den vorgeschalteten Proxy und lassen Sie den internen `APP_PORT` geschlossen. Der mitgelieferte produktive Caddy setzt für Laravel bereits `X-Forwarded-Proto=https`, `X-Forwarded-Host` und Port 443. Wenn ein anderer Proxy verwendet wird, müssen diese Forwarded-Header und die Vertrauenskonfiguration gleichwertig gesetzt werden.
+
+Der produktive Caddy ergänzt `Content-Security-Policy: frame-ancestors 'self';`,
+`X-Frame-Options: SAMEORIGIN` und `X-Content-Type-Options: nosniff`. Damit
+bleiben Einbettungen auf derselben Origin beschränkt und Browser verwenden den
+vom Server angegebenen Inhaltstyp.
 
 Für den Bootstrap werden `openssl` und Docker benötigt. Bei SSH-basierten Backupzielen sind zusätzlich `ssh-keyscan` und `ssh-keygen` auf dem Host erforderlich; bei lokalen oder S3-/Restic-Zielen entfallen diese beiden Werkzeuge.
 
@@ -199,11 +237,19 @@ Vor produktivem Betrieb werden `backup.yaml` und die geschützten Dateien unter 
 
 Backups benötigen einen Host-Timer oder eine andere verlässliche regelmäßige Ausführung. Ein Restore wird zunächst in ein separates Ziel geschrieben. Das Überschreiben einer produktiven Umgebung erfordert ausdrücklich `--apply --yes`, ein geprüftes Backup und einen dokumentierten Rückfallweg.
 
+Der Ende-zu-Ende-Test `./planer dev backup:restore:test` prüft den Restore mit
+synthetischen Daten in einem eigenständigen Compose-Projekt. Er startet eine
+temporäre MariaDB und MinIO-Instanz, erstellt und verifiziert ein lokales
+Restic-Backup, verändert die Testdaten und wendet das Backup anschließend an.
+Der Test vergleicht den restaurierten Stand und die Vor-Restore-Sicherung. Er
+verwendet weder die lokale `backup.yaml` noch bestehende Compose-Volumes und
+räumt seine Testressourcen auch bei einem Fehler wieder auf.
+
 ## 8. Sichere Befehlsgrenzen
 
 - Entwicklung: `./planer dev ...`
 - Produktion: `./planer ...`
-- Tests ausschließlich mit `./planer dev test`; dieser setzt eine isolierte SQLite-In-Memory-Datenbank.
+- Die reguläre Testsuite läuft mit `./planer dev test` und isolierter SQLite-In-Memory-Datenbank. `./planer dev test:mariadb` startet für repräsentative Featuretests ein eigenes MariaDB-Testprojekt und entfernt dessen Volume anschließend.
 - `./planer dev exec app php artisan test` wird absichtlich blockiert, weil damit die normale Entwicklungsdatenbank gefährdet wäre.
 - Migrationen und produktive Artisan-Befehle werden erst nach Ziel- und Backup-Prüfung ausgeführt.
 

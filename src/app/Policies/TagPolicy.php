@@ -51,6 +51,12 @@ class TagPolicy
         //
     }
 
+    /**
+     * Erlaubt allen Benutzern das Anzeigen der Schlagwortübersicht.
+     *
+     * @param  User  $user  Anfragender Benutzer
+     * @return bool Immer true
+     */
     public function viewAny(User $user): bool
     {
         return true;

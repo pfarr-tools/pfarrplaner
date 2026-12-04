@@ -20,6 +20,142 @@ Das Projekt folgt im Kern einer Laravel-Struktur, nutzt aber mehrere projektweit
 - Geschäftslogik wandert häufig in `app/Actions/`
 - Modelle registrieren ihre Routen selbst über `registerRoutes()` und `registerApiRoutes()`
 
+## Module und Abhängigkeiten
+
+Die Verzeichnisse unter `app/` bilden keine durchgängig getrennten Laravel-Module.
+Ein Teil benennt fachliche Bereiche, ein anderer Teil technische Aufgaben oder
+Ausgabeformate. Die Zuordnung beschreibt die heutige Organisation des Codes:
+
+| Codebereich | Aufgabe im aktuellen Aufbau | Typische Abhängigkeiten |
+| --- | --- | --- |
+| `routes/`, `Http/` | Web- und API-Einstiegspunkte, Validierung, Autorisierung und Antworten | Actions, Models, Services, Reports |
+| `Actions/` | Anwendungsfälle und Schreibabläufe | Contracts, Models, Events, Rules |
+| `Models/` | Eloquent-Persistenz, Beziehungen und daran gebundene Fachlogik | andere Models, Traits, Services und einzelne Integrationen |
+| `Services/` | Gemeinsam verwendete Anwendungs- und Infrastrukturabläufe | Models; einzelne Services nutzen außerdem HTTP-Requests oder HTTP-Resources |
+| `Integrations/`, `Calendars/`, `DAV/`, `Imports/` | Externe Systeme, Kalenderprotokolle und Datenübernahme | Models, Services, Events |
+| `Reports/`, `Liturgy/`, `Documents/`, `FileFormats/` | Berichte, liturgische Verarbeitung und Dateiausgaben | Models, Services und untereinander verwendete Ausgabehelfer |
+| `UI/`, `HomeScreen/`, `HomeScreens/`, `Inputs/` | Menüs, Startseiten und spezialisierte Eingabeabläufe | Models, Services und teilweise Controller |
+| `Events/`, `Listeners/`, `Observers/`, `Jobs/`, `Console/` | Reaktionen auf Änderungen, Hintergrundarbeit und Befehle | Models, Services, Events |
+
+Ein typischer Schreibablauf beginnt an einer Route und einem Controller. Der
+Controller prüft Zugriff und Eingaben und delegiert die Änderung an eine Action
+oder einen Service. Diese arbeiten überwiegend mit Eloquent-Modellen. Eine
+Antwort wird anschließend als Inertia-, API-, Report- oder Dokumentausgabe
+erstellt.
+
+Der Code hat dabei bereits mehrere Querschnittsverbindungen. Zum Beispiel
+verwendet `Models/Service` neben Beziehungen und Hilfstraits auch
+`LiturgyService`, `MinistryService`, die KonfiApp-Integration und DAV-Klassen.
+Der `CalendarService` nimmt einen HTTP-Request entgegen und erzeugt
+Kalender-Resources. `UI/Modules/PapierkorbModule` ruft eine Zugriffsmethode
+des `PapierkorbController` auf. Diese Beispiele zeigen, dass Modelle und
+Services keine rein fachlichen, von Laravel und der Ausgabe getrennten
+Schichten sind.
+
+### Geltende Architekturgrenzen
+
+Für neue Änderungen sind folgende Grenzen verbindlich:
+
+- Request-Validierung, HTTP-Status und Inertia- oder API-Resources bleiben an
+  den HTTP-Einstiegspunkten. Actions und Models erhalten geprüfte Werte oder
+  fachliche Objekte statt Controller und Request-Objekte.
+- Models sollen keine Controller, Views, Reports oder Dokumente aufrufen.
+  Direkte Integrationsaufrufe aus bestehenden Modellen sind bekannte
+  Querschnittsverbindungen; neue Aufrufe sollen über Services oder
+  Integrationsklassen laufen.
+- Actions und Services kapseln Anwendungsabläufe. Sie sollen keine
+  Controller-Implementierungen importieren.
+- Fachliche Unterbereiche wie Kasualien, Abwesenheiten, Liturgie und Sitzplätze
+  dürfen gemeinsame Models verwenden. Eigenständige, einander aufrufende
+  Feature-Module sind damit noch nicht festgelegt.
+
+Die erlaubte Abhängigkeitsrichtung ist damit:
+
+| Von | Zu |
+| --- | --- |
+| `routes/`, `Http/` | `Actions/`, `Services/`, `Models/`, `Reports/`, `Documents/` |
+| `Actions/`, `Services/` | `Contracts/`, `Models/`, `Events/`, `Integrations/` |
+| `Models/` | andere Models, Traits, `Services/`, `Integrations/` |
+| `Events/`, `Listeners/`, `Jobs/`, `Console/` | `Models/`, `Services/` |
+
+Rückwärtsabhängigkeiten sind unzulässig: Models und Actions nicht zu `Http/`,
+`Reports/`, `Documents/`, `UI/` oder den Startseitenmodulen; Services nicht zu
+`Http/Controllers/`.
+
+Die Verantwortlichkeiten der wichtigsten Bausteine:
+
+| Baustein | Verantwortung | Nicht verantwortlich für |
+| --- | --- | --- |
+| Controller | Autorisierung, Validierung, HTTP-Status, Inertia-/API-Antworten | Fachlogik, Persistenzdetails |
+| Action | Ein klar umrissener Anwendungsfall mit Schreibzugriff | HTTP-Details, Ausgabeformate |
+| Service | Wiederverwendbare fachliche oder infrastrukturelle Abläufe | Controller-Implementierungen |
+| Model | Persistenz, Beziehungen, daran gebundene Fachlogik | Views, Reports, Dokumente |
+| Report / Document | Aufbereitung und Ausgabe für den Benutzer | Schreibzugriff auf Fachdaten |
+
+Eine eigene DTO-Schicht existiert derzeit nicht. Anwendungsfälle arbeiten mit
+Arrays, Eloquent-Modellen und expliziten Werttypen; die Typisierung erfolgt
+nach Möglichkeit über PHPDoc und `tsconfig.json` im Frontend.
+
+Die ersten beiden Grenzen werden durch `./planer dev architecture:check`
+automatisiert in der isolierten Testumgebung geprüft. Der Test scannt explizite
+PHP-Namespace-Referenzen in `Models/`, `Actions/` und `Services/` und löst
+gruppierte Imports und Namespace-Aliasse auf. Damit werden neue Abhängigkeiten
+von Models und Actions zu HTTP-, Report-, Dokument- und UI-Modulen sowie neue
+Service-Abhängigkeiten zu Controllern erkannt. Dynamische Klassenauflösung,
+Laufzeitregistrierung und indirekte Aufrufe sind nicht Teil dieser Prüfung.
+
+Bekannte Ausnahmen und Querschnittsverbindungen im Bestand:
+
+| Stelle | Verbindung | Begründung |
+| --- | --- | --- |
+| `Models/People/User.php` | `App\\HomeScreens\\AbstractHomeScreen` | `getHomeScreen()` löst die gespeicherte Startseiten-Auswahl auf; im Architekturtest datei- und klassengenau erlaubt. |
+| `Services/CalendarService.php` | `Illuminate\\Http\\Request`, `App\\Http\\Resources\\...` | Historische Vermischung von Kalenderlogik und HTTP-Ressourcen; neue Dienste sollen Requests nicht entgegennehmen. |
+| `UI/Modules/AdminModule.php`, `UI/Modules/PapierkorbModule.php` | `App\\Http\\Controllers\\PapierkorbController` | UI-Module rufen eine bestehende Zugriffsmethode des Controllers auf; langfristig in eine Service-Abfrage überführen. |
+| `Models/Service.php` | `LiturgyService`, `MinistryService`, KonfiApp-Integration, DAV-Klassen | Gewachsene Fachlogik im Modell; neue Aufrufe bitte über Actions/Services. |
+
+Der Architekturtest prüft außerdem, dass jeder dokumentierte Ausnahmeeintrag
+noch tatsächlich eine Referenz enthält; veraltete Einträge lassen den Test
+fehlschlagen. Zwei weitere Ratchets ergänzen die Grenzprüfung:
+`CircularDependencyTest` meldet neue zirkuläre Abhängigkeiten zwischen den
+Architekturschichten (64 Bestandszyklen in `quality/architecture-cycles.txt`),
+`DomainDependencyTest` verhindert neue Querverbindungen zwischen den
+Fachordnern unter `app/Models` (41 Bestandskanten in
+`quality/architecture-domain-edges.txt`). Beide Dateien dokumentieren nur
+Altlasten; neue oder veraltete Einträge lassen den Lauf fehlschlagen.
+
+Ein Zyklus wurde dabei konkret abgebaut: Die YouTube-Aktualisierung lag früher
+im Konstruktor des Events `ServiceUpdated` und erzeugte damit die Abhängigkeit
+`Events → Integrations`. Sie läuft jetzt im automatisch erkannten
+`App\Integrations\Youtube\ServiceUpdatedListener`; das Event enthält nur noch
+Daten. Die verbleibenden Zyklen sind gewachsene Querschnittsverbindungen und
+werden über die Ratchets nicht vergrößert. Dynamische Klassenauflösung, Laufzeitregistrierung und indirekte
+Aufrufe bleiben bewusst außerhalb der automatisierten Prüfung und werden im
+Review begutet. Die Namens- und Schichtkonventionen stehen in
+[`src/AGENTS.md`](../../../src/AGENTS.md).
+
+### Werkzeugwahl
+
+Für die Architekturprüfung wird bewusst kein eigenes Pest-Architecture-Plugin und
+kein Deptrac eingesetzt. Der vorhandene `ModuleDependencyTest` erfüllt dieselben
+Zwecke mit einem PHPUnit-basierten Token-Scanner:
+
+- Er löst Importe, gruppierte `use`-Anweisungen, Namespace-Aliasse und fully
+  qualified Namen auf — auch eine Pest-Architektur-Regel könnte nicht mehr
+  prüfen.
+- Er läuft über denselben kanonischen Befehl `./planer dev test` beziehungsweise
+  `./planer dev architecture:check` in der isolierten SQLite-Testumgebung. Ein
+  zweiter Testrunner und eine zweite Konfigurationsdatei würden die
+  Qualitätskette nur verzweigen.
+- Die Regeln sind als PHP-Daten deklariert und damit im selben Review sichtbar
+  wie ihre Ausnahmen. Deptrac würde eine zweite, getrennt zu pflegende
+  Konfiguration und eine eigene Baseline einführen.
+- PHPStan mit Shipmonk-Rules prüft zusätzlich ungenutzten Code und
+  Abhängigkeitsverwendungen auf Ausdrucksebene.
+
+Die Entscheidung ist eine Werkzeugwahl, kein Verzicht auf die Prüfung: Alle
+dokumentierten Grenzen werden automatisiert überwacht, und neue Regeln werden
+im selben Test ergänzt.
+
 ## Zentrale Domänen
 
 - **Gottesdienste und Veranstaltungen**: `Service`, Kalender, Mitwirkende, Werbung, Berichte
@@ -56,6 +192,11 @@ Die Benutzerverwaltung synchronisiert `visiblePools` separat von `pools` und
 filtert die Auswahl auf den Verwaltungsbereich des ausführenden Kontos. Die
 API-Antwort des Urlaubsplaners enthält anschließend nur die autorisierten
 Benutzer:innen und lädt deren normale Poolmitgliedschaften für die Anzeige.
+
+Die zusätzliche Gottesdienstzuordnung zu Gemeinden liegt in `city_service`.
+Jedes `(city_id, service_id)`-Paar ist datenbankseitig eindeutig. Die Migration
+führt vor dem Anlegen des Constraints identische Altduplikate auf die Zeile mit
+der kleinsten ID zurück; die fachliche Zuordnung bleibt dabei erhalten.
 
 ## Soft-Delete-Domäne
 

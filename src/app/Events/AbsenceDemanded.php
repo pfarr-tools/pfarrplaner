@@ -36,6 +36,9 @@ use Illuminate\Broadcasting\PrivateChannel;
 use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
 
+/**
+ * Signalisiert eine neu beantragte Abwesenheit und startet damit den Genehmigungsworkflow für die zuständigen Personen.
+ */
 class AbsenceDemanded
 {
     use Dispatchable, InteractsWithSockets, SerializesModels;

@@ -30,10 +30,18 @@
 
 namespace App\Rules;
 
-use Illuminate\Contracts\Validation\Rule;
+use Closure;
+use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Translation\PotentiallyTranslatedString;
 
-class CreatedInLocalAdminDomainRule implements Rule
+/**
+ * Validiert, dass mindestens eine verwaltete Kirchengemeinde Rechte erhält.
+ *
+ * Die Regel implementiert ValidationRule; passes() und message() bleiben als
+ * öffentliche Helfer erhalten, damit bestehende Aufrufer unverändert funktionieren.
+ */
+class CreatedInLocalAdminDomainRule implements ValidationRule
 {
     /**
      * Create a new rule instance.
@@ -43,6 +51,20 @@ class CreatedInLocalAdminDomainRule implements Rule
     public function __construct()
     {
         //
+    }
+
+    /**
+     * Führt die Validierung aus und meldet bei Bedarf den konfigurierten Fehler.
+     *
+     * @param  string  $attribute  Name des zu validierenden Attributes.
+     * @param  mixed  $value  Zu validierender Wert.
+     * @param  Closure(string, ?string=): PotentiallyTranslatedString  $fail  Callback zum Registrieren eines Fehlers.
+     */
+    public function validate(string $attribute, mixed $value, Closure $fail): void
+    {
+        if (! $this->passes($attribute, $value)) {
+            $fail($this->message());
+        }
     }
 
     /**

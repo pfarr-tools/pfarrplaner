@@ -39,6 +39,7 @@ use App\Services\MinistryService;
 use Carbon\Carbon;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\Factory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
@@ -119,11 +120,11 @@ class MinistryRequestReport extends AbstractReport
         $services = Service::whereIn('city_id', $cities)
             ->between(Carbon::parse($startDate), Carbon::parse($endDate));
 
-        if (($data['only_open'] ?? false) && ! empty($ministry)) {
+        if ((bool) ($data['only_open'] ?? false) && ! empty($ministry)) {
             $services->havingOpenMinistries([$ministry]);
         }
 
-        if (count($locations)) {
+        if (count($locations) > 0) {
             $services->whereIn('location_id', $locations);
         }
 
@@ -144,7 +145,7 @@ class MinistryRequestReport extends AbstractReport
 
         $users = User::select('id')->whereHas(
             'services',
-            function ($query) use ($data) {
+            function (Builder $query) use ($data) {
                 $query->where('service_user.category', $data['ministry']);
                 $query->whereIn('city_id', $data['cities']);
             }
@@ -176,7 +177,7 @@ class MinistryRequestReport extends AbstractReport
         /** @var array<int|string, string|null> $addresses */
         $addresses = $data['address'] ?? [];
         foreach ($addresses as $id => $address) {
-            if (! $address) {
+            if ($address === null || $address === '') {
                 unset($addresses[$id]);
             } else {
                 $user = User::findOrFail((int) $id)->update(['email' => $address]);
@@ -190,7 +191,7 @@ class MinistryRequestReport extends AbstractReport
 
         foreach ($recipients as $user) {
             $address = $addresses[$user->id] ?? $user->email;
-            if (! filter_var($address, FILTER_VALIDATE_EMAIL)) {
+            if (filter_var($address, FILTER_VALIDATE_EMAIL) === false) {
                 throw ValidationException::withMessages([
                     'recipients' => 'Für '.$user->name.' ist keine gültige E-Mailadresse hinterlegt.',
                 ]);

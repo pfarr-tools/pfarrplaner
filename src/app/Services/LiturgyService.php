@@ -66,7 +66,7 @@ class LiturgyService
      *
      * @param  int|string  $year  Year
      * @param  string  $code  Code
-     * @return array|mixed
+     * @return mixed Liturgical item with an added Datum key, or an empty array.
      */
     public static function getLiturgyByCode($year, $code)
     {
@@ -109,18 +109,16 @@ class LiturgyService
      * Get all the propria for a specific date
      *
      * @param  Carbon|string  $date  Date as a Carbon instance or formatted string
-     * @return array|mixed
+     * @return mixed Liturgical information for the given date, or an empty array.
      */
     public static function getLiturgyInfoByDate($date)
     {
-        if (is_object($date)) {
-            $date = $date->format('Y-m-d');
-        }
+        $dateKey = is_object($date) ? $date->format('Y-m-d') : $date;
 
-        $year = static::getYear(substr($date, 0, 4));
+        $year = static::getYear(substr($dateKey, 0, 4));
         /** @var array{Tage?: array<string, mixed>} $year */
 
-        return ($year['Tage'] ?? [])[$date] ?? [];
+        return ($year['Tage'] ?? [])[$dateKey] ?? [];
     }
 
     /**
@@ -171,13 +169,13 @@ class LiturgyService
     public static function getLiturgyByAltPropriumCode($code)
     {
         [$subCode, $year] = explode('-', $code);
-        if (! $year) {
+        if ($year === '') {
             return [];
         }
-        if (! $subCode) {
+        if ($subCode === '') {
             return [];
         }
-        if ($lectionaryYear = static::getLectionaryYear($year)) {
+        if (($lectionaryYear = static::getLectionaryYear($year)) !== []) {
             /** @var array<string, mixed> $lectionaryData */
             $lectionaryData = $lectionaryYear[$subCode] ?? [];
 

@@ -29,184 +29,240 @@
 <template>
     <admin-layout title="Geburtstagsbesuche eintragen">
         <template #navbar-left>
-            <nav-button
+            <NavButton
                 type="primary"
                 title="Eintragen"
                 icon="mdi mdi-calendar"
+                :disabled="!!(file && mySetup.calendar)"
                 @click="execute"
-                :disabled="file && mySetup.calendar"
-                >Eintragen
-            </nav-button>
+            >
+                Eintragen
+            </NavButton>
         </template>
-        <form-selectize
+        <FormSelectize
+            v-model="mySetup.calendar"
             label="In den folgenden Kalender eintragen"
             :options="calendarConnections"
             title-key="title"
-            v-model="mySetup.calendar"
             name="calendarConnections"
         />
-        <form-input
+        <FormInput
             v-model="mySetup.password"
             type="password"
             label="Technisches Passwort"
         />
         <div v-if="file">
             <i>Datei ausgewählt.</i>
-            <nav-button
+            <NavButton
                 type="danger"
                 icon="mdi mdi-delete"
                 force-icon
                 @click="file = null"
-                >Zurücksetzen</nav-button
             >
+                Zurücksetzen
+            </NavButton>
         </div>
         <div v-else>
-            <form-file-upload
+            <FormFileUpload
+                no-camera
+                no-description
+                no-pixabay
+                no-url
                 @input="upload"
-                no-camera="1"
-                no-description="1"
-                no-pixabay="1"
-                no-url="1"
             />
         </div>
         <hr />
-        <form-group label="Besuchstermine nur an folgenden Tagen gestatten">
+        <FormGroup label="Besuchstermine nur an folgenden Tagen gestatten">
             <div>
-                <form-check
+                <FormCheck
+                    v-model="mySetup.permitted[1]"
                     label="Montag"
                     class="form-check-inline"
-                    v-model="mySetup.permitted[1]"
                 />
-                <form-check
+                <FormCheck
+                    v-model="mySetup.permitted[2]"
                     label="Dienstag"
                     class="form-check-inline"
-                    v-model="mySetup.permitted[2]"
                 />
-                <form-check
+                <FormCheck
+                    v-model="mySetup.permitted[3]"
                     label="Mittwoch"
                     class="form-check-inline"
-                    v-model="mySetup.permitted[3]"
                 />
-                <form-check
+                <FormCheck
+                    v-model="mySetup.permitted[4]"
                     label="Donnerstag"
                     class="form-check-inline"
-                    v-model="mySetup.permitted[4]"
                 />
-                <form-check
+                <FormCheck
+                    v-model="mySetup.permitted[5]"
                     label="Freitag"
                     class="form-check-inline"
-                    v-model="mySetup.permitted[5]"
                 />
-                <form-check
+                <FormCheck
+                    v-model="mySetup.permitted[6]"
                     label="Samstag"
                     class="form-check-inline"
-                    v-model="mySetup.permitted[6]"
                 />
-                <form-check
+                <FormCheck
+                    v-model="mySetup.permitted[7]"
                     label="Sonntag"
                     class="form-check-inline"
-                    v-model="mySetup.permitted[7]"
                 />
             </div>
-        </form-group>
-        <form-check
+        </FormGroup>
+        <FormCheck
+            v-model="mySetup.forceNext"
             label="Besuche frühestens am Folgetag einplanen"
             class="form-check-inline"
-            v-model="mySetup.forceNext"
         />
-        <form-input
-            label="Geplante Besuchsdauer (Minuten)"
+        <FormInput
             v-model="mySetup.duration"
+            label="Geplante Besuchsdauer (Minuten)"
             type="number"
         />
-        <form-group label="Beginn">
+        <FormGroup label="Beginn">
             <div class="row">
                 <div class="col-md-6">
-                    <form-input
-                        label="Frühestens"
+                    <FormInput
                         v-model="mySetup.earliest"
+                        label="Frühestens"
                     />
                 </div>
                 <div class="col-md-6">
-                    <form-input
-                        label="Spätestens"
+                    <FormInput
                         v-model="mySetup.latest"
+                        label="Spätestens"
                     />
                 </div>
             </div>
-        </form-group>
-        <form-group label="Mittagspause">
+        </FormGroup>
+        <FormGroup label="Mittagspause">
             <div class="row">
                 <div class="col-md-6">
-                    <form-input
-                        label="Von"
+                    <FormInput
                         v-model="mySetup.pauseFrom"
+                        label="Von"
                     />
                 </div>
                 <div class="col-md-6">
-                    <form-input
-                        label="Bis"
+                    <FormInput
                         v-model="mySetup.pauseTo"
+                        label="Bis"
                     />
                 </div>
             </div>
-        </form-group>
-        <form-group label="Abstand zu anderen Terminen (Minuten)">
+        </FormGroup>
+        <FormGroup label="Abstand zu anderen Terminen (Minuten)">
             <div class="row">
                 <div class="col-md-6">
-                    <form-input
-                        label="Vorher"
+                    <FormInput
                         v-model="mySetup.preceding"
+                        label="Vorher"
                         type="number"
                     />
                 </div>
                 <div class="col-md-6">
-                    <form-input
-                        label="Hinterher"
+                    <FormInput
                         v-model="mySetup.trailing"
+                        label="Hinterher"
                         type="number"
                     />
                 </div>
             </div>
-        </form-group>
+        </FormGroup>
     </admin-layout>
 </template>
 
 <script>
-import FormGroup from '../../../components/Ui/forms/FormGroup'
-import FormSelectize from '../../../components/Ui/forms/FormSelectize'
-import NavButton from '../../../components/Ui/buttons/NavButton'
-import LocationSelect from '../../../components/Ui/elements/LocationSelect'
-import FormFileUpload from '../../../components/Ui/forms/FormFileUpload'
-import FormInput from '../../../components/Ui/forms/FormInput'
-import FormCheck from '../../../components/Ui/forms/FormCheck'
+import FormGroup from '../../../components/Ui/forms/FormGroup.vue'
+import FormSelectize from '../../../components/Ui/forms/FormSelectize.vue'
+import NavButton from '../../../components/Ui/buttons/NavButton.vue'
+import FormFileUpload from '../../../components/Ui/forms/FormFileUpload.vue'
+import FormInput from '../../../components/Ui/forms/FormInput.vue'
+import FormCheck from '../../../components/Ui/forms/FormCheck.vue'
+
+/**
+ * Liefert ein leeres Array als Standardwert für Options-Properties.
+ *
+ * @returns {Array<unknown>} Ein neues, leeres Array.
+ */
+const emptyArrayDefault = () => []
+
+/**
+ * Liefert ein leeres Objekt als Standardwert für Options-Properties.
+ *
+ * @returns {Object} Ein neues, leeres Objekt.
+ */
+const emptyObjectDefault = () => ({})
+
+/**
+ * Einstellungen für die Geburtstagsbesuche.
+ *
+ * @typedef {Object} BirthdaySetup
+ * @property {number|string} [calendar] Kalender-ID.
+ * @property {string} [password] Technisches Passwort.
+ * @property {number|string} [duration] Geplante Besuchsdauer.
+ * @property {string} [earliest] Frühester Beginn.
+ * @property {string} [latest] Spätester Beginn.
+ * @property {number|string} [preceding] Abstand zu vorherigen Terminen.
+ * @property {string} [pauseFrom] Beginn der Mittagspause.
+ * @property {string} [pauseTo] Ende der Mittagspause.
+ * @property {number|string} [trailing] Abstand zu folgenden Terminen.
+ * @property {Record<number, boolean>} [permitted] Erlaubte Wochentage.
+ * @property {number|boolean} [forceNext] Besuche frühestens am Folgetag.
+ */
+
+/**
+ * Kalenderverbindung in der Auswahlliste.
+ *
+ * @typedef {Object} CalendarConnection
+ * @property {number|string} id Kennung der Kalenderverbindung.
+ */
 
 export default {
     name: 'Setup',
     components: {
         FormCheck,
-        LocationSelect,
         NavButton,
         FormSelectize,
         FormGroup,
         FormFileUpload,
         FormInput,
     },
-    props: ['calendarConnections', 'setup'],
+    props: {
+        calendarConnections: {
+            /** @type { import('vue').PropType<unknown[]> } */
+            type: Array,
+            default: emptyArrayDefault,
+        },
+        setup: {
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
+            type: Object,
+            default: emptyObjectDefault,
+        },
+    },
     data() {
+        /** @type {BirthdaySetup} */
+        const setup = /** @type {BirthdaySetup} */ (/** @type {unknown} */ (this.setup))
+        /** @type {CalendarConnection[]} */
+        const calendarConnections = /** @type {CalendarConnection[]} */ (
+            /** @type {unknown} */ (this.calendarConnections)
+        )
         return {
-            file: null,
+            file: /** @type {File | null} */ (null),
+            uploading: false,
             mySetup: {
-                calendar: this.calendarConnections[0].id,
+                calendar: /** @type {CalendarConnection} */ (calendarConnections[0]).id,
                 password: '',
-                duration: this.setup.duration || 30,
-                earliest: this.setup.earliest || '10:00',
-                latest: this.setup.latest || '17:30',
-                preceding: this.setup.preceding || 30,
-                pauseFrom: this.setup.pauseFrom || '12:30',
-                pauseTo: this.setup.pauseTo || '14:30',
-                trailing: this.setup.trailing || 30,
-                permitted: this.setup.permitted || {
+                duration: setup.duration || 30,
+                earliest: setup.earliest || '10:00',
+                latest: setup.latest || '17:30',
+                preceding: setup.preceding || 30,
+                pauseFrom: setup.pauseFrom || '12:30',
+                pauseTo: setup.pauseTo || '14:30',
+                trailing: setup.trailing || 30,
+                permitted: setup.permitted || {
                     1: false,
                     2: false,
                     3: false,
@@ -215,32 +271,42 @@ export default {
                     6: true,
                     7: true,
                 },
-                forceNext: this.setup.forceNext || 0,
+                forceNext: setup.forceNext || 0,
             },
         }
     },
     methods: {
+        /**
+         * Übernimmt die ausgewählte Kalenderdatei.
+         *
+         * @param {File} file Ausgewählte Datei.
+         * @returns {void}
+         */
         upload(file) {
             this.file = file
-            return
         },
+        /**
+         * Sendet die Einstellungen zusammen mit der Datei an den Server.
+         *
+         * @returns {void}
+         */
         execute() {
-            let fd = new FormData()
-            fd.append('setup[calendar]', this.mySetup.calendar)
+            const fd = new FormData()
+            fd.append('setup[calendar]', String(this.mySetup.calendar))
             fd.append('setup[password]', this.mySetup.password)
-            fd.append('setup[duration]', this.mySetup.duration)
+            fd.append('setup[duration]', String(this.mySetup.duration))
             fd.append('setup[earliest]', this.mySetup.earliest)
             fd.append('setup[latest]', this.mySetup.latest)
             fd.append('setup[pauseFrom]', this.mySetup.pauseFrom)
             fd.append('setup[pauseTo]', this.mySetup.pauseTo)
-            fd.append('setup[preceding]', this.mySetup.preceding)
-            fd.append('setup[trailing]', this.mySetup.trailing)
+            fd.append('setup[preceding]', String(this.mySetup.preceding))
+            fd.append('setup[trailing]', String(this.mySetup.trailing))
             fd.append('setup[permitted]', JSON.stringify(this.mySetup.permitted))
-            fd.append('setup[forceNext]', this.mySetup.forceNext)
-            fd.append('attachment', this.file)
+            fd.append('setup[forceNext]', String(this.mySetup.forceNext))
+            if (this.file) fd.append('attachment', this.file)
 
             this.uploading = true
-            this.$inertia.post(route('inputs.save', 'birthdayVisits'), fd, {
+            this.$inertia.post(route('inputs.save', { input: 'birthdayVisits' }), fd, {
                 headers: {
                     'Content-Type': 'multipart/form-data',
                 },

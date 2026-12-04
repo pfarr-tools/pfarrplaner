@@ -34,11 +34,14 @@
                     <button
                         type="button"
                         class="btn btn-primary"
-                        @click.prevent="saveService(true)"
                         title="Speichern und schließen"
+                        @click.prevent="saveService(true)"
                     >
-                        <span class="mdi mdi-content-save d-md-none"></span
-                        ><span class="d-none d-md-inline"> Speichern</span>
+                        <span class="mdi mdi-content-save d-md-none" /><span
+                            class="d-none d-md-inline"
+                        >
+                            Speichern</span
+                        >
                     </button>
                     <button
                         type="button"
@@ -55,14 +58,14 @@
                             class="dropdown-item"
                             @click.prevent="saveService(false)"
                         >
-                            <span class="mdi mdi-content-save"></span> Speichern, ohne zu schließen
+                            <span class="mdi mdi-content-save" /> Speichern, ohne zu schließen
                         </button>
                         <button
                             type="button"
                             class="dropdown-item"
                             @click.prevent="cancelEdit"
                         >
-                            <span class="mdi mdi-cancel"></span> Schließen, ohne zu speichern
+                            <span class="mdi mdi-cancel" /> Schließen, ohne zu speichern
                         </button>
                     </div>
                 </div>
@@ -70,55 +73,56 @@
                     class="btn btn-danger"
                     @click.prevent="deleteService"
                 >
-                    <span class="mdi mdi-delete d-md-none"></span
-                    ><span class="d-none d-md-inline"> Löschen</span></button
+                    <span class="mdi mdi-delete d-md-none" /><span class="d-none d-md-inline">
+                        Löschen</span
+                    ></button
                 >&nbsp;
             </template>
             <template #navbar-right>
                 <div
+                    v-if="editedService.event_class == 'service'"
                     class="btn-group calendar-mode-toggle"
                     role="group"
                     aria-label="Ansicht umschalten"
-                    v-if="editedService.event_class == 'service'"
                 >
-                    <inertia-link
+                    <InertiaLink
                         class="btn btn-secondary"
-                        :href="route('service.edit', service.slug)"
+                        :href="route('service.edit', [editedService.slug])"
                     >
-                        <span class="mdi mdi-pencil me-1"></span>
+                        <span class="mdi mdi-pencil me-1" />
                         <span class="d-none d-xl-inline">Bearbeiten</span>
-                    </inertia-link>
-                    <inertia-link
+                    </InertiaLink>
+                    <InertiaLink
                         class="btn btn-outline-secondary"
-                        :href="route('liturgy.editor', service.slug)"
+                        :href="route('liturgy.editor', [editedService.slug])"
                         title="Liturgie anzeigen"
                     >
-                        <span class="mdi mdi-view-list me-1"></span>
+                        <span class="mdi mdi-view-list me-1" />
                         <span class="d-none d-xl-inline">Liturgie</span>
-                    </inertia-link>
-                    <inertia-link
+                    </InertiaLink>
+                    <InertiaLink
                         class="btn btn-outline-secondary"
-                        :href="route('service.sermon.editor', service.slug)"
+                        :href="route('service.sermon.editor', [editedService.slug])"
                         title="Liturgie anzeigen"
                     >
-                        <span class="mdi mdi-microphone me-1"></span>
+                        <span class="mdi mdi-microphone me-1" />
                         <span class="d-none d-xl-inline">Predigt</span>
-                    </inertia-link>
+                    </InertiaLink>
                 </div>
-                <inertia-link
+                <InertiaLink
                     class="btn btn-outline-secondary"
-                    :href="route('service.ads', service.slug)"
+                    :href="route('service.ads', [editedService.slug])"
                     title="Werbung bearbeiten"
                 >
-                    <span class="mdi mdi-bullhorn me-1"></span>
+                    <span class="mdi mdi-bullhorn me-1" />
                     <span class="d-none d-xl-inline">Werbung</span>
-                </inertia-link>
+                </InertiaLink>
 
                 <div class="ms-1 dropdown show">
                     <button
+                        id="dropdownMenuLink"
                         class="btn btn-outline-secondary dropdown-toggle"
                         type="button"
-                        id="dropdownMenuLink"
                         data-bs-toggle="dropdown"
                         aria-haspopup="true"
                         aria-expanded="false"
@@ -127,13 +131,13 @@
                     </button>
 
                     <div
+                        v-if="editedService.slug"
                         class="dropdown-menu"
                         aria-labelledby="dropdownMenuLink"
-                        v-if="service.slug"
                     >
                         <a
                             class="dropdown-item"
-                            :href="route('service.ical', { service: service.slug })"
+                            :href="route('service.ical', { service: editedService.slug })"
                             >In Outlook übernehmen</a
                         >
                         <!--
@@ -146,88 +150,92 @@
                 </div>
             </template>
             <template #tab-headers>
-                <tab-headers>
-                    <tab-header
+                <TabHeaders>
+                    <TabHeader
                         id="home"
                         title="Allgemeines"
                         :active-tab="activeTab"
                     />
-                    <tab-header
+                    <TabHeader
                         v-if="editedService.event_class == 'service'"
                         id="people"
                         title="Mitwirkende"
                         :active-tab="activeTab"
                         :count="peopleCount"
                     />
-                    <tab-header
+                    <TabHeader
                         v-if="editedService.event_class == 'event'"
                         id="recurrence"
                         title="Wiederholungen"
                         :active-tab="activeTab"
                     />
-                    <tab-header
+                    <TabHeader
                         v-if="editedService.event_class == 'service'"
                         id="offerings"
                         title="Opfer"
                         :active-tab="activeTab"
                     />
-                    <tab-header
-                        v-if="editedService.event_class == 'service' && service.id"
+                    <TabHeader
+                        v-if="editedService.event_class == 'service' && editedService.id"
                         id="rites"
                         title="Kasualien"
                         :active-tab="activeTab"
                         :count="
-                            service.funerals.length +
-                            service.baptisms.length +
-                            service.weddings.length
+                            (editedService.funerals?.length ?? 0) +
+                            (editedService.baptisms?.length ?? 0) +
+                            (editedService.weddings?.length ?? 0)
                         "
                     />
-                    <tab-header
+                    <TabHeader
                         v-if="editedService.event_class == 'service'"
                         id="cc"
                         title="Kinderkirche"
                         :active-tab="activeTab"
                     />
-                    <tab-header
-                        v-if="editedService.event_class == 'service' && service.id && hasStreaming"
+                    <TabHeader
+                        v-if="
+                            editedService.event_class == 'service' &&
+                            editedService.id &&
+                            hasStreaming
+                        "
                         id="streaming"
                         title="Streaming"
                         :active-tab="activeTab"
                     />
-                    <tab-header
+                    <TabHeader
                         id="registrations"
                         title="Anmeldungen"
                         :active-tab="activeTab"
-                        :count="service.seating ? service.seating.count : 0"
+                        :count="editedService.seating?.count ?? 0"
                     />
-                    <tab-header
-                        v-if="service.id"
+                    <TabHeader
+                        v-if="editedService.id"
                         id="attachments"
                         title="Dateien"
                         :active-tab="activeTab"
                         :count="countAttachments()"
                     />
-                    <tab-header
-                        v-if="service.id"
+                    <TabHeader
+                        v-if="editedService.id"
                         id="comments"
                         title="Kommentare"
                         :active-tab="activeTab"
-                        :count="service.comments ? service.comments.length : 0"
+                        :count="editedService.comments?.length ?? 0"
                     />
-                </tab-headers>
+                </TabHeaders>
             </template>
             <form
-                @submit.prevent="saveService"
                 id="serviceEditorForm"
                 class="service-editor-form"
                 aria-label="Veranstaltung bearbeiten"
+                @submit.prevent="saveService(true)"
             >
-                <tabs>
-                    <tab
+                <Tabs>
+                    <Tab
                         id="home"
                         :active-tab="activeTab"
                     >
-                        <home-tab
+                        <HomeTab
                             :service="editedService"
                             :locations="locations"
                             :cities="availableCities"
@@ -235,20 +243,20 @@
                             :tags="tags"
                             :service-groups="serviceGroups"
                         />
-                    </tab>
-                    <tab
+                    </Tab>
+                    <Tab
                         v-if="editedService.event_class == 'event'"
                         id="recurrence"
                         :active-tab="activeTab"
                     >
-                        <recurrence-tab :service="editedService" />
-                    </tab>
-                    <tab
-                        id="people"
+                        <RecurrenceTab :service="editedService" />
+                    </Tab>
+                    <Tab
                         v-if="editedService.event_class == 'service'"
+                        id="people"
                         :active-tab="activeTab"
                     >
-                        <people-tab
+                        <PeopleTab
                             v-if="peopleLoaded && ministriesLoaded"
                             :service="service"
                             :teams="lists.teams"
@@ -260,93 +268,146 @@
                             v-else
                             class="tab-loader"
                         >
-                            <span class="mdi mdi-spin mdi-loading"></span>
+                            <span class="mdi mdi-spin mdi-loading" />
                         </div>
-                    </tab>
-                    <tab
+                    </Tab>
+                    <Tab
                         v-if="editedService.event_class == 'service'"
                         id="offerings"
                         :active-tab="activeTab"
                     >
-                        <offerings-tab :service="service" />
-                    </tab>
-                    <tab
+                        <OfferingsTab :service="service" />
+                    </Tab>
+                    <Tab
                         v-if="editedService.event_class == 'service'"
                         id="rites"
                         :active-tab="activeTab"
                     >
-                        <rites-tab :service="service" />
-                    </tab>
-                    <tab
+                        <RitesTab :service="service" />
+                    </Tab>
+                    <Tab
                         v-if="editedService.event_class == 'service'"
                         id="cc"
                         :active-tab="activeTab"
                     >
-                        <c-c-tab :service="service" />
-                    </tab>
-                    <tab
+                        <CCTab :service="service" />
+                    </Tab>
+                    <Tab
                         v-if="editedService.event_class == 'service' && hasStreaming"
                         id="streaming"
                         :active-tab="activeTab"
                     >
-                        <streaming-tab :service="service" />
-                    </tab>
-                    <tab
+                        <StreamingTab :service="service" />
+                    </Tab>
+                    <Tab
                         id="registrations"
                         :active-tab="activeTab"
                     >
-                        <registrations-tab :service="service" />
-                    </tab>
-                    <tab
+                        <RegistrationsTab :service="service" />
+                    </Tab>
+                    <Tab
                         id="attachments"
                         :active-tab="activeTab"
                     >
-                        <attachments-tab
+                        <AttachmentsTab
                             :service="service"
                             :liturgy-sheets="liturgySheets"
                             :files="files"
                             :offering-certificate="offeringCertificate"
                         />
-                    </tab>
-                    <tab
+                    </Tab>
+                    <Tab
                         id="comments"
                         :active-tab="activeTab"
                     >
-                        <comments-tab :service="service" />
-                    </tab>
-                </tabs>
+                        <CommentsTab :service="service" />
+                    </Tab>
+                </Tabs>
             </form>
         </admin-layout>
     </div>
 </template>
 
 <script>
-import TabHeaders from '../components/Ui/tabs/tabHeaders'
-import TabHeader from '../components/Ui/tabs/tabHeader'
-import Tabs from '../components/Ui/tabs/tabs'
-import Tab from '../components/Ui/tabs/tab'
-import HomeTab from '../components/ServiceEditor/tabs/HomeTab'
-import OfferingsTab from '../components/ServiceEditor/tabs/OfferingsTab'
-import Card from '../components/Ui/cards/card'
-import CardHeader from '../components/Ui/cards/cardHeader'
-import CardBody from '../components/Ui/cards/cardBody'
-import CCTab from '../components/ServiceEditor/tabs/CCTab'
-import StreamingTab from '../components/ServiceEditor/tabs/StreamingTab'
-import RitesTab from '../components/ServiceEditor/tabs/RitesTab'
-import AttachmentsTab from '../components/ServiceEditor/tabs/AttachmentsTab'
-import PeopleTab from '../components/ServiceEditor/tabs/PeopleTab'
-import CommentsTab from '../components/ServiceEditor/tabs/CommentsTab'
-import RegistrationsTab from '../components/ServiceEditor/tabs/RegistrationsTab'
-import NavButton from '../components/Ui/buttons/NavButton'
+import TabHeaders from '../components/Ui/tabs/tabHeaders.vue'
+import TabHeader from '../components/Ui/tabs/tabHeader.vue'
+import Tabs from '../components/Ui/tabs/tabs.vue'
+import Tab from '../components/Ui/tabs/tab.vue'
+import HomeTab from '../components/ServiceEditor/tabs/HomeTab.vue'
+import OfferingsTab from '../components/ServiceEditor/tabs/OfferingsTab.vue'
+import CCTab from '../components/ServiceEditor/tabs/CCTab.vue'
+import StreamingTab from '../components/ServiceEditor/tabs/StreamingTab.vue'
+import RitesTab from '../components/ServiceEditor/tabs/RitesTab.vue'
+import AttachmentsTab from '../components/ServiceEditor/tabs/AttachmentsTab.vue'
+import PeopleTab from '../components/ServiceEditor/tabs/PeopleTab.vue'
+import CommentsTab from '../components/ServiceEditor/tabs/CommentsTab.vue'
+import RegistrationsTab from '../components/ServiceEditor/tabs/RegistrationsTab.vue'
 import RecurrenceTab from '../components/ServiceEditor/tabs/RecurrenceTab.vue'
 import { Link as InertiaLink } from '@inertiajs/vue3'
+import { resolveApiClient } from '../components/Ui/apiClient.js'
+
+/** @typedef {import('../components/ServiceEditor/types.d.ts').ServicePerson} ServicePerson */
+/** @typedef {import('../components/ServiceEditor/types.d.ts').ServiceAttachment} ServiceAttachment */
+/** @typedef {import('../components/ServiceEditor/types.d.ts').LiturgySheet} LiturgySheet */
+
+/** Ein Mitwirkender, der im Editor bereits als Objekt oder noch als Kennung vorliegt. */
+/** @typedef {ServicePerson | number | string} ServiceParticipant */
+
+/**
+ * Veranstaltungsdaten in der Form, wie sie der Editor verarbeitet.
+ *
+ * @typedef {{ [key: string]: unknown,
+ *   id?: number|string,
+ *   slug?: string,
+ *   event_class?: string,
+ *   alt_liturgy_date?: string|null,
+ *   pastors?: ServiceParticipant[],
+ *   organists?: ServiceParticipant[],
+ *   sacristans?: ServiceParticipant[],
+ *   tags?: ServicePerson[],
+ *   service_groups?: ServicePerson[],
+ *   city?: { hasGoogleToken?: boolean }|null,
+ *   related_cities?: Array<number|string|{id: number|string}>,
+ *   ministriesByCategory?: Record<string, ServiceParticipant[]>,
+ *   attachments?: ServiceAttachment[],
+ *   liturgy_blocks?: unknown[],
+ *   konfiapp_event_qr?: unknown,
+ *   funerals?: unknown[],
+ *   baptisms?: unknown[],
+ *   weddings?: unknown[],
+ *   seating?: { count?: number }|null,
+ *   comments?: unknown[] }} ServiceEditorRecord
+ */
+
+/** Ein Begriff aus der Liste der Dienste. */
+/** @typedef {{ category: string }} MinistryOption */
+
+/** Antwort der API zur Auswahl von Mitwirkenden. */
+/** @typedef {{ users: ServicePerson[], teams: ServicePerson[] }} PeopleSelectResponse */
+
+/**
+ * Datenpaket, das beim Speichern an die Anwendung gesendet wird.
+ *
+ * @typedef {{ [key: string]: unknown,
+ *   alt_liturgy_date: string|null,
+ *   participants: {
+ *     P: Array<number|string>,
+ *     O: Array<number|string>,
+ *     M: Array<number|string>
+ *   },
+ *   ministries: Record<number, { description: string, people: Array<number|string> }>,
+ *   tags: Array<number|string>,
+ *   serviceGroups: Array<number|string>,
+ *   closeAfterSaving?: number,
+ *   attachments?: Array<unknown>,
+ *   attachment_text?: string[] }} ServiceUpdatePayload
+ */
 
 export default {
-    name: 'serviceEditor',
+    name: 'ServiceEditor',
     components: {
         InertiaLink,
         RecurrenceTab,
-        NavButton,
         RegistrationsTab,
         CommentsTab,
         PeopleTab,
@@ -354,9 +415,6 @@ export default {
         RitesTab,
         StreamingTab,
         CCTab,
-        CardBody,
-        CardHeader,
-        Card,
         OfferingsTab,
         HomeTab,
         Tab,
@@ -364,44 +422,151 @@ export default {
         TabHeader,
         TabHeaders,
     },
-    props: {
-        service: Object,
-        tab: String,
-        locations: Array,
-        tags: Array,
-        serviceGroups: Array,
-        liturgySheets: Object,
-        backRoute: String,
-        availableCities: Array,
-        liturgyInfo: Array,
-        adsConfig: Object,
-        adChannels: Object,
-        offeringCertificate: Object,
-    },
-    created() {
-        this.normalizeServiceArrays(this.service)
-    },
-    computed: {
-        hasStreaming() {
-            return Boolean(this.service?.id && this.service?.city?.google_access_token)
-        },
-        hasAnnouncements() {
-            if (!this.service.id) return false
-            return this.service.attachments.some((attachment) => attachment.title == 'Bekanntgaben')
-        },
-    },
-    data() {
-        for (const relatedCityId in this.service.related_cities) {
-            this.service.related_cities[relatedCityId] =
-                this.service.related_cities[relatedCityId].id
-        }
+    /**
+     * Reaktivitätsbrücke zu den Mitwirkenden-Listen für die Unterkomponenten.
+     *
+     * @returns {{ lists: { users: ServicePerson[], teams: ServicePerson[], ministries: MinistryOption[] } }}
+     */
+    provide() {
+        /** @type {{ users: ServicePerson[], teams: ServicePerson[], ministries: MinistryOption[] }} */
+        const lists = { users: [], teams: [], ministries: [] }
 
-        let myService = this.service
+        Object.defineProperty(lists, 'users', {
+            enumerable: true,
+            /**
+             * Gibt die Liste der Benutzer zurück.
+             */
+            get: () => this.lists.users,
+        })
+        Object.defineProperty(lists, 'teams', {
+            enumerable: true,
+            /**
+             * Gibt die Liste der Teams zurück.
+             */
+            get: () => this.lists.teams,
+        })
+        Object.defineProperty(lists, 'ministries', {
+            enumerable: true,
+            /**
+             * Gibt die Liste der Dienste zurück.
+             */
+            get: () => this.lists.ministries,
+        })
+        return {
+            lists,
+        }
+    },
+    props: {
+        service: {
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
+            type: Object,
+            required: true,
+        },
+        tab: {
+            /** @type { import('vue').PropType<string | null> } */
+            type: String,
+            default: '',
+        },
+        locations: {
+            type: Array,
+            /**
+             * Liefert als Standardwert eine leere Liste.
+             */
+            default: () => [],
+        },
+        tags: {
+            type: Array,
+            /**
+             * Liefert als Standardwert eine leere Liste.
+             */
+            default: () => [],
+        },
+        serviceGroups: {
+            type: Array,
+            /**
+             * Liefert als Standardwert eine leere Liste.
+             */
+            default: () => [],
+        },
+        liturgySheets: {
+            /** @type {import('vue').PropType<Record<string, unknown>>} */
+            type: Object,
+            required: true,
+        },
+        backRoute: {
+            /** @type {import('vue').PropType<string | null>} */
+            type: String,
+            required: true,
+        },
+        availableCities: {
+            type: Array,
+            /**
+             * Liefert als Standardwert eine leere Liste.
+             */
+            default: () => [],
+        },
+        liturgyInfo: {
+            type: Array,
+            /**
+             * Liefert als Standardwert eine leere Liste.
+             */
+            default: () => [],
+        },
+        adsConfig: {
+            type: Object,
+            /**
+             * Liefert als Standardwert ein leeres Objekt.
+             */
+            default: () => ({}),
+        },
+        adChannels: {
+            type: Object,
+            /**
+             * Liefert als Standardwert ein leeres Objekt.
+             */
+            default: () => ({}),
+        },
+        offeringCertificate: {
+            /** @type {import('vue').PropType<Record<string, unknown>>} */
+            type: Object,
+            default: null,
+        },
+    },
+    /**
+     * Initialer Zustand des Veranstaltungseditors.
+     *
+     * @returns {{
+     *   apiToken: string,
+     *   activeTab: string,
+     *   editedService: ServiceEditorRecord,
+     *   files: { attachments: Array<ServiceAttachment|null>, attachment_text: string[] },
+     *   counted: number,
+     *   peopleCount: number,
+     *   peopleLoaded: boolean,
+     *   ministriesLoaded: boolean,
+     *   lists: { users: ServicePerson[], teams: ServicePerson[], ministries: MinistryOption[] }
+     * }}
+     */
+    data() {
+        const record = /** @type {ServiceEditorRecord} */ (this.service)
+        const relatedCities = record.related_cities ?? []
+        relatedCities.forEach((city, index) => {
+            if (city && typeof city === 'object') {
+                relatedCities[index] = city.id
+            }
+        })
+        record.related_cities = relatedCities
+
+        const myService = record
         myService.event_class = myService.event_class || 'service'
 
+        const currentUser = /** @type {{ data?: { api_token?: string } }} */ (
+            this.$page.props.currentUser ?? {}
+        )
+
         return {
-            apiToken: this.$page.props.currentUser.data.api_token,
-            activeTab: this.tab,
+            apiToken: currentUser.data?.api_token ?? '',
+            activeTab: this.tab ?? '',
             editedService: myService,
             files: { attachments: [null], attachment_text: [''] },
             counted: 0,
@@ -411,27 +576,57 @@ export default {
             lists: {
                 users: [],
                 teams: [],
-                ministries: {},
+                ministries: [],
             },
         }
     },
+    computed: {
+        /**
+         * Ob für die Gemeinde des Gottesdienstes ein Google-Token für Streaming vorliegt.
+         *
+         * @returns {boolean} Wahr, wenn ein gespeicherter Gottesdienst und ein Token vorhanden sind.
+         */
+        hasStreaming() {
+            return Boolean(this.editedService.id && this.editedService.city?.hasGoogleToken)
+        },
+        /**
+         * Ob unter den Anhängen Bekanntgaben vorhanden sind.
+         *
+         * @returns {boolean} Wahr, wenn Bekanntgaben vorhanden sind.
+         */
+        hasAnnouncements() {
+            if (!this.editedService.id) return false
+            const attachments = this.editedService.attachments ?? []
+            return attachments.some((attachment) => attachment.title === 'Bekanntgaben')
+        },
+    },
+    created() {
+        this.normalizeServiceArrays(/** @type {ServiceEditorRecord} */ (this.service))
+    },
     mounted() {
-        this.$api()
+        resolveApiClient(this.$api)
             .get(route('api.people.select'))
             .then((response) => {
-                this.lists.users = response.data.users
-                this.lists.teams = response.data.teams
+                const data = /** @type {PeopleSelectResponse} */ (response.data)
+                this.lists.users = data.users
+                this.lists.teams = data.teams
                 this.peopleLoaded = true
             })
-        this.$api()
+        resolveApiClient(this.$api)
             .get(route('api.ministries.list'))
             .then((response) => {
-                this.lists.ministries = response.data
+                this.lists.ministries = /** @type {MinistryOption[]} */ (response.data)
                 this.ministriesLoaded = true
             })
         this.updatePeopleCounter()
     },
     methods: {
+        /**
+         * Stellt sicher, dass allerelationierten Arrays des Gottesdienstes Arrays sind.
+         *
+         * @param {ServiceEditorRecord} service Zu normalisierender Gottesdienst.
+         * @returns {void}
+         */
         normalizeServiceArrays(service) {
             ;[
                 'pastors',
@@ -448,37 +643,49 @@ export default {
                 service.ministriesByCategory = {}
             }
         },
+        /**
+         * Zählt die bereits ausgewählten Mitwirkenden.
+         *
+         * @returns {void}
+         */
         updatePeopleCounter() {
             let count = 0
-            let ministries = this.service.ministriesByCategory
+            const ministries = this.editedService.ministriesByCategory ?? {}
 
             ;[
-                this.editedService.pastors,
-                this.editedService.organists,
-                this.editedService.sacristans,
+                this.editedService.pastors ?? [],
+                this.editedService.organists ?? [],
+                this.editedService.sacristans ?? [],
             ].forEach((group) => {
                 group.forEach((person) => {
-                    if (isNaN(person)) count++
+                    if (isNaN(Number(person))) count++
                 })
             })
 
             Object.keys(ministries).forEach((ministry) => {
-                ministries[ministry].forEach((item) => {
-                    if (isNaN(item)) count++
+                ministries[ministry]?.forEach((item) => {
+                    if (isNaN(Number(item))) count++
                 })
             })
             this.peopleCount = count
         },
+        /**
+         * Sendet die bearbeiteten Veranstaltungsdaten an die Anwendung.
+         *
+         * @param {boolean} closeAfterSaving Ob das Formular nach dem Speichern geschlossen wird.
+         * @returns {void}
+         */
         saveService(closeAfterSaving) {
+            /** @type {ServiceUpdatePayload} */
             const record = {
                 ...this.editedService,
                 alt_liturgy_date: this.editedService.alt_liturgy_date
                     ? moment(this.editedService.alt_liturgy_date).format('DD.MM.YYYY')
                     : null,
                 participants: {
-                    P: this.extractParticipants(this.editedService.pastors),
-                    O: this.extractParticipants(this.editedService.organists),
-                    M: this.extractParticipants(this.editedService.sacristans),
+                    P: this.extractParticipants(this.editedService.pastors ?? []),
+                    O: this.extractParticipants(this.editedService.organists ?? []),
+                    M: this.extractParticipants(this.editedService.sacristans ?? []),
                 },
                 ministries: {},
                 tags: [],
@@ -486,25 +693,34 @@ export default {
                 ...this.files,
             }
             let ct = 0
-            Object.keys(this.editedService.ministriesByCategory).forEach((key) => {
+            const ministriesByCategory = this.editedService.ministriesByCategory ?? {}
+            Object.keys(ministriesByCategory).forEach((key) => {
                 record.ministries[ct] = { description: key, people: [] }
-                this.editedService.ministriesByCategory[key].forEach((person) => {
-                    if (person) record.ministries[ct].people.push(person.id)
+                ministriesByCategory[key]?.forEach((person) => {
+                    if (person && typeof person === 'object') {
+                        record.ministries[ct]?.people.push(person.id)
+                    }
                 })
                 ct++
             })
-            this.editedService.tags.forEach((tag) => {
+            this.editedService.tags?.forEach((tag) => {
                 record.tags.push(tag.id)
             })
-            this.editedService.service_groups.forEach((group) => {
+            this.editedService.service_groups?.forEach((group) => {
                 record.serviceGroups.push(group.id)
             })
 
             record.closeAfterSaving = closeAfterSaving ? 1 : 0
 
-            this.$inertia.patch(route('service.update', this.service.slug), record, {
-                preserveState: false,
-            })
+            this.$inertia.patch(
+                route('service.update', [this.editedService.slug]),
+                /** @type {Record<string, import('@inertiajs/core').FormDataConvertible>} */ (
+                    /** @type {unknown} */ (record)
+                ),
+                {
+                    preserveState: false,
+                },
+            )
         },
         deleteService() {
             if (
@@ -513,25 +729,42 @@ export default {
                 )
             )
                 return
-            this.$inertia.delete(
-                route('service.destroy', this.editedService.slug),
-                {},
-                { preserveState: false },
-            )
+            const slug = this.editedService.slug
+            if (!slug) return
+
+            this.$inertia.delete(route('service.destroy', { service: slug }), {
+                preserveState: false,
+            })
         },
+        /**
+         * Extrahiert die Kennungen aus einer Liste ausgewählter Mitwirkender.
+         *
+         * @param {ServiceParticipant[]} e Ausgewählte Mitwirkende.
+         * @returns {Array<number|string>} Kennungen der Mitwirkenden.
+         */
         extractParticipants(e) {
-            var items = []
+            /** @type {Array<number|string>} */
+            const items = []
             e.forEach((person) => {
-                items.push(person.id)
+                if (person && typeof person === 'object') {
+                    items.push(person.id)
+                }
             })
             return items
         },
+        /**
+         * Zählt die zum Gottesdienst gehörenden Dateien und automatischen Anhänge.
+         *
+         * @returns {number} Anzahl der Anhänge.
+         */
         countAttachments() {
-            if (!this.service.slug) return 0
-            let ctr = this.editedService.attachments.length
-            if (this.editedService.liturgy_blocks.length) {
-                for (const sheet in this.liturgySheets) {
-                    if (!this.liturgySheets[sheet].isNotAFile) ctr++
+            if (!this.editedService.slug) return 0
+            let ctr = this.editedService.attachments?.length ?? 0
+            if (this.editedService.liturgy_blocks?.length) {
+                const sheets = /** @type {Record<string, LiturgySheet>} */ (this.liturgySheets)
+                for (const sheetKey in sheets) {
+                    const sheet = sheets[sheetKey]
+                    if (sheet && !sheet.isNotAFile) ctr++
                 }
             }
             if (this.editedService.konfiapp_event_qr) ctr++
@@ -547,28 +780,10 @@ export default {
                     'Willst du dieses Formular wirklich schließen, ohne zu speichern? Alle deine Änderungen gehen dann verloren!',
                 )
             ) {
+                if (!this.backRoute) return
                 window.location.href = this.backRoute
             }
         },
-    },
-    provide() {
-        const lists = {}
-
-        Object.defineProperty(lists, 'users', {
-            enumerable: true,
-            get: () => this.lists.users,
-        })
-        Object.defineProperty(lists, 'teams', {
-            enumerable: true,
-            get: () => this.lists.teams,
-        })
-        Object.defineProperty(lists, 'ministries', {
-            enumerable: true,
-            get: () => this.lists.ministries,
-        })
-        return {
-            lists,
-        }
     },
 }
 </script>

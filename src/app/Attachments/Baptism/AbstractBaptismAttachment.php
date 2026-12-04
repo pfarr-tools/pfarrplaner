@@ -33,7 +33,15 @@ namespace App\Attachments\Baptism;
 use App\Attachments\AbstractAttachment;
 use App\Models\Rites\Baptism;
 use App\Services\FileNameService;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 
+/**
+ * Gemeinsame Basis für Attachments zu einer Taufe.
+ *
+ * Hält den Taufdatensatz und bildet den Dateinamen über den FileNameService mit der festen
+ * Dateisignatur für Taufunterlagen. Taufdatum und Kandidatenname des Datensatzes gehen in den
+ * Dateinamen ein.
+ */
 abstract class AbstractBaptismAttachment extends AbstractAttachment
 {
     public const FILE_SIGNATURE = '51.1';
@@ -41,16 +49,34 @@ abstract class AbstractBaptismAttachment extends AbstractAttachment
     /** @var Baptism */
     protected $baptism;
 
+    /**
+     * Initialisiert das Attachment mit dem zugehörigen Taufeintrag.
+     *
+     * @param  Baptism  $baptism  Taufeintrag, für den die Datei erzeugt wird.
+     */
     public function __construct(Baptism $baptism)
     {
         $this->baptism = $baptism;
     }
 
+    /**
+     * Erzeugt ein Attachment aus der ID eines Taufeintrags.
+     *
+     * @param  int|string  $id  ID des Taufeintrags.
+     * @return static Attachment für den gefundenen Taufeintrag.
+     *
+     * @throws ModelNotFoundException Wenn kein Taufeintrag mit der ID existiert.
+     */
     public static function fromId($id)
     {
         return new (get_called_class())(Baptism::findOrFail($id));
     }
 
+    /**
+     * Bildet den Dateinamen aus Titel, Endung, Signatur, Taufdatum und Kandidatenname.
+     *
+     * @return string Dateiname des Attachments.
+     */
     public function getFileName()
     {
         /** @var string|null $candidateName */

@@ -34,7 +34,7 @@
         >
             <div class="events-grid-frame">
                 <div class="events-weekdays">
-                    <div class="week-header"></div>
+                    <div class="week-header" />
                     <div
                         v-for="weekday in weekdayLabels"
                         :key="'loading_' + weekday"
@@ -49,19 +49,19 @@
                         :key="'loading_week_' + week"
                         class="events-week-row"
                     >
-                        <div class="week-number-cell skeleton-week-number"></div>
+                        <div class="week-number-cell skeleton-week-number" />
                         <div
                             v-for="day in 7"
                             :key="'loading_day_' + week + '_' + day"
                             class="day-cell"
                         >
                             <div class="day-shell">
-                                <div class="skeleton-day-number"></div>
+                                <div class="skeleton-day-number" />
                                 <div
-                                    class="skeleton-event"
                                     v-for="eventIndex in 3"
                                     :key="'skeleton_event_' + week + '_' + day + '_' + eventIndex"
-                                ></div>
+                                    class="skeleton-event"
+                                />
                             </div>
                         </div>
                     </div>
@@ -86,7 +86,7 @@
                 <div class="events-weeks">
                     <div
                         v-for="week in weeks"
-                        :key="'week_' + week.weekNumber + '_' + week.days[0].key"
+                        :key="'week_' + week.weekNumber + '_' + week.days[0]?.key"
                         class="events-week-row"
                     >
                         <div class="week-number-cell">
@@ -143,16 +143,16 @@
                                         <div class="event-overlay">
                                             <div class="event-overlay-buttons">
                                                 <button
-                                                    v-if="!event.raw.isRecurring"
+                                                    v-if="!event.raw?.isRecurring"
                                                     type="button"
                                                     class="btn btn-primary btn-sm"
                                                     title="Veranstaltung bearbeiten"
                                                     @click.stop="editEvent(event)"
                                                 >
-                                                    <span class="mdi mdi-pencil"></span>
+                                                    <span class="mdi mdi-pencil" />
                                                 </button>
                                                 <button
-                                                    v-if="event.raw.event_class == 'service'"
+                                                    v-if="event.raw?.['event_class'] == 'service'"
                                                     type="button"
                                                     class="btn btn-light btn-sm"
                                                     title="Liturgie bearbeiten"
@@ -160,15 +160,17 @@
                                                         $inertia.get(
                                                             route(
                                                                 'liturgy.editor',
-                                                                event.raw.event_slug,
+                                                                event.raw?.event_slug
+                                                                    ? [event.raw.event_slug]
+                                                                    : undefined,
                                                             ),
                                                         )
                                                     "
                                                 >
-                                                    <span class="mdi mdi-view-list"></span>
+                                                    <span class="mdi mdi-view-list" />
                                                 </button>
                                                 <button
-                                                    v-if="event.raw.event_class == 'service'"
+                                                    v-if="event.raw?.['event_class'] == 'service'"
                                                     type="button"
                                                     class="btn btn-light btn-sm"
                                                     title="Predigt bearbeiten"
@@ -176,48 +178,50 @@
                                                         $inertia.get(
                                                             route(
                                                                 'service.sermon.editor',
-                                                                event.raw.event_slug,
+                                                                event.raw?.event_slug
+                                                                    ? [event.raw.event_slug]
+                                                                    : undefined,
                                                             ),
                                                         )
                                                     "
                                                 >
-                                                    <span class="mdi mdi-microphone"></span>
+                                                    <span class="mdi mdi-microphone" />
                                                 </button>
                                                 <button
-                                                    v-if="event.raw.isRecurring"
+                                                    v-if="event.raw?.isRecurring"
                                                     type="button"
                                                     class="btn btn-primary btn-sm"
                                                     title="Serie bearbeiten"
                                                     @click.stop="editEvent(event)"
                                                 >
-                                                    <span class="mdi mdi-pencil"></span>
+                                                    <span class="mdi mdi-pencil" />
                                                 </button>
                                                 <button
-                                                    v-if="event.raw.isRecurring"
+                                                    v-if="event.raw?.isRecurring"
                                                     type="button"
                                                     class="btn btn-light btn-sm"
                                                     title="Einzeltermin bearbeiten"
                                                     @click.stop="editOccurence(event)"
                                                 >
-                                                    <span class="mdi mdi-calendar-edit"></span>
+                                                    <span class="mdi mdi-calendar-edit" />
                                                 </button>
                                                 <button
-                                                    v-if="event.raw.isRecurring"
+                                                    v-if="event.raw?.isRecurring"
                                                     type="button"
                                                     class="btn btn-danger btn-sm"
                                                     title="Einzeltermin löschen"
                                                     @click.stop="deleteOccurence(event)"
                                                 >
-                                                    <span class="mdi mdi-delete"></span>
+                                                    <span class="mdi mdi-delete" />
                                                 </button>
                                                 <button
-                                                    v-if="!event.raw.isRecurring"
+                                                    v-if="!event.raw?.isRecurring"
                                                     type="button"
                                                     class="btn btn-danger btn-sm"
                                                     title="Veranstaltung löschen"
                                                     @click.stop="deleteEvent(event)"
                                                 >
-                                                    <span class="mdi mdi-delete"></span>
+                                                    <span class="mdi mdi-delete" />
                                                 </button>
                                             </div>
                                         </div>
@@ -259,17 +263,18 @@
                                                 <div class="event-overlay">
                                                     <div class="event-overlay-buttons">
                                                         <button
-                                                            v-if="!event.raw.isRecurring"
+                                                            v-if="!event.raw?.isRecurring"
                                                             type="button"
                                                             class="btn btn-primary btn-sm"
                                                             title="Veranstaltung bearbeiten"
                                                             @click.stop="editEvent(event)"
                                                         >
-                                                            <span class="mdi mdi-pencil"></span>
+                                                            <span class="mdi mdi-pencil" />
                                                         </button>
                                                         <button
                                                             v-if="
-                                                                event.raw.event_class == 'service'
+                                                                event.raw?.['event_class'] ==
+                                                                'service'
                                                             "
                                                             type="button"
                                                             class="btn btn-light btn-sm"
@@ -278,16 +283,19 @@
                                                                 $inertia.get(
                                                                     route(
                                                                         'liturgy.editor',
-                                                                        event.raw.event_slug,
+                                                                        event.raw?.event_slug
+                                                                            ? [event.raw.event_slug]
+                                                                            : undefined,
                                                                     ),
                                                                 )
                                                             "
                                                         >
-                                                            <span class="mdi mdi-view-list"></span>
+                                                            <span class="mdi mdi-view-list" />
                                                         </button>
                                                         <button
                                                             v-if="
-                                                                event.raw.event_class == 'service'
+                                                                event.raw?.['event_class'] ==
+                                                                'service'
                                                             "
                                                             type="button"
                                                             class="btn btn-light btn-sm"
@@ -296,50 +304,50 @@
                                                                 $inertia.get(
                                                                     route(
                                                                         'service.sermon.editor',
-                                                                        event.raw.event_slug,
+                                                                        event.raw?.event_slug
+                                                                            ? [event.raw.event_slug]
+                                                                            : undefined,
                                                                     ),
                                                                 )
                                                             "
                                                         >
-                                                            <span class="mdi mdi-microphone"></span>
+                                                            <span class="mdi mdi-microphone" />
                                                         </button>
                                                         <button
-                                                            v-if="event.raw.isRecurring"
+                                                            v-if="event.raw?.isRecurring"
                                                             type="button"
                                                             class="btn btn-primary btn-sm"
                                                             title="Serie bearbeiten"
                                                             @click.stop="editEvent(event)"
                                                         >
-                                                            <span class="mdi mdi-pencil"></span>
+                                                            <span class="mdi mdi-pencil" />
                                                         </button>
                                                         <button
-                                                            v-if="event.raw.isRecurring"
+                                                            v-if="event.raw?.isRecurring"
                                                             type="button"
                                                             class="btn btn-light btn-sm"
                                                             title="Einzeltermin bearbeiten"
                                                             @click.stop="editOccurence(event)"
                                                         >
-                                                            <span
-                                                                class="mdi mdi-calendar-edit"
-                                                            ></span>
+                                                            <span class="mdi mdi-calendar-edit" />
                                                         </button>
                                                         <button
-                                                            v-if="event.raw.isRecurring"
+                                                            v-if="event.raw?.isRecurring"
                                                             type="button"
                                                             class="btn btn-danger btn-sm"
                                                             title="Einzeltermin löschen"
                                                             @click.stop="deleteOccurence(event)"
                                                         >
-                                                            <span class="mdi mdi-delete"></span>
+                                                            <span class="mdi mdi-delete" />
                                                         </button>
                                                         <button
-                                                            v-if="!event.raw.isRecurring"
+                                                            v-if="!event.raw?.isRecurring"
                                                             type="button"
                                                             class="btn btn-danger btn-sm"
                                                             title="Veranstaltung löschen"
                                                             @click.stop="deleteEvent(event)"
                                                         >
-                                                            <span class="mdi mdi-delete"></span>
+                                                            <span class="mdi mdi-delete" />
                                                         </button>
                                                     </div>
                                                 </div>
@@ -349,7 +357,7 @@
                                             v-if="dayHasNoEvents(day.key)"
                                             class="day-create-hint"
                                         >
-                                            <span class="mdi mdi-plus-circle-outline"></span>
+                                            <span class="mdi mdi-plus-circle-outline" />
                                             Klicken zum Anlegen
                                         </div>
                                     </div>
@@ -360,12 +368,12 @@
                 </div>
             </div>
         </div>
-        <modal
+        <Modal
             v-if="createModalVisible"
             title="Veranstaltung anlegen"
-            @cancel="closeCreateModal"
             :allow-close="false"
             max-width="26rem"
+            @cancel="closeCreateModal"
         >
             <div class="mb-3">
                 {{ createModalDateLabel }}
@@ -381,7 +389,7 @@
                     {{ city.name }}
                 </button>
             </div>
-        </modal>
+        </Modal>
     </div>
 </template>
 
@@ -398,312 +406,41 @@ dayjs.locale('de')
 
 export default {
     name: 'EventsCalendar',
+    components: {
+        Modal,
+    },
     props: {
-        date: String,
+        date: {
+            /** @type { import('vue').PropType<string | null> } */
+            type: String,
+            default: '',
+        },
         calendar: {
+            /** @type {import('vue').PropType<import('../calendarTypes').CalendarId[]>} */
             type: Array,
+            /**
+             * Liefert als Standardwert eine leere Liste beschreibbarer Städte.
+             */
             default: () => [],
         },
         writableCities: {
+            /** @type {import('vue').PropType<import('../calendarTypes').CalendarCity[]>} */
             type: Array,
+            /**
+             * Liefert als Standardwert eine leere Kalenderliste.
+             */
             default: () => [],
         },
-    },
-    components: {
-        Modal,
     },
     data() {
         return {
             loading: false,
+            /** @type {import('../calendarTypes').CalendarEvent[]} */
             events: [],
             createModalVisible: false,
+            /** @type {string | null} */
             selectedCreateDay: null,
         }
-    },
-    mounted() {
-        this.loadEvents()
-    },
-    watch: {
-        date() {
-            this.loadEvents()
-        },
-        calendar() {
-            this.loadEvents()
-        },
-    },
-    methods: {
-        closeCreateModal() {
-            this.createModalVisible = false
-            this.selectedCreateDay = null
-        },
-        openCreateModal(dayKey) {
-            if (!this.createCityOptions.length) return
-            this.selectedCreateDay = dayKey
-            this.createModalVisible = true
-        },
-        loadEvents() {
-            this.loading = true
-            this.events = []
-
-            if (!this.calendarFilter) {
-                this.loading = false
-                return
-            }
-
-            this.$api()
-                .get(
-                    route('api.events.range', {
-                        calendar: this.calendarFilter,
-                        start: this.visibleRange.start.format('YYYY-MM-DD HH:mm:ss'),
-                        end: this.visibleRange.end.format('YYYY-MM-DD HH:mm:ss'),
-                    }),
-                )
-                .then((response) => {
-                    this.events = response.data.data || []
-                    this.loading = false
-                })
-                .catch(() => {
-                    this.loading = false
-                })
-        },
-        visibleEvents(dayKey) {
-            return this.singleDayEventsByDay[dayKey] || []
-        },
-        dayHasNoEvents(dayKey) {
-            return (this.eventsCoveringDay[dayKey] || []).length === 0
-        },
-        weekSpanRows(week) {
-            return this.multiDayEventRowsByWeek[week.key] || []
-        },
-        dayCellClasses(day) {
-            return {
-                'outside-month': !day.inMonth,
-                today: this.isToday(day.date),
-                'has-events': !this.dayHasNoEvents(day.key),
-            }
-        },
-        eventCardClasses(event) {
-            return {
-                'event-readonly': event.isReadOnly,
-                'event-multiday': event.segment?.isMultiDay,
-                'event-continues-before': event.segment?.continuesBefore,
-                'event-continues-after': event.segment?.continuesAfter,
-            }
-        },
-        isToday(date) {
-            return date.isSame(dayjs(), 'day')
-        },
-        eventStyle(event) {
-            const customStyle = event.customStyle || {}
-            const resolvedBackgroundColor = customStyle.backgroundColor || '#eff3f7'
-            const useAllDayHighlight =
-                event.isAllday &&
-                ['#fff', '#ffffff', 'white', 'rgb(255, 255, 255)'].includes(
-                    String(resolvedBackgroundColor).trim().toLowerCase(),
-                )
-            const backgroundColor = useAllDayHighlight ? '#fff3cd' : resolvedBackgroundColor
-            const borderColor =
-                customStyle.borderColor || (useAllDayHighlight ? '#f0d68f' : backgroundColor)
-            const color = customStyle.color || '#212529'
-
-            return {
-                '--event-bg': backgroundColor,
-                '--event-border': borderColor,
-                '--event-color': color,
-            }
-        },
-        eventSpanStyle(event) {
-            return {
-                ...this.eventStyle(event),
-                gridColumn: `${event.segment.startColumn} / span ${event.segment.columnSpan}`,
-            }
-        },
-        eventTooltip(event) {
-            const parts = [event.title]
-            const timeLabel = this.eventRangeLabel(event)
-            if (timeLabel) parts.push(timeLabel)
-            if (event.location) parts.push(event.location)
-            return parts.join(' | ')
-        },
-        eventTimeLabel(event) {
-            if (event.segment?.isMultiDay) {
-                if (event.isAllday) {
-                    if (event.segment.isFirstDay && event.segment.isLastDay) {
-                        return (
-                            dayjs(event.start).locale('de').format('DD.MM.') +
-                            ' - ' +
-                            this.eventLastDisplayDay(event).locale('de').format('DD.MM.')
-                        )
-                    }
-                    if (event.segment.isFirstDay) return 'Beginnt'
-                    if (event.segment.isLastDay) return 'Endet'
-                    return 'Laufend'
-                }
-
-                const start = dayjs(event.start).locale('de')
-                const end = dayjs(event.end).locale('de')
-                if (event.segment.isFirstDay && event.segment.isLastDay) {
-                    if (start.isValid() && end.isValid()) {
-                        return start.format('DD.MM. HH:mm') + ' -> ' + end.format('DD.MM. HH:mm')
-                    }
-                    return 'Laufend'
-                }
-                if (event.segment.isFirstDay)
-                    return start.isValid() ? start.format('HH:mm') + ' ->' : 'Beginnt'
-                if (event.segment.isLastDay)
-                    return end.isValid() ? '-> ' + end.format('HH:mm') : 'Endet'
-                return 'Laufend'
-            }
-
-            if (event.isAllday) return 'Ganztägig'
-
-            const start = dayjs(event.start).locale('de')
-            if (!start.isValid()) return ''
-            return start.format('HH:mm')
-        },
-        eventRangeLabel(event) {
-            const start = dayjs(event.start).locale('de')
-            const end = dayjs(event.end).locale('de')
-            const lastDisplayDay = this.eventLastDisplayDay(event).locale('de')
-
-            if (!start.isValid() || !end.isValid()) return ''
-
-            if (event.isAllday) {
-                if (lastDisplayDay.isSame(start, 'day')) return 'Ganztägig'
-                return start.format('DD.MM.YYYY') + ' bis ' + lastDisplayDay.format('DD.MM.YYYY')
-            }
-
-            if (start.isSame(end, 'day')) {
-                return start.format('DD.MM.YYYY HH:mm') + ' bis ' + end.format('HH:mm')
-            }
-
-            return start.format('DD.MM.YYYY HH:mm') + ' bis ' + end.format('DD.MM.YYYY HH:mm')
-        },
-        eventLastDisplayDay(event) {
-            const start = dayjs(event.start)
-            const end = dayjs(event.end)
-
-            if (!start.isValid()) return start
-            if (!end.isValid() || !end.isAfter(start)) return start
-
-            return end.startOf('day').isSame(end) ? end.subtract(1, 'millisecond') : end
-        },
-        eventCoverageDays(event) {
-            const start = dayjs(event.start)
-            const lastDisplayMoment = this.eventLastDisplayDay(event)
-
-            if (!start.isValid() || !lastDisplayMoment.isValid()) return []
-
-            const firstVisibleDay = this.visibleRange.start.startOf('day')
-            const lastVisibleDay = this.visibleRange.end.startOf('day')
-            const firstEventDay = start.startOf('day')
-            const lastEventDay = lastDisplayMoment.startOf('day')
-
-            if (lastEventDay.isBefore(firstVisibleDay) || firstEventDay.isAfter(lastVisibleDay))
-                return []
-
-            const segmentStartDay = firstEventDay.isBefore(firstVisibleDay)
-                ? firstVisibleDay
-                : firstEventDay
-            const segmentEndDay = lastEventDay.isAfter(lastVisibleDay)
-                ? lastVisibleDay
-                : lastEventDay
-            const totalDays = segmentEndDay.diff(segmentStartDay, 'day')
-
-            return Array.from({ length: totalDays + 1 }, (_, index) =>
-                segmentStartDay.add(index, 'day'),
-            )
-        },
-        createWeekSpanSegment(event, week) {
-            const weekStart = week.days[0].date.startOf('day')
-            const weekEnd = week.days[6].date.startOf('day')
-            const firstEventDay = event.segment.firstEventDay
-            const lastEventDay = event.segment.lastEventDay
-
-            if (lastEventDay.isBefore(weekStart) || firstEventDay.isAfter(weekEnd)) return null
-
-            const segmentStartDay = firstEventDay.isBefore(weekStart) ? weekStart : firstEventDay
-            const segmentEndDay = lastEventDay.isAfter(weekEnd) ? weekEnd : lastEventDay
-            const startColumn = segmentStartDay.diff(weekStart, 'day') + 1
-            const columnSpan = segmentEndDay.diff(segmentStartDay, 'day') + 1
-            const continuesBefore = segmentStartDay.isAfter(firstEventDay)
-            const continuesAfter = segmentEndDay.isBefore(lastEventDay)
-
-            return {
-                ...event,
-                segmentKey: `${event.id}_${event.start}_${week.key}_${startColumn}_${columnSpan}`,
-                segment: {
-                    ...event.segment,
-                    startColumn,
-                    columnSpan,
-                    continuesBefore,
-                    continuesAfter,
-                    isFirstDay: segmentStartDay.isSame(firstEventDay, 'day'),
-                    isLastDay: segmentEndDay.isSame(lastEventDay, 'day'),
-                },
-            }
-        },
-        eventRowHasCollision(row, spanEvent) {
-            const spanStart = spanEvent.segment.startColumn
-            const spanEnd = spanStart + spanEvent.segment.columnSpan - 1
-
-            return row.some((existingEvent) => {
-                const existingStart = existingEvent.segment.startColumn
-                const existingEnd = existingStart + existingEvent.segment.columnSpan - 1
-                return spanStart <= existingEnd && spanEnd >= existingStart
-            })
-        },
-        eventLocationLabel(event) {
-            return event.location || '\u00A0'
-        },
-        editEvent(event) {
-            this.$inertia.get(route('service.edit', { service: event.raw.event_slug }))
-        },
-        editOccurence(event) {
-            this.$inertia.get(route('occurence.edit', { occurence: event.raw.occurence_id }))
-        },
-        deleteOccurence(event) {
-            if (!confirm('Willst du diesen Einzeltermin wirklich löschen?')) return
-
-            this.$api()
-                .delete(route('api.occurence.destroy', { occurence: event.raw.occurence_id }))
-                .then(() => {
-                    this.events = this.events.filter(
-                        (item) => item.raw?.occurence_id !== event.raw.occurence_id,
-                    )
-                })
-        },
-        deleteEvent(event) {
-            if (event.raw?.isRecurring) {
-                this.deleteOccurence(event)
-                return
-            }
-
-            if (
-                !confirm(
-                    'Willst du diese Veranstaltung wirklich in den Papierkorb verschieben? Du kannst sie dort später wiederherstellen.',
-                )
-            )
-                return
-
-            this.$api()
-                .delete(route('api.service.destroy', { service: event.raw.event_slug }))
-                .then(() => {
-                    this.events = this.events.filter(
-                        (item) => item.raw?.event_id !== event.raw.event_id,
-                    )
-                })
-        },
-        createEventAtDay(cityId) {
-            if (!cityId || !this.selectedCreateDay) return
-            this.createModalVisible = false
-            this.$inertia.get(
-                route('event.create', {
-                    filter: 'city:' + cityId,
-                    date: this.selectedCreateDay,
-                }),
-            )
-        },
     },
     computed: {
         monthDate() {
@@ -751,13 +488,18 @@ export default {
             const weeks = []
             for (let i = 0; i < days.length; i += 7) {
                 weeks.push({
-                    key: days[i].key,
-                    weekNumber: days[i].date.isoWeek(),
+                    key: days[i]?.key ?? '',
+                    weekNumber: days[i]?.date.isoWeek() ?? 0,
                     days: days.slice(i, i + 7),
                 })
             }
             return weeks
         },
+        /**
+         * Ergänzt alle Termine um die für die Monatsansicht benötigten Segmente.
+         *
+         * @returns {import('../calendarTypes').NormalizedCalendarEvent[]} Normalisierte Termine.
+         */
         normalizedEvents() {
             return this.events.map((event) => {
                 const startMoment = dayjs(event.start)
@@ -765,7 +507,7 @@ export default {
                 const firstEventDay = startMoment.startOf('day')
                 const lastEventDay = lastDisplayMoment.startOf('day')
 
-                return {
+                return /** @type {import('../calendarTypes').NormalizedCalendarEvent} */ ({
                     ...event,
                     segmentKey: `${event.id}_${event.start}`,
                     segment: {
@@ -780,9 +522,14 @@ export default {
                         continuesBefore: false,
                         continuesAfter: false,
                     },
-                }
+                })
             })
         },
+        /**
+         * Gruppiert die eintägigen Termine nach Tagen.
+         *
+         * @returns {Record<string, import('../calendarTypes').NormalizedCalendarEvent[]>} Termine je Tag.
+         */
         singleDayEventsByDay() {
             return this.normalizedEvents
                 .filter((event) => !event.segment.isMultiDay)
@@ -797,8 +544,13 @@ export default {
                         return a.title.localeCompare(b.title, 'de')
                     })
                     return result
-                }, {})
+                }, /** @type {Record<string, import('../calendarTypes').NormalizedCalendarEvent[]>} */ ({}))
         },
+        /**
+         * Gruppiert alle Termine nach den Tagen, die sie abdecken.
+         *
+         * @returns {Record<string, import('../calendarTypes').NormalizedCalendarEvent[]>} Termine je Tag.
+         */
         eventsCoveringDay() {
             return this.normalizedEvents.reduce((result, event) => {
                 this.eventCoverageDays(event).forEach((day) => {
@@ -807,24 +559,37 @@ export default {
                     result[dayKey].push(event)
                 })
                 return result
-            }, {})
+            }, /** @type {Record<string, import('../calendarTypes').NormalizedCalendarEvent[]>} */ ({}))
         },
+        /**
+         * Verteilt die mehrtägigen Termine kollisionsfrei auf Zeilen je Woche.
+         *
+         * @returns {Record<string, import('../calendarTypes').NormalizedCalendarEvent[][]>} Zeilen je Woche.
+         */
         multiDayEventRowsByWeek() {
             return this.weeks.reduce((result, week) => {
                 const spanEvents = this.normalizedEvents
                     .filter((event) => event.segment.isMultiDay)
                     .map((event) => this.createWeekSpanSegment(event, week))
-                    .filter(Boolean)
+                    .filter(
+                        /**
+                         * Entfernt Segmente, die keine Woche überschneiden.
+                         *
+                         * @returns {item is import('../calendarTypes').NormalizedCalendarEvent} Ob ein Segment vorhanden ist.
+                         */
+                        (item) => item !== null,
+                    )
                     .sort((a, b) => {
-                        if (a.segment.startColumn !== b.segment.startColumn) {
-                            return a.segment.startColumn - b.segment.startColumn
-                        }
-                        if (a.segment.columnSpan !== b.segment.columnSpan) {
-                            return b.segment.columnSpan - a.segment.columnSpan
-                        }
+                        const aStart = a.segment.startColumn ?? 0
+                        const bStart = b.segment.startColumn ?? 0
+                        if (aStart !== bStart) return aStart - bStart
+                        const aSpan = a.segment.columnSpan ?? 0
+                        const bSpan = b.segment.columnSpan ?? 0
+                        if (aSpan !== bSpan) return bSpan - aSpan
                         return a.title.localeCompare(b.title, 'de')
                     })
 
+                /** @type {import('../calendarTypes').NormalizedCalendarEvent[][]} */
                 const rows = []
                 spanEvents.forEach((event) => {
                     let targetRow = rows.find((row) => !this.eventRowHasCollision(row, event))
@@ -837,7 +602,451 @@ export default {
 
                 result[week.key] = rows
                 return result
-            }, {})
+            }, /** @type {Record<string, import('../calendarTypes').NormalizedCalendarEvent[][]>} */ ({}))
+        },
+    },
+    watch: {
+        date() {
+            this.loadEvents()
+        },
+        calendar() {
+            this.loadEvents()
+        },
+    },
+    mounted() {
+        this.loadEvents()
+    },
+    methods: {
+        /**
+         * Stellt den cookie-authentifizierten HTTP-Client des API-Mixins bereit.
+         *
+         * @returns {import('axios').AxiosInstance} Authentifizierter HTTP-Client.
+         */
+        apiClient() {
+            return /** @type {import('../calendarTypes').CalendarApiClient} */ (
+                /** @type {unknown} */ (this.$api)
+            )()
+        },
+        /**
+         * Schließt den Dialog zum Anlegen eines Termins.
+         *
+         * @returns {void}
+         */
+        closeCreateModal() {
+            this.createModalVisible = false
+            this.selectedCreateDay = null
+        },
+        /**
+         * Öffnet den Dialog zum Anlegen eines Termins an einem Tag.
+         *
+         * @param {string} dayKey Kennung des Tages im Format YYYY-MM-DD.
+         * @returns {void}
+         */
+        openCreateModal(dayKey) {
+            if (!this.createCityOptions.length) return
+            this.selectedCreateDay = dayKey
+            this.createModalVisible = true
+        },
+        /**
+         * Lädt alle Termine im sichtbaren Zeitraum.
+         *
+         * @returns {void}
+         */
+        loadEvents() {
+            this.loading = true
+            this.events = []
+
+            if (!this.calendarFilter) {
+                this.loading = false
+                return
+            }
+
+            this.apiClient()
+                .get(
+                    route('api.events.range', {
+                        calendar: this.calendarFilter,
+                        start: this.visibleRange.start.format('YYYY-MM-DD HH:mm:ss'),
+                        end: this.visibleRange.end.format('YYYY-MM-DD HH:mm:ss'),
+                    }),
+                )
+                .then((response) => {
+                    this.events = response.data.data || []
+                    this.loading = false
+                })
+                .catch(() => {
+                    this.loading = false
+                })
+        },
+        /**
+         * Gibt die eintägigen Termine eines Tages zurück.
+         *
+         * @param {string} dayKey Kennung des Tages.
+         * @returns {import('../calendarTypes').NormalizedCalendarEvent[]} Termine des Tages.
+         */
+        visibleEvents(dayKey) {
+            return this.singleDayEventsByDay[dayKey] || []
+        },
+        /**
+         * Prüft, ob ein Tag keine Termine enthält.
+         *
+         * @param {string} dayKey Kennung des Tages.
+         * @returns {boolean} Ob der Tag leer ist.
+         */
+        dayHasNoEvents(dayKey) {
+            return (this.eventsCoveringDay[dayKey] || []).length === 0
+        },
+        /**
+         * Gibt die Terminzeilen einer Woche zurück.
+         *
+         * @param {import('../calendarTypes').CalendarGridWeek} week Woche der Monatsansicht.
+         * @returns {import('../calendarTypes').NormalizedCalendarEvent[][]} Terminzeilen.
+         */
+        weekSpanRows(week) {
+            return this.multiDayEventRowsByWeek[week.key] || []
+        },
+        /**
+         * Ermittelt die CSS-Klassen einer Zelle.
+         *
+         * @param {import('../calendarTypes').CalendarGridDay} day Tag der Monatsansicht.
+         * @returns {Record<string, boolean>} CSS-Klassen.
+         */
+        dayCellClasses(day) {
+            return {
+                'outside-month': !day.inMonth,
+                today: this.isToday(day.date),
+                'has-events': !this.dayHasNoEvents(day.key),
+            }
+        },
+        /**
+         * Ermittelt die CSS-Klassen einer Terminkarte.
+         *
+         * @param {import('../calendarTypes').NormalizedCalendarEvent} event Normalisierter Termin.
+         * @returns {Record<string, boolean | undefined>} CSS-Klassen.
+         */
+        eventCardClasses(event) {
+            return {
+                'event-readonly': !!event.isReadOnly,
+                'event-multiday': !!event.segment?.isMultiDay,
+                'event-continues-before': !!event.segment?.continuesBefore,
+                'event-continues-after': !!event.segment?.continuesAfter,
+            }
+        },
+        /**
+         * Prüft, ob ein Datum der heutige Tag ist.
+         *
+         * @param {import('dayjs').Dayjs} date Zu prüfendes Datum.
+         * @returns {boolean} Ob es sich um heute handelt.
+         */
+        isToday(date) {
+            return date.isSame(dayjs(), 'day')
+        },
+        /**
+         * Erzeugt die individuellen Farbvariablen eines Termins.
+         *
+         * @param {import('../calendarTypes').CalendarEvent} event Termin.
+         * @returns {Record<string, string>} CSS-Variablen.
+         */
+        eventStyle(event) {
+            const customStyle = event.customStyle || {}
+            const resolvedBackgroundColor = customStyle.backgroundColor || '#eff3f7'
+            const useAllDayHighlight =
+                event.isAllday &&
+                ['#fff', '#ffffff', 'white', 'rgb(255, 255, 255)'].includes(
+                    String(resolvedBackgroundColor).trim().toLowerCase(),
+                )
+            const backgroundColor = useAllDayHighlight ? '#fff3cd' : resolvedBackgroundColor
+            const borderColor =
+                customStyle.borderColor || (useAllDayHighlight ? '#f0d68f' : backgroundColor)
+            const color = customStyle.color || '#212529'
+
+            return {
+                '--event-bg': backgroundColor,
+                '--event-border': borderColor,
+                '--event-color': color,
+            }
+        },
+        /**
+         * Erzeugt den Stil eines mehrtägigen Terminsegments.
+         *
+         * @param {import('../calendarTypes').NormalizedCalendarEvent} event Normalisierter Termin.
+         * @returns {Record<string, string>} CSS-Eigenschaften.
+         */
+        eventSpanStyle(event) {
+            return {
+                ...this.eventStyle(event),
+                gridColumn: `${event.segment.startColumn} / span ${event.segment.columnSpan}`,
+            }
+        },
+        /**
+         * Erzeugt den Tooltip eines Termins.
+         *
+         * @param {import('../calendarTypes').CalendarEvent} event Termin.
+         * @returns {string} Tooltip-Text.
+         */
+        eventTooltip(event) {
+            const parts = [event.title]
+            const timeLabel = this.eventRangeLabel(event)
+            if (timeLabel) parts.push(timeLabel)
+            if (event.location) parts.push(event.location)
+            return parts.join(' | ')
+        },
+        /**
+         * Beschreibt die Uhrzeit eines Termins.
+         *
+         * @param {import('../calendarTypes').CalendarEvent} event Termin.
+         * @returns {string} Zeitliche Beschreibung.
+         */
+        eventTimeLabel(event) {
+            if (event.segment?.isMultiDay) {
+                if (event.isAllday) {
+                    if (event.segment.isFirstDay && event.segment.isLastDay) {
+                        return (
+                            dayjs(event.start).locale('de').format('DD.MM.') +
+                            ' - ' +
+                            this.eventLastDisplayDay(event).locale('de').format('DD.MM.')
+                        )
+                    }
+                    if (event.segment.isFirstDay) return 'Beginnt'
+                    if (event.segment.isLastDay) return 'Endet'
+                    return 'Laufend'
+                }
+
+                const start = dayjs(event.start).locale('de')
+                const end = dayjs(event.end).locale('de')
+                if (event.segment.isFirstDay && event.segment.isLastDay) {
+                    if (start.isValid() && end.isValid()) {
+                        return start.format('DD.MM. HH:mm') + ' -> ' + end.format('DD.MM. HH:mm')
+                    }
+                    return 'Laufend'
+                }
+                if (event.segment.isFirstDay)
+                    return start.isValid() ? start.format('HH:mm') + ' ->' : 'Beginnt'
+                if (event.segment.isLastDay)
+                    return end.isValid() ? '-> ' + end.format('HH:mm') : 'Endet'
+                return 'Laufend'
+            }
+
+            if (event.isAllday) return 'Ganztägig'
+
+            const start = dayjs(event.start).locale('de')
+            if (!start.isValid()) return ''
+            return start.format('HH:mm')
+        },
+        /**
+         * Beschreibt den gesamten Zeitraum eines Termins.
+         *
+         * @param {import('../calendarTypes').CalendarEvent} event Termin.
+         * @returns {string} Zeitraum-Beschreibung.
+         */
+        eventRangeLabel(event) {
+            const start = dayjs(event.start).locale('de')
+            const end = dayjs(event.end).locale('de')
+            const lastDisplayDay = this.eventLastDisplayDay(event).locale('de')
+
+            if (!start.isValid() || !end.isValid()) return ''
+
+            if (event.isAllday) {
+                if (lastDisplayDay.isSame(start, 'day')) return 'Ganztägig'
+                return start.format('DD.MM.YYYY') + ' bis ' + lastDisplayDay.format('DD.MM.YYYY')
+            }
+
+            if (start.isSame(end, 'day')) {
+                return start.format('DD.MM.YYYY HH:mm') + ' bis ' + end.format('HH:mm')
+            }
+
+            return start.format('DD.MM.YYYY HH:mm') + ' bis ' + end.format('DD.MM.YYYY HH:mm')
+        },
+        /**
+         * Ermittelt den letzten sichtbaren Tag eines Termins.
+         *
+         * @param {import('../calendarTypes').CalendarEvent} event Termin.
+         * @returns {import('dayjs').Dayjs} Letzter sichtbarer Tag.
+         */
+        eventLastDisplayDay(event) {
+            const start = dayjs(event.start)
+            const end = dayjs(event.end)
+
+            if (!start.isValid()) return start
+            if (!end.isValid() || !end.isAfter(start)) return start
+
+            return end.startOf('day').isSame(end) ? end.subtract(1, 'millisecond') : end
+        },
+        /**
+         * Ermittelt alle Tage im sichtbaren Zeitraum, die der Termin abdeckt.
+         *
+         * @param {import('../calendarTypes').CalendarEvent} event Termin.
+         * @returns {import('dayjs').Dayjs[]} Abgedeckte Tage.
+         */
+        eventCoverageDays(event) {
+            const start = dayjs(event.start)
+            const lastDisplayMoment = this.eventLastDisplayDay(event)
+
+            if (!start.isValid() || !lastDisplayMoment.isValid()) return []
+
+            const firstVisibleDay = this.visibleRange.start.startOf('day')
+            const lastVisibleDay = this.visibleRange.end.startOf('day')
+            const firstEventDay = start.startOf('day')
+            const lastEventDay = lastDisplayMoment.startOf('day')
+
+            if (lastEventDay.isBefore(firstVisibleDay) || firstEventDay.isAfter(lastVisibleDay))
+                return []
+
+            const segmentStartDay = firstEventDay.isBefore(firstVisibleDay)
+                ? firstVisibleDay
+                : firstEventDay
+            const segmentEndDay = lastEventDay.isAfter(lastVisibleDay)
+                ? lastVisibleDay
+                : lastEventDay
+            const totalDays = segmentEndDay.diff(segmentStartDay, 'day')
+
+            return Array.from({ length: totalDays + 1 }, (_, index) =>
+                segmentStartDay.add(index, 'day'),
+            )
+        },
+        /**
+         * Schneidet einen mehrtägigen Termin auf eine Woche der Monatsansicht zu.
+         *
+         * @param {import('../calendarTypes').NormalizedCalendarEvent} event Normalisierter Termin.
+         * @param {import('../calendarTypes').CalendarGridWeek} week Woche der Monatsansicht.
+         * @returns {import('../calendarTypes').NormalizedCalendarEvent | null} Zugeschnittenes Segment.
+         */
+        createWeekSpanSegment(event, week) {
+            const firstWeekDay = week.days[0]
+            const lastWeekDay = week.days[6]
+            if (!firstWeekDay || !lastWeekDay) return null
+
+            const weekStart = firstWeekDay.date.startOf('day')
+            const weekEnd = lastWeekDay.date.startOf('day')
+            const firstEventDay = event.segment.firstEventDay
+            const lastEventDay = event.segment.lastEventDay
+
+            if (lastEventDay.isBefore(weekStart) || firstEventDay.isAfter(weekEnd)) return null
+
+            const segmentStartDay = firstEventDay.isBefore(weekStart) ? weekStart : firstEventDay
+            const segmentEndDay = lastEventDay.isAfter(weekEnd) ? weekEnd : lastEventDay
+            const startColumn = segmentStartDay.diff(weekStart, 'day') + 1
+            const columnSpan = segmentEndDay.diff(segmentStartDay, 'day') + 1
+            const continuesBefore = segmentStartDay.isAfter(firstEventDay)
+            const continuesAfter = segmentEndDay.isBefore(lastEventDay)
+
+            return /** @type {import('../calendarTypes').NormalizedCalendarEvent} */ ({
+                ...event,
+                segmentKey: `${event.id}_${event.start}_${week.key}_${startColumn}_${columnSpan}`,
+                segment: {
+                    ...event.segment,
+                    startColumn,
+                    columnSpan,
+                    continuesBefore,
+                    continuesAfter,
+                    isFirstDay: segmentStartDay.isSame(firstEventDay, 'day'),
+                    isLastDay: segmentEndDay.isSame(lastEventDay, 'day'),
+                },
+            })
+        },
+        /**
+         * Prüft, ob ein Segment mit einer bestehenden Zeile kollidiert.
+         *
+         * @param {import('../calendarTypes').NormalizedCalendarEvent[]} row Bestehende Zeile.
+         * @param {import('../calendarTypes').NormalizedCalendarEvent} spanEvent Neues Segment.
+         * @returns {boolean} Ob eine Kollision vorliegt.
+         */
+        eventRowHasCollision(row, spanEvent) {
+            const spanStart = spanEvent.segment.startColumn ?? 0
+            const spanEnd = spanStart + (spanEvent.segment.columnSpan ?? 0) - 1
+
+            return row.some((existingEvent) => {
+                const existingStart = existingEvent.segment.startColumn ?? 0
+                const existingEnd = existingStart + (existingEvent.segment.columnSpan ?? 0) - 1
+                return spanStart <= existingEnd && spanEnd >= existingStart
+            })
+        },
+        /**
+         * Gibt den Ort eines Termins für die Anzeige zurück.
+         *
+         * @param {import('../calendarTypes').CalendarEvent} event Termin.
+         * @returns {string} Ortsangabe.
+         */
+        eventLocationLabel(event) {
+            return event.location || '\u00A0'
+        },
+        /**
+         * Öffnet die Bearbeitung eines Gottesdienstes.
+         *
+         * @param {import('../calendarTypes').CalendarEvent} event Termin.
+         * @returns {void}
+         */
+        editEvent(event) {
+            if (!event.raw?.event_slug) return
+            this.$inertia.get(route('service.edit', { service: event.raw.event_slug }))
+        },
+        /**
+         * Öffnet die Bearbeitung eines Einzeltermins.
+         *
+         * @param {import('../calendarTypes').CalendarEvent} event Termin.
+         * @returns {void}
+         */
+        editOccurence(event) {
+            this.$inertia.get(route('occurence.edit', { occurence: event.raw?.occurence_id }))
+        },
+        /**
+         * Löscht einen Einzeltermin nach Rückfrage.
+         *
+         * @param {import('../calendarTypes').CalendarEvent} event Termin.
+         * @returns {void}
+         */
+        deleteOccurence(event) {
+            if (!confirm('Willst du diesen Einzeltermin wirklich löschen?')) return
+
+            this.apiClient()
+                .delete(route('api.occurence.destroy', { occurence: event.raw?.occurence_id }))
+                .then(() => {
+                    this.events = this.events.filter(
+                        (item) => item.raw?.occurence_id !== event.raw?.occurence_id,
+                    )
+                })
+        },
+        /**
+         * Verschiebt einen Termin nach Rückfrage in den Papierkorb.
+         *
+         * @param {import('../calendarTypes').CalendarEvent} event Termin.
+         * @returns {void}
+         */
+        deleteEvent(event) {
+            if (event.raw?.isRecurring) {
+                this.deleteOccurence(event)
+                return
+            }
+
+            if (
+                !confirm(
+                    'Willst du diese Veranstaltung wirklich in den Papierkorb verschieben? Du kannst sie dort später wiederherstellen.',
+                )
+            )
+                return
+
+            this.apiClient()
+                .delete(route('api.service.destroy', { service: event.raw?.event_slug }))
+                .then(() => {
+                    this.events = this.events.filter(
+                        (item) => item.raw?.event_id !== event.raw?.event_id,
+                    )
+                })
+        },
+        /**
+         * Öffnet die Anlegung eines Termins für eine Gemeinde am ausgewählten Tag.
+         *
+         * @param {import('../calendarTypes').CalendarId} cityId Kennung der Gemeinde.
+         * @returns {void}
+         */
+        createEventAtDay(cityId) {
+            if (!cityId || !this.selectedCreateDay) return
+            this.createModalVisible = false
+            this.$inertia.get(
+                route('event.create', {
+                    filter: 'city:' + cityId,
+                    date: this.selectedCreateDay,
+                }),
+            )
         },
     },
 }

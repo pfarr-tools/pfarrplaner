@@ -14,6 +14,9 @@
 namespace Tests\Unit;
 
 use App\FileFormats\PowerPoint;
+use App\Support\OpenXmlConformanceValidator;
+use PhpOffice\PhpPresentation\IOFactory as PresentationIOFactory;
+use PhpOffice\PhpPresentation\PhpPresentation;
 use PHPUnit\Framework\TestCase;
 use ZipArchive;
 
@@ -63,6 +66,8 @@ class PowerPointUnitTest extends TestCase
         $zip->close();
         unlink($tempFile);
 
+        self::assertIsString($contentTypes);
+        self::assertIsString($relationships);
         $this->assertTrue($hasCorrectlyNamedImages);
         $this->assertFalse($hasInvalidImageNames);
         $this->assertStringNotContainsString('Extension=""', $contentTypes);
@@ -72,6 +77,40 @@ class PowerPointUnitTest extends TestCase
         $this->assertSame('macro-project', $macroProject);
     }
 
+    /**
+     * Der Bildendungs-Fix macht ein echtes PPTX konform, auch wenn das Bild falsch benannt war.
+     *
+     * Der Konformitätsprüfer meldet falsche Bildendungen, fehlende
+     * Relationships, unvollständige Content-Types und nicht wohlgeformtes XML.
+     */
+    public function test_image_type_fix_produces_conform_presentation(): void
+    {
+        $jpeg = base64_decode('/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////2wBDAf//////////////////////////////////////////////////////////////////////////////////////wAARCAABAAEDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAb/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/9oADAMBAAIQAxAAAAF//8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABBQJ//8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAgBAwEBPwF//8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPyF//9oADAMBAAIAAwAAABAf/8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAgBAgEBPxB//8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxB//9oACAEBAAE/EB//2Q==', true);
+        $sourcePath = tempnam(sys_get_temp_dir(), 'pptx-image-source-').'.png';
+        $outputPath = tempnam(sys_get_temp_dir(), 'pptx-image-export-').'.pptx';
+        file_put_contents($sourcePath, $jpeg);
+
+        $presentation = new PhpPresentation;
+        $drawing = $presentation->getActiveSlide()->createDrawingShape();
+        $drawing->setPath($sourcePath)->setWidth(1)->setHeight(1);
+        PresentationIOFactory::createWriter($presentation, 'PowerPoint2007')->save($outputPath);
+
+        $validator = new OpenXmlConformanceValidator;
+        $beforeFix = $validator->validate($outputPath, OpenXmlConformanceValidator::TYPE_PPTX);
+        self::assertNotSame([], $beforeFix);
+        self::assertSame([], array_filter($beforeFix, static fn (string $error): bool => ! str_contains($error, 'Bildendung png passt nicht zu image/jpeg')));
+
+        PowerPoint::fromFile($outputPath)->applyImageFileTypeFix();
+
+        $errors = $validator->validate($outputPath, OpenXmlConformanceValidator::TYPE_PPTX);
+
+        self::assertSame([], $errors, implode("\n", $errors));
+
+        unlink($sourcePath);
+        unlink($outputPath);
+    }
+
+    /** XML entities in slide text are decoded to their UTF-8 characters. */
     public function test_text_entities_are_decoded_in_slide_text(): void
     {
         $tempFile = tempnam(sys_get_temp_dir(), 'pptx-test-');
@@ -95,6 +134,7 @@ class PowerPointUnitTest extends TestCase
 
         unlink($tempFile);
 
+        self::assertIsString($slideXml);
         $this->assertStringContainsString('Psalm – Ähre ©', $slideXml);
         $this->assertStringNotContainsString('&#8211;', $slideXml);
         $this->assertStringNotContainsString('&amp;Auml;', $slideXml);

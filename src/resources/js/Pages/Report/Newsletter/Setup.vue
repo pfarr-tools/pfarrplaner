@@ -28,37 +28,37 @@
 
 <template>
     <admin-layout title="Gottesdienstliste für den Newsletter erstellen">
-        <template v-slot:navbar-left>
-            <save-button
+        <template #navbar-left>
+            <SaveButton
                 label="Erstellen"
                 title="Newsletter erstellen"
                 @click="renderReport"
             />
         </template>
         <form
+            ref="myForm"
             method="post"
             :action="route('reports.render', { report: 'newsletter' })"
-            ref="myForm"
         >
-            <form-csrf-token />
-            <city-location-filter
-                :cities="cities"
-                :locations="locations"
+            <FormCsrfToken />
+            <CityLocationFilter
+                v-model:city-model-value="myForm.cities"
+                v-model:location-model-value="myForm.locations"
+                :cities="filterCities"
+                :locations="filterLocations"
                 city-label="Newsletter für folgende Kirchengemeinden erstellen"
                 location-label="Auf folgende Orte beschränken"
                 location-placeholder="Leer lassen für alle Orte"
-                v-model:city-model-value="myForm.cities"
-                v-model:location-model-value="myForm.locations"
             />
-            <form-check
+            <FormCheck
+                v-model="myForm.includeWeeklyVerse"
                 name="includeWeeklyVerse"
                 label="Wochenspruch mit aufnehmen."
-                v-model="myForm.includeWeeklyVerse"
             />
-            <form-date-range-picker
-                label="Gottesdienste von"
+            <FormDateRangePicker
                 v-model:from="myForm.start"
                 v-model:to="myForm.end"
+                label="Gottesdienste von"
                 iso-date
             />
         </form>
@@ -66,22 +66,42 @@
 </template>
 
 <script>
-import SaveButton from '../../../components/Ui/buttons/SaveButton'
-import FormCsrfToken from '../../../components/Ui/forms/FormCsrfToken'
-import FormDateRangePicker from '../../../components/Ui/forms/FormDateRangePicker'
-import FormCheck from '../../../components/Ui/forms/FormCheck'
+import SaveButton from '../../../components/Ui/buttons/SaveButton.vue'
+import FormCsrfToken from '../../../components/Ui/forms/FormCsrfToken.vue'
+import FormDateRangePicker from '../../../components/Ui/forms/FormDateRangePicker.vue'
+import FormCheck from '../../../components/Ui/forms/FormCheck.vue'
 import CityLocationFilter from '../../../components/Reports/CityLocationFilter.vue'
+
+/** @typedef {string | number} FilterValue */
+/** @typedef {{ id?: FilterValue, city_id?: FilterValue, [key: string]: unknown }} FilterLocation */
+/** @typedef {{ id: FilterValue, [key: string]: unknown }} CityRecord */
+
 export default {
     name: 'Setup',
-    props: ['cities', 'locations'],
     components: { CityLocationFilter, FormCheck, FormDateRangePicker, FormCsrfToken, SaveButton },
+    props: {
+        cities: {
+            /** @type { import('vue').PropType<unknown[]> } */
+            type: Array,
+            /** Liefert eine leere Liste als Standardwert. */
+            default: () => [],
+        },
+        locations: {
+            /** @type { import('vue').PropType<unknown[]> } */
+            type: Array,
+            /** Liefert eine leere Liste als Standardwert. */
+            default: () => [],
+        },
+    },
     data() {
-        let myStart = moment()
-        let myEnd = moment().add(7, 'days')
+        const myStart = moment()
+        const myEnd = moment().add(7, 'days')
+        const cities = /** @type {CityRecord[]} */ (/** @type {unknown} */ (this.cities))
+        const firstCityId = cities[0]?.id
 
         return {
             myForm: {
-                cities: this.cities.length ? [this.cities[0].id] : null,
+                cities: firstCityId === undefined ? null : [firstCityId],
                 locations: [],
                 start: myStart,
                 end: myEnd,
@@ -89,9 +109,32 @@ export default {
             },
         }
     },
+    computed: {
+        /**
+         * Liefert die Gemeinden in der von CityLocationFilter erwarteten Struktur.
+         *
+         * @returns {FilterValue[]} Kennungen der Kirchengemeinden.
+         */
+        filterCities() {
+            return /** @type {FilterValue[]} */ (/** @type {unknown} */ (this.cities))
+        },
+        /**
+         * Liefert die Orte in der von CityLocationFilter erwarteten Struktur.
+         *
+         * @returns {FilterLocation[]} Orte der Auswahl.
+         */
+        filterLocations() {
+            return /** @type {FilterLocation[]} */ (/** @type {unknown} */ (this.locations))
+        },
+    },
     methods: {
         renderReport() {
-            this.$inertia.post(route('reports.render', 'newsletter'), this.myForm)
+            this.$inertia.post(
+                route('reports.render', { report: 'newsletter' }),
+                /** @type {import('@inertiajs/core').RequestPayload} */ (
+                    /** @type {unknown} */ (this.myForm)
+                ),
+            )
         },
     },
 }

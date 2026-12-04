@@ -35,11 +35,11 @@
         @dragleave.prevent="dragLeave"
         @drop.prevent="handleDrop"
     >
-        <form-file-uploader
+        <FormFileUploader
             v-if="uploadRoute"
             ref="uploader"
             :upload-route="uploadRoute"
-            :chunk-upload-route="chunkUploadRoute"
+            :chunk-upload-route="chunkUploadRoute || ''"
             :chunk-target="chunkTarget"
             :presets="presets"
             @drop.stop
@@ -63,7 +63,7 @@
                         ><span
                             class="fa"
                             :class="attachment.icon"
-                        ></span>
+                        />
                         {{ attachment.title }}</b
                     ><br />
                     <small>.{{ attachment.extension }}, {{ attachment.size }}</small>
@@ -75,18 +75,18 @@
                         title="Datei öffnen"
                         @click.prevent="$emit('open-auto-attachment', attachment)"
                     >
-                        <span class="mdi mdi-download"></span>
+                        <span class="mdi mdi-download" />
                     </button>
                 </div>
             </div>
-            <attachment
-                v-for="attachment in attachments"
-                :key="attachment.id || attachment.file"
+            <Attachment
+                v-for="(attachment, attachmentIndex) in attachments"
+                :key="attachment.id || attachment.file || attachmentIndex"
                 :attachment="attachment"
                 :inline-lightbox="false"
+                allow-delete
                 @delete-attachment="deleteAttachment(attachment)"
                 @show-lightbox="openLightbox(attachment)"
-                allow-delete
             />
         </div>
         <div
@@ -95,7 +95,7 @@
         >
             {{ emptyMessage || 'Es sind noch keine Dateianhänge vorhanden.' }}
         </div>
-        <attachment-lightbox
+        <AttachmentLightbox
             v-if="lightboxIndex !== null"
             :attachments="imageAttachments"
             :index="lightboxIndex"
@@ -107,33 +107,82 @@
 </template>
 
 <script>
-import Attachment from './Attachment'
+/** @typedef {import('./attachmentTypes').AttachmentRecord} AttachmentRecord */
+/** @typedef {import('./attachmentTypes').AutoAttachmentRecord} AutoAttachmentRecord */
+
+import Attachment from './Attachment.vue'
 import AttachmentLightbox from './AttachmentLightbox.vue'
 import FormFileUploader from '../forms/FormFileUploader.vue'
 
 export default {
     name: 'AttachmentList',
-    emits: ['update:modelValue', 'open-auto-attachment'],
     components: { Attachment, AttachmentLightbox, FormFileUploader },
     props: {
-        modelValue: { type: Array, default: () => [] },
-        deleteRouteName: String,
-        emptyMessage: String,
-        parentType: String,
-        parentRouteKey: { type: String, default: 'id' },
-        parentObject: Object,
+        modelValue: {
+            /** @type {import('vue').PropType<AttachmentRecord[]>} */
+            type: Array,
+            /** Ohne übergebene Anhänge ist die Liste anfangs leer. */
+            default: () => [],
+        },
+        deleteRouteName: {
+            /** @type {import('vue').PropType<string | null>} */
+            type: String,
+            default: '',
+        },
+        emptyMessage: {
+            /** @type {import('vue').PropType<string | null>} */
+            type: String,
+            default: '',
+        },
+        parentType: {
+            /** @type {import('vue').PropType<string | null>} */
+            type: String,
+            default: '',
+        },
+        parentRouteKey: {
+            /** @type {import('vue').PropType<string | null>} */
+            type: String,
+            default: 'id',
+        },
+        parentObject: {
+            /** @type {import('vue').PropType<Record<string, unknown>>} */
+            type: Object,
+            default: null,
+        },
         preventEmptyListMessage: Boolean,
-        uploadRoute: String,
-        chunkUploadRoute: String,
-        chunkTarget: Object,
-        presets: { type: Array, default: () => [] },
-        autoAttachments: { type: Array, default: () => [] },
+        uploadRoute: {
+            /** @type {import('vue').PropType<string | null>} */
+            type: String,
+            default: '',
+        },
+        chunkUploadRoute: {
+            /** @type {import('vue').PropType<string | null>} */
+            type: String,
+            default: '',
+        },
+        chunkTarget: {
+            /** @type {import('vue').PropType<Record<string, unknown>>} */
+            type: Object,
+            default: null,
+        },
+        presets: {
+            type: Array,
+            /** Ohne Vorgaben werden keine zusätzlichen Anhänge angeboten. */
+            default: () => [],
+        },
+        autoAttachments: {
+            /** @type {import('vue').PropType<AutoAttachmentRecord[]>} */
+            type: Array,
+            /** Ohne automatische Anhänge bleibt die Liste leer. */
+            default: () => [],
+        },
     },
+    emits: ['update:modelValue', 'open-auto-attachment', 'drop-files'],
     data() {
         return {
-            attachments: this.modelValue || [],
+            attachments: /** @type {AttachmentRecord[]} */ (this.modelValue || []),
             dragging: false,
-            lightboxIndex: null,
+            lightboxIndex: /** @type {number|null} */ (null),
             pendingUploads: 0,
         }
     },
@@ -146,6 +195,12 @@ export default {
     },
     watch: {
         modelValue: {
+            /**
+             * Keep the local attachment list in sync with the model value.
+             *
+             * @param {AttachmentRecord[]} value Updated attachment list.
+             * @returns {void}
+             */
             handler(value) {
                 this.attachments = value || []
             },
@@ -153,17 +208,31 @@ export default {
         },
     },
     methods: {
+        /**
+         * Delete an attachment after user confirmation.
+         *
+         * @param {AttachmentRecord} attachment Attachment to delete.
+         * @returns {void}
+         */
         deleteAttachment(attachment) {
+            if (!this.deleteRouteName || !this.parentType) return
             if (!confirm('Willst du diese Datei wirklich löschen?')) return
-            let config = { attachment: attachment.id }
-            config[this.parentType] = this.parentObject[this.parentRouteKey]
-            axios.delete(route(this.deleteRouteName, config)).then((response) => {
-                this.attachments = response.data
-                this.$emit('update:modelValue', response.data)
+            const config = /** @type {Record<string, unknown>} */ ({ attachment: attachment.id })
+            const parent = /** @type {Record<string, unknown>} */ (this.parentObject || {})
+            config[this.parentType] = parent[this.parentRouteKey || 'id']
+            window.axios.delete(route(this.deleteRouteName, config)).then((response) => {
+                this.attachments = /** @type {AttachmentRecord[]} */ (response.data)
+                this.$emit('update:modelValue', this.attachments)
             })
         },
+        /**
+         * Merge uploaded attachments into the current list.
+         *
+         * @param {AttachmentRecord[]|null} attachments Newly uploaded attachments.
+         * @returns {void}
+         */
         updateAttachments(attachments) {
-            const incoming = attachments || []
+            const incoming = /** @type {AttachmentRecord[]} */ (attachments || [])
             const byId = new Map(this.attachments.map((attachment) => [attachment.id, attachment]))
             incoming.forEach((attachment) => byId.set(attachment.id, attachment))
             this.attachments = [...byId.values()]
@@ -175,23 +244,40 @@ export default {
         dragLeave() {
             this.dragging = false
         },
+        /**
+         * Forward dropped files to the uploader component.
+         *
+         * @param {DragEvent} event Drop event of the list surface.
+         * @returns {void}
+         */
         handleDrop(event) {
             this.dragging = false
             const files = Array.from(event.dataTransfer?.files || [])
-            if (files.length && this.$refs.uploader?.addFile) this.$refs.uploader.addFile(files)
+            const uploader = /** @type {{addFile?: (files: File[]) => void}|undefined} */ (
+                this.$refs['uploader']
+            )
+            if (files.length && uploader?.addFile) uploader.addFile(files)
             else if (files.length) this.$emit('drop-files', files)
         },
+        /**
+         * Open the lightbox at the selected image.
+         *
+         * @param {AttachmentRecord} attachment Image to display.
+         * @returns {void}
+         */
         openLightbox(attachment) {
             this.lightboxIndex = this.imageAttachments.findIndex(
                 (item) => item.id === attachment.id,
             )
         },
         previousImage() {
+            if (this.lightboxIndex === null) return
             this.lightboxIndex =
                 (this.lightboxIndex - 1 + this.imageAttachments.length) %
                 this.imageAttachments.length
         },
         nextImage() {
+            if (this.lightboxIndex === null) return
             this.lightboxIndex = (this.lightboxIndex + 1) % this.imageAttachments.length
         },
     },

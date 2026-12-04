@@ -34,6 +34,7 @@ use App\Liturgy\ItemHelpers\PsalmItemHelper;
 use App\Liturgy\ItemHelpers\SongItemHelper;
 use App\Models\Calendar\Occurence;
 use App\Models\Liturgy\Item;
+use App\Models\People\User;
 use App\Models\Places\City;
 use App\Models\Rites\Baptism;
 use App\Models\Rites\Funeral;
@@ -41,10 +42,19 @@ use App\Models\Rites\Wedding;
 use App\Models\Scopes\ServicesOnlyScope;
 use App\Services\NameService;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
+/**
+ * Sammelt die Inhalte für die Ankündigungen eines Gottesdienstes.
+ *
+ * Die Klasse ist kein Eloquent-Modell, sondern eine Lesesicht auf Termine,
+ * Texte, Taufen, Beerdigungen und Trauungen einer oder mehrerer
+ * Kirchengemeinden. Sie liefert die Grundlage für Gemeindebriefe und
+ * Gottesdienstausdrucke.
+ */
 class Announcements
 {
     public const DEFAULT_BAPTISM_VOTE = 'Christus hat der Kirche den Auftrag gegeben: Gehet hin und machet zu Jüngern alle Völker und taufet sie auf den Namen des Vaters und des Sohnes und des Heiligen Geistes.';
@@ -90,11 +100,13 @@ class Announcements
     {
         $this->service = $service;
         if ($city instanceof City) {
-            $city = [$city->id];
-        } elseif (! is_array($city)) {
-            $city = [$city];
+            $cityIds = [$city->id];
+        } elseif (is_array($city)) {
+            $cityIds = $city;
+        } else {
+            $cityIds = [$city];
         }
-        $city = City::whereIn('id', $city)->get();
+        $cities = City::whereIn('id', $cityIds)->get();
         $this->eventListKeyFormat = $eventListKeyFormat;
 
         /** @var Carbon $serviceDate Service date provided by the datetime cast. */
@@ -108,13 +120,13 @@ class Announcements
 
         $events = Occurence::with('event')
             ->between($serviceDate->copy()->addHours(2), $nextWeek)
-            ->whereHas('service', function ($query) use ($service, $city, $excludeRegularWeekly) {
+            ->whereHas('service', function (Builder $query) use ($service, $cities, $excludeRegularWeekly) {
                 $query->withoutGlobalScope(ServicesOnlyScope::class);
                 $query->where('id', '!=', $service->id);
-                $query->inCities($city)->displayable($service->date);
+                $query->inCities($cities)->displayable($service->date);
                 if ($excludeRegularWeekly ?? false) {
                     // do not include events that are (1) not services and (2) repeat every week
-                    $query->where(function ($q2) {
+                    $query->where(function (Builder $q2) {
                         $q2->where('event_class', 'service')
                             ->orWhere('rrule', 'not like', '%FREQ=WEEKLY;INTERVAL=1%');
                     });
@@ -124,13 +136,13 @@ class Announcements
             ->get();
 
         // expand multi-full-day events to each of the days
-        $this->events = static::expandMultiDayEvents($events)->groupBy(function ($event) {
+        $this->events = static::expandMultiDayEvents($events)->groupBy(function (Occurence $event) {
             return $event->start->setTimezone('Europe/Berlin')->isoFormat($this->eventListKeyFormat);
         });
 
         $this->featuredEvents = Occurence::with('event')
-            ->whereHas('service', function ($query) use ($service, $city) {
-                $query->inCities($city)->displayable($service->date);
+            ->whereHas('service', function (Builder $query) use ($service, $cities) {
+                $query->inCities($cities)->displayable($service->date);
             })
             ->adRunningAt('bekanntgaben', $serviceDate)
             ->orderBy('start')
@@ -139,8 +151,8 @@ class Announcements
         $this->funerals = Funeral::where('announcement', $serviceDate->format('Y-m-d'))
             ->whereHas(
                 'service',
-                function ($query) use ($service, $city) {
-                    $query->inCities($city)
+                function (Builder $query) use ($service, $cities) {
+                    $query->inCities($cities)
                         ->displayable($service->date);
                 }
             )
@@ -150,14 +162,14 @@ class Announcements
         $weddings = Wedding::with('service')
             ->whereHas(
                 'service',
-                function ($query) use ($serviceDate, $nextWeek, $city) {
+                function (Builder $query) use ($serviceDate, $nextWeek, $cities) {
                     $query->between($serviceDate, $nextWeek)
-                        ->inCities($city)
+                        ->inCities($cities)
                         ->displayable($serviceDate)
                         ->ordered();
                 }
             )->get()
-            ->groupBy(function ($rite) use ($serviceDate) {
+            ->groupBy(function (Wedding $rite) use ($serviceDate) {
                 /** @var Service $riteService Service relation of the rite. */
                 $riteService = $rite->service;
                 /** @var Carbon $riteDate Service date provided by the datetime cast. */
@@ -167,7 +179,7 @@ class Announcements
                 )) ? 'heute' : 'am '.$riteDate->isoFormat('dddd, DD. MMMM,');
 
                 return 'Im Gottesdienst '.$day.' um '.$riteService->timeText(
-                ).' in '.$riteService->city?->name;
+                ).' in '.($riteService->city->name ?? '');
             });
         $this->weddings = $weddings;
 
@@ -175,20 +187,20 @@ class Announcements
         $baptisms = Baptism::with('service')
             ->whereHas(
                 'service',
-                function ($query) use ($serviceDate, $nextWeek, $city) {
+                function (Builder $query) use ($serviceDate, $nextWeek, $cities) {
                     $query->between($serviceDate, $nextWeek)
-                        ->inCities($city)
+                        ->inCities($cities)
                         ->displayable($serviceDate)
                         ->ordered();
                 }
             )->get()
-            ->reject(function ($rite) use ($service) {
+            ->reject(function (Baptism $rite) use ($service) {
                 /** @var Service $riteService Service relation of the rite. */
                 $riteService = $rite->service;
 
                 return $riteService->id == $service->id;
             })
-            ->groupBy(function ($rite) use ($serviceDate) {
+            ->groupBy(function (Baptism $rite) use ($serviceDate) {
                 /** @var Service $riteService Service relation of the rite. */
                 $riteService = $rite->service;
                 /** @var Carbon $riteDate Service date provided by the datetime cast. */
@@ -198,7 +210,7 @@ class Announcements
                 )) ? 'heute' : 'am '.$riteDate->isoFormat('dddd, DD. MMMM,');
 
                 return 'Im Gottesdienst '.$day.' um '.$riteService->timeText(
-                ).' in '.$riteService->city?->name;
+                ).' in '.($riteService->city->name ?? '');
             });
         $this->baptisms = $baptisms;
     }
@@ -209,7 +221,7 @@ class Announcements
      */
     protected static function defaultCallback(int|string $key, array $items)
     {
-        return count($items) ? implode("\n", $items)."\n" : '';
+        return count($items) > 0 ? implode("\n", $items)."\n" : '';
     }
 
     /**
@@ -226,12 +238,12 @@ class Announcements
 
         $result = [];
         foreach ($data as $key => $items) {
-            if (! in_array($key, $remove)) {
-                $result[$key] = $callback ? $callback($key, $items) : static::defaultCallback($key, $items);
+            if (! in_array($key, $remove, true)) {
+                $result[$key] = $callback !== null ? $callback($key, $items) : static::defaultCallback($key, $items);
             }
         }
 
-        return $separator ? self::stringify(collect($result)->reject(function ($item) {
+        return $separator !== null && $separator !== '' ? self::stringify(collect($result)->reject(function (mixed $item) {
             return $item == '';
         })->join($separator)) : $result;
     }
@@ -280,7 +292,7 @@ class Announcements
             $paragraphs[] = implode(' ', [
                 (string) $day,
                 self::stringify(Str::choice($baptisms->count(), 'wird', 'werden')),
-                $baptisms->map(function ($baptism) {
+                $baptisms->map(function (Baptism $baptism) {
                     return NameService::fromName(self::stringify($baptism->candidate_name))->format(NameService::FIRST_LAST);
                 })->join(', ', 'und'),
                 'getauft.',
@@ -303,16 +315,18 @@ class Announcements
         if ($this->funerals->count() == 0) {
             return [];
         }
+        /** @var Carbon $announcementDate Service date provided by the datetime cast. */
+        $announcementDate = $this->service->date;
         $paragraphs = collect([
             '',
         ])->merge(
-            $this->funerals->map(function ($funeral) {
+            $this->funerals->map(function (object $funeral) use ($announcementDate) {
                 $funeralService = $funeral->service;
-                if (! $funeralService) {
+                if ($funeralService === null) {
                     return '';
                 }
                 $funeralLocation = $funeralService->location;
-                if ($funeralLocation) {
+                if ($funeralLocation !== null) {
                     $location = (self::stringify($funeralLocation->at_text) ?: 'auf dem Friedhof').' '
                     .(self::stringify($funeralLocation->general_location_name) ?: 'in '.self::stringify($funeralLocation->city?->name));
                 } else {
@@ -325,10 +339,10 @@ class Announcements
 
                 return 'Am '.($funeral->dod?->isoFormat('D. MMMM') ?? '').' ist '
                     .$buriedName
-                    .($buriedAddress ? ', '.$buriedAddress.',' : '')
-                    .($funeral->age ? ' im Alter von '.$funeral->age.' Jahren' : '')
+                    .($buriedAddress !== '' ? ', '.$buriedAddress.',' : '')
+                    .(! empty($funeral->age) ? ' im Alter von '.$funeral->age.' Jahren' : '')
                     .' verstorben. Die '.self::stringify($funeral->type)
-                    .($funeralDate < $this->service->date ? ' fand bereits am ' : ' findet am ')
+                    .($funeralDate !== null && $funeralDate < $announcementDate ? ' fand bereits am ' : ' findet am ')
                     .($funeralDate?->isoFormat('dddd, DD. MMMM') ?? '').', um '.$funeralService->timeText()
                     .' '.$location.' statt.';
             })
@@ -355,7 +369,7 @@ class Announcements
             $paragraphs[] = implode(' ', [
                 (string) $day,
                 'werden',
-                $weddings->map(function ($wedding) {
+                $weddings->map(function (Wedding $wedding) {
                     /** @var string $spouse1 Formatted name of the first spouse. */
                     $spouse1 = NameService::fromName(self::stringify($wedding->spouse1_name))->format(NameService::FIRST_LAST);
                     /** @var string $spouse2 Formatted name of the second spouse. */
@@ -417,15 +431,15 @@ class Announcements
             }
         }
         $afterAnnouncements = false;
-        $finalSong = $liturgy->filter(function ($item) use (&$afterAnnouncements) {
-            if (in_array($item->title, ['Abkündigungen', 'Ankündigungen', 'Bekanntgaben', 'Bekanntmachungen'])) {
+        $finalSong = $liturgy->filter(function (Item $item) use (&$afterAnnouncements) {
+            if (in_array($item->title, ['Abkündigungen', 'Ankündigungen', 'Bekanntgaben', 'Bekanntmachungen'], true)) {
                 $afterAnnouncements = true;
             }
 
             return $afterAnnouncements && ($item->data_type == 'song');
         })->first();
 
-        if (! $finalSong) {
+        if ($finalSong === null) {
             return [];
         }
 
@@ -433,7 +447,7 @@ class Announcements
         $helper = $finalSong->getHelper();
         $titleText = ($helper instanceof SongItemHelper || $helper instanceof PsalmItemHelper) ? $helper->getTitleText() : '';
 
-        return ['Wir singen:', $titleText.($verses ? ', '.$verses : '')];
+        return ['Wir singen:', $titleText.($verses !== '' ? ', '.$verses : '')];
     }
 
     /**
@@ -499,7 +513,8 @@ class Announcements
     {
         $music = $this->service->organists;
         foreach (['Musik', 'Band', 'Klavier', 'Schlagzeug', 'Cajon', 'Bass'] as $instrument) {
-            if ($people = $this->service->participantsByCategory($instrument)) {
+            $people = $this->service->participantsByCategory($instrument);
+            if ($people->isNotEmpty()) {
                 $music->merge($people);
             }
         }
@@ -536,19 +551,19 @@ class Announcements
             $paragraphs[] = (string) $day;
             foreach ($events as $event) {
                 $eventService = $event->event;
-                if (! $eventService) {
+                if ($eventService === null) {
                     continue;
                 }
                 $pastors = $eventService->pastors;
                 $paragraphs[] = ($eventService->is_allday ? '' : $eventService->timeText().$this->tab())
                     .Str::replace('&', '&amp;', self::stringify($eventService->titleText(false, false)))
-                    .(count($pastors ?? []) ?
-                        ' mit '.$pastors->map(function ($pastor) {
+                    .(count($pastors ?? []) > 0 ?
+                        ' mit '.$pastors->map(function (User $pastor) {
                             return NameService::fromUser($pastor)->format(NameService::TITLE_FIRST_LAST);
                         })->join(', ')
                         : '')
                     .' ('.self::stringify($eventService->locationTextWithCity).')'
-                    .($eventService->description ? "\n".self::stringify($eventService->description) : '');
+                    .(($eventService->description ?? '') !== '' ? "\n".self::stringify($eventService->description) : '');
             }
         }
 
@@ -575,7 +590,7 @@ class Announcements
         foreach ($this->featuredEvents as $event) {
             $eventService = $event->event;
             $eventOccurenceService = $event->service;
-            if (! $eventService || ! $eventOccurenceService) {
+            if ($eventService === null || $eventOccurenceService === null) {
                 continue;
             }
             $start = $event->start;
@@ -605,10 +620,11 @@ class Announcements
     public function getEventsExtroArray(): array
     {
         $sources = collect(['in den Aushängen']);
-        if ($this->service->city?->homepage) {
+        $city = $this->service->city;
+        if ($city !== null && $city->homepage !== null && $city->homepage !== '') {
             $sources->push('auf unserer Homepage');
         }
-        if ($this->service->city?->communiapp_token) {
+        if ($city !== null && $city->communiapp_token !== null && $city->communiapp_token !== '') {
             $sources->push('in unserer App');
         }
 
@@ -626,7 +642,7 @@ class Announcements
     }
 
     /**
-     * @param  string  $separator  Separator.\n     * @return string
+     * @param  string  $separator  Separator.
      */
     public function getThanksText(string $separator = ''): string
     {
@@ -639,12 +655,12 @@ class Announcements
     public function getLastOfferingsArray(string $lastService = '', string $offerings = ''): array
     {
         $paragraphs = [];
-        if ($lastService) {
-            $lastService = Carbon::parse($lastService);
+        if ($lastService !== '') {
+            $lastServiceDate = Carbon::parse($lastService);
             if ($offerings == "0,00\u{A0}€") {
                 $offerings = '';
             }
-            $paragraphs[] = 'Das Opfer vom letzten '.$lastService->isoFormat('dddd').' ergab '.($offerings ?: '______________').'.';
+            $paragraphs[] = 'Das Opfer vom letzten '.$lastServiceDate->isoFormat('dddd').' ergab '.($offerings ?: '______________').'.';
         }
 
         return $paragraphs;
@@ -671,9 +687,10 @@ class Announcements
             $paragraphs[] = 'Das Opfer heute erbitten wir für die vielfältigen Aufgaben in unserer Kirchengemeinde.';
         }
 
-        if ($this->service->offering_text) {
+        $offeringText = $this->service->offering_text ?? '';
+        if ($offeringText !== '') {
             $paragraphs[] = '';
-            $paragraphs[] = $this->service->offering_text;
+            $paragraphs[] = $offeringText;
             $paragraphs[] = '';
         }
         $paragraphs[] = 'Herzlichen Dank für alles, was Sie geben.';
@@ -682,13 +699,20 @@ class Announcements
     }
 
     /**
-     * @param  string  $lastService  Last service.\n     * @param  string  $offerings  Offerings.\n     * @param  string  $separator  Separator.\n     * @return string
+     * @param  string  $lastService  Last service.
+     * @param  string  $offerings  Offerings.
+     * @param  string  $separator  Separator.
      */
     public function getOfferingsText(string $lastService = '', string $offerings = '', string $separator = ''): string
     {
         return implode($separator, $this->getOfferingsArray($lastService, $offerings));
     }
 
+    /**
+     * Gibt den zugehörigen Gottesdienst zurück.
+     *
+     * @return Service Zugehöriger Gottesdienst.
+     */
     public function getService(): Service
     {
         return $this->service;
@@ -730,31 +754,46 @@ class Announcements
         return $this->weddings;
     }
 
+    /**
+     * Gibt die zugehörige Gemeinde zurück.
+     *
+     * @return City Zugehörige Gemeinde.
+     */
     public function getCity(): City
     {
         return $this->city;
     }
 
+    /**
+     * Gibt an, ob die Tab-Darstellung aktiv ist.
+     *
+     * @return bool Ob Tabs verwendet werden.
+     */
     public function isUseTabs(): bool
     {
         return $this->useTabs;
     }
 
     /**
-     * @param  bool  $useTabs  Use tabs.\n     * @return void
+     * @param  bool  $useTabs  Use tabs.
      */
     public function setUseTabs(bool $useTabs): void
     {
         $this->useTabs = $useTabs;
     }
 
+    /**
+     * Gibt das Format des Veranstaltungslisten-Schlüssels zurück.
+     *
+     * @return string Schlüsselformat.
+     */
     public function getEventListKeyFormat(): string
     {
         return $this->eventListKeyFormat;
     }
 
     /**
-     * @param  string  $eventListKeyFormat  Key format.\n     * @return void
+     * @param  string  $eventListKeyFormat  Key format.
      */
     public function setEventListKeyFormat(string $eventListKeyFormat): void
     {
@@ -771,7 +810,7 @@ class Announcements
         $extra = collect();
         foreach ($events as $event) {
             $eventService = $event->event;
-            if (! $eventService || ! $eventService->is_allday) {
+            if ($eventService === null || ! $eventService->is_allday) {
                 continue;
             }
             if ($event->start->setTimezone('Europe/Berlin')->format('Ymd') == $event->end->setTimezone('Europe/Berlin')->format('Ymd')) {

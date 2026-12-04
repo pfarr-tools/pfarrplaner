@@ -32,6 +32,9 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
+/**
+ * Ergänzt Taufen um Freitextfelder für den Taufttext und Notizen.
+ */
 class AddTextToBaptisms extends Migration
 {
     /**

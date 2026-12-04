@@ -26,18 +26,31 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+/**
+ * Splits a display name into given and family name for liturgical texts.
+ */
 export class NameService {
     first = ''
     last = ''
     name = ''
+
+    /** @type {string[]} */
     split = []
+
+    /**
+     * Create a name service from a stored display name.
+     *
+     * @param {string|null|undefined} myName Display name, optionally "Last, First".
+     * @param {string|null} [spokenName] Alternative given name used in spoken texts.
+     */
     constructor(myName, spokenName = null) {
-        if (myName.includes(',')) {
-            let t = myName.split(',')
-            this.first = t[1].trim()
-            this.last = t[0].trim()
+        const fullName = myName || ''
+        if (fullName.includes(',')) {
+            const t = fullName.split(',')
+            this.first = t[1]?.trim() ?? ''
+            this.last = t[0]?.trim() ?? ''
         } else {
-            let t = myName.split(' ')
+            const t = fullName.split(' ')
             this.last = t.splice(t.length - 1).join(' ')
             this.first = t.join(' ')
         }

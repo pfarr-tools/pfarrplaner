@@ -28,39 +28,42 @@
 
 <template>
     <div class="liturgy-item-reading-editor">
-        <form-input
+        <FormInput
             id="readingEditorTitle"
-            v-model="editedElement.title"
+            :model-value="editedElement.title ?? null"
             label="Titel im Ablaufplan"
+            @update:model-value="editedElement.title = $event"
         />
-        <form-textarea
+        <FormTextarea
             v-model="editedElement.data.intro"
             label="Hinführung zur Lesung"
             class="mb-1"
         />
-        <form-bible-reference-input
-            v-model="editedElement.data.reference"
+        <FormBibleReferenceInput
+            :model-value="editedElement.data.reference ?? null"
             :sources="textSources"
             :allow-own-version="true"
+            @update:model-value="editedElement.data.reference = $event"
         />
         <div
-            :key="editedElement.data.reference"
             v-if="
                 editedElement.data.reference
                     ? editedElement.data.reference.includes('[Eigener Text]')
                     : false
             "
+            :key="editedElement.data.reference"
         >
-            <form-textarea
+            <FormTextarea
                 v-model="editedElement.data.customText"
                 label="Eigener Text"
             />
-            <form-input
-                v-model="editedElement.data.customSource"
+            <FormInput
+                :model-value="editedElement.data.customSource ?? null"
                 label="Eigene Quellenangabe"
+                @update:model-value="editedElement.data.customSource = $event"
             />
         </div>
-        <form-check
+        <FormCheck
             v-model="editedElement.data.showInHandouts"
             label="Diese Lesung in Liedzetteln usw. mit ausgeben."
         />
@@ -68,8 +71,7 @@
 </template>
 
 <script>
-import TimeFields from './Elements/TimeFields'
-import FormBibleReferenceInput from '../../Ui/forms/FormBibleReferenceInput'
+import FormBibleReferenceInput from '../../Ui/forms/FormBibleReferenceInput.vue'
 import FormTextarea from '../../Ui/forms/FormTextarea.vue'
 import FormCheck from '../../Ui/forms/FormCheck.vue'
 import FormInput from '../../Ui/forms/FormInput.vue'
@@ -77,17 +79,25 @@ import { getTextSources } from '../../../libraries/TextSources'
 
 export default {
     name: 'ReadingEditor',
-    components: { FormInput, FormCheck, FormTextarea, FormBibleReferenceInput, TimeFields },
+    components: { FormInput, FormCheck, FormTextarea, FormBibleReferenceInput },
     props: {
-        element: Object,
-        service: Object,
+        element: {
+            /** @type {import('vue').PropType<import('../Types/LiturgyEditorTypes').LiturgyItem>} */
+            type: Object,
+            required: true,
+        },
+        service: {
+            /** @type {import('vue').PropType<import('../Types/LiturgyEditorTypes').Service>} */
+            type: Object,
+            required: true,
+        },
         agendaMode: {
             type: Boolean,
             default: false,
         },
     },
     data() {
-        var e = this.element
+        const e = this.element
 
         // initialize missing fields
         e.data = {
@@ -100,15 +110,12 @@ export default {
             ...e.data,
         }
 
-        let textSources = getTextSources(this.service)
+        const textSources = getTextSources(this.service)
 
         return {
             editedElement: e,
             textSources,
         }
-    },
-    mounted() {
-        if (this.editedElement.data.reference) this.updateFullText()
     },
     watch: {
         'editedElement.data.reference'() {
@@ -123,7 +130,15 @@ export default {
             }
         },
     },
+    mounted() {
+        if (this.editedElement.data.reference) this.updateFullText()
+    },
     methods: {
+        /**
+         * Lädt den Fulltext der ausgewählten Bibelstelle.
+         *
+         * @returns {void}
+         */
         updateFullText() {
             const ref = this.editedElement.data.reference
             if (!ref) return
@@ -132,14 +147,19 @@ export default {
                 return
             }
             const parts = ref.split('[')
-            const myReference = parts[0].trim()
-            const myVersion = parts.length > 1 ? parts[1].replace(']', '').trim() : ''
-            axios
+            const myReference = parts[0]?.trim() ?? ''
+            const myVersion = parts.length > 1 ? (parts[1]?.replace(']', '').trim() ?? '') : ''
+            window.axios
                 .get(route('bible.text', { reference: myReference, version: myVersion }))
                 .then((result) => {
                     this.editedElement.data.fullText = result.data.text
                 })
         },
+        /**
+         * Speichert die Änderungen am Ablaufelement.
+         *
+         * @returns {void}
+         */
         save: function () {
             this.$inertia.patch(
                 route('liturgy.item.update', {
@@ -147,7 +167,9 @@ export default {
                     block: this.element.liturgy_block_id,
                     item: this.element.id,
                 }),
-                this.element,
+                /** @type {import('@inertiajs/core').RequestPayload} */ (
+                    /** @type {unknown} */ (this.element)
+                ),
                 { preserveState: false },
             )
         },

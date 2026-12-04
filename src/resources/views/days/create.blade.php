@@ -103,7 +103,7 @@ new @endif
 @endsection
 
 @section('scripts')
-    <script>
+    <script nonce="{{ $cspNonce ?? '' }}">
         function selectDay(n) {
             $('.day').removeClass('selected');
             $('#day_' + n).addClass('selected');
@@ -161,7 +161,7 @@ new @endif
 @endsection
 
 @section('styles')
-    <style>
+    <style nonce="{{ $cspNonce ?? '' }}">
         .card-header {
             padding: 0px 4px !important;
         }

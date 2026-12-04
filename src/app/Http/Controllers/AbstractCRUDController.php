@@ -82,7 +82,7 @@ class AbstractCRUDController extends Controller
         $user = Auth::user();
         abort_unless($user instanceof User, 401);
 
-        return $collection->map(function ($item) use ($user) {
+        return $collection->map(function (AbstractModel $item) use ($user) {
             $item['canEdit'] = $user->can('update', $item);
             $item['editRoute'] = $item['canEdit'] ? route(
                 ($this->modelClass)::getSingleRouteName('web', 'edit'),
@@ -107,11 +107,11 @@ class AbstractCRUDController extends Controller
      */
     protected function getSingleModel(Request $request, $modelId = null, $relations = []): AbstractModel
     {
-        if (! ($id = $modelId)) {
+        if (! (bool) ($id = $modelId)) {
             if (! $request->has($this->modelName())) {
                 abort(404);
             }
-            $id = $request->get($this->modelName());
+            $id = $request->input($this->modelName());
         }
 
         return ($this->modelClass)::with($relations)->whereKey($id)->firstOrFail();
@@ -172,7 +172,7 @@ class AbstractCRUDController extends Controller
         $newModel->fill($this->preFillNewModel($request));
         $data[($this->modelClass)::propKey()] = $newModel;
         if ($request->has('tab')) {
-            $data['tab'] = $request->get('tab');
+            $data['tab'] = $request->input('tab');
         }
 
         return Inertia::render(($this->modelClass)::getVuePath('editor'), $data);
@@ -207,7 +207,7 @@ class AbstractCRUDController extends Controller
         Gate::authorize('update', $model);
         $data = $this->getResourcesForEditor($request, $model);
         if ($request->has('tab')) {
-            $data['tab'] = $request->get('tab');
+            $data['tab'] = $request->input('tab');
         }
 
         return Inertia::render(($this->modelClass)::getVuePath('editor'),

@@ -32,10 +32,15 @@ namespace Database\Seeders;
 
 use Illuminate\Database\Seeder;
 
+/**
+ * Platzhalter-Seeder für Sitzreihen.
+ *
+ * Der Seeder legt derzeit keine Datensätze an; Sitzreihen werden in Tests über die SeatingRowFactory erzeugt.
+ */
 class SeatingRowSeeder extends Seeder
 {
     /**
-     * Run the database seeds.
+     * Führt das Seeding der Sitzreihen aus; aktuell ohne Datenbankänderung.
      *
      * @return void
      */

@@ -12,11 +12,11 @@
                     verwendet werden.
                 </p>
                 <p
-                    v-if="$page.props.errors?.link"
+                    v-if="$page.props.errors?.['link']"
                     class="text-danger"
                     role="alert"
                 >
-                    {{ $page.props.errors.link }}
+                    {{ $page.props.errors['link'] }}
                 </p>
                 <form @submit.prevent="confirm">
                     <button
@@ -53,6 +53,7 @@ export default {
                 window.route('login.link.confirm'),
                 {},
                 {
+                    /** Setzt den Verarbeitungsstatus nach Abschluss der Anfrage zurück. */
                     onFinish: () => {
                         this.processing = false
                     },

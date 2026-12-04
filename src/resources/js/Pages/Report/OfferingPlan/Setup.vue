@@ -28,8 +28,8 @@
 
 <template>
     <admin-layout title="Opferplan ausgeben">
-        <template v-slot:navbar-left>
-            <save-button
+        <template #navbar-left>
+            <SaveButton
                 label="Erstellen"
                 title="Opferplan ausgeben"
                 @click="renderReport"
@@ -40,31 +40,31 @@
             :action="route('reports.render', { report: 'offeringPlan' })"
             @submit.prevent="renderReport"
         >
-            <form-csrf-token />
-            <city-location-filter
-                :cities="cities"
-                :locations="locations"
+            <FormCsrfToken />
+            <CityLocationFilter
+                v-model:city-model-value="myCities"
+                v-model:location-model-value="myLocations"
+                :cities="filterCities"
+                :locations="filterLocations"
                 city-label="Opferplan für folgende Kirchengemeinden erstellen"
                 location-label="Auf folgende Orte beschränken"
                 location-placeholder="Leer lassen für alle Orte"
-                v-model:city-model-value="myCities"
-                v-model:location-model-value="myLocations"
             />
-            <form-date-range-picker
-                label="Zeitraum"
+            <FormDateRangePicker
                 v-model:from="myStart"
                 v-model:to="myEnd"
+                label="Zeitraum"
                 iso-date
             />
             <br />
-            <form-check
-                name="includeOfferingCounters"
+            <FormCheck
                 v-model="myIncludeOfferingCounters"
+                name="includeOfferingCounters"
                 label="Opferzähler mit ausgeben"
             />
-            <form-check
-                name="highlightEmpty"
+            <FormCheck
                 v-model="myHighlightEmpty"
+                name="highlightEmpty"
                 label="Fehlende Einträge hervorheben"
             />
         </form>
@@ -72,28 +72,69 @@
 </template>
 
 <script>
-import SaveButton from '../../../components/Ui/buttons/SaveButton'
-import FormCsrfToken from '../../../components/Ui/forms/FormCsrfToken'
-import FormDateRangePicker from '../../../components/Ui/forms/FormDateRangePicker'
+import SaveButton from '../../../components/Ui/buttons/SaveButton.vue'
+import FormCsrfToken from '../../../components/Ui/forms/FormCsrfToken.vue'
+import FormDateRangePicker from '../../../components/Ui/forms/FormDateRangePicker.vue'
 import FormCheck from '../../../components/Ui/forms/FormCheck.vue'
 import CityLocationFilter from '../../../components/Reports/CityLocationFilter.vue'
 import { submitReportForm } from '../../../helpers/submitReportForm'
+
+/** @typedef {string | number} FilterValue */
+/** @typedef {{ id?: FilterValue, city_id?: FilterValue, [key: string]: unknown }} FilterLocation */
+
+/**
+ * Liefert ein leeres Array als Standardwert für Options-Properties.
+ *
+ * @returns {Array<unknown>} Ein neues, leeres Array.
+ */
+const emptyArrayDefault = () => []
+
 export default {
     name: 'Setup',
-    props: ['cities', 'locations'],
     components: { CityLocationFilter, FormCheck, FormDateRangePicker, FormCsrfToken, SaveButton },
+    props: {
+        cities: {
+            /** @type { import('vue').PropType<unknown[]> } */
+            type: Array,
+            default: emptyArrayDefault,
+        },
+        locations: {
+            /** @type { import('vue').PropType<unknown[]> } */
+            type: Array,
+            default: emptyArrayDefault,
+        },
+    },
     data() {
         const reportYear = moment().startOf('year')
         if (moment().month() >= 6) reportYear.add(1, 'year')
+        const firstCity = /** @type {{ id: FilterValue } | undefined} */ (this.cities[0])
 
         return {
-            myCities: this.cities.length > 0 ? [this.cities[0].id] : null,
+            myCities: firstCity ? [firstCity.id] : null,
             myLocations: [],
             myStart: reportYear.clone(),
             myEnd: reportYear.clone().endOf('year'),
             myIncludeOfferingCounters: false,
             myHighlightEmpty: false,
         }
+    },
+    computed: {
+        /**
+         * Stellt die Städte in der vom Filter erwarteten Form bereit.
+         *
+         * @returns {FilterValue[]} Städte des Filters.
+         */
+        filterCities() {
+            return /** @type {FilterValue[]} */ (this.cities)
+        },
+        /**
+         * Stellt die Orte in der vom Filter erwarteten Form bereit.
+         *
+         * @returns {FilterLocation[]} Orte des Filters.
+         */
+        filterLocations() {
+            return /** @type {FilterLocation[]} */ (this.locations)
+        },
     },
     methods: {
         /** Submit the offering plan with the selected date range and filters. */

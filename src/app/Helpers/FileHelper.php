@@ -65,8 +65,9 @@ class FileHelper
         $icons = [
             'application/pdf' => 'fa-file-pdf',
         ];
+        $mimeType = Storage::mimeType($path);
 
-        return $icons[Storage::mimeType($path)] ?? 'fa-file';
+        return is_string($mimeType) ? ($icons[$mimeType] ?? 'fa-file') : 'fa-file';
     }
 
     /**

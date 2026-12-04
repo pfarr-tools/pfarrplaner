@@ -29,22 +29,28 @@
 <template>
     <div>
         <div
-            class="card mb-2"
             v-for="city in cities"
-            v-bind:key="city.id"
+            :key="city.id"
+            class="card mb-2"
         >
             <div class="card-body">
-                <h4 class="card-title">{{ city.name }}</h4>
+                <h4 class="card-title">
+                    {{ city.name }}
+                </h4>
             </div>
         </div>
     </div>
 </template>
 
 <script>
+import { typedApi } from './LiturgyEditor/Types/ApiClient.js'
+
+/** @typedef {import('./Calendar/calendarTypes').CalendarCity} CalendarCity */
+
 export default {
     data() {
         return {
-            cities: [],
+            cities: /** @type {CalendarCity[]} */ ([]),
         }
     },
 
@@ -53,10 +59,16 @@ export default {
     },
 
     methods: {
+        /**
+         * Lädt die Liste der Gemeinden.
+         *
+         * @param {string} [api_url] Alternative API-URL.
+         * @returns {void}
+         */
         getCities(api_url) {
-            api_url = api_url || '/api/cities'
-            this.$api()
-                .get(api_url)
+            const url = api_url || '/api/cities'
+            typedApi(this.$api)()
+                .get(url)
                 .then((response) => {
                     this.cities = response.data
                 })

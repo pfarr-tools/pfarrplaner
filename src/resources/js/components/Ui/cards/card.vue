@@ -27,12 +27,14 @@
   -->
 
 <template>
-    <div class="card"><slot /></div>
+    <div class="card">
+        <slot />
+    </div>
 </template>
 
 <script>
 export default {
-    name: 'card',
+    name: 'Card',
 }
 </script>
 

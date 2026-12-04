@@ -32,6 +32,9 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
+/**
+ * Ergänzt Gottesdienste um Bekanntmachungen und einen Text für die Kollekte.
+ */
 class AddAnnouncementsAndOfferingTextToServices extends Migration
 {
     /**

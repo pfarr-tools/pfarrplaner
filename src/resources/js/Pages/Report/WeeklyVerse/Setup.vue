@@ -28,8 +28,8 @@
 
 <template>
     <admin-layout title="Liste der Wochensprüche erstellen">
-        <template v-slot:navbar-left>
-            <save-button
+        <template #navbar-left>
+            <SaveButton
                 label="Erstellen"
                 title="Liste der Wochensprüche erstellen"
                 @click="renderReport"
@@ -40,11 +40,11 @@
             :action="route('reports.render', { report: 'weeklyVerse' })"
             @submit.prevent="renderReport"
         >
-            <form-csrf-token />
-            <form-date-range-picker
-                label="Von"
+            <FormCsrfToken />
+            <FormDateRangePicker
                 v-model:from="myStart"
                 v-model:to="myEnd"
+                label="Von"
                 iso-date
             />
         </form>
@@ -52,26 +52,20 @@
 </template>
 
 <script>
-import SaveButton from '../../../components/Ui/buttons/SaveButton'
-import FormSelectize from '../../../components/Ui/forms/FormSelectize'
-import FormCsrfToken from '../../../components/Ui/forms/FormCsrfToken'
-import FormInput from '../../../components/Ui/forms/FormInput'
-import FormDateRangePicker from '../../../components/Ui/forms/FormDateRangePicker'
-import FormCheck from '../../../components/Ui/forms/FormCheck'
+import SaveButton from '../../../components/Ui/buttons/SaveButton.vue'
+import FormCsrfToken from '../../../components/Ui/forms/FormCsrfToken.vue'
+import FormDateRangePicker from '../../../components/Ui/forms/FormDateRangePicker.vue'
 import { submitReportForm } from '../../../helpers/submitReportForm'
 export default {
     name: 'Setup',
     components: {
-        FormCheck,
         FormDateRangePicker,
-        FormInput,
         FormCsrfToken,
-        FormSelectize,
         SaveButton,
     },
     data() {
-        let myStart = moment().startOf('month').add(1, 'month')
-        let myEnd = moment().endOf('year')
+        const myStart = moment().startOf('month').add(1, 'month')
+        const myEnd = moment().endOf('year')
 
         return {
             myStart,

@@ -27,36 +27,59 @@
   -->
 
 <template>
-    <liturgy-sheet-configuration-form
+    <LiturgySheetConfigurationForm
         :service="service"
         :sheet="sheet"
     >
         <fieldset>
             <legend>Lieder</legend>
-            <form-check
-                label="Wo möglich, Noten abdrucken"
+            <FormCheck
                 v-model="myConfig.renderMusic"
+                label="Wo möglich, Noten abdrucken"
                 name="config[renderMusic]"
             />
-            <form-check
-                label="Verse beim Notendruck kombinieren"
+            <FormCheck
                 v-model="myConfig.renderMusic"
+                label="Verse beim Notendruck kombinieren"
                 name="config[mergeVerses]"
             />
         </fieldset>
-    </liturgy-sheet-configuration-form>
+    </LiturgySheetConfigurationForm>
 </template>
 
 <script>
-import LiturgySheetConfigurationForm from './LiturgySheetConfigurationForm'
-import FormCheck from '../../Ui/forms/FormCheck'
+import LiturgySheetConfigurationForm from './LiturgySheetConfigurationForm.vue'
+import FormCheck from '../../Ui/forms/FormCheck.vue'
+
+/**
+ * Konfiguration des Liederblatts.
+ *
+ * @typedef {Object} SongSheetConfig
+ * @property {boolean|number} [renderMusic] Noten abdrucken, wo möglich.
+ * @property {boolean|number} [mergeVerses] Verse beim Notendruck kombinieren.
+ */
+
 export default {
     name: 'SongSheetLiturgySheetConfiguration',
     components: { FormCheck, LiturgySheetConfigurationForm },
-    props: ['service', 'sheet'],
+    props: {
+        service: {
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
+            type: Object,
+            default: undefined,
+        },
+        sheet: {
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
+            type: Object,
+            default: undefined,
+        },
+    },
     data() {
+        const sheet = /** @type {{ config: SongSheetConfig }} */ (
+            /** @type {unknown} */ (this.sheet)
+        )
         return {
-            myConfig: this.sheet.config,
+            myConfig: sheet.config,
         }
     },
 }

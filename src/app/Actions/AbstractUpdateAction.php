@@ -30,4 +30,10 @@
 
 namespace App\Actions;
 
+/**
+ * Basisklasse für Aktionen, die die Daten eines bestehenden Modells ändern.
+ *
+ * Sie kennzeichnet Änderungsaktionen und überlässt die Validierung und das
+ * Speichern der geänderten Werte den konkreten Ableitungen.
+ */
 abstract class AbstractUpdateAction extends AbstractAction {}

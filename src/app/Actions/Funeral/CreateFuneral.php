@@ -21,10 +21,21 @@ use App\Models\Rites\Funeral;
 use App\Models\Service;
 use Illuminate\Support\Facades\Gate;
 
+/**
+ * Legt eine neue Bestattung mit den Standardwerten des Gottesdienstes an.
+ *
+ * Der Gottesdienst wird aus den Eingaben ermittelt und die Anlege-Berechtigung
+ * dafür geprüft. Nach dem Speichern wird ein CreatedFuneral-Ereignis ausgelöst.
+ */
 class CreateFuneral extends AbstractCreateAction implements CreatesFunerals
 {
     use NormalizesFuneralData;
 
+    /**
+     * Gibt keine eigene Zielroute zurück.
+     *
+     * Nach dem Anlegen einer Bestattung wird die Übersicht des Starts verwendet.
+     */
     public function redirectTo(): string
     {
         return '';

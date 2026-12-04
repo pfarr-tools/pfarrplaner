@@ -28,8 +28,8 @@
 
 <template>
     <admin-layout title="Freud & Leid für den Gemeindebrief erstellen">
-        <template v-slot:navbar-left>
-            <save-button
+        <template #navbar-left>
+            <SaveButton
                 label="Erstellen"
                 title="Freud & Leid für den Gemeindebrief erstellen"
                 @click="renderReport"
@@ -40,27 +40,27 @@
             :action="route('reports.render', { report: 'rites' })"
             @submit.prevent="renderReport"
         >
-            <form-csrf-token />
-            <form-selectize
+            <FormCsrfToken />
+            <FormSelectize
+                v-model="myCities"
                 name="includeCities[]"
                 label="Folgende Kirchengemeinden mit einbeziehen"
-                v-model="myCities"
                 :options="cities"
                 multiple
             />
             <h4>Kausalien</h4>
-            <form-date-range-picker
-                label="Auflisten von"
+            <FormDateRangePicker
                 v-model:from="myStart"
                 v-model:to="myEnd"
+                label="Auflisten von"
                 iso-date
             />
             <hr />
             <h4>Nächste Tauftermine</h4>
-            <form-date-range-picker
-                label="Auflisten von"
+            <FormDateRangePicker
                 v-model:from="myBaptismDatesStart"
                 v-model:to="myBaptismDatesEnd"
+                label="Auflisten von"
                 name-from="baptismDatesStart"
                 name-to="baptismDatesEnd"
                 iso-date
@@ -70,19 +70,40 @@
 </template>
 
 <script>
-import SaveButton from '../../../components/Ui/buttons/SaveButton'
-import FormSelectize from '../../../components/Ui/forms/FormSelectize'
-import FormCsrfToken from '../../../components/Ui/forms/FormCsrfToken'
-import FormInput from '../../../components/Ui/forms/FormInput'
-import FormDateRangePicker from '../../../components/Ui/forms/FormDateRangePicker'
+import SaveButton from '../../../components/Ui/buttons/SaveButton.vue'
+import FormSelectize from '../../../components/Ui/forms/FormSelectize.vue'
+import FormCsrfToken from '../../../components/Ui/forms/FormCsrfToken.vue'
+import FormDateRangePicker from '../../../components/Ui/forms/FormDateRangePicker.vue'
 import { submitReportForm } from '../../../helpers/submitReportForm'
+/**
+ * Liefert ein leeres Array als Standardwert für Options-Properties.
+ *
+ * @returns {Array<unknown>} Ein neues, leeres Array.
+ */
+const emptyArrayDefault = () => []
+
+/**
+ * Kirchengemeinde in der Auswahlliste.
+ *
+ * @typedef {Object} CityOption
+ * @property {number|string} id Kennung der Kirchengemeinde.
+ */
+
 export default {
     name: 'Setup',
-    props: ['cities'],
-    components: { FormDateRangePicker, FormInput, FormCsrfToken, FormSelectize, SaveButton },
+    components: { FormDateRangePicker, FormCsrfToken, FormSelectize, SaveButton },
+    props: {
+        cities: {
+            /** @type { import('vue').PropType<unknown[]> } */
+            type: Array,
+            default: emptyArrayDefault,
+        },
+    },
     data() {
+        /** @type {CityOption[]} */
+        const cities = /** @type {CityOption[]} */ (/** @type {unknown} */ (this.cities))
         return {
-            myCities: this.cities.length ? [this.cities[0].id] : null,
+            myCities: cities.length ? [/** @type {CityOption} */ (cities[0]).id] : null,
             myStart: moment().subtract(3, 'month').startOf('month'),
             myEnd: moment().startOf('month').subtract(1, 'day'),
             myBaptismDatesStart: moment().startOf('month').add(1, 'month'),

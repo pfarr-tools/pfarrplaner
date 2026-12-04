@@ -41,6 +41,13 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 
+/**
+ * Legt einen neuen Veranstaltungsort einer Kirchengemeinde an.
+ *
+ * Die Eingaben werden validiert, die Kirchengemeinde ermittelt und die
+ * Anlege-Berechtigung für sie geprüft. Nach dem Speichern wird ein
+ * CreatedLocation-Ereignis ausgelöst.
+ */
 class CreateLocation extends AbstractCreateAction implements CreatesLocations
 {
     /** @var City */

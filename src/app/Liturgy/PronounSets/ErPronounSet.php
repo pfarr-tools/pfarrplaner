@@ -30,6 +30,11 @@
 
 namespace App\Liturgy\PronounSets;
 
+/**
+ * Stellt die männliche Fürwortvariante mit er, sein und ihm für Platzhalter in Texten bereit.
+ *
+ * Die Zuordnung umfasst auch Verwandtschaftsbezeichnungen und Formen des Verstorbenen.
+ */
 class ErPronounSet extends AbstractPronounSet
 {
     protected $label = 'er/sein/ihm/ihn';

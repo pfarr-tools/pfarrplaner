@@ -28,50 +28,51 @@
 
 <template>
     <div class="song-edit-pane">
-        <tab-headers>
-            <tab-header
+        <TabHeaders>
+            <TabHeader
                 id="home"
                 :active-tab="activeTab"
                 title="Allgemeines"
                 :switch-handler="true"
                 @tab="activeTab = $event"
             />
-            <tab-header
+            <TabHeader
                 id="text"
                 :active-tab="activeTab"
                 title="Text"
                 :switch-handler="true"
                 @tab="activeTab = $event"
             />
-            <tab-header
+            <TabHeader
                 id="songbooks"
                 :active-tab="activeTab"
                 title="Liederbücher"
                 :switch-handler="true"
                 @tab="activeTab = $event"
             />
-        </tab-headers>
-        <tabs>
-            <tab
+        </TabHeaders>
+        <Tabs>
+            <Tab
                 id="home"
                 :active-tab="activeTab"
             >
-                <form-input
+                <FormInput
+                    :model-value="mySong.song.title ?? null"
                     label="Titel des Lieds"
-                    v-model="song.song.title"
+                    @update:model-value="mySong.song.title = $event"
                 />
-                <form-textarea
+                <FormTextarea
+                    v-model="mySong.song.copyrights"
                     label="Copyrights"
-                    v-model="song.song.copyrights"
                 />
-            </tab>
-            <tab
+            </Tab>
+            <Tab
                 id="text"
                 :active-tab="activeTab"
             >
-                <form-textarea
+                <FormTextarea
+                    v-model="mySong.song.refrain"
                     label="Kehrvers"
-                    v-model="song.song.refrain"
                     placeholder="Leer lassen, wenn es keinen Kehrvers gibt"
                 />
                 <div class="row">
@@ -83,34 +84,35 @@
                     </div>
                 </div>
                 <div
-                    v-for="(verse, verseKey, verseIndex) in song.song.verses"
+                    v-for="(verse, verseKey) in mySong.song.verses"
+                    :key="verseKey"
                     class="mb-2"
                 >
                     <div class="row">
                         <div class="col-1">
-                            <form-input
-                                :id="`songPaneVerseNumber${verseIndex}`"
-                                label=""
+                            <FormInput
+                                :id="`songPaneVerseNumber${verseKey}`"
                                 v-model="verse.number"
+                                label=""
                             />
                         </div>
                         <div class="col-10">
-                            <form-textarea
-                                :id="`songPaneVerseText${verseIndex}`"
-                                label=""
+                            <FormTextarea
+                                :id="`songPaneVerseText${verseKey}`"
                                 v-model="verse.text"
+                                label=""
                             />
                             <div class="form-check-inline">
                                 <input
-                                    type="checkbox"
                                     v-model="verse.refrain_before"
+                                    type="checkbox"
                                 />
                                 &nbsp;Kehrvers vor dieser Strophe
                             </div>
                             <div class="form-check-inline">
                                 <input
-                                    type="checkbox"
                                     v-model="verse.refrain_after"
+                                    type="checkbox"
                                 />
                                 &nbsp;Kehrvers nach dieser Strophe
                             </div>
@@ -121,9 +123,9 @@
                         >
                             <button
                                 class="btn btn-sm btn-danger"
-                                @click.prevent="deleteVerse(verseKey)"
+                                @click.prevent="deleteVerse(Number(verseKey))"
                             >
-                                <span class="mdi mdi-delete"></span>
+                                <span class="mdi mdi-delete" />
                             </button>
                         </div>
                     </div>
@@ -137,46 +139,82 @@
                         Strophe hinzufügen
                     </button>
                 </div>
-            </tab>
-            <tab
+            </Tab>
+            <Tab
                 id="songbooks"
                 :active-tab="activeTab"
             >
-                <songbook-list v-model="song.song.songbooks" />
-            </tab>
-        </tabs>
+                <SongbookList v-model="mySong.song.songbooks" />
+            </Tab>
+        </Tabs>
     </div>
 </template>
 
 <script>
-import SongbookList from './SongbookList'
-import TabHeaders from '../../../Ui/tabs/tabHeaders'
-import TabHeader from '../../../Ui/tabs/tabHeader'
-import Tabs from '../../../Ui/tabs/tabs'
-import Tab from '../../../Ui/tabs/tab'
-import FormInput from '../../../Ui/forms/FormInput'
-import FormTextarea from '../../../Ui/forms/FormTextarea'
+import SongbookList from './SongbookList.vue'
+import TabHeaders from '../../../Ui/tabs/tabHeaders.vue'
+import TabHeader from '../../../Ui/tabs/tabHeader.vue'
+import Tabs from '../../../Ui/tabs/tabs.vue'
+import Tab from '../../../Ui/tabs/tab.vue'
+import FormInput from '../../../Ui/forms/FormInput.vue'
+import FormTextarea from '../../../Ui/forms/FormTextarea.vue'
+
+/**
+ * Lied mit den im Editor bearbeiteten Feldern.
+ *
+ * @typedef {import('../../Types/LiturgyEditorTypes').Song & {
+ *   songbooks: import('../../Types/LiturgyEditorTypes').EditableSongbook[]
+ * }} EditableSong
+ */
+
+/**
+ * Datenstruktur des Lied-Editors.
+ *
+ * @typedef {{ song: EditableSong }} SongEditData
+ */
+
 export default {
     name: 'SongEditPane',
-    props: ['song'],
     components: { FormTextarea, FormInput, Tab, Tabs, TabHeader, TabHeaders, SongbookList },
+    props: {
+        song: {
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
+            type: Object,
+            required: true,
+        },
+    },
     data() {
+        /** @type {SongEditData} */
+        const song = /** @type {SongEditData} */ (/** @type {unknown} */ (this.song))
         return {
             activeTab: 'home',
+            mySong: {
+                ...song,
+                song: {
+                    ...song.song,
+                    verses: (song.song.verses ?? []).map((verse) => ({ ...verse })),
+                },
+            },
         }
     },
     methods: {
         addVerse() {
-            this.song.song.verses.push({
+            this.mySong.song.verses.push({
                 id: -1,
-                number: this.song.song.verses.length + 1,
+                number: this.mySong.song.verses.length + 1,
                 text: '',
                 refrain_before: false,
                 refrain_after: false,
             })
         },
+        /**
+         * Löscht die Strophe am angegebenen Index.
+         *
+         * @param {number} verseIndex Index der zu löschenden Strophe.
+         * @returns {void}
+         */
         deleteVerse(verseIndex) {
-            this.song.song.verses.splice(verseIndex, 1)
+            this.mySong.song.verses.splice(verseIndex, 1)
         },
     },
 }

@@ -28,16 +28,17 @@
 
 <template>
     <admin-layout title="Lieder">
-        <template v-slot:navbar-left>
-            <nav-button
+        <template #navbar-left>
+            <NavButton
                 type="success"
                 icon="mdi mdi-plus"
                 title="Lied hinzufügen"
                 :href="route('admin.songs.create')"
-                >Neues Lied</nav-button
             >
+                Neues Lied
+            </NavButton>
         </template>
-        <dataset
+        <Dataset
             v-slot="{ ds }"
             :ds-data="searchableSongs"
             ds-sort-by="title"
@@ -48,14 +49,14 @@
                 :data-page-count="ds.dsPagecount"
             >
                 <div class="col-md-6 mb-2 mb-md-0">
-                    <dataset-search
-                        ds-search-placeholder="Suchen..."
+                    <DatasetSearch
                         ref="search"
+                        ds-search-placeholder="Suchen..."
                         autofocus
                     />
                 </div>
                 <div class="col-md-5 text-end">
-                    <dataset-show class="float-right" />
+                    <DatasetShow class="float-right" />
                 </div>
             </div>
             <div class="row">
@@ -66,15 +67,16 @@
                                 <tr>
                                     <th>Referenz</th>
                                     <th>Titel</th>
-                                    <th></th>
+                                    <th />
                                 </tr>
                             </thead>
-                            <dataset-item tag="tbody">
-                                <template #default="{ row, rowIndex }">
+                            <DatasetItem tag="tbody">
+                                <template #default="{ row }">
                                     <tr>
                                         <td class="text-small">
                                             <div
                                                 v-for="songbook in row.songbooks || []"
+                                                :key="songbook.code || songbook.name"
                                                 :title="
                                                     songbook.name +
                                                     (songbook.pivot.reference
@@ -84,6 +86,7 @@
                                             >
                                                 <img
                                                     v-if="songbook.image"
+                                                    alt=""
                                                     style="max-height: 1em"
                                                     :src="
                                                         route(
@@ -101,7 +104,7 @@
                                         </td>
                                         <td>{{ row.title }}</td>
                                         <td class="text-end">
-                                            <nav-button
+                                            <NavButton
                                                 class="btn-sm"
                                                 type="light"
                                                 icon="mdi mdi-music-note-eighth"
@@ -110,7 +113,7 @@
                                                 force-no-text
                                                 :href="route('liturgy.song.musiceditor', row.id)"
                                             />
-                                            <nav-button
+                                            <NavButton
                                                 class="btn-sm"
                                                 type="primary"
                                                 icon="mdi mdi-pencil"
@@ -119,7 +122,7 @@
                                                 force-no-text
                                                 :href="route('admin.song.edit', row.id)"
                                             />
-                                            <nav-button
+                                            <NavButton
                                                 class="btn-sm"
                                                 type="danger"
                                                 icon="mdi mdi-delete"
@@ -131,7 +134,7 @@
                                         </td>
                                     </tr>
                                 </template>
-                            </dataset-item>
+                            </DatasetItem>
                         </table>
                     </div>
                 </div>
@@ -139,23 +142,22 @@
             <div
                 class="d-flex flex-md-row flex-column justify-content-between align-items-center border-top pt-2"
             >
-                <dataset-info class="mb-2 mb-md-0" />
-                <dataset-pager />
+                <DatasetInfo class="mb-2 mb-md-0" />
+                <DatasetPager />
             </div>
-        </dataset>
+        </Dataset>
     </admin-layout>
 </template>
 
 <script>
 import { Dataset, DatasetItem, DatasetSearch } from 'vue-dataset'
-import DatasetInfo from '../../../components/Ui/dataset/DatasetInfo'
-import DatasetShow from '../../../components/Ui/dataset/DatasetShow'
-import DatasetPager from '../../../components/Ui/dataset/DatasetPager'
-import NavButton from '../../../components/Ui/buttons/NavButton'
+import DatasetInfo from '../../../components/Ui/dataset/DatasetInfo.vue'
+import DatasetShow from '../../../components/Ui/dataset/DatasetShow.vue'
+import DatasetPager from '../../../components/Ui/dataset/DatasetPager.vue'
+import NavButton from '../../../components/Ui/buttons/NavButton.vue'
 
 export default {
     name: 'Index',
-    props: ['songs'],
     components: {
         NavButton,
         Dataset,
@@ -165,9 +167,20 @@ export default {
         DatasetSearch,
         DatasetShow,
     },
+    props: {
+        songs: {
+            /** @type { import('vue').PropType<unknown[]> } */
+            type: Array,
+            /** Liefert eine leere Liste als Standardwert. */
+            default: () => [],
+        },
+    },
     computed: {
         searchableSongs() {
-            return (this.songs || []).map((song) => {
+            /** @type {Array<{ id: number | string, title?: string, alt_eg?: string, songbooks?: Array<{ code?: string, name?: string, pivot?: { reference?: string } }> }>} */
+            const songs = this.songs || []
+            return songs.map((song) => {
+                /** Gesangbuchverweise des Liedes als Suchtext. */
                 const songbookReferences = (song.songbooks || [])
                     .map((songbook) => {
                         return [
@@ -194,9 +207,15 @@ export default {
         },
     },
     methods: {
+        /**
+         * Löscht das gewählte Lied nach Rückfrage.
+         *
+         * @param {{ id: number | string }} song Zu löschendes Lied.
+         * @returns {void}
+         */
         deleteSong(song) {
             if (!confirm('Willst du wirklich das komplette Lied löschen?')) return
-            this.$inertia.delete(route('admin.song.destroy', song.id))
+            this.$inertia.delete(route('admin.song.destroy', [song.id]))
         },
     },
 }

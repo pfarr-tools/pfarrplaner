@@ -31,8 +31,8 @@
 namespace App\HomeScreen\Tabs;
 
 use App\Models\Leave\Absence;
-use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\Resources\Json\JsonResource;
 
 /** Home screen tab for absence requests. */
 class AbsenceRequestsHomeScreenTab extends AbstractHomeScreenTab
@@ -52,7 +52,10 @@ class AbsenceRequestsHomeScreenTab extends AbstractHomeScreenTab
     protected $approveQuery = null;
 
     /**
-     * @param  array<string, mixed>  $config  Tab configuration.\n     * @return void
+     * Baut beim Erzeugen des Reiters die Abfragen für beide Workflow-Stufen auf.
+     *
+     * @param  array<string, mixed>  $config  Konfiguration des Reiters.
+     * @return void
      */
     public function __construct($config = [])
     {
@@ -60,13 +63,21 @@ class AbsenceRequestsHomeScreenTab extends AbstractHomeScreenTab
         $this->buildQueries();
     }
 
+    /**
+     * Liefert den Titel des Reiters für zu bearbeitende Urlaubsanträge.
+     *
+     * @return string Angezeigter Titel.
+     */
     public function getTitle(): string
     {
         return parent::getTitle();
     }
 
     /**
-     * @param  array<string, mixed>  $data  View data.\n     * @return mixed
+     * Ergänzt die View-Daten um die zu prüfenden und zu genehmigenden Anträge.
+     *
+     * @param  array<string, mixed>  $data  Zusätzliche View-Daten.
+     * @return mixed Gerenderte Reiterinhalte.
      */
     public function getContent($data = [])
     {
@@ -77,7 +88,10 @@ class AbsenceRequestsHomeScreenTab extends AbstractHomeScreenTab
     }
 
     /**
-     * @param  array<string, mixed>  $data  Additional data.\n     * @return array<string, mixed>
+     * Ergänzt die Reiterdaten um beide Antragslisten und die Gesamtanzahl.
+     *
+     * @param  array<string, mixed>  $data  Zusätzliche Reiterdaten.
+     * @return array<string, mixed>|JsonResource Reiterdaten mit check, approve und count.
      */
     public function toArray($data = [])
     {
@@ -95,18 +109,17 @@ class AbsenceRequestsHomeScreenTab extends AbstractHomeScreenTab
      */
     public function buildQueries()
     {
-        $start = Carbon::now()->setTime(0, 0, 0);
-        $end = Carbon::now()->addMonth();
+        $userId = $this->user()->id;
 
-        $this->checkQuery = Absence::whereHas('user', function ($query) {
-            $query->whereHas('vacationAdmins', function ($query2) {
-                $query2->where('related_user_id', $this->user()->id);
+        $this->checkQuery = Absence::whereHas('user', function (Builder $query) use ($userId): void {
+            $query->whereHas('vacationAdmins', function (Builder $query2) use ($userId): void {
+                $query2->where('related_user_id', $userId);
             })->where('workflow_status', 0);
         });
         $this->approveQuery = Absence::with(['checkedBy'])
-            ->whereHas('user', function ($query) {
-                $query->whereHas('vacationApprovers', function ($query2) {
-                    $query2->where('related_user_id', $this->user()->id);
+            ->whereHas('user', function (Builder $query) use ($userId): void {
+                $query->whereHas('vacationApprovers', function (Builder $query2) use ($userId): void {
+                    $query2->where('related_user_id', $userId);
                 })->where('workflow_status', 1);
             });
     }

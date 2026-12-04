@@ -31,13 +31,13 @@
 namespace App\Reports;
 
 use App\Integrations\KonfiApp\KonfiAppIntegration;
+use App\Models\Places\City;
 use App\Models\Service;
 use App\Services\FileNameService;
 use Carbon\Carbon;
 use Exception;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\Factory;
-use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 use Inertia\Inertia;
@@ -87,7 +87,7 @@ class GiroCodeQRReport extends AbstractPDFDocumentReport
      */
     public function setup()
     {
-        $cities = $this->authenticatedUser()->writableCities->reject(function ($item) {
+        $cities = $this->authenticatedUser()->writableCities->reject(function (City $item): bool {
             return empty($item->iban);
         });
 
@@ -95,7 +95,7 @@ class GiroCodeQRReport extends AbstractPDFDocumentReport
     }
 
     /**
-     * @return RedirectResponse|mixed|string
+     * @return mixed Generated file response or a redirect when no services exist.
      *
      * @throws Exception
      */
@@ -157,7 +157,7 @@ class GiroCodeQRReport extends AbstractPDFDocumentReport
     public function single(Request $request)
     {
         /** @var int|string|null $serviceId */
-        $serviceId = $request->get('service');
+        $serviceId = $request->input('service');
         $service = Service::findOrFail((int) $serviceId);
         $services[$service->locationText()][] = $service;
         $city = $service->city;
@@ -165,7 +165,7 @@ class GiroCodeQRReport extends AbstractPDFDocumentReport
             abort(404);
         }
         $types = KonfiAppIntegration::get($city)->listEventTypes();
-        $copies = $request->get('copies', 1);
+        $copies = $request->input('copies', 1);
 
         return $this->sendToFile(
             $service->trueDate()->format('Ymd').' QR-Code.pdf',

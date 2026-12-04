@@ -33,7 +33,15 @@ namespace App\HomeScreen\Tabs;
 use App\Models\Rites\Wedding;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\Resources\Json\JsonResource;
 
+/**
+ * Startbildschirm-Reiter für anstehende Trauungen.
+ *
+ * Unterstützt die Filter für eigene Trauungen, absteigende Sortierung und das
+ * Ausblenden bereits bearbeiteter Einträge. Die Abfrage wird beim Erzeugen
+ * des Reiters aufgebaut.
+ */
 class WeddingsHomeScreenTab extends AbstractHomeScreenTab
 {
     protected $title = 'Trauungen';
@@ -46,7 +54,10 @@ class WeddingsHomeScreenTab extends AbstractHomeScreenTab
     protected $query = null;
 
     /**
-     * @param  array<string, mixed>  $config  Tab configuration.\n     * @return void
+     * Setzt die Filterkonfiguration und baut die Trauungsabfrage auf.
+     *
+     * @param  array<string, mixed>  $config  Konfiguration des Reiters.
+     * @return void
      */
     public function __construct($config = [])
     {
@@ -55,9 +66,17 @@ class WeddingsHomeScreenTab extends AbstractHomeScreenTab
         $this->query = $this->buildQuery();
     }
 
+    /**
+     * Liefert den Titel des Trauungs-Reiters.
+     *
+     * Mit der Konfiguration mine wird „Meine Trauungen“ statt „Trauungen“
+     * zurückgegeben.
+     *
+     * @return string Angezeigter Titel.
+     */
     public function getTitle(): string
     {
-        if ($this->config['mine']) {
+        if ((bool) $this->config['mine']) {
             return 'Meine Trauungen';
         }
 
@@ -73,7 +92,10 @@ class WeddingsHomeScreenTab extends AbstractHomeScreenTab
     }
 
     /**
-     * @param  array<string, mixed>  $data  View data.\n     * @return mixed
+     * Ergänzt die View-Daten um die anstehenden Trauungen.
+     *
+     * @param  array<string, mixed>  $data  Zusätzliche View-Daten.
+     * @return mixed Gerenderte Reiterinhalte.
      */
     public function getContent($data = [])
     {
@@ -83,7 +105,10 @@ class WeddingsHomeScreenTab extends AbstractHomeScreenTab
     }
 
     /**
-     * @param  array<string, mixed>  $data  Additional data.\n     * @return array<string, mixed>
+     * Ergänzt die Reiterdaten um die Trauungen und deren Anzahl.
+     *
+     * @param  array<string, mixed>  $data  Zusätzliche Reiterdaten.
+     * @return array<string, mixed>|JsonResource Reiterdaten mit weddings und count.
      */
     public function toArray($data = [])
     {
@@ -103,33 +128,39 @@ class WeddingsHomeScreenTab extends AbstractHomeScreenTab
         $start = Carbon::now()->setTime(0, 0, 0);
         $end = Carbon::now()->addMonths(2);
 
-        $order = $this->config['newestFirst'] ? 'desc' : 'asc';
+        $order = (bool) $this->config['newestFirst'] ? 'desc' : 'asc';
+
+        $twoWeeksAgo = Carbon::now()->subWeeks(2);
+        $now = Carbon::now();
+        $user = $this->user();
+        $userId = $user->id;
+        $writableCityIds = $user->writableCities->pluck('id');
 
         $query = Wedding::with(['service'])
             ->select('weddings.*')
             ->join('services', 'weddings.service_id', 'services.id')
-            ->whereHas('service', function ($service) {
-                if (! $this->config['excludeProcessed']) {
-                    $service->startingFrom(Carbon::now()->subWeeks(2));
+            ->whereHas('service', function (Builder $service) use ($twoWeeksAgo, $now, $userId, $writableCityIds) {
+                if (! (bool) $this->config['excludeProcessed']) {
+                    $service->startingFrom($twoWeeksAgo);
                 } else {
-                    $service->where(function ($q) {
-                        $q->startingFrom(Carbon::now());
+                    $service->where(function (Builder $q) use ($now) {
+                        $q->startingFrom($now);
                         $q->orWhere('weddings.processed', '!=', 1);
                     });
                 }
-                if ($this->config['mine']) {
+                if ((bool) $this->config['mine']) {
                     $service->whereHas(
                         'participants',
-                        function ($query) {
-                            $query->where('user_id', $this->user()->id);
+                        function (Builder $query) use ($userId) {
+                            $query->where('user_id', $userId);
                         }
                     );
                 } else {
-                    $service->inCities($this->user()->writableCities->pluck('id'));
+                    $service->inCities($writableCityIds);
                 }
             })->orderBy('services.date', $order);
 
-        if ($this->config['excludeProcessed']) {
+        if ((bool) $this->config['excludeProcessed']) {
             $query->where('processed', '!=', 1);
         }
 

@@ -66,7 +66,8 @@ class ServiceUnitTest extends TestCase
         $service = Service::factory()->create();
         $this->assertCount(1, Service::all());
         $service->update(['description' => 'cool title']);
-        $this->assertEquals('cool title', Service::first()->description);
+        $service->refresh();
+        $this->assertEquals('cool title', $service->description);
     }
 
     /**
@@ -125,11 +126,14 @@ class ServiceUnitTest extends TestCase
      */
     public function test_service_can_have_title()
     {
+        /** @var array<string, mixed> $data */
         $data = Service::factory()->raw();
         $data['title'] = 'Cool title';
         $service = Service::create($data);
         $service->update(['slug' => $service->createSlug()]);
-        $this->assertEquals('Cool title', Service::first()->title);
+        $latest = Service::first();
+        self::assertNotNull($latest);
+        $this->assertEquals('Cool title', $latest->title);
     }
 
     public function test_service_has_city_relationship(): void
@@ -159,7 +163,9 @@ class ServiceUnitTest extends TestCase
         Service::factory()->create(['date' => $date->copy()->addDay()]);
         $results = Service::atDate($date)->get();
         $this->assertCount(1, $results);
-        $this->assertEquals($service->id, $results->first()->id);
+        $first = $results->first();
+        self::assertNotNull($first);
+        $this->assertEquals($service->id, $first->id);
     }
 
     public function test_scope_in_cities_and_locations_filters_by_city_and_location(): void
@@ -186,7 +192,9 @@ class ServiceUnitTest extends TestCase
         $results = Service::inCitiesAndLocations([$cityA->id, $cityB->id], [$locationA1->id])->get();
 
         $this->assertCount(1, $results);
-        $this->assertEquals($matching->id, $results->first()->id);
+        $first = $results->first();
+        self::assertNotNull($first);
+        $this->assertEquals($matching->id, $first->id);
     }
 
     public function test_scope_in_cities_and_locations_behaves_like_in_cities_when_locations_are_empty(): void

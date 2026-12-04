@@ -32,6 +32,11 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
+/**
+ * Ergänzt Trauungen um Angaben zu beiden Ehepartnern.
+ *
+ * Dazu gehören Geburtsdaten, Adressen, Dimissorialien, Genehmigungen sowie Musik, Geschenke, Blumen und Dokumentformat.
+ */
 class AddMoreFieldsToWeddings extends Migration
 {
     /**

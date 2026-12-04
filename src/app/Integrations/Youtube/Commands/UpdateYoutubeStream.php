@@ -39,6 +39,13 @@ use Google\Service\YouTube\Resource\LiveBroadcasts;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
 
+/**
+ * Konsolenbefehl zum Aktualisieren der YouTube-Stream-Schlüssel und Start-/Stopp-Optionen.
+ *
+ * Für jede Gemeinde wird der nächste Gottesdienst mit dem aktiven und alle folgenden mit dem
+ * passiven Schlüssel verknüpft. Sofern die Gemeinde automatischen Start und Stopp erlaubt,
+ * werden diese Optionen entsprechend gesetzt.
+ */
 class UpdateYoutubeStream extends Command
 {
     /**
@@ -94,18 +101,18 @@ class UpdateYoutubeStream extends Command
         foreach ($cities as $city) {
             $this->output('Checking livestreams for "'.$city->name.'"');
 
-            if ($city->youtube_active_stream_id == '') {
+            if (($city->youtube_active_stream_id ?? '') === '') {
                 $this->output('No active stream key defined for "'.$city->name.'".');
 
                 continue;
             }
 
-            if ($city->youtube_passive_stream_id == '') {
+            if (($city->youtube_passive_stream_id ?? '') === '') {
                 $this->output('No passive stream key defined for "'.$city->name.'".');
 
                 continue;
             }
-            $this->output('Keys: '.$city->youtube_active_stream_id.' (active) / '.$city->youtube_passive_stream_id.' (passive)');
+            $this->output('Keys: '.($city->youtube_active_stream_id ?? '').' (active) / '.($city->youtube_passive_stream_id ?? '').' (passive)');
 
             $services = Service::inCity($city)
                 ->where('youtube_url', '!=', '')
@@ -192,19 +199,22 @@ class UpdateYoutubeStream extends Command
             'id,contentDetails',
             ['id' => YoutubeHelper::getCode($service->youtube_url ?? '')]);
 
-        if (count($broadcasts->getItems())) {
+        if (count($broadcasts->getItems()) > 0) {
             /** @var \Google_Service_YouTube_LiveBroadcast $broadcast */
             $broadcast = $broadcasts->getItems()[0];
             $contentDetails = $broadcast->getContentDetails();
 
-            if (($contentDetails->getBoundStreamId() == ($active ? $city->youtube_passive_stream_id : $city->youtube_active_stream_id))
-                || ($contentDetails->getBoundStreamId() === null)) {
+            $boundStreamId = $contentDetails->getBoundStreamId();
+            $configuredStreamId = $active
+                ? ($city->youtube_passive_stream_id ?? '')
+                : ($city->youtube_active_stream_id ?? '');
+            if ($boundStreamId === null || $boundStreamId === $configuredStreamId) {
                 $this->output('Setting '.($active ? 'active' : 'passive').' stream key for service #'.$service->id);
                 $liveBroadcasts->bind($broadcast->getId(), 'id,snippet,status', ['streamId' => ($active ? $city->youtube_active_stream_id : $city->youtube_passive_stream_id)]);
             } else {
                 $this->output('Stream is not set to '.($active ? 'passive' : 'active').' key, but to '.$contentDetails->getBoundStreamId().' --> leaving it alone.');
             }
-            if ($city->youtube_auto_startstop) {
+            if ($city->youtube_auto_startstop === true) {
                 if (($contentDetails->getEnableAutoStart() != $autoStartStop) || ($contentDetails->getEnableAutoStop() != $autoStartStop)) {
                     $this->output('Enabling auto start/stop for service #'.$service->id);
                     $contentDetails->setEnableAutoStart((bool) $autoStartStop);

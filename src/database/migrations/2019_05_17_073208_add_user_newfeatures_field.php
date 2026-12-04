@@ -46,8 +46,7 @@ class AddUserNewfeaturesField extends Migration
     {
         Schema::table(
             'users',
-            function ($table) {
-                /** @var Blueprint $table */
+            function (Blueprint $table) {
                 $table->date('new_features')->nullable();
             }
         );
@@ -62,8 +61,7 @@ class AddUserNewfeaturesField extends Migration
     {
         Schema::table(
             'users',
-            function ($table) {
-                /** @var Blueprint $table */
+            function (Blueprint $table) {
                 $table->dropColumn('new_features');
             }
         );

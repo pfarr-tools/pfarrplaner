@@ -19,6 +19,7 @@ use Tests\AbstractModelUnitTest;
 
 class SeatingRowUnitTest extends AbstractModelUnitTest
 {
+    /** @var class-string<SeatingRow> Modellklasse dieses Unit-Tests. */
     protected $modelClass = SeatingRow::class;
 
     protected function setUp(): void

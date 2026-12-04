@@ -41,7 +41,9 @@ class BookingUnitTest extends TestCase
 
     public function test_booking_extends_abstract_model(): void
     {
-        $this->assertTrue(is_subclass_of(Booking::class, AbstractModel::class));
+        $parents = class_parents(Booking::class);
+        $this->assertIsArray($parents);
+        $this->assertContains(AbstractModel::class, $parents);
     }
 
     public function test_booking_controller_classes_exist(): void
@@ -62,7 +64,9 @@ class BookingUnitTest extends TestCase
         Event::fake();
 
         $service = Service::factory()->create();
-        $booking = app(Booking::getContractName('create'))->create($this->user, [
+        /** @var CreateBooking $createAction */
+        $createAction = app(Booking::getContractName('create'));
+        $booking = $createAction->create($this->user, [
             'service_id' => $service->id,
             'name' => 'Mustermann',
             'first_name' => 'Max',
@@ -83,7 +87,9 @@ class BookingUnitTest extends TestCase
         Event::fake();
 
         $booking = Booking::factory()->create();
-        $updated = app(Booking::getContractName('update'))->update($this->user, $booking, [
+        /** @var UpdateBooking $updateAction */
+        $updateAction = app(Booking::getContractName('update'));
+        $updated = $updateAction->update($this->user, $booking, [
             'name' => 'Musterfrau',
             'first_name' => 'Anna',
             'contact' => 'anna@example.com',
@@ -103,7 +109,9 @@ class BookingUnitTest extends TestCase
         Event::fake();
 
         $booking = Booking::factory()->create();
-        $result = app(Booking::getContractName('delete'))->delete($this->user, $booking);
+        /** @var DeleteBooking $deleteAction */
+        $deleteAction = app(Booking::getContractName('delete'));
+        $result = $deleteAction->delete($this->user, $booking);
 
         $this->assertTrue($result);
         $this->assertCount(0, Booking::all());

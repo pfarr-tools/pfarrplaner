@@ -30,6 +30,13 @@
 
 namespace App\Helpers;
 
+/**
+ * Liest Bildmaße und eingebettete IPTC-Metadaten aus Dateien auf dem lokalen Dateisystem.
+ *
+ * Die Methoden liefern bei fehlenden oder nicht lesbaren Dateien leere Werte statt Ausnahmen zu
+ * werfen, damit Bilder in Dokumenten und Exporten auch ohne vollständige Metadaten verwendet
+ * werden können.
+ */
 class ImageHelper
 {
     public const IPTC_OBJECT_NAME = '2#005';
@@ -196,7 +203,7 @@ class ImageHelper
     public static function getEmbeddedLicenseString($image, $withUrl = false)
     {
         $iptc = self::IPTC($image);
-        if (! count($iptc)) {
+        if (count($iptc) === 0) {
             return '';
         }
         if (! isset($iptc[self::IPTC_COPYRIGHT_STRING])) {

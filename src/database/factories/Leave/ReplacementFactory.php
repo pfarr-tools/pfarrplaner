@@ -40,6 +40,11 @@ class ReplacementFactory extends Factory
 {
     protected $model = Replacement::class;
 
+    /**
+     * Erzeugt eine Vertretung für eine Abwesenheit mit Beginn in ein bis zehn Tagen und einer Dauer von ein bis fünf Tagen.
+     *
+     * @return array<string, mixed> Attribute für eine Vertretung
+     */
     public function definition()
     {
         $from = Carbon::now()->addDays(fake()->numberBetween(1, 10));

@@ -71,17 +71,17 @@ class EmbedController extends Controller
      */
     public function embedByLocations(Request $request, $ids, $limit = 10)
     {
-        $ids = explode(',', $ids);
-        $title = $request->has('title') ? $request->get('title') : '';
+        $idList = explode(',', $ids);
+        $title = $request->has('title') ? $request->input('title') : '';
         $services = Service::with('location')
             ->startingFrom(Carbon::now()->setTime(0, 0, 0))
-            ->whereIn('location_id', $ids)
+            ->whereIn('location_id', $idList)
             ->where('hidden', '!=', 1)
             ->ordered()
             ->limit($limit)
             ->get();
 
-        return view('embed.services.table', compact('services', 'ids', 'title'));
+        return view('embed.services.table', ['services' => $services, 'ids' => $idList, 'title' => $title]);
     }
 
     /**
@@ -94,12 +94,12 @@ class EmbedController extends Controller
      */
     public function embedByCities(Request $request, $ids, $limit = 10)
     {
-        $ids = explode(',', $ids);
-        $title = $request->has('title') ? $request->get('title') : '';
-        $withStreaming = $request->get('withStreaming', false);
+        $idList = explode(',', $ids);
+        $title = $request->has('title') ? $request->input('title') : '';
+        $withStreaming = $request->input('withStreaming', false);
         $services = Service::with(['location', 'participants'])
             ->where('event_class', 'service')
-            ->inCities($ids)
+            ->inCities($idList)
             ->notHidden()
             ->startingFrom(Carbon::now()->setTime(0, 0, 0))
             ->doesntHave('funerals')
@@ -110,7 +110,13 @@ class EmbedController extends Controller
 
         $id = uniqid();
 
-        return view('embed.services.table', compact('services', 'ids', 'title', 'withStreaming', 'id'));
+        return view('embed.services.table', [
+            'services' => $services,
+            'ids' => $idList,
+            'title' => $title,
+            'withStreaming' => $withStreaming,
+            'id' => $id,
+        ]);
     }
 
     /**
@@ -123,19 +129,19 @@ class EmbedController extends Controller
      */
     public function embedCCByCities(Request $request, $ids, $limit = 5)
     {
-        $ids = explode(',', $ids);
-        $title = $request->has('title') ? $request->get('title') : '';
+        $idList = explode(',', $ids);
+        $title = $request->has('title') ? $request->input('title') : '';
         $services = Service::with('location', 'baptisms')
             ->notHidden()
             ->startingFrom(Carbon::now('Europe/Berlin')->setTime(0, 0, 0))
             ->where('cc', true)
-            ->inCities($ids)
+            ->inCities($idList)
             ->ordered()
             ->limit($limit)
             ->get();
 
         return response()
-            ->view('embed.services.ccTable', compact('services', 'ids', 'title'));
+            ->view('embed.services.ccTable', ['services' => $services, 'ids' => $idList, 'title' => $title]);
     }
 
     /**
@@ -171,17 +177,22 @@ class EmbedController extends Controller
      */
     public function embedByBaptismalServices(Request $request, User $user, $ids, $limit = 10, $maxBaptisms = 0)
     {
-        $ids = explode(',', $ids);
-        $title = $request->has('title') ? $request->get('title') : '';
+        $idList = explode(',', $ids);
+        $title = $request->has('title') ? $request->input('title') : '';
         $services = Service::with('location', 'baptisms')
             ->startingFrom(Carbon::now('Europe/Berlin')->setTime(0, 0, 0))
             ->where('baptism', true)
-            ->inCities($ids)
+            ->inCities($idList)
             ->ordered()
             ->limit($limit)
             ->get();
 
-        return view('embed.services.baptismalServices', compact('services', 'ids', 'title', 'maxBaptisms'));
+        return view('embed.services.baptismalServices', [
+            'services' => $services,
+            'ids' => $idList,
+            'title' => $title,
+            'maxBaptisms' => $maxBaptisms,
+        ]);
     }
 
     /**

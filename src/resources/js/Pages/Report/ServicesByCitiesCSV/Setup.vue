@@ -28,8 +28,8 @@
 
 <template>
     <admin-layout title="Liste der Gottesdienste für bestimmte Kirchengemeinden erstellen">
-        <template v-slot:navbar-left>
-            <save-button
+        <template #navbar-left>
+            <SaveButton
                 label="Erstellen"
                 title="Liste der Gottesdienste für bestimmte Kirchengemeinden erstellen"
                 @click="renderReport"
@@ -40,23 +40,23 @@
             :action="route('reports.render', { report: 'servicesByCitiesCSV' })"
             @submit.prevent="renderReport"
         >
-            <form-csrf-token />
-            <form-selectize
+            <FormCsrfToken />
+            <FormSelectize
+                v-model="myCities"
                 name="cities[]"
                 label="Kirchengemeinden"
-                v-model="myCities"
                 :options="cities"
                 multiple
             />
-            <form-check
+            <FormCheck
+                v-model="myFullLocation"
                 name="full_location"
                 label="Komplette Ortsangabe bei der Bezeichung des Gottesdienstortes"
-                v-model="myFullLocation"
             />
-            <form-date-range-picker
-                label="Von"
+            <FormDateRangePicker
                 v-model:from="myStart"
                 v-model:to="myEnd"
+                label="Von"
                 iso-date
             />
         </form>
@@ -64,32 +64,44 @@
 </template>
 
 <script>
-import SaveButton from '../../../components/Ui/buttons/SaveButton'
-import FormSelectize from '../../../components/Ui/forms/FormSelectize'
-import FormCsrfToken from '../../../components/Ui/forms/FormCsrfToken'
-import FormInput from '../../../components/Ui/forms/FormInput'
-import FormDateRangePicker from '../../../components/Ui/forms/FormDateRangePicker'
-import FormCheck from '../../../components/Ui/forms/FormCheck'
+import SaveButton from '../../../components/Ui/buttons/SaveButton.vue'
+import FormSelectize from '../../../components/Ui/forms/FormSelectize.vue'
+import FormCsrfToken from '../../../components/Ui/forms/FormCsrfToken.vue'
+import FormDateRangePicker from '../../../components/Ui/forms/FormDateRangePicker.vue'
+import FormCheck from '../../../components/Ui/forms/FormCheck.vue'
 import { submitReportForm } from '../../../helpers/submitReportForm'
+
+/** @typedef {{ id: string | number, [key: string]: unknown }} CityRecord */
+
 export default {
     name: 'Setup',
-    props: ['cities'],
     components: {
         FormCheck,
         FormDateRangePicker,
-        FormInput,
         FormCsrfToken,
         FormSelectize,
         SaveButton,
     },
+    props: {
+        cities: {
+            /** @type { import('vue').PropType<unknown[]> } */
+            type: Array,
+            /**
+             * Liefert als Standardwert eine leere Liste.
+             */
+            default: () => [],
+        },
+    },
     data() {
-        let myStart = moment().startOf('month').add(1, 'month')
-        let myEnd = moment().endOf('year')
+        const myStart = moment().startOf('month').add(1, 'month')
+        const myEnd = moment().endOf('year')
+        const cities = /** @type {CityRecord[]} */ (/** @type {unknown} */ (this.cities))
+        const firstCityId = cities[0]?.id
 
         return {
             myStart,
             myEnd,
-            myCities: this.cities.length ? [this.cities[0].id] : [],
+            myCities: firstCityId === undefined ? [] : [firstCityId],
             myFullLocation: true,
         }
     },

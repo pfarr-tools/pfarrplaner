@@ -15,9 +15,11 @@ namespace Tests\Feature;
 
 use App\Models\People\User;
 use App\Services\SecurityOnboardingService;
-use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
 use RoundlyConsulting\TwoFactor\Contracts\TwoFactorService;
 use Tests\TestCase;
@@ -36,16 +38,22 @@ final class SecurityOnboardingFeatureTest extends TestCase
         $service = app(SecurityOnboardingService::class);
 
         for ($login = 1; $login <= 4; $login++) {
-            $service->recordEmailLinkLogin($user->fresh());
-            self::assertTrue($service->shouldShow($user->fresh()));
-            $service->markShown($user->fresh());
+            $user->refresh();
+            $service->recordEmailLinkLogin($user);
+            $user->refresh();
+            self::assertTrue($service->shouldShow($user));
+            $user->refresh();
+            $service->markShown($user);
         }
 
-        $service->recordEmailLinkLogin($user->fresh());
-        self::assertFalse($service->shouldShow($user->fresh()));
+        $user->refresh();
+        $service->recordEmailLinkLogin($user);
+        $user->refresh();
+        self::assertFalse($service->shouldShow($user));
 
         $this->travel(14)->days();
-        self::assertTrue($service->shouldShow($user->fresh()));
+        $user->refresh();
+        self::assertTrue($service->shouldShow($user));
     }
 
     /**
@@ -67,8 +75,9 @@ final class SecurityOnboardingFeatureTest extends TestCase
 
         foreach ([$totpUser, $passkeyUser] as $user) {
             $service->recordEmailLinkLogin($user);
-            self::assertSame(0, $user->fresh()->security_onboarding_email_logins);
-            self::assertFalse($service->shouldShow($user->fresh()));
+            $user->refresh();
+            self::assertSame(0, $user->security_onboarding_email_logins);
+            self::assertFalse($service->shouldShow($user));
         }
     }
 
@@ -80,7 +89,8 @@ final class SecurityOnboardingFeatureTest extends TestCase
         $user = User::factory()->create(['is_official_user' => true]);
         $onboarding = app(SecurityOnboardingService::class);
         $onboarding->recordEmailLinkLogin($user);
-        self::assertTrue($onboarding->shouldShow($user->fresh()));
+        $user->refresh();
+        self::assertTrue($onboarding->shouldShow($user));
 
         $this->actingAs($user)
             ->get(route('home'))
@@ -119,30 +129,30 @@ final class SecurityOnboardingFeatureTest extends TestCase
         ]);
 
         $this->from(route('home'))
-            ->withHeader('Origin', config('app.url'))
+            ->withHeader('Origin', $this->applicationUrl())
             ->actingAs($user, 'api')
             ->getJson(route('api.calendar.month', ['date' => '2026-11']))
             ->assertRedirect(route('security.onboarding'));
-        self::assertTrue($user->fresh()->security_onboarding_last_shown_at->equalTo($lastShownAt));
+        self::assertTrue($this->lastShownAt($user)->equalTo($lastShownAt));
 
         $this->actingAs($user)
             ->get(route('home'))
             ->assertRedirect(route('security.onboarding'));
-        self::assertTrue($user->fresh()->security_onboarding_last_shown_at->equalTo($lastShownAt));
+        self::assertTrue($this->lastShownAt($user)->equalTo($lastShownAt));
 
         $this->get(route('security.onboarding'))->assertOk();
-        $shownAt = $user->fresh()->security_onboarding_last_shown_at;
+        $shownAt = $this->lastShownAt($user);
         self::assertTrue($shownAt->greaterThan($lastShownAt));
 
         $this->travel(1)->day();
         $this->get(route('security.onboarding'))->assertOk();
-        self::assertTrue($user->fresh()->security_onboarding_last_shown_at->equalTo($shownAt));
+        self::assertTrue($this->lastShownAt($user)->equalTo($shownAt));
     }
 
     /** Keep onboarding active for pending TOTP and release it only after valid confirmation. */
     public function test_totp_setup_must_be_confirmed_before_the_gate_releases(): void
     {
-        $this->withoutMiddleware(VerifyCsrfToken::class);
+        $this->withoutMiddleware(PreventRequestForgery::class);
         $user = User::factory()->create(['is_official_user' => true]);
         app(SecurityOnboardingService::class)->recordEmailLinkLogin($user);
 
@@ -159,10 +169,14 @@ final class SecurityOnboardingFeatureTest extends TestCase
 
         $setupResponse = $this->get(route('security.onboarding'));
         $setupResponse->assertOk();
-        $secret = $user->fresh()->twoFactorSecret();
+        self::assertNotNull(DB::table('users')->where('id', $user->getKey())->value('two_factor_secret'));
+        $user->refresh();
+        $secret = $user->twoFactorSecret();
+        self::assertIsString($secret);
         $code = app(TwoFactorService::class)->currentCode($secret);
         $this->postJson(route('user.two-factor.confirm'), ['code' => $code])->assertOk();
-        $this->actingAs($user->fresh())->get(route('home'))->assertOk();
+        $user->refresh();
+        $this->actingAs($user)->get(route('home'))->assertOk();
     }
 
     /** Protect the alternate Sanctum extranet middleware group as well as web and API. */
@@ -189,7 +203,7 @@ final class SecurityOnboardingFeatureTest extends TestCase
             ->assertRedirect(route('home'));
         $this->get(route('home'))->assertOk();
         $this->from(route('home'))
-            ->withHeader('Origin', config('app.url'))
+            ->withHeader('Origin', $this->applicationUrl())
             ->actingAs($user, 'api')
             ->getJson(route('api.calendar.month', ['date' => '2026-11']))
             ->assertOk();
@@ -203,5 +217,33 @@ final class SecurityOnboardingFeatureTest extends TestCase
         $this->actingAs($user)->post(route('logout'));
         $this->actingAs($user)->get(route('home'))
             ->assertRedirect(route('security.onboarding'));
+    }
+
+    /**
+     * Liefert die konfigurierte Anwendungs-URL für den Origin-Header.
+     *
+     * @return string Anwendungs-URL aus der Konfiguration.
+     */
+    private function applicationUrl(): string
+    {
+        $url = config('app.url');
+        self::assertIsString($url);
+
+        return $url;
+    }
+
+    /**
+     * Lädt den Account neu und liefert den persistierten Zeitpunkt der letzten Anzeige.
+     *
+     * @param  User  $user  Account, dessen Datenbankstand gelesen werden soll.
+     * @return Carbon Zeitpunkt der letzten Einblendung der Sicherheitserinnerung.
+     */
+    private function lastShownAt(User $user): Carbon
+    {
+        $user->refresh();
+        /** @var Carbon $lastShownAt Zeitpunkt aus der Datenbank. */
+        $lastShownAt = $user->security_onboarding_last_shown_at;
+
+        return $lastShownAt;
     }
 }

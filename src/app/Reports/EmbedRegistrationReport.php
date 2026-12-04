@@ -40,6 +40,7 @@ namespace App\Reports;
 use App\Http\CORS;
 use App\Models\Seating\Booking;
 use App\Models\Service;
+use App\Support\Seating\BookingSeatAllocator;
 use Carbon\Carbon;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\Factory;
@@ -101,19 +102,19 @@ class EmbedRegistrationReport extends AbstractEmbedReport
                 'singleService' => 'nullable|exists:services,id',
             ]
         );
-        $includeCities = $request->get('includeCities', []);
+        $includeCities = $request->input('includeCities', []);
         /** @var array<string> $includeCities */
         $includeCities = is_array($includeCities) ? $includeCities : [];
         $cities = implode(',', $includeCities);
-        $corsOriginValue = $request->get('cors-origin');
+        $corsOriginValue = $request->input('cors-origin');
         abort_unless(is_string($corsOriginValue), 400);
         $corsOrigin = CORS::formatUrl($corsOriginValue);
         $report = $this->getKey();
-        $singleDay = $request->get('singleDay', '');
+        $singleDay = $request->input('singleDay', '');
         if (! is_string($singleDay)) {
             $singleDay = '';
         }
-        $singleService = $request->get('singleService', '');
+        $singleService = $request->input('singleService', '');
         if ($singleDay != '') {
             $singleDay = $this->requireParsedDate(Carbon::createFromFormat('d.m.Y', $singleDay))->format('Y-m-d');
         }
@@ -128,19 +129,25 @@ class EmbedRegistrationReport extends AbstractEmbedReport
     }
 
     /**
-     * @return Response|Application|Factory|View|string
+     * Zeigt die öffentliche Anmeldebox und legt bei einem Formularaufruf eine Buchung an.
+     *
+     * Kapazitätsprüfung und Anlage laufen unter der Datenbanksperre des
+     * Gottesdienstes, damit parallele Anmeldungen keine Plätze doppelt vergeben.
+     *
+     * @param  Request  $request  Anfrage mit den Formulardaten der Anmeldung.
+     * @return Response|Application|Factory|View|string Gerenderte Einbettung.
      */
     public function embed(Request $request)
     {
-        $cities = $request->get('cities', []);
+        $cities = $request->input('cities', []);
         if (! is_array($cities)) {
             $cities = is_string($cities) ? explode(',', $cities) : [];
         }
 
-        $noScript = $request->get('noScript', 0);
-        $singleService = $request->get('singleService', '');
+        $noScript = $request->input('noScript', 0);
+        $singleService = $request->input('singleService', '');
 
-        $singleDay = $request->get('singleDay', '');
+        $singleDay = $request->input('singleDay', '');
         if (! is_string($singleDay)) {
             $singleDay = '';
         }
@@ -156,7 +163,7 @@ class EmbedRegistrationReport extends AbstractEmbedReport
         $success = new MessageBag;
 
         if ($request->has('name')) {
-            $data = Validator::make(
+            $validator = Validator::make(
                 $request->all(),
                 [
                     'name' => 'required|string',
@@ -167,16 +174,24 @@ class EmbedRegistrationReport extends AbstractEmbedReport
                     'service' => 'required|int:exists:services,id',
                 ]
             );
-            $errors = $data->errors();
+            $errors = $validator->errors();
             /** @var array{service: int|string, number: int|string, service_id?: int, code?: string} $data */
-            $data = $data->getData();
+            $data = $validator->getData();
             if (count($errors) == 0) {
-                $service = Service::findOrFail((int) $data['service']);
-                $test = $service->getSeatFinder()->find((int) $data['number']);
-                if ($test) {
-                    $data['service_id'] = $data['service'];
-                    $data['code'] = Booking::createCode();
-                    $booking = Booking::create($data);
+                /** @var BookingSeatAllocator $allocator Sperrt den Gottesdienst für Prüfung und Anlage. */
+                $allocator = app(BookingSeatAllocator::class);
+                /** @var Booking|null $booking Reservierte Buchung oder null bei fehlender Kapazität. */
+                $booking = $allocator->forService($data['service'], function (Service $service) use ($data): ?Booking {
+                    if (! $service->getSeatFinder()->find((int) $data['number'])) {
+                        return null;
+                    }
+                    $input = $data;
+                    $input['service_id'] = $service->id;
+                    $input['code'] = Booking::createCode();
+
+                    return Booking::create($input);
+                });
+                if ($booking !== null) {
                     $message = (($data['number'] == 1) ? 'Ihr Platz wurde ' : $data['number'].' Plätze wurden ')
                         .'erfolgreich reserviert. Falls eine individuelle Platzvergabe erfolgt, erfahren Sie am Eingang, '
                         .'wo genau Sie sitzen.';
@@ -188,7 +203,7 @@ class EmbedRegistrationReport extends AbstractEmbedReport
             }
         }
 
-        if ($singleService) {
+        if ((bool) $singleService) {
             $tmpServices = Service::with('day')->where('id', $singleService)->get();
         } else {
             $tmpServices = Service::where('needs_reservations', 1)
@@ -204,7 +219,7 @@ class EmbedRegistrationReport extends AbstractEmbedReport
             $services[$service->trueDate()->format('Ymd')][] = $service;
         }
 
-        $corsOrigin = $request->get('corsOrigin', '');
+        $corsOrigin = $request->input('corsOrigin', '');
         $report = $this->getKey();
         $url = route('report.embed', compact('report', 'corsOrigin', 'singleDay', 'singleService', 'noScript'));
 

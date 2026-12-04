@@ -31,13 +31,16 @@
 namespace App\Http\Resources\Calendar;
 
 use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Attributes\PreserveKeys;
 use Illuminate\Http\Resources\Json\ResourceCollection;
 use Illuminate\Support\Facades\DB;
 
+/**
+ * Bündelt die Service-IDs eines Kalendertages je Kirchengemeinde.
+ */
+#[PreserveKeys]
 class CalendarServiceIdCollectionResource extends ResourceCollection
 {
-    public bool $preserveKeys = true;
-
     /**
      * Transform the resource collection into an array.
      *

@@ -32,6 +32,13 @@ namespace App\StudyHelpers;
 
 use Illuminate\Support\Str;
 
+/**
+ * Liest Predigt- und Einführungslinks von daskirchenjahr.de.
+ *
+ * Die Einführungsseiten der Kirchenjahreszeiten werden ausgewertet und die Titel mit einer
+ * Übersetzungstabelle auf die Bezeichnungen des Pfarrplaners abgebildet, damit die Links
+ * dem passenden Kalendertag zugeordnet werden können.
+ */
 class DasKirchenjahrStudyHelper extends AbstractStudyHelper
 {
     public $title = 'Das Kirchenjahr';
@@ -40,7 +47,8 @@ class DasKirchenjahrStudyHelper extends AbstractStudyHelper
     protected $records = [];
 
     /**
-     * @param  array<string, mixed>  $data  Study helper input data.\n     * @return array<string, array<string, string>>
+     * @param  array<string, mixed>  $data  Study helper input data.
+     * @return array<string, array<string, string>>
      */
     public function read(array $data): array
     {
@@ -50,7 +58,7 @@ class DasKirchenjahrStudyHelper extends AbstractStudyHelper
             return [];
         }
         preg_match_all('/<A href="tag.php\?name=&zeit=(.*?)&typ=Einfuehrung/', $content, $matches);
-        $pages = collect($matches[1])->reject(function ($item) {
+        $pages = collect($matches[1])->reject(function (string $item) {
             return $item == 'Einleitung' || $item == 'Exkurs';
         });
         foreach ($pages as $page) {
@@ -139,7 +147,8 @@ class DasKirchenjahrStudyHelper extends AbstractStudyHelper
     }
 
     /**
-     * @param  array<string, mixed>  $data  Input data.\n     * @return array<string, string>
+     * @param  array<string, mixed>  $data  Input data.
+     * @return array<string, mixed>
      */
     public function getLinks(array $data): array
     {

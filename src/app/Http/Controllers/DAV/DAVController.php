@@ -42,8 +42,20 @@ use Sabre\DAV\Server;
 use Sabre\DAVACL\Plugin as DAVACLPlugin;
 use Sabre\DAVACL\PrincipalCollection;
 
+/**
+ * CalDAV-Endpunkt auf Basis von SabreDAV.
+ *
+ * Baut Principal- und Kalender-Backends auf, registriert Authentifizierung,
+ * CalDAV, ACL und Browser-Plugin und übergibt die Anfrage an den Sabre-Server.
+ */
 class DAVController extends Controller
 {
+    /**
+     * Verarbeitet die aktuelle DAV-Anfrage im Sabre-Server.
+     *
+     * Die HTTP-Antwort wird direkt vom Sabre-Server geschrieben, daher gibt
+     * diese Methode keinen Wert zurück.
+     */
     public function handle(): void
     {
         $authBackend = new AuthBackend;

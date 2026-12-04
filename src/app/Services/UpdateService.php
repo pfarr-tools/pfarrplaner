@@ -30,6 +30,13 @@
 
 namespace App\Services;
 
+/**
+ * Liefert die Commit-Kennung des ausgelieferten Quellstands.
+ *
+ * Der Wert wird über git rev-parse HEAD ermittelt und kann für
+ * Versionsangaben und Installationsprotokolle verwendet werden. Ohne
+ * verfügbare Git-Informationen wird null zurückgegeben.
+ */
 class UpdateService
 {
     /**

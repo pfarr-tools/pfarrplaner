@@ -23,6 +23,7 @@ use App\Models\Rites\Baptism;
 use App\Models\Service;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Testing\PendingCommand;
 use Tests\TestCase;
 
 class PapierkorbFeatureTest extends TestCase
@@ -175,8 +176,10 @@ class PapierkorbFeatureTest extends TestCase
             'deleted_at' => Carbon::now()->subDays(PapierkorbController::RETENTION_DAYS - 1),
         ]);
 
-        $this->artisan('trash:prune')
-            ->assertExitCode(0);
+        $pendingCommand = $this->artisan('trash:prune');
+        $this->assertInstanceOf(PendingCommand::class, $pendingCommand);
+        $pendingCommand->assertExitCode(0);
+        $pendingCommand->run();
 
         $this->assertDatabaseMissing('services', ['id' => $oldService->id]);
         $this->assertDatabaseHas('services', ['id' => $recentService->id]);

@@ -7,6 +7,8 @@ use Facebook\WebDriver\Remote\DesiredCapabilities;
 use Facebook\WebDriver\Remote\RemoteWebDriver;
 use Illuminate\Foundation\Testing\RefreshDatabaseState;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Env;
+use Laravel\Dusk\Browser;
 use Laravel\Dusk\TestCase as BaseTestCase;
 use RuntimeException;
 use Throwable;
@@ -122,8 +124,13 @@ abstract class DuskTestCase extends BaseTestCase
             'safebrowsing.enabled' => true,
         ]);
 
+        $driverUrl = $_ENV['DUSK_DRIVER_URL'] ?? 'http://localhost:9515';
+        if (! is_string($driverUrl) || $driverUrl === '') {
+            $driverUrl = 'http://localhost:9515';
+        }
+
         return RemoteWebDriver::create(
-            $_ENV['DUSK_DRIVER_URL'] ?? 'http://localhost:9515',
+            $driverUrl,
             DesiredCapabilities::chrome()->setCapability(
                 ChromeOptions::CAPABILITY, $options
             )
@@ -153,13 +160,20 @@ abstract class DuskTestCase extends BaseTestCase
         return base_path('tests/Browser/downloads');
     }
 
+    /**
+     * Entfernt die Dusk-SQLite-Datenbank vor dem ersten Browsertest eines Prozesses.
+     *
+     * setUpBeforeClass() läuft ohne Application-Container. Die Werte werden daher
+     * direkt aus der Environment gelesen, wie in DuskRunCommand::resetDuskDatabase().
+     */
     protected static function resetDuskDatabaseFile(): void
     {
-        if ((string) env('DB_CONNECTION') !== 'sqlite') {
+        $connection = Env::get('DB_CONNECTION');
+        if (! is_string($connection) || $connection !== 'sqlite') {
             return;
         }
 
-        $database = env('DB_DATABASE');
+        $database = Env::get('DB_DATABASE');
         if (! is_string($database) || $database === '') {
             return;
         }
@@ -171,9 +185,14 @@ abstract class DuskTestCase extends BaseTestCase
         }
     }
 
+    /**
+     * Persist the console log of every browser after a Dusk test.
+     *
+     * @param  Collection<int, Browser>  $browsers  Browsers whose console logs are stored.
+     */
     protected function storeConsoleLogsFor($browsers): void
     {
-        $browsers->each(function ($browser, $key) {
+        $browsers->each(function (Browser $browser, int $key): void {
             try {
                 $name = $this->getCallerName();
                 $browser->storeConsoleLog($name.'-'.$key);

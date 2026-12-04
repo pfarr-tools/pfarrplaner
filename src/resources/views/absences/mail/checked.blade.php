@@ -22,7 +22,7 @@ Antrag im Pfarrplaner öffnen
 Der Überprüfung wurde folgende Notiz beigefügt:
 
 @component('mail::panel')
-{!! $absence->admin_notes !!}
+{{ $absence->admin_notes }}
 @endcomponent
 @endif
 

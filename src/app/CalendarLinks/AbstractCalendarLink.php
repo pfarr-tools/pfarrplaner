@@ -81,7 +81,7 @@ class AbstractCalendarLink
     public function __construct()
     {
         $this->data['key'] = $this->getKey();
-        if ($x = request()->get('includeHidden', 0)) {
+        if ((bool) ($x = request()->input('includeHidden', 0))) {
             $this->data['includeHidden'] = $x;
         }
         if (Auth::user() !== null) {
@@ -91,16 +91,31 @@ class AbstractCalendarLink
         }
     }
 
+    /**
+     * Ermittelt den Schlüssel des Kalenderlinks aus dem Klassennamen.
+     *
+     * @return string Schlüssel ohne Namensraum und ohne Suffix "CalendarLink".
+     */
     public function getKey(): string
     {
         return lcfirst(strtr(get_class($this), ['CalendarLink' => '', 'App\\s\\' => '', 'App\\CalendarLinks\\' => '']));
     }
 
+    /**
+     * Liefert den Anzeigetitel des Kalenderlinks.
+     *
+     * @return string Titel für die Auswahl in der Benutzeroberfläche.
+     */
     public function getTitle(): string
     {
         return $this->title;
     }
 
+    /**
+     * Liefert die Beschreibung des Kalenderlinks.
+     *
+     * @return string Erläuterung des Inhalts und Zwecks des Kalenderlinks.
+     */
     public function getDescription(): string
     {
         return $this->description;
@@ -111,7 +126,7 @@ class AbstractCalendarLink
      */
     public function setupRoute()
     {
-        return route('ical.setup', ['key' => $this->getKey(), 'includeHidden' => request()->get('includeHidden', 0)]);
+        return route('ical.setup', ['key' => $this->getKey(), 'includeHidden' => request()->input('includeHidden', 0)]);
     }
 
     /**

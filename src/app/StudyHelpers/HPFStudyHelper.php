@@ -32,6 +32,12 @@ namespace App\StudyHelpers;
 
 use Illuminate\Support\Str;
 
+/**
+ * Liest Predigtlinks aus dem Heidelberger Predigtforum.
+ *
+ * Die Einträge werden aus der Tabellenstruktur der Startseite extrahiert und mit Datum,
+ * Titel und Referenz als Linktext nach Datum gruppiert.
+ */
 class HPFStudyHelper extends AbstractStudyHelper
 {
     public $title = 'Heidelberger Predigtforum';

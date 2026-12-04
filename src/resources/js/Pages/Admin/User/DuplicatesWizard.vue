@@ -29,7 +29,7 @@
 <template>
     <admin-layout title="Doppelte Personeneinträge finden">
         <template #navbar-left>
-            <save-button @click="fixDuplicates" />
+            <SaveButton @click="fixDuplicates" />
         </template>
 
         <div
@@ -49,26 +49,26 @@
                                         : 'mdi mdi-account-question-outline text-secondary'
                                 "
                                 class="me-1"
-                            ></span>
+                            />
                             Behalten
                         </div>
                         <div class="mb-2">
-                            <form-input
-                                class="mb-1"
+                            <FormInput
                                 :id="`duplicateTitle${person.id}`"
                                 v-model="person.editTitle"
+                                class="mb-1"
                                 placeholder="Titel (z.B. Pfarrer, Dr.)"
                             />
                             <div class="row g-2 mb-1">
                                 <div class="col-sm-6">
-                                    <form-input
+                                    <FormInput
                                         :id="`duplicateFirstName${person.id}`"
                                         v-model="person.editFirstName"
                                         placeholder="Vorname"
                                     />
                                 </div>
                                 <div class="col-sm-6">
-                                    <form-input
+                                    <FormInput
                                         :id="`duplicateLastName${person.id}`"
                                         v-model="person.editLastName"
                                         placeholder="Nachname"
@@ -115,9 +115,9 @@
                         >
                             <div class="me-2 mt-1">
                                 <input
-                                    type="checkbox"
                                     :id="'dup-' + dup.id"
                                     v-model="dup.selected"
+                                    type="checkbox"
                                 />
                             </div>
                             <label
@@ -132,7 +132,7 @@
                                             : 'mdi mdi-account-question-outline text-secondary'
                                     "
                                     class="me-1"
-                                ></span>
+                                />
                                 <strong>{{ dup.fullNameText }}</strong>
                                 <small class="d-block">
                                     <span
@@ -155,7 +155,7 @@
                                 </small>
                             </label>
                         </div>
-                        <form-selectize
+                        <FormSelectize
                             :key="'add-dup-' + person.id + '-' + person.duplicates.length"
                             :options="availableFor(person)"
                             placeholder="Weiteres Duplikat hinzufügen..."
@@ -167,7 +167,7 @@
         </div>
 
         <hr />
-        <form-selectize
+        <FormSelectize
             :key="'add-to-list-' + people.length"
             label="Zur Liste hinzufügen"
             :options="availableUsers"
@@ -177,21 +177,46 @@
 </template>
 
 <script>
-import FormSelectize from '../../../components/Ui/forms/FormSelectize'
+import FormSelectize from '../../../components/Ui/forms/FormSelectize.vue'
 import FormInput from '../../../components/Ui/forms/FormInput.vue'
-import SaveButton from '../../../components/Ui/buttons/SaveButton'
+import SaveButton from '../../../components/Ui/buttons/SaveButton.vue'
 
 export default {
     name: 'DuplicatesWizard',
-    props: { possibleDuplicates: Array, withoutDuplicates: Array },
     components: { SaveButton, FormSelectize, FormInput },
+    props: {
+        possibleDuplicates: {
+            /** @type {import('vue').PropType<import('./UserTypes').DuplicateUser[]>} */
+            type: Array,
+            /**
+             * Liefert als Standardwert eine leere Liste.
+             */
+            default: () => [],
+        },
+        withoutDuplicates: {
+            /** @type {import('vue').PropType<import('./UserTypes').DuplicateUser[]>} */
+            type: Array,
+            /**
+             * Liefert als Standardwert eine leere Liste.
+             */
+            default: () => [],
+        },
+    },
+    /**
+     * Erzeugt den bearbeitbaren Zustand der Duplikatliste.
+     *
+     * @returns {{ people: import('./UserTypes').WizardPerson[] }} Bearbeitbare Personenliste.
+     */
     data() {
         const people = this.possibleDuplicates.map((person) => ({
             ...person,
             editTitle: person.title || '',
             editFirstName: person.first_name || '',
             editLastName: person.last_name || '',
-            duplicates: Object.values(person.duplicates).map((d) => ({ ...d, selected: true })),
+            duplicates: (person.duplicates || []).map((d) => ({
+                ...d,
+                selected: true,
+            })),
         }))
         return { people }
     },
@@ -206,22 +231,40 @@ export default {
         },
     },
     methods: {
-        availableFor() {
+        /**
+         * Liefert die für eine Person noch verfügbaren Duplikate.
+         *
+         * @param {import('./UserTypes').WizardPerson} _person Person, für die Duplikate gesucht werden.
+         * @returns {import('./UserTypes').DuplicateUser[]} Verfügbare Benutzerkonten.
+         */
+        availableFor(/** @type {import('./UserTypes').WizardPerson} */ _person) {
             return this.availableUsers
         },
+        /**
+         * Fügt ein ausgewähltes Duplikat zur Zusammenführung hinzu.
+         *
+         * @param {import('./UserTypes').WizardPerson} person Zielperson.
+         * @param {number | string} id Primärschlüssel des Duplikats.
+         * @returns {void}
+         */
         addDuplicateToPerson(person, id) {
-            const user = this.withoutDuplicates.find((u) => u.id == id)
+            const user = this.withoutDuplicates.find((u) => String(u.id) === String(id))
             if (user && !this.usedIds.has(user.id)) {
                 person.duplicates.push({
                     ...user,
                     selected: true,
-                    fullNameText: user.fullNameText,
                     duplicates: [],
                 })
             }
         },
+        /**
+         * Fügt ein weiteres Benutzerkonto zur Bearbeitungsliste hinzu.
+         *
+         * @param {number | string} id Primärschlüssel des Benutzerkontos.
+         * @returns {void}
+         */
         addUserToList(id) {
-            const user = this.withoutDuplicates.find((u) => u.id == id)
+            const user = this.withoutDuplicates.find((u) => String(u.id) === String(id))
             if (user && !this.usedIds.has(user.id)) {
                 this.people.push({
                     ...user,
@@ -233,6 +276,7 @@ export default {
             }
         },
         fixDuplicates() {
+            /** @type {import('./UserTypes').FixGroup[]} */
             const groups = []
             this.people.forEach((person) => {
                 const selectedSources = person.duplicates.filter((d) => d.selected).map((d) => d.id)

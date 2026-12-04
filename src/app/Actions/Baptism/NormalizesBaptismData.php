@@ -33,12 +33,22 @@ namespace App\Actions\Baptism;
 use App\Models\People\User;
 use App\Models\Places\City;
 use App\Models\Service;
+use App\Traits\ParsesGermanDatesTrait;
 use Carbon\Carbon;
 use DateTimeInterface;
 use Illuminate\Validation\ValidationException;
 
+/**
+ * Bereitet Taufdaten für die Validierung und Speicherung vor.
+ *
+ * Das Trait ergänzt fehlende Standardwerte, überträgt die Kirchengemeinde aus
+ * dem Gottesdienst, prüft die Schreibrechte und wandelt deutsche Datums- und
+ * Uhrzeitangaben in die Datenbankdarstellung um.
+ */
 trait NormalizesBaptismData
 {
+    use ParsesGermanDatesTrait;
+
     /**
      * @param  array<string, mixed>  $input
      * @return array<string, mixed>
@@ -51,7 +61,7 @@ trait NormalizesBaptismData
 
         if (! isset($input['city_id']) && ! empty($input['service_id']) && is_scalar($input['service_id'])) {
             $service = Service::find((int) $input['service_id']);
-            if ($service) {
+            if ($service !== null) {
                 $input['city_id'] = $service->city_id;
             }
         }
@@ -133,48 +143,6 @@ trait NormalizesBaptismData
         $input['appointment'] = $this->parseDateTime($input['appointment'] ?? null);
 
         return $input;
-    }
-
-    /**
-     * @param  mixed  $value
-     */
-    protected function parseDate($value): ?Carbon
-    {
-        if (! $value) {
-            return null;
-        }
-        if ($value instanceof Carbon) {
-            return $value;
-        }
-
-        /** @var string|int|float|DateTimeInterface $value */
-        if (is_scalar($value) && preg_match('/^\d{2}\.\d{2}\.\d{4}$/', (string) $value)) {
-            return Carbon::createFromFormat('d.m.Y', (string) $value);
-        }
-
-        return Carbon::parse($value);
-    }
-
-    /**
-     * @param  mixed  $value
-     */
-    protected function parseDateTime($value): ?Carbon
-    {
-        if (! $value) {
-            return null;
-        }
-        if ($value instanceof Carbon) {
-            return $value;
-        }
-
-        /** @var string|int|float|DateTimeInterface $value */
-        if (is_scalar($value) && preg_match('/^\d{2}\.\d{2}\.\d{4} \d{2}:\d{2}$/', (string) $value)) {
-            $parsed = Carbon::createFromFormat('d.m.Y H:i', (string) $value, 'Europe/Berlin');
-
-            return ($parsed ?: Carbon::parse($value, 'Europe/Berlin'))->setTimezone('UTC');
-        }
-
-        return Carbon::parse($value, 'Europe/Berlin')->setTimezone('UTC');
     }
 
     /**

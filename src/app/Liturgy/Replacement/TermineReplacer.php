@@ -35,11 +35,24 @@ use App\Imports\OPEventsImport;
 use App\Models\Service;
 use App\Tools\StringTool;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
 
+/**
+ * Ersetzt den Platzhalter für Termine durch eine Vorschau der Gottesdienste und Veranstaltungen der kommenden Woche.
+ *
+ * Bestattungen werden aus der Vorschau ausgeschlossen.
+ */
 class TermineReplacer extends AbstractReplacer
 {
     protected $description = 'Setzt automatisch die tagesaktuelle Terminvorschau ein.';
 
+    /**
+     * Erzeugt die Terminvorschau vom Gottesdiensttag bis zum nächsten Sonntag.
+     *
+     * Kalender und Gemeindetermine werden mit den Gottesdiensten der Stadt zusammengeführt.
+     *
+     * @return string Termintext mit Zeilenumbrüchen
+     */
     protected function getReplacementText(): string
     {
         $service = $this->service;
@@ -56,7 +69,7 @@ class TermineReplacer extends AbstractReplacer
             ->whereDoesntHave('funerals')
             ->whereHas(
                 'day',
-                function ($query) use ($service, $serviceDate, $city, $nextWeek) {
+                function (Builder $query) use ($service, $serviceDate, $city, $nextWeek): void {
                     $query->where('date', '>=', $serviceDate);
                     $query->where('date', '<=', $nextWeek);
                     $query->where('city_id', $city->id);
@@ -84,7 +97,7 @@ class TermineReplacer extends AbstractReplacer
             foreach ($eventsArray as $event) {
                 /** @var Carbon $eventStart */
                 $eventStart = is_array($event) ? $event['start'] : $event->trueDate();
-                $dateFormat = $ctr ? '%A, %d. %B' : '%A, %d. %B %Y';
+                $dateFormat = $ctr !== 0 ? 'dddd, D. MMMM' : 'dddd, D. MMMM YYYY';
                 $done = false;
 
                 if (is_array($event)) {
@@ -105,16 +118,14 @@ class TermineReplacer extends AbstractReplacer
 
                         $text .= $this->renderParagraph(
                             ($serviceDate->format('Ymd') == $eventStart->format('Ymd')) ?
-                                'Heute' : (string) strftime($dateFormat, $eventStart->getTimestamp())
+                                'Heute' : Carbon::parse($eventStart)->setTimezone('Europe/Berlin')->isoFormat($dateFormat)
                         );
                     }
 
                     if (is_array($event)) {
+                        $eventTime = Carbon::parse($eventStart)->setTimezone('Europe/Berlin')->format('H.i').' Uhr';
                         $text .= $this->renderParagraph(
-                            (isset($event['allDay']) && $event['allDay']) ? '' : strftime(
-                                '%H.%M Uhr',
-                                $eventStart->getTimestamp()
-                            )."\t".trim(
+                            (isset($event['allDay']) && $event['allDay']) ? '' : $eventTime."\t".trim(
                                 StringTool::sanitizeXMLString(
                                     $event['title']
                                 ).' ('.StringTool::sanitizeXMLString($event['place']).')'
@@ -122,7 +133,7 @@ class TermineReplacer extends AbstractReplacer
                         );
                     } else {
                         $description = $event->descriptionText();
-                        $description = $description ? ' mit '.$description : '';
+                        $description = $description !== '' ? ' mit '.$description : '';
                         // take care of ampersands
                         $description = (string) preg_replace('/&(?![A-Za-z0-9#]{1,7};)/', '&amp;', $description);
                         $text .= $this->renderParagraph(
@@ -132,7 +143,7 @@ class TermineReplacer extends AbstractReplacer
                         );
 
                         // add children's church
-                        if ($event->cc) {
+                        if ($event->cc === true) {
                             $childChurchStart = Carbon::createFromFormat(
                                 'Y-m-d H:i',
                                 $event->trueDate()->format('Y-m-d').' '.(string) ($event->cc_alt_time ?? $event->time)
@@ -145,7 +156,7 @@ class TermineReplacer extends AbstractReplacer
                         }
                     }
 
-                    if ((isset($event['allDay']) && $event['allDay'])) {
+                    if ((isset($event['allDay']) && (bool) $event['allDay'])) {
                         $text .= $this->renderParagraph();
                     }
 

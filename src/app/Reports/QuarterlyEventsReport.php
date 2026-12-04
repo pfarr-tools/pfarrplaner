@@ -136,12 +136,16 @@ class QuarterlyEventsReport extends AbstractWordDocumentReport
             $section->addText('');
         }
 
+        // Fehlende Seitenmaße werden als 0 behandelt, damit die Tabellenbreite immer numerisch bleibt.
+        $pageWidth = ($sectionStyle->getPageSizeW() ?? 0)
+            - ($sectionStyle->getMarginLeft() ?? 0)
+            - ($sectionStyle->getMarginRight() ?? 0);
+
         $this->wordDocument->addTableStyle(
             'table',
             [
                 'unit' => 'dxa',
-                'width' => $sectionStyle->getPageSizeW() - $sectionStyle->getMarginLeft(
-                ) - $sectionStyle->getMarginRight(),
+                'width' => $pageWidth,
                 'borderSize' => 6,
                 'borderColor' => '000000',
                 'cellMargin' => Converter::cmToTwip(0.2),
@@ -159,16 +163,16 @@ class QuarterlyEventsReport extends AbstractWordDocumentReport
         $organistLabel = config('labels.organist');
         /** @var string $sacristanLabel */
         $sacristanLabel = config('labels.sacristan');
-        if ($request->get('includePastor')) {
+        if ((bool) $request->input('includePastor')) {
             $table->addCell()->addText($pastorLabel, ['bold' => true]);
         }
-        if ($request->get('includeOrganist')) {
+        if ((bool) $request->input('includeOrganist')) {
             $table->addCell()->addText($organistLabel, ['bold' => true]);
         }
-        if ($request->get('includeSacristan')) {
+        if ((bool) $request->input('includeSacristan')) {
             $table->addCell()->addText($sacristanLabel, ['bold' => true]);
         }
-        if ($request->get('includeDescription')) {
+        if ((bool) $request->input('includeDescription')) {
             $table->addCell()->addText('Hinweise', ['bold' => true]);
         }
 
@@ -177,16 +181,16 @@ class QuarterlyEventsReport extends AbstractWordDocumentReport
                 $table->addRow();
                 $table->addCell()->addText($service->trueDate()?->isoFormat('dd, DD. MMMM') ?? '');
                 $table->addCell()->addText($service->timeText());
-                if ($request->get('includePastor')) {
+                if ((bool) $request->input('includePastor')) {
                     $table->addCell()->addText($service->participantsText('P'));
                 }
-                if ($request->get('includeOrganist')) {
+                if ((bool) $request->input('includeOrganist')) {
                     $table->addCell()->addText($service->participantsText('O'));
                 }
-                if ($request->get('includeSacristan')) {
+                if ((bool) $request->input('includeSacristan')) {
                     $table->addCell()->addText($service->participantsText('M'));
                 }
-                if ($request->get('includeDescription')) {
+                if ((bool) $request->input('includeDescription')) {
                     $table->addCell()->addText(htmlspecialchars($service->descriptionText()));
                 }
             }
@@ -197,12 +201,12 @@ class QuarterlyEventsReport extends AbstractWordDocumentReport
             $section->addText(str_replace("\n", '<w:br />', $data['notes2']));
         }
 
-        if ($request->get('includeContact')) {
-            if ($x = $user->office) {
+        if ((bool) $request->input('includeContact')) {
+            if (($x = $user->office) !== null && $x !== '') {
                 $data[] = $x;
             }
             $data[] = $user->fullName();
-            if ($x = $user->phone) {
+            if (($x = $user->phone) !== null && $x !== '') {
                 $data[] = 'Tel. '.$x;
             }
             $data[] = $user->email;
@@ -219,9 +223,9 @@ class QuarterlyEventsReport extends AbstractWordDocumentReport
             ['size' => 7]
         );
 
-        $user->setSetting('quarterly_events_report_title', $request->get('title', ''));
-        $user->setSetting('quarterly_events_report_notes1', $request->get('notes1', ''));
-        $user->setSetting('quarterly_events_report_notes2', $request->get('notes2', ''));
+        $user->setSetting('quarterly_events_report_title', $request->input('title', ''));
+        $user->setSetting('quarterly_events_report_notes1', $request->input('notes1', ''));
+        $user->setSetting('quarterly_events_report_notes2', $request->input('notes2', ''));
 
         return $this->sendToBrowser(
             FileNameService::make(

@@ -34,7 +34,7 @@
                 Ziehen Sie Gemeinden zwischen den Listen, um Spalten ein- oder auszublenden und ihre
                 Reihenfolge festzulegen.
             </p>
-            <calendar-control-city-sort :cities="cities" />
+            <CalendarControlCitySort :cities="cities" />
         </div>
 
         <div class="calendar-settings-section">
@@ -56,7 +56,7 @@
                             ? 'mdi-check-circle'
                             : 'mdi-checkbox-blank-circle-outline'
                     "
-                ></span>
+                />
                 <span class="calendar-settings-toggle-body">
                     <strong>Details zur Kinderkirche anzeigen</strong>
                     <small
@@ -77,18 +77,49 @@ export default {
     components: {
         CalendarControlCitySort,
     },
-    props: ['date', 'cities'],
-    inject: ['settings'],
+    inject: {
+        injectedSettings: {
+            from: 'settings',
+            /** Verwendet leere Einstellungen, wenn kein Provider Werte bereitstellt. */
+            default: () => ({}),
+        },
+    },
+    props: {
+        date: {
+            /** @type { import('vue').PropType<string> } */
+            type: String,
+            default: '',
+        },
+        cities: {
+            /** @type {import('vue').PropType<import('../calendarTypes').CalendarCity[]>} */
+            type: Array,
+            /** Ohne übergebene Städte bleibt die Auswahl anfangs leer. */
+            default: () => [],
+        },
+    },
+    emits: ['setSetting'],
     data() {
+        const pageProps = /** @type {import('../calendarTypes').CalendarPageProps} */ (
+            /** @type {unknown} */ (this.$page.props)
+        )
         return {
-            user: this.$page.props.currentUser.data,
-            mySettings: this.settings,
+            user: pageProps.currentUser.data,
+            mySettings: /** @type {{ show_cc_details?: boolean | number }} */ (
+                /** @type {unknown} */ (this['injectedSettings'])
+            ),
         }
     },
     methods: {
+        /**
+         * Emeritt und speichert eine Kalender-Einstellung.
+         *
+         * @param {string} key Schlüssel der Einstellung.
+         * @param {unknown} value Neuer Wert der Einstellung.
+         * @returns {void}
+         */
         setSetting(key, value) {
             this.$emit('setSetting', { key, value })
-            axios.post(route('setting.set', { user: this.user.id, key: key }), {
+            window.axios.post(route('setting.set', { user: this.user.id, key: key }), {
                 value: value,
             })
         },

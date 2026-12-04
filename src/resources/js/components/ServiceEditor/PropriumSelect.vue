@@ -31,10 +31,21 @@ import FormSelectize from '../Ui/forms/FormSelectize.vue'
 
 export default {
     name: 'PropriumSelect',
-    emits: ['update:modelValue'],
     components: { FormSelectize },
-    props: ['modelValue', 'label'],
+    props: {
+        modelValue: {
+            /** @type { import('vue').PropType<string | number | null> } */
+            type: [String, Number],
+            default: null,
+        },
+        label: {
+            type: String,
+            default: '',
+        },
+    },
+    emits: ['update:modelValue'],
     data() {
+        /** @type {Record<string, string>} */
         const codes = {
             '1ADV': '1. Advent',
             '1NCF': '1. So. n. Christfest',
@@ -149,7 +160,7 @@ export default {
             VORL: 'Vorletzter Sonntag d. Kj.',
         }
 
-        let myItems = []
+        const myItems = []
         for (const codeKey in codes) {
             for (let i = 1; i <= 6; i++) {
                 myItems.push({
@@ -174,12 +185,12 @@ export default {
 </script>
 
 <template>
-    <form-selectize
+    <FormSelectize
+        v-model="myValue"
         :label="label"
         :options="myItems"
         :settings="settings"
-        v-model="myValue"
-        @update:modelValue="$emit('update:modelValue', $event)"
+        @update:model-value="$emit('update:modelValue', $event)"
     >
         <template #option="{ option }">
             <div class="proprium-option">
@@ -191,7 +202,7 @@ export default {
                 {{ value.title }} <span class="text-muted"> (Lesejahr {{ value.year }})</span>
             </div>
         </template>
-    </form-selectize>
+    </FormSelectize>
 </template>
 
 <style scoped>

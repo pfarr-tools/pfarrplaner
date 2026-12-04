@@ -20,7 +20,7 @@
                         @endif
                     </td>
                     <td>{{ $booking->number }}</td>
-                    <td>{!! nl2br($booking->contact) !!}@if ($booking->email)
+                    <td>{{ \App\Support\SafeHtmlText::withLineBreaks($booking->contact) }}@if ($booking->email)
                             <br />{{ $booking->email }}
                         @endif
                     </td>

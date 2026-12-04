@@ -44,7 +44,7 @@
     <div id="newAttachments">
     </div>
     <div class="form-group">
-        <button class="btn btn-secondary btn-sm" onclick="addAttachmentRow(); return false;"><span
+        <button type="button" class="btn btn-secondary btn-sm" data-add-attachment-row><span
                 class="fa fa-plus"></span> Zeile hinzufügen</button>
     </div>
 @endcomponent

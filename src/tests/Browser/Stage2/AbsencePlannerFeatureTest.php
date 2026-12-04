@@ -14,6 +14,7 @@
 namespace Tests\Browser\Stage2;
 
 use App\Models\Leave\Absence;
+use Closure;
 use Laravel\Dusk\Browser;
 use Tests\AbstractPageLoadTest;
 use Tests\Browser\Pages\AbsencePlannerPage;
@@ -28,6 +29,21 @@ class AbsencePlannerFeatureTest extends AbstractPageLoadTest
         $this->absence = Absence::factory()->create([
             'user_id' => $this->superAdminUser->id,
         ]);
+    }
+
+    /**
+     * Dusk invokes the browser callback synchronously, so wait-timeouts from
+     * the callback are expected to propagate through this method.
+     *
+     * @param  Closure(Browser): mixed  $callback  Browser steps executed immediately.
+     *
+     * @param-immediately-invoked-callable  $callback
+     *
+     * @return mixed
+     */
+    public function browse(Closure $callback)
+    {
+        return parent::browse($callback);
     }
 
     public function test_absence_planner_renders_without_error(): void

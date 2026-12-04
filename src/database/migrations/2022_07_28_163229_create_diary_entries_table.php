@@ -32,6 +32,11 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
+/**
+ * Legt Tagebucheinträge der Benutzer an.
+ *
+ * Ein Eintrag kann einen Gottesdienst und einen externen Termin referenzieren und enthält Datum, Titel und Kategorie; beim Löschen des Benutzers oder Gottesdienstes wird er kaskadierend entfernt.
+ */
 class CreateDiaryEntriesTable extends Migration
 {
     /**

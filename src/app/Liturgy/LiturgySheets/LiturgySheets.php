@@ -30,6 +30,11 @@
 
 namespace App\Liturgy\LiturgySheets;
 
+/**
+ * Findet alle verfügbaren Liturgieblätter und stellt ihre Metadaten für die Auswahl bereit.
+ *
+ * Die Blätter werden aus dem Dateisystem geladen und nach Titel sortiert.
+ */
 class LiturgySheets
 {
     /**

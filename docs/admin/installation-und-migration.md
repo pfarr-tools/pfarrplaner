@@ -19,6 +19,117 @@ Produktionsumgebung dafür umstellen. Produktionsinstallationen sollen keine
 Composer-Entwicklungsabhängigkeiten enthalten. Nach einem Update lässt sich
 die Sperre ohne Anmeldung mit `GET /_dusk/user` prüfen: Erwartet wird HTTP 404.
 
+## Content Security Policy
+
+Die Anwendung sendet für HTML-Antworten eine vollständige Content Security
+Policy im **erzwungenen** Modus (`Content-Security-Policy`). Die Quellenliste
+liegt in `src/config/csp.php`; Inventur, Nonce-Verfahren und die beiden engen
+Ausnahmen für Einbettungen stehen im
+[Sicherheitsaudit](../manual/technikhandbuch/sicherheitsaudit.md#content-security-policy).
+In der lokalen Entwicklung ergänzt die Middleware die Origin des
+Vite-Entwicklungsservers automatisch, solange `public/hot` vorhanden ist. Für
+`./planer dev up` ist dazu keine eigene CSP-Konfiguration nötig; ohne Hot-File
+und im Produktionsbetrieb bleibt die Origin aus der Policy entfernt.
+
+`CSP_ENFORCE` ist standardmäßig `true`. Wenn nach einem Update unerwartet
+Ressourcen blockiert werden, setzen Sie in der `.env` der betroffenen Umgebung:
+
+```env
+CSP_ENFORCE=false
+```
+
+Anschließend die Dienste mit der vorhandenen Umgebung neu erstellen:
+
+```sh
+./planer up -d --force-recreate app horizon scheduler
+```
+
+Die Anwendung sendet dann wieder nur `Content-Security-Policy-Report-Only`;
+Datenbank und Objektspeicher bleiben unverändert, ein Image-Rollback ist für
+diesen Schalter nicht nötig. Der Caddy ergänzt bewusst keinen eigenen
+`Content-Security-Policy`-Header, weil er die Anwendungspolicy überschreiben
+würde. Auf öffentlichen Einbettungspfaden entfernt er zusätzlich
+`X-Frame-Options`, damit diese Seiten weiterhin in fremden Seiten eingebettet
+werden können.
+
+## Browser-Header, CORS, Cookies und Proxies
+
+Neben der CSP setzt die Anwendung global `Referrer-Policy:
+strict-origin-when-cross-origin`. Endpunkte mit sensiblen Einladungslinks
+behalten ihren engeren Wert `no-referrer`. Der Wert lässt sich mit
+`REFERRER_POLICY` überschreiben; ungültige Werte fallen auf den sicheren
+Standard zurück.
+
+HSTS wird ausschließlich auf HTTPS-Antworten ausgeliefert. Der Standard ist
+`max-age=31536000; includeSubDomains`; `HSTS_ENABLED`, `HSTS_MAX_AGE`,
+`HSTS_INCLUDE_SUBDOMAINS` und `HSTS_PRELOAD` erlauben eine Anpassung. Über
+reines HTTP – etwa in der lokalen Entwicklung – wird kein HSTS-Header gesetzt,
+damit Anmeldung und CSRF nicht blockiert werden. Der produktive Caddy sendet
+denselben HSTS-Header nur, wenn der vorgeschaltete Proxy
+`X-Forwarded-Proto: https` meldet. HTTP-TRACE weist der Caddy mit HTTP 405 ab;
+die Anwendung prüft die Methode zusätzlich (`BLOCK_TRACE_METHODS=true`).
+
+CORS-Antworten dürfen nur Origins aus `CORS_ALLOWED_ORIGINS` freigeben. Die
+Variable nimmt eine kommaseparierte Liste exakter Origins im Format
+`https://host[:port]` auf. Ist sie leer, gilt die Origin aus `APP_URL`. Ein
+`*` wird nicht akzeptiert; Request-Parameter wie `cors-origin` erteilen keine
+Freigabe mehr. Für Einbettungen auf fremden Seiten muss deren Origin
+ausdrücklich in die Liste aufgenommen werden.
+
+Session-Cookies erhalten bei HTTPS und ohne `SESSION_DOMAIN` den Präfix
+`__Host-`, das JavaScript-lesbare XSRF-Cookie bei HTTPS den Präfix
+`__Secure-`. Über HTTP behalten beide Cookies ihre bisherigen Namen, weil
+Browser präfigierte Cookies sonst verwerfen würden. Für bestehende Clients
+wird zusätzlich der Name `XSRF-TOKEN` gesetzt. Die Präfixe lassen sich über
+`SESSION_COOKIE_PREFIX` und `XSRF_COOKIE_PREFIX` deaktivieren oder ersetzen.
+
+## Sitzungsrichtlinie
+
+Neben der Inaktivitätsgrenze `SESSION_LIFETIME` gilt eine absolute maximale
+Sitzungslebensdauer. Danach wird eine Sitzung unabhängig von ihrer letzten
+Aktivität beendet und die Anmeldung muss erneut erfolgen. Zusätzlich wird die
+Zahl paralleler Sitzungen je Konto begrenzt: Bei einer Neuanmeldung werden die
+ältesten Sitzungen verworfen, die über dem Limit liegen. Für sicherheitsrelevante
+Kontoänderungen gilt ein kurzes Fenster, in dem die Anmeldung als frisch gilt;
+danach ist eine erneute Bestätigung erforderlich.
+
+| Einstellung | Standard | Bedeutung |
+| --- | ---: | --- |
+| `SESSION_ABSOLUTE_LIFETIME` | 480 Minuten | Absolute maximale Lebensdauer einer Sitzung. |
+| `SESSION_MAX_CONCURRENT_SESSIONS` | 3 | Höchstzahl gleichzeitiger Sitzungen je Konto. |
+| `SESSION_REAUTHENTICATION_WINDOW` | 10 Minuten | Zeitfenster für eine frische Anmeldung vor sicherheitsrelevanten Änderungen. |
+
+Alle Werte stehen in Minuten beziehungsweise Sitzungen. Nicht numerische,
+negative, null oder über dem Höchstwert liegende Werte werden auf den Standard
+zurückgesetzt. Die Höchstwerte betragen 10080 Minuten, 10 Sitzungen und 120
+Minuten. Eine Verkürzung der absoluten Lebensdauer führt zu häufigeren
+Neuanmeldungen; eine Verlängerung über einen Arbeitstag hinaus sollte nur nach
+Risikobewertung erfolgen.
+
+Für die Zählung, Anzeige und den Widerruf einzelner Sitzungen ist
+`SESSION_DRIVER=database` erforderlich. Ist `SESSION_CONNECTION` gesetzt, muss
+sie dieselbe Datenbankverbindung wie `database.default` verwenden. Mit anderen
+Sessiontreibern bleibt die Anwendung nutzbar; die Sitzungsverwaltung bietet
+dann nur die aktuelle Sitzung an und weist auf die fehlende Unterstützung hin.
+
+Benutzer:innen sehen ihre Sitzungen unter **Profil → Sicherheit → Aktive
+Sitzungen**. Super-Administratoren erreichen die Sitzungen eines anderen
+Kontos über dessen Benutzerbearbeitung. Beim Widerruf werden nur Sitzungen der
+Datenbank entfernt; bereits ausgestellte API-Tokens bleiben davon unberührt.
+
+Beim Logout entfernt die Anwendung clientseitig alle lokal gespeicherten
+Kasualienentwürfe, also die Autosaves unter `autosaves` im `localStorage`-Eintrag
+`pfarrplaner` sowie die historischen Beerdigungsentwürfe unter `funerals`.
+Andere Einträge des gemeinsamen Speichers, etwa die Einstellung der
+Seitenleiste, bleiben erhalten. Ein `Clear-Site-Data`-Header wird bewusst nicht
+gesendet: Er würde die gesamte Origin-Speicherung (`storage`) und damit auch
+nicht sensible Einstellungen und Legacy-Daten löschen, lässt sich nicht auf
+einzelne Schlüssel begrenzen und wird über reines HTTP ohnehin von Browsern
+ignoriert. Die gezielte clientseitige Bereinigung ist auch bei HTTP wirksam und
+umfasst alle Logout-Wege über den Inertia-Router. Ein Nutzer kann einem
+verbleibenden Entwurf nicht ausdrücklich zustimmen; die Aufbewahrung endet
+zwingend mit der Abmeldung.
+
 ## Zielstruktur und Erstinstallation
 
 Die Betriebsdateien liegen am Repository-Root, der Laravel-Code unter
@@ -84,6 +195,48 @@ Produktionsdefaults verwendet. Vor dem öffentlichen Betrieb müssen insbesonder
 Für YouTube-Livestreams ist zusätzlich die [Google-Integration](#google-und-youtube-integration)
 einzurichten. Die kommentierte `.env.example` ist die vollständige Referenz
 aller Einstellungen.
+
+### Dienstkonten und Zugangsdaten
+
+Die Produktionsdienste verwenden getrennte Konten mit möglichst geringen
+Rechten:
+
+| Dienst | Konto | Rechte |
+| --- | --- | --- |
+| MariaDB | `DB_USERNAME` für die Anwendung | Rechte auf die Anwendungsdatenbank; Root nur für den Server selbst. |
+| MariaDB-Healthcheck | kein Konto | `mariadb-admin ping` prüft nur die Erreichbarkeit, ohne Passwort. |
+| MinIO | AWS-Zugangsdaten der Anwendung | Eigenes Dienstkonto mit Rechten ausschließlich auf `AWS_BUCKET`. |
+| MinIO-Provisionierung | `MINIO_ROOT_USER` und `MINIO_ROOT_PASSWORD` | Nur für den MinIO-Server und das Initialisieren von Bucket und Dienstkonto. |
+| Redis | `REDIS_PASSWORD` | Passwortgeschützter Zugriff aus dem privaten Netz. |
+| Soketi | `PUSHER_APP_ID`, `PUSHER_APP_KEY`, `PUSHER_APP_SECRET` | Eigene Broadcasting-App; keine Root-Konten. |
+
+`docker/minio-init/entrypoint.sh` legt beim Start den Bucket an und erzeugt das
+Anwendungskonto neu. Die zugehörige Policy erlaubt `s3:*` nur auf den
+konfigurierten Bucket und `s3:ListAllMyBuckets`; damit kann ein kompromittierter
+Anwendungsprozess weder Root-Rechte noch fremde Buckets erreichen. Das Skript
+wird schreibgeschützt eingehängt. Die MinIO-Root-Zugangsdaten stehen nur in
+`.env` und in der Umgebung des MinIO-Containers beziehungsweise des
+Init-Containers, nicht in der Anwendungsumgebung. Der MinIO-Healthcheck nutzt
+weiterhin die Root-Variablen innerhalb des MinIO-Containers, weil das Image
+keinen authentifizierungsfreien Probe-Befehl anbietet; diese Werte sind nicht
+mit den Anwendungszugangsdaten identisch.
+
+`DB_ROOT_PASSWORD`, `MINIO_ROOT_USER`, `MINIO_ROOT_PASSWORD`,
+`AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `REDIS_PASSWORD` und die Soketi-
+Werte erzeugt das Bootstrap zufällig. Die `.env` erhält Modus `600`; Secret-
+Dateien werden schreibgeschützt eingehängt und bleiben außerhalb des
+Docker-Build-Kontextes. Es gibt weiterhin keine kurzlebigen Tokens oder
+Zertifikate und keinen verwalteten Secret-Store; die Rotation erfolgt durch
+Ändern der Werte in `.env` und anschließendes Neuerstellen der Container.
+
+Bei einem Update einer bestehenden Installation ist einmalig `./planer install`
+auszuführen. Es ergänzt fehlende `MINIO_ROOT_*`-Werte, ohne vorhandene
+Anwendungsgeheimnisse zu ersetzen; solange die Variablen fehlen, greift die
+Compose-Datei auf die bisherigen AWS-Werte zurück. Vor dem Wechsel der
+Root-Zugangsdaten sind Datenbank und MinIO zu sichern und die Sicherung zu
+verifizieren. Nach einer Rotation der AWS-Zugangsdaten erzeugt der Init-Container
+das Anwendungskonto mit dem neuen Secret; die Anwendung wird erst nach seinem
+erfolgreichen Abschluss gestartet.
 
 ## Google und YouTube: Integration einrichten
 
@@ -208,10 +361,17 @@ werden. Für mehrere Instanzen auf einem Server fragt das
 Bootstrap den Docker-Projektnamen ab; er muss pro Instanz eindeutig sein. Der
 Default ist `pfarrplaner`.
 
-Für die Weitergabe des extern beendeten HTTPS setzt das Bootstrap
-`TRUST_PROXY=*`. Das ist für den Betrieb hinter einem Reverse Proxy erforderlich,
-damit Laravel `X-Forwarded-Proto` und den HTTPS-Schemawechsel vertrauenswürdig
-auswertet.
+Für die Weitergabe des extern beendeten HTTPS bleibt `TRUST_PROXY` in der
+Beispielumgebung aus Kompatibilitätsgründen erhalten. Ein `*` wird von der
+Anwendung jedoch nicht mehr als Vertrauen aller Proxies ausgewertet: Die
+Middleware übernimmt nur konkrete IP-Adressen oder CIDR-Blöcke. Die eigentliche
+Konfiguration steht in `TRUSTED_PROXIES` und umfasst standardmäßig lokale
+Adressen sowie die privaten Netzbereiche, in denen die internen Proxy-Dienste
+laufen. Tragen Sie dort die tatsächlichen Adressen beziehungsweise Netze Ihres
+Reverse Proxies ein und entfernen Sie alle nicht benötigten Bereiche, damit
+ein Client `X-Forwarded-For` nicht für IP-basierte Limits missbrauchen kann.
+Ein vom Client gesetzter RFC-7239-Header `Forwarded` wird verworfen; der
+produktive Caddy entfernt ihn zusätzlich vor der Weitergabe an die Anwendung.
 
 Der Horizon-Zugang wird über `HORIZON_ALLOWED_EMAILS` gesteuert. Die Variable
 enthält eine komma-separierte Liste gültiger Benutzer-E-Mail-Adressen:
@@ -255,11 +415,59 @@ Ein optionaler Datei- oder Verzeichnispfad begrenzt den PHPUnit-Lauf auf diese
 Tests. `--filter` wird zusätzlich an PHPUnit weitergereicht und kann nach
 Testname oder regulärem Ausdruck auswählen, zum Beispiel:
 `./planer dev test tests/Feature/ExampleTest.php --filter=test_index_loads`.
-`./planer dev test` erzwingt
-SQLite im Speicher. `./planer dev artisan test` wird mit
-einer Warnung blockiert; auch `./planer dev exec app php artisan test` wird ohne
-Ausführung blockiert. Für beide Fälle ist `./planer dev test` zu verwenden.
+`./planer dev test` erzwingt SQLite im Speicher. `./planer dev architecture:check`
+führt die Architekturtests mit derselben Isolation aus.
+`./planer dev test:mariadb` führt zusätzlich ausgewählte Featuretests in einer
+eigenen MariaDB-Testumgebung aus. Der Befehl verwendet einen separaten
+Compose-Projektnamen, feste Testzugangsdaten und den Datenbanknamen
+`pfarrplaner_mariadb_test`; er liest keine `.env`-Datei und entfernt alle
+Testcontainer und Volumes nach dem Lauf.
+`./planer dev migration:test` prüft Migrationskonventionen und die vollständige
+Migrationskette auf einer frischen SQLite-Testdatenbank. Zusätzlich testet der
+Befehl das Upgrade vom letzten veröffentlichten Stand `v2026.22.4`: Die
+archivierten Release-Migrationen werden anhand eines SHA-256-Manifests geprüft,
+auf einer separaten SQLite-Testdatenbank ausgeführt und mit den aktuellen
+Migrationen fortgesetzt. Der Test bestätigt den Erhalt vorhandener Stadtdaten
+und das Vorhandensein zentraler neuer Tabellen. Alle Datenbanken sind isolierte
+Testdateien; der Befehl läuft als Pull-Request-Gate.
+`./planer dev artisan test` wird mit einer Warnung blockiert; auch
+`./planer dev exec app php artisan test` wird ohne Ausführung blockiert.
+Für beide Fälle ist `./planer dev test` zu verwenden.
 `./planer dev fresh` benötigt zusätzlich `--force`.
+
+`./planer dev octane:check` prüft die Anwendungsebene des Long-Running-
+Servers: Konfigurationsvertrag (Swoole, Trust-Proxies als String), State-Reset-
+Listener, statische Anwendungsobjekte, Benutzer-/Mandantenisolation und der
+Austausch des Request-Bindings zwischen aufeinanderfolgenden Requests.
+`./planer dev octane:integration:check` ergänzt einen echten Swoole-Worker in
+einem isolierten Compose-Projekt mit eigener Datenbank und ohne Host-Ports;
+geprüft werden wechselnde Requests zweier Benutzer, der Speichertrend und ein
+Worker-Neustart. Die betrieblichen Shell-Regressionstests für Octane und
+Trust-Proxies bleiben bestehen.
+
+`./planer dev documents:check` validiert generierte Dokumente: DOCX-, XLSX-
+und PPTX-Dateien werden auf XML-Wohlgeformtheit, Pflichtbestandteile,
+Relationships und Content-Types geprüft; ICS-Exporte werden auf Zeitzonen und
+Wiederholungsregeln validiert; PDF-Reports werden über ihr HTML-Rendering und
+eine eingecheckte, normalisierte Visuelle Referenz geprüft. Auch dieser Lauf
+benötigt keine externen Dienste und keine Produktionsdaten.
+
+`./planer dev test:e2e` startet eine isolierte Instanz mit eigener Datenbank
+und Soketi und führt die Playwright-Suite einschließlich der axe-core-
+Barrierefreiheitsanalyse aus. `./planer dev deployment:smoke <URL>` prüft nach
+einem Deployment Health, Anmeldeseite und eine geschützte Ansicht; die
+Basis-URL kommt aus der Umgebung, es gibt keinen festen Port.
+
+`./planer dev migration:test` prüft die Migrationskette in isolierten Schritten:
+Statisch werden Dateinamen, eindeutige Zeitstempel und das Vorhandensein von
+`up()` und `down()` geprüft; fachlich werden zentrale Tabellen nach einer
+Neuinstallation und der Erhalt vorhandener Daten beim Upgrade vom Release
+`v2026.22.4` geprüft. Außerdem werden die dokumentierten vorwärtsgerichteten
+Migrationen geprüft, die einen Rollback ablehnen.
+Bekannte Altlasten (zwei historische Dateinamen und zwei doppelte Zeitstempel)
+sind im Test ausdrücklich begründet. Die Prüfung läuft ausschließlich gegen
+isolierte SQLite-Testdatenbanken und berührt keine Dev- oder Produktionsdatenbank.
+
 Zusätzlich bricht die gemeinsame PHPUnit-Basis direkte Testaufrufe ab, wenn
 `APP_ENV`, `DB_CONNECTION` oder die isolierte Testdatenbank nicht korrekt
 gesetzt sind. Dadurch kann `RefreshDatabase` keine Dev- oder Produktionsdaten
@@ -267,12 +475,38 @@ mehr erreichen.
 
 ### Soketi- und Realtime-Prüfung
 
-Die App verwendet intern `soketi:6001`; der Browser verwendet den in
-`SOKETI_PORT` veröffentlichten Host-Port. App-ID, Key und Secret müssen in
-Laravel und im Soketi-Container identisch sein. Produktionsupdates starten
+Die App verwendet intern `soketi:6001`; in der Entwicklung verwendet der
+Browser den in `SOKETI_PORT` veröffentlichten Host-Port. In Produktion gibt es
+keinen Soketi-Hostport: Der Caddy übernimmt unter `/app/*` den
+WebSocket-Handshake und leitet ihn intern an `soketi:6001` weiter. Der Browser
+verbindet sich daher mit `wss://<Host aus APP_URL>/app/<App-Key>`; der
+Browserport ist 443 und lässt sich nur über `PUSHER_CLIENT_PORT` überschreiben.
+Das Frontend erzwingt `wss`, sobald die Seite über HTTPS geladen wurde, selbst
+wenn die Serverkonfiguration noch `http` meldet. Der interne Serverversand
+bleibt bei `PUSHER_HOST`, `PUSHER_PORT` und `PUSHER_SCHEME`; er läuft im
+privaten Backend-Netzwerk und benötigt dort kein TLS. Der vorgeschaltete
+Reverse Proxy muss den öffentlichen Host-Header unverändert an den Caddy
+weitergeben, damit die Origin-Prüfung greift.
+
+Der Handshake ist auf die dokumentierten App- und Frontend-Origins beschränkt.
+`SOKETI_ALLOWED_ORIGINS` nimmt eine kommaseparierte Liste exakter
+Browser-Origins im Format `https://host[:port]` auf und ist in Produktion
+zwingend. Das Soketi-Entrypoint lehnt leere Listen, `*` und Platzhalter-Hosts
+ab; ein stiller Fallback auf eine Wildcard existiert nicht. Zusätzlich prüft
+der produktive Caddy bei `/app/*`, dass der `Origin`-Header genau
+`https://<Host>` der angefragten App entspricht. Fremde Origins erhalten HTTP
+403. Die Entwicklungsvorgabe ist `http://localhost:8180`; bei abweichender
+`APP_URL` ist `SOKETI_ALLOWED_ORIGINS` entsprechend zu setzen. Im
+Entwicklungsmodus bleibt der Soketi-Hostport veröffentlicht und die
+Caddy-Prüfung greift dort nicht; in Produktion darf kein Soketi-Hostport
+geöffnet werden.
+
+App-ID, Key und Secret müssen in Laravel und im Soketi-Container identisch sein. Produktionsupdates starten
 Soketi vor App und Workern und warten auf den TCP-Gesundheitscheck. App und
 Worker werden erst anschließend gestartet; sie verwenden den internen Namen
-`soketi` im privaten Backend-Netzwerk. Die Prüfung darf keine
+`soketi` im privaten Backend-Netzwerk. Der Caddy wartet zusätzlich auf den
+Soketi-Gesundheitscheck, damit die WebSocket-Route nicht vor dem Dienst
+startet. Die Prüfung darf keine
 Produktionsdatenbank verwenden:
 
 ```sh
@@ -290,6 +524,10 @@ Payload. Bei Änderungen an `.env` sind App und Soketi neu zu erstellen:
 ```
 
 Keys und Secrets dürfen weder in Logs noch in Testausgaben erscheinen.
+Die statische Prüfung `bash docker/soketi/check-allowed-origins.sh` kontrolliert
+die Origin-Liste, die Ablehnung von Wildcards, die Caddy-Origin-Prüfung und den
+sicheren Browserport. Sie verändert keine Dateien und ergänzt die
+Compose-Validierung mit `docker compose config -q`.
 
 ### Große Datei-Uploads
 
@@ -297,13 +535,80 @@ Der gemeinsame Uploader verarbeitet Bildbearbeitung und Variantenbildung im
 Browser. Dateien unterhalb der Schwelle werden direkt als Multipart-Upload
 gesendet; größere Dateien verwenden resumierbare Upload-Sessions. Die
 Standardwerte sind 10 MiB Schwelle, 5 MiB Chunk-Größe und 60 Minuten
-Session-Gültigkeit. Sie können über folgende Variablen angepasst werden:
+Session-Gültigkeit. Zusätzlich gelten folgende serverseitig durchgesetzte
+Grenzen:
+
+| Grenze | Standard | Umweltvariable |
+| --- | ---: | --- |
+| Maximale Größe je Upload-Sitzung | 100 MiB | `ATTACHMENT_UPLOAD_MAX_SIZE` |
+| Nutzerkontingent für aktive Uploads | 500 MiB | `ATTACHMENT_UPLOAD_USER_QUOTA` |
+| Entpackte Gesamtgröße eines Archivs | 256 MiB | `ATTACHMENT_ARCHIVE_MAX_UNCOMPRESSED_SIZE` |
+| Dateianzahl in einem Archiv | 1000 | `ATTACHMENT_ARCHIVE_MAX_FILES` |
+| Kompressionsverhältnis entpackt/komprimiert | 1000:1 | `ATTACHMENT_ARCHIVE_MAX_COMPRESSION_RATIO` |
+
+Das Nutzerkontingent gilt für die Summe der noch nicht abgeschlossenen,
+nicht abgelaufenen Sitzungen einer Benutzerin oder eines Benutzers jeweils
+einschließlich des neuen Uploads. Abgeschlossene oder abgelaufene Sitzungen
+zählen nicht hinein. Die Archivgrenzen werden beim Entpacken von IDML-Paketen
+und bei der Inhaltsprüfung hochgeladener ZIP-Archive vor der Verarbeitung
+geprüft, damit präparierte Archive Speicher und Laufzeit nicht erschöpfen.
 
 ```env
 ATTACHMENT_UPLOAD_THRESHOLD=10485760
 ATTACHMENT_UPLOAD_CHUNK_SIZE=5242880
 ATTACHMENT_UPLOAD_EXPIRY_MINUTES=60
+ATTACHMENT_UPLOAD_MAX_SIZE=104857600
+ATTACHMENT_UPLOAD_USER_QUOTA=524288000
+ATTACHMENT_ARCHIVE_MAX_UNCOMPRESSED_SIZE=268435456
+ATTACHMENT_ARCHIVE_MAX_FILES=1000
+ATTACHMENT_ARCHIVE_MAX_COMPRESSION_RATIO=1000
 ```
+
+Alle Werte stehen in Bytes, die Dateianzahl als ganze Zahl und das
+Kompressionsverhältnis als Faktor. Zu niedrig gesetzte Grenzen führen dazu,
+dass sonst gültige Uploads oder Pakete abgelehnt werden; eine Erhöhung über
+die genannten Standards hinaus sollte nur nach Prüfung des verfügbaren
+Speichers und der Laufzeitbudgets erfolgen.
+
+#### Erlaubte Dateitypen
+
+Für die resumierbaren Uploads des gemeinsamen Uploaders gilt: Die Endung eines
+Anhangs muss auf der Positivliste in `src/config/attachments.php` stehen. Der vom Browser übermittelte MIME-Typ
+muss zu dieser Endung passen; wird er nicht übermittelt, prüft der Server beim
+Abschluss den tatsächlichen Inhalt. Diese Inhaltsprüfung gilt immer, auch bei
+passendem MIME-Typ.
+
+| Endungen | Zugelassene MIME-Typen | Inhaltsprüfung |
+| --- | --- | --- |
+| `jpg`, `jpeg` | `image/jpeg` | JPEG-Signatur |
+| `png` | `image/png` | PNG-Signatur |
+| `gif` | `image/gif` | GIF-Signatur |
+| `webp` | `image/webp` | RIFF/WebP-Signatur |
+| `bmp` | `image/bmp`, `image/x-ms-bmp` | BMP-Signatur |
+| `pdf` | `application/pdf` | PDF-Kennung |
+| `doc`, `xls`, `ppt` | `application/msword`, `application/vnd.ms-excel`, `application/vnd.ms-powerpoint` | OLE2-Dokumentsignatur |
+| `docx`, `xlsx`, `pptx` | die jeweiligen OpenXML-MIME-Typen | lesbares ZIP mit `word/document.xml`, `xl/workbook.xml` beziehungsweise `ppt/presentation.xml` |
+| `odt`, `ods`, `odp` | die jeweiligen ODF-MIME-Typen | lesbares ZIP mit passendem `mimetype`-Eintrag |
+| `txt`, `csv` | `text/plain`, `text/csv`, `application/csv` | reiner Text ohne NUL-Bytes, Skript- oder HTML-Anfang |
+| `zip` | `application/zip`, `application/x-zip-compressed` | lesbares ZIP innerhalb der Archivgrenzen |
+| `idml` | `application/zip`, `application/vnd.adobe.indesign-idml-package` | lesbares ZIP mit `designmap.xml` innerhalb der Archivgrenzen |
+
+Nicht erlaubt sind ausführbare und aktive Formate, insbesondere `php`,
+`phtml`, `phar`, `exe`, `bat`, `cmd`, `sh`, `ps1`, `js`, `html`, `htm`, `svg`,
+`jar` und `jsp`. Auch gefährliche Doppelendungen wie `gottesdienst.php.jpg`
+oder `bild.jpg.exe` werden abgelehnt, wenn die letzte Endung scheinbar
+erlaubt ist. Archive dürfen keine Pfadtraversal-Einträge und keine
+ausführbaren Dateien enthalten.
+
+Ein Upload mit unzulässiger Endung, falschem MIME-Typ oder nicht passendem
+Inhalt wird mit einer Fehlermeldung abgelehnt und nicht gespeichert. Bei
+bereits laufenden Sitzungen erfolgt die Inhaltsprüfung beim Abschluss.
+
+Die Formatprüfung ist auf resumierbare Upload-Sessions begrenzt. Dateien
+unterhalb der Schwelle werden über den klassischen Multipart-Pfad der
+jeweiligen Fachmodule übernommen und durchlaufen sie nicht. Sie ist außerdem
+keine Antivirenprüfung: Sie erkennt keine infizierten Dateien mit ansonsten
+erlaubtem Format; dafür ist ein gesonderter Virenscan erforderlich.
 
 Temporäre Chunks liegen im konfigurierten Laravel-Storage und damit in der
 Pfarrplaner-Installation im verbindlichen MinIO-Objektspeicher. Der Scheduler
@@ -349,6 +654,29 @@ die tatsächlich erreichbare Serveradresse geprüft werden.
 Die Inbox ist ein Eingang und kein Ersatz für MinIO. Noch nicht verarbeitete
 Dateien werden nicht in den MinIO-/Restic-Satz aufgenommen; vor dem Löschen
 des `ftp_inbox`-Volumes müssen sie verarbeitet oder separat gesichert werden.
+
+### Schutz von Protokolldateien
+
+Der App-Entrypoint setzt beim Start Eigentümer und Gruppe aller Verzeichnisse
+unter `src/storage/`, `src/bootstrap/cache/` und `backups/` auf `www-data`.
+Die Rechte lauten `u+rwX,g+rwX,o-rwx`: Benutzer und Gruppe dürfen lesen und
+schreiben, alle anderen Benutzer des Containers haben keinen Zugriff.
+`src/storage/logs/query.log` erhält ausdrücklich Modus `660`. Optional
+geschriebene Tageslogs (`DAILY_LOGS=true`) und der CSRF-419-Kanal verwenden
+ebenfalls Modus `0660` statt `0664`. Die alten, weltweiten Rechte
+(`a+rwX` beziehungsweise `666`) sind damit entfernt; Schreibzugriff hat nur
+noch die `www-data`-Gruppe.
+
+Dateilogs sind weiterhin nicht über HTTP erreichbar: Der Caddy gibt nur
+`public/` statisch frei, nicht `src/storage/`. Lesen und Prüfen erfolgt über
+`./planer logs app`, `./planer logs horizon` und `./planer logs scheduler`
+beziehungsweise über `docker compose exec` im jeweiligen Container. Die Dateien
+werden nicht unveränderbar gespiegelt; ein kompromittierter Prozess mit
+Zugriff auf die `www-data`-Gruppe kann sie weiterhin verändern. Für forensische
+Zwecke sind deshalb die Container-Logs und, sofern konfiguriert, die
+Sentry-/GlitchTip-Übertragung außerhalb des Containers maßgeblich. Änderungen an
+diesen Rechten erfordern einen Neustart der betroffenen Container, damit der
+Entrypoint sie erneut setzt.
 
 ## Lokale Docker-Artefakte nach Builds und Produktionsupdates
 
@@ -480,6 +808,13 @@ entfernen. Nicht kompatible Änderungen erhalten eine geplante kurze
 Wartungszeit. Das vorherige Release bleibt in der Registry als Rollback-
 Grundlage verfügbar und wird bei Bedarf erneut lokal gezogen.
 
+Die Migration `2026_12_01_000000_add_unique_constraint_to_city_service`
+bereinigt vor dem Unique-Index identische Duplikate in `city_service`. Je
+Gemeinde-/Gottesdienstpaar bleibt der Eintrag mit der kleinsten ID erhalten;
+die verknüpfte Gemeinde und der Gottesdienst werden nicht verändert. Wie bei
+jeder Schemaänderung sind vor einem Produktivupdate ein verifiziertes Backup
+und für einen Rollback das vorherige Image vorzuhalten.
+
 ### Poolbezogene Sichtbarkeit der Pfarrer:innen
 
 Die Migration `2026_11_27_000000_create_pool_user_visibility_table` ergänzt die
@@ -524,6 +859,67 @@ das vorherige Image gemeinsam wiederherzustellen.
 `./planer update` führt die Datenmigration im normalen Ablauf aus. Vor einem
 Produktionsupdate sind Datenbank und MinIO zu sichern und die Sicherung zu
 verifizieren.
+
+#### Rotation auf persönliche Sanctum-Tokens
+
+Der Legacy-Guard bleibt aus Gründen der Abwärtskompatibilität zunächst aktiv.
+Beim ersten Bearer-Header-Login mit `users.api_token` erzeugt die Anwendung ein
+persönliches Sanctum-Token namens `API-Token` und liefert es genau einmal im
+Antwort-Header `X-Rotated-Api-Token` im Klartext. Der alte Wert funktioniert
+während der Gnadenfrist weiter und wird danach abgelehnt; das neue Token ist
+ab der Rotation gültig. Die Rotation wird nicht über einen Query-Parameter
+ausgelöst, weil dort Zugangsdaten in Logs landen würden.
+
+Für den Betreiber sind folgende Schritte verbindlich:
+
+1. Vor dem Update ein verifiziertes Backup von Datenbank und MinIO erstellen:
+   `./planer backup create` und `./planer backup verify`.
+2. Das Release mit `./planer update --backup-confirmed` ausrollen. Eine
+   Datenbankschema-Änderung ist für die Rotation nicht erforderlich.
+3. In `.env` die Gnadenfrist festlegen. Der Standard
+   `API_TOKEN_ROTATION_GRACE_MINUTES=10080` entspricht sieben Tagen. Kürzere
+   Fenster erhöhen das Risiko, dass noch nicht umgestellte Clients brechen.
+4. Externe Clients auf das Bearer-Token aus dem Rotations-Header umstellen.
+   DAV-Clients, die keine Antwort-Header verarbeiten können, müssen ihr
+   Zugangsdaten vor Ablauf der Frist im Tokenbereich manuell auf ein
+   persönliches Sanctum-Token umstellen.
+5. Nach Ablauf der Frist prüfen, dass der Legacy-Wert mit HTTP 401 abgelehnt
+   wird und persönliche Tokens weiterhin funktionieren. Erst danach darf
+   `users.api_token` als dauerhaft nicht mehr genutzte Spalte betrachtet
+   werden.
+
+`API_TOKEN_ROTATION_ENABLED=false` deaktiviert die automatische Rotation und
+hält den Legacy-Guard unverändert aktiv. Diese Einstellung ist nur für ein
+kontrolliertes Übergangsfenster gedacht und kein dauerhafter Zielzustand.
+Ein Rollback besteht aus dem vorherigen Image plus verifiziertem
+Datenbank-Restore; ein Image-Rollback allein stellt die zwischenzeitlich
+ausgestellten persönlichen Tokens nicht zurück.
+
+#### Allgemeine Ratenbegrenzung für Web- und API-Endpunkte
+
+Zusätzlich zu den bereits vorhandenen Limits für Anmeldung, Passkeys,
+E-Mail-Links, CSP-Reports und Extranet-Zugriffe begrenzt die Anwendung
+Anmelde-, Opfer-, Anmeldeformular- und API-Endpunkte. Die Standardwerte sind
+60 Anfragen pro Minute und IP für Anmeldung, Opfererfassung und
+Anmeldeformular, 600 für lesende API-Anfragen und 120 für schreibende
+API-Anfragen. Der Health-Check `/api/health` ist ausgenommen.
+
+Die Limits werden zur Laufzeit gelesen und sind ohne erneute Migration über
+`.env` anpassbar: `ANTI_AUTOMATION_ENABLED`, `LOGIN_RATE_LIMIT`,
+`OFFERING_RATE_LIMIT`, `REGISTRATION_RATE_LIMIT`, `API_READ_RATE_LIMIT` und
+`API_WRITE_RATE_LIMIT`. Nach Änderungen an `.env` den Anwendungsspeicher
+entsprechend dem dokumentierten Updateablauf neu aufbauen beziehungsweise die
+Container neu starten. Ein Wert unter eins deaktiviert die jeweilige
+Kategorie; `ANTI_AUTOMATION_ENABLED=false` schaltet alle neuen Limits ab.
+
+Bei Überschreitung antwortet die Anwendung mit HTTP 429 und den Headern
+`Retry-After`, `X-RateLimit-Limit`, `X-RateLimit-Remaining` und
+`X-RateLimit-Reset`. Für den Betrieb bedeutet das: Externe Integrationen
+müssen 429-Antworten beachten und nach `Retry-After` erneut versuchen.
+Weil die Zählung je Quell-IP erfolgt, ist eine korrekt gesetzte
+`TRUST_PROXY`-Konfiguration Voraussetzung; bei `TRUST_PROXY=*` kann ein Client
+den IP-basierten Zähler beeinflussen. Die betroffenen Werte stehen im
+Technikhandbuch unter [API-Authentifizierung](../manual/technikhandbuch/api-authentifizierung.md).
 
 ### Elektronische Opferunterschriften und revisionssichere Opferurkunden
 

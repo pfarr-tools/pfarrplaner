@@ -36,18 +36,19 @@ use App\Models\Places\City;
 use App\Models\Service;
 use App\Services\FileNameService;
 use App\Services\MinistryService;
+use App\Support\SpreadsheetFormulaSanitizer;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Inertia\Inertia;
 use Inertia\Response;
+use PhpOffice\PhpSpreadsheet\Exception;
 use PhpOffice\PhpSpreadsheet\RichText\RichText;
 use PhpOffice\PhpSpreadsheet\Style\Alignment;
 use PhpOffice\PhpSpreadsheet\Style\Border;
 use PhpOffice\PhpSpreadsheet\Style\Fill;
 use PhpOffice\PhpSpreadsheet\Worksheet\PageSetup;
 use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
-use PhpOffice\PhpSpreadsheet\Writer\Exception;
 use PhpOffice\PhpWord\Shared\Converter;
 
 /**
@@ -120,7 +121,6 @@ class ServiceTableReport extends AbstractExcelDocumentReport
     /**
      * @return string|void
      *
-     * @throws \PhpOffice\PhpSpreadsheet\Exception
      * @throws Exception
      */
     public function render(Request $request)
@@ -265,7 +265,7 @@ class ServiceTableReport extends AbstractExcelDocumentReport
         $sheet->getRowDimension(1)->setRowHeight(21);
         $style = $sheet->setCellValue(
             'A1',
-            'Plan für Gottesdienste - Liturgischer Kalender für das Jahr '.$data['year']
+            SpreadsheetFormulaSanitizer::escapeFormulaInCell('Plan für Gottesdienste - Liturgischer Kalender für das Jahr '.$data['year'])
         )
             ->getStyle('A1');
         $style->getFill()
@@ -314,12 +314,12 @@ class ServiceTableReport extends AbstractExcelDocumentReport
         foreach ($headers as $index => $header) {
             $column = chr(65 + $index);
             if ($header != '') {
-                $sheet->mergeCells("{$column}3:{$column}4")->setCellValue("{$column}3", $header);
+                $sheet->mergeCells("{$column}3:{$column}4")->setCellValue("{$column}3", SpreadsheetFormulaSanitizer::escapeFormulaInCell($header));
                 $maxRow = 3;
             } else {
                 $maxRow = 4;
-                $sheet->setCellValue($this->cellAddress('J', 3, $cities), '1. Opferzähler');
-                $sheet->setCellValue($this->cellAddress('J', 4, $cities), '2. Opferzähler');
+                $sheet->setCellValue($this->cellAddress('J', 3, $cities), SpreadsheetFormulaSanitizer::escapeFormulaInCell('1. Opferzähler'));
+                $sheet->setCellValue($this->cellAddress('J', 4, $cities), SpreadsheetFormulaSanitizer::escapeFormulaInCell('2. Opferzähler'));
             }
             for ($row = 3; $row <= $maxRow; $row++) {
                 $style = $sheet->getStyle("{$column}{$row}");
@@ -327,7 +327,7 @@ class ServiceTableReport extends AbstractExcelDocumentReport
                     $fontSize = 9;
                 } elseif ($column == $this->columnAddress('J', $cities)) {
                     $fontSize = 6;
-                } elseif (in_array($column, [$this->columnAddress('H', $cities), $this->columnAddress('J', $cities)])) {
+                } elseif (in_array($column, [$this->columnAddress('H', $cities), $this->columnAddress('J', $cities)], true)) {
                     $fontSize = 8;
                 } else {
                     $fontSize = 10;
@@ -399,7 +399,7 @@ class ServiceTableReport extends AbstractExcelDocumentReport
                     for ($thisRow = $row; $thisRow <= $maxRow; $thisRow++) {
                         $style = $sheet->getStyle("{$column}{$thisRow}");
                         for ($i = 6; $i <= 8; $i++) {
-                            if (in_array($column, $fontSizes[$i])) {
+                            if (in_array($column, $fontSizes[$i], true)) {
                                 $fontSize = $i;
                             }
                         }
@@ -424,29 +424,29 @@ class ServiceTableReport extends AbstractExcelDocumentReport
                 $richtext->createText("\n".$service->trueDate()->format('d.m.Y'));
                 $sheet->getCell($this->cellAddress('A', $row, $cities))->setValue($richtext);
                 if (count($cities) > 1) {
-                    $sheet->setCellValue("B{$row}", $service->city->name ?? '');
+                    $sheet->setCellValue("B{$row}", SpreadsheetFormulaSanitizer::escapeFormulaInCell($service->city->name ?? ''));
                 }
-                $sheet->setCellValue($this->cellAddress('B', $row, $cities), $liturgy['Bezeichnung'] ?? '');
-                $sheet->setCellValue($this->cellAddress('C', $row, $cities), $service->descriptionText());
-                $sheet->setCellValue($this->cellAddress('D', $row, $cities), $service->timeText(false));
-                $sheet->setCellValue($this->cellAddress('E', $row, $cities), $service->locationText());
+                $sheet->setCellValue($this->cellAddress('B', $row, $cities), SpreadsheetFormulaSanitizer::escapeFormulaInCell($liturgy['Bezeichnung'] ?? ''));
+                $sheet->setCellValue($this->cellAddress('C', $row, $cities), SpreadsheetFormulaSanitizer::escapeFormulaInCell($service->descriptionText()));
+                $sheet->setCellValue($this->cellAddress('D', $row, $cities), SpreadsheetFormulaSanitizer::escapeFormulaInCell($service->timeText(false)));
+                $sheet->setCellValue($this->cellAddress('E', $row, $cities), SpreadsheetFormulaSanitizer::escapeFormulaInCell($service->locationText()));
                 $sheet->setCellValue(
                     $this->cellAddress('F', $row, $cities),
-                    $this->peopleListFormatted($service->participantsByCategory('P'), $nameFormat)
+                    SpreadsheetFormulaSanitizer::escapeFormulaInCell($this->peopleListFormatted($service->participantsByCategory('P'), $nameFormat))
                 );
                 $sheet->setCellValue(
                     $this->cellAddress('G', $row, $cities),
-                    $this->peopleListFormatted($service->participantsByCategory('O'), $nameFormat)
+                    SpreadsheetFormulaSanitizer::escapeFormulaInCell($this->peopleListFormatted($service->participantsByCategory('O'), $nameFormat))
                 );
-                $sheet->setCellValue($this->cellAddress('H', $row, $cities), $service->eucharist ? 'X' : '');
+                $sheet->setCellValue($this->cellAddress('H', $row, $cities), SpreadsheetFormulaSanitizer::escapeFormulaInCell($service->eucharist === true ? 'X' : ''));
                 $sheet->setCellValue(
                     $this->cellAddress('I', $row, $cities),
-                    $this->peopleListFormatted($service->participantsByCategory('A'), $nameFormat)
+                    SpreadsheetFormulaSanitizer::escapeFormulaInCell($this->peopleListFormatted($service->participantsByCategory('A'), $nameFormat))
                 );
-                $sheet->setCellValue($this->cellAddress('J', $row, $cities), $service->offerings_counter1);
-                $sheet->setCellValue($this->cellAddress('A', $row2, $cities), $service->offerings_counter2);
-                $sheet->setCellValue($this->cellAddress('K', $row, $cities), $service->offeringText());
-                $sheet->setCellValue($this->cellAddress('L', $row, $cities), $service->offeringDescription());
+                $sheet->setCellValue($this->cellAddress('J', $row, $cities), SpreadsheetFormulaSanitizer::escapeFormulaInCell($service->offerings_counter1));
+                $sheet->setCellValue($this->cellAddress('A', $row2, $cities), SpreadsheetFormulaSanitizer::escapeFormulaInCell($service->offerings_counter2));
+                $sheet->setCellValue($this->cellAddress('K', $row, $cities), SpreadsheetFormulaSanitizer::escapeFormulaInCell($service->offeringText()));
+                $sheet->setCellValue($this->cellAddress('L', $row, $cities), SpreadsheetFormulaSanitizer::escapeFormulaInCell($service->offeringDescription()));
 
                 $colCtr = 0;
                 foreach ($ministries as $ministry) {
@@ -454,7 +454,7 @@ class ServiceTableReport extends AbstractExcelDocumentReport
                     $col = chr((count($cities) > 1 ? 79 : 78) + $colCtr);
                     $sheet->setCellValue(
                         "{$col}{$row}",
-                        $this->peopleListFormatted($service->participantsByCategory($ministry), $nameFormat)
+                        SpreadsheetFormulaSanitizer::escapeFormulaInCell($this->peopleListFormatted($service->participantsByCategory($ministry), $nameFormat))
                     );
                 }
 
@@ -476,18 +476,18 @@ class ServiceTableReport extends AbstractExcelDocumentReport
                         ->getStartColor()->setARGB('ff92d050');
                 }
 
-                if ($service->offering_type == 'PO') {
+                if ($service->offering_type === 'PO') {
                     $sheet->getStyle($this->cellAddress('K', $row, $cities))->getFont()->getColor()->setARGB(
                         'ffff0000'
                     );
                 }
-                if ($service->offering_type == 'eO') {
+                if ($service->offering_type === 'eO') {
                     $sheet->getStyle($this->cellAddress('K', $row, $cities))->getFont()->getColor()->setARGB(
                         'ff838dd5'
                     );
                 }
 
-                if ($service->offeringDescription()) {
+                if ($service->offeringDescription() !== '') {
                     $sheet->getStyle($this->cellAddress('L', $row, $cities))->getFill()->setFillType(Fill::FILL_SOLID)
                         ->getStartColor()->setARGB('ffffc000');
                 }

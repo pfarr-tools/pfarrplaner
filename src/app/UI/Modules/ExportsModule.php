@@ -30,6 +30,11 @@
 
 namespace App\UI\Modules;
 
+/**
+ * UI-Modul für Ausgabeformate.
+ *
+ * Bietet den Zugang zu den Berichts-, Druck- und Exportansichten.
+ */
 class ExportsModule extends AbstractModule
 {
     protected $title = 'Ausgabeformate';
@@ -38,6 +43,15 @@ class ExportsModule extends AbstractModule
 
     protected $defaultRoute = 'reports.list';
 
+    /**
+     * Ergänzt die Menüeinträge um die Ausgabeformate.
+     *
+     * Der Eintrag verweist auf die Berichtsübersicht und ist auf report*-Pfaden
+     * aktiv.
+     *
+     * @param  array<int|string, mixed>  $items  Bereits vorhandene Menüeinträge.
+     * @return array<int|string, mixed> Erweiterte Menüeinträge.
+     */
     public function addItems(array $items): array
     {
         $items[] = [

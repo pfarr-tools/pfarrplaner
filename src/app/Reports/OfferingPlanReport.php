@@ -35,6 +35,7 @@ use App\Models\Location;
 use App\Models\Places\City;
 use App\Services\FileNameService;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -77,7 +78,7 @@ class OfferingPlanReport extends AbstractPDFDocumentReport
     }
 
     /**
-     * @return mixed|string
+     * @return mixed PDF-Download-Antwort.
      */
     public function render(Request $request)
     {
@@ -98,7 +99,7 @@ class OfferingPlanReport extends AbstractPDFDocumentReport
         $end = Carbon::parse($data['end'])->endOfDay();
         $data['start'] = $start;
         $data['end'] = $end;
-        $data['occurences'] = Occurence::with('event')->whereHas('event', function ($query) use ($data, $start, $end) {
+        $data['occurences'] = Occurence::with('event')->whereHas('event', function (Builder $query) use ($data, $start, $end): void {
             $query->servicesOnly()
                 ->inCitiesAndLocations($data['cities'], $data['locations'] ?? null)
                 ->whereDoesntHave('funerals')

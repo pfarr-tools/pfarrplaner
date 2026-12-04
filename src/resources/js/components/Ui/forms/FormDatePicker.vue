@@ -27,8 +27,9 @@
   -->
 
 <template>
-    <form-group
+    <FormGroup
         :id="myId"
+        v-slot="field"
         :input-id="`${myId}Input`"
         :label="label"
         :help="help"
@@ -37,7 +38,6 @@
         :required="required"
         :value="currentValue"
         :is-checked-item="isCheckedItem"
-        v-slot="field"
     >
         <date-picker
             :id="field.fieldId"
@@ -50,26 +50,43 @@
             :aria-required="required ? 'true' : 'false'"
             :aria-invalid="field.error ? 'true' : 'false'"
             :aria-describedby="field.describedBy || undefined"
-            @update:modelValue="handleModelUpdate"
+            @update:model-value="handleModelUpdate"
             @input="handleInputEvent"
             @dp-update="$emit('dp-update', $event)"
         />
-    </form-group>
+    </FormGroup>
 </template>
 
 <script>
-import FormGroup from './FormGroup'
+import FormGroup from './FormGroup.vue'
 import { uid } from '../../../libraries/uid'
 import { DateTime } from 'luxon'
+
+/**
+ * Konfiguration des Datumsauswahl-Feldes.
+ *
+ * @typedef {Object} DatePickerConfig
+ * @property {string} [locale] Gebietsschema für die Anzeige.
+ * @property {string} [format] Anzeigeformat im Moment-Stil.
+ * @property {boolean} [showClear] Löschen-Schaltfläche anzeigen.
+ */
 
 export default {
     name: 'FormDatePicker',
     components: { FormGroup },
-    emits: ['input', 'update:modelValue', 'dp-update'],
     props: {
-        label: String,
-        id: String,
+        label: {
+            /** @type { import('vue').PropType<string | null> } */
+            type: String,
+            default: '',
+        },
+        id: {
+            /** @type { import('vue').PropType<string | null> } */
+            type: String,
+            default: '',
+        },
         type: {
+            /** @type { import('vue').PropType<string | null> } */
             type: String,
             default: 'text',
         },
@@ -77,44 +94,91 @@ export default {
             type: Boolean,
             default: false,
         },
-        name: String,
-        modelValue: { type: null },
-        value: { type: null },
-        help: String,
-        placeholder: String,
-        preLabel: String,
+        name: {
+            /** @type {import('vue').PropType<string | null>} */
+            type: String,
+            default: '',
+        },
+        modelValue: {
+            /** @type {import('vue').PropType<string | number | null>} */
+            type: [String, Number],
+            default: undefined,
+        },
+        value: {
+            /** @type {import('vue').PropType<string | number | null>} */
+            type: [String, Number],
+            default: undefined,
+        },
+        help: {
+            /** @type {import('vue').PropType<string | null>} */
+            type: String,
+            default: '',
+        },
+        placeholder: {
+            /** @type {import('vue').PropType<string | null>} */
+            type: String,
+            default: '',
+        },
+        preLabel: {
+            /** @type {import('vue').PropType<string | null>} */
+            type: String,
+            default: '',
+        },
         autofocus: Boolean,
         disabled: {
             type: Boolean,
             default: false,
         },
-        handleInput: Object,
+        handleInput: {
+            /** @type {import('vue').PropType<Record<string, unknown>>} */
+            type: Object,
+            default: null,
+        },
         isCheckedItem: {
             type: null,
             default: false,
         },
-        config: Object,
+        config: {
+            /** @type {import('vue').PropType<Record<string, unknown>>} */
+            type: Object,
+            default: null,
+        },
         isoDate: Boolean,
+    },
+    emits: ['input', 'update:modelValue', 'dp-update'],
+    data() {
+        /** @type {DatePickerConfig} */
+        const myDatePickerConfig = /** @type {DatePickerConfig} */ (
+            /** @type {unknown} */ (
+                this.config || { locale: 'de', format: 'DD.MM.YYYY', showClear: true }
+            )
+        )
+        return {
+            myId: this.id || uid(),
+            myDatePickerConfig,
+        }
     },
     computed: {
         currentValue() {
             return this.modelValue !== undefined ? this.modelValue : this.value
         },
     },
-    data() {
-        return {
-            myId: this.id || uid(),
-            myDatePickerConfig: this.config || {
-                locale: 'de',
-                format: 'DD.MM.YYYY',
-                showClear: true,
-            },
-        }
-    },
     methods: {
+        /**
+         * Translate a moment-style format into a Luxon format.
+         *
+         * @param {string|undefined} format Moment-style format.
+         * @returns {string} Luxon format.
+         */
         toLuxonFormat(format) {
             return (format || 'DD.MM.YYYY').replace(/DD/g, 'dd').replace(/YYYY/g, 'yyyy')
         },
+        /**
+         * Interpret local date parts in the Berlin timezone.
+         *
+         * @param {import('luxon').DateTime} parts Source date containing the parts.
+         * @returns {import('luxon').DateTime} DateTime in Berlin.
+         */
         berlinFromLocalParts(parts) {
             return DateTime.fromObject(
                 {
@@ -132,6 +196,12 @@ export default {
                 },
             )
         },
+        /**
+         * Convert an accepted date value into an ISO string.
+         *
+         * @param {unknown} value Date value to convert.
+         * @returns {unknown} ISO string or the original value.
+         */
         toIsoDate(value) {
             if (!value) return value
 
@@ -148,15 +218,15 @@ export default {
                 }
             }
 
-            if (!dateTime && this.myDatePickerConfig.format == 'DD.MM.YYYY') {
-                dateTime = DateTime.fromFormat(value, luxonFormat, {
+            if (!dateTime && this.myDatePickerConfig.format === 'DD.MM.YYYY') {
+                dateTime = DateTime.fromFormat(String(value), luxonFormat, {
                     zone: 'Europe/Berlin',
                     locale: this.myDatePickerConfig.locale || 'de',
                 })
             }
 
             if (!dateTime) {
-                dateTime = DateTime.fromFormat(value, luxonFormat, {
+                dateTime = DateTime.fromFormat(String(value), luxonFormat, {
                     zone: 'Europe/Berlin',
                     locale: this.myDatePickerConfig.locale || 'de',
                 })
@@ -164,11 +234,24 @@ export default {
 
             return dateTime.isValid ? dateTime.toUTC().toISO() : value
         },
+        /**
+         * Emit a date picker model update.
+         *
+         * @param {unknown} value Value emitted by the date picker.
+         * @returns {void}
+         */
         handleModelUpdate(value) {
             this.$emit('update:modelValue', this.isoDate ? this.toIsoDate(value) : value)
         },
+        /**
+         * Emit a raw input event value.
+         *
+         * @param {unknown} e Input event or plain value.
+         * @returns {void}
+         */
         handleInputEvent(e) {
-            const value = e?.target?.value ?? e
+            const event = /** @type {Event|null} */ (e)
+            const value = event?.target ? /** @type {HTMLInputElement} */ (event.target).value : e
             let out
             if (this.isoDate) {
                 out = this.toIsoDate(value)

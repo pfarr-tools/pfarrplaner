@@ -47,6 +47,14 @@ class ListedPerson extends Model
 
     protected $appends = ['name'];
 
+    /**
+     * Liefert den formatierten Namen einer in einer Liste geführten Person.
+     *
+     * Vorname und Nachname werden über den Namensdienst in der Reihenfolge
+     * Vorname Nachname zusammengestellt.
+     *
+     * @return string Anzeigename der Person.
+     */
     public function getNameAttribute(): string
     {
         return (new NameService($this->first_name ?? '', $this->last_name ?? '', $this->title ?? ''))
@@ -67,7 +75,7 @@ class ListedPerson extends Model
      */
     public function scopeVisibleFor(Builder $query, User $user)
     {
-        return $query->whereHas('cityScopes', function ($q) use ($user) {
+        return $query->whereHas('cityScopes', function (Builder $q) use ($user) {
             return $q->whereIn('city_id', $user->cities->pluck('id'));
         });
     }

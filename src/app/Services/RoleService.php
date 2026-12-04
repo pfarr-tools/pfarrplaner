@@ -30,6 +30,13 @@
 
 namespace App\Services;
 
+/**
+ * Hält die im Programm fest verankerten Rollenbezeichnungen.
+ *
+ * Über die Konstanten werden Super-Administratoren, Administratoren,
+ * Pfarrerinnen und Pfarrer sowie Prädikantinnen und Prädikanten eindeutig
+ * angesprochen, ohne Rollenamen an mehreren Stellen zu wiederholen.
+ */
 class RoleService
 {
     public const ROLE_SUPER_ADMIN = 'Super-Administrator:in';

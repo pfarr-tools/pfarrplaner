@@ -42,6 +42,7 @@ use App\Models\Rites\Funeral;
 use App\Models\Service;
 use App\Traits\HandlesAttachmentsTrait;
 use Carbon\Carbon;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\Routing\ResponseFactory;
 use Illuminate\Http\JsonResponse;
@@ -57,7 +58,10 @@ use Inertia\Inertia;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 /**
- * Class FuneralController
+ * Verwaltet Bestattungen über die generische CRUD-Basis.
+ *
+ * Bietet zusätzlich einen Assistenten mit Auswahl von Gemeinde, Kirchort,
+ * sichtbaren Personen und aktuell verwalteten Pools sowie die Exporte.
  *
  * @extends AbstractCRUDController<Funeral>
  */
@@ -80,7 +84,7 @@ class FuneralController extends AbstractCRUDController
      */
     public function create(Request $request): RedirectResponse
     {
-        $service = Service::findOrFail($request->get('service') ?: $request->get('service_id'));
+        $service = Service::findOrFail($request->input('service') ?: $request->input('service_id'));
         Gate::authorize('create', [Funeral::class, $service]);
         $user = $request->user();
         abort_unless($user instanceof User, 401);
@@ -93,6 +97,17 @@ class FuneralController extends AbstractCRUDController
         return redirect()->route('funerals.edit', $funeral->id);
     }
 
+    /**
+     * Leitet von einem Gottesdienst zur Anlage einer Bestattung weiter.
+     *
+     * Geprüft wird die Create-Berechtigung für Bestattungen im Kontext des
+     * übergebenen Gottesdienstes.
+     *
+     * @param  Service  $service  Gottesdienst, für den die Bestattung angelegt wird.
+     * @return RedirectResponse Weiterleitung zum Anlageformular.
+     *
+     * @throws AuthorizationException Bei fehlender Berechtigung.
+     */
     public function add(Service $service): RedirectResponse
     {
         Gate::authorize('create', [Funeral::class, $service]);
@@ -101,7 +116,13 @@ class FuneralController extends AbstractCRUDController
     }
 
     /**
-     * @return \Inertia\Response
+     * Zeigt den Assistenten zum Anlegen einer Bestattung.
+     *
+     * Bereitgestellt werden die beschreibbaren Gemeinden, Kirchorte, sichtbare
+     * Personen und die vom angemeldeten Benutzer aktuell verwalteten Pools.
+     *
+     * @param  Request  $request  Aktuelle Anfrage.
+     * @return \Inertia\Response Inertia-Antwort mit den Auswahllisten.
      */
     public function wizard(Request $request)
     {
@@ -121,6 +142,18 @@ class FuneralController extends AbstractCRUDController
         return Inertia::render('Rites/FuneralWizard', compact('cities', 'locations', 'people', 'user', 'mastered'));
     }
 
+    /**
+     * Speichert die Eingaben des Bestattungs-Assistenten.
+     *
+     * Die Daten werden validiert und die Bestattung über die Creating-Action
+     * des Modells angelegt; anschließend wird zum Bearbeitungsformular
+     * weitergeleitet.
+     *
+     * @param  Request  $request  Anfrage mit den Feldern des Assistenten.
+     * @return RedirectResponse Weiterleitung zur neuen Bestattung.
+     *
+     * @throws AuthorizationException Bei fehlender Anlageberechtigung.
+     */
     public function wizardSave(Request $request): RedirectResponse
     {
         Gate::authorize('create', Funeral::class);
@@ -157,25 +190,25 @@ class FuneralController extends AbstractCRUDController
             $specialLocation = $data['location'];
             $data['location'] = 0;
             $time = $date->format('H:i');
-            $ccLocation = $request->get('cc_location') ?: '';
+            $ccLocation = $request->input('cc_location') ?: '';
         } else {
-            if ($data['location']) {
+            if ($data['location'] !== 0) {
                 $location = Location::find((int) $data['location']);
                 abort_unless($location instanceof Location, 404);
                 $time = $date->format('H:i');
-                $ccLocation = $request->get('cc_location') ?: ($request->get(
-                    'cc'
-                ) ? $location->cc_default_location : '');
+                $ccLocationInput = $request->input('cc_location');
+                $cc = $request->input('cc');
+                $ccLocation = (bool) $ccLocationInput ? $ccLocationInput : ((bool) $cc ? $location->cc_default_location : '');
             } else {
                 $time = $date->format('H:i');
-                $ccLocation = $request->get('cc_location') ?: '';
+                $ccLocation = $request->input('cc_location') ?: '';
             }
         }
 
         $service = Service::create(
             [
                 'date' => $date,
-                'location_id' => ($location ? $location->id : null),
+                'location_id' => ($location !== null ? $location->id : null),
                 'special_location' => $specialLocation ?? null,
                 'city_id' => $city->id,
                 'others' => '',
@@ -227,7 +260,7 @@ class FuneralController extends AbstractCRUDController
      */
     protected function getResourcesForEditor(Request $request, $funeral = null): array
     {
-        if ($funeral?->service) {
+        if ($funeral?->service !== null) {
             $funeral->service->setAppends(['pastors', 'locationText', 'timeText']);
         }
         $pronounSets = PronounSets::toArray();

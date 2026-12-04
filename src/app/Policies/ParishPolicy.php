@@ -67,6 +67,13 @@ class ParishPolicy
         return $user->hasPermissionTo('pfarramt-bearbeiten');
     }
 
+    /**
+     * Erlaubt das Anlegen einer Gemeinde in einer beschreibbaren Stadt oder ohne Stadtvorgabe.
+     *
+     * @param  User  $user  Anfragender Benutzer
+     * @param  City|null  $city  Vorgesehene Stadt oder null für die allgemeine Berechtigung
+     * @return bool true, wenn mindestens eine passende Stadt beschreibbar ist
+     */
     public function create(User $user, ?City $city = null): bool
     {
         if ($city === null) {

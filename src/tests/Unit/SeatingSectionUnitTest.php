@@ -19,6 +19,11 @@ use Tests\AbstractModelUnitTest;
 
 class SeatingSectionUnitTest extends AbstractModelUnitTest
 {
+    /**
+     * Modellklasse, deren Verträge und Routen dieser Test prüft.
+     *
+     * @var class-string<SeatingSection>
+     */
     protected $modelClass = SeatingSection::class;
 
     protected function setUp(): void

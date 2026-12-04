@@ -125,16 +125,16 @@ class Day extends Model
     public function scopeVisibleForCities(Builder $query, $cities)
     {
         $firstCity = $cities->first();
-        if (count($cities) && is_object($firstCity) && isset($firstCity->id)) {
+        if (count($cities) > 0 && is_object($firstCity) && isset($firstCity->id)) {
             $cities = $cities->pluck('id');
         }
 
         return $query->where(
-            function ($q) use ($cities) {
+            function (Builder $q) use ($cities) {
                 $q->where('day_type', self::DAY_TYPE_DEFAULT)
                     ->orWhereHas(
                         'cities',
-                        function ($q2) use ($cities) {
+                        function (Builder $q2) use ($cities) {
                             $q2->whereIn('city_id', $cities);
                         }
                     );

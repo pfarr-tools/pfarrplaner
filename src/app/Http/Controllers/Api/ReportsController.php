@@ -59,14 +59,14 @@ class ReportsController extends Controller
         if (! class_exists($reportClass)) {
             abort(404);
         }
-        /** @var AbstractReport $report */
-        $report = new $reportClass;
-        if (! method_exists($report, $step)) {
+        /** @var AbstractReport $reportInstance Berichtsinstanz mit dem angeforderten Schritt. */
+        $reportInstance = new $reportClass;
+        if (! method_exists($reportInstance, $step)) {
             abort(404);
         }
 
         /** @var JsonResponse $response */
-        $response = $report->$step($request);
+        $response = $reportInstance->$step($request);
 
         return $response;
     }

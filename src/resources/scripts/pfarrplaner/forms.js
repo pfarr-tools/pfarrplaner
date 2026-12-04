@@ -27,23 +27,22 @@
  */
 
 $(document).ready(function () {
-    $('.fancy-selectize').selectize();
-
+    $('.fancy-selectize').selectize()
 
     $('.datepicker').datepicker({
         format: 'dd.mm.yyyy',
         language: 'de',
-    });
+    })
 
-    $('.form-check-input-blade').change(function(){
-        var name = '"'+$(this).attr('name').replace('_check', '')+'"';
-        var checked = this.checked;
-        var value = checked ? 1 : 0;
-        $('input[name='+name+']').val(value);
-    });
+    $('.form-check-input-blade').change(function () {
+        const name = '"' + $(this).attr('name').replace('_check', '') + '"'
+        const checked = this.checked
+        const value = checked ? 1 : 0
+        $('input[name=' + name + ']').val(value)
+    })
 
-    $('.datetimepicker').each(function(){
-        var value = $(this).val();
+    $('.datetimepicker').each(function () {
+        const value = $(this).val()
         $(this).datetimepicker({
             locale: 'de',
             format: 'DD.MM.Y HH:mm',
@@ -57,11 +56,10 @@ $(document).ready(function () {
                 next: 'fa fa-chevron-right',
                 today: 'fa fa-calendar-check-o',
                 clear: 'fa fa-trash',
-                close: 'fa fa-times'
+                close: 'fa fa-times',
             },
             date: value,
-        });
-        $(this).val(value);
-
-    });
-});
+        })
+        $(this).val(value)
+    })
+})

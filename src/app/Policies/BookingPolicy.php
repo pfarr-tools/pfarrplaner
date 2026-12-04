@@ -35,30 +35,69 @@ use App\Models\Seating\Booking;
 use App\Models\Service;
 use Illuminate\Auth\Access\HandlesAuthorization;
 
+/**
+ * Regelt den Zugriff auf Sitzplatzbuchungen über die Bearbeitungsrechte des zugehörigen Gottesdienstes.
+ *
+ * Buchungen sind nur im Kontext ihres Gottesdienstes erreichbar, nicht als eigene Liste.
+ */
 class BookingPolicy
 {
     use HandlesAuthorization;
 
+    /**
+     * Verweigert das Auflisten aller Buchungen, weil Buchungen immer einem Gottesdienst zugeordnet sind.
+     *
+     * @param  User  $user  Anfragender Benutzer
+     * @return bool Immer false
+     */
     public function viewAny(User $user): bool
     {
         return false;
     }
 
+    /**
+     * Erlaubt das Ansehen einer Buchung, wenn der Benutzer den zugehörigen Gottesdienst bearbeiten darf.
+     *
+     * @param  User  $user  Anfragender Benutzer
+     * @param  Booking  $booking  Buchung mit zugehörigem Gottesdienst
+     * @return bool Ergebnis der update-Berechtigung auf dem Gottesdienst
+     */
     public function view(User $user, Booking $booking): bool
     {
         return $user->can('update', $booking->service);
     }
 
+    /**
+     * Erlaubt das Anlegen einer Buchung nur in Gottesdiensten, die der Benutzer bearbeiten darf.
+     *
+     * @param  User  $user  Anfragender Benutzer
+     * @param  Service  $service  Gottesdienst, für den die Buchung angelegt wird
+     * @return bool Ergebnis der update-Berechtigung auf dem Gottesdienst
+     */
     public function create(User $user, Service $service): bool
     {
         return $user->can('update', $service);
     }
 
+    /**
+     * Erlaubt das Ändern einer Buchung, wenn der zugehörige Gottesdienst bearbeitet werden darf.
+     *
+     * @param  User  $user  Anfragender Benutzer
+     * @param  Booking  $booking  Zu ändernde Buchung
+     * @return bool Ergebnis der update-Berechtigung auf dem Gottesdienst
+     */
     public function update(User $user, Booking $booking): bool
     {
         return $user->can('update', $booking->service);
     }
 
+    /**
+     * Erlaubt das Löschen einer Buchung, wenn der zugehörige Gottesdienst bearbeitet werden darf.
+     *
+     * @param  User  $user  Anfragender Benutzer
+     * @param  Booking  $booking  Zu löschende Buchung
+     * @return bool Ergebnis der update-Berechtigung auf dem Gottesdienst
+     */
     public function delete(User $user, Booking $booking): bool
     {
         return $user->can('update', $booking->service);

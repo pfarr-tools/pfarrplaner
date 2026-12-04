@@ -46,8 +46,7 @@ class AddBaptismCityField extends Migration
     {
         Schema::table(
             'baptisms',
-            function ($table) {
-                /** @var Blueprint $table */
+            function (Blueprint $table) {
                 $table->integer('city_id')->nullable();
             }
         );
@@ -62,8 +61,7 @@ class AddBaptismCityField extends Migration
     {
         Schema::table(
             'baptisms',
-            function ($table) {
-                /** @var Blueprint $table */
+            function (Blueprint $table) {
                 $table->dropColumn('city_id');
             }
         );

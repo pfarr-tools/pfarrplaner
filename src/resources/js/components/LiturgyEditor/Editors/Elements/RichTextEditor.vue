@@ -30,68 +30,68 @@
     <div class="rich-text-editor form-group">
         <label>{{ myLabel }}</label>
         <div
-            class="tiptap-toolbar btn-toolbar mb-1"
             v-if="editor"
+            class="tiptap-toolbar btn-toolbar mb-1"
         >
             <button
                 v-if="mySettings.toolbar.bold"
                 class="btn btn-sm btn-outline-secondary me-1"
-                @click.prevent="editor.chain().focus().toggleBold().run()"
                 :class="{ active: editor.isActive('bold') }"
                 title="Fett"
+                @click.prevent="editor.chain().focus().toggleBold().run()"
             >
                 <b>B</b>
             </button>
             <button
                 v-if="mySettings.toolbar.italic"
                 class="btn btn-sm btn-outline-secondary me-1"
-                @click.prevent="editor.chain().focus().toggleItalic().run()"
                 :class="{ active: editor.isActive('italic') }"
                 title="Kursiv"
+                @click.prevent="editor.chain().focus().toggleItalic().run()"
             >
                 <i>I</i>
             </button>
             <button
                 v-if="mySettings.toolbar.underline"
                 class="btn btn-sm btn-outline-secondary me-2"
-                @click.prevent="editor.chain().focus().toggleUnderline().run()"
                 :class="{ active: editor.isActive('underline') }"
                 title="Unterstrichen"
+                @click.prevent="editor.chain().focus().toggleUnderline().run()"
             >
                 <u>U</u>
             </button>
             <button
                 v-if="mySettings.toolbar.header"
                 class="btn btn-sm btn-outline-secondary me-1"
-                @click.prevent="editor.chain().focus().toggleHeading({ level: 1 }).run()"
                 :class="{ active: editor.isActive('heading', { level: 1 }) }"
                 title="Überschrift"
+                @click.prevent="editor.chain().focus().toggleHeading({ level: 1 }).run()"
             >
                 H1
             </button>
             <button
                 v-if="mySettings.toolbar.blockquote"
                 class="btn btn-sm btn-outline-secondary me-2"
-                @click.prevent="editor.chain().focus().toggleBlockquote().run()"
                 :class="{ active: editor.isActive('blockquote') }"
                 title="Zitat"
+                @click.prevent="editor.chain().focus().toggleBlockquote().run()"
             >
                 &ldquo;
             </button>
             <template v-if="mySettings.toolbar.formats && mySettings.toolbar.formats.length > 0">
                 <button
                     class="btn btn-sm btn-outline-secondary me-1"
-                    @click.prevent="editor.chain().focus().toggleOrderedList().run()"
                     :class="{ active: editor.isActive('orderedList') }"
                     title="Nummerierte Liste"
+                    @click.prevent="editor.chain().focus().toggleOrderedList().run()"
                 >
                     1.
                 </button>
                 <button
                     class="btn btn-sm btn-outline-secondary me-2"
-                    @click.prevent="editor.chain().focus().toggleBulletList().run()"
                     :class="{ active: editor.isActive('bulletList') }"
                     title="Aufzählung"
+                    @click.prevent="editor.chain().focus().toggleBulletList().run()"
                 >
                     &bull;
                 </button>
@@ -99,13 +99,13 @@
             <button
                 v-if="mySettings.toolbar.clean"
                 class="btn btn-sm btn-outline-secondary"
-                @click.prevent="editor.chain().focus().unsetAllMarks().clearNodes().run()"
                 title="Formatierung entfernen"
+                @click.prevent="editor.chain().focus().unsetAllMarks().clearNodes().run()"
             >
                 &#10005;
             </button>
         </div>
-        <editor-content
+        <EditorContent
             :editor="editor"
             class="form-control tiptap-editor"
         />
@@ -119,14 +119,49 @@ import StarterKit from '@tiptap/starter-kit'
 import Underline from '@tiptap/extension-underline'
 import Placeholder from '@tiptap/extension-placeholder'
 
+/**
+ * Schaltflächen der Werkzeugleiste des Texteditors.
+ *
+ * @typedef {{
+ *   bold?: boolean,
+ *   italic?: boolean,
+ *   underline?: boolean,
+ *   header?: boolean,
+ *   blockquote?: boolean,
+ *   formats?: string[],
+ *   clean?: boolean,
+ * }} RichTextToolbarSettings
+ */
+
+/**
+ * Einstellungen des Texteditors.
+ *
+ * @typedef {{ toolbar?: RichTextToolbarSettings, [key: string]: unknown }} RichTextEditorSettings
+ */
+
 export default {
     name: 'RichTextEditor',
-    emits: ['update:modelValue'],
     components: { EditorContent },
-    props: ['modelValue', 'settings', 'label'],
     inject: ['lists'],
+    props: {
+        modelValue: {
+            /** @type { import('vue').PropType<string | null> } */
+            type: String,
+            default: '',
+        },
+        settings: {
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
+            type: Object,
+            default: null,
+        },
+        label: {
+            type: String,
+            default: '',
+        },
+    },
+    emits: ['update:modelValue'],
     data() {
-        let defaultSettings = {
+        const defaultSettings = {
             toolbar: {
                 bold: false,
                 italic: false,
@@ -136,7 +171,10 @@ export default {
                 formats: {},
             },
         }
-        let mySettings = { ...defaultSettings, ...this.settings }
+        const mySettings =
+            /** @type {RichTextEditorSettings & { toolbar: RichTextToolbarSettings }} */ (
+                /** @type {unknown} */ ({ ...defaultSettings, ...this.settings })
+            )
         const initContent = this.modelValue || ''
 
         return {
@@ -150,6 +188,9 @@ export default {
                         Underline,
                         Placeholder.configure({ placeholder: 'Hier Text eingeben...' }),
                     ],
+                    /**
+                     * Wird beim Aktualisieren des Editors aufgerufen und übernimmt den geänderten Text.
+                     */
                     onUpdate: ({ editor }) => {
                         this.$emit('update:modelValue', editor.getHTML())
                     },
@@ -166,6 +207,13 @@ export default {
         this.editor.destroy()
     },
     methods: {
+        /**
+         * Fügt Text am aktuellen Cursor ein.
+         *
+         * @param {string} value Einzufügender Text.
+         * @param {boolean} withHtml Ob der Text als HTML eingefügt wird.
+         * @returns {void}
+         */
         insertText(value, withHtml = false) {
             if (!value) return
             if (withHtml) {

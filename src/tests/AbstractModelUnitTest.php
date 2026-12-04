@@ -45,20 +45,63 @@ use Illuminate\Support\Str;
 use Illuminate\Testing\Fluent\AssertableJson;
 use Tests\Traits\TestsClasses;
 
+/**
+ * Verb signatures shared by the contracted create, update and delete actions.
+ *
+ * The concrete action contracts narrow the model type to the model under test;
+ * this interface captures only the behavior the generic unit tests rely on.
+ */
+interface ContractedModelAction
+{
+    /**
+     * Create a model for the given user.
+     *
+     * @param  User  $user  User performing the creation.
+     * @param  array<array-key, mixed>  $data  Attributes used to create the model.
+     * @return AbstractModel Newly created model.
+     */
+    public function create(User $user, array $data): AbstractModel;
+
+    /**
+     * Update an existing model for the given user.
+     *
+     * @param  User  $user  User performing the update.
+     * @param  AbstractModel  $model  Model to update.
+     * @param  array<array-key, mixed>  $data  Attributes to apply.
+     * @return AbstractModel Updated model.
+     */
+    public function update(User $user, AbstractModel $model, array $data): AbstractModel;
+
+    /**
+     * Delete an existing model for the given user.
+     *
+     * @param  User  $user  User performing the deletion.
+     * @param  AbstractModel  $model  Model to delete.
+     * @return bool Whether the deletion succeeded.
+     */
+    public function delete(User $user, AbstractModel $model): bool;
+}
+
 abstract class AbstractModelUnitTest extends TestCase
 {
     use RefreshDatabase;
     use TestsClasses;
 
+    /** @var string Name of the model derived from the concrete test class. */
     protected $modelName;
 
-    protected $modelClass = '';
+    /** @var class-string<AbstractModel> Fully qualified model class exercised by the test. */
+    protected $modelClass;
 
     /** @var User */
     protected $testUser = null;
 
     /**
-     * Get a protected property from an object
+     * Read a protected or private property of an object via reflection.
+     *
+     * @param  object  $object  Object whose property is read.
+     * @param  string  $property  Name of the property to read.
+     * @return mixed Current value of the property.
      */
     protected static function getProtectedProperty($object, $property)
     {
@@ -112,6 +155,7 @@ abstract class AbstractModelUnitTest extends TestCase
             $fillable,
             $this->modelClass.'::$fillable is not an array'
         );
+        /** @var list<string> $fillable */
         foreach ($fillable as $column) {
             $this->assertTrue(
                 Schema::hasColumn($table, $column),
@@ -200,8 +244,10 @@ abstract class AbstractModelUnitTest extends TestCase
     public function test_contracts_resolve()
     {
         foreach (['create', 'update', 'delete'] as $verb) {
+            /** @var class-string $actionClass */
+            $actionClass = ($this->modelClass)::getActionName($verb);
             $this->assertInstanceOf(
-                ($this->modelClass)::getActionName($verb),
+                $actionClass,
                 app(($this->modelClass)::getContractName($verb))
             );
         }
@@ -234,13 +280,14 @@ abstract class AbstractModelUnitTest extends TestCase
         Event::fake();
 
         $data = $this->factory()->raw();
-        $action = app(($this->modelClass)::getContractName('create'));
+        $action = $this->contractedAction(($this->modelClass)::getContractName('create'));
         $model = $action->create($this->testUser, $data);
         $this->assertIsObject($model);
         $this->assertIsA($this->modelClass, $model);
         $this->assertEquals(1, ($this->modelClass)::count());
         $dbModel = ($this->modelClass)::first();
-        $this->assertEquals($model->id, ($this->modelClass)::first()->id);
+        $this->assertNotNull($dbModel);
+        $this->assertEquals($model->getAttribute('id'), $dbModel->getAttribute('id'));
         foreach ($data as $key => $value) {
             $this->assertEquals($value, $model->$key);
             $this->assertEquals($value, $dbModel->$key);
@@ -259,16 +306,17 @@ abstract class AbstractModelUnitTest extends TestCase
     {
         Event::fake();
 
-        $original = $this->factory()->create();
+        $original = $this->createModel();
         $data = $this->factory()->raw();
-        $action = app(($this->modelClass)::getContractName('update'));
+        $action = $this->contractedAction(($this->modelClass)::getContractName('update'));
         $model = $action->update($this->testUser, $original, $data);
         $this->assertIsObject($model);
         $this->assertIsA($this->modelClass, $model);
         $this->assertEquals(1, ($this->modelClass)::count());
         $dbModel = ($this->modelClass)::first();
-        $this->assertEquals($model->id, ($this->modelClass)::first()->id);
-        $this->assertEquals($model->id, $original->id);
+        $this->assertNotNull($dbModel);
+        $this->assertEquals($model->getAttribute('id'), $dbModel->getAttribute('id'));
+        $this->assertEquals($model->getAttribute('id'), $original->getAttribute('id'));
         foreach ($data as $key => $value) {
             $this->assertEquals($value, $model->$key);
             $this->assertEquals($value, $dbModel->$key);
@@ -287,9 +335,9 @@ abstract class AbstractModelUnitTest extends TestCase
     {
         Event::fake();
 
-        $original = $this->factory()->create();
+        $original = $this->createModel();
         $this->assertEquals(1, ($this->modelClass)::count());
-        $action = app(($this->modelClass)::getContractName('delete'));
+        $action = $this->contractedAction(($this->modelClass)::getContractName('delete'));
         $result = $action->delete($this->testUser, $original);
         $this->assertTrue($result);
         $this->assertEquals(0, ($this->modelClass)::count());
@@ -306,7 +354,7 @@ abstract class AbstractModelUnitTest extends TestCase
      */
     public function test_index_via_api()
     {
-        $existing = $this->factory()->create();
+        $existing = $this->createModel();
 
         $apiRoute = 'api.'.($this->modelClass)::pluralKey().'.index';
         $response = $this->actingAs($this->testUser, 'api')
@@ -314,7 +362,7 @@ abstract class AbstractModelUnitTest extends TestCase
 
         $response->assertStatus(200);
         $response->assertJson(fn (AssertableJson $json) => $json->has(1)
-            ->first(fn (AssertableJson $json) => $json->where('id', $existing->id)
+            ->first(fn (AssertableJson $json) => $json->where('id', $existing->getAttribute('id'))
                 ->etc()
             )
         );
@@ -327,12 +375,14 @@ abstract class AbstractModelUnitTest extends TestCase
      */
     public function test_show_via_api()
     {
-        if (in_array('show', ($this->modelClass)::$exceptRoutes['api'] ?? [])) {
-            $this->assertTrue(true);
+        /** @var list<string> $exceptApiRoutes */
+        $exceptApiRoutes = ($this->modelClass)::$exceptRoutes['api'] ?? [];
+        if (in_array('show', $exceptApiRoutes, true)) {
+            $this->assertContains('show', $exceptApiRoutes, 'Show route is excluded for this model.');
 
             return;
         }
-        $existing = $this->factory()->create();
+        $existing = $this->createModel();
 
         $apiRoute = 'api.'.($this->modelClass)::pluralKey().'.show';
         $response = $this->actingAs($this->testUser, 'api')
@@ -340,7 +390,7 @@ abstract class AbstractModelUnitTest extends TestCase
 
         $response->assertStatus(200);
         $response->assertJson(fn (AssertableJson $json) => $json
-            ->where('id', $existing->id)
+            ->where('id', $existing->getAttribute('id'))
         );
     }
 
@@ -370,15 +420,15 @@ abstract class AbstractModelUnitTest extends TestCase
      */
     public function test_update_via_api()
     {
-        $existing = $this->factory()->create();
-        $this->testUser->adminCities()->sync([$existing->id]);
+        $existing = $this->createModel();
+        $this->testUser->adminCities()->sync([$existing->getAttribute('id')]);
         $this->assertTrue($this->testUser->can('update', $existing));
 
         $data = $this->factory()->raw();
 
         $apiRoute = 'api.'.($this->modelClass)::singularKey().'.update';
         $response = $this->actingAs($this->testUser, 'api')
-            ->patchJson(route($apiRoute, $existing->id), $data);
+            ->patchJson(route($apiRoute, $existing->getAttribute('id')), $data);
 
         $response->assertStatus(200);
         foreach ($data as $key => $value) {
@@ -394,12 +444,12 @@ abstract class AbstractModelUnitTest extends TestCase
      */
     public function test_delete_via_api()
     {
-        $existing = $this->factory()->create();
+        $existing = $this->createModel();
         $this->assertTrue($this->testUser->can('delete', $existing));
 
         $apiRoute = 'api.'.($this->modelClass)::singularKey().'.destroy';
         $response = $this->actingAs($this->testUser, 'api')
-            ->delete(route($apiRoute, $existing->id));
+            ->delete(route($apiRoute, $existing->getAttribute('id')));
 
         $response->assertStatus(200);
         $this->assertEquals(0, ($this->modelClass)::count());
@@ -417,9 +467,44 @@ abstract class AbstractModelUnitTest extends TestCase
         $this->assertNotNull($policy, 'There is no registered policy for '.$this->modelClass);
     }
 
+    /**
+     * Create a single model instance with the factory under test.
+     *
+     * @return AbstractModel Newly created model instance.
+     */
+    protected function createModel(): AbstractModel
+    {
+        $model = $this->factory()->create();
+        $this->assertInstanceOf(AbstractModel::class, $model);
+
+        return $model;
+    }
+
+    /**
+     * Resolve the action bound to a model contract with its verb signatures.
+     *
+     * @param  string  $contract  Contract interface name of the resolved action.
+     * @return ContractedModelAction Action exposing the contracted verbs.
+     */
+    protected function contractedAction(string $contract)
+    {
+        /** @var ContractedModelAction $action */
+        $action = app($contract);
+
+        return $action;
+    }
+
+    /**
+     * Build the factory belonging to the model under test.
+     *
+     * @return Factory<*> Factory of the concrete model; subclasses narrow the template type.
+     */
     protected function factory(): Factory
     {
-        return ($this->modelClass)::factory();
+        /** @var Factory<AbstractModel> $factory */
+        $factory = ($this->modelClass)::factory();
+
+        return $factory;
     }
 
     protected function setUp(): void

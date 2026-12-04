@@ -36,37 +36,46 @@ use Tests\TestCase;
 class TestCoverageTest extends TestCase
 {
     /**
-     * Tests whether there is a test for every route
+     * Prüft, ob für jede benannte Route mindestens ein Test existiert.
      */
-    public function test_all_routes_have_tests()
+    public function test_all_routes_have_tests(): void
     {
         $routes = Route::getRoutes()->getRoutesByName();
         ksort($routes);
         $tests = $this->getAllTests();
         foreach ($tests as $test) {
-            preg_match_all('/route\(\'(.*?)\'/', file_get_contents($test), $matches);
-            if (is_array($matches)) {
-                foreach ($matches[1] as $match) {
-                    if (isset($routes[$match])) {
-                        unset($routes[$match]);
-                    }
+            $contents = file_get_contents($test);
+            if ($contents === false) {
+                continue;
+            }
+            preg_match_all('/route\(\'(.*?)\'/', $contents, $matches);
+            foreach ($matches[1] as $match) {
+                if (isset($routes[$match])) {
+                    unset($routes[$match]);
                 }
             }
         }
-        if (count($routes)) {
-            $this->output('');
-            $this->output('WARNING: The following routes have no test coverage:');
-            $this->output(implode(', ', array_keys($routes)));
-            $this->output('');
+        if ($routes !== []) {
+            fwrite(STDERR, PHP_EOL.'WARNING: The following routes have no test coverage:'.PHP_EOL);
+            fwrite(STDERR, implode(', ', array_keys($routes)).PHP_EOL);
         }
         $this->assertCount(0, $routes);
     }
 
-    protected function getAllTests($path = false)
+    /**
+     * Sammelt die Dateipfade aller Unit- und Feature-Tests.
+     *
+     * @return list<string> Pfade der gefundenen Testdateien.
+     */
+    protected function getAllTests(): array
     {
         $tests = [];
         foreach (['Unit', 'Feature'] as $testType) {
-            foreach (glob(base_path('tests/'.$testType.'/*Test.php')) as $item) {
+            $files = glob(base_path('tests/'.$testType.'/*Test.php'));
+            if ($files === false) {
+                continue;
+            }
+            foreach ($files as $item) {
                 $tests[] = $item;
             }
         }

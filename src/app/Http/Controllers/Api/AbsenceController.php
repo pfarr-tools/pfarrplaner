@@ -41,8 +41,20 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Mail;
 use OpenApi\Attributes as OA;
 
+/**
+ * API-Controller für Abwesenheiten im Genehmigungsworkflow.
+ *
+ * Bietet Endpunkte zum Prüfen und Genehmigen einer Abwesenheit sowie zum
+ * Löschen ohne Kommentar. Prüfung und Genehmigung aktualisieren den
+ * Workflow-Status und stellen die zugehörigen E-Mails in die Warteschlange.
+ */
 class AbsenceController extends Controller
 {
+    /**
+     * Beschränkt alle Endpunkte auf Sanctum- bzw. Legacy-API-Token.
+     *
+     * @return void
+     */
     public function __construct()
     {
         $this->middleware('auth:sanctum,api');
@@ -105,7 +117,7 @@ class AbsenceController extends Controller
             collect([$absenceUser])
                 ->merge($absenceUser->vacationAdmins)
                 ->merge($absenceUser->vacationApprovers)
-                ->reject(function ($user) {
+                ->reject(function (User $user) {
                     // filter out users without email address
                     return empty($user->email);
                 })

@@ -30,6 +30,14 @@
 
 namespace App\Services;
 
+/**
+ * Wertet Bilddateien aus und berechnet Farben für Bildüberlagerungen.
+ *
+ * Der Dienst liest JPEG-Dateien stichprobenartig aus, mittelt die RGB-Werte eines
+ * Bereichs und leitet daraus eine kontrastreiche ARGB-Überlagerung ab. Er wird
+ * für automatisch gestaltete Titelbilder verwendet; beim Laden eines Bildes
+ * kann eine RuntimeException entstehen.
+ */
 class ImageService
 {
     /**
@@ -40,7 +48,7 @@ class ImageService
     public static function sampleAverageRgb(string $jpgPath, int $x, int $y, int $w, int $h, int $step = 6): array
     {
         $im = imagecreatefromjpeg($jpgPath);
-        if (! $im) {
+        if ($im === false) {
             throw new \RuntimeException("Cannot load jpg: $jpgPath");
         }
 
@@ -97,10 +105,11 @@ class ImageService
         return 0.2126 * $R + 0.7152 * $G + 0.0722 * $B;
     }
 
-    /***
-     * Get a clamped value between 0 and 255
-     * @param int $v
-     * @return int
+    /**
+     * Begrenzt einen Farbkanal auf den gültigen Wertebereich.
+     *
+     * @param  int  $v  Farbwert, der gegebenenfalls außerhalb des Bereichs liegt.
+     * @return int Wert zwischen 0 und 255.
      */
     protected static function clamp(int $v): int
     {

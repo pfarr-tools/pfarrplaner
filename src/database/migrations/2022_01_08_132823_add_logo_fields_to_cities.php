@@ -32,6 +32,11 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
+/**
+ * Ergänzt Gemeinden um den amtlichen Namen und ein Logo.
+ *
+ * Beide Angaben werden in Briefköpfen und erzeugten Dokumenten verwendet.
+ */
 class AddLogoFieldsToCities extends Migration
 {
     /**

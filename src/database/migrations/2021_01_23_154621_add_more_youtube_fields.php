@@ -32,6 +32,11 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
+/**
+ * Ergänzt Gemeinden um die Selbstauskunft zur Kindgerechtigkeit von YouTube-Übertragungen.
+ *
+ * Gottesdienste erhalten außerdem Präfix und Suffix für die Beschreibung des Streams.
+ */
 class AddMoreYoutubeFields extends Migration
 {
     /**

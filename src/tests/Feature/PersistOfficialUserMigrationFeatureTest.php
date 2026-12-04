@@ -7,6 +7,16 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
+/**
+ * Minimaler Vertrag einer über eine Datei geladenen Migration mit Vorwärts- und Rückwärtslauf.
+ */
+interface PersistOfficialMigrationLifecycle
+{
+    public function up(): void;
+
+    public function down(): void;
+}
+
 class PersistOfficialUserMigrationFeatureTest extends TestCase
 {
     use RefreshDatabase;
@@ -15,7 +25,9 @@ class PersistOfficialUserMigrationFeatureTest extends TestCase
     public function test_migration_persists_official_status_and_clears_password_change_flags(): void
     {
         $migrationFiles = glob(database_path('migrations/*_persist_official_user_and_security_onboarding_state.php'));
+        self::assertIsArray($migrationFiles);
         self::assertCount(1, $migrationFiles);
+        /** @var PersistOfficialMigrationLifecycle $migration Einmalig auszuführende Migrationsklasse. */
         $migration = require $migrationFiles[0];
 
         $migration->down();
@@ -30,13 +42,19 @@ class PersistOfficialUserMigrationFeatureTest extends TestCase
 
         $migration->up();
 
-        self::assertTrue($official->fresh()->isOfficialUser);
-        self::assertFalse($community->fresh()->isOfficialUser);
-        self::assertFalse((bool) $official->fresh()->must_change_password);
-        self::assertFalse((bool) $community->fresh()->must_change_password);
+        $official->refresh();
+        $community->refresh();
+        self::assertTrue($official->isOfficialUser);
+        self::assertFalse($community->isOfficialUser);
+        self::assertFalse((bool) $official->must_change_password);
+        self::assertFalse((bool) $community->must_change_password);
     }
 
-    /** Create a user row using the schema that existed before the migration. */
+    /**
+     * Create a user row using the schema that existed before the migration.
+     *
+     * @param  array<string, mixed>  $attributes  Attribute im Schema vor der Migration.
+     */
     private function createLegacyUser(array $attributes): User
     {
         $legacyAttributes = User::factory()->make($attributes)->getAttributes();

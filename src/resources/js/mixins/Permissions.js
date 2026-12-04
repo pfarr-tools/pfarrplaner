@@ -34,7 +34,7 @@ export default {
     },
     methods: {
         $can(permission) {
-            return window.Laravel.permissions.indexOf(permission) != -1
+            return window.Laravel.permissions.indexOf(permission) !== -1
         },
     },
 }

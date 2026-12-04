@@ -38,6 +38,9 @@ use App\Models\Location;
 use App\Models\People\User;
 use App\Models\Service;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -90,14 +93,15 @@ class CalendarService
         }
         if ($request->has('filter_location')) {
             /** @var string $filterLocation */
-            $filterLocation = $request->get('filter_location');
+            $filterLocation = $request->input('filter_location');
             if ($filterLocation == '') {
                 $filteredLocations = [];
             } else {
                 /** @var array<int, string> $filteredLocations */
                 $filteredLocations = (clone $possibleLocations)->filter(
-                    function ($location) use ($filterLocation) {
-                        return in_array($location->id, explode(',', $filterLocation));
+                    function (Location $location) use ($filterLocation): bool {
+                        // Die Filter-IDs kommen als kommaseparierter String aus dem Request.
+                        return in_array((string) $location->id, explode(',', $filterLocation), true);
                     }
                 )->pluck('id')->toArray();
             }
@@ -115,7 +119,7 @@ class CalendarService
     }
 
     /**
-     * @return array<int, array<string, mixed>> Holidays with start, end and name.
+     * @return list<array<string, mixed>> Holidays with start, end and name.
      *
      * @throws \Exception
      */
@@ -163,7 +167,7 @@ class CalendarService
         if ($year instanceof Carbon) {
             return $year->setDay(1)->setTime(0, 0, 0);
         }
-        if (! $month) {
+        if ($month === null || $month === 0) {
             [$year, $month] = explode('-', (string) $year);
         }
 
@@ -297,9 +301,18 @@ class CalendarService
      */
     protected static function loadMonthAbsences(Carbon $start, Carbon $end, User $user): Collection
     {
-        return Absence::setEagerLoads([])->with('user', function ($query) {
-            $query->setEagerLoads([])->with([]);
-        })->byPeriod($start, $end)
+        return Absence::setEagerLoads([])->with([
+            'user' => function (BelongsTo $query): void {
+                /** @var Builder<User> $relationQuery */
+                $relationQuery = $query->getQuery();
+                $relationQuery->setEagerLoads([])->with([]);
+            },
+            'replacements.users' => function (BelongsToMany $query): void {
+                /** @var Builder<User> $relationQuery */
+                $relationQuery = $query->getQuery();
+                $relationQuery->setEagerLoads([])->with([]);
+            },
+        ])->byPeriod($start, $end)
             ->visibleForUser($user)
             ->showInCalendar()
             ->get();
@@ -391,12 +404,14 @@ class CalendarService
         foreach ($service->participants->groupBy('pivot.category') as $category => $participants) {
             /** @var string $category */
             $categoryKey = $category;
-            $result[$categoryKey] = $participants->map(function ($participant) {
-                return trim(implode(' ', array_filter([
+            $result[$categoryKey] = $participants->map(function (User $participant) {
+                $name = trim(implode(' ', array_filter([
                     $participant->title,
                     $participant->first_name,
                     $participant->last_name,
-                ]))) ?: $participant->name;
+                ], static fn (?string $part): bool => $part !== null && $part !== '')));
+
+                return $name !== '' ? $name : $participant->name;
             })->join(' | ');
         }
 

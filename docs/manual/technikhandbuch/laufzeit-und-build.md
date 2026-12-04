@@ -20,6 +20,16 @@ unveränderlichen Bibelantworten unter `/bible/text/` werden ein Jahr lang
 öffentlich und unveränderlich gecacht. Dynamische Laravel-Antworten erhalten
 dagegen keine pauschale öffentliche Cache-Regel.
 
+Entwicklungs- und Produktions-Caddy setzen zusätzlich
+`X-Frame-Options: SAMEORIGIN` und `X-Content-Type-Options: nosniff`. Die
+vollständige Ressourcen-CSP sendet die Anwendung selbst; sie ist standardmäßig
+erzwungen und bricht weder den Vite-Entwicklungsserver noch die Vue-Bundles.
+`script-src` enthält bewusst kein `unsafe-eval`: Deshalb aliast `vite.config.js`
+`vuedraggable` auf die mitgelieferte ESM-Quelle statt auf deren UMD-Bundle,
+dessen Webpack-Global-Shim `Function('return this')()` aufrufen würde. Details
+zum Quelleninventar stehen im
+[Sicherheitsaudit](sicherheitsaudit.md#content-security-policy).
+
 ## Dokumentations-Build
 
 Für die Handbook-Site gibt es eine eigene Pipeline:
@@ -63,6 +73,20 @@ Docker- und Manual-Schritte nicht aus.
 ## Screenshot-Workflow
 
 Benutzerhandbuch-Screenshots werden über Dusk-Tests unter `tests/Browser/Manual/` erzeugt. Der kombinierte Build mit temporärem Laravel-Server läuft über `scripts/build-manual-with-server.js`.
+
+## Barrierefreiheitsprüfung
+
+`./planer dev a11y:check` prüft Blade- und Vue-Templates statisch auf `<img>`
+ohne `alt` und `<html>` ohne `lang`. `src/quality/a11y-baseline.txt` ist leer;
+neue Verstöße brechen den Lauf ab. Die Prüfung benötigt weder ChromeDriver
+noch einen Testserver und ist Teil von `./planer dev quality`.
+
+Kontrastverhältnisse, Fokusreihenfolge, Screenreader-Semantik und das nach
+der Inertia-Hydration erzeugte DOM prüft die Playwright-Suite mit
+`@axe-core/playwright` in `./planer dev test:e2e`. Die Suite läuft gegen eine
+isolierte Testinstanz und ist Teil der CI. Für Prüfungen, die nur manuell
+sinnvoll sind, steht die
+[Barrierefreiheits-Prüfliste](barrierefreiheit-pruefliste.md) zur Verfügung.
 
 ## Browser-Tests (Dusk)
 

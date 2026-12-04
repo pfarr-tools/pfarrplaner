@@ -15,6 +15,7 @@ namespace Tests\Browser\Stage2;
 
 use App\Models\Sermon;
 use App\Models\Service;
+use Closure;
 use Laravel\Dusk\Browser;
 use Tests\AbstractPageLoadTest;
 
@@ -30,6 +31,18 @@ class SermonEditorFeatureTest extends AbstractPageLoadTest
         $this->service = Service::factory()->create();
         $this->sermon = Sermon::create(['title' => 'Testpredigt']);
         $this->service->update(['sermon_id' => $this->sermon->id]);
+    }
+
+    /**
+     * Führt den Browser-Callback direkt aus, damit Dusk-Ausnahmen weitergegeben werden.
+     *
+     * @param-immediately-invoked-callable $callback Auszuführender Browser-Callback.
+     *
+     * @return mixed Ergebnis des Callbacks.
+     */
+    public function browse(Closure $callback)
+    {
+        return parent::browse($callback);
     }
 
     public function test_sermon_editor_renders_form(): void

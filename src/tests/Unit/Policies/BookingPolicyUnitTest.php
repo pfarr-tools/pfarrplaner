@@ -61,8 +61,10 @@ class BookingPolicyUnitTest extends TestCase
     {
         $user = User::factory()->create();
         $user->givePermissionTo('gd-bearbeiten');
-        $booking = Booking::factory()->create();
-        $user->writableCities()->attach($booking->service->city_id, ['permission' => 'w']);
+        $booking = Booking::factory()->createOne();
+        $service = $booking->service;
+        self::assertNotNull($service);
+        $user->writableCities()->attach($service->city_id, ['permission' => 'w']);
         $this->assertTrue($this->policy->update($user, $booking));
     }
 
@@ -70,8 +72,10 @@ class BookingPolicyUnitTest extends TestCase
     {
         $user = User::factory()->create();
         $user->givePermissionTo('gd-bearbeiten');
-        $booking = Booking::factory()->create();
-        $user->writableCities()->attach($booking->service->city_id, ['permission' => 'w']);
+        $booking = Booking::factory()->createOne();
+        $service = $booking->service;
+        self::assertNotNull($service);
+        $user->writableCities()->attach($service->city_id, ['permission' => 'w']);
         $this->assertTrue($this->policy->delete($user, $booking));
     }
 }

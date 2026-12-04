@@ -32,6 +32,11 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
+/**
+ * Ergänzt Gemeinden um YouTube-Stream-Kennungen für aktive und passive Übertragungen.
+ *
+ * Außerdem wird der Schalter für den automatischen Start und Stopp der Übertragung ergänzt.
+ */
 class AddMoreYoutubeFieldsToCities extends Migration
 {
     /**

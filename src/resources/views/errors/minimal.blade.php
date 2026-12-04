@@ -6,7 +6,7 @@
 
     <title>@yield('title')</title>
 
-    <style>
+    <style nonce="{{ $cspNonce ?? '' }}">
         /*! normalize.css v8.0.1 | MIT License | github.com/necolas/normalize.css */
         html {
             line-height: 1.15;
@@ -524,13 +524,13 @@
         }
     </style>
 
-    <style>
+    <style nonce="{{ $cspNonce ?? '' }}">
         body {
             font-family: 'Nunito', sans-serif;
         }
     </style>
 
-    <style>
+    <style nonce="{{ $cspNonce ?? '' }}">
         :root {
             --pf-blue: #1d4e89;
             --pf-ink: #203040;

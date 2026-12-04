@@ -33,8 +33,19 @@ namespace App\Facades;
 use App\Services\SettingsService;
 use Illuminate\Support\Facades\Facade;
 
+/**
+ * Fassade für den zentralen Einstellungsdienst.
+ *
+ * Leitet statische Aufrufe wie `Settings::get(...)` an den im Container registrierten
+ * SettingsService weiter und bietet damit einen einheitlichen Zugriff auf Anwendungseinstellungen.
+ */
 class Settings extends Facade
 {
+    /**
+     * Liefert den Container-Schlüssel des hinter der Fassade liegenden Dienstes.
+     *
+     * @return class-string<SettingsService> Klasse des Einstellungsdienstes.
+     */
     protected static function getFacadeAccessor()
     {
         return SettingsService::class;

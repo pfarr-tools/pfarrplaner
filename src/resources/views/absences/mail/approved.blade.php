@@ -19,7 +19,7 @@ von
 Der Genehmigung wurde folgende Notiz beigefügt:
 
 @component('mail::panel')
-{!! $absence->approver_notes !!}
+{{ $absence->approver_notes }}
 @endcomponent
 @endif
 @endcomponent

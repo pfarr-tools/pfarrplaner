@@ -27,41 +27,68 @@
   -->
 
 <template>
-    <liturgy-sheet-configuration-layout
-        :title="sheetConfig.title"
-        :service="service"
-        :sheet-config="sheetConfig"
+    <LiturgySheetConfigurationLayout
+        :title="mySheetConfig.title ?? null"
+        :service="configService"
+        :sheet-config="mySheetConfig"
     >
         <fieldset>
             <legend>Folgende Inhalte mit einschließen:</legend>
-            <form-check
-                label="Komplette Liedtexte"
+            <FormCheck
                 v-model="myConfig.includeSongTexts"
+                label="Komplette Liedtexte"
                 name="config[includeSongTexts]"
             />
-            <form-check
-                label="Komplette Schriftlesungen"
+            <FormCheck
                 v-model="myConfig.includeFullReadings"
+                label="Komplette Schriftlesungen"
                 name="config[includeFullReadings]"
             />
         </fieldset>
-    </liturgy-sheet-configuration-layout>
+    </LiturgySheetConfigurationLayout>
 </template>
 
 <script>
-import LiturgySheetConfigurationLayout from './LiturgySheetConfigurationLayout'
-import FormCheck from '../../../components/Ui/forms/FormCheck'
+import LiturgySheetConfigurationLayout from './LiturgySheetConfigurationLayout.vue'
+import FormCheck from '../../../components/Ui/forms/FormCheck.vue'
+
+/** @typedef {{ slug: string, [key: string]: unknown }} LiturgyConfigService */
+/** @typedef {import('../../../components/LiturgyEditor/Types/LiturgyEditorTypes').LiturgySheet} LiturgySheetConfig */
+/** @typedef {{ includeSongTexts?: boolean, includeFullReadings?: boolean, [key: string]: unknown }} SheetConfigValues */
 
 export default {
     name: 'A4WordSpecificLiturgySheetConfiguration',
     components: { FormCheck, LiturgySheetConfigurationLayout },
-    props: ['service', 'sheetConfig', 'config'],
+    props: {
+        service: {
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
+            type: Object,
+            required: true,
+        },
+        sheetConfig: {
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
+            type: Object,
+            required: true,
+        },
+        config: {
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
+            type: Object,
+            required: true,
+        },
+    },
     data() {
-        var recipients = []
+        const recipients = /** @type {Array<{ id: number, name?: string }>} */ ([])
+        const config = /** @type {SheetConfigValues} */ (/** @type {unknown} */ (this.config))
+        const service = /** @type {LiturgyConfigService} */ (/** @type {unknown} */ (this.service))
+        const sheetConfig = /** @type {LiturgySheetConfig} */ (
+            /** @type {unknown} */ (this.sheetConfig)
+        )
 
         return {
-            myConfig: this.config,
+            myConfig: config,
             recipients: recipients,
+            configService: service,
+            mySheetConfig: sheetConfig,
         }
     },
 }

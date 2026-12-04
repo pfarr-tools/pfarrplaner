@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Database\Migrations\Migration;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 return new class extends Migration
@@ -11,10 +12,10 @@ return new class extends Migration
         DB::table('users')
             ->whereNotNull('api_token')
             ->orderBy('id')
-            ->chunkById(100, function ($users): void {
+            ->chunkById(100, function (Collection $users): void {
                 foreach ($users as $user) {
                     $token = $user->api_token;
-                    if (! is_string($token) || $token === '' || preg_match('/\A[a-f0-9]{64}\z/', $token)) {
+                    if (! is_string($token) || $token === '' || preg_match('/\A[a-f0-9]{64}\z/', $token) === 1) {
                         continue;
                     }
 

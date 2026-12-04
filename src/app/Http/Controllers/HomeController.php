@@ -69,12 +69,12 @@ class HomeController extends Controller
      */
     public function index(Request $request, string $activeTab = ''): RedirectResponse|Response
     {
-        if (! Auth::user()) {
+        if (Auth::user() === null) {
             return redirect()->route('login');
         }
 
         RedirectorService::saveCurrentRoute();
-        $activeTab = $request->get('tab', $activeTab);
+        $activeTab = $request->input('tab', $activeTab);
 
         $homeScreenSetting = Auth::user()->getSetting('homeScreen', 'homescreen:configurable');
         if (is_array($homeScreenSetting)) {
@@ -93,8 +93,8 @@ class HomeController extends Controller
         $homeScreenConfig = $settings['homeScreenConfig'] ?? [];
         $showReplacements = $homeScreenConfig['showReplacements'] ?? false;
 
-        $replacements = $showReplacements ? $user->currentReplacements() : [];
-        $masteredPools = $showReplacements ? $user->currentlyMasteredPools() : [];
+        $replacements = (bool) $showReplacements ? $user->currentReplacements() : [];
+        $masteredPools = (bool) $showReplacements ? $user->currentlyMasteredPools() : [];
 
         $activeTabIndex = filter_var($activeTab, FILTER_SANITIZE_NUMBER_INT) ?: 0;
         /** @var array<string, mixed> $config */
@@ -193,6 +193,8 @@ class HomeController extends Controller
 
     /**
      * Execute a dependency check without exposing its exception to the user.
+     *
+     * @param-immediately-invoked-callable $check Callable performing the dependency check.
      *
      * @param  callable(): mixed  $check
      */

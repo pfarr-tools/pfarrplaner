@@ -39,18 +39,17 @@
                 v-if="saving"
                 class="alert alert-warning"
             >
-                Änderungen werden gespeichert ... <span class="mdi mdi-spin mdi-loading"></span>
+                Änderungen werden gespeichert ... <span class="mdi mdi-spin mdi-loading" />
             </div>
             <div
                 v-if="saved"
                 class="alert alert-success"
             >
-                <span class="mdi mdi-check"></span> Änderungen wurden automatisch gespeichert.
+                <span class="mdi mdi-check" /> Änderungen wurden automatisch gespeichert.
             </div>
         </template>
         <div v-if="serviceSlugs.length - serviceLoaded == 0">
-            <dataset
-                v-slot="{ ds }"
+            <Dataset
                 :ds-data="services"
                 ds-sort-by="date"
             >
@@ -60,7 +59,7 @@
                             <table class="table table-striped table-hover d-md-table">
                                 <thead>
                                     <tr>
-                                        <th></th>
+                                        <th />
                                         <th>Gottesdienst</th>
                                         <th>Ort der Kinderkirche</th>
                                         <th>Abweichend Uhrzeit</th>
@@ -68,11 +67,11 @@
                                         <th>Mitarbeiter</th>
                                     </tr>
                                 </thead>
-                                <dataset-item tag="tbody">
+                                <DatasetItem tag="tbody">
                                     <template #default="{ row, rowIndex }">
                                         <tr :key="rowIndex">
                                             <td>
-                                                <form-check
+                                                <FormCheck
                                                     v-model="row.cc"
                                                     title="Kinderkirche findet statt "
                                                     @input="saveService(row.slug, row)"
@@ -88,7 +87,7 @@
                                                     }}</span>
                                                 </div>
                                                 <div>
-                                                    <nav-button
+                                                    <NavButton
                                                         type="primary"
                                                         icon="mdi mdi-pencil"
                                                         force-icon
@@ -96,8 +95,9 @@
                                                         force-no-text
                                                         title="Gottesdienst bearbeiten (in neuem Tab)"
                                                         @click="editService(row)"
-                                                        >Bearbeiten</nav-button
                                                     >
+                                                        Bearbeiten
+                                                    </NavButton>
                                                 </div>
                                             </td>
                                             <td
@@ -108,25 +108,25 @@
                                                 Es findet keine Kinderkirche statt.
                                             </td>
                                             <td v-if="row.cc">
-                                                <form-input
+                                                <FormInput
                                                     v-model="row.cc_location"
                                                     @input="serviceChanged(component, row)"
                                                 />
                                             </td>
                                             <td v-if="row.cc">
-                                                <form-input
+                                                <FormInput
                                                     v-model="row.cc_alt_time"
                                                     @input="serviceChanged(component, row)"
                                                 />
                                             </td>
                                             <td v-if="row.cc">
-                                                <form-input
+                                                <FormInput
                                                     v-model="row.cc_lesson"
                                                     @input="serviceChanged(component, row)"
                                                 />
                                             </td>
                                             <td v-if="row.cc">
-                                                <form-input
+                                                <FormInput
                                                     v-model="row.cc_staff"
                                                     @input="serviceChanged(component, row)"
                                                 />
@@ -138,7 +138,7 @@
                                             <p class="text-center">No results found</p>
                                         </div>
                                     </template>
-                                </dataset-item>
+                                </DatasetItem>
                             </table>
                         </div>
                     </div>
@@ -146,48 +146,76 @@
                 <div
                     class="d-flex flex-md-row flex-column justify-content-between align-items-center border-top pt-2"
                 >
-                    <dataset-info class="mb-2 mb-md-0" />
-                    <dataset-show
+                    <DatasetInfo class="mb-2 mb-md-0" />
+                    <DatasetShow
                         class="mb-2 mb-md-0"
                         :ds-show-entries="showEntries"
                     />
-                    <dataset-pager />
+                    <DatasetPager />
                 </div>
-            </dataset>
+            </Dataset>
         </div>
     </admin-layout>
 </template>
 
 <script>
-import PeopleSelect from '../../../components/Ui/elements/PeopleSelect'
-import NavButton from '../../../components/Ui/buttons/NavButton'
-import { Dataset, DatasetItem, DatasetSearch } from 'vue-dataset'
-import DatasetInfo from '../../../components/Ui/dataset/DatasetInfo'
-import DatasetPager from '../../../components/Ui/dataset/DatasetPager'
-import DatasetShow from '../../../components/Ui/dataset/DatasetShow'
-import FormCheck from '../../../components/Ui/forms/FormCheck'
-import FormInput from '../../../components/Ui/forms/FormInput'
+import NavButton from '../../../components/Ui/buttons/NavButton.vue'
+import { Dataset, DatasetItem } from 'vue-dataset'
+import DatasetInfo from '../../../components/Ui/dataset/DatasetInfo.vue'
+import DatasetPager from '../../../components/Ui/dataset/DatasetPager.vue'
+import DatasetShow from '../../../components/Ui/dataset/DatasetShow.vue'
+import FormCheck from '../../../components/Ui/forms/FormCheck.vue'
+import FormInput from '../../../components/Ui/forms/FormInput.vue'
 import __ from 'lodash'
 
 export default {
-    name: 'Form',
+    name: 'ChildrensChurchForm',
     components: {
         FormInput,
         FormCheck,
         NavButton,
-        PeopleSelect,
         Dataset,
         DatasetItem,
         DatasetInfo,
         DatasetPager,
-        DatasetSearch,
         DatasetShow,
     },
-    props: ['serviceSlugs', 'users', 'ministries', 'teams'],
+    props: {
+        serviceSlugs: {
+            /** @type {import('vue').PropType<string[]>} */
+            type: Array,
+            required: true,
+        },
+        users: {
+            type: Array,
+            /** Liefert eine leere Liste als Standardwert. */
+            default: () => [],
+        },
+        ministries: {
+            type: Object,
+            /** Liefert ein leeres Objekt als Standardwert. */
+            default: () => ({}),
+        },
+        teams: {
+            type: Object,
+            /** Liefert ein leeres Objekt als Standardwert. */
+            default: () => ({}),
+        },
+    },
+    data() {
+        return {
+            serviceLoaded: 0,
+            services: /** @type {import('../Types/PageTypes').ServiceRecord[]} */ ([]),
+            saving: false,
+            saved: false,
+            showEntries: 25,
+            component: this,
+        }
+    },
     created() {
         this.serviceSlugs.forEach((slug) => {
             if (slug) {
-                axios.get(route('service.data', slug)).then((response) => {
+                window.axios.get(route('service.data', { service: slug })).then((response) => {
                     this.services.push(response.data)
                     this.services = __.orderBy(this.services, ['date'], ['asc'])
                     this.serviceLoaded++
@@ -197,33 +225,38 @@ export default {
             }
         })
     },
-    data() {
-        return {
-            serviceLoaded: 0,
-            services: [],
-            saving: false,
-            saved: false,
-            showEntries: 25,
-            component: this,
-        }
-    },
     methods: {
         serviceChanged: __.debounce((component, service) => {
             component.saveService(service.slug, service)
         }, 1000),
+        /**
+         * Speichert die Kinderkirche-Daten eines Gottesdienstes.
+         *
+         * @param {string} slug Slug des Gottesdienstes.
+         * @param {import('../Types/PageTypes').ServiceRecord} service Zu speichernder Gottesdienst.
+         * @returns {void}
+         */
         saveService(slug, service) {
             this.saved = false
             this.saving = true
             this.$forceUpdate()
 
-            axios.post(route('inputs.save', 'childrensChurch'), service).then((response) => {
-                this.saving = false
-                this.saved = true
-                this.$forceUpdate()
-            })
+            window.axios
+                .post(route('inputs.save', { input: 'childrensChurch' }), service)
+                .then(() => {
+                    this.saving = false
+                    this.saved = true
+                    this.$forceUpdate()
+                })
         },
+        /**
+         * Öffnet den Gottesdienst im Editor.
+         *
+         * @param {import('../Types/PageTypes').ServiceRecord} service Zu bearbeitender Gottesdienst.
+         * @returns {void}
+         */
         editService(service) {
-            window.open(route('service.edit', service.slug))
+            window.open(route('service.edit', { service: service.slug }))
         },
     },
 }

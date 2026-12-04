@@ -34,6 +34,13 @@ use App\Models\Seating\Booking;
 use App\Models\Service;
 use Illuminate\Support\Collection;
 
+/**
+ * Gemeinsame Basis für Sitzplatzfinder.
+ *
+ * Hält den Gottesdienst, die Fehlermeldungen und die Ansicht des Finders. Die Standardmethoden
+ * liefern leere oder verneinende Ergebnisse; konkrete Finder überschreiben die Platzsuche,
+ * Kapazitätsermittlung und Darstellung der Sitzverteilung.
+ */
 class AbstractSeatFinder
 {
     /** @var string */

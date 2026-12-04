@@ -27,103 +27,105 @@
   -->
 
 <template>
-    <modal
+    <Modal
         title="Liturgischen Text einfügen"
         close-button-label="Einfügen"
-        @cancel="$emit('input', '')"
         min-height="50vh"
+        @cancel="$emit('input', '')"
         @close="$emit('input', myText)"
     >
         <div class="row">
             <div class="col-sm-6">
-                <div v-if="lists.texts.length > 0">
-                    <form-selectize
+                <div v-if="injectedLists.texts.length > 0">
+                    <FormSelectize
+                        :key="injectedLists.texts.length"
+                        v-model="selectedText"
                         label="Textbaustein"
-                        :options="lists.texts"
+                        :options="injectedLists.texts"
                         title-key="title"
                         :settings="selectizeSettings"
-                        v-model="selectedText"
-                        :key="lists.texts.length"
                     />
                 </div>
 
-                <form-group
+                <FormGroup
                     v-if="myUnfilteredText.includes('[bestattung:')"
                     id="replacementFuneral"
+                    v-slot="field"
                     input-id="replacementFuneralInput"
                     label="Platzhalter ersetzen für Beerdigung"
-                    v-slot="field"
                 >
                     <select
                         :id="field.fieldId"
-                        class="form-control"
                         v-model="replacementFuneral"
+                        class="form-control"
                         :aria-describedby="field.describedBy || undefined"
                     >
                         <option
                             v-for="funeral in service.funerals"
+                            :key="funeral.id"
                             :value="funeral.id"
                         >
                             {{ funeral.buried_name }}
                         </option>
                     </select>
-                </form-group>
-                <form-group
+                </FormGroup>
+                <FormGroup
                     v-if="myUnfilteredText.includes('[taufe:')"
                     id="replacementBaptism"
+                    v-slot="field"
                     input-id="replacementBaptismInput"
                     label="Platzhalter ersetzen für Taufe"
-                    v-slot="field"
                 >
                     <select
                         :id="field.fieldId"
-                        class="form-control"
                         v-model="replacementBaptism"
+                        class="form-control"
                         :aria-describedby="field.describedBy || undefined"
                     >
                         <option
                             v-for="baptism in service.baptisms"
+                            :key="baptism.id"
                             :value="baptism.id"
                         >
                             {{ baptism.candidate_name }}
                         </option>
                     </select>
-                </form-group>
-                <form-group
+                </FormGroup>
+                <FormGroup
                     v-if="myUnfilteredText.includes('[trauung:')"
                     id="replacementWedding"
+                    v-slot="field"
                     input-id="replacementWeddingInput"
                     label="Platzhalter ersetzen für Trauung"
-                    v-slot="field"
                 >
                     <select
                         :id="field.fieldId"
-                        class="form-control"
                         v-model="replacementWedding"
+                        class="form-control"
                         :aria-describedby="field.describedBy || undefined"
                     >
                         <option
                             v-for="wedding in service.weddings"
+                            :key="wedding.id"
                             :value="wedding.id"
                         >
                             {{ wedding.spouse1_name }} &amp; {{ wedding.spouse2_name }}
                         </option>
                     </select>
-                </form-group>
+                </FormGroup>
             </div>
             <div class="col-sm-6">
-                <div
-                    v-if="selectedText"
-                    v-html="myText"
-                />
+                <div v-if="selectedText">
+                    <RichText :html="myText" />
+                </div>
             </div>
         </div>
-    </modal>
+    </Modal>
 </template>
 
 <script>
 import Modal from '../../../Ui/modals/Modal.vue'
-import NavButton from '../../../Ui/buttons/NavButton.vue'
+import RichText from '@/components/Ui/elements/RichText.vue'
 import FormSelectize from '../../../Ui/forms/FormSelectize.vue'
 import FormGroup from '../../../Ui/forms/FormGroup.vue'
 import { PronounSetFactory } from '../../../../libraries/PronounSets/PronounSetFactory'
@@ -132,32 +134,29 @@ import { NameService } from '../../../../libraries/NameService'
 
 export default {
     name: 'InsertLiturgicTextDialog',
-    emits: ['input'],
-    props: ['service'],
-    components: { FormGroup, FormSelectize, NavButton, Modal },
+    components: { FormGroup, FormSelectize, Modal, RichText },
     inject: ['lists'],
-    computed: {
-        myUnfilteredText() {
-            if (isNaN(this.selectedText)) return ''
-            let t = this.lists.texts.filter((item) => item.id == this.selectedText)
-            if (!t) return ''
-            if (!t[0]) return ''
-            return t[0].text
-        },
-        myText() {
-            return this.replaceMarkers(this.myUnfilteredText)
+    props: {
+        service: {
+            /** @type {import('vue').PropType<import('../../Types/LiturgyEditorTypes').Service>} */
+            type: Object,
+            required: true,
         },
     },
+    emits: ['input'],
     data() {
         return {
             selectedText: '',
-            replacementBaptism: this.service.baptisms.length ? this.service.baptisms[0].id : null,
-            replacementFuneral: this.service.funerals.length ? this.service.funerals[0].id : null,
-            replacementWedding: this.service.weddings.length ? this.service.weddings[0].id : null,
+            replacementBaptism: this.service.baptisms[0]?.id ?? null,
+            replacementFuneral: this.service.funerals[0]?.id ?? null,
+            replacementWedding: this.service.weddings[0]?.id ?? null,
             selectizeSettings: {
                 searchField: ['title', 'source', 'data'],
                 render: {
-                    option: function (item, escape) {
+                    option: function (
+                        /** @type {import('../../Types/LiturgyEditorTypes').LiturgicalText} */ item,
+                        /** @type {(value: string | undefined) => string} */ escape,
+                    ) {
                         let t = '<div>' + escape(item.title)
                         if (item.source)
                             t +=
@@ -171,82 +170,132 @@ export default {
             },
         }
     },
+    computed: {
+        /**
+         * Gibt die vom übergeordneten Editor bereitgestellten Auswahllisten zurück.
+         *
+         * @returns {import('../../Types/LiturgyEditorTypes').InjectedLists} Die Auswahllisten.
+         */
+        injectedLists() {
+            const ctx =
+                /** @type {{ lists: import('../../Types/LiturgyEditorTypes').InjectedLists }} */ (
+                    /** @type {unknown} */ (this)
+                )
+            return ctx.lists
+        },
+        /**
+         * Gibt den ausgewählten Text ohne Platzhalterersetzung zurück.
+         *
+         * @returns {string} Der ausgewählte Text.
+         */
+        myUnfilteredText() {
+            if (isNaN(Number(this.selectedText))) return ''
+            const t = this.injectedLists.texts.filter(
+                (item) => Number(item.id) === Number(this.selectedText),
+            )
+            if (!t) return ''
+            if (!t[0]) return ''
+            return t[0].text || ''
+        },
+        /**
+         * Gibt den ausgewählten Text mit ersetzten Platzhaltern zurück.
+         *
+         * @returns {string} Der aufbereitete Text.
+         */
+        myText() {
+            return this.replaceMarkers(this.myUnfilteredText)
+        },
+    },
     methods: {
+        /**
+         * Ersetzt die Platzhalter des Textes durch die Daten der ausgewählten Personen.
+         *
+         * @param {string} text Text mit Platzhaltern.
+         * @returns {string} Text mit ersetzten Platzhaltern.
+         */
         replaceMarkers(text) {
             if (!text) return ''
-            let dataset = {}
+            let dataset = /** @type {Record<string, string | null>} */ ({})
 
             // wedding
             if (this.replacementWedding && text.includes('[trauung:')) {
-                let wedding = this.service.weddings.filter(
-                    (item) => item.id == this.replacementWedding,
-                )[0]
-                let nameSet = [
-                    new NameService(wedding.spouse1_name),
-                    new NameService(wedding.spouse2_name),
-                ]
+                const wedding = this.service.weddings.find(
+                    (item) => String(item.id) === String(this.replacementWedding),
+                )
+                if (wedding) {
+                    const name1 = new NameService(wedding.spouse1_name)
+                    const name2 = new NameService(wedding.spouse2_name)
 
-                let pronounset1 = PronounSetFactory.get(wedding.pronoun_set1)
-                let pronounset2 = PronounSetFactory.get(wedding.pronoun_set2)
+                    const pronounset1 = PronounSetFactory.get(wedding.pronoun_set1)
+                    const pronounset2 = PronounSetFactory.get(wedding.pronoun_set2)
 
-                dataset = {
-                    'trauung:person1:vorname': nameSet[0].first,
-                    'trauung:person1:nachname': nameSet[0].last,
-                    'trauung::person1:name': nameSet[0].name,
-                    'trauung:person2:vorname': nameSet[1].first,
-                    'trauung:person2:nachname': nameSet[1].last,
-                    'trauung::person2:name': nameSet[1].name,
-                    ...pronounset1.replacementSet('trauung:person1'),
-                    ...pronounset2.replacementSet('trauung:person2'),
+                    dataset = {
+                        'trauung:person1:vorname': name1.first,
+                        'trauung:person1:nachname': name1.last,
+                        'trauung::person1:name': name1.name,
+                        'trauung:person2:vorname': name2.first,
+                        'trauung:person2:nachname': name2.last,
+                        'trauung::person2:name': name2.name,
+                        ...pronounset1.replacementSet('trauung:person1'),
+                        ...pronounset2.replacementSet('trauung:person2'),
+                    }
                 }
             }
 
             // funeral
             if (this.replacementFuneral && text.includes('[bestattung:')) {
-                let funeral = this.service.funerals.filter(
-                    (item) => item.id == this.replacementFuneral,
-                )[0]
-                let nameSet = new NameService(funeral.buried_name, funeral.spoken_name || null)
+                const funeral = this.service.funerals.find(
+                    (item) => String(item.id) === String(this.replacementFuneral),
+                )
+                if (funeral) {
+                    const nameSet = new NameService(
+                        funeral.buried_name,
+                        /** @type {null} */ (/** @type {unknown} */ (funeral.spoken_name || null)),
+                    )
 
-                let pronounset1 = PronounSetFactory.get(funeral.pronoun_set)
+                    const pronounset1 = PronounSetFactory.get(funeral.pronoun_set)
 
-                dataset = {
-                    'bestattung:vorname': nameSet.first,
-                    'bestattung:nachname': nameSet.last,
-                    'bestattung:name': nameSet.name,
-                    'bestattung:todesdatum': funeral.dod
-                        ? moment(funeral.dod).format('DD.MM.YYYY')
-                        : null,
-                    'bestattung:todesdatum:relativ': funeral.dod
-                        ? RelativeDate(moment(funeral.dod), moment(this.service.date))
-                        : null,
-                    'bestattung:geburtsdatum': funeral.dob
-                        ? moment(funeral.dob).format('DD.MM.YYYY')
-                        : null,
-                    ...pronounset1.replacementSet('bestattung'),
+                    dataset = {
+                        'bestattung:vorname': nameSet.first,
+                        'bestattung:nachname': nameSet.last,
+                        'bestattung:name': nameSet.name,
+                        'bestattung:todesdatum': funeral.dod
+                            ? moment(funeral.dod).format('DD.MM.YYYY')
+                            : null,
+                        'bestattung:todesdatum:relativ': funeral.dod
+                            ? RelativeDate(moment(funeral.dod), moment(this.service.date))
+                            : null,
+                        'bestattung:geburtsdatum': funeral.dob
+                            ? moment(funeral.dob).format('DD.MM.YYYY')
+                            : null,
+                        ...pronounset1.replacementSet('bestattung'),
+                    }
                 }
             }
 
             // baptism
             if (this.replacementBaptism && text.includes('[taufe:')) {
-                let baptism = this.service.baptisms.filter(
-                    (item) => item.id == this.replacementBaptism,
-                )[0]
-                let nameSet = new NameService(baptism.candidate_name)
+                const baptism = this.service.baptisms.find(
+                    (item) => String(item.id) === String(this.replacementBaptism),
+                )
+                if (baptism) {
+                    const nameSet = new NameService(baptism.candidate_name)
 
-                let pronounset1 = PronounSetFactory.get(baptism.pronoun_set)
+                    const pronounset1 = PronounSetFactory.get(baptism.pronoun_set)
 
-                dataset = {
-                    'taufe:vorname': nameSet.first,
-                    'taufe:nachname': nameSet.last,
-                    'taufe:name': nameSet.name,
-                    ...pronounset1.replacementSet('taufe'),
+                    dataset = {
+                        'taufe:vorname': nameSet.first,
+                        'taufe:nachname': nameSet.last,
+                        'taufe:name': nameSet.name,
+                        ...pronounset1.replacementSet('taufe'),
+                    }
                 }
             }
 
             // do replace
             for (const key in dataset) {
-                if (null != dataset[key]) text = text.replaceAll('[' + key + ']', dataset[key])
+                if (dataset[key] !== null && dataset[key] !== undefined)
+                    text = text.replaceAll('[' + key + ']', dataset[key])
             }
 
             return text

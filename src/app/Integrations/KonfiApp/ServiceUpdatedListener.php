@@ -32,6 +32,12 @@ namespace App\Integrations\KonfiApp;
 
 use App\Events\ServiceUpdated;
 
+/**
+ * Reagiert auf geänderte Gottesdienste und aktualisiert deren KonfiApp-Veranstaltung.
+ *
+ * Gottesdienste ohne Veranstaltungstyp und Gemeinden ohne aktive Integration werden
+ * übersprungen.
+ */
 class ServiceUpdatedListener
 {
     /**
@@ -41,7 +47,7 @@ class ServiceUpdatedListener
      */
     public function handle(ServiceUpdated $event)
     {
-        if (! $event->service->konfiapp_event_type) {
+        if ($event->service->konfiapp_event_type === null || $event->service->konfiapp_event_type === 0) {
             return;
         }
         $city = $event->service->city;

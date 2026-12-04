@@ -37,6 +37,7 @@ use App\Models\Places\City;
 use App\Models\Service;
 use Carbon\Carbon;
 use Database\Factories\Calendar\External\CalendarConnectionFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -92,7 +93,7 @@ class CalendarConnection extends Model
     {
         $user = $this->user ?? throw new \LogicException('Calendar connection has no owner.');
 
-        return url('/dav/calendars/'.$user->email.'/'.Str::slug($this->title)).'/';
+        return url('/dav/calendars/'.($user->email ?? '').'/'.Str::slug($this->title)).'/';
     }
 
     /**
@@ -106,9 +107,7 @@ class CalendarConnection extends Model
         $cityServices = Service::setEagerLoads([])->with([])->startingFrom(Carbon::now()->subMonths(12));
         switch ($city->pivot->connection_type) {
             case 0:
-                $cityServices = new Collection;
-
-                return $countOnly ? 0 : $cityServices;
+                return $countOnly ? 0 : new Collection;
             case self::CONNECTION_TYPE_ALL:
                 $cityServices = $cityServices->inCity($city);
                 break;
@@ -165,7 +164,7 @@ class CalendarConnection extends Model
     /**
      * Gibt alle CalDAV-Einträge dieser Verbindung zurück.
      *
-     * @return DAVCalendarItem[] CalDAV-Einträge aus Abwesenheiten und Gottesdiensten.
+     * @return list<DAVCalendarItem> CalDAV-Einträge aus Abwesenheiten und Gottesdiensten.
      */
     public function getCalendarItems(): array
     {
@@ -212,7 +211,7 @@ class CalendarConnection extends Model
         // get connections requiring all services of this city
         $calendarConnections = CalendarConnection::whereHas(
             'cities',
-            function ($query) use ($city) {
+            function (Builder $query) use ($city): void {
                 $query->where('cities.id', $city->id)
                     ->where('calendar_connection_city.connection_type', CalendarConnection::CONNECTION_TYPE_ALL);
             }
@@ -223,7 +222,7 @@ class CalendarConnection extends Model
             $calendarConnections = $calendarConnections->merge(
                 CalendarConnection::whereHas(
                     'cities',
-                    function ($query) use ($city) {
+                    function (Builder $query) use ($city): void {
                         $query->where('cities.id', $city->id)
                             ->where(
                                 'calendar_connection_city.connection_type',
@@ -247,20 +246,15 @@ class CalendarConnection extends Model
         /** @var Collection<int, Absence> $absences */
         $absences = collect([]);
 
-        if (! $this->include_vacations) {
+        if ($this->include_vacations !== true) {
             return $absences;
         }
 
-        switch ($this->include_vacations) {
-            case 1:
-                $own = Absence::where('user_id', $this->user_id)->where('to', '>=', Carbon::now()->subYear())->get();
-                $user = $this->user;
-                /** @var Collection<int, Absence> $replacing */
-                $replacing = $user === null ? collect() : Absence::userIsReplacement($user)->get();
+        $own = Absence::where('user_id', $this->user_id)->where('to', '>=', Carbon::now()->subYear())->get();
+        $user = $this->user;
+        /** @var Collection<int, Absence> $replacing */
+        $replacing = $user === null ? collect() : Absence::userIsReplacement($user)->get();
 
-                return $own->merge($replacing);
-        }
-
-        return $absences;
+        return $own->merge($replacing);
     }
 }

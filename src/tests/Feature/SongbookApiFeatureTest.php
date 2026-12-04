@@ -36,7 +36,9 @@ class SongbookApiFeatureTest extends TestCase
             ->getJson(route('api.songbooks.index'));
 
         $response->assertOk();
-        $this->assertCount(2, $response->json());
+        $songbooks = $response->json();
+        $this->assertIsArray($songbooks);
+        $this->assertCount(2, $songbooks);
     }
 
     /**

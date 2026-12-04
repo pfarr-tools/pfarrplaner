@@ -33,6 +33,8 @@ import DatasetInfo from '../Ui/dataset/DatasetInfo.vue'
 import DatasetPager from '../Ui/dataset/DatasetPager.vue'
 import DatasetShow from '../Ui/dataset/DatasetShow.vue'
 
+/** @typedef {{ id: number | string, name?: string, label?: string, [key: string]: unknown }} ModelIndexRow */
+
 export default {
     name: 'ModelIndexList',
     components: {
@@ -44,22 +46,66 @@ export default {
         DatasetSearch,
         DatasetShow,
     },
-    props: [
-        'title',
-        'records',
-        'canCreate',
-        'createLabel',
-        'createRoute',
-        'modelLabel',
-        'editRouteName',
-        'deleteRouteName',
-        'labelBy',
-    ],
+    props: {
+        title: {
+            /** @type { import('vue').PropType<string | null> } */
+            type: String,
+            default: '',
+        },
+        records: {
+            type: Array,
+            /**
+             * Liefert als Standardwert eine leere Liste.
+             */
+            default: () => [],
+        },
+        canCreate: {
+            type: Boolean,
+            default: false,
+        },
+        createLabel: {
+            type: String,
+            default: '',
+        },
+        createRoute: {
+            type: String,
+            default: '',
+        },
+        modelLabel: {
+            type: String,
+            default: '',
+        },
+        editRouteName: {
+            type: String,
+            default: '',
+        },
+        deleteRouteName: {
+            type: String,
+            default: '',
+        },
+        labelBy: {
+            type: String,
+            default: '',
+        },
+    },
     methods: {
-        deleteRecord(row, rowKey) {
+        /**
+         * Löscht einen Eintrag nach Rückfrage.
+         *
+         * @param {ModelIndexRow} row Zu löschender Eintrag.
+         * @param {number} _rowKey Index der Zeile in der Tabelle.
+         * @returns {void}
+         */
+        deleteRecord(row, _rowKey) {
             if (!confirm('Willst du diesen Eintrag wirklich unwiderruflich löschen?')) return
             this.$inertia.delete(route(this.deleteRouteName, { modelId: row.id }))
         },
+        /**
+         * Liefert die in der Tabelle angezeigte Beschriftung eines Eintrags.
+         *
+         * @param {ModelIndexRow} row Tabellenzeile.
+         * @returns {unknown} Angezeigte Beschriftung.
+         */
         rowLabel(row) {
             console.log(row, this.labelBy)
             if (undefined !== this.labelBy) {
@@ -78,17 +124,18 @@ export default {
             <h3>
                 {{ title }}
                 <div style="float: right">
-                    <nav-button
+                    <NavButton
                         v-if="canCreate"
                         icon="plus"
                         type="success"
                         :href="createRoute"
-                        >{{ createLabel }}</nav-button
                     >
+                        {{ createLabel }}
+                    </NavButton>
                 </div>
             </h3>
         </div>
-        <dataset
+        <Dataset
             v-slot="{ ds }"
             :ds-data="records"
             ds-sort-by="name"
@@ -99,14 +146,14 @@ export default {
                 :data-page-count="ds.dsPagecount"
             >
                 <div class="col-md-6 mb-2 mb-md-0">
-                    <dataset-search
-                        ds-search-placeholder="Suchen..."
+                    <DatasetSearch
                         ref="search"
+                        ds-search-placeholder="Suchen..."
                         autofocus
                     />
                 </div>
                 <div class="col-md-5 text-end">
-                    <dataset-show class="float-right" />
+                    <DatasetShow class="float-right" />
                 </div>
             </div>
             <div class="row">
@@ -119,21 +166,21 @@ export default {
                                         <th>{{ modelLabel }}</th>
                                     </slot>
                                     <slot name="table-header-additional-columns" />
-                                    <th></th>
+                                    <th />
                                 </tr>
                             </thead>
-                            <dataset-item tag="tbody">
+                            <DatasetItem tag="tbody">
                                 <template #default="{ row, rowIndex }">
                                     <tr>
                                         <slot
                                             name="table-row-label-column"
-                                            v-bind:row="row"
+                                            :row="row"
                                         >
                                             <td>{{ rowLabel(row) }}</td>
                                         </slot>
                                         <slot
                                             name="table-row-additional-columns"
-                                            v-bind:row="row"
+                                            :row="row"
                                         />
                                         <td class="text-end">
                                             <inertia-link
@@ -141,23 +188,23 @@ export default {
                                                 title="Eintrag bearbeiten"
                                                 :href="route(editRouteName, { modelId: row.id })"
                                             >
-                                                <span class="mdi mdi-pencil"></span>
+                                                <span class="mdi mdi-pencil" />
                                             </inertia-link>
                                             <slot
                                                 name="table-row-action-buttons"
-                                                v-bind:row="row"
+                                                :row="row"
                                             />
                                             <button
                                                 class="btn btn-sm btn-danger ms-1"
                                                 title="Eintrag löschen"
                                                 @click="deleteRecord(row, rowIndex)"
                                             >
-                                                <span class="mdi mdi-delete"></span>
+                                                <span class="mdi mdi-delete" />
                                             </button>
                                         </td>
                                     </tr>
                                 </template>
-                            </dataset-item>
+                            </DatasetItem>
                         </table>
                     </div>
                 </div>
@@ -165,10 +212,10 @@ export default {
             <div
                 class="d-flex flex-md-row flex-column justify-content-between align-items-center border-top pt-2"
             >
-                <dataset-info class="mb-2 mb-md-0" />
-                <dataset-pager />
+                <DatasetInfo class="mb-2 mb-md-0" />
+                <DatasetPager />
             </div>
-        </dataset>
+        </Dataset>
     </div>
 </template>
 

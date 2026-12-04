@@ -16,10 +16,20 @@ namespace App\Contracts\Funeral;
 use App\Models\People\User;
 use App\Models\Rites\Funeral;
 
+/**
+ * Vertrag für Dienste, die eine bestehende Bestattung aktualisieren.
+ *
+ * Die Umsetzung validiert die Eingaben, prüft die Schreibberechtigung für den Gottesdienst und speichert die geänderten Angaben.
+ */
 interface UpdatesFunerals
 {
     /**
-     * @param  array<string, mixed>  $input
+     * Aktualisiert eine Bestattung anhand der übergebenen Eingabedaten.
+     *
+     * @param  User  $user  Handelnde Person, deren Änderungsberechtigung geprüft wird
+     * @param  Funeral  $funeral  Zu ändernde Bestattung
+     * @param  array<string, mixed>  $input  Validierte Eingabedaten der Bestattung
+     * @return Funeral Die gespeicherte Bestattung mit den geänderten Werten
      */
     public function update(User $user, Funeral $funeral, array $input): Funeral;
 }

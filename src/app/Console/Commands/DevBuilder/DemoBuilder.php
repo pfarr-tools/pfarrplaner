@@ -150,6 +150,16 @@ class DemoBuilder extends Command
         }
     }
 
+    /**
+     * Führt eine Aktion aus und gibt ihr Ergebnis mit Status aus.
+     *
+     * Der Titel wird linksbündig ausgegeben, anschließend wird das Ergebnis der
+     * übergebenen Funktion als OK oder FAILED dargestellt.
+     *
+     * @param  string  $title  Angezeigter Bezeichner der Aktion.
+     * @param  callable(): mixed  $resultCallBack  Auszuführende Aktion.
+     * @return mixed Rückgabe der Aktion.
+     */
     protected function writeDelayedResult($title, $resultCallBack)
     {
         $this->output->write(str_pad($title, 60), false);
@@ -159,6 +169,13 @@ class DemoBuilder extends Command
         return $result;
     }
 
+    /**
+     * Gibt ein bereits vorliegendes Ergebnis mit Status aus.
+     *
+     * @param  string  $title  Angezeigter Bezeichner der Prüfung.
+     * @param  mixed  $result  Ergebnis, das über Wahr oder Falsch entscheidet.
+     * @return mixed Unverändertes Ergebnis.
+     */
     protected function writeResult($title, $result)
     {
         $this->output->write(str_pad($title, 60), false);
@@ -167,6 +184,15 @@ class DemoBuilder extends Command
         return $result;
     }
 
+    /**
+     * Gibt das Ergebnis einer Sicherheitsprüfung aus.
+     *
+     * @param  string  $title  Bezeichner der Prüfung.
+     * @param  mixed  $examinedValue  Geprüfter Wert.
+     * @param  mixed  $compareTo  Erwarteter Wert für den Vergleich.
+     * @param  bool  $individualMethod  Wenn true, gilt die Prüfung ohne Vergleich als bestanden.
+     * @return bool Erfolg der Prüfung.
+     */
     protected function checkRequirement($title, $examinedValue, $compareTo = true, $individualMethod = false)
     {
         return $this->writeResult(
@@ -175,6 +201,14 @@ class DemoBuilder extends Command
         );
     }
 
+    /**
+     * Prüft, ob der Aufbau der Demoinstanz sicher möglich ist.
+     *
+     * Geprüft werden Demomodus, Umgebung und Datenbankname; die Ergebnisse
+     * werden einzeln ausgegeben.
+     *
+     * @return bool True, wenn alle Voraussetzungen erfüllt sind.
+     */
     protected function checkRequirements()
     {
         $demoMode = config('app.demo_mode');
@@ -192,6 +226,12 @@ class DemoBuilder extends Command
         return $totalChecks;
     }
 
+    /**
+     * Anonymisiert Freitextfelder einer Abwesenheit.
+     *
+     * @param  Absence  $absence  Abwesenheit, deren Notizen ersetzt werden.
+     * @return void Der Datensatz wird direkt in der Datenbank aktualisiert.
+     */
     protected function handleAbsences(Absence $absence)
     {
         $absence->update([
@@ -203,6 +243,14 @@ class DemoBuilder extends Command
         ]);
     }
 
+    /**
+     * Kopiert die Demomusterdateien in den Objektspeicher.
+     *
+     * Die Dateien demo.jpg und demo.pdf werden aus dem öffentlichen Verzeichnis
+     * gelesen und unter demo/ abgelegt. Bei Lesefehlern wird false zurückgegeben.
+     *
+     * @return bool True, wenn beide Dateien bereitstehen.
+     */
     protected function prepAttachments()
     {
         try {
@@ -219,6 +267,15 @@ class DemoBuilder extends Command
         return true;
     }
 
+    /**
+     * Ersetzt einen Anhang durch eine harmlose Demodatei.
+     *
+     * Der Titel wird anonymisiert und die Datei je nach Medientyp auf das
+     * JPEG- oder PDF-Muster umgestellt; die bisherige Datei wird gelöscht.
+     *
+     * @param  Attachment  $attachment  Anhang, dessen Datei ersetzt wird.
+     * @return void Die bisherige Datei wird aus dem Objektspeicher entfernt.
+     */
     protected function handleAttachments(Attachment $attachment)
     {
         $oldFile = $attachment->file;
@@ -233,6 +290,16 @@ class DemoBuilder extends Command
         }
     }
 
+    /**
+     * Anonymisiert die personenbezogenen Angaben einer Taufe.
+     *
+     * Namen, Adressen, Kontaktdaten und Notizen werden durch Zufallswerte
+     * ersetzt; vorhandene Termine werden auf einen dem aktuellen Datum
+     * vorangegangenen Zeitraum gelegt.
+     *
+     * @param  Baptism  $baptism  Taufe, deren Angaben ersetzt werden.
+     * @return void Der Datensatz wird direkt in der Datenbank aktualisiert.
+     */
     protected function handleBaptisms(Baptism $baptism)
     {
         $data = [
@@ -268,6 +335,12 @@ class DemoBuilder extends Command
         $baptism->update($data);
     }
 
+    /**
+     * Anonymisiert die Kontaktdaten einer Gottesdienstanmeldung.
+     *
+     * @param  Booking  $booking  Anmeldung, die einen neuen Buchungscode und Demodaten erhält.
+     * @return void Der Datensatz wird direkt in der Datenbank aktualisiert.
+     */
     protected function handleBookings(Booking $booking)
     {
         $booking->update([
@@ -279,6 +352,16 @@ class DemoBuilder extends Command
         ]);
     }
 
+    /**
+     * Anonymisiert eine Kirchengemeinde und entfernt Zugangsdaten.
+     *
+     * Zugangsdaten und Verweise externer Dienste wie YouTube, Opus, Google
+     * und KonfiApp werden entfernt; der Gemeindename wird durch einen
+     * Zufallswert ersetzt.
+     *
+     * @param  City  $city  Kirchengemeinde, deren Daten bereinigt werden.
+     * @return void Der Datensatz wird direkt in der Datenbank aktualisiert.
+     */
     protected function handleCities(City $city)
     {
         $oldName = $city->name;
@@ -334,11 +417,26 @@ class DemoBuilder extends Command
         }
     }
 
+    /**
+     * Löscht einen Kommentar aus der Demodatenbank.
+     *
+     * @param  Comment  $comment  Kommentar, der vollständig entfernt wird.
+     * @return void Der Kommentar wird aus der Datenbank gelöscht.
+     */
     protected function handleComments(Comment $comment)
     {
         $comment->delete();
     }
 
+    /**
+     * Anonymisiert die Angaben zu einer Beerdigung.
+     *
+     * Namen und Adressen der verstorbenen und der Angehörigen Personen werden
+     * ersetzt; vorhandene Termine werden in die Vergangenheit verschoben.
+     *
+     * @param  Funeral  $funeral  Beerdigung, deren Angaben ersetzt werden.
+     * @return void Der Datensatz wird direkt in der Datenbank aktualisiert.
+     */
     protected function handleFunerals(Funeral $funeral)
     {
         $data = [
@@ -402,6 +500,15 @@ class DemoBuilder extends Command
         $funeral->update($data);
     }
 
+    /**
+     * Anonymisiert die Kontaktdaten eines Pfarramts.
+     *
+     * Adresse und Telefonnummer werden ersetzt, Verweise auf die Gemeinde
+     * zeigen auf die Demoinstanz.
+     *
+     * @param  Parish  $parish  Pfarramt, dessen Angaben ersetzt werden.
+     * @return void Der Datensatz wird direkt in der Datenbank aktualisiert.
+     */
     protected function handleParishes(Parish $parish)
     {
         $parish->load('owningCity');
@@ -429,6 +536,12 @@ class DemoBuilder extends Command
         $parish->update($data);
     }
 
+    /**
+     * Anonymisiert die Kontaktangaben eines Vertretungspools.
+     *
+     * @param  Pool  $pool  Pool, dessen Kontaktdaten durch Demodaten ersetzt werden.
+     * @return void Der Datensatz wird direkt in der Datenbank aktualisiert.
+     */
     protected function handlePools(Pool $pool)
     {
         $pool->update([
@@ -439,6 +552,15 @@ class DemoBuilder extends Command
         ]);
     }
 
+    /**
+     * Anonymisiert Freitextfelder und besondere Ortsangaben eines Gottesdienstes.
+     *
+     * Interne Bemerkungen werden geleert, vorhandene Beschreibungstexte durch
+     * Zufallstexte ersetzt und besondere Orte in generische Demowerte geändert.
+     *
+     * @param  Service  $service  Gottesdienst, dessen Angaben bereinigt werden.
+     * @return void Der Datensatz wird direkt in der Datenbank aktualisiert.
+     */
     protected function handleServices(Service $service)
     {
         $data = [
@@ -496,6 +618,12 @@ class DemoBuilder extends Command
         $service->update($data);
     }
 
+    /**
+     * Löscht einen Straßenbereich aus der Demodatenbank.
+     *
+     * @param  StreetRange  $streetRange  Datensatz, der vollständig entfernt wird.
+     * @return void Der Datensatz wird aus der Datenbank gelöscht.
+     */
     protected function handleStreetRanges(StreetRange $streetRange)
     {
         $streetRange->delete();
@@ -567,7 +695,7 @@ class DemoBuilder extends Command
             'email' => 'demo-user-'.$user->id.'@demo.pfarrplaner.de',
             'image' => '',
         ];
-        $user->update($data);
+        $user->forceFill($data)->save();
         $user->calendarConnections()->delete();
     }
 
@@ -660,7 +788,7 @@ class DemoBuilder extends Command
                         $update['serialized_data'] = $item->getAttributes()['serialized_data'];
                     }
                     if ($update) {
-                        $item->update($update);
+                        $item->forceFill($update)->save();
                     }
                 }
             }

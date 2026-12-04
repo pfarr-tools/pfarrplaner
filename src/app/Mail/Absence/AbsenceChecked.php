@@ -37,6 +37,12 @@ use Illuminate\Mail\Mailable;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Log;
 
+/**
+ * E-Mail mit der Bitte um Genehmigung eines geprüften Abwesenheitsantrags.
+ *
+ * Die Nachricht wird über die Warteschlange versendet und rendert das Markdown-Template
+ * `absences.mail.checked` mit dem betroffenen Antrag.
+ */
 class AbsenceChecked extends Mailable implements ShouldQueue
 {
     use Queueable, SerializesModels;

@@ -1,4 +1,4 @@
-<style id="buttonstyles">
+<style nonce="{{ $cspNonce ?? '' }}" id="buttonstyles">
     .events-list-table tr.hoverable:hover {
         background-color: #B76FA5;
         cursor: pointer;
@@ -94,7 +94,7 @@
                                                 @if ($occurence->event->cc_streaming_url)
                                                     <span class="small-button"
                                                         href="{{ $occurence->event->cc_streaming_url }}"title="Klicken Sie hier, um den Kindergottesdienst auf YouTube anzuschauen"><img
-                                                            src="{{ asset('img/cc.png') }}" height="12px">
+                                                            src="{{ asset('img/cc.png') }}" alt="" height="12px">
                                                         Kinderkirche</span>
                                                 @endif
                                                 @if ($occurence->event->external_url)
@@ -115,7 +115,7 @@
                                         @endif
                                         @if ($occurence->event->location && $occurence->event->location->instructions != '')
                                             <div>
-                                                <small>{!! nl2br($occurence->event->location->instructions) !!}</small>
+                                                <small>{{ \App\Support\SafeHtmlText::withLineBreaks($occurence->event->location->instructions) }}</small>
                                             </div>
                                         @endif
                                     </td>

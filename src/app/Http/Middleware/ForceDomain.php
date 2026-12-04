@@ -30,31 +30,57 @@
 
 namespace App\Http\Middleware;
 
+use App\Http\Middleware\Concerns\EnforcesBrowserSecurityHeaders;
 use Closure;
-use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken as Middleware;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery as Middleware;
+use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Exception\MethodNotAllowedHttpException;
 
 /**
- * Class VerifyCsrfToken
+ * Prüft die Applikationsdomain und wendet globale Browser-Schutzheader an.
+ *
+ * Die Middleware ist global registriert und überschreibt handle() vollständig;
+ * die veraltete Laravel-Basisklasse VerifyCsrfToken wurde durch
+ * PreventRequestForgery ersetzt.
  */
 class ForceDomain extends Middleware
 {
+    use EnforcesBrowserSecurityHeaders;
+
     /**
-     * Return a 403 error, if the domain does not match the configured app domain
+     * Prüft Domain und HTTP-Methode und ergänzt die Antwort um Schutzheader.
+     *
+     * @param  Request  $request  Eingehende HTTP-Anfrage.
+     * @param  Closure(Request): Response  $next  Nächste Middleware.
+     *
+     * @param-immediately-invoked-callable $next Middleware wird in dieser Methode direkt aufgerufen
+     *
+     * @return mixed HTTP-Antwort mit den globalen Sicherheitsheadern.
+     *
+     * @throws MethodNotAllowedHttpException Bei einer blockierten TRACE-Anfrage.
      */
     public function handle($request, Closure $next)
     {
-        if (app()->environment(['local', 'testing', 'dusk'])) {
-            return $next($request);
-        }
-        $appUrl = config('app.url');
-        $host = parse_url(is_string($appUrl) ? $appUrl : '', PHP_URL_HOST);
-        if ($host == '127.0.0.1') {
-            abort(403);
-        }
-        if ($host != ($request->server->getHeaders()['HOST'] ?? '')) {
-            abort(403);
+        /** @var Request $typedRequest */
+        $typedRequest = $request;
+        $this->rejectTraceMethod($typedRequest);
+
+        if (! app()->environment(['local', 'testing', 'dusk'])) {
+            $appUrl = config('app.url');
+            $host = parse_url(is_string($appUrl) ? $appUrl : '', PHP_URL_HOST);
+            if (! is_string($host) || $host === '127.0.0.1') {
+                abort(403);
+            }
+            $requestHost = $request->server->getHeaders()['HOST'] ?? '';
+            if (! is_string($requestHost) || $host !== $requestHost) {
+                abort(403);
+            }
         }
 
-        return $next($request);
+        /** @var Response $response */
+        $response = $next($typedRequest);
+
+        return $this->applySecurityHeaders($typedRequest, $response);
     }
 }

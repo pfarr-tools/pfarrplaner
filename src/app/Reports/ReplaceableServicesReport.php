@@ -41,6 +41,7 @@ use App\Models\Service;
 use App\Services\FileNameService;
 use App\Services\MinistryService;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -82,7 +83,7 @@ class ReplaceableServicesReport extends AbstractPDFDocumentReport
     }
 
     /**
-     * @return mixed|string
+     * @return mixed The generated PDF response.
      */
     public function render(Request $request)
     {
@@ -95,9 +96,13 @@ class ReplaceableServicesReport extends AbstractPDFDocumentReport
         );
         /** @var array{person: int|string, start: string, end: string} $data */
         $user = User::findOrFail((int) $data['person']);
+        // Parse once outside the query closures: Carbon::parse() throws a
+        // checked exception that cannot be declared on a callable.
+        $startDate = Carbon::parse($data['start']);
+        $endDate = Carbon::parse($data['end']);
 
         $services = Service::with(['location'])
-            ->between(Carbon::parse($data['start']), Carbon::parse($data['end']))
+            ->between($startDate, $endDate)
             ->userParticipates($user)
             ->whereDoesntHave('funerals')
             ->whereDoesntHave('weddings')
@@ -106,23 +111,23 @@ class ReplaceableServicesReport extends AbstractPDFDocumentReport
 
         $weddings = Wedding::join('services', 'service_id', 'services.id')
             ->select(['weddings.*', 'services.date'])
-            ->whereHas('service', function ($query) use ($user, $data) {
+            ->whereHas('service', function (Builder $query) use ($user, $startDate, $endDate) {
                 $query->userParticipates($user)
-                    ->between(Carbon::parse($data['start']), Carbon::parse($data['end']));
+                    ->between($startDate, $endDate);
             })->orderBy('date')->get();
 
         $funerals = Funeral::join('services', 'service_id', 'services.id')
             ->select(['funerals.*', 'services.date'])
-            ->whereHas('service', function ($query) use ($user, $data) {
+            ->whereHas('service', function (Builder $query) use ($user, $startDate, $endDate) {
                 $query->userParticipates($user)
-                    ->between(Carbon::parse($data['start']), Carbon::parse($data['end']));
+                    ->between($startDate, $endDate);
             })->orderBy('date')->get();
 
         $baptisms = Baptism::join('services', 'service_id', 'services.id')
             ->select(['baptisms.*', 'services.date'])
-            ->whereHas('service', function ($query) use ($user, $data) {
+            ->whereHas('service', function (Builder $query) use ($user, $startDate, $endDate) {
                 $query->userParticipates($user)
-                    ->between(Carbon::parse($data['start']), Carbon::parse($data['end']));
+                    ->between($startDate, $endDate);
             })->orderBy('date')->get();
 
         return $this->sendToBrowser(
@@ -135,8 +140,8 @@ class ReplaceableServicesReport extends AbstractPDFDocumentReport
                 $user
             ),
             [
-                'start' => $request->get('start'),
-                'end' => $request->get('end'),
+                'start' => $request->input('start'),
+                'end' => $request->input('end'),
                 'user' => $user,
                 'services' => $services,
                 'baptisms' => $baptisms,
@@ -167,12 +172,15 @@ class ReplaceableServicesReport extends AbstractPDFDocumentReport
             ->visibleFor($this->authenticatedUser())
             ->get();
         $teams = Team::with('users')->get();
+        // Parse before the closure to keep checked parse errors out of callables.
+        $startDate = Carbon::parse($data['start']);
+        $endDate = Carbon::parse($data['end']);
 
         $services = Participant::with('service')
             ->join('services', 'service_id', 'services.id')
             ->select('services.date', 'service_user.*')
-            ->whereHas('service', function ($query) use ($data) {
-                $query->between(Carbon::parse($data['start']), Carbon::parse($data['end']));
+            ->whereHas('service', function (Builder $query) use ($startDate, $endDate) {
+                $query->between($startDate, $endDate);
             })
             ->where('user_id', $user->id)->orderBy('date')->get();
 

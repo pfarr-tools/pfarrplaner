@@ -19,10 +19,25 @@ use App\Models\Rites\Baptism;
 use App\Models\Rites\Funeral;
 use App\Models\Rites\Wedding;
 use App\Models\Service;
+use Closure;
 use Laravel\Dusk\Browser;
 
 class RitesScreenshotTest extends ManualScreenshotTestCase
 {
+    /**
+     * Führt den Dusk-Callback sofort aus, damit geprüfte Ausnahmen nachvollziehbar bleiben.
+     *
+     * @param  Closure  $callback  Callback, der die Browser-Instanzen erhält.
+     *
+     * @param-immediately-invoked-callable  $callback
+     *
+     * @return Browser|void
+     */
+    public function browse(Closure $callback)
+    {
+        return parent::browse($callback);
+    }
+
     protected Baptism $baptism;
 
     protected Funeral $funeral;

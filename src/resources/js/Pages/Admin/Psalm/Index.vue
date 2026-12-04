@@ -28,16 +28,17 @@
 
 <template>
     <admin-layout title="Psalmen">
-        <template v-slot:navbar-left>
-            <nav-button
+        <template #navbar-left>
+            <NavButton
                 type="success"
                 icon="mdi mdi-plus"
                 title="Psalm hinzufügen"
                 :href="route('admin.psalms.create')"
-                >Neuer Psalm</nav-button
             >
+                Neuer Psalm
+            </NavButton>
         </template>
-        <dataset
+        <Dataset
             v-slot="{ ds }"
             :ds-data="myPsalms"
             ds-sort-by="title"
@@ -51,14 +52,14 @@
                 :data-page-count="ds.dsPagecount"
             >
                 <div class="col-md-6 mb-2 mb-md-0">
-                    <dataset-search
-                        ds-search-placeholder="Suchen..."
+                    <DatasetSearch
                         ref="search"
+                        ds-search-placeholder="Suchen..."
                         autofocus
                     />
                 </div>
                 <div class="col-md-5 text-end">
-                    <dataset-show class="float-right" />
+                    <DatasetShow class="float-right" />
                 </div>
             </div>
             <div class="row">
@@ -69,11 +70,11 @@
                                 <tr>
                                     <th>Referenz</th>
                                     <th>Titel</th>
-                                    <th></th>
+                                    <th />
                                 </tr>
                             </thead>
-                            <dataset-item tag="tbody">
-                                <template #default="{ row, rowIndex }">
+                            <DatasetItem tag="tbody">
+                                <template #default="{ row }">
                                     <tr>
                                         <td>
                                             {{
@@ -88,7 +89,7 @@
                                         </td>
                                         <td>{{ row.title }}</td>
                                         <td class="text-end">
-                                            <nav-button
+                                            <NavButton
                                                 class="btn-sm"
                                                 type="primary"
                                                 icon="mdi mdi-pencil"
@@ -97,7 +98,7 @@
                                                 force-no-text
                                                 :href="route('admin.psalm.edit', row.id)"
                                             />
-                                            <nav-button
+                                            <NavButton
                                                 class="btn-sm"
                                                 type="danger"
                                                 icon="mdi mdi-delete"
@@ -109,7 +110,7 @@
                                         </td>
                                     </tr>
                                 </template>
-                            </dataset-item>
+                            </DatasetItem>
                         </table>
                     </div>
                 </div>
@@ -117,28 +118,22 @@
             <div
                 class="d-flex flex-md-row flex-column justify-content-between align-items-center border-top pt-2"
             >
-                <dataset-info class="mb-2 mb-md-0" />
-                <dataset-pager />
+                <DatasetInfo class="mb-2 mb-md-0" />
+                <DatasetPager />
             </div>
-        </dataset>
+        </Dataset>
     </admin-layout>
 </template>
 
 <script>
 import { Dataset, DatasetItem, DatasetSearch } from 'vue-dataset'
-import DatasetInfo from '../../../components/Ui/dataset/DatasetInfo'
-import DatasetShow from '../../../components/Ui/dataset/DatasetShow'
-import DatasetPager from '../../../components/Ui/dataset/DatasetPager'
-import NavButton from '../../../components/Ui/buttons/NavButton'
+import DatasetInfo from '../../../components/Ui/dataset/DatasetInfo.vue'
+import DatasetShow from '../../../components/Ui/dataset/DatasetShow.vue'
+import DatasetPager from '../../../components/Ui/dataset/DatasetPager.vue'
+import NavButton from '../../../components/Ui/buttons/NavButton.vue'
 
 export default {
     name: 'Index',
-    props: ['psalms'],
-    data() {
-        return {
-            myPsalms: this.psalms,
-        }
-    },
     components: {
         NavButton,
         Dataset,
@@ -148,11 +143,37 @@ export default {
         DatasetSearch,
         DatasetShow,
     },
+    props: {
+        psalms: {
+            /** @type { import('vue').PropType<string | null> } */
+            type: String,
+            default: null,
+        },
+    },
+    data() {
+        return {
+            myPsalms: this.psalms,
+        }
+    },
     methods: {
+        /**
+         * Löscht den gewählten Psalm nach Rückfrage.
+         *
+         * @param {{ id: number | string }} psalm Zu löschender Psalm.
+         * @returns {void}
+         */
         deletePsalm(psalm) {
             if (!confirm('Willst du wirklich den kompletten Psalm löschen?')) return
-            this.$inertia.delete(route('admin.psalm.destroy', psalm.id))
+            this.$inertia.delete(route('admin.psalm.destroy', [psalm.id]))
         },
+        /**
+         * Sucht Psalmen anhand von Gesangbuch, Referenz und Titel.
+         *
+         * @param {string} value Aktueller Zellwert.
+         * @param {string} searchString Suchbegriff.
+         * @param {{ songbook_abbreviation?: string, songbook?: string, reference?: string, title?: string }} rowData Datensatz der Tabelle.
+         * @returns {boolean} Ob der Datensatz zum Suchbegriff passt.
+         */
         searchFullTitle(value, searchString, rowData) {
             return String(
                 (rowData.songbook_abbreviation || rowData.songbook || '') +

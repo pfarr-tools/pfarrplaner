@@ -4,9 +4,9 @@ x-app: &app
   image: ${PFARRPLANER_IMAGE:-pfarrtools/pfarrplaner:latest}
   environment:
     PFARRPLANER_IMAGE: ${PFARRPLANER_IMAGE:-pfarrtools/pfarrplaner:latest}
-    PFARRPLANER_MARIADB_IMAGE: mariadb:11
-    PFARRPLANER_REDIS_IMAGE: redis:7-alpine
-    PFARRPLANER_MINIO_IMAGE: ghcr.io/coollabsio/minio:latest
+    PFARRPLANER_MARIADB_IMAGE: mariadb:11.8@sha256:f9c8e1499321d4fef75cd16828bfa6e64a108710ab50c27a27e27812f22afc24
+    PFARRPLANER_REDIS_IMAGE: redis:7-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
+    PFARRPLANER_MINIO_IMAGE: ghcr.io/coollabsio/minio:RELEASE.2025-10-15T17-29-55Z@sha256:69b55a1c1c5dc285ce04db96689f5b2102317fc77a50680a1874ca6efd1c87f9
   working_dir: /var/www/html
   env_file:
     - path: .env
@@ -17,22 +17,22 @@ x-app: &app
     - bible_resources:/var/www/html/resources/bible
     - ./backups:/var/backups/pfarrplaner
   depends_on:
-    mariadb: {condition: service_healthy}
-    redis: {condition: service_healthy}
-    create-buckets: {condition: service_completed_successfully}
-    soketi: {condition: service_healthy}
+    mariadb: { condition: service_healthy }
+    redis: { condition: service_healthy }
+    create-buckets: { condition: service_completed_successfully }
+    soketi: { condition: service_healthy }
   networks: [backend, sentry-egress]
 
 services:
   app:
     <<: *app
-    entrypoint: ["/usr/local/bin/pfarrplaner-app-entrypoint"]
+    entrypoint: ['/usr/local/bin/pfarrplaner-app-entrypoint']
     command: >-
       php artisan octane:start --server=swoole --host=0.0.0.0 --port=8000
       --workers=${OCTANE_WORKERS:-4} --max-requests=${OCTANE_MAX_REQUESTS:-500}
     restart: unless-stopped
     networks: [backend, mail, sentry-egress]
-    expose: ["8000"]
+    expose: ['8000']
     healthcheck:
       test:
         - CMD-SHELL
@@ -45,40 +45,51 @@ services:
       timeout: 5s
       retries: 10
   web:
-    image: caddy:2-alpine
+    image: caddy:2-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
     restart: unless-stopped
-    ports: ["127.0.0.1:${APP_PORT:-8080}:80"]
+    ports: ['127.0.0.1:${APP_PORT:-8080}:80']
     volumes:
       - public_assets:/var/www/html/public:ro
       - ./docker/caddy/Caddyfile.production:/etc/caddy/Caddyfile:ro
       - caddy_data:/data
       - caddy_config:/config
     depends_on:
-      app: {condition: service_healthy}
-      public-assets: {condition: service_completed_successfully}
+      app: { condition: service_healthy }
+      public-assets: { condition: service_completed_successfully }
+      soketi: { condition: service_healthy }
     networks: [frontend, backend]
+    healthcheck:
+      test: ['CMD-SHELL', 'curl -fsS -o /dev/null http://127.0.0.1:2019/config/']
+      interval: 10s
+      timeout: 5s
+      retries: 6
   public-assets:
     <<: *app
     user: root
     command: sh -lc "rm -rf /public/* && cp -a /var/www/html/public/. /public/"
     volumes: [public_assets:/public]
-    restart: "no"
-    depends_on: {app: {condition: service_healthy}}
+    restart: 'no'
+    depends_on: { app: { condition: service_healthy } }
     networks: [backend]
   horizon:
     <<: *app
-    entrypoint: ["/usr/local/bin/pfarrplaner-app-entrypoint"]
+    entrypoint: ['/usr/local/bin/pfarrplaner-app-entrypoint']
     command: php artisan horizon
     restart: unless-stopped
     networks: [backend, mail, sentry-egress]
   scheduler:
     <<: *app
-    entrypoint: ["/usr/local/bin/pfarrplaner-app-entrypoint"]
-    command: ["bash", "-lc", "set -o pipefail; php artisan schedule:work 2>&1 | grep --line-buffered -vE 'No scheduled commands are ready to run.|^[[:space:]]*$'"]
+    entrypoint: ['/usr/local/bin/pfarrplaner-app-entrypoint']
+    command:
+      [
+        'bash',
+        '-lc',
+        "set -o pipefail; php artisan schedule:work 2>&1 | grep --line-buffered -vE 'No scheduled commands are ready to run.|^[[:space:]]*$'",
+      ]
     restart: unless-stopped
   mariadb:
-    image: mariadb:11
-    command: ["--max_allowed_packet=256M"]
+    image: mariadb:11.8@sha256:f9c8e1499321d4fef75cd16828bfa6e64a108710ab50c27a27e27812f22afc24
+    command: ['--max_allowed_packet=256M']
     restart: unless-stopped
     environment:
       MARIADB_DATABASE: ${DB_DATABASE:?DB_DATABASE muss gesetzt sein}
@@ -86,48 +97,85 @@ services:
       MARIADB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD muss gesetzt sein}
       MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?DB_ROOT_PASSWORD muss gesetzt sein}
     volumes: [mariadb_data:/var/lib/mysql]
-    healthcheck: {test: ["CMD-SHELL", "mariadb-admin ping -h localhost -u root -p\"$$MARIADB_ROOT_PASSWORD\" --silent"], interval: 5s, timeout: 5s, retries: 20}
+    # Der Healthcheck kommt ohne Zugangsdaten aus: ping meldet nur, ob der
+    # Server erreichbar ist. Das Root-Passwort bleibt damit außerhalb des
+    # Healthcheck-Pfads.
+    healthcheck:
+      {
+        test:
+          [
+            'CMD-SHELL',
+            'mariadb-admin ping -h 127.0.0.1 -u root -p"$$MARIADB_ROOT_PASSWORD" --silent',
+          ],
+        interval: 5s,
+        timeout: 5s,
+        retries: 20,
+      }
     networks: [backend]
   redis:
-    image: redis:7-alpine
+    image: redis:7-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
     restart: unless-stopped
-    command: [redis-server, --appendonly, "yes", --requirepass, "${REDIS_PASSWORD:?REDIS_PASSWORD muss gesetzt sein}"]
+    command:
+      [
+        redis-server,
+        --appendonly,
+        'yes',
+        --requirepass,
+        '${REDIS_PASSWORD:?REDIS_PASSWORD muss gesetzt sein}',
+      ]
     environment:
       REDIS_PASSWORD: ${REDIS_PASSWORD:?REDIS_PASSWORD muss gesetzt sein}
     volumes: [redis_data:/data]
-    healthcheck: {test: ["CMD-SHELL", "redis-cli -a \"$$REDIS_PASSWORD\" ping | grep -q PONG"], interval: 5s, timeout: 3s, retries: 20}
+    healthcheck:
+      {
+        test: ['CMD-SHELL', 'redis-cli -a "$$REDIS_PASSWORD" ping | grep -q PONG'],
+        interval: 5s,
+        timeout: 3s,
+        retries: 20,
+      }
     networks: [backend]
   minio:
-    image: ghcr.io/coollabsio/minio:latest
+    image: ghcr.io/coollabsio/minio:RELEASE.2025-10-15T17-29-55Z@sha256:69b55a1c1c5dc285ce04db96689f5b2102317fc77a50680a1874ca6efd1c87f9
     restart: unless-stopped
     command: server /data
     environment:
-      MINIO_ROOT_USER: ${AWS_ACCESS_KEY_ID:?AWS_ACCESS_KEY_ID muss gesetzt sein}
-      MINIO_ROOT_PASSWORD: ${AWS_SECRET_ACCESS_KEY:?AWS_SECRET_ACCESS_KEY muss gesetzt sein}
+      # Root nur für den MinIO-Server und die Provisionierung; die Anwendung
+      # nutzt ein eigenes, auf den Bucket beschränktes Dienstkonto. Bestehende
+      # Installationen ohne MINIO_ROOT_* behalten ihre bisherigen Werte.
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-${AWS_ACCESS_KEY_ID:?AWS_ACCESS_KEY_ID muss gesetzt sein}}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-${AWS_SECRET_ACCESS_KEY:?AWS_SECRET_ACCESS_KEY muss gesetzt sein}}
     volumes: [minio_data:/data]
     networks: [backend]
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          mc alias set health http://127.0.0.1:9000 "$$MINIO_ROOT_USER"
+          "$$MINIO_ROOT_PASSWORD" >/dev/null 2>&1
+          && mc ready health >/dev/null 2>&1
+      interval: 10s
+      timeout: 10s
+      retries: 12
   create-buckets:
     build:
       context: .
       dockerfile: docker/minio-init/Dockerfile
-    restart: "no"
+    restart: 'no'
     env_file:
       - path: .env
         required: false
-    entrypoint: >-
-      /bin/sh -lc 'until mc alias set local http://minio:9000
-      "$${AWS_ACCESS_KEY_ID}" "$${AWS_SECRET_ACCESS_KEY}"; do sleep 2; done;
-      mc mb --ignore-existing local/$${AWS_BUCKET};'
+    entrypoint: ['/bin/sh', '/usr/local/bin/pfarrplaner-minio-init']
     volumes:
       - bible_resources:/bible
-    depends_on: {minio: {condition: service_started}}
+      - ./docker/minio-init/entrypoint.sh:/usr/local/bin/pfarrplaner-minio-init:ro
+    depends_on: { minio: { condition: service_healthy } }
     networks: [backend]
   backup:
     build:
       context: .
       dockerfile: docker/backup/Dockerfile
     profiles: [tools]
-    restart: "no"
+    restart: 'no'
     working_dir: /workspace
     volumes:
       - .:/workspace:ro
@@ -136,12 +184,17 @@ services:
       - ./secrets:/run/secrets:ro
     networks: [backend, mail-egress]
   soketi:
-    image: quay.io/soketi/soketi:latest
+    build:
+      context: .
+      dockerfile: docker/soketi/Dockerfile
+    image: pfarrplaner-soketi:local
     restart: unless-stopped
     environment:
       SOKETI_DEFAULT_APP_ID: ${PUSHER_APP_ID:?PUSHER_APP_ID muss gesetzt sein}
       SOKETI_DEFAULT_APP_KEY: ${PUSHER_APP_KEY:?PUSHER_APP_KEY muss gesetzt sein}
       SOKETI_DEFAULT_APP_SECRET: ${PUSHER_APP_SECRET:?PUSHER_APP_SECRET muss gesetzt sein}
+      # Kommaseparierte Liste exakter Browser-Origins ohne `*`.
+      SOKETI_ALLOWED_ORIGINS: ${SOKETI_ALLOWED_ORIGINS:?SOKETI_ALLOWED_ORIGINS muss gesetzt sein}
     networks: [backend]
     healthcheck:
       test:
@@ -153,18 +206,18 @@ services:
       timeout: 5s
       retries: 6
   mailpit:
-    image: axllent/mailpit:latest
+    image: axllent/mailpit:v1.34.1@sha256:1c0beb8db617aa61841cfcbb166529a6c246f606059038e3b0bf08d609fbfb3d
     restart: unless-stopped
-    ports: ["127.0.0.1:${FORWARD_MAILPIT_PORT:-9825}:8025"]
+    ports: ['127.0.0.1:${FORWARD_MAILPIT_PORT:-9825}:8025']
     networks: [backend]
   postfix:
     profiles: [mail]
-    image: boky/postfix:v5.1.0@sha256:aafc772384232497bed875e1eb66b4d3e54ba1ebc86e2e185a6dc1dbc48182ef
+    image: boky/postfix:v5.2.1-debian@sha256:0632783c64183446c4edeae9092a2e015fdc0c4e8a3976bdf8878a7fc2146361
     restart: unless-stopped
     environment:
       ALLOWED_SENDER_DOMAINS: ${MAIL_ALLOWED_SENDER_DOMAINS:?MAIL_ALLOWED_SENDER_DOMAINS muss gesetzt sein}
       POSTFIX_myhostname: ${MAIL_HOSTNAME:?MAIL_HOSTNAME muss gesetzt sein}
-      POSTFIX_mynetworks: "127.0.0.0/8,${MAIL_NETWORK_SUBNET:-172.31.0.0/24}"
+      POSTFIX_mynetworks: '127.0.0.0/8,${MAIL_NETWORK_SUBNET:-172.31.0.0/24}'
       RELAYHOST: ${MAIL_RELAY_HOST:-}
       RELAYHOST_USERNAME: ${MAIL_RELAY_USERNAME:-}
       RELAYHOST_PASSWORD_FILE: /run/secrets/mail-relay-password
@@ -176,12 +229,19 @@ services:
       - ./secrets/dkim:/etc/opendkim/keys
     networks: [mail, mail-egress]
     healthcheck:
-      test: ["CMD-SHELL", "test -s /var/spool/postfix/pid/master.pid && kill -0 \"$$(cat /var/spool/postfix/pid/master.pid)\" 2>/dev/null"]
+      test:
+        [
+          'CMD-SHELL',
+          'test -s /var/spool/postfix/pid/master.pid && kill -0 "$$(cat /var/spool/postfix/pid/master.pid)" 2>/dev/null',
+        ]
       interval: 10s
       timeout: 5s
       retries: 12
   ftp:
-    image: fauria/vsftpd:latest
+    build:
+      context: .
+      dockerfile: docker/ftp/Dockerfile
+    image: pfarrplaner-ftp:local
     restart: unless-stopped
     environment:
       FTP_USER: ${FTP_USER:?FTP_USER muss gesetzt sein}
@@ -190,11 +250,16 @@ services:
       PASV_MIN_PORT: ${FTP_PASV_MIN_PORT:?FTP_PASV_MIN_PORT muss gesetzt sein}
       PASV_MAX_PORT: ${FTP_PASV_MAX_PORT:?FTP_PASV_MAX_PORT muss gesetzt sein}
     ports:
-      - "${FTP_PORT:?FTP_PORT muss gesetzt sein}:21"
-      - "${FTP_PASV_MIN_PORT:?FTP_PASV_MIN_PORT muss gesetzt sein}-${FTP_PASV_MAX_PORT:?FTP_PASV_MAX_PORT muss gesetzt sein}:${FTP_PASV_MIN_PORT:?FTP_PASV_MIN_PORT muss gesetzt sein}-${FTP_PASV_MAX_PORT:?FTP_PASV_MAX_PORT muss gesetzt sein}"
+      - '${FTP_PORT:?FTP_PORT muss gesetzt sein}:21'
+      - '${FTP_PASV_MIN_PORT:?FTP_PASV_MIN_PORT muss gesetzt sein}-${FTP_PASV_MAX_PORT:?FTP_PASV_MAX_PORT muss gesetzt sein}:${FTP_PASV_MIN_PORT:?FTP_PASV_MIN_PORT muss gesetzt sein}-${FTP_PASV_MAX_PORT:?FTP_PASV_MAX_PORT muss gesetzt sein}'
     volumes:
       - ftp_inbox:/home/vsftpd/${FTP_USER:?FTP_USER muss gesetzt sein}
     networks: [backend]
+    healthcheck:
+      test: ['CMD-SHELL', 'nc -z 127.0.0.1 21']
+      interval: 10s
+      timeout: 5s
+      retries: 6
 
 networks:
   frontend:

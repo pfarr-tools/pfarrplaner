@@ -37,13 +37,31 @@ use App\Models\Leave\Replacement;
 use App\Models\People\User;
 use Illuminate\Support\Facades\Gate;
 
+/**
+ * Löscht eine Vertretung nach erfolgreicher Autorisierung.
+ *
+ * Das Entfernen aus der Datenbank wird von einem DeletedReplacement-Ereignis
+ * begleitet und über eine Erfolgsmeldung für die Anzeige quittiert.
+ */
 class DeleteReplacement extends AbstractDeleteAction implements DeletesReplacements
 {
+    /**
+     * Gibt keine eigene Zielroute zurück.
+     *
+     * Die Weiterleitung erfolgt über den Kontext der zugehörigen Abwesenheit.
+     */
     public function redirectTo(): string
     {
         return '';
     }
 
+    /**
+     * Löscht die übergebene Vertretung.
+     *
+     * @param  User  $user  Benutzer, dessen Löschberechtigung geprüft wird.
+     * @param  Replacement  $replacement  Zu löschende Vertretung.
+     * @return bool|null Ergebnis des Datenbanklöschvorgangs.
+     */
     public function delete(User $user, Replacement $replacement): ?bool
     {
         Gate::forUser($user)->authorize('delete', $replacement);

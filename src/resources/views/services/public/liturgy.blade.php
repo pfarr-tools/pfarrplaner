@@ -12,7 +12,7 @@
         integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous">
     </script>
 
-    <style>
+    <style nonce="{{ $cspNonce ?? '' }}">
         .fake-button {
             position: relative;
             display: flex;
@@ -134,13 +134,16 @@
                                                 '',
                                                 '',
                                                 function ($key, $items) {
-                                                    return '<div class="mb-2">' . join('</div><div>', $items) . '</div>';
+                                                    return '<div class="mb-2">' . join(
+                                                        '</div><div>',
+                                                        array_map(\App\Support\SafeHtmlText::escape(...), $items),
+                                                    ) . '</div>';
                                                 },
                                                 '</div><div class="mb-2">',
                                                 ['last_offerings', 'final_song'],
                                             ) !!}</div>
                                         @else
-                                            <div>{!! $item->data['handoutText'] ?: '' !!}</div>
+                                            <div>{{ \App\Support\SafeRichText::sanitize($item->data['handoutText'] ?? '') }}</div>
                                         @endif
                                     @break
                                 @endswitch

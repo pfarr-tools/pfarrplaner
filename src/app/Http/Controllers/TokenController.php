@@ -78,7 +78,7 @@ class TokenController extends Controller
         abort_unless($user instanceof User, 401);
         Gate::authorize('update', $user);
         $request->validate(['title' => 'required|string']);
-        $title = $request->get('title');
+        $title = $request->input('title');
         $token = $user->createToken(is_string($title) ? $title : '');
         $tokens = $user->tokens;
 

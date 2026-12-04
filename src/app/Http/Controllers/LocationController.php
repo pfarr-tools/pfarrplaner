@@ -32,10 +32,14 @@ namespace App\Http\Controllers;
 
 use App\Models\Location;
 use App\Models\Seating\SeatingRow;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 
 /**
- * Class LocationController
+ * Verwaltet Kirchorte über die generische CRUD-Basis.
+ *
+ * Ergänzt das Anlageformular um die Gemeinde aus der Anfrage und den Editor
+ * um alternative Kirchorte und die Sitzreihen des Ortes.
  *
  * @extends AbstractCRUDController<Location>
  */
@@ -54,10 +58,16 @@ class LocationController extends AbstractCRUDController
         $this->middleware('auth');
     }
 
+    /**
+     * Füllt einen neuen Kirchort mit der Gemeinde aus der Anfrage vor.
+     *
+     * @param  Request  $request  Anfrage mit dem optionalen Parameter city.
+     * @return array<string, mixed> Vorbelegte Felder des neuen Kirchorts.
+     */
     protected function preFillNewModel(Request $request): array
     {
         $data = parent::preFillNewModel($request);
-        $data['city_id'] = $request->get('city') ?? null;
+        $data['city_id'] = $request->input('city') ?? null;
 
         return $data;
     }
@@ -68,9 +78,9 @@ class LocationController extends AbstractCRUDController
     protected function getResourcesForEditor(Request $request, $model = null): array
     {
         $data = parent::getResourcesForEditor($request, $model);
-        $data['alternateLocations'] = $model ? ($model->city->locations ?? collect())->where('id', '!=', $model->id) : [];
-        $data['seatingRows'] = $model ? SeatingRow::with('seatingSection')
-            ->whereHas('seatingSection', function ($q) use ($model) {
+        $data['alternateLocations'] = $model !== null ? ($model->city->locations ?? collect())->where('id', '!=', $model->id) : [];
+        $data['seatingRows'] = $model !== null ? SeatingRow::with('seatingSection')
+            ->whereHas('seatingSection', function (Builder $q) use ($model) {
                 $q->where('location_id', $model->id);
             })->get() : [];
 

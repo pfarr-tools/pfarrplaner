@@ -35,17 +35,18 @@ use App\Models\People\User;
 use App\Models\Places\City;
 use App\Models\Service;
 use App\Services\FileNameService;
+use App\Support\SpreadsheetFormulaSanitizer;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Inertia\Inertia;
 use Inertia\Response;
+use PhpOffice\PhpSpreadsheet\Exception;
 use PhpOffice\PhpSpreadsheet\RichText\RichText;
 use PhpOffice\PhpSpreadsheet\Style\Alignment;
 use PhpOffice\PhpSpreadsheet\Style\Border;
 use PhpOffice\PhpSpreadsheet\Style\Fill;
 use PhpOffice\PhpSpreadsheet\Worksheet\PageSetup;
-use PhpOffice\PhpSpreadsheet\Writer\Exception;
 use PhpOffice\PhpWord\Shared\Converter;
 
 /**
@@ -74,6 +75,15 @@ class ServiceThemesReport extends AbstractExcelDocumentReport
 
     protected $inertia = true;
 
+    /**
+     * Baut die Einstiegsseite für den Themenbericht.
+     *
+     * Die dem angemeldeten Benutzer zugeordneten Kirchengemeinden und Orte werden
+     * geladen und an die Inertia-Komponente übergeben, in der Zeitraum und Orte
+     * für die Auswertung gewählt werden.
+     *
+     * @return Response Inertia-Antwort mit Kirchengemeinden und Orten.
+     */
     public function setup(): Response
     {
         $cities = $this->authenticatedUser()->cities;
@@ -97,7 +107,6 @@ class ServiceThemesReport extends AbstractExcelDocumentReport
     /**
      * @return string|void
      *
-     * @throws \PhpOffice\PhpSpreadsheet\Exception
      * @throws Exception
      */
     public function render(Request $request)
@@ -213,7 +222,7 @@ class ServiceThemesReport extends AbstractExcelDocumentReport
 
         foreach ($headers as $index => $header) {
             $column = chr(65 + $index);
-            $sheet->setCellValue("{$column}1", $header);
+            $sheet->setCellValue("{$column}1", SpreadsheetFormulaSanitizer::escapeFormulaInCell($header));
             $style = $sheet->getStyle("{$column}1");
             $style->getFont()->setBold(true)->setSize(8);
             $style->getAlignment()->setVertical(Alignment::VERTICAL_CENTER)->setWrapText(true);
@@ -230,7 +239,7 @@ class ServiceThemesReport extends AbstractExcelDocumentReport
         $row = 2;
         foreach ($serviceList as $myKey => $services) {
             foreach ($services as $service) {
-                if ($service->funerals()->count()) {
+                if ($service->funerals()->count() > 0) {
                     continue;
                 }
                 $row++;
@@ -258,29 +267,29 @@ class ServiceThemesReport extends AbstractExcelDocumentReport
                 /** @var array<string, mixed> $liturgicalInfo */
                 $liturgicalInfo = $service->liturgicalInfo;
                 $sheet->getCell($this->cellAddress('A', $row))->setValue($richtext);
-                $sheet->setCellValue("B{$row}", $service->city->name ?? '');
-                $sheet->setCellValue($this->cellAddress('C', $row), $liturgicalInfo['title'] ?? '');
-                $sheet->setCellValue($this->cellAddress('D', $row), $service->descriptionText());
-                $sheet->setCellValue($this->cellAddress('E', $row), $service->timeText(false));
-                $sheet->setCellValue($this->cellAddress('F', $row), $service->locationText());
-                $sheet->setCellValue($this->cellAddress('G', $row), $liturgicalInfo['push_text'] ?? '');
-                if ($liturgicalInfo['litTextsWeeklyQuoteText'] ?? false) {
+                $sheet->setCellValue("B{$row}", SpreadsheetFormulaSanitizer::escapeFormulaInCell($service->city->name ?? ''));
+                $sheet->setCellValue($this->cellAddress('C', $row), SpreadsheetFormulaSanitizer::escapeFormulaInCell($liturgicalInfo['title'] ?? ''));
+                $sheet->setCellValue($this->cellAddress('D', $row), SpreadsheetFormulaSanitizer::escapeFormulaInCell($service->descriptionText()));
+                $sheet->setCellValue($this->cellAddress('E', $row), SpreadsheetFormulaSanitizer::escapeFormulaInCell($service->timeText(false)));
+                $sheet->setCellValue($this->cellAddress('F', $row), SpreadsheetFormulaSanitizer::escapeFormulaInCell($service->locationText()));
+                $sheet->setCellValue($this->cellAddress('G', $row), SpreadsheetFormulaSanitizer::escapeFormulaInCell($liturgicalInfo['push_text'] ?? ''));
+                if ((bool) ($liturgicalInfo['litTextsWeeklyQuoteText'] ?? false)) {
                     /** @var string $weeklyQuoteText */
                     $weeklyQuoteText = $liturgicalInfo['litTextsWeeklyQuoteText'];
                     /** @var string $weeklyQuote */
                     $weeklyQuote = $liturgicalInfo['litTextsWeeklyQuote'];
-                    $sheet->setCellValue($this->cellAddress('H', $row), $weeklyQuoteText.' ('.$weeklyQuote.')');
+                    $sheet->setCellValue($this->cellAddress('H', $row), SpreadsheetFormulaSanitizer::escapeFormulaInCell($weeklyQuoteText.' ('.$weeklyQuote.')'));
                 }
-                if ($liturgicalInfo['perikope'] ?? false) {
+                if ((bool) ($liturgicalInfo['perikope'] ?? false)) {
                     /** @var int|string $perikope */
                     $perikope = $liturgicalInfo['perikope'];
                     /** @var string $perikopeText */
                     $perikopeText = $liturgicalInfo['litTextsPerikope'.$perikope] ?? '';
-                    $sheet->setCellValue($this->cellAddress('I', $row), $perikopeText);
+                    $sheet->setCellValue($this->cellAddress('I', $row), SpreadsheetFormulaSanitizer::escapeFormulaInCell($perikopeText));
                 }
 
                 // liturgical color
-                if ($liturgicalInfo['litColor'] ?? false) {
+                if ((bool) ($liturgicalInfo['litColor'] ?? false)) {
                     /** @var string $litColor */
                     $litColor = $liturgicalInfo['litColor'];
                     $sheet->getStyle($this->cellAddress('B', $row))->getFill()->setFillType(Fill::FILL_SOLID)

@@ -10,6 +10,9 @@ use Illuminate\Broadcasting\PrivateChannel;
 use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
 
+/**
+ * Meldet das Löschen eines Orts durch einen Benutzer; der Event trägt den auslösenden Benutzer und den gelöschten Datensatz für nachgelagerte Listener.
+ */
 class DeletedLocation
 {
     use Dispatchable, InteractsWithSockets, SerializesModels;
@@ -32,7 +35,7 @@ class DeletedLocation
     /**
      * Get the channels the event should broadcast on.
      *
-     * @return array<int, Channel>
+     * @return list<Channel>
      */
     public function broadcastOn(): array
     {

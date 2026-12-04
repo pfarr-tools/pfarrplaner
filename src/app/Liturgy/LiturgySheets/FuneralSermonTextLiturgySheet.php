@@ -39,6 +39,11 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use PhpOffice\PhpWord\Shared\Html;
 
+/**
+ * Erzeugt eine Erinnerungsbroschüre zur Trauerfeier mit Namen, Daten und Predigttext.
+ *
+ * Das Blatt ist nur für berechtigte Benutzer verfügbar und erzeugt ein Word-Dokument.
+ */
 class FuneralSermonTextLiturgySheet extends AbstractLiturgySheet
 {
     protected $title = 'Erinnerung an die Trauerfeier';
@@ -52,15 +57,26 @@ class FuneralSermonTextLiturgySheet extends AbstractLiturgySheet
 
     protected $privileged = true;
 
+    /**
+     * Initialisiert das Blatt und lädt die Konfiguration des angemeldeten Benutzers.
+     */
     public function __construct()
     {
         parent::__construct();
     }
 
+    /**
+     * Erzeugt die Erinnerungsbroschüre als Word-Dokument und sendet sie an den Browser.
+     *
+     * Ohne zugehörige Bestattung wird die Ausgabe abgebrochen.
+     *
+     * @param  Service  $service  Gottesdienst der Trauerfeier
+     * @return mixed Antwort mit dem erzeugten Dokument oder null ohne Bestattung
+     */
     public function render(Service $service)
     {
         $this->service = $service;
-        if (! count($service->funerals)) {
+        if (count($service->funerals) === 0) {
             return;
         }
 
@@ -81,14 +97,14 @@ class FuneralSermonTextLiturgySheet extends AbstractLiturgySheet
             $names->push($name);
             $doc->getSection()->addText($name, ['size' => 24], ['align' => 'center']);
             $doc->getSection()->addText(
-                $funeral->dob?->format('d.m.Y').' - '.$funeral->dod?->format('d.m.Y'),
+                ($funeral->dob?->format('d.m.Y') ?? '').' - '.($funeral->dod?->format('d.m.Y') ?? ''),
                 ['size' => 12],
                 ['align' => 'center']
             );
         }
         $doc->getSection()->addTextBreak(4);
         $doc->getSection()->addText(
-            'Trauerfeier am '.$service->date?->format('d.m.Y'),
+            'Trauerfeier am '.($service->date?->format('d.m.Y') ?? ''),
             ['size' => 12],
             ['align' => 'center']
         );
@@ -101,9 +117,9 @@ class FuneralSermonTextLiturgySheet extends AbstractLiturgySheet
         $doc->getSection()->addPageBreak();
 
         // heading
-        if ($this->service->sermon) {
+        if ($this->service->sermon !== null) {
             $doc->getSection()->addTitle($this->service->sermon->title, 1);
-            if ($this->service->sermon->subtitle) {
+            if ($this->service->sermon->subtitle !== null && $this->service->sermon->subtitle !== '') {
                 $doc->getSection()->addTitle($this->service->sermon->subtitle, 2);
             }
             $doc->getSection()->addTextBreak();
@@ -139,17 +155,17 @@ class FuneralSermonTextLiturgySheet extends AbstractLiturgySheet
             $run = $doc->getSection()->addTextRun();
             $doc->renderParagraph(DefaultWordDocument::NORMAL, [
                 [NameService::fromUser($pastor)->format(NameService::TITLE_FIRST_LAST), ['bold' => true], true],
-                [$pastor->office ?: null, [], true],
-                [$pastor->address ?: null, [], true],
-                [$pastor->phone ? 'Telefon '.$pastor->phone : null, [], true],
-                [$pastor->email ? 'E-Mail '.$pastor->email : null, [], true],
+                [$pastor->office !== null && $pastor->office !== '' ? $pastor->office : null, [], true],
+                [$pastor->address !== null && $pastor->address !== '' ? $pastor->address : null, [], true],
+                [$pastor->phone !== null && $pastor->phone !== '' ? 'Telefon '.$pastor->phone : null, [], true],
+                [$pastor->email !== null && $pastor->email !== '' ? 'E-Mail '.$pastor->email : null, [], true],
             ]);
         }
 
         return $doc->sendToBrowser(
             $this->getFileName(
                 $service,
-                ($this->service->sermon ? ' - Trauerfeier für '.$names->join(
+                ($this->service->sermon !== null ? ' - Trauerfeier für '.$names->join(
                     ', ',
                     ' und '
                 ) : '')
@@ -193,7 +209,7 @@ class FuneralSermonTextLiturgySheet extends AbstractLiturgySheet
         if ($this->service->sermon === null) {
             $doc->renderNormalText('Für diesen Gottesdienst wurde noch keine Predigt angelegt.', ['italic' => true]);
         } else {
-            if (! $this->service->sermon->text) {
+            if ($this->service->sermon->text === null || $this->service->sermon->text === '') {
                 return;
             }
             $text = strtr($this->service->sermon->text, [
@@ -204,7 +220,7 @@ class FuneralSermonTextLiturgySheet extends AbstractLiturgySheet
             ]);
             $dom = DefaultWordDocument::createDomDocumentFromHtml($text);
             $body = $dom->getElementsByTagName('body')->item(0);
-            if (! $body) {
+            if ($body === null) {
                 return;
             }
             $nodes = [];
@@ -222,7 +238,7 @@ class FuneralSermonTextLiturgySheet extends AbstractLiturgySheet
                     $html = (string) $dom->saveHTML($node);
                     Html::addHtml($section, '<body>'.str_replace('<br>', '<br />', $html).'</body>');
                 }
-                $nodes[] = $node->nodeName.' -> '.$node->nodeValue;
+                $nodes[] = $node->nodeName.' -> '.($node->nodeValue ?? '');
             }
         }
     }

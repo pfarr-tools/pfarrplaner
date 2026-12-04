@@ -91,14 +91,22 @@ class NameService
         return new self($parts['first_name'], $parts['last_name'], $parts['title']);
     }
 
+    /**
+     * Erzeugt einen Namensdienst aus einem Benutzerdatensatz.
+     *
+     * Fehlende Namensfelder werden als leere Zeichenketten übernommen.
+     *
+     * @param  User  $user  Benutzer, dessen Namensfelder übernommen werden.
+     * @return NameService Dienst mit Vorname, Nachname und Titel des Benutzers.
+     */
     public static function fromUser(User $user): NameService
     {
         return new self($user->first_name ?? '', $user->last_name ?? '', $user->title ?? '');
     }
 
     /**
-     * @param  Collection<int, User>  $users  Candidate users.
      * @param  list<string>  $names  Names to identify.
+     * @param  Collection<int, User>|null  $users  Candidate users, loaded from the database when omitted.
      * @return GroupedNames
      */
     public static function identifyPeople(array $names, ?Collection $users = null): array
@@ -119,13 +127,13 @@ class NameService
 
             $lookupCandidates = $contextCandidates;
             if ($result['status'] === self::IDENTIFIED_NAME) {
-                $lookupCandidates = array_values(array_filter($contextCandidates, function ($candidate) use ($result) {
+                $lookupCandidates = array_values(array_filter($contextCandidates, function (array $candidate) use ($result) {
                     return self::candidateKey($candidate) !== self::candidateKey($result);
                 }));
             }
 
             $contextResult = self::identifyFromContext($result['input'], $lookupCandidates);
-            if ($contextResult) {
+            if ($contextResult !== null) {
                 $results[$key] = $contextResult;
             }
         }
@@ -134,7 +142,8 @@ class NameService
     }
 
     /**
-     * @param  Collection<int, User>  $users  Candidate users.
+     * @param  string  $name  Raw name to identify.
+     * @param  Collection<int, User>|null  $users  Candidate users, loaded from the database when omitted.
      * @return NameResult
      */
     public static function identifyPerson(string $name, ?Collection $users = null): array
@@ -193,16 +202,31 @@ class NameService
         return trim($this->firstName.' '.$this->lastName);
     }
 
+    /**
+     * Liefert den Vornamen der geparsten Person.
+     *
+     * @return string Vorname ohne umgebende Leerzeichen, kann leer sein.
+     */
     public function getFirstName(): string
     {
         return $this->firstName;
     }
 
+    /**
+     * Liefert den Nachnamen der geparsten Person.
+     *
+     * @return string Nachname ohne umgebende Leerzeichen, kann leer sein.
+     */
     public function getLastName(): string
     {
         return $this->lastName;
     }
 
+    /**
+     * Liefert den Titel der geparsten Person.
+     *
+     * @return string Titel ohne umgebende Leerzeichen, kann leer sein.
+     */
     public function getTitle(): string
     {
         return $this->title;
@@ -288,11 +312,31 @@ class NameService
         return User::query()->get(['id', 'first_name', 'last_name', 'title']);
     }
 
+    /**
+     * Normalisiert einen Namen für den Vergleich.
+     *
+     * Groß- und Kleinschreibung, geschützte Leerzeichen und überflüssige
+     * Leerzeichen werden vereinheitlicht, damit unterschiedlich geschriebene
+     * Namen wiedererkannt werden.
+     *
+     * @param  string  $name  Zu normalisierender Name.
+     * @return string Normalisierte Vergleichsform.
+     */
     protected static function normalizeName(string $name): string
     {
         return mb_strtolower(Str::squish(str_replace("\xc2\xa0", ' ', $name)));
     }
 
+    /**
+     * Bereinigt einen eingegebenen Namen vor der Zerlegung.
+     *
+     * Entfernt Anreden, ergänzt Leerzeichen nach Initialen und normalisiert die
+     * Reihenfolge von Initial und Nachname. Die Funktion verändert nur die
+     * Zeichenkette, nicht die zugrunde liegenden Daten.
+     *
+     * @param  string  $name  Roher Name aus einer Eingabe oder Importliste.
+     * @return string Bereinigter Name.
+     */
     protected static function cleanInputName(string $name): string
     {
         $name = trim(Str::squish($name));
@@ -304,6 +348,8 @@ class NameService
     }
 
     /**
+     * Split a name into title, given name and surname, preserving non-empty components.
+     *
      * @return NameParts
      */
     protected static function splitNameParts(string $name, string $title = ''): array
@@ -317,24 +363,24 @@ class NameService
 
         if (str_contains($name, ',')) {
             [$lastName, $remaining] = array_map('trim', explode(',', $name, 2));
-            $remainingParts = self::extractTitleParts(array_values(array_filter(explode(' ', $remaining))));
+            $remainingParts = self::extractTitleParts($remaining === '' ? [] : explode(' ', $remaining));
 
             return [
                 'first_name' => trim(implode(' ', $remainingParts['parts'])),
                 'last_name' => $lastName,
-                'title' => trim(implode(' ', array_filter([$title, $remainingParts['title']]))),
+                'title' => trim($title.' '.$remainingParts['title']),
             ];
         }
 
-        $parts = array_values(array_filter(explode(' ', $name)));
-        $titleParts = self::extractTitleParts($parts);
+        $titleParts = self::extractTitleParts(explode(' ', $name));
         $parts = $titleParts['parts'];
+        $title = trim($title.' '.$titleParts['title']);
 
         if (count($parts) === 1) {
             return [
                 'first_name' => '',
                 'last_name' => $parts[0],
-                'title' => trim(implode(' ', array_filter([$title, $titleParts['title']]))),
+                'title' => $title,
             ];
         }
 
@@ -343,7 +389,7 @@ class NameService
         return [
             'first_name' => trim(implode(' ', $parts)),
             'last_name' => $lastName,
-            'title' => trim(implode(' ', array_filter([$title, $titleParts['title']]))),
+            'title' => $title,
         ];
     }
 
@@ -357,7 +403,7 @@ class NameService
 
         while (count($parts) > 1) {
             $candidate = $parts[0];
-            if (! preg_match('/\.$/u', $candidate)) {
+            if (preg_match('/\.$/u', $candidate) !== 1) {
                 break;
             }
             $title[] = array_shift($parts);
@@ -370,6 +416,8 @@ class NameService
     }
 
     /**
+     * Build distinct, non-empty normalized name variants for an existing user.
+     *
      * @return list<string>
      */
     protected static function userVariants(User $user): array
@@ -381,7 +429,7 @@ class NameService
             self::normalizeName($name->format(self::LAST_COMMA_FIRST)),
             self::normalizeName($name->format(self::TITLE_FIRST_LAST)),
             self::normalizeName(trim((string) ($user->last_name ?? ''))),
-        ])));
+        ], static fn (string $variant): bool => $variant !== '')));
     }
 
     /**
@@ -470,7 +518,7 @@ class NameService
         }
 
         $matchedCandidate = self::matchContextCandidate($cleanedInput, $candidates);
-        if (! $matchedCandidate) {
+        if ($matchedCandidate === null) {
             return null;
         }
 
@@ -511,11 +559,11 @@ class NameService
         }
 
         $scoredMatches = self::findScoredContextMatches($input, $parsed, $candidates);
-        if (! $scoredMatches) {
+        if ($scoredMatches === []) {
             return null;
         }
 
-        usort($scoredMatches, function ($a, $b) {
+        usort($scoredMatches, function (array $a, array $b) {
             return $b['score'] <=> $a['score'];
         });
 
@@ -534,7 +582,7 @@ class NameService
     {
         $normalizedInput = self::normalizeName($input);
 
-        return array_values(array_filter($candidates, function ($candidate) use ($normalizedInput) {
+        return array_values(array_filter($candidates, function (array $candidate) use ($normalizedInput) {
             return in_array($normalizedInput, self::candidateVariants($candidate), true);
         }));
     }
@@ -547,20 +595,20 @@ class NameService
     {
         $normalized = self::normalizeName($input);
         $parts = preg_split('/\s+/u', $normalized);
-        if (! $parts || (count($parts) > 2)) {
+        if ($parts === false || $parts === [] || count($parts) > 2) {
             return [];
         }
 
         $firstInitial = '';
         $lastName = '';
 
-        if ((count($parts) === 2) && preg_match('/^[[:alpha:]]\.$/u', $parts[0])) {
+        if ((count($parts) === 2) && preg_match('/^[[:alpha:]]\.$/u', $parts[0]) === 1) {
             $firstInitial = mb_substr($parts[0], 0, 1);
             $lastName = $parts[1];
-        } elseif ((count($parts) === 2) && preg_match('/^[[:alpha:]]\.$/u', $parts[1])) {
+        } elseif ((count($parts) === 2) && preg_match('/^[[:alpha:]]\.$/u', $parts[1]) === 1) {
             $firstInitial = mb_substr($parts[1], 0, 1);
             $lastName = $parts[0];
-        } elseif ((count($parts) === 1) && preg_match('/^([[:alpha:]])\.\s*([[:alpha:]\-]+)$/u', $normalized, $matches)) {
+        } elseif ((count($parts) === 1) && preg_match('/^([[:alpha:]])\.\s*([[:alpha:]\-]+)$/u', $normalized, $matches) === 1) {
             $firstInitial = $matches[1];
             $lastName = $matches[2];
         }
@@ -569,7 +617,7 @@ class NameService
             return [];
         }
 
-        return array_values(array_filter($candidates, function ($candidate) use ($firstInitial, $lastName) {
+        return array_values(array_filter($candidates, function (array $candidate) use ($firstInitial, $lastName) {
             if (self::normalizeName($candidate['last_name']) !== $lastName) {
                 return false;
             }
@@ -589,7 +637,7 @@ class NameService
             return [];
         }
 
-        return array_values(array_filter($candidates, function ($candidate) use ($normalized) {
+        return array_values(array_filter($candidates, function (array $candidate) use ($normalized) {
             return self::normalizeName($candidate['first_name']) === $normalized;
         }));
     }
@@ -647,6 +695,9 @@ class NameService
         return $scores;
     }
 
+    /**
+     * Match an abbreviated name only when its prefix is at least three characters.
+     */
     protected static function matchesNamePrefix(string $input, string $candidate): bool
     {
         if (($input === '') || ($candidate === '')) {
@@ -656,6 +707,9 @@ class NameService
         return (mb_strlen($input) >= 3) && str_starts_with($candidate, $input);
     }
 
+    /**
+     * Match a single letter with an optional period to the candidate's initial.
+     */
     protected static function matchesInitial(string $input, string $candidate): bool
     {
         if (($input === '') || ($candidate === '')) {
@@ -666,6 +720,9 @@ class NameService
             && (mb_substr($input, 0, 1) === mb_substr($candidate, 0, 1));
     }
 
+    /**
+     * Allow prefixes or up to two character edits when comparing candidate name parts.
+     */
     protected static function isSmallTypo(string $input, string $candidate): bool
     {
         if (($input === '') || ($candidate === '')) {
@@ -683,6 +740,9 @@ class NameService
         return levenshtein($input, $candidate) <= 2;
     }
 
+    /**
+     * Exclude scheduling notes and other metadata from person identification.
+     */
     protected static function looksLikeCommentOrMeta(string $input): bool
     {
         $normalized = self::normalizeName($input);
@@ -710,6 +770,8 @@ class NameService
     }
 
     /**
+     * Build distinct, non-empty normalized variants for matching contextual names.
+     *
      * @param  NameCandidate  $candidate  Candidate name.
      * @return list<string>
      */
@@ -723,7 +785,7 @@ class NameService
             self::normalizeName($name->format(self::TITLE_FIRST_LAST)),
             self::normalizeName(trim((string) ($candidate['last_name'] ?? ''))),
             self::normalizeName(trim((string) ($candidate['first_name'] ?? ''))),
-        ])));
+        ], static fn (string $variant): bool => $variant !== '')));
     }
 
     /**

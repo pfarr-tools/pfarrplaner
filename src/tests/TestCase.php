@@ -30,8 +30,11 @@
 
 namespace Tests;
 
+use App\Models\People\User;
 use Database\Seeders\RoleSeeder;
+use Illuminate\Contracts\Auth\Authenticatable as AuthenticatableContract;
 use Illuminate\Database\Eloquent\Factories\Factory;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 use Illuminate\Support\Facades\Storage;
@@ -45,8 +48,10 @@ abstract class TestCase extends BaseTestCase
     use CreatesApplication;
     use RefreshDatabase;
 
+    /** @var bool Ob die Datenbank vor jedem Test mit Seedern befüllt wird. */
     protected $seed = true;
 
+    /** @var class-string<RoleSeeder> Seeder-Klasse für die Testumgebung. */
     protected $seeder = RoleSeeder::class;
 
     /*
@@ -62,9 +67,36 @@ abstract class TestCase extends BaseTestCase
         parent::setUp();
         Storage::fake();
 
-        Factory::guessFactoryNamesUsing(function (string $modelName) {
-            return Str::replace('App\\Models\\', '\\Database\\Factories\\', $modelName).'Factory';
-        });
+        Factory::guessFactoryNamesUsing(self::guessFactoryName(...));
+    }
+
+    /**
+     * Authenticate persisted users with database attributes absent from factory-created models.
+     *
+     * Laravel's auth provider hydrates every column when resolving a request user. Factory-created
+     * models only contain explicitly supplied attributes, so fill their missing persisted columns
+     * before acting as them to keep feature tests representative while Eloquent strict mode is on.
+     *
+     * @param  AuthenticatableContract  $user  User for the test request.
+     * @param  string|null  $guard  Authentication guard to use.
+     * @return static The current test case.
+     */
+    public function actingAs(AuthenticatableContract $user, $guard = null)
+    {
+        if ($user instanceof User && $user->exists) {
+            $storedUser = User::query()->find($user->getKey());
+            if ($storedUser instanceof User) {
+                $currentAttributes = $user->getAttributes();
+                $missingAttributes = array_diff_key($storedUser->getAttributes(), $currentAttributes);
+                $attributes = array_replace($storedUser->getAttributes(), $user->getAttributes());
+                $user->setRawAttributes($attributes);
+                $user->syncOriginalAttributes(array_keys($missingAttributes));
+            }
+        }
+
+        parent::actingAs($user, $guard);
+
+        return $this;
     }
 
     /**
@@ -74,17 +106,56 @@ abstract class TestCase extends BaseTestCase
      */
     private function assertSafeTestEnvironment(): void
     {
-        $environment = getenv('APP_ENV') ?: ($_ENV['APP_ENV'] ?? null);
-        $connection = getenv('DB_CONNECTION') ?: ($_ENV['DB_CONNECTION'] ?? null);
-        $database = getenv('DB_DATABASE') ?: ($_ENV['DB_DATABASE'] ?? null);
-        $isolatedDatabase = $database === ':memory:'
+        $environment = $this->readEnvironmentValue('APP_ENV');
+        $connection = $this->readEnvironmentValue('DB_CONNECTION');
+        $database = $this->readEnvironmentValue('DB_DATABASE');
+        $sqliteDatabase = $database === ':memory:'
             || str_contains((string) $database, 'testing')
             || str_ends_with((string) $database, '.test.sqlite');
+        $isolatedMariaDb = $connection === 'mysql'
+            && $this->readEnvironmentValue('DB_HOST') === 'mariadb'
+            && $this->readEnvironmentValue('DB_PORT') === '3306'
+            && $database === 'pfarrplaner_mariadb_test'
+            && $this->readEnvironmentValue('DB_USERNAME') === 'pfarrplaner_test';
 
-        if ($environment !== 'testing' || $connection !== 'sqlite' || ! $isolatedDatabase) {
+        if ($environment !== 'testing'
+            || ! (($connection === 'sqlite' && $sqliteDatabase) || $isolatedMariaDb)
+        ) {
             throw new \RuntimeException(
-                'PHPUnit abgebrochen: APP_ENV=testing, DB_CONNECTION=sqlite und eine isolierte Testdatenbank sind erforderlich.'
+                'PHPUnit abgebrochen: testing benötigt SQLite mit isolierter Datenbank oder die ausdrücklich isolierte MariaDB-Testumgebung.'
             );
         }
+    }
+
+    /**
+     * Ermittelt die Factory-Klasse zu einer Modellklasse.
+     *
+     * @param  class-string<Model>  $modelName  Vollqualifizierte Modellklasse.
+     * @return class-string<Factory<Model>> Factory-Klasse des Modells.
+     */
+    private static function guessFactoryName(string $modelName): string
+    {
+        /** @var class-string<Factory<Model>> $factoryClass Klasse der zum Modell passenden Factory. */
+        $factoryClass = Str::replace('App\\Models\\', '\\Database\\Factories\\', $modelName).'Factory';
+
+        return $factoryClass;
+    }
+
+    /**
+     * Liest eine Umweltvariable aus getenv() oder $_ENV als Zeichenkette.
+     *
+     * @param  string  $key  Name der Umweltvariable.
+     * @return string|null Zeichenkette aus der Umgebung oder null, wenn sie fehlt.
+     */
+    private function readEnvironmentValue(string $key): ?string
+    {
+        $value = getenv($key);
+        if (is_string($value) && $value !== '') {
+            return $value;
+        }
+
+        $fromEnvironment = $_ENV[$key] ?? null;
+
+        return is_string($fromEnvironment) ? $fromEnvironment : null;
     }
 }

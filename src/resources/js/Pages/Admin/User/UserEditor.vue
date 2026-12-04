@@ -39,7 +39,8 @@
                 title="Benutzer löschen"
                 class="ms-1"
                 @click="deleteUser"
-                >Löschen
+            >
+                Löschen
             </NavButton>
         </template>
         <template #tab-headers>
@@ -93,60 +94,69 @@
                 <div class="row">
                     <div class="col-md-2">
                         <FormInput
+                            :model-value="formTextValue(myUser['title'])"
                             name="title"
                             label="Titel"
-                            v-model="myUser.title"
+                            @update:model-value="myUser['title'] = $event"
                         />
                     </div>
                     <div class="col-md-5">
                         <FormInput
+                            :model-value="formTextValue(myUser['first_name'])"
                             name="first_name"
                             label="Vorname"
-                            v-model="myUser.first_name"
+                            @update:model-value="myUser['first_name'] = $event"
                         />
                     </div>
                     <div class="col-md-5">
                         <FormInput
+                            :model-value="formTextValue(myUser['last_name'])"
                             name="last_name"
                             label="Nachname"
-                            v-model="myUser.last_name"
+                            @update:model-value="myUser['last_name'] = $event"
                         />
                     </div>
                 </div>
                 <div class="row">
                     <div class="col-md-7">
                         <FormInput
+                            :model-value="formTextValue(myUser['office'])"
                             name="office"
                             label="Dienststelle"
-                            v-model="myUser.office"
+                            @update:model-value="myUser['office'] = $event"
                         />
                         <FormTextarea
+                            v-model="myUser['address']"
                             name="address"
                             label="Adresse"
-                            v-model="myUser.address"
                         />
                         <FormInput
+                            :model-value="formTextValue(myUser['phone'])"
                             name="phone"
                             label="Telefonnummer"
                             help="Nur Zahlen und Leerzeichen erlaubt"
-                            v-model="myUser.phone"
+                            @update:model-value="myUser['phone'] = $event"
                         />
                         <FormInput
+                            :model-value="myUser.email ?? null"
                             type="email"
                             name="email"
                             label="E-Mailadresse"
-                            v-model="myUser.email"
                             :required="Boolean(myUser.isOfficialUser)"
+                            @update:model-value="myUser.email = $event"
                         />
                     </div>
                     <div class="col-md-5">
                         <FormImageAttacher
                             v-if="myUser.id"
+                            :model-value="
+                                typeof myUser['image'] === 'string' ? myUser['image'] : null
+                            "
                             name="image"
-                            v-model="myUser.image"
                             label="Benutzerbild"
                             :attach-route="route('user.attach', { model: myUser.id })"
                             :detach-route="route('user.detach', { model: myUser.id })"
+                            @update:model-value="myUser['image'] = $event"
                         />
                         <div v-else>
                             <label>Benutzerbild</label>
@@ -170,8 +180,8 @@
                         >Für diese Person wurde bisher noch kein Benutzerkonto angelegt.</span
                     >
                     <FormCheck
-                        label="Benutzerkonto anlegen und Hinweis zur Anmeldung per E-Mail-Link versenden"
                         v-model="myUser.isOfficialUser"
+                        label="Benutzerkonto anlegen und Hinweis zur Anmeldung per E-Mail-Link versenden"
                     />
                 </div>
                 <div v-else>
@@ -184,16 +194,16 @@
                         </div>
                     </FormGroup>
                     <FormSelectize
-                        name="homeCities[]"
                         v-model="myUser.home_cities"
+                        name="homeCities[]"
                         multiple
                         label="Diese Person gehört zu folgenden Kirchengemeinden"
                         :options="cities"
                         :settings="{ labelField: 'name', searchFields: ['name'] }"
                     />
                     <FormSelectize
-                        name="parishes[]"
                         v-model="myUser.parishes"
+                        name="parishes[]"
                         multiple
                         label="Diese Person hat folgende Pfarrämter inne"
                         :options="parishes"
@@ -202,18 +212,18 @@
                 </div>
                 <TwoFactorRecoveryPanel
                     v-if="
-                        twoFactorRecovery?.canRecover ||
-                        twoFactorRecovery?.history?.length ||
-                        twoFactorRecovery?.unavailableReason
+                        twoFactorRecoveryState.canRecover ||
+                        twoFactorRecoveryState.history.length ||
+                        twoFactorRecoveryState.unavailableReason
                     "
-                    :can-recover="twoFactorRecovery.canRecover"
-                    :history="twoFactorRecovery.history"
-                    :unavailable-reason="twoFactorRecovery.unavailableReason"
-                    :recovery-route="route('user.two-factor.recover', myUser.id)"
+                    :can-recover="twoFactorRecoveryState.canRecover"
+                    :history="twoFactorRecoveryState.history"
+                    :unavailable-reason="twoFactorRecoveryState.unavailableReason"
+                    :recovery-route="route('user.two-factor.recover', [myUser.id])"
                 />
                 <ManualLoginLinkControl
-                    v-if="canManageAccount && myUser.isOfficialUser && !myUser.isLocked"
-                    :user-id="myUser.id"
+                    v-if="canManageAccount && myUser.isOfficialUser && !myUser['isLocked']"
+                    :user-id="Number(myUser.id)"
                 />
                 <section
                     v-if="canManageAccount && myUser.isOfficialUser"
@@ -221,7 +231,7 @@
                 >
                     <h3>Kontosicherheit</h3>
                     <p
-                        v-if="myUser.isLocked"
+                        v-if="myUser['isLocked']"
                         class="alert alert-warning"
                     >
                         Dieses Konto ist gesperrt und kann sich nicht im Web anmelden. DAV-Zugriff
@@ -231,9 +241,9 @@
                         <button
                             type="button"
                             class="btn btn-outline-warning"
-                            @click="setAccountLock(!myUser.isLocked)"
+                            @click="setAccountLock(!myUser['isLocked'])"
                         >
-                            {{ myUser.isLocked ? 'Konto entsperren' : 'Konto sperren' }}
+                            {{ myUser['isLocked'] ? 'Konto entsperren' : 'Konto sperren' }}
                         </button>
                         <button
                             type="button"
@@ -242,6 +252,12 @@
                         >
                             Alle Passkeys widerrufen
                         </button>
+                        <a
+                            class="btn btn-outline-secondary"
+                            :href="route('admin.user.sessions.index', [myUser.id])"
+                            data-testid="manage-user-sessions"
+                            >Sitzungen anzeigen</a
+                        >
                         <button
                             type="button"
                             class="btn btn-danger"
@@ -263,8 +279,8 @@
                 :active-tab="activeTab"
             >
                 <FormSelectize
-                    name="roles[]"
                     v-model="myUser.roles"
+                    name="roles[]"
                     multiple
                     label="Benutzerrollen"
                     :options="Object.values(roles)"
@@ -278,25 +294,27 @@
                     class="border-bottom"
                 >
                     <div
-                        class="row p-1 mb-3 border-top"
-                        v-for="city in adminCities"
+                        v-for="city in adminCityList"
                         :key="city.id"
+                        class="row p-1 mb-3 border-top"
                     >
-                        <div class="col-md-4">{{ city.name }}</div>
                         <div class="col-md-4">
-                            <CityPermissionToggle v-model="cityPermission[city.id].permission" />
+                            {{ city.name }}
+                        </div>
+                        <div class="col-md-4">
+                            <CityPermissionToggle v-model="permissionFor(city.id).permission" />
                         </div>
                         <div class="col-md-4">
                             <FormGroup
                                 :id="`subscriptionType${city.id}`"
+                                v-slot="field"
                                 :input-id="`subscriptionType${city.id}Input`"
                                 :label="`Benachrichtigungen für ${city.name}`"
                                 class="mb-0"
-                                v-slot="field"
                             >
                                 <select
                                     :id="field.fieldId"
-                                    v-model="mySubscriptions[city.id].subscription_type"
+                                    v-model="subscriptionFor(city.id).subscription_type"
                                     class="form-control"
                                     :aria-describedby="field.describedBy || undefined"
                                 >
@@ -322,13 +340,13 @@
                     Hier können im Menü für diese Person einzelne Module an und abgeschaltet werden.
                 </p>
                 <div
-                    v-for="(moduleGroup, moduleGroupTitle) in modules"
+                    v-for="(moduleGroup, moduleGroupTitle) in moduleGroupList"
                     :key="moduleGroupTitle"
                     class="border-bottom"
                 >
                     <div
-                        class="text-bold py-3 border-top mt-3"
                         v-if="moduleGroupTitle !== 'default'"
+                        class="text-bold py-3 border-top mt-3"
                     >
                         {{ moduleGroupTitle }}
                     </div>
@@ -336,20 +354,21 @@
                         v-for="(module, moduleIndex) in moduleGroup"
                         :key="module.key"
                         class="row module-row p-2"
-                        :class="moduleIndex % 2 ? 'odd' : 'even'"
+                        :class="Number(moduleIndex) % 2 ? 'odd' : 'even'"
                     >
                         <div class="col-md-1">
                             <FormCheck
                                 label=""
                                 :name="'settings[modules][' + module.key + ']'"
-                                v-model="mySettings.modules[module.key]"
+                                :model-value="mySettings.modules?.[module.key]"
+                                @update:model-value="setModuleSetting(module.key, $event)"
                             />
                         </div>
                         <div class="col-md-11">
                             <span
                                 :class="module.icon"
                                 :style="{ color: module.color }"
-                            ></span>
+                            />
                             <span>{{ module.title }}</span>
                         </div>
                     </div>
@@ -361,14 +380,14 @@
                 :active-tab="activeTab"
             >
                 <HomeScreenConfigurationTab
-                    :available-tabs="availableTabs"
+                    :available-tabs="homeScreenTabConfig"
                     :cities="cities"
-                    :home-screen-tabs-config="mySettings.homeScreenTabsConfig"
+                    :home-screen-tabs-config="mySettings.homeScreenTabsConfig ?? null"
                     :locations="locations"
                     :ministries="ministries"
                     :settings="mySettings"
                     third-party="1"
-                    :module-groups="modules"
+                    :module-groups="moduleGroupList"
                 />
             </Tab>
             <Tab
@@ -413,15 +432,13 @@
                                         class="form-control font-monospace"
                                         rows="5"
                                         :value="JSON.stringify(mySettings[settingKey], null, 2)"
-                                        @change="
-                                            (e) => updateJsonSetting(settingKey, e.target.value)
-                                        "
-                                    ></textarea>
+                                        @change="updateJsonSettingFromEvent(settingKey, $event)"
+                                    />
                                 </div>
                                 <VueJsonPretty
                                     v-else
+                                    :data="settingValue(settingKey)"
                                     @click="editSetting = settingKey"
-                                    :data="mySettings[settingKey]"
                                 />
                             </div>
                             <div class="col-md-1 text-end">
@@ -444,20 +461,20 @@
                 :active-tab="activeTab"
             >
                 <FormCheck
+                    v-model="myUser.manage_absences"
                     name="manage_absences"
                     label="Urlaub für diesen Benutzer verwalten"
-                    v-model="myUser.manage_absences"
                 />
                 <div v-if="myUser.manage_absences">
                     <FormCheck
+                        v-model="myUser.show_vacations_with_services"
                         name="show_absences_with_services"
                         label="Urlaub im Gottesdienstplaner anzeigen"
-                        v-model="myUser.show_vacations_with_services"
                     />
                     <FormCheck
+                        v-model="myUser.needs_replacement"
                         name="needs_replacement"
                         label="Urlaubsvertretung benötigt"
-                        v-model="myUser.needs_replacement"
                     />
                     <hr />
                     <legend>Genehmigungsprozess</legend>
@@ -465,25 +482,25 @@
                         Wenn die folgenden Felder ausgefüllt sind, durchläuft ein Abwesenheitsantrag
                         dieser Person zuerst
                         <a
-                            :href="`${($page.props.manualBaseUrl ?? 'https://handbuch.pfarrplaner.de').replace(/\/+$/, '')}/urlaubsplan/`"
+                            :href="`${manualBaseUrl}/urlaubsplan/`"
                             target="_blank"
                             >einen Genehmigungsprozess</a
                         >.
                     </p>
                     <PeopleSelect
+                        v-model="myUser.vacation_admins"
                         label="Urlaub muss durch eine der folgenden Personen geprüft werden"
                         :people="users"
-                        v-model="myUser.vacation_admins"
                     />
                     <PeopleSelect
+                        v-model="myUser.vacation_approvers"
                         label="Urlaub muss durch eine der folgenden Personen genehmigt werden"
                         :people="users"
-                        v-model="myUser.vacation_approvers"
                     />
                     <FormSelectize
-                        v-if="!myUser.isPastorOrDeacon"
-                        name="visible_pools[]"
+                        v-if="!myUser['isPastorOrDeacon']"
                         v-model="myUser.visible_pools"
+                        name="visible_pools[]"
                         multiple
                         label="Pfarrer:innen aus diesen Pools im Urlaubsplaner anzeigen"
                         help="Diese Zuordnung gilt zusätzlich zur normalen Pool-Mitgliedschaft und steuert nur die Sichtbarkeit für Benutzer:innen mit der Berechtigung pfarrer_urlaub_lesen."
@@ -498,47 +515,67 @@
 
 <script>
 import { router } from '@inertiajs/vue3'
-import TabHeaders from '../../../components/Ui/tabs/tabHeaders'
-import TabHeader from '../../../components/Ui/tabs/tabHeader'
-import Tabs from '../../../components/Ui/tabs/tabs'
-import Tab from '../../../components/Ui/tabs/tab'
-import FormInput from '../../../components/Ui/forms/FormInput'
-import FormTextarea from '../../../components/Ui/forms/FormTextarea'
-import FormImageAttacher from '../../../components/Ui/forms/FormImageAttacher'
-import FormCheck from '../../../components/Ui/forms/FormCheck'
-import SaveButton from '../../../components/Ui/buttons/SaveButton'
-import NavButton from '../../../components/Ui/buttons/NavButton'
-import FormSelectize from '../../../components/Ui/forms/FormSelectize'
-import FakeTable from '../../../components/Ui/FakeTable'
-import CityPermissionToggle from '../../../components/Ui/elements/Person/CityPermissionToggle'
-import FormGroup from '../../../components/Ui/forms/FormGroup'
+import TabHeaders from '../../../components/Ui/tabs/tabHeaders.vue'
+import TabHeader from '../../../components/Ui/tabs/tabHeader.vue'
+import Tabs from '../../../components/Ui/tabs/tabs.vue'
+import Tab from '../../../components/Ui/tabs/tab.vue'
+import FormInput from '../../../components/Ui/forms/FormInput.vue'
+import FormTextarea from '../../../components/Ui/forms/FormTextarea.vue'
+import FormImageAttacher from '../../../components/Ui/forms/FormImageAttacher.vue'
+import FormCheck from '../../../components/Ui/forms/FormCheck.vue'
+import SaveButton from '../../../components/Ui/buttons/SaveButton.vue'
+import NavButton from '../../../components/Ui/buttons/NavButton.vue'
+import FormSelectize from '../../../components/Ui/forms/FormSelectize.vue'
+import FakeTable from '../../../components/Ui/FakeTable.vue'
+import CityPermissionToggle from '../../../components/Ui/elements/Person/CityPermissionToggle.vue'
+import FormGroup from '../../../components/Ui/forms/FormGroup.vue'
 import TwoFactorRecoveryPanel from './TwoFactorRecoveryPanel.vue'
 import ManualLoginLinkControl from './ManualLoginLinkControl.vue'
-import PeopleSelect from '../../../components/Ui/elements/PeopleSelect'
-import HomeScreenConfigurationTab from '../../../components/Profile/Tabs/HomeScreenConfigurationTab'
+import PeopleSelect from '../../../components/Ui/elements/PeopleSelect.vue'
+import HomeScreenConfigurationTab from '../../../components/Profile/Tabs/HomeScreenConfigurationTab.vue'
 import VueJsonPretty from 'vue-json-pretty'
 import 'vue-json-pretty/lib/styles.css'
 
+/**
+ * Liefert ein leeres Array als Standardwert für Options-Properties.
+ *
+ * @returns {Array<unknown>} Ein neues, leeres Array.
+ */
+const emptyArrayDefault = () => []
+
+/**
+ * Liefert ein leeres Objekt als Standardwert für Options-Properties.
+ *
+ * @returns {Object} Ein neues, leeres Objekt.
+ */
+const emptyObjectDefault = () => ({})
+
+/** @typedef {{ id: number | string, name?: string }} AdminCityEntry */
+/** @typedef {{ createdAt: string, actor: { name: string, id: number | string }, supportReference: string }} RecoveryHistoryEntry */
+/** @typedef {{ key: string, icon?: string, color?: string, title?: string }} ModuleEntry */
+/** @typedef {{ type: string, title?: string, description?: string, config?: Record<string, unknown>, configVisible?: boolean, [key: string]: unknown }} AvailableHomeScreenTab */
+
+/**
+ * Reduziert Auswahlwerte auf ihre Kennungen.
+ *
+ * @param {Array<number | string | { id: number | string }> | null | undefined} records Benutzer, Rollen oder Kirchengemeinden.
+ * @returns {Array<number | string>} Kennungen der übergebenen Datensätze.
+ */
+function toIds(records) {
+    /** @type {Array<number | string>} */
+    const ids = []
+    ;(records || []).forEach((record) => {
+        if (record && !isNaN(Number(record))) {
+            ids.push(/** @type {number | string} */ (record))
+        } else if (record && typeof record === 'object' && record.id) {
+            ids.push(record.id)
+        }
+    })
+    return ids
+}
+
 export default {
     name: 'UserEditor',
-    props: [
-        'user',
-        'cities',
-        'adminCities',
-        'homescreen',
-        'roles',
-        'parishes',
-        'users',
-        'activeTab',
-        'subscriptions',
-        'settings',
-        'availableTabs',
-        'locations',
-        'ministries',
-        'modules',
-        'pools',
-        'twoFactorRecovery',
-    ],
     components: {
         HomeScreenConfigurationTab,
         PeopleSelect,
@@ -560,21 +597,118 @@ export default {
         TabHeaders,
         VueJsonPretty,
     },
+    props: {
+        user: {
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
+            type: Object,
+            default: emptyObjectDefault,
+        },
+        cities: {
+            /** @type { import('vue').PropType<unknown[]> } */
+            type: Array,
+            default: emptyArrayDefault,
+        },
+        adminCities: {
+            /** @type { import('vue').PropType<unknown[]> } */
+            type: Array,
+            default: emptyArrayDefault,
+        },
+        homescreen: {
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
+            type: Object,
+            default: emptyObjectDefault,
+        },
+        roles: {
+            /** @type { import('vue').PropType<unknown[]> } */
+            type: Array,
+            default: emptyArrayDefault,
+        },
+        parishes: {
+            /** @type { import('vue').PropType<unknown[]> } */
+            type: Array,
+            default: emptyArrayDefault,
+        },
+        users: {
+            /** @type { import('vue').PropType<unknown[]> } */
+            type: Array,
+            default: emptyArrayDefault,
+        },
+        activeTab: {
+            /** @type {import('vue').PropType<string | null>} */
+            type: String,
+            default: null,
+        },
+        subscriptions: {
+            /** @type { import('vue').PropType<unknown[]> } */
+            type: Array,
+            default: emptyArrayDefault,
+        },
+        settings: {
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
+            type: Object,
+            default: emptyObjectDefault,
+        },
+        availableTabs: {
+            /** @type { import('vue').PropType<unknown[]> } */
+            type: Array,
+            default: emptyArrayDefault,
+        },
+        locations: {
+            /** @type { import('vue').PropType<unknown[]> } */
+            type: Array,
+            default: emptyArrayDefault,
+        },
+        ministries: {
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
+            type: Object,
+            default: emptyObjectDefault,
+        },
+        modules: {
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
+            type: Object,
+            default: emptyObjectDefault,
+        },
+        pools: {
+            /** @type { import('vue').PropType<unknown[]> } */
+            type: Array,
+            default: emptyArrayDefault,
+        },
+        twoFactorRecovery: {
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
+            type: Object,
+            default: emptyObjectDefault,
+        },
+    },
+    /**
+     * Lokale Arbeitsdaten des Benutzer editors.
+     *
+     * @returns {{
+     *   myUser: import('./UserTypes').EditorUser,
+     *   cityPermission: Record<string | number, import('./UserTypes').CityPermissionValue>,
+     *   mySubscriptions: Record<string | number, import('./UserTypes').SubscriptionValue>,
+     *   riskTaker: boolean,
+     *   mySettings: import('./UserTypes').UserSettings,
+     *   editSetting: string | null,
+     *   emailChanged: number
+     * }} Lokaler Editorzustand.
+     */
     data() {
+        /** @type {import('./UserTypes').EditorUser} */
         const myUser = { ...this.user }
 
-        myUser.home_cities = this.reduceToIds(myUser.home_cities)
-        myUser.parishes = this.reduceToIds(myUser.parishes)
-        myUser.roles = this.reduceToIds(myUser.roles)
-        myUser.cities = this.reduceToIds(myUser.cities)
-        myUser.writable_cities = this.reduceToIds(myUser.writable_cities)
-        myUser.admin_cities = this.reduceToIds(myUser.admin_cities)
-        myUser.vacation_admins = this.reduceToIds(myUser.vacation_admins)
-        myUser.vacation_approvers = this.reduceToIds(myUser.vacation_approvers)
-        myUser.visible_pools = this.reduceToIds(myUser.visible_pools)
+        myUser.home_cities = toIds(myUser.home_cities)
+        myUser.parishes = toIds(myUser.parishes)
+        myUser.roles = toIds(myUser.roles)
+        myUser.cities = toIds(myUser.cities)
+        myUser.writable_cities = toIds(myUser.writable_cities)
+        myUser.admin_cities = toIds(myUser.admin_cities)
+        myUser.vacation_admins = toIds(myUser.vacation_admins)
+        myUser.vacation_approvers = toIds(myUser.vacation_approvers)
+        myUser.visible_pools = toIds(myUser.visible_pools)
 
         const raw = this.settings
         // Normalize: treat null/undefined/[] as "no settings"
+        /** @type {import('./UserTypes').UserSettings} */
         let mySettings = raw && !Array.isArray(raw) && typeof raw === 'object' ? { ...raw } : {}
         // create empty settings for new users
         mySettings = {
@@ -601,38 +735,54 @@ export default {
         if (undefined === mySettings.modules) {
             mySettings.modules = {}
             for (const group in this.modules) {
-                this.modules[group].forEach((module) => {
-                    mySettings.modules[module.key] = 1
+                /** @type {Array<{ key: string }>} */
+                const groupModules = /** @type {Array<{ key: string }>} */ (
+                    /** @type {unknown} */ (this.modules[group] ?? [])
+                )
+                groupModules.forEach((module) => {
+                    if (mySettings.modules) mySettings.modules[module.key] = 1
                 })
             }
         }
 
+        /** @type {Record<string | number, import('./UserTypes').CityPermissionValue>} */
         const cityPermission = {}
-        this.adminCities.forEach((city) => {
+        /** @type {Array<{ id: number | string }>} */
+        const adminCities = this.adminCities || []
+        adminCities.forEach((city) => {
             cityPermission[city.id] = { permission: 'n' }
-            myUser.cities.forEach((thisCity) => {
+            myUser.cities?.forEach((thisCity) => {
                 if (String(thisCity) === String(city.id)) {
-                    cityPermission[thisCity] = { permission: 'r' }
+                    cityPermission[/** @type {string | number} */ (thisCity)] = {
+                        permission: 'r',
+                    }
                 }
             })
-            myUser.writable_cities.forEach((thisCity) => {
+            myUser.writable_cities?.forEach((thisCity) => {
                 if (String(thisCity) === String(city.id)) {
-                    cityPermission[thisCity] = { permission: 'w' }
+                    cityPermission[/** @type {string | number} */ (thisCity)] = {
+                        permission: 'w',
+                    }
                 }
             })
-            myUser.admin_cities.forEach((thisCity) => {
+            myUser.admin_cities?.forEach((thisCity) => {
                 if (String(thisCity) === String(city.id)) {
-                    cityPermission[thisCity] = { permission: 'a' }
+                    cityPermission[/** @type {string | number} */ (thisCity)] = {
+                        permission: 'a',
+                    }
                 }
             })
         })
 
+        /** @type {Record<string | number, import('./UserTypes').SubscriptionValue>} */
         const mySubscriptions = {}
-        this.subscriptions.forEach((subscription) => {
+        /** @type {Array<{ city_id: number | string, subscription_type: number | string }>} */
+        const subscriptions = this.subscriptions || []
+        subscriptions.forEach((subscription) => {
             mySubscriptions[subscription.city_id] = subscription
         })
 
-        this.adminCities.forEach((city) => {
+        adminCities.forEach((city) => {
             mySubscriptions[city.id] = mySubscriptions[city.id] || { subscription_type: 0 }
         })
 
@@ -642,18 +792,77 @@ export default {
             mySubscriptions,
             riskTaker: false,
             mySettings,
-            editSetting: null,
+            editSetting: /** @type {string | null} */ (null),
             emailChanged: 0,
         }
     },
     computed: {
+        /**
+         * Stellt die Admin-Kirchengemeinden in einer konkret typisierten Form bereit.
+         *
+         * @returns {AdminCityEntry[]} Kirchengemeinden mit Verwaltungsrechten.
+         */
+        adminCityList() {
+            return /** @type {AdminCityEntry[]} */ (/** @type {unknown} */ (this.adminCities))
+        },
+        /**
+         * Stellt die Modulgruppen in einer konkret typisierten Form bereit.
+         *
+         * @returns {Record<string, ModuleEntry[]>} Gruppen der schaltbaren Module.
+         */
+        moduleGroupList() {
+            return /** @type {Record<string, ModuleEntry[]>} */ (
+                /** @type {unknown} */ (this.modules)
+            )
+        },
+        /**
+         * Stellt die verfügbaren Startseiten-Reiter für die Konfiguration bereit.
+         *
+         * @returns {Record<string, AvailableHomeScreenTab>} Reiterkonfiguration.
+         */
+        homeScreenTabConfig() {
+            return /** @type {Record<string, AvailableHomeScreenTab>} */ (
+                /** @type {unknown} */ (this.availableTabs)
+            )
+        },
+        /**
+         * Normalisiert die Angaben zur Zwei-Faktor-Wiederherstellung.
+         *
+         * @returns {{ canRecover: boolean, history: RecoveryHistoryEntry[], unavailableReason: string | null }} Aufbereitete Wiederherstellungsdaten.
+         */
+        twoFactorRecoveryState() {
+            const recovery = this.twoFactorRecovery
+            const rawHistory = recovery['history']
+            const rawReason = recovery['unavailableReason']
+            return {
+                canRecover: recovery['canRecover'] === true,
+                history: /** @type {RecoveryHistoryEntry[]} */ (
+                    Array.isArray(rawHistory) ? rawHistory : []
+                ),
+                unavailableReason: typeof rawReason === 'string' ? rawReason : null,
+            }
+        },
         /** Determine whether the current Super-Admin may manage this account. */
         canManageAccount() {
-            const currentUser = this.$page.props.currentUser?.data
+            const pageProps =
+                /** @type {{ currentUser?: { data?: { id: number | string, isSuperAdmin: boolean } } }} */ (
+                    /** @type {unknown} */ (this.$page.props)
+                )
+            const currentUser = pageProps.currentUser?.data
             return Boolean(
                 currentUser?.isSuperAdmin &&
                 Number(currentUser.id) !== Number(this.myUser.id) &&
                 !this.myUser.isSuperAdmin,
+            )
+        },
+        /** Liefert die Basis-URL des Benutzerhandbuchs ohne abschließende Schrägstriche. */
+        manualBaseUrl() {
+            const pageProps = /** @type {{ manualBaseUrl?: string }} */ (
+                /** @type {unknown} */ (this.$page.props)
+            )
+            return (pageProps.manualBaseUrl ?? 'https://handbuch.pfarrplaner.de').replace(
+                /\/+$/,
+                '',
             )
         },
         /** Return user setting keys that currently have a value. */
@@ -665,6 +874,43 @@ export default {
     },
     methods: {
         /**
+         * Normalisiert einen Textwert aus den Benutzerdaten für Formulareingaben.
+         *
+         * @param {unknown} value Rohwert aus dem Benutzereintrag.
+         * @returns {string} Darstellbarer Textwert; fehlt der Wert, ein leerer Text.
+         */
+        formTextValue(value) {
+            return value === null || value === undefined ? '' : String(value)
+        },
+        /**
+         * Liefert den Berechtigungseintrag einer Kirchengemeinde und legt ihn bei Bedarf an.
+         *
+         * @param {number | string} cityId Kennung der Kirchengemeinde.
+         * @returns {import('./UserTypes').CityPermissionValue} Berechtigungseintrag.
+         */
+        permissionFor(cityId) {
+            let entry = this.cityPermission[cityId]
+            if (!entry) {
+                entry = { permission: 'n' }
+                this.cityPermission[cityId] = entry
+            }
+            return entry
+        },
+        /**
+         * Liefert den Benachrichtigungseintrag einer Kirchengemeinde und legt ihn bei Bedarf an.
+         *
+         * @param {number | string} cityId Kennung der Kirchengemeinde.
+         * @returns {import('./UserTypes').SubscriptionValue} Benachrichtigungseintrag.
+         */
+        subscriptionFor(cityId) {
+            let entry = this.mySubscriptions[cityId]
+            if (!entry) {
+                entry = { subscription_type: 0 }
+                this.mySubscriptions[cityId] = entry
+            }
+            return entry
+        },
+        /**
          * Submit an account lock or unlock request after confirmation.
          * @param {boolean} locked Whether the account should be locked.
          */
@@ -672,7 +918,9 @@ export default {
             const action = locked ? 'sperren' : 'entsperren'
             if (!window.confirm(`Soll dieses Konto wirklich ${action} werden?`)) return
             router.post(
-                window.route(locked ? 'user.account.lock' : 'user.account.unlock', this.myUser.id),
+                window.route(locked ? 'user.account.lock' : 'user.account.unlock', [
+                    this.myUser.id,
+                ]),
                 {},
                 { onSuccess: this.reloadAccountEditor },
             )
@@ -680,14 +928,14 @@ export default {
         /** Revoke every passkey registered for this account. */
         revokeAllPasskeys() {
             if (!window.confirm('Alle Passkeys dieses Kontos widerrufen?')) return
-            router.delete(window.route('user.passkeys.revoke-all', this.myUser.id), {
+            router.delete(window.route('user.passkeys.revoke-all', [this.myUser.id]), {
                 onSuccess: this.reloadAccountEditor,
             })
         },
         /** Remove account access while retaining the person's data. */
         resetAccount() {
             if (!window.confirm('Konto entfernen und alle Zugangsdaten widerrufen?')) return
-            router.delete(window.route('user.account.reset', this.myUser.id), {
+            router.delete(window.route('user.account.reset', [this.myUser.id]), {
                 onSuccess: this.reloadAccountEditor,
             })
         },
@@ -695,6 +943,51 @@ export default {
         reloadAccountEditor() {
             window.location.reload()
         },
+        /**
+         * Setzt eine Modul-Einstellung und legt die Einstellungsgruppe bei Bedarf an.
+         *
+         * @param {string} key Modulkennung.
+         * @param {unknown} value Neuer Wert.
+         * @returns {void}
+         */
+        setModuleSetting(key, value) {
+            if (!this.mySettings.modules) this.mySettings.modules = {}
+            this.mySettings.modules[key] = /** @type {number | boolean} */ (value)
+        },
+        /**
+         * Liefert eine Einstellung als JSON-kompatiblen Wert für die Anzeige.
+         *
+         * @param {string} key Einstellungskennung.
+         * @returns {string | number | boolean | unknown[] | Record<string, unknown> | null} Angezeigter Wert.
+         */
+        settingValue(key) {
+            const value = this.mySettings[key]
+            return typeof value === 'string' ||
+                typeof value === 'number' ||
+                typeof value === 'boolean'
+                ? value
+                : /** @type {Record<string, unknown> | unknown[] | null} */ (
+                      /** @type {unknown} */ (value ?? null)
+                  )
+        },
+        /**
+         * Liest den geänderten JSON-Text aus dem Eingabefeld aus.
+         *
+         * @param {string} key Einstellungskennung.
+         * @param {Event} event Änderungsereignis des Textbereichs.
+         * @returns {void}
+         */
+        updateJsonSettingFromEvent(key, event) {
+            const target = /** @type {HTMLTextAreaElement | null} */ (event.target)
+            if (target) this.updateJsonSetting(key, target.value)
+        },
+        /**
+         * Übernimmt eine gültige JSON-Einstellung.
+         *
+         * @param {string} key Einstellungskennung.
+         * @param {string} jsonText Neuer JSON-Text.
+         * @returns {void}
+         */
         updateJsonSetting(key, jsonText) {
             try {
                 this.mySettings[key] = JSON.parse(jsonText)
@@ -703,53 +996,62 @@ export default {
             }
         },
         saveUser() {
+            /** @type {Record<string, string>} */
             const permissions = {}
             for (const city in this.cityPermission) {
-                permissions[city] = this.cityPermission[city].permission
+                permissions[city] = this.permissionFor(city).permission
             }
 
+            /** @type {Record<string, number | string>} */
             const subscriptions = {}
             for (const city in this.mySubscriptions) {
-                subscriptions[city] = this.mySubscriptions[city].subscription_type
+                subscriptions[city] = this.subscriptionFor(city).subscription_type
             }
 
             const record = {
                 ...this.myUser,
                 settings: this.mySettings,
-                cityPermissions: this.cityPermissions,
+                cityPermissions: this.cityPermission,
                 vacation_admins: this.reduceToIds(this.myUser.vacation_admins),
                 vacation_approvers: this.reduceToIds(this.myUser.vacation_approvers),
                 permissions,
                 subscriptions,
             }
+            const payload =
+                /** @type {Record<string, import('@inertiajs/core').FormDataConvertible>} */ (
+                    /** @type {unknown} */ (record)
+                )
             if (this.myUser.id) {
-                this.$inertia.patch(window.route('user.update', this.myUser.id), record)
+                this.$inertia.patch(window.route('user.update', [this.myUser.id]), payload)
             } else {
-                this.$inertia.post(window.route('user.store'), record)
+                this.$inertia.post(window.route('user.store'), payload)
             }
         },
         deleteUser() {
+            const name = typeof this.user['name'] === 'string' ? this.user['name'] : ''
             if (
                 window.confirm(
-                    'Möchtest du ' +
-                        this.user.name +
-                        ' wirklich endgültig und unwiderruflich löschen?',
+                    'Möchtest du ' + name + ' wirklich endgültig und unwiderruflich löschen?',
                 )
             ) {
-                this.$inertia.delete(window.route('user.destroy', this.user.id))
+                this.$inertia.delete(window.route('user.destroy', [this.user['id']]))
             }
         },
+        /**
+         * Reduziert Auswahlwerte auf ihre Kennungen.
+         *
+         * @param {Array<number | string | { id: number | string }> | null | undefined} records Benutzer, Rollen oder Kirchengemeinden.
+         * @returns {Array<number | string>} Kennungen der übergebenen Datensätze.
+         */
         reduceToIds(records) {
-            const ids = []
-            records.forEach((record) => {
-                if (record && !isNaN(record)) {
-                    ids.push(record)
-                } else {
-                    if (record.id) ids.push(record.id)
-                }
-            })
-            return ids
+            return toIds(records)
         },
+        /**
+         * Entfernt eine Einstellung.
+         *
+         * @param {string} key Einstellungskennung.
+         * @returns {void}
+         */
         deleteSetting(key) {
             delete this.mySettings[key]
         },

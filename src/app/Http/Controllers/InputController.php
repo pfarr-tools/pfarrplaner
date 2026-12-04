@@ -70,9 +70,9 @@ class InputController extends Controller
      */
     public function setup(Request $request, string $input)
     {
-        $input = $this->getInputClass($input);
+        $inputHandler = $this->getInputClass($input);
 
-        return $input->setup($request);
+        return $inputHandler->setup($request);
     }
 
     /**
@@ -84,13 +84,13 @@ class InputController extends Controller
     protected function getInputClass($input): AbstractInput
     {
         try {
-            $input = Inputs::get($input);
+            $inputHandler = Inputs::get($input);
         } catch (Exception $exception) {
             abort(404);
         }
-        abort_unless($input->canEdit(), 403);
+        abort_unless($inputHandler->canEdit(), 403);
 
-        return $input;
+        return $inputHandler;
     }
 
     /**
@@ -102,9 +102,9 @@ class InputController extends Controller
      */
     public function input(Request $request, $input)
     {
-        $input = $this->getInputClass($input);
+        $inputHandler = $this->getInputClass($input);
 
-        return $input->input($request);
+        return $inputHandler->input($request);
     }
 
     /**
@@ -127,8 +127,8 @@ class InputController extends Controller
      */
     public function save(Request $request, $input)
     {
-        $input = $this->getInputClass($input);
+        $inputHandler = $this->getInputClass($input);
 
-        return $input->save($request);
+        return $inputHandler->save($request);
     }
 }

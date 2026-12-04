@@ -44,6 +44,8 @@
 <script>
 import FormatIndex from '../../components/Ui/FormatIndex.vue'
 
+/** @typedef {{ id: number | string, name?: string, description?: string }} InputEntry */
+
 export default {
     name: 'Index',
     components: {
@@ -51,24 +53,38 @@ export default {
     },
     props: {
         inputs: {
+            /** @type { import('vue').PropType<unknown[] | Record<string, unknown> | null> } */
             type: [Array, Object],
             required: true,
         },
     },
     computed: {
+        /**
+         * Liefert die verfügbaren Assistenten als Liste mit konkreten Einträgen.
+         *
+         * @returns {InputEntry[]} Assistenten aus Array- oder Objektstruktur.
+         */
         inputList() {
-            return Array.isArray(this.inputs) ? this.inputs : Object.values(this.inputs)
+            const values = Array.isArray(this.inputs)
+                ? this.inputs
+                : Object.values(this.inputs ?? {})
+            return /** @type {InputEntry[]} */ (/** @type {unknown} */ (values))
         },
         formatGroups() {
             return [
                 {
                     title: 'Assistenten',
                     items: this.inputList.map((input) => ({
-                        key: input.id,
-                        title: input.name,
-                        description: input.description,
+                        key: String(input.id),
+                        title: input.name ?? '',
+                        description: input.description ?? '',
                         icon: 'mdi mdi-keyboard',
-                        href: window.route('inputs.setup', input.id),
+                        href: window.route(
+                            'inputs.setup',
+                            /** @type {Record<string, unknown>} */ (
+                                /** @type {unknown} */ (input.id)
+                            ),
+                        ),
                         inertia: true,
                     })),
                 },
@@ -77,9 +93,9 @@ export default {
     },
     methods: {
         /**
-         * Opens an input assistant through Inertia.
+         * Öffnet einen Eingabeassistenten über Inertia.
          *
-         * @param {Object} input The selected input assistant.
+         * @param {{ href: string }} input Ausgewählter Eingabeassistent.
          * @returns {void}
          */
         createInput(input) {

@@ -42,15 +42,31 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
 
+/**
+ * UI-Modul für die Administration.
+ *
+ * Bietet den Menüeintrag und die dynamisch aus den Modellen und Berechtigungen
+ * ermittelten Verwaltungsbereiche. Der Eintrag erscheint nur, wenn mindestens
+ * ein Verwaltungsbereich verfügbar ist.
+ */
 class AdminModule extends AbstractModule
 {
     protected $title = 'Administration';
 
     protected $icon = 'mdi mdi-account-tie-hat';
 
+    /**
+     * Ergänzt die Menüeinträge um die Administration.
+     *
+     * Der Eintrag wird nur ergänzt, wenn tatsächlich Verwaltungsbereiche
+     * vorhanden sind.
+     *
+     * @param  array<int|string, mixed>  $items  Bereits vorhandene Menüeinträge.
+     * @return array<int|string, mixed> Erweiterte Menüeinträge.
+     */
     public function addItems(array $items): array
     {
-        if (count(self::modules())) {
+        if (count(self::modules()) > 0) {
             $items[] = [
                 'text' => 'Administration',
                 'icon' => 'mdi mdi-shield-account',
@@ -72,7 +88,7 @@ class AdminModule extends AbstractModule
     {
         $adminMenu = [];
         $user = Auth::user() ?? throw new AuthenticationException;
-        $route = Route::currentRouteName();
+        $route = Route::currentRouteName() ?? '';
 
         // auto-register model routes
         foreach (\File::allFiles(app_path('Models')) as $file) {
@@ -92,7 +108,7 @@ class AdminModule extends AbstractModule
                 'group' => 'Personen',
                 'icon' => 'mdi mdi-account',
                 'url' => route('users.index'),
-                'active' => $route == 'users.index',
+                'active' => $route === 'users.index',
                 'inertia' => true,
             ];
         }
@@ -102,7 +118,7 @@ class AdminModule extends AbstractModule
                 'group' => 'Personen',
                 'icon' => 'mdi mdi-account-multiple',
                 'url' => route('admin.teams.index'),
-                'active' => $route == 'admin.teams.index',
+                'active' => $route === 'admin.teams.index',
                 'inertia' => true,
             ];
         }
@@ -112,7 +128,7 @@ class AdminModule extends AbstractModule
                 'group' => 'Liturgie',
                 'icon' => 'mdi mdi-hands-pray',
                 'url' => route('admin.psalms.index'),
-                'active' => $route == 'admin.psalms.index',
+                'active' => $route === 'admin.psalms.index',
                 'inertia' => true,
             ];
         }
@@ -122,7 +138,7 @@ class AdminModule extends AbstractModule
                 'group' => 'Liturgie',
                 'icon' => 'mdi mdi-music',
                 'url' => route('admin.songs.index'),
-                'active' => $route == 'admin.songs.index',
+                'active' => $route === 'admin.songs.index',
                 'inertia' => true,
             ];
         }
@@ -132,7 +148,7 @@ class AdminModule extends AbstractModule
                 'group' => 'Liturgie',
                 'icon' => 'mdi mdi-text',
                 'url' => route('admin.text.index'),
-                'active' => $route == 'admin.text.index',
+                'active' => $route === 'admin.text.index',
                 'inertia' => true,
             ];
         }
@@ -142,11 +158,11 @@ class AdminModule extends AbstractModule
                 'group' => 'Liturgie',
                 'icon' => 'mdi mdi-text',
                 'url' => route('template.index'),
-                'active' => $route == 'template.index',
+                'active' => $route === 'template.index',
                 'inertia' => true,
             ];
         }
-        if ($config = PapierkorbController::getAdminModuleConfig()) {
+        if (($config = PapierkorbController::getAdminModuleConfig()) !== false && $config !== []) {
             $adminMenu[] = $config;
         }
 

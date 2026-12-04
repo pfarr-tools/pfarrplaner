@@ -1,9 +1,27 @@
 /**
+ * @typedef {Object} ResumableSession
+ * @property {string} session Identifier of the resumable upload session.
+ * @property {number[]} [received] Indices of chunks already stored on the server.
+ *
+ * @typedef {Object} ResumableUploadOptions
+ * @property {number} chunkSize Size of a single chunk in bytes.
+ * @property {string} [session] Session to resume, if one exists.
+ * @property {(session: string) => Promise<ResumableSession>} status Load an existing session.
+ * @property {(metadata: {filename: string, mime_type: string, size: number, total_chunks: number}) => Promise<ResumableSession>} start Create a new session.
+ * @property {(session: string) => void} [onSession] Called with the active session id.
+ * @property {(progress: number) => void} [onProgress] Called with the percent complete.
+ * @property {(index: number, received: number[]) => void} [onChunk] Called after a chunk is stored.
+ * @property {(blob: Blob) => Promise<string|null>} [checksum] Compute a chunk checksum.
+ * @property {(session: string, index: number, blob: Blob, checksum: string|null) => Promise<unknown>} sendChunk Store a single chunk.
+ * @property {(session: string) => Promise<unknown>} complete Finalize the upload.
+ */
+
+/**
  * Upload a file in resumable chunks.
  *
  * @param {File} file The file to upload.
- * @param {Object} options Upload callbacks and chunk size.
- * @returns {Promise<Object>} The completed upload response.
+ * @param {ResumableUploadOptions} options Upload callbacks and chunk size.
+ * @returns {Promise<unknown>} The completed upload response.
  */
 export async function uploadFileInChunks(file, options) {
     const chunkSize = options.chunkSize

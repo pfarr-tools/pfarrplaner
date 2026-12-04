@@ -79,14 +79,14 @@ class SongReference extends Model
      */
     public function getAltEGAttribute(): string
     {
-        if ($this->songbook->code == 'EG') {
+        if (($this->songbook->code ?? '') === 'EG') {
             return '';
         }
-        if ($this->song->alt_eg) {
+        if (($this->song->alt_eg ?? '') !== '') {
             return (string) $this->song->alt_eg;
         }
         foreach ($this->song->songbooks as $songbook) {
-            if ($songbook->code == 'EG') {
+            if (($songbook->code ?? '') === 'EG') {
                 return $songbook->pivot->reference;
             }
         }

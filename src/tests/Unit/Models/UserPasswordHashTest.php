@@ -22,6 +22,7 @@ class UserPasswordHashTest extends TestCase
     {
         $user = User::factory()->create();
         $hash = $user->getRawOriginal('password');
+        $this->assertIsString($hash);
 
         $user->password = $hash;
 
@@ -34,7 +35,9 @@ class UserPasswordHashTest extends TestCase
 
         $user->password = 'Wyqi1234';
 
-        $this->assertNotSame('Wyqi1234', $user->getAttributes()['password']);
-        $this->assertTrue(Hash::check('Wyqi1234', $user->getAttributes()['password']));
+        $attributes = $user->getAttributes();
+        $this->assertIsString($attributes['password']);
+        $this->assertNotSame('Wyqi1234', $attributes['password']);
+        $this->assertTrue(Hash::check('Wyqi1234', $attributes['password']));
     }
 }

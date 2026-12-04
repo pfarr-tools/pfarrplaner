@@ -36,6 +36,12 @@ use Sabre\DAV\PropPatch;
 use Sabre\DAV\Server;
 use Sabre\DAVACL\PrincipalBackend\BackendInterface;
 
+/**
+ * Sabre-DAVACL-Backend für Principals.
+ *
+ * Erzeugt für Benutzer mit Kalenderverbindungen schreibgeschützte Principal-
+ * Einträge, deren URI aus dem Prefix und der E-Mail-Adresse gebildet wird.
+ */
 class PrincipalBackend implements BackendInterface
 {
     /**
@@ -55,7 +61,7 @@ class PrincipalBackend implements BackendInterface
         $principals = [];
         foreach (User::whereHas('calendarConnections')->get() as $user) {
             $principals[] = [
-                'uri' => static::PRINCIPAL_PREFIX.$user->email,
+                'uri' => static::PRINCIPAL_PREFIX.($user->email ?? ''),
                 '{DAV:}displayname' => $user->fullName(),
                 '{'.Server::NS_SABREDAV.'}email-address' => $user->email,
                 'read-only' => true,
@@ -75,8 +81,8 @@ class PrincipalBackend implements BackendInterface
     {
         $prefixPath = Str::finish($prefixPath, '/');
 
-        return array_filter($this->getPrincipals(), function ($principal) use ($prefixPath) {
-            return ! $prefixPath || strpos($principal['uri'], $prefixPath) == 0;
+        return array_filter($this->getPrincipals(), function (array $principal) use ($prefixPath): bool {
+            return $prefixPath === '' || strpos($principal['uri'], $prefixPath) == 0;
         });
     }
 
@@ -120,7 +126,7 @@ class PrincipalBackend implements BackendInterface
     {
         $result = [];
         $principals = $this->getPrincipalsByPrefix($prefixPath);
-        if (! $principals) {
+        if ($principals === []) {
             return $result;
         }
 
@@ -168,13 +174,13 @@ class PrincipalBackend implements BackendInterface
      */
     public function getGroupMemberSet($principal): array
     {
-        $principal = $this->getPrincipalByPath($principal);
-        if (! $principal) {
+        $foundPrincipal = $this->getPrincipalByPath($principal);
+        if ($foundPrincipal === []) {
             return [];
         }
 
         return [
-            $principal['uri'],
+            $foundPrincipal['uri'],
         ];
     }
 

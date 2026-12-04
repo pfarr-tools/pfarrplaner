@@ -35,8 +35,19 @@ use App\Models\Calendar\Occurence;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Gate;
 
+/**
+ * API-Controller für einzelne Vorkommnisse wiederkehrender Termine.
+ *
+ * Ermöglicht das Entfernen eines einzelnen Termins aus einer Serie, ohne die
+ * übrigen Vorkommnisse zu verändern.
+ */
 class OccurenceController extends Controller
 {
+    /**
+     * Erfordert ein Sanctum- bzw. Legacy-API-Token für alle Endpunkte.
+     *
+     * @return void
+     */
     public function __construct()
     {
         $this->middleware('auth:sanctum,api');

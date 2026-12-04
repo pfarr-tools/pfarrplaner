@@ -29,86 +29,89 @@
 <template>
     <div class="details-info">
         <div
-            v-if="service.titleText != 'Gottesdienst'"
+            v-if="myService.titleText != 'Gottesdienst'"
             class="service-description"
         >
-            <b>{{ service.titleText }}</b>
+            <b>{{ myService.titleText }}</b>
         </div>
         <div
+            v-if="
+                (myService.weddings ?? []).length > 0 &&
+                (can('gd-kasualien-lesen') || can('gd-kasualien-barbeiten'))
+            "
             class="service-description"
-            v-if="service.weddings.length > 0"
         >
-            <span class="mdi mdi-ring"></span>
-            <calendar-service-wedding
-                v-if="$can('gd-kasualien-lesen') || $can('gd-kasualien-barbeiten')"
-                v-for="(wedding, index) in service.weddings"
-                :key="wedding.id"
+            <span class="mdi mdi-ring" />
+            <CalendarServiceWedding
+                v-for="(wedding, index) in myService.weddings ?? []"
+                :key="wedding.id ?? index"
                 :wedding="wedding"
                 trailer=", "
-                :trail="index > 0"
+                :trail="Number(index) > 0"
             />
         </div>
         <div
+            v-if="
+                (myService.funerals ?? []).length > 0 &&
+                (can('gd-kasualien-lesen') || can('gd-kasualien-barbeiten'))
+            "
             class="service-description"
-            v-if="service.funerals.length > 0"
         >
-            <span class="mdi mdi-grave-stone"></span>
-            <calendar-service-funeral
-                v-if="$can('gd-kasualien-lesen') || $can('gd-kasualien-barbeiten')"
-                v-for="(wedding, index) in service.weddings"
-                :key="wedding.id"
+            <span class="mdi mdi-grave-stone" />
+            <CalendarServiceFuneral
+                v-for="(wedding, index) in myService.weddings ?? []"
+                :key="wedding.id ?? index"
                 :wedding="wedding"
                 trailer=", "
-                :trail="index > 0"
+                :trail="Number(index) > 0"
             />
         </div>
+        <div class="service-description">
+            <RichText :html="myService.descriptionText ?? null" />
+        </div>
         <div
+            v-if="myService.internal_remarks"
             class="service-description"
-            v-html="service.descriptionText"
-        ></div>
-        <div
-            class="service-description"
-            v-if="service.internal_remarks"
         >
             <span
                 class="mdi mdi-eye-off"
                 title="Anmerkung nur für den internen Gebrauch"
-            ></span>
-            {{ service.internal_remarks }}
+            />
+            {{ myService.internal_remarks }}
         </div>
 
-        <calendar-service-participants
-            :participants="service.pastors"
-            :category="$page.props.labels.code_pastor"
-            :predicant="service.need_predicant"
+        <CalendarServiceParticipants
+            :participants="myService.pastors ?? []"
+            :category="labels['code_pastor'] ?? ''"
+            :predicant="myService.need_predicant ?? false"
         />
-        <calendar-service-participants
-            :participants="service.organists"
-            :category="$page.props.labels.code_organist"
+        <CalendarServiceParticipants
+            :participants="myService.organists ?? []"
+            :category="labels['code_organist'] ?? ''"
             :predicant="0"
         />
-        <calendar-service-participants
-            :participants="service.sacristans"
-            :category="$page.props.labels.code_sacristan"
+        <CalendarServiceParticipants
+            :participants="myService.sacristans ?? []"
+            :category="labels['code_sacristan'] ?? ''"
             :predicant="0"
         />
-        <calendar-service-participants
+        <CalendarServiceParticipants
             v-for="(participants, ministry) in myService.ministriesByCategory"
             :key="ministry"
             :participants="participants"
             :category="ministry"
             :predicant="0"
         />
-        <div v-if="$can('gd-kasualien-lesen') || $can('gd-kasualien-nur-statistik')">
+        <div v-if="can('gd-kasualien-lesen') || can('gd-kasualien-nur-statistik')">
             <div
+                v-if="(myService.baptisms ?? []).length > 0"
                 class="service-description"
-                v-if="service.baptisms.length > 0"
             >
                 <span
                     class="mdi mdi-water"
-                    :title="$can('gd-kasualien-lesen') ? service.baptismsText : ''"
-                ></span>
-                {{ service.baptisms.length }}
+                    :title="can('gd-kasualien-lesen') ? (myService.baptismsText ?? '') : ''"
+                />
+                {{ (myService.baptisms ?? []).length }}
             </div>
         </div>
     </div>
@@ -118,23 +121,81 @@
 import CalendarServiceWedding from '../Calendar/Service/Wedding.vue'
 import CalendarServiceFuneral from '../Calendar/Service/Funeral.vue'
 import CalendarServiceParticipants from '../Calendar/Service/Participants.vue'
+import RichText from '@/components/Ui/elements/RichText.vue'
+
+/** @typedef {import('../Calendar/calendarTypes').CalendarPageProps} CalendarPageProps */
+
+/**
+ * Liefert ein leeres Objekt als Standardwert für Options-Properties.
+ *
+ * @returns {Object} Ein neues, leeres Objekt.
+ */
+const emptyObjectDefault = () => ({})
 
 export default {
     name: 'DetailsInfo',
-    components: { CalendarServiceParticipants, CalendarServiceFuneral, CalendarServiceWedding },
-    props: ['service'],
+    components: {
+        CalendarServiceParticipants,
+        CalendarServiceFuneral,
+        CalendarServiceWedding,
+        RichText,
+    },
+    props: {
+        service: {
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
+            type: Object,
+            default: emptyObjectDefault,
+        },
+    },
     data() {
-        let myService = this.service
-        if (Array.isArray(myService.ministriesByCategory)) myService.ministriesByCategory = {}
-        if (!myService.ministriesByCategory) myService.ministriesByCategory = {}
-        this.service.city.default_ministries.forEach((ministry) => {
-            if (!myService.ministriesByCategory[ministry])
-                myService.ministriesByCategory[ministry] = []
+        /** @type {import('../Calendar/calendarTypes').CalendarService} */
+        const myService = /** @type {import('../Calendar/calendarTypes').CalendarService} */ (
+            /** @type {unknown} */ (this.service)
+        )
+        /** @type {Record<string, import('../Calendar/calendarTypes').CalendarPerson[]>} */
+        const ministries = Array.isArray(myService.ministriesByCategory)
+            ? {}
+            : (myService.ministriesByCategory ?? {})
+        myService.ministriesByCategory = ministries
+        /** @type {{ default_ministries?: string[] }} */
+        const city = /** @type {{ default_ministries?: string[] }} */ (
+            /** @type {unknown} */ (myService.city ?? {})
+        )
+        const defaultMinistries = city.default_ministries ?? []
+        defaultMinistries.forEach((ministry) => {
+            if (!ministries[ministry]) ministries[ministry] = []
         })
 
         return {
             myService,
         }
+    },
+    computed: {
+        /**
+         * Liefert die Beschriftungen aus den von Inertia geteilten Seitendaten.
+         *
+         * @returns {CalendarPageProps['labels']} Beschriftungen der Kalenderansicht.
+         */
+        labels() {
+            const pageProps = /** @type {CalendarPageProps} */ (
+                /** @type {unknown} */ (this.$page.props)
+            )
+            return pageProps.labels
+        },
+    },
+    methods: {
+        /**
+         * Prüft eine Berechtigung über das global registrierte LaravelPermission-Plugin.
+         *
+         * @param {string} permission Zu prüfende Berechtigung.
+         * @returns {boolean} Ob die Berechtigung erteilt ist.
+         */
+        can(permission) {
+            const plugin = /** @type {{ $can: (permission: string) => boolean }} */ (
+                /** @type {unknown} */ (this)
+            )
+            return plugin.$can(permission)
+        },
     },
 }
 </script>

@@ -2,7 +2,7 @@
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 <head>
     <title>Kinderkirche {{ $city->name }} :: Pfarrplaner</title>
-    <style>
+    <style nonce="{{ $cspNonce ?? '' }}">
         body,
         * {
             font-family: sarabunlight;

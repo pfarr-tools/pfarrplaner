@@ -30,47 +30,53 @@
     <div class="profile-tab">
         <div class="row">
             <div class="col-md-8">
-                <form-input
+                <FormInput
+                    :model-value="myUser.first_name ?? null"
                     name="first_name"
                     label="Vorname"
-                    v-model="user.first_name"
+                    @update:model-value="myUser.first_name = $event"
                 />
-                <form-input
+                <FormInput
+                    :model-value="myUser.last_name ?? null"
                     name="last_name"
                     label="Nachname"
-                    v-model="user.last_name"
+                    @update:model-value="myUser.last_name = $event"
                 />
-                <form-input
+                <FormInput
+                    :model-value="myUser.email ?? null"
                     name="email"
                     label="E-Mailadresse"
-                    v-model="user.email"
+                    @update:model-value="myUser.email = $event"
                 />
-                <form-input
+                <FormInput
+                    :model-value="myUser.office ?? null"
                     name="office"
                     label="Pfarramt/Büro"
-                    v-model="user.office"
+                    @update:model-value="myUser.office = $event"
                 />
-                <form-textarea
+                <FormTextarea
+                    :model-value="myUser.address ?? null"
                     name="address"
                     label="Adresse"
-                    v-model="user.address"
+                    @update:model-value="myUser.address = $event"
                 />
-                <form-input
+                <FormInput
+                    :model-value="myUser.phone ?? null"
                     name="phone"
                     label="Telefon"
-                    v-model="user.phone"
+                    @update:model-value="myUser.phone = $event"
                 />
             </div>
             <div class="col-md-4">
-                <form-image-attacher
+                <FormImageAttacher
+                    v-model="myUser.image"
                     name="image"
-                    v-model="user.image"
                     :no-pixabay="true"
                     label="Benutzerbild"
                     :allow-uncropped="false"
                     :cropper-stencil="{ aspectRatio: 1 }"
-                    :attach-route="route('user.attach', { model: user.id })"
-                    :detach-route="route('user.detach', { model: user.id })"
+                    :attach-route="route('user.attach', { model: myUser.id })"
+                    :detach-route="route('user.detach', { model: myUser.id })"
                 />
             </div>
         </div>
@@ -78,13 +84,39 @@
 </template>
 
 <script>
-import FormInput from '../../Ui/forms/FormInput'
-import FormTextarea from '../../Ui/forms/FormTextarea'
+import FormInput from '../../Ui/forms/FormInput.vue'
+import FormTextarea from '../../Ui/forms/FormTextarea.vue'
 import FormImageAttacher from '../../Ui/forms/FormImageAttacher.vue'
+
+/**
+ * Benutzerdatensatz, der im Profil bearbeitet wird.
+ *
+ * @typedef {Object} ProfileUser
+ * @property {number|string} id Kennung des Benutzers.
+ * @property {string} [first_name] Vorname.
+ * @property {string} [last_name] Nachname.
+ * @property {string} [email] E-Mail-Adresse.
+ * @property {string} [office] Pfarramt oder Büro.
+ * @property {string} [address] Adresse.
+ * @property {string} [phone] Telefonnummer.
+ * @property {string|null} image Pfad zum Benutzerbild.
+ */
+
 export default {
     name: 'ProfileTab',
-    props: ['user'],
     components: { FormImageAttacher, FormTextarea, FormInput },
+    props: {
+        user: {
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
+            type: Object,
+            default: undefined,
+        },
+    },
+    data() {
+        return {
+            myUser: /** @type {ProfileUser} */ (/** @type {unknown} */ (this.user)),
+        }
+    },
 }
 </script>
 

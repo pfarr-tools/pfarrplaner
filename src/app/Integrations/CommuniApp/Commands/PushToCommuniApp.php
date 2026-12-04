@@ -35,8 +35,16 @@ use App\Models\Calendar\Occurence;
 use App\Models\Places\City;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Log;
 
+/**
+ * Konsolenbefehl zum Veröffentlichen anstehender Termine in CommuniApp.
+ *
+ * Der Befehl durchläuft alle Gemeinden mit aktiver Integration und übermittelt die dort
+ * laufenden, sichtbaren Termine. Mit `--dry-run` werden nur die Kandidaten angezeigt, mit
+ * `--force` auch Termine deren Veröffentlichungsdatum bereits vergangen ist.
+ */
 class PushToCommuniApp extends Command
 {
     /**
@@ -77,10 +85,10 @@ class PushToCommuniApp extends Command
                 $this->line('Pushing events to CommuniApp for "'.$city->name.'"');
 
                 $events = Occurence::adRunningAt('communiapp', Carbon::now(), ! $this->option('force'))
-                    ->whereHas('service', function ($q) use ($city) {
+                    ->whereHas('service', function (Builder $q) use ($city) {
                         $q->inCity($city)->notHidden()->displayable(Carbon::now());
                     })->get();
-                if ($events->count()) {
+                if ($events->count() > 0) {
                     $communiApp = CommuniAppIntegration::get($city);
                     foreach ($events as $event) {
                         $service = $event->service;
@@ -107,6 +115,13 @@ class PushToCommuniApp extends Command
         }
     }
 
+    /**
+     * Gibt eine Nachricht auf der Konsole aus und schreibt sie zusätzlich ins Debug-Log.
+     *
+     * @param  string  $string  Auszugebende Nachricht.
+     * @param  'alert'|'comment'|'error'|'info'|'question'|'warn'|null  $style  Optionaler Konsolenstil.
+     * @param  8|16|32|64|128|256|'normal'|'quiet'|'v'|'vv'|'vvv'|null  $verbosity  Optionale Ausführlichkeitsstufe.
+     */
     public function line($string, $style = null, $verbosity = null)
     {
         Log::debug($string);

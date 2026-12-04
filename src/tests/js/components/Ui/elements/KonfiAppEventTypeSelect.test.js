@@ -3,12 +3,20 @@ import KonfiAppEventTypeSelect from '@/components/Ui/elements/KonfiAppEventTypeS
 
 const city = { id: 5 }
 
+/**
+ * Mountet die Auswahl für Konfi-App-Veranstaltungstypen mit einem API-Mock.
+ */
 function mountSelect(apiMock = { get: vi.fn(() => Promise.resolve({ data: [] })) }, props = {}) {
     return mount(KonfiAppEventTypeSelect, {
         props: { name: 'type', city, modelValue: null, ...props },
         global: {
             stubs: { FormSelectize: true },
-            mocks: { $api: () => apiMock },
+            mocks: {
+                /**
+                 * Stellt den API-Mock für den Test bereit.
+                 */
+                $api: () => apiMock,
+            },
         },
     })
 }
@@ -20,7 +28,9 @@ describe('KonfiAppEventTypeSelect', () => {
         expect(apiMock.get).toHaveBeenCalledWith('/api/city/5/konfiapp-types')
     })
     it('populates items from axios response', async () => {
-        const apiMock = { get: vi.fn(() => Promise.resolve({ data: [{ id: 1, name: 'Konfirmation' }] })) }
+        const apiMock = {
+            get: vi.fn(() => Promise.resolve({ data: [{ id: 1, name: 'Konfirmation' }] })),
+        }
         const w = mountSelect(apiMock)
         await flushPromises()
         expect(w.vm.items).toEqual([{ id: 1, name: 'Konfirmation' }])

@@ -28,27 +28,79 @@
 
 <template>
     <div class="funerals-tab-config">
-        <form-check
+        <FormCheck
             label="Nur meine eigenen Beerdigungen anzeigen"
-            v-model="tab.config.mine"
+            :model-value="myConfig.mine"
+            @update:model-value="updateConfig('mine', $event)"
         />
-        <form-check
+        <FormCheck
             label="Späteste Beerdigungstermine zuerst anzeigen"
-            v-model="tab.config.newestFirst"
+            :model-value="myConfig.newestFirst"
+            @update:model-value="updateConfig('newestFirst', $event)"
         />
-        <form-check
+        <FormCheck
             label="Ins Kirchenbuch eingetragene Beerdigungen ausblenden"
-            v-model="tab.config.excludeProcessed"
+            :model-value="myConfig.excludeProcessed"
+            @update:model-value="updateConfig('excludeProcessed', $event)"
         />
     </div>
 </template>
 
 <script>
-import FormCheck from '../../Ui/forms/FormCheck'
+import FormCheck from '../../Ui/forms/FormCheck.vue'
+
+/** @typedef {{ mine?: boolean, newestFirst?: boolean, excludeProcessed?: boolean, [key: string]: unknown }} FuneralsConfig */
+
 export default {
     name: 'FuneralsTabConfig',
     components: { FormCheck },
-    props: ['tab'],
+    props: {
+        tab: {
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
+            type: Object,
+            /** Liefert ein leeres Objekt als Standardwert. */
+            default: () => ({}),
+        },
+    },
+    emits: ['update:config'],
+    data() {
+        // Die Konfiguration wird lokal vorgehalten und über update:config nach oben
+        // gemeldet; die Objektreferenz bleibt zur Wahrung des übergeordneten Zustands erhalten.
+        const config = /** @type {FuneralsConfig} */ (
+            /** @type {unknown} */ (this.tab['config'] || {})
+        )
+
+        return {
+            myConfig: config,
+        }
+    },
+    watch: {
+        'tab.config': {
+            deep: true,
+            /**
+             * Übernimmt eine extern geänderte Konfiguration in die lokale Kopie.
+             *
+             * @param {FuneralsConfig} config Neue Konfiguration des Reiters.
+             * @returns {void}
+             */
+            handler(config) {
+                this.myConfig = config || {}
+            },
+        },
+    },
+    methods: {
+        /**
+         * Übernimmt eine Einstellung lokal und meldet die geänderte Konfiguration nach oben.
+         *
+         * @param {string} key Name der Einstellung.
+         * @param {unknown} value Neuer Wert der Einstellung.
+         * @returns {void}
+         */
+        updateConfig(key, value) {
+            this.myConfig[key] = value
+            this.$emit('update:config', { ...this.myConfig })
+        },
+    },
 }
 </script>
 

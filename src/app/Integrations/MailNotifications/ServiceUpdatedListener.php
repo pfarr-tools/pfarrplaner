@@ -35,12 +35,24 @@ use App\Models\Subscription;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
 
+/**
+ * Versendet Benachrichtigungen über geänderte Gottesdienste an Abonnenten.
+ *
+ * Entfernte Mitwirkende werden besonders berücksichtigt, damit auch sie die Änderung
+ * erhalten. Vergangene Gottesdienste lösen keinen Versand aus.
+ */
 class ServiceUpdatedListener
 {
+    /**
+     * Löst den Versand der Änderungsbenachrichtigung aus.
+     *
+     * @param  ServiceUpdated  $event  Ereignis mit dem geänderten Gottesdienst und den ursprünglichen Beteiligten.
+     */
     public function handle(ServiceUpdated $event): void
     {
         // don't send notifications for past services
-        if ($event->service->date < Carbon::now()) {
+        $serviceDate = $event->service->date;
+        if ($serviceDate === null || $serviceDate < Carbon::now()) {
             return;
         }
 

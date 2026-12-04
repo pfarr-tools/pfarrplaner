@@ -39,10 +39,19 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 /**
- * Class CommentController
+ * HTTP-Controller für Kommentare an Gottesdiensten und Kasualien.
+ *
+ * Kommentare werden über die Create- bzw. Delete-Action geschrieben; alle
+ * Endpunkte setzen einen angemeldeten Benutzer voraus. Fehlende
+ * Berechtigungen werden als JSON-Fehler mit Status 401 zurückgegeben.
  */
 class CommentController extends Controller
 {
+    /**
+     * Erfordert einen angemeldeten Benutzer für alle Endpunkte.
+     *
+     * @return void
+     */
     public function __construct()
     {
         $this->middleware('auth');

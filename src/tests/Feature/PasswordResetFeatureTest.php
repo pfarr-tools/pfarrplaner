@@ -44,7 +44,10 @@ class PasswordResetFeatureTest extends TestCase
         $user = User::query()->where('email', 'new-account@example.com')->firstOrFail();
         self::assertTrue($user->isOfficialUser);
         Mail::assertQueued(AccountData::class);
-        self::assertFalse(property_exists(new AccountData($user, $admin), 'password'));
+        $renderedMail = (new AccountData($user, $admin))->render();
+        self::assertIsString($renderedMail);
+        self::assertStringContainsString('Anmeldelink', $renderedMail);
+        self::assertStringNotContainsString('password', strtolower($renderedMail));
     }
 
     /** A person administrator may activate an account through either accepted status field. */
@@ -70,7 +73,9 @@ class PasswordResetFeatureTest extends TestCase
                     ...$accountFields,
                 ])
                 ->assertRedirect(route('users.index'));
-            self::assertTrue($target->fresh()->isOfficialUser);
+            $refreshed = $target->fresh();
+            self::assertNotNull($refreshed);
+            self::assertTrue($refreshed->isOfficialUser);
             $target->update(['is_official_user' => false]);
         }
     }

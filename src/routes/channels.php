@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\People\User;
+use Illuminate\Contracts\Auth\Authenticatable;
 
 /*
  * Pfarrplaner
@@ -43,14 +44,13 @@ use App\Models\People\User;
 
 Broadcast::channel(
     'App.User.{id}',
-    function ($user, $id) {
+    function (Authenticatable $user, int|string $id): bool {
         /** @var User $user */
-        /** @var int|string $id */
         return (int) $user->id === (int) $id;
     }
 );
 
-Broadcast::channel('services.city.{cityId}', function ($user, $cityId) {
+Broadcast::channel('services.city.{cityId}', function (Authenticatable $user, int|string $cityId): bool {
     /** @var User $user */
     return $user->visibleCities()->whereKey($cityId)->exists();
 });

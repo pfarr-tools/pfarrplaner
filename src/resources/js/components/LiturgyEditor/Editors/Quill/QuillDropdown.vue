@@ -31,13 +31,13 @@
         <button
             class="btn btn-sm btn-outline-secondary dropdown-toggle"
             type="button"
-            :title="title"
+            :title="title ?? undefined"
             @click.prevent.stop="toggle"
         >
             <span
                 v-if="icon"
                 :class="icon"
-            ></span>
+            />
             {{ myLabel }}
         </button>
         <div
@@ -64,8 +64,33 @@
 <script>
 export default {
     name: 'QuillDropdown',
+    props: {
+        title: {
+            /** @type { import('vue').PropType<string | null> } */
+            type: String,
+            default: '',
+        },
+        label: {
+            type: String,
+            default: '',
+        },
+        icon: {
+            type: String,
+            default: '',
+        },
+        items: {
+            type: Object,
+            /**
+             * Liefert als Standardwert ein leeres Objekt.
+             */
+            default: () => ({}),
+        },
+        remember: {
+            type: Boolean,
+            default: false,
+        },
+    },
     emits: ['input'],
-    props: ['title', 'label', 'icon', 'items', 'remember'],
     data() {
         return {
             t: false,
@@ -73,9 +98,20 @@ export default {
         }
     },
     methods: {
+        /**
+         * Schaltet das Dropdown um.
+         *
+         * @returns {void}
+         */
         toggle() {
             this.t = !this.t
         },
+        /**
+         * Übernimmt den ausgewählten Textbaustein.
+         *
+         * @param {string} e Ausgewählter Textbaustein.
+         * @returns {void}
+         */
         set(e) {
             this.$emit('input', e)
             if (this.remember) this.myLabel = e

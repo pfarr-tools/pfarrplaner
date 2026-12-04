@@ -31,13 +31,13 @@
         class="btn"
         :class="'btn-' + type"
         :title="title"
-        @click.prevent.stop="handleClick"
         :disabled="disabled"
+        @click.prevent.stop="handleClick"
     >
         <span
             v-if="icon"
             :class="forceIcon ? icon : 'd-inline d-md-none ' + icon"
-        ></span>
+        />
         <span
             v-if="!forceNoText"
             :class="icon ? 'd-none d-md-inline' : ''"
@@ -49,20 +49,45 @@
 <script>
 export default {
     name: 'NavButton',
-    emits: ['click'],
     props: {
         type: {
+            /** @type { import('vue').PropType<string | null> } */
             type: String,
             default: 'light',
         },
-        icon: String,
-        title: String,
-        disabled: Boolean,
-        forceIcon: Boolean,
-        forceNoText: Boolean,
-        href: String,
+        icon: {
+            type: String,
+            default: '',
+        },
+        title: {
+            type: String,
+            default: '',
+        },
+        disabled: {
+            type: Boolean,
+            default: false,
+        },
+        forceIcon: {
+            type: Boolean,
+            default: false,
+        },
+        forceNoText: {
+            type: Boolean,
+            default: false,
+        },
+        href: {
+            type: String,
+            default: '',
+        },
     },
+    emits: ['click'],
     methods: {
+        /**
+         * Navigate to the configured href or emit a click event.
+         *
+         * @param {MouseEvent} event Triggering click event.
+         * @returns {void}
+         */
         handleClick(event) {
             if (this.href) {
                 if (!event.ctrlKey) {

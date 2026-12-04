@@ -35,10 +35,18 @@ use App\Liturgy\Bible\ReferenceParser;
 use App\Services\FileNameService;
 use App\Services\LiturgyService;
 use Carbon\Carbon;
+use Carbon\Exceptions\InvalidFormatException;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
+/**
+ * Exportiert die Wochensprüche eines Zeitraums als CSV-Datei.
+ *
+ * Für jeden Tag im gewählten Zeitraum wird der Wochenspruch aus den
+ * liturgischen Informationen geladen; Tage ohne Eintrag werden ausgelassen.
+ */
 class WeeklyVerseReport extends AbstractCSVReport
 {
     public const FILE_TITLE = 'Wochensprueche';
@@ -65,6 +73,15 @@ class WeeklyVerseReport extends AbstractCSVReport
         return Inertia::render('Report/WeeklyVerse/Setup');
     }
 
+    /**
+     * Erzeugt die CSV-Datei mit Wochensprüchen für den gewählten Zeitraum.
+     *
+     * Für jeden Tag wird der Eintrag der liturgischen Informationen abgefragt und
+     * um eine lesbare Überschrift, den Wochenspruch und die Bibelstelle ergänzt.
+     * Das Datum wird als deutsches Tagesdatum ausgegeben.
+     *
+     * @return BinaryFileResponse CSV-Download.
+     */
     public function render(Request $request)
     {
         /** @var array{start: string, end: string} $data */
@@ -84,7 +101,7 @@ class WeeklyVerseReport extends AbstractCSVReport
             /** @var array<int, array<string, mixed>> $liturgyInfo */
             $liturgyInfo = LiturgyService::getLiturgyInfoByDate($currentDate);
             $dayData = $liturgyInfo[0] ?? [];
-            if (count($dayData)) {
+            if (count($dayData) > 0) {
                 $records[$currentDate->format('Y-m-d')] = $dayData;
             }
             $currentDate->addDay();
@@ -104,10 +121,10 @@ class WeeklyVerseReport extends AbstractCSVReport
             ),
             $records,
             [
-                'Datum' => function ($item, $key) {
+                'Datum' => function (mixed $item, string $key): string {
                     return $key;
                 },
-                'Titel des Tages' => function ($item, $key) {
+                'Titel des Tages' => function (mixed $item): string {
                     /** @var array{Bezeichnung: string} $entry */
                     $entry = $item;
 
@@ -119,19 +136,22 @@ class WeeklyVerseReport extends AbstractCSVReport
                         'So. ' => 'Sonntag ',
                     ]);
                 },
-                'Überschrift' => function ($item, $key) {
-                    /** @var string $dateKey */
-                    $dateKey = $key;
+                'Überschrift' => function (mixed $item, string $key): string {
+                    try {
+                        $weekday = Carbon::parse($key)->weekday();
+                    } catch (InvalidFormatException) {
+                        $weekday = 0;
+                    }
 
-                    return (Carbon::parse($dateKey)->weekday()) ? 'Für diesen besonderen Tag' : 'Für die neue Woche';
+                    return $weekday !== 0 ? 'Für diesen besonderen Tag' : 'Für die neue Woche';
                 },
-                'Wochenspruch' => function ($item, $key) {
+                'Wochenspruch' => function (mixed $item): string {
                     /** @var array{Wochenspruch: array{Text: string}} $entry */
                     $entry = $item;
 
                     return $entry['Wochenspruch']['Text'];
                 },
-                'Bibelstelle' => function ($item, $key) {
+                'Bibelstelle' => function (mixed $item): string {
                     /** @var array{Wochenspruch: array{Bibelstelle: string}} $entry */
                     $entry = $item;
 

@@ -32,6 +32,9 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
+/**
+ * Ergänzt Bestattungen um die Adresse, an der der Termin stattfindet.
+ */
 class AddAppointmentAddressToFunerals extends Migration
 {
     /**

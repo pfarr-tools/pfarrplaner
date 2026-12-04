@@ -35,7 +35,14 @@ use App\Services\ColorService;
 use App\Services\NameService;
 use PhpOffice\PhpWord\Element\Section;
 use PhpOffice\PhpWord\Shared\Converter;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
+/**
+ * Erzeugt einen Bibeleinleger für "Die bunte Kinderbibel" als Word-Datei.
+ *
+ * Das Dokument enthält den Familiennamen, den Vornamen und das Taufdatum der tauften Person
+ * sowie die Gemeinde. Namen werden zeichenweise in wechselnden Regenbogenfarben gesetzt.
+ */
 class PfefferBibleInlayAttachment extends AbstractBaptismAttachment
 {
     protected static $title = 'Bibeleinleger';
@@ -75,6 +82,11 @@ class PfefferBibleInlayAttachment extends AbstractBaptismAttachment
         '#ff002a', '#fd7400', '#fee002', '#01ac42', '#005efc', '#870dad', '#82491e', '#68d4f8', '#ff92bb',
     ];
 
+    /**
+     * Erzeugt den Bibeleinleger als DOCX und gibt ihn als Download an den Browser aus.
+     *
+     * @return BinaryFileResponse Antwort mit dem erzeugten Word-Dokument.
+     */
     public function download()
     {
         $doc = new DefaultWordDocument([

@@ -30,6 +30,7 @@
 
 namespace App\Http\Controllers\DAV\Backends;
 
+use App\Http\Middleware\Support\LegacyApiTokenRotation;
 use App\Models\People\User;
 use App\Services\ApiTokenAuthenticator;
 use Illuminate\Support\Facades\Auth;
@@ -39,9 +40,14 @@ use Sabre\DAV\Auth\Backend\AbstractBasic;
 class AuthBackend extends AbstractBasic
 {
     /**
-     * Authenticate a user
+     * Prüft Basic-Zugangsdaten gegen einen aktiven API-Token des Kalenderkontos.
      *
-     * @return bool
+     * Eine Legacy-Zugangsdaten wird nach Ablauf der Rotationsfrist abgelehnt;
+     * persönliche Sanctum-Tokens bleiben davon unberührt.
+     *
+     * @param  string  $username  E-Mail-Adresse des Kalenderkontos.
+     * @param  string  $password  API-Token beziehungsweise Sanctum-Token.
+     * @return bool Wahr bei erfolgreicher Anmeldung.
      */
     protected function validateUserPass($username, $password)
     {
@@ -51,14 +57,16 @@ class AuthBackend extends AbstractBasic
             ->where('is_official_user', true)
             ->whereHas('calendarConnections')
             ->first();
-        if (! $user) {
+        if ($user === null) {
             return false;
         }
 
         $tokenUser = ApiTokenAuthenticator::findUser($token);
-        if (! $tokenUser
+        if ($tokenUser === null
             || $tokenUser->getKey() !== $user->getKey()
-            || $user->two_factor_recovery_required_at) {
+            || (LegacyApiTokenRotation::matchesLegacyCredential($user, $token)
+                && LegacyApiTokenRotation::isRevoked($user))
+            || $user->two_factor_recovery_required_at !== null) {
             return false;
         }
         Auth::login($user);

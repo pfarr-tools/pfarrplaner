@@ -29,26 +29,27 @@
 <template>
     <admin-layout title="Opferplan bearbeiten">
         <template #navbar-left>
-            <nav-button
+            <NavButton
                 type="secondary"
                 icon="mdi mdi-projector-screen"
                 title="Beameransicht umschalten"
                 @click="beamerView = !beamerView"
-                >{{ beamerView ? 'Normale Ansicht' : 'Beameransicht' }}</nav-button
             >
+                {{ beamerView ? 'Normale Ansicht' : 'Beameransicht' }}
+            </NavButton>
         </template>
         <template #after-flash>
             <div
                 v-if="saving"
                 class="alert alert-warning"
             >
-                Änderungen werden gespeichert ... <span class="mdi mdi-spin mdi-loading"></span>
+                Änderungen werden gespeichert ... <span class="mdi mdi-spin mdi-loading" />
             </div>
             <div
                 v-if="saved"
                 class="alert alert-success"
             >
-                <span class="mdi mdi-check"></span> Änderungen wurden automatisch gespeichert.
+                <span class="mdi mdi-check" /> Änderungen wurden automatisch gespeichert.
             </div>
         </template>
         <div :class="{ 'beamer-view': beamerView }">
@@ -67,77 +68,81 @@
                             </thead>
                             <tbody>
                                 <tr
-                                    v-for="(row, rowIndex) in services"
+                                    v-for="(row, rowIndex) in rows"
                                     :key="rowIndex"
                                 >
-                                    <td :class="row.cc ? '' : 'text-muted'">
-                                        <span class="service-date">{{ moment(row.date).format('DD.MM.YYYY') }}</span>,
-                                        {{ row.timeText }}<br />
-                                        {{ row.locationText }}
+                                    <td :class="row['cc'] ? '' : 'text-muted'">
+                                        <span class="service-date">{{
+                                            moment(row.date).format('DD.MM.YYYY')
+                                        }}</span
+                                        >, {{ row['timeText'] }}<br />
+                                        {{ row['locationText'] }}
                                         <div>
                                             <span class="badge bg-secondary">{{
                                                 row.city.name
                                             }}</span>
                                         </div>
                                         <div>
-                                            <nav-button
+                                            <NavButton
+                                                :key="row.slug"
                                                 type="primary"
                                                 icon="mdi mdi-pencil"
                                                 force-icon
                                                 class="btn-sm"
-                                                :key="row.slug"
                                                 force-no-text
                                                 title="Gottesdienst bearbeiten (in neuem Tab)"
                                                 @click="editService(row)"
-                                                >Bearbeiten</nav-button
                                             >
-                                            <nav-button
+                                                Bearbeiten
+                                            </NavButton>
+                                            <NavButton
                                                 v-if="hasMultipleServicesOnDate(row)"
                                                 type="outline-secondary"
                                                 class="btn-sm ms-1"
                                                 title="Opferangaben für alle Gottesdienste an diesem Tag übernehmen"
                                                 @click="applyOfferingToDate(row)"
-                                                >Für alle an diesem Tag übernehmen</nav-button
                                             >
+                                                Für alle an diesem Tag übernehmen
+                                            </NavButton>
                                         </div>
                                     </td>
                                     <td>
                                         <div class="offering-goal-field">
-                                            <form-input
+                                            <FormInput
                                                 v-model="row.offering_goal"
                                                 @input="serviceChanged(component, row)"
                                             />
                                         </div>
-                                        <form-radio-group
+                                        <FormRadioGroup
                                             v-model="row.offering_type"
                                             :items="{
                                                 '': 'Eigener Beschluss',
                                                 eO: 'Empfohlenes Opfer',
                                                 PO: 'Pflichtopfer',
                                             }"
-                                            @input="offeringTypeChanged(row, $event)"
                                             class="mt-1"
+                                            @input="offeringTypeChanged(row, $event)"
                                         />
                                     </td>
                                     <td v-if="!beamerView">
-                                        <form-input
+                                        <FormInput
                                             v-model="row.offering_description"
                                             @input="serviceChanged(component, row)"
                                         />
                                     </td>
                                     <td v-if="!beamerView">
-                                        <form-input
+                                        <FormInput
                                             v-model="row.offerings_counter1"
                                             @input="serviceChanged(component, row)"
                                         />
-                                        <form-input
+                                        <FormInput
                                             v-model="row.offerings_counter2"
-                                            @input="serviceChanged(component, row)"
                                             class="mt-1"
+                                            @input="serviceChanged(component, row)"
                                         />
                                     </td>
                                     <td v-if="!beamerView">
-                                        <form-input
+                                        <FormInput
                                             v-model="row.offering_amount"
                                             @input="serviceChanged(component, row)"
                                         />
@@ -161,19 +166,60 @@
 </template>
 
 <script>
-import NavButton from '../../../components/Ui/buttons/NavButton'
-import FormInput from '../../../components/Ui/forms/FormInput'
+import NavButton from '../../../components/Ui/buttons/NavButton.vue'
+import FormInput from '../../../components/Ui/forms/FormInput.vue'
 import __ from 'lodash'
-import FormRadioGroup from '../../../components/Ui/forms/FormRadioGroup'
+import FormRadioGroup from '../../../components/Ui/forms/FormRadioGroup.vue'
+
+/**
+ * Liefert ein leeres Array als Standardwert für Options-Properties.
+ *
+ * @returns {Array<unknown>} Ein neues, leeres Array.
+ */
+const emptyArrayDefault = () => []
+
+/**
+ * Gottesdienst mit für Formulare immer gesetzten Opferfeldern.
+ *
+ * @typedef {import('../Types/PageTypes').OfferingService & {
+ *     offering_goal: string | null,
+ *     offering_type: string | null,
+ *     offering_description: string | null,
+ *     offerings_counter1: string | null,
+ *     offerings_counter2: string | null,
+ *     offering_amount: string | null
+ * }} EditableOfferingService
+ */
 
 export default {
-    name: 'Form',
+    name: 'OfferingForm',
     components: {
         FormRadioGroup,
         FormInput,
         NavButton,
     },
-    props: ['services', 'users', 'ministries', 'teams'],
+    props: {
+        services: {
+            /** @type {import('vue').PropType<import('../Types/PageTypes').OfferingService[]>} */
+            type: Array,
+            required: true,
+        },
+        users: {
+            /** @type { import('vue').PropType<unknown[]> } */
+            type: Array,
+            default: emptyArrayDefault,
+        },
+        ministries: {
+            /** @type { import('vue').PropType<unknown[]> } */
+            type: Array,
+            default: emptyArrayDefault,
+        },
+        teams: {
+            /** @type { import('vue').PropType<unknown[]> } */
+            type: Array,
+            default: emptyArrayDefault,
+        },
+    },
     data() {
         return {
             saving: false,
@@ -182,14 +228,37 @@ export default {
             beamerView: false,
         }
     },
+    computed: {
+        /**
+         * Liefert die Gottesdienste mit normalisierten Opferfeldern für die Formulare.
+         *
+         * @returns {EditableOfferingService[]} Gottesdienste mit gesetzten Opferfeldern.
+         */
+        rows() {
+            return /** @type {EditableOfferingService[]} */ (/** @type {unknown} */ (this.services))
+        },
+    },
     methods: {
         serviceChanged: __.debounce((component, service) => {
             component.saveService(service)
         }, 1000),
+        /**
+         * Ändert die Opferart eines Gottesdienstes und speichert sie.
+         *
+         * @param {import('../Types/PageTypes').OfferingService} service Gottesdienst.
+         * @param {string} offeringType Neue Opferart.
+         * @returns {void}
+         */
         offeringTypeChanged(service, offeringType) {
             service.offering_type = offeringType
             this.saveService(service)
         },
+        /**
+         * Speichert die Opferangaben eines Gottesdienstes.
+         *
+         * @param {import('../Types/PageTypes').OfferingService} service Zu speichernder Gottesdienst.
+         * @returns {void}
+         */
         saveService(service) {
             const data = {
                 id: service.id,
@@ -205,7 +274,7 @@ export default {
             this.saving = true
             this.$forceUpdate()
 
-            axios.post(route('inputs.save', 'offerings'), data).then(() => {
+            window.axios.post(route('inputs.save', { input: 'offerings' }), data).then(() => {
                 this.saving = false
                 this.saved = true
                 this.$forceUpdate()
@@ -214,7 +283,7 @@ export default {
         /**
          * Copy the offering details to all visible services on the same date.
          *
-         * @param {Object} service The source service.
+         * @param {import('../Types/PageTypes').OfferingService} service Quellgottesdienst.
          * @returns {void}
          */
         applyOfferingToDate(service) {
@@ -238,24 +307,36 @@ export default {
         /**
          * Determine whether the date has more than one visible service.
          *
-         * @param {Object} service The service whose date is checked.
+         * @param {import('../Types/PageTypes').OfferingService} service Gottesdienst, dessen Datum geprüft wird.
          * @returns {boolean} Whether the date has multiple visible services.
          */
         hasMultipleServicesOnDate(service) {
-            return this.services.filter((candidate) => this.isSameServiceDate(candidate, service)).length > 1
+            return (
+                this.services.filter((candidate) => this.isSameServiceDate(candidate, service))
+                    .length > 1
+            )
         },
         /**
          * Compare services by the displayed calendar date.
          *
-         * @param {Object} firstService The first service.
-         * @param {Object} secondService The second service.
+         * @param {import('../Types/PageTypes').OfferingService} firstService Erster Gottesdienst.
+         * @param {import('../Types/PageTypes').OfferingService} secondService Zweiter Gottesdienst.
          * @returns {boolean} Whether both services take place on the same date.
          */
         isSameServiceDate(firstService, secondService) {
-            return moment(firstService.date).format('YYYY-MM-DD') === moment(secondService.date).format('YYYY-MM-DD')
+            return (
+                moment(firstService.date).format('YYYY-MM-DD') ===
+                moment(secondService.date).format('YYYY-MM-DD')
+            )
         },
+        /**
+         * Öffnet den Gottesdienst im Editor.
+         *
+         * @param {import('../Types/PageTypes').OfferingService} service Zu bearbeitender Gottesdienst.
+         * @returns {void}
+         */
         editService(service) {
-            window.open(route('service.edit', service.slug))
+            window.open(route('service.edit', { service: service.slug }))
         },
     },
 }

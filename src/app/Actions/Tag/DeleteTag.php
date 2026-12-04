@@ -38,6 +38,12 @@ use App\Models\Tag;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\Gate;
 
+/**
+ * Löscht eine Kennzeichnung nach erfolgreicher Autorisierung.
+ *
+ * Das Entfernen aus der Datenbank wird von einem DeletedTag-Ereignis begleitet
+ * und über eine Erfolgsmeldung für die Anzeige quittiert.
+ */
 class DeleteTag extends AbstractDeleteAction implements DeletesTags
 {
     /**

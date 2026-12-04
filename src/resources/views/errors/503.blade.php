@@ -8,6 +8,8 @@
 
     <!-- CSRF Token -->
     <meta name="csrf-token" content="{{ csrf_token() }}">
+    {{-- Vite übernimmt diese Nonce für im Entwicklungsmodus injizierte Styles. --}}
+    <meta property="csp-nonce" nonce="{{ $cspNonce ?? '' }}">
 
     <title>@yield('title', '') :: {{ config('app.name', 'Pfarrplaner') }}</title>
 
@@ -24,7 +26,7 @@
     <meta name="msapplication-TileColor" content="#da532c">
     <meta name="msapplication-config" content="/img/favicons/browserconfig.xml">
     <meta name="theme-color" content="#ffffff">
-    <style>
+    <style nonce="{{ $cspNonce ?? '' }}">
         .h-custom {
             height: calc(100% - 73px);
         }

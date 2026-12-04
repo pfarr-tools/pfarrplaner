@@ -32,6 +32,11 @@ namespace App\Liturgy\ItemHelpers;
 
 use Illuminate\Support\Str;
 
+/**
+ * Bereitet Lieddaten eines liturgischen Elements für Liedblätter und Beamer-Ausgaben auf.
+ *
+ * Urheberrechte, Textautoren, Strophenauswahl und Titelangaben werden aus den serialisierten Daten gelesen.
+ */
 class SongItemHelper extends AbstractItemHelper
 {
     /**
@@ -72,7 +77,7 @@ class SongItemHelper extends AbstractItemHelper
      */
     public function getRights(): string
     {
-        if (! count($this->info)) {
+        if (count($this->info) === 0) {
             $this->extractInfo();
         }
 
@@ -84,7 +89,7 @@ class SongItemHelper extends AbstractItemHelper
      */
     public function getTextAuthor(): string
     {
-        if (! count($this->info)) {
+        if (count($this->info) === 0) {
             $this->extractInfo();
         }
 
@@ -96,7 +101,7 @@ class SongItemHelper extends AbstractItemHelper
      */
     public function getComposer(): string
     {
-        if (! count($this->info)) {
+        if (count($this->info) === 0) {
             $this->extractInfo();
         }
 
@@ -150,7 +155,7 @@ class SongItemHelper extends AbstractItemHelper
             return '';
         }
         $code = $this->getCodeText();
-        $title = ($code ? $code.' ' : '').(string) $songTitle;
+        $title = ($code !== '' ? $code.' ' : '').(string) $songTitle;
 
         return trim(str_replace('  ', ' ', $title));
     }

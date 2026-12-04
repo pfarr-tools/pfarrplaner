@@ -27,12 +27,23 @@
   -->
 
 <script>
+import RichText from '@/components/Ui/elements/RichText.vue'
+
 const WORD_CHARACTER_REGEXP = /[\p{L}\p{M}\p{N}]/u
 const PUNCTUATION_CHARACTER_REGEXP = /[.,;:!?'"“”„‚‘()\-[\]{}…]/u
 
+/** @typedef {{ node: Node, offset: number }} TextPosition */
+
 export default {
     name: 'Reader',
-    props: ['sermon'],
+    components: { RichText },
+    props: {
+        sermon: {
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
+            type: Object,
+            required: true,
+        },
+    },
     data() {
         return {
             activeHighlightIndex: -1,
@@ -43,23 +54,59 @@ export default {
         activeHighlightNumber() {
             return this.activeHighlightIndex >= 0 ? this.activeHighlightIndex + 1 : 0
         },
+        /**
+         * Liefert den Predigttitel als Text.
+         *
+         * @returns {string} Titel der Predigt.
+         */
+        sermonTitle() {
+            const title = this.sermon['title']
+            return typeof title === 'string' ? title : ''
+        },
+        /**
+         * Liefert den Predigttext als HTML-Zeichenfolge.
+         *
+         * @returns {string | null} HTML-Text der Predigt.
+         */
+        sermonText() {
+            const text = this.sermon['text']
+            return typeof text === 'string' ? text : null
+        },
     },
     methods: {
+        /**
+         * Hebt die aktuelle Textauswahl auf, sofern der Browser eine Auswahl bereitstellt.
+         *
+         * @returns {void}
+         */
         clearSelection() {
-            if (window.getSelection) {
-                if (window.getSelection().empty) {
-                    window.getSelection().empty()
-                } else if (window.getSelection().removeAllRanges) {
-                    window.getSelection().removeAllRanges()
-                }
-            } else if (document.selection) {
-                document.selection.empty()
+            const selection = window.getSelection?.()
+            const legacyDocument = /** @type {{ selection?: { empty: () => void } }} */ (
+                /** @type {unknown} */ (document)
+            )
+            if (!selection) {
+                legacyDocument.selection?.empty()
+                return
+            }
+            const legacySelection = /** @type {{ empty?: () => void }} */ (
+                /** @type {unknown} */ (selection)
+            )
+            if (typeof legacySelection.empty === 'function') {
+                legacySelection.empty()
+            } else {
+                selection.removeAllRanges()
             }
         },
+        /**
+         * Ermittelt die im Lesetext gesetzten Markierungen.
+         *
+         * @returns {Element[]} Markierte Elemente.
+         */
         getHighlights() {
-            return this.$refs.reader
-                ? Array.from(this.$refs.reader.querySelectorAll('mark.highlighted-text'))
-                : []
+            const reader = /** @type {HTMLElement | undefined} */ (
+                /** @type {unknown} */ (this.$refs['reader'])
+            )
+            return reader ? Array.from(reader.querySelectorAll('mark.highlighted-text')) : []
         },
         syncHighlights() {
             const highlights = this.getHighlights()
@@ -71,15 +118,39 @@ export default {
             }
             return highlights
         },
+        /**
+         * Prüft, ob ein Zeichen zu einem Wort gehört.
+         *
+         * @param {string} character Zu prüfendes Zeichen.
+         * @returns {boolean} True für Buchstaben und Zahlen.
+         */
         isWordCharacter(character) {
             return WORD_CHARACTER_REGEXP.test(character)
         },
+        /**
+         * Prüft, ob ein Zeichen ein Satzzeichen ist.
+         *
+         * @param {string} character Zu prüfendes Zeichen.
+         * @returns {boolean} True für Satzzeichen.
+         */
         isPunctuationCharacter(character) {
             return PUNCTUATION_CHARACTER_REGEXP.test(character)
         },
+        /**
+         * Prüft, ob ein Zeichen markiert werden kann.
+         *
+         * @param {string} character Zu prüfendes Zeichen.
+         * @returns {boolean} True für markierbare Zeichen.
+         */
         isHighlightableCharacter(character) {
             return this.isWordCharacter(character) || this.isPunctuationCharacter(character)
         },
+        /**
+         * Ermittelt die Cursorposition aus einem Klickereignis.
+         *
+         * @param {MouseEvent} event Klickereignis im Lesetext.
+         * @returns {TextPosition | null} Cursorposition oder null ohne Treffer.
+         */
         getCaretPosition(event) {
             if (document.caretPositionFromPoint) {
                 const position = document.caretPositionFromPoint(event.clientX, event.clientY)
@@ -103,6 +174,12 @@ export default {
 
             return null
         },
+        /**
+         * Normalisiert eine Cursorposition auf einen Textknoten.
+         *
+         * @param {TextPosition | null} position Rohposition des Cursors.
+         * @returns {TextPosition | null} Position im Textknoten oder null.
+         */
         resolveTextNode(position) {
             if (!position || !position.node) return null
 
@@ -123,6 +200,12 @@ export default {
 
             return null
         },
+        /**
+         * Ermittelt den Textbereich des Wortes an der Cursorposition.
+         *
+         * @param {TextPosition | null} position Cursorposition im Lesetext.
+         * @returns {Range | null} Bereich des zu markierenden Wortes.
+         */
         getWordRange(position) {
             const textPosition = this.resolveTextNode(position)
             if (!textPosition || !textPosition.node?.textContent) return null
@@ -165,6 +248,13 @@ export default {
             range.setEnd(textPosition.node, end)
             return range
         },
+        /**
+         * Markiert eine Markierung als aktiv und scrollt sie bei Bedarf ins Bild.
+         *
+         * @param {number} index Index der aktiven Markierung.
+         * @param {boolean} [shouldScroll] Ob die Markierung eingeblendet werden soll.
+         * @returns {void}
+         */
         setActiveHighlight(index, shouldScroll = true) {
             const highlights = this.syncHighlights()
 
@@ -179,23 +269,42 @@ export default {
 
             this.activeHighlightIndex = index
             if (shouldScroll) {
-                highlights[index].scrollIntoView({
+                highlights[index]?.scrollIntoView({
                     behavior: 'smooth',
                     block: 'center',
                 })
             }
         },
+        /**
+         * Aktiviert eine Markierung anhand ihres DOM-Elements.
+         *
+         * @param {Element} element Zu aktivierendes Markierungselement.
+         * @param {boolean} [shouldScroll] Ob die Markierung eingeblendet werden soll.
+         * @returns {void}
+         */
         activateHighlightElement(element, shouldScroll = true) {
             const highlights = this.syncHighlights()
             const highlightIndex = highlights.indexOf(element)
             this.setActiveHighlight(highlightIndex, shouldScroll)
         },
+        /**
+         * Umgibt den gewählten Textbereich mit einer Markierung.
+         *
+         * @param {Range} range Zu markierender Textbereich.
+         * @returns {void}
+         */
         createHighlight(range) {
             const markElement = document.createElement('mark')
             markElement.className = 'highlighted-text'
             range.surroundContents(markElement)
             this.activateHighlightElement(markElement)
         },
+        /**
+         * Entfernt eine Markierung unter Beibehaltung ihres Textinhalts.
+         *
+         * @param {Element} element Zu entfernendes Markierungselement.
+         * @returns {void}
+         */
         removeHighlight(element) {
             const parent = element.parentNode
             if (!parent) return
@@ -209,8 +318,16 @@ export default {
             this.syncHighlights()
             this.setActiveHighlight(-1, false)
         },
+        /**
+         * Markiert das angeklickte Wort oder entfernt eine vorhandene Markierung.
+         *
+         * @param {MouseEvent} event Klickereignis im Lesetext.
+         * @returns {boolean} True, wenn die Standardverarbeitung verhindert werden soll.
+         */
         highlight(event) {
-            const existingHighlight = event.target.closest('mark.highlighted-text')
+            const target = event.target
+            const existingHighlight =
+                target instanceof window.Element ? target.closest('mark.highlighted-text') : null
             if (existingHighlight) {
                 this.removeHighlight(existingHighlight)
                 this.clearSelection()
@@ -250,7 +367,7 @@ export default {
 </script>
 
 <template>
-    <admin-layout :title="sermon.title + ' :: Leseansicht'">
+    <admin-layout :title="sermonTitle + ' :: Leseansicht'">
         <template #navbar-right>
             <div
                 class="btn-group"
@@ -264,7 +381,7 @@ export default {
                     :disabled="!highlightCount"
                     @click.prevent="goToPreviousHighlight"
                 >
-                    <span class="mdi mdi-chevron-left me-1"></span>
+                    <span class="mdi mdi-chevron-left me-1" />
                     Vorherige
                 </button>
                 <button
@@ -275,7 +392,7 @@ export default {
                     @click.prevent="goToNextHighlight"
                 >
                     Nächste
-                    <span class="mdi mdi-chevron-right ms-1"></span>
+                    <span class="mdi mdi-chevron-right ms-1" />
                 </button>
             </div>
             <span class="reader-highlight-counter ms-2">
@@ -285,9 +402,10 @@ export default {
         <div
             ref="reader"
             class="reader"
-            v-html="sermon.text"
             @click.stop="highlight"
-        />
+        >
+            <RichText :html="sermonText" />
+        </div>
     </admin-layout>
 </template>
 

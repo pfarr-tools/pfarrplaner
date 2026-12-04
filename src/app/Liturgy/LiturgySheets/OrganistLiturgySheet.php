@@ -32,12 +32,25 @@ namespace App\Liturgy\LiturgySheets;
 
 use App\Models\Service;
 
+/**
+ * Erzeugt einen für Musiker:innen optimierten Ablaufplan im Format DIN A4 als PDF.
+ *
+ * Die Datenlieferung ist derzeit auf eine leere Empfängerliste reduziert.
+ */
 class OrganistLiturgySheet extends AbstractLiturgySheet
 {
     protected $title = 'Ablaufplan für Musiker:innen (DIN A4)';
 
     protected $icon = 'fa fa-file-pdf';
 
+    /**
+     * Liefert die zusätzlichen Daten für den Musiker-Ablaufplan.
+     *
+     * Derzeit wird nur eine leere Empfängerliste zurückgegeben, bis die Vorlage wieder befüllt wird.
+     *
+     * @param  Service  $service  Gottesdienst, dessen Ablaufplan gerendert wird
+     * @return array<string, mixed> Daten für die Druckvorlage
+     */
     protected function getData(Service $service)
     {
         // temporary override:

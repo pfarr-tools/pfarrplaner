@@ -27,7 +27,7 @@
   -->
 
 <template>
-    <model-index-page
+    <ModelIndexPage
         title="Pools"
         :records="pools"
         :can-create="canCreate"
@@ -35,27 +35,29 @@
         create-route-name="admin.pools.create"
         model-label="Pool"
     >
-        <template v-slot:table-header-additional-columns>
+        <template #table-header-additional-columns>
             <th>Kirchengemeinden</th>
             <th>Teilnehmer</th>
         </template>
-        <template v-slot:table-row-additional-columns="data">
+        <template #table-row-additional-columns="data">
             <td>
                 <span
+                    v-for="(city, cityIndex) in data.row.cities"
+                    :key="cityIndex"
                     class="badge bg-light me-1"
-                    v-for="city in data.row.cities"
                     >{{ city.name }}</span
                 >
             </td>
             <td>
                 <span
+                    v-for="(user, userIndex) in data.row.users"
+                    :key="userIndex"
                     class="badge bg-light me-1"
-                    v-for="user in data.row.users"
                     >{{ user.name }}</span
                 >
             </td>
         </template>
-    </model-index-page>
+    </ModelIndexPage>
 </template>
 
 <script>
@@ -66,8 +68,25 @@ export default {
     components: {
         ModelIndexPage,
     },
-    props: ['pools', 'canCreate'],
+    props: {
+        pools: {
+            /** @type { import('vue').PropType<unknown[]> } */
+            type: Array,
+            required: true,
+        },
+        canCreate: {
+            /** @type { import('vue').PropType<boolean> } */
+            type: Boolean,
+            default: false,
+        },
+    },
     methods: {
+        /**
+         * Gibt die von der Tabelle gelieferten Daten zu Diagnosezwecken aus.
+         *
+         * @param {unknown} data Daten der Tabellenzeile.
+         * @returns {string} Leerer String für die Tabellenspalte.
+         */
         logData(data) {
             console.log(data)
             return ''

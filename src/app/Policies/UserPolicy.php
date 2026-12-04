@@ -77,7 +77,7 @@ class UserPolicy
      */
     public function create(User $user)
     {
-        if (count($user->adminCities)) {
+        if (count($user->adminCities) > 0) {
             return true;
         }
 
@@ -100,7 +100,7 @@ class UserPolicy
         if ($user->hasRole(AuthServiceProvider::ADMIN)) {
             return true;
         }
-        if (count($user->adminCities->intersect($model->cities))) {
+        if (count($user->adminCities->intersect($model->cities)) > 0) {
             return true;
         }
         if ($user->hasPermissionTo('benutzer-bearbeiten')) {
@@ -203,6 +203,13 @@ class UserPolicy
             || $user->adminCities->intersect($model->homeCities)->isNotEmpty();
     }
 
+    /**
+     * Erlaubt Administratoren, einen anderen Benutzer zu impersonieren, sofern dieser kein Super-Administrator ist.
+     *
+     * @param  User  $user  Anfragender Benutzer
+     * @param  User  $model  Zu impersonierender Benutzer
+     * @return bool true bei Administratorrolle und zulässigem Zielkonto
+     */
     public function impersonate(User $user, User $model): bool
     {
         if ($model->hasRole(AuthServiceProvider::SUPER)) {
@@ -249,7 +256,7 @@ class UserPolicy
         }
         if ($user->hasPermissionTo('fremden-urlaub-bearbeiten') || ($user->hasRole(AuthServiceProvider::ADMIN))) {
             if (! $model->hasRole('Pfarrer:in')) {
-                if (count($user->writableCities->intersect($model->homeCities))) {
+                if (count($user->writableCities->intersect($model->homeCities)) > 0) {
                     return true;
                 }
             }

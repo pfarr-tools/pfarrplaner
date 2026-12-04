@@ -1,10 +1,23 @@
 import Planner from '@/Pages/Absences/Planner.vue'
 
 describe('Absences Planner timezone handling', () => {
+    /**
+     * Erzeugt einen Testkontext mit den vom Planner verwendeten Hilfsmethoden.
+     */
     function makeContext() {
         const ctx = {}
+        /**
+         * Bindet die Planner-Methode zur Datumsumwandlung an den Testkontext.
+         */
         ctx.plannerDateTime = (value) => Planner.methods.plannerDateTime.call(ctx, value)
-        ctx.formatPlannerDate = (value, format) => Planner.methods.formatPlannerDate.call(ctx, value, format)
+        /**
+         * Bindet die Planner-Methode zur Datumsformatierung an den Testkontext.
+         */
+        ctx.formatPlannerDate = (value, format) =>
+            Planner.methods.formatPlannerDate.call(ctx, value, format)
+        /**
+         * Bindet die Planner-Methode zur Ermittlung des ISO-Wochentags an den Testkontext.
+         */
         ctx.plannerIsoWeekday = (value) => Planner.methods.plannerIsoWeekday.call(ctx, value)
         return ctx
     }
@@ -12,7 +25,9 @@ describe('Absences Planner timezone handling', () => {
     it('formats UTC timestamps as Berlin calendar dates', () => {
         const ctx = makeContext()
 
-        expect(ctx.formatPlannerDate('2026-05-31T22:00:00.000000Z', 'dd.MM.yyyy')).toBe('01.06.2026')
+        expect(ctx.formatPlannerDate('2026-05-31T22:00:00.000000Z', 'dd.MM.yyyy')).toBe(
+            '01.06.2026',
+        )
         expect(ctx.formatPlannerDate('2026-05-31T22:00:00.000000Z', 'yyyy-MM')).toBe('2026-06')
         expect(ctx.plannerIsoWeekday('2026-05-31T22:00:00.000000Z')).toBe(1)
     })
@@ -20,13 +35,17 @@ describe('Absences Planner timezone handling', () => {
     it('shows absence ranges with Berlin dates in tooltips', () => {
         const ctx = makeContext()
 
-        const title = Planner.methods.absenceTitle.call(ctx, { canEdit: true }, {
-            reason: 'Urlaub',
-            from: '2026-05-31T22:00:00.000000Z',
-            to: '2026-06-04T21:59:59.000000Z',
-            workflow_status: 99,
-            replacementText: null,
-        })
+        const title = Planner.methods.absenceTitle.call(
+            ctx,
+            { canEdit: true },
+            {
+                reason: 'Urlaub',
+                from: '2026-05-31T22:00:00.000000Z',
+                to: '2026-06-04T21:59:59.000000Z',
+                workflow_status: 99,
+                replacementText: null,
+            },
+        )
 
         expect(title).toContain('(01.06.2026 - 04.06.2026)')
     })
@@ -37,6 +56,9 @@ describe('Absences Planner timezone handling', () => {
             year: 2026,
             month: 5,
             $inertia: { post },
+            /**
+             * Stellt einen Abwesenheitszeitraum für den Entwurfstest bereit.
+             */
             draftAbsenceRange: () => [
                 new Date('2026-05-05T22:00:00.000Z'),
                 new Date('2026-05-06T22:00:00.000Z'),
@@ -68,8 +90,9 @@ describe('Absences Planner timezone handling', () => {
             },
         }
 
-        expect(Planner.methods.absenceStatusClass.call(ctx, ctx.userDays[30][1].absence))
-            .toContain('absence-status-unapproved')
+        expect(Planner.methods.absenceStatusClass.call(ctx, ctx.userDays[30][1].absence)).toContain(
+            'absence-status-unapproved',
+        )
     })
 
     it('groups pastor and employee visibility controls separately', () => {
@@ -83,6 +106,9 @@ describe('Absences Planner timezone handling', () => {
                 { id: 2, isPastor: false },
             ],
             $page: { props: { labels: { pastor: 'Pfarrer' } } },
+            /**
+             * Stellt die Mehrzahlbezeichnung für Pfarrer:innen als Testwert bereit.
+             */
             pastorPluralLabel: () => 'Pfarrer:innen',
         }
 
@@ -109,6 +135,9 @@ describe('Absences Planner timezone handling', () => {
                 { id: 3, isPastor: false },
             ],
             $page: { props: { labels: { pastor: 'Pfarrer' } } },
+            /**
+             * Stellt die Mehrzahlbezeichnung für Pfarrer:innen als Testwert bereit.
+             */
             pastorPluralLabel: () => 'Pfarrer:innen',
         }
 
@@ -125,7 +154,12 @@ describe('Absences Planner timezone handling', () => {
     })
 
     it('does not add pastors to the visibility controls twice', () => {
-        const pastor = { id: 1, isPastor: true, show_absences_with_services: false, sortName: 'Pastor' }
+        const pastor = {
+            id: 1,
+            isPastor: true,
+            show_absences_with_services: false,
+            sortName: 'Pastor',
+        }
         const ctx = {
             isPastor: true,
             pinnedPastors: null,
@@ -138,12 +172,15 @@ describe('Absences Planner timezone handling', () => {
                     labels: { pastor: 'Pfarrer' },
                 },
             },
+            /**
+             * Stellt die Mehrzahlbezeichnung für Pfarrer:innen als Testwert bereit.
+             */
             pastorPluralLabel: () => 'Pfarrer:innen',
         }
 
         Planner.methods.sortUsers.call(ctx, [pastor])
 
-        expect(ctx.toggleableUsers.map(user => user.id)).toEqual([1])
+        expect(ctx.toggleableUsers.map((user) => user.id)).toEqual([1])
     })
 
     it('groups visible pastors into every matching group and keeps ungrouped pastors visible', () => {
@@ -179,16 +216,15 @@ describe('Absences Planner timezone handling', () => {
                     labels: { pastor: 'Pfarrer' },
                 },
             },
+            /**
+             * Stellt die Mehrzahlbezeichnung für Pfarrer:innen als Testwert bereit.
+             */
             pastorPluralLabel: () => 'Pfarrer:innen',
         }
 
         const sorted = Planner.methods.sortUsers.call(ctx, pastors)
 
-        expect(ctx.sections).toEqual([
-            'Pfarrer:innen Nord',
-            'Pfarrer:innen Süd',
-            'Pfarrer:innen',
-        ])
+        expect(ctx.sections).toEqual(['Pfarrer:innen Nord', 'Pfarrer:innen Süd', 'Pfarrer:innen'])
         expect(sorted['Pfarrer:innen Nord'].map((user) => user.id)).toEqual([1])
         expect(sorted['Pfarrer:innen Süd'].map((user) => user.id)).toEqual([1])
         expect(sorted['Pfarrer:innen'].map((user) => user.id)).toEqual([2])
@@ -217,6 +253,9 @@ describe('Absences Planner timezone handling', () => {
                     labels: { pastor: 'Pfarrer' },
                 },
             },
+            /**
+             * Stellt die Mehrzahlbezeichnung für Pfarrer:innen als Testwert bereit.
+             */
             pastorPluralLabel: () => 'Pfarrer:innen',
         }
 
@@ -248,6 +287,9 @@ describe('Absences Planner timezone handling', () => {
                     labels: { pastor: 'Pfarrer' },
                 },
             },
+            /**
+             * Stellt die Mehrzahlbezeichnung für Pfarrer:innen als Testwert bereit.
+             */
             pastorPluralLabel: () => 'Pfarrer:innen',
         }
 
@@ -279,6 +321,9 @@ describe('Absences Planner timezone handling', () => {
                     labels: { pastor: 'Pfarrer' },
                 },
             },
+            /**
+             * Stellt die Mehrzahlbezeichnung für Pfarrer:innen als Testwert bereit.
+             */
             pastorPluralLabel: () => 'Pfarrer:innen',
         }
 
@@ -310,6 +355,9 @@ describe('Absences Planner timezone handling', () => {
                     labels: { pastor: 'Pfarrer' },
                 },
             },
+            /**
+             * Stellt die Mehrzahlbezeichnung für Pfarrer:innen als Testwert bereit.
+             */
             pastorPluralLabel: () => 'Pfarrer:innen',
             sortUsers: Planner.methods.sortUsers,
             persistPlannerSetting: vi.fn(),
@@ -351,6 +399,9 @@ describe('Absences Planner timezone handling', () => {
                     labels: { pastor: 'Pfarrer' },
                 },
             },
+            /**
+             * Stellt die Mehrzahlbezeichnung für Pfarrer:innen als Testwert bereit.
+             */
             pastorPluralLabel: () => 'Pfarrer:innen',
             sortUsers: Planner.methods.sortUsers,
             persistPlannerSetting: vi.fn(),

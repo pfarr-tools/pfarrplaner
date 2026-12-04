@@ -28,15 +28,15 @@
 
 <template>
     <div class="home-tab">
-        <icon-block icon="mdi mdi-calendar">
+        <IconBlock icon="mdi mdi-calendar">
             <div class="row">
                 <div
                     class="mb-2"
-                    :class="myService.city.konfiapp_apikey ? 'col-md-4' : 'col-md-8'"
+                    :class="hasKonfiAppKey ? 'col-md-4' : 'col-md-8'"
                 >
-                    <form-selectize
-                        label="Typ der Veranstaltung"
+                    <FormSelectize
                         v-model="myService.event_class"
+                        label="Typ der Veranstaltung"
                         :options="[
                             { id: 'service', name: 'Gottesdienst' },
                             { id: 'event', name: 'Andere Veranstaltung' },
@@ -44,26 +44,24 @@
                     />
                 </div>
                 <div class="col-md-4 pt-md-4">
-                    <form-check
+                    <FormCheck
+                        v-model="myService.hidden"
                         name="hidden"
                         label="Diese Veranstaltung in öffentlichen Listen nicht anzeigen."
-                        v-model="service.hidden"
                     />
                 </div>
                 <div
-                    v-if="myService.city.konfiapp_apikey"
+                    v-if="hasKonfiAppKey"
                     class="col-md-4"
                 >
-                    <konfi-app-event-type-select
+                    <KonfiAppEventTypeSelect
+                        v-model="myService.konfiapp_event_type"
                         name="konfiapp_event_type"
                         label="Veranstaltungsart in der KonfiApp"
                         :city="myService.city"
-                        v-model="service.konfiapp_event_type"
                         :help="
-                            service.konfiapp_event_qr
-                                ? 'Ein QR-Code mit der ID ' +
-                                  service.konfiapp_event_qr +
-                                  ' wurde angelegt.'
+                            konfiappEventQr
+                                ? 'Ein QR-Code mit der ID ' + konfiappEventQr + ' wurde angelegt.'
                                 : 'Es wurde noch kein QR-Code angelegt.'
                         "
                     />
@@ -71,37 +69,37 @@
             </div>
             <div v-if="myService.event_class != 'service'">
                 <hr />
-                <form-input
+                <FormInput
+                    v-model="myService.title"
                     name="title"
                     label="Titel der Veranstaltung"
-                    v-model="service.title"
                     :required="true"
                     help="z.B. für öffentliche Listen"
                 />
             </div>
-        </icon-block>
-        <icon-block icon="mdi mdi-clock">
+        </IconBlock>
+        <IconBlock icon="mdi mdi-clock">
             <div
                 v-if="myService.event_class == 'service'"
                 class="row"
             >
                 <div
-                    class="col-md-4"
                     :key="'startTime_' + myService.is_allday + endTimeUpdated"
+                    class="col-md-4"
                 >
-                    <form-date-picker
-                        label="Datum und Uhrzeit"
+                    <FormDatePicker
                         v-model="myService.date"
-                        @input="adjustEndTime"
+                        label="Datum und Uhrzeit"
                         :config="myDateTimePickerConfig"
                         iso-date
+                        @input="adjustEndTime"
                     />
                 </div>
                 <div class="col-md-4">
-                    <proprium-select
+                    <PropriumSelect
+                        v-model="myService.alt_proprium"
                         label="Zugehöriges Proprium"
                         :liturgy-info="liturgyInfo"
-                        v-model="myService.alt_proprium"
                     />
                 </div>
             </div>
@@ -110,7 +108,7 @@
                 class="row"
             >
                 <div class="col-md-8">
-                    <form-group label="Zeitraum">
+                    <FormGroup label="Zeitraum">
                         <VueDatePicker
                             :model-value="eventDateRange"
                             range
@@ -127,125 +125,125 @@
                             auto-apply
                             @update:model-value="setEventDateRange"
                         />
-                    </form-group>
+                    </FormGroup>
                 </div>
                 <div class="col-md-4 pt-md-4">
-                    <form-check
+                    <FormCheck
+                        v-model="myService.is_allday"
                         label="Ganztägige Veranstaltung"
                         class="mb-md-2"
                         @input="adjustAllDay"
-                        v-model="myService.is_allday"
                     />
                 </div>
             </div>
-        </icon-block>
-        <icon-block icon="mdi mdi-map-marker">
+        </IconBlock>
+        <IconBlock icon="mdi mdi-map-marker">
             <div class="row">
                 <div class="col-md-4">
-                    <location-select
-                        name="location_id"
-                        label="Ort"
-                        :value="myLocation"
+                    <LocationSelect
                         v-if="!locationUpdating"
-                        :locations="locations"
-                        @set-location="setLocation"
-                        return-object
                         :key="
                             myLocation && typeof myLocation === 'object'
                                 ? myLocation.id
-                                : myLocation
+                                : (myLocation ?? '')
                         "
+                        name="location_id"
+                        label="Ort"
+                        :value="myLocation"
+                        :locations="locations"
+                        return-object
+                        @set-location="setLocation"
                     />
                 </div>
                 <div class="col-md-4">
-                    <form-selectize
+                    <FormSelectize
+                        v-model="myService.controlled_access"
                         name="controlled_access"
                         :options="controlledAccessOptions"
                         label="Zugangsbeschränkung"
-                        v-model="myService.controlled_access"
                     />
                 </div>
                 <div class="col-md-4">
-                    <form-selectize
+                    <FormSelectize
+                        v-model="myService.related_cities"
                         name="related_cities[]"
                         label="Auch in folgenden Kirchengemeinden anzeigen"
-                        v-model="service.related_cities"
                         :options="relatableCities"
                         multiple
                     />
                 </div>
             </div>
-        </icon-block>
-        <icon-block
-            icon="mdi mdi-cross"
+        </IconBlock>
+        <IconBlock
             v-if="myService.event_class == 'service'"
+            icon="mdi mdi-cross"
         >
             <div class="row mb-2">
                 <div class="col-md-4">
-                    <form-check
+                    <FormCheck
+                        v-model="myService.baptism"
                         name="baptism"
                         label="Dies ist ein Taufgottesdienst."
-                        v-model="service.baptism"
                     />
                 </div>
                 <div class="col-md-4">
-                    <form-check
+                    <FormCheck
+                        v-model="myService.eucharist"
                         name="eucharist"
                         label="Dies ist ein Abendmahlsgottesdienst."
-                        v-model="service.eucharist"
                     />
                 </div>
             </div>
-        </icon-block>
-        <icon-block icon="mdi mdi-text">
+        </IconBlock>
+        <IconBlock icon="mdi mdi-text">
             <div class="row">
                 <div
-                    class="col-md-6"
                     v-if="myService.event_class == 'service'"
+                    class="col-md-6"
                 >
-                    <form-input
+                    <FormInput
+                        v-model="myService.title"
                         name="title"
                         :label="
                             myService.event_class == 'service'
                                 ? 'Abweichender Titel'
                                 : 'Titel der Veranstaltung'
                         "
-                        v-model="service.title"
                         :required="myService.event_class != 'service'"
                         help="z.B. für öffentliche Listen"
                     />
                 </div>
                 <div :class="myService.event_class == 'service' ? 'col-md-6' : 'col-md-12'">
-                    <form-input
+                    <FormInput
+                        v-model="myService.description"
                         name="description"
                         label="Kurzbeschreibung"
-                        v-model="service.description"
                         help="Wird als Beschreibung in öffentlichen Listen angezeigt"
                     />
                 </div>
             </div>
-            <form-textarea
+            <FormTextarea
+                v-model="myService.internal_remarks"
                 name="internal_remarks"
                 label="Interne Anmerkungen"
-                v-model="service.internal_remarks"
                 help="Diese Anmerkungen werden nirgends veröffentlicht, sondern sind nur hier zu sehen."
                 pre-label="eye-slash"
             />
             <div class="row">
                 <div class="col-md-6">
-                    <tag-select
+                    <TagSelect
+                        v-model="myService.tags"
                         name="tags"
                         label="Kennzeichnungen"
-                        v-model="service.tags"
                         help="Kennzeichnungen z.B. für den Gemeindebrief"
                         :tags="tags"
                     />
                 </div>
                 <div class="col-md-6">
-                    <service-group-select
+                    <ServiceGroupSelect
+                        v-model="myService.service_groups"
                         name="service_groups"
                         label="Diese Veranstaltung gehört zu folgenden Gruppen"
-                        v-model="service.service_groups"
                         help="Gruppen z.B. für den Gemeindebrief"
                         :service-groups="serviceGroups"
                     />
@@ -261,52 +259,78 @@
                     angehängt. Diese überschreibt die automatisch erstellten Bekanntmachungen.
                     Änderungen an diesem Feld werden daher möglicherweise nicht berücksichtigt.
                 </div>
-                <form-textarea
+                <FormTextarea
+                    v-model="myService.announcements"
                     name="announcements"
                     label="Zusätzliche Bekanntgaben"
-                    v-model="service.announcements"
                     help="Bekanntgaben, die über die automatisch erstellte Terminliste hinausgehen."
                 />
             </div>
-        </icon-block>
+        </IconBlock>
     </div>
 </template>
 
 <script>
-import FormInput from '../../Ui/forms/FormInput'
-import LocationSelect from '../../Ui/elements/LocationSelect'
-import DaySelect from '../../Ui/elements/DaySelect'
-import PeopleSelect from '../../Ui/elements/PeopleSelect'
-import FormCheck from '../../Ui/forms/FormCheck'
-import MinistryRow from '../../Ui/elements/MinistryRow'
-import FormTextarea from '../../Ui/forms/FormTextarea'
-import FormSelectize from '../../Ui/forms/FormSelectize'
-import KonfiAppEventTypeSelect from '../../Ui/elements/KonfiAppEventTypeSelect'
-import FormGroup from '../../Ui/forms/FormGroup'
-import TagSelect from '../../Ui/elements/TagSelect'
-import ServiceGroupSelect from '../../Ui/elements/ServiceGroupSelect'
-import FormDatePicker from '../../Ui/forms/FormDatePicker'
+import FormInput from '../../Ui/forms/FormInput.vue'
+import LocationSelect from '../../Ui/elements/LocationSelect.vue'
+import FormCheck from '../../Ui/forms/FormCheck.vue'
+import FormTextarea from '../../Ui/forms/FormTextarea.vue'
+import FormSelectize from '../../Ui/forms/FormSelectize.vue'
+import KonfiAppEventTypeSelect from '../../Ui/elements/KonfiAppEventTypeSelect.vue'
+import FormGroup from '../../Ui/forms/FormGroup.vue'
+import TagSelect from '../../Ui/elements/TagSelect.vue'
+import ServiceGroupSelect from '../../Ui/elements/ServiceGroupSelect.vue'
+import FormDatePicker from '../../Ui/forms/FormDatePicker.vue'
 import PropriumSelect from '../PropriumSelect.vue'
-import FormRadioGroup from '../../Ui/forms/FormRadioGroup.vue'
 import IconBlock from '../IconBlock.vue'
 import { VueDatePicker } from '@vuepic/vue-datepicker'
 import * as dateFnsLocales from 'date-fns/locale'
+
+/**
+ * Gottesdienst mit den Feldern, die der Startbildschirm des Editors bearbeitet.
+ *
+ * @typedef {{
+ *     city: { id: number | string, hasKonfiAppKey?: boolean, [key: string]: unknown },
+ *     city_id?: number | string | null,
+ *     event_class: string,
+ *     hidden?: boolean | number | null,
+ *     konfiapp_event_type: string | number | Record<string, unknown> | null,
+ *     konfiapp_event_qr?: string | null,
+ *     title: string | null,
+ *     is_allday?: boolean | number | null,
+ *     date: string | number | null,
+ *     end?: string | Date | null,
+ *     alt_proprium: string | number | null,
+ *     controlled_access?: string | number | null,
+ *     related_cities?: unknown[],
+ *     baptism?: boolean | number | null,
+ *     eucharist?: boolean | number | null,
+ *     description: string | null,
+ *     internal_remarks?: string | null,
+ *     tags: unknown[],
+ *     service_groups: unknown[],
+ *     announcements?: string | null,
+ *     location?: unknown,
+ *     special_location?: string | null,
+ *     location_id?: number | string | null,
+ *     attachments?: import('../types').ServiceAttachment[],
+ *     [key: string]: unknown
+ * }} HomeService
+ */
+
+/** @typedef {{ id: number | string, name?: string, [key: string]: unknown } | string | null} HomeLocation */
 
 export default {
     name: 'HomeTab',
     components: {
         VueDatePicker,
         IconBlock,
-        FormRadioGroup,
         PropriumSelect,
         FormDatePicker,
         ServiceGroupSelect,
         TagSelect,
         FormGroup,
         KonfiAppEventTypeSelect,
-        MinistryRow,
-        PeopleSelect,
-        DaySelect,
         LocationSelect,
         FormInput,
         FormCheck,
@@ -314,41 +338,61 @@ export default {
         FormTextarea,
     },
     props: {
-        service: Object,
-        locations: Array,
-        tags: Array,
-        serviceGroups: Array,
-        cities: Array,
-        liturgyInfo: Array,
-    },
-    computed: {
-        hasAnnouncements() {
-            let found = false
-            this.service.attachments.forEach((attachment) => {
-                found = found || attachment.title == 'Bekanntgaben'
-            })
-            return found
+        service: {
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
+            type: Object,
+            required: true,
         },
-        dpLocale() {
-            return dateFnsLocales.de
+        locations: {
+            type: Array,
+            /**
+             * Liefert als Standardwert eine leere Liste.
+             */
+            default: () => [],
         },
-        eventDateRange() {
-            return [
-                this.toPickerDate(this.myService.date),
-                this.toPickerDate(this.myService.end || this.myService.date),
-            ]
+        tags: {
+            type: Array,
+            /**
+             * Liefert als Standardwert eine leere Liste.
+             */
+            default: () => [],
+        },
+        serviceGroups: {
+            type: Array,
+            /**
+             * Liefert als Standardwert eine leere Liste.
+             */
+            default: () => [],
+        },
+        cities: {
+            type: Array,
+            /**
+             * Liefert als Standardwert eine leere Liste.
+             */
+            default: () => [],
+        },
+        liturgyInfo: {
+            type: Array,
+            /**
+             * Liefert als Standardwert eine leere Liste.
+             */
+            default: () => [],
         },
     },
     data() {
-        let myService = this.service
-        let relatableCities = []
-        this.cities.forEach((city) => {
-            if (city.id != this.service.city_id) relatableCities.push(city)
+        const myService = /** @type {HomeService} */ (/** @type {unknown} */ (this.service))
+        /** @type {import('../types').ServiceCity[]} */
+        const relatableCities = []
+        const cities = /** @type {import('../types').ServiceCity[]} */ (this.cities)
+        cities.forEach((city) => {
+            if (String(city.id) !== String(myService.city_id)) relatableCities.push(city)
         })
         myService.event_class = myService.event_class || 'service'
         return {
             myService,
-            myLocation: this.service.location || this.service.special_location,
+            myLocation: /** @type {HomeLocation} */ (
+                /** @type {unknown} */ (myService.location || myService.special_location)
+            ),
             myDatePickerConfig: {
                 format: 'DD.MM.YYYY',
                 locale: 'de',
@@ -374,12 +418,59 @@ export default {
             relatableCities,
         }
     },
+    computed: {
+        hasAnnouncements() {
+            let found = false
+            const attachments = this.myService.attachments || []
+            attachments.forEach((attachment) => {
+                found = found || attachment.title === 'Bekanntgaben'
+            })
+            return found
+        },
+        /**
+         * Ob für die Gemeinde des Gottesdienstes ein KonfiApp-Schlüssel hinterlegt ist.
+         *
+         * @returns {boolean} Wahr, wenn die KonfiApp-Integration konfiguriert ist.
+         */
+        hasKonfiAppKey() {
+            return Boolean(this.myService.city?.hasKonfiAppKey)
+        },
+        /**
+         * Liefert die Kennung des bereits angelegten KonfiApp-QR-Codes.
+         *
+         * @returns {string | null} QR-Code-Kennung oder null.
+         */
+        konfiappEventQr() {
+            const qr = this.myService.konfiapp_event_qr
+            return typeof qr === 'string' ? qr : null
+        },
+        dpLocale() {
+            return dateFnsLocales.de
+        },
+        eventDateRange() {
+            const start = this.toPickerDate(this.myService.date)
+            const end = this.toPickerDate(this.myService.end || this.myService.date)
+            if (!start || !end) return null
+            return [start, end]
+        },
+    },
     methods: {
+        /**
+         * Convert a stored date value into a date for the date picker.
+         *
+         * @param {string | number | Date | null | undefined} value Stored date value.
+         * @returns {Date | null} Parsed date or null for invalid values.
+         */
         toPickerDate(value) {
             if (!value) return null
             const parsed = moment(value)
             return parsed.isValid() ? parsed.toDate() : null
         },
+        /**
+         * Store the selected date range on the service.
+         *
+         * @param {Date[] | null} range Start and end date from the picker.
+         */
         setEventDateRange(range) {
             if (!range || range.length < 2 || !range[0] || !range[1]) return
 
@@ -407,6 +498,11 @@ export default {
                 this.endTimeUpdated++
             }
         },
+        /**
+         * Apply a location or a free-text venue to the service.
+         *
+         * @param {HomeLocation | undefined} location Selected location.
+         */
         setLocation(location) {
             this.locationUpdating = true
             if (location === null || location === undefined) {
@@ -427,12 +523,17 @@ export default {
             }
             this.locationUpdating = false
         },
+        /**
+         * Keep the end time in sync with a changed start time.
+         *
+         * @param {string | Date | null} e New start time from the picker.
+         */
         adjustEndTime(e) {
             if (this.myService.event_class === 'service') {
                 this.adjustAllDay()
                 return
             }
-            let startMoment = moment(e)
+            const startMoment = moment(e)
             if (!this.myService.end || moment(this.myService.end) < startMoment) {
                 this.myService.end = startMoment.add(1, 'hours').toISOString()
                 this.endTimeUpdated++

@@ -27,24 +27,24 @@
   -->
 
 <template>
-    <card>
-        <card-header>Streaming-Check</card-header>
-        <card-body>
+    <Card>
+        <CardHeader>Streaming-Check</CardHeader>
+        <CardBody>
             <div
-                class="alert alert-danger"
                 v-if="activeBroadcasts.length == 0"
+                class="alert alert-danger"
             >
                 <b>Problem:</b> Es ist kein aktiver Stream vorhanden.
             </div>
             <div v-if="!activator && activeBroadcasts.length == 1">
-                <active-broadcast
-                    :broadcast="activeBroadcasts[0]"
+                <ActiveBroadcast
+                    :broadcast="firstActiveBroadcast"
                     @wrong="showActivator = true"
                 />
             </div>
             <div
-                class="alert alert-danger"
                 v-if="activeBroadcasts.length > 1"
+                class="alert alert-danger"
             >
                 <b>Problem:</b> Es sind mehrere ({{ activeBroadcasts.length }}) Streams gleichzeitig
                 auf aktiv gesetzt.
@@ -56,7 +56,7 @@
                     <li>Aktiviere den Stream für deinen Gottesdienst (siehe unten).</li>
                     <li>Starte deine Sendung.</li>
                 </ol>
-                <service-activator
+                <ServiceActivator
                     :services="nextServicesWithStream"
                     title="Verfügbare Streams"
                     @close="showActivator = false"
@@ -67,7 +67,7 @@
                 >
                     Mein Gottesdienst fehlt in der Liste.
                 </button>
-                <service-activator
+                <ServiceActivator
                     v-if="showServicesWithoutStream"
                     :services="nextServicesWithoutStream"
                     title="Gottesdienste ohne bereits angelegten Stream"
@@ -79,39 +79,66 @@
                 >
                     Mein Stream ist kein Gottesdienst.
                 </button>
-                <stream-activator
+                <StreamActivator
                     v-if="showOtherStreams"
-                    :broadcasts="inactiveBroadcasts"
+                    :broadcasts="inactiveStreams"
                     :city="city"
                     title="Livestreams ohne Gottesdienst"
                     @close="showActivator = false"
                 />
             </div>
-        </card-body>
-    </card>
+        </CardBody>
+    </Card>
 </template>
 
 <script>
-import CardHeader from '../../components/Ui/cards/cardHeader'
-import CardBody from '../../components/Ui/cards/cardBody'
-import Card from '../../components/Ui/cards/card'
-import ServiceActivator from '../../components/Streaming/Troubleshooter/ServiceActivator'
-import StreamActivator from '../../components/Streaming/Troubleshooter/StreamActivator'
-import ActiveBroadcast from '../../components/Streaming/Troubleshooter/ActiveBroadcast'
+import CardHeader from '../../components/Ui/cards/cardHeader.vue'
+import CardBody from '../../components/Ui/cards/cardBody.vue'
+import Card from '../../components/Ui/cards/card.vue'
+import ServiceActivator from '../../components/Streaming/Troubleshooter/ServiceActivator.vue'
+import StreamActivator from '../../components/Streaming/Troubleshooter/StreamActivator.vue'
+import ActiveBroadcast from '../../components/Streaming/Troubleshooter/ActiveBroadcast.vue'
 
 export default {
-    name: 'troubleshooter',
+    name: 'Troubleshooter',
     components: { ActiveBroadcast, StreamActivator, ServiceActivator, Card, CardBody, CardHeader },
-    props: [
-        'activeBroadcasts',
-        'inactiveBroadcasts',
-        'nextServicesWithStream',
-        'nextServicesWithoutStream',
-        'city',
-    ],
-    computed: {
-        activator() {
-            return this.showActivator || this.activeBroadcasts.length != 1
+    props: {
+        activeBroadcasts: {
+            /** @type { import('vue').PropType<unknown[]> } */
+            type: Array,
+            /**
+             * Liefert als Standardwert eine leere Liste.
+             */
+            default: () => [],
+        },
+        inactiveBroadcasts: {
+            /** @type { import('vue').PropType<unknown[]> } */
+            type: Array,
+            /**
+             * Liefert als Standardwert eine leere Liste.
+             */
+            default: () => [],
+        },
+        nextServicesWithStream: {
+            /** @type { import('vue').PropType<unknown[]> } */
+            type: Array,
+            /**
+             * Liefert als Standardwert eine leere Liste.
+             */
+            default: () => [],
+        },
+        nextServicesWithoutStream: {
+            /** @type { import('vue').PropType<unknown[]> } */
+            type: Array,
+            /**
+             * Liefert als Standardwert eine leere Liste.
+             */
+            default: () => [],
+        },
+        city: {
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
+            type: Object,
+            default: null,
         },
     },
     data() {
@@ -120,6 +147,31 @@ export default {
             showServicesWithoutStream: false,
             showOtherStreams: false,
         }
+    },
+    computed: {
+        /**
+         * Liefert den einzigen aktiven Stream in der vom Detailfeld erwarteten Struktur.
+         *
+         * @returns {Record<string, unknown>} Aktiver Broadcast.
+         */
+        firstActiveBroadcast() {
+            return /** @type {Record<string, unknown>} */ (
+                /** @type {unknown} */ (this.activeBroadcasts[0])
+            )
+        },
+        /**
+         * Liefert die inaktiven Streams in der vom Aktivierer erwarteten Struktur.
+         *
+         * @returns {Array<{ id: number | string, service?: unknown, snippet: { scheduledStartTime?: string, title?: string }, [key: string]: unknown }>} Inaktive Streams.
+         */
+        inactiveStreams() {
+            return /** @type {Array<{ id: number | string, service?: unknown, snippet: { scheduledStartTime?: string, title?: string }, [key: string]: unknown }>} */ (
+                /** @type {unknown} */ (this.inactiveBroadcasts)
+            )
+        },
+        activator() {
+            return this.showActivator || this.activeBroadcasts.length !== 1
+        },
     },
 }
 </script>

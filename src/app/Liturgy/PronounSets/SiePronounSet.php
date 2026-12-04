@@ -30,6 +30,11 @@
 
 namespace App\Liturgy\PronounSets;
 
+/**
+ * Stellt die weibliche Fürwortvariante mit sie, ihr und ihnen für Platzhalter in Texten bereit.
+ *
+ * Die Zuordnung umfasst auch Verwandtschaftsbezeichnungen und Formen der Verstorbenen.
+ */
 class SiePronounSet extends AbstractPronounSet
 {
     protected $label = 'sie/ihr/ihr/sie';

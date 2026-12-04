@@ -3,26 +3,50 @@ import ChildrensChurchSetup from '@/Pages/Inputs/ChildrensChurch/Setup.vue'
 import OfferingsSetup from '@/Pages/Inputs/Offerings/Setup.vue'
 import PlanningInputSetup from '@/Pages/Inputs/Planning/PlanningInputSetup.vue'
 
-const cities = [{ id: 1, name: 'Gemeinde A' }, { id: 2, name: 'Gemeinde B' }]
+const cities = [
+    { id: 1, name: 'Gemeinde A' },
+    { id: 2, name: 'Gemeinde B' },
+]
 const locations = [{ id: 1, name: 'Kirche A' }]
 const ministries = { P: 'Pfarrer/in', K: 'Kantor/in' }
 
 const stubs = {
     AdminLayout: { template: '<div><slot /><slot name="navbar-left" /></div>' },
     DateRangeInput: { template: '<div />', props: ['modelValue', 'label'] },
-    FormSelectize: { template: '<div />', props: ['label', 'options', 'modelValue', 'multiple', 'name', 'placeholder', 'help'] },
-    NavButton: { template: '<button><slot /></button>', props: ['type', 'title', 'icon', 'disabled'] },
+    FormSelectize: {
+        template: '<div />',
+        props: ['label', 'options', 'modelValue', 'multiple', 'name', 'placeholder', 'help'],
+    },
+    NavButton: {
+        template: '<button><slot /></button>',
+        props: ['type', 'title', 'icon', 'disabled'],
+    },
     LocationSelect: { template: '<div />' },
 }
 
+/**
+ * Mountet die Einrichtung für Kinder- und Jugendgottesdienste mit übergebenen Properties.
+ */
 function mountCC(props = {}) {
-    return mount(ChildrensChurchSetup, { props: { cities, locations, ...props }, global: { stubs } })
+    return mount(ChildrensChurchSetup, {
+        props: { cities, locations, ...props },
+        global: { stubs },
+    })
 }
+/**
+ * Mountet die Kollekteneinrichtung mit übergebenen Properties.
+ */
 function mountOff(props = {}) {
     return mount(OfferingsSetup, { props: { cities, locations, ...props }, global: { stubs } })
 }
+/**
+ * Mountet die Planungseingabe mit übergebenen Properties.
+ */
 function mountPlan(props = {}) {
-    return mount(PlanningInputSetup, { props: { cities, locations, ministries, ...props }, global: { stubs } })
+    return mount(PlanningInputSetup, {
+        props: { cities, locations, ministries, ...props },
+        global: { stubs },
+    })
 }
 
 // — ChildrensChurch Setup —

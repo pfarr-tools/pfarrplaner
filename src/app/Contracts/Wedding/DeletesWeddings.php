@@ -16,7 +16,19 @@ namespace App\Contracts\Wedding;
 use App\Models\People\User;
 use App\Models\Rites\Wedding;
 
+/**
+ * Vertrag für Dienste, die eine Trauung eines Benutzers löschen.
+ *
+ * Die Umsetzung prüft die Löschberechtigung, entfernt den Datensatz und meldet das Ereignis.
+ */
 interface DeletesWeddings
 {
+    /**
+     * Löscht eine Trauung und gibt das Ergebnis des Löschvorgangs zurück.
+     *
+     * @param  User  $user  Handelnde Person, deren Löschberechtigung geprüft wird
+     * @param  Wedding  $wedding  Zu löschende Trauung
+     * @return bool|null Ergebnis des Modell-Löschvorgangs
+     */
     public function delete(User $user, Wedding $wedding): ?bool;
 }

@@ -26,7 +26,7 @@ class CreatedInLocalAdminDomainRuleUnitTest extends TestCase
     public function test_rule_instantiates(): void
     {
         $rule = new CreatedInLocalAdminDomainRule;
-        $this->assertInstanceOf(CreatedInLocalAdminDomainRule::class, $rule);
+        $this->assertSame(CreatedInLocalAdminDomainRule::class, $rule::class);
     }
 
     public function test_message_returns_string(): void

@@ -30,12 +30,17 @@
 
 namespace App\Liturgy\PronounSets;
 
+/**
+ * Findet und liefert alle verfügbaren Fürwort-Sätze aus dem Dateisystem.
+ *
+ * Die Sätze werden für Auswahllisten und die Textumwandlung nach Schlüssel und Label bereitgestellt.
+ */
 class PronounSets
 {
     /**
      * Return all pronoun sets found on disk.
      *
-     * @return array<int, AbstractPronounSet> Pronoun set instances.
+     * @return list<AbstractPronounSet> Pronoun set instances.
      */
     public static function all(): array
     {
@@ -94,7 +99,7 @@ class PronounSets
     /**
      * Return pronoun sets as arrays with key and label.
      *
-     * @return array<int, array{key: string, label: string}> Pronoun set data.
+     * @return list<array{key: string, label: string}> Pronoun set data.
      */
     public static function toArray(): array
     {

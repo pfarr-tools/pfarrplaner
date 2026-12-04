@@ -27,36 +27,41 @@
   -->
 
 <template>
-    <modal
+    <Modal
         title="Bibeltext einfügen"
         close-button-label="Einfügen"
         min-height="50vh"
         @cancel="$emit('input', '')"
         @close="$emit('input', insertBibleReference)"
     >
-        <form-bible-reference-input
+        <FormBibleReferenceInput
             v-model="insertBibleReference"
             full-text
             :sources="textSources"
             :clipboard="false"
         />
-    </modal>
+    </Modal>
 </template>
 
 <script>
 import Modal from '../../../Ui/modals/Modal.vue'
 import FormBibleReferenceInput from '../../../Ui/forms/FormBibleReferenceInput.vue'
 import { romanize } from '@pfarr.tools/romanize'
-import RelativeDate from '@pfarr.tools/relative-date'
 
 export default {
     name: 'InsertBibleTextDialog',
-    emits: ['input'],
-    props: ['service'],
     components: { FormBibleReferenceInput, Modal },
+    props: {
+        service: {
+            /** @type {import('vue').PropType<import('../../Types/LiturgyEditorTypes').Service>} */
+            type: Object,
+            required: true,
+        },
+    },
+    emits: ['input'],
     data() {
-        let textSources = {}
-        if (undefined !== this.service.liturgicalInfo.title) {
+        const textSources = /** @type {Record<string, string | undefined>} */ ({})
+        if (undefined !== this.service.liturgicalInfo?.title) {
             textSources['Perikope für ' + this.service.liturgicalInfo.title] =
                 this.service.liturgicalInfo.currentPerikope
             for (let i = 1; i <= 6; i++) {

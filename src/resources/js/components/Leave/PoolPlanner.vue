@@ -27,15 +27,53 @@
   -->
 
 <script>
+/**
+ * @typedef {Object} LeavePool
+ * @property {number | string} id Kennung des Abwesenheitspools.
+ * @property {string} name Anzeigename des Pools.
+ */
+
 export default {
     name: 'PoolPlanner',
-    props: ['pools', 'days'],
+    props: {
+        pools: {
+            /** @type { import('vue').PropType<unknown[]> } */
+            type: Array,
+            /**
+             * Liefert als Standardwert eine leere Liste.
+             */
+            default: () => [],
+        },
+        days: {
+            /** @type { import('vue').PropType<unknown[]> } */
+            type: Array,
+            /**
+             * Liefert als Standardwert eine leere Liste.
+             */
+            default: () => [],
+        },
+    },
+    computed: {
+        /**
+         * Liefert die Pools in der für die Darstellung benötigten Form.
+         *
+         * @returns {LeavePool[]} Abwesenheitspools.
+         */
+        typedPools() {
+            return /** @type {LeavePool[]} */ (this.pools)
+        },
+    },
 }
 </script>
 
 <template>
-    <tr v-for="pool in pools">
-        <th class="text-bold">{{ pool.name }}</th>
+    <tr
+        v-for="pool in typedPools"
+        :key="pool.id"
+    >
+        <th class="text-bold">
+            {{ pool.name }}
+        </th>
     </tr>
 </template>
 

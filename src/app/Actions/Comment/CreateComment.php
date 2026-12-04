@@ -39,10 +39,24 @@ use App\Models\Service;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
 
+/**
+ * Legt einen Kommentar zu einem Gottesdienst an.
+ *
+ * Der Besitzer wird aus Typ und Kennung des kommentierten Modells ermittelt;
+ * bei einem unbekannten Ziel bricht die Aktion mit HTTP 404 ab. Nach der
+ * Autorisierung wird der Kommentar gespeichert und ein
+ * CreatedComment-Ereignis ausgelöst.
+ */
 class CreateComment extends AbstractCreateAction implements CreatesComments
 {
     use ResolvesCommentOwnership;
 
+    /**
+     * Gibt keine eigene Zielroute zurück.
+     *
+     * Kommentare werden im Kontext des kommentierten Gottesdienstes
+     * bearbeitet.
+     */
     public function redirectTo(): string
     {
         return '';

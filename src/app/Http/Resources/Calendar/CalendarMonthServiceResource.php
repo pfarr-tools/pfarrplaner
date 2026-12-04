@@ -53,6 +53,12 @@ class CalendarMonthServiceResource extends JsonResource
         $service = $this->resource;
         $gate = Gate::forUser($request->user('api') ?? $request->user() ?? Auth::user());
         $canUpdate = $gate->allows('update', $service);
+        $canSelfAssign = array_key_exists('can_self_assign', $service->getAttributes())
+            ? $service->getAttribute('can_self_assign')
+            : null;
+        $selfAssignViaPredicantClaim = array_key_exists('self_assign_via_predicant_claim', $service->getAttributes())
+            ? $service->getAttribute('self_assign_via_predicant_claim')
+            : null;
 
         return [
             'id' => $service->id,
@@ -65,7 +71,7 @@ class CalendarMonthServiceResource extends JsonResource
             'locationText' => $service->locationText(),
             'locationTextWithCity' => $service->locationTextWithCity,
             'timeText' => $service->timeText(),
-            'isSpecialTime' => $service->location && $service->location->default_time && $service->date
+            'isSpecialTime' => $service->location !== null && $service->location->default_time !== null && $service->location->default_time !== '' && $service->date !== null
                 ? $service->date->format('H:i') !== substr($service->location->default_time, 0, 5)
                 : true,
             'isSpecialLocation' => $service->location === null,
@@ -89,8 +95,8 @@ class CalendarMonthServiceResource extends JsonResource
             'need_predicant' => $service->need_predicant,
             'isMine' => $service->isMine,
             'isEditable' => $service->isEditable,
-            'canSelfAssign' => $service->getAttribute('can_self_assign') ?? $gate->allows('selfAssign', $service),
-            'selfAssignViaPredicantClaim' => $service->getAttribute('self_assign_via_predicant_claim')
+            'canSelfAssign' => $canSelfAssign ?? $gate->allows('selfAssign', $service),
+            'selfAssignViaPredicantClaim' => $selfAssignViaPredicantClaim
                 ?? (! $canUpdate && $gate->allows('claimPredicant', $service)),
         ];
     }
@@ -108,13 +114,14 @@ class CalendarMonthServiceResource extends JsonResource
             if (! is_int($category) && ! is_string($category)) {
                 continue;
             }
-            $result[(string) $category] = $participants->map(function ($participant) {
-                /** @var User $participant */
-                return trim(implode(' ', array_filter([
+            $result[(string) $category] = $participants->map(function (User $participant) {
+                $name = trim(implode(' ', array_filter([
                     $participant->title,
                     $participant->first_name,
                     $participant->last_name,
-                ]))) ?: $participant->name;
+                ], static fn (?string $part): bool => $part !== null && $part !== '')));
+
+                return $name !== '' ? $name : $participant->name;
             })->join(' | ');
         }
 

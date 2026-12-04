@@ -1,4 +1,3 @@
-
 /*
  * Pfarrplaner
  *
@@ -27,36 +26,37 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-$(document).ready(function() {
-    $('.profile-homescreen-accordion').sortable();
+$(document).ready(function () {
+    $('.profile-homescreen-accordion').sortable()
 
-
-    $('.profile-homescreen-accordion').accordion({
-        collapsible: true,
-        active: true,
-        heightStyle: 'fill',
-        header: 'card'
-    }).sortable({
-        change: function(event, ui) {
-            ui.placeholder.css({visibility: 'visible', border : '5px solid yellow'});
-        },
-        receive: function(event, ui) {
-            var activeHomeScreenTabs = [];
-            $('#activeHomeScreenTabs div.card').each(function(item){
-                var key = $(this).data('key');
-                if (undefined != key) activeHomeScreenTabs.push($(this).data('key'));
-            });
-            $('input[name=homeScreenTabs]').val(activeHomeScreenTabs);
-        },
-        connectWith: ".profile-homescreen-accordion",
-        items: '.card'
-    }).bind('sortupdate', function(e, ui) {
-        var activeHomeScreenTabs = [];
-        $('#activeHomeScreenTabs div.card').each(function(item){
-            var key = $(this).data('key');
-            if (undefined != key) activeHomeScreenTabs.push($(this).data('key'));
-        });
-        $('input[name=homeScreenTabs]').val(activeHomeScreenTabs);
-    });
-
-} );
+    $('.profile-homescreen-accordion')
+        .accordion({
+            collapsible: true,
+            active: true,
+            heightStyle: 'fill',
+            header: 'card',
+        })
+        .sortable({
+            change: function (event, ui) {
+                ui.placeholder.css({ visibility: 'visible', border: '5px solid yellow' })
+            },
+            receive: function (_event, _ui) {
+                const activeHomeScreenTabs = []
+                $('#activeHomeScreenTabs div.card').each(function () {
+                    const key = $(this).data('key')
+                    if (key !== undefined) activeHomeScreenTabs.push($(this).data('key'))
+                })
+                $('input[name=homeScreenTabs]').val(activeHomeScreenTabs)
+            },
+            connectWith: '.profile-homescreen-accordion',
+            items: '.card',
+        })
+        .bind('sortupdate', function (_e, _ui) {
+            const activeHomeScreenTabs = []
+            $('#activeHomeScreenTabs div.card').each(function () {
+                const key = $(this).data('key')
+                if (key !== undefined) activeHomeScreenTabs.push($(this).data('key'))
+            })
+            $('input[name=homeScreenTabs]').val(activeHomeScreenTabs)
+        })
+})

@@ -21,8 +21,7 @@ return new class extends Migration
             $table->timestamps();
         });
 
-        Schema::table('services', function ($table) {
-            /** @var Blueprint $table */
+        Schema::table('services', function (Blueprint $table): void {
             $table->text('ad_text')->nullable();
         });
     }
@@ -33,8 +32,7 @@ return new class extends Migration
     public function down(): void
     {
         Schema::dropIfExists('ad_channels');
-        Schema::table('services', function ($table) {
-            /** @var Blueprint $table */
+        Schema::table('services', function (Blueprint $table): void {
             $table->dropColumn('ad_text');
         });
     }

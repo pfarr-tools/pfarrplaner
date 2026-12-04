@@ -11,8 +11,8 @@
 
 <template>
     <admin-layout title="Excel-Tabelle der Gottesdienste erstellen">
-        <template v-slot:navbar-left>
-            <save-button
+        <template #navbar-left>
+            <SaveButton
                 label="Erstellen"
                 title="Excel-Tabelle der Gottesdienste erstellen"
                 @click="renderReport"
@@ -23,66 +23,60 @@
             :action="route('reports.render', { report: 'serviceExcelTable' })"
             @submit.prevent="renderReport"
         >
-            <form-csrf-token />
-            <city-location-filter
-                :cities="cities"
-                :locations="locations"
+            <FormCsrfToken />
+            <CityLocationFilter
+                v-model:city-model-value="myCities"
+                v-model:location-model-value="myLocations"
+                :cities="filterCities"
+                :locations="filterLocations"
                 city-label="Tabelle für folgende Kirchengemeinden erstellen"
                 location-label="Auf folgende Orte beschränken"
                 location-placeholder="Leer lassen für alle Orte"
-                v-model:city-model-value="myCities"
-                v-model:location-model-value="myLocations"
             />
-            <form-date-range-picker
+            <FormDateRangePicker
+                v-model:from="myStart"
+                v-model:to="myEnd"
                 label="Zeitraum"
                 name-from="start"
                 name-to="end"
-                v-model:from="myStart"
-                v-model:to="myEnd"
                 iso-date
             />
-            <form-selectize
+            <FormSelectize
+                v-model="myMinistries"
                 name="ministries[]"
                 label="Folgende weiteren Dienste mit einschließen"
                 :options="ministries"
-                v-model="myMinistries"
                 multiple
             />
-            <form-check
+            <FormCheck
+                v-model="myReadableHeaders"
                 name="readable_headers"
                 label="Lesbare Überschriften"
-                v-model="myReadableHeaders"
             />
-            <form-check
+            <FormCheck
+                v-model="myServicesOnly"
                 name="services_only"
                 label="Nur Gottesdienste"
-                v-model="myServicesOnly"
             />
         </form>
     </admin-layout>
 </template>
 
 <script>
-import SaveButton from '../../../components/Ui/buttons/SaveButton'
-import FormSelectize from '../../../components/Ui/forms/FormSelectize'
-import FormCsrfToken from '../../../components/Ui/forms/FormCsrfToken'
-import FormCheck from '../../../components/Ui/forms/FormCheck'
+import SaveButton from '../../../components/Ui/buttons/SaveButton.vue'
+import FormSelectize from '../../../components/Ui/forms/FormSelectize.vue'
+import FormCsrfToken from '../../../components/Ui/forms/FormCsrfToken.vue'
+import FormCheck from '../../../components/Ui/forms/FormCheck.vue'
 import FormDateRangePicker from '../../../components/Ui/forms/FormDateRangePicker.vue'
 import CityLocationFilter from '../../../components/Reports/CityLocationFilter.vue'
 import { submitReportForm } from '../../../helpers/submitReportForm'
 
+/** @typedef {string | number} FilterValue */
+/** @typedef {{ id?: FilterValue, city_id?: FilterValue, [key: string]: unknown }} FilterLocation */
+/** @typedef {{ id: FilterValue, [key: string]: unknown }} CityRecord */
+
 export default {
     name: 'Setup',
-    props: [
-        'cities',
-        'locations',
-        'ministries',
-        'savedMinistries',
-        'readableHeaders',
-        'servicesOnly',
-        'start',
-        'end',
-    ],
     components: {
         CityLocationFilter,
         FormCheck,
@@ -91,16 +85,91 @@ export default {
         FormSelectize,
         SaveButton,
     },
+    props: {
+        cities: {
+            /** @type { import('vue').PropType<unknown[]> } */
+            type: Array,
+            /**
+             * Liefert als Standardwert eine leere Liste.
+             */
+            default: () => [],
+        },
+        locations: {
+            /** @type { import('vue').PropType<unknown[]> } */
+            type: Array,
+            /**
+             * Liefert als Standardwert eine leere Liste.
+             */
+            default: () => [],
+        },
+        ministries: {
+            /** @type { import('vue').PropType<unknown[]> } */
+            type: Array,
+            /**
+             * Liefert als Standardwert eine leere Liste.
+             */
+            default: () => [],
+        },
+        savedMinistries: {
+            /** @type { import('vue').PropType<unknown[]> } */
+            type: Array,
+            /**
+             * Liefert als Standardwert eine leere Liste.
+             */
+            default: () => [],
+        },
+        readableHeaders: {
+            /** @type { import('vue').PropType<unknown[]> } */
+            type: Array,
+            /**
+             * Liefert als Standardwert eine leere Liste.
+             */
+            default: () => [],
+        },
+        servicesOnly: {
+            type: Boolean,
+            default: false,
+        },
+        start: {
+            type: String,
+            default: '',
+        },
+        end: {
+            type: String,
+            default: '',
+        },
+    },
     data() {
+        const cities = /** @type {CityRecord[]} */ (/** @type {unknown} */ (this.cities))
+        const firstCityId = cities[0]?.id
+
         return {
             myMinistries: this.savedMinistries || [],
-            myCities: this.cities.length > 0 ? [this.cities[0].id] : [],
+            myCities: firstCityId === undefined ? [] : [firstCityId],
             myLocations: [],
             myReadableHeaders: this.readableHeaders || 0,
             myServicesOnly: this.servicesOnly ?? 1,
             myStart: this.start,
             myEnd: this.end,
         }
+    },
+    computed: {
+        /**
+         * Liefert die Kirchengemeinden in der von CityLocationFilter erwarteten Struktur.
+         *
+         * @returns {FilterValue[]} Kennungen der Kirchengemeinden.
+         */
+        filterCities() {
+            return /** @type {FilterValue[]} */ (/** @type {unknown} */ (this.cities))
+        },
+        /**
+         * Liefert die Orte in der von CityLocationFilter erwarteten Struktur.
+         *
+         * @returns {FilterLocation[]} Orte der Auswahl.
+         */
+        filterLocations() {
+            return /** @type {FilterLocation[]} */ (/** @type {unknown} */ (this.locations))
+        },
     },
     methods: {
         renderReport() {

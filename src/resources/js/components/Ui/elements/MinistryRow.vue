@@ -42,24 +42,24 @@
             />
         </div>
         <div class="col-md-5">
-            <people-select
-                :name="'ministries[' + index + ']' + '[people][]'"
+            <PeopleSelect
                 v-model="myMembers"
+                :name="'ministries[' + index + ']' + '[people][]'"
                 :teams="teams"
                 :people="people"
-                @input="changed"
                 :include-teams-from-city="includeTeamsFromCity"
                 :city="city"
+                @input="changed"
                 @count="$emit('count')"
             />
         </div>
         <div class="col-md-1 text-end">
             <button
                 class="btn btn-danger btn-sm"
-                @click.prevent="deleteRow()"
                 title="Reihe entfernen"
+                @click.prevent="deleteRow()"
             >
-                <span class="mdi mdi-delete"></span>
+                <span class="mdi mdi-delete" />
             </button>
         </div>
     </div>
@@ -68,36 +68,89 @@
 <script>
 import Multiselect from '@vueform/multiselect'
 import '@vueform/multiselect/themes/default.css'
-import PeopleSelect from './PeopleSelect'
+import PeopleSelect from './PeopleSelect.vue'
+
+/**
+ * @typedef {Object} Ministry
+ * @property {string} category Category of the ministry.
+ */
+
 export default {
     name: 'MinistryRow',
-    emits: ['input', 'update:modelValue', 'count', 'delete'],
     components: { PeopleSelect, Multiselect },
     props: {
-        title: String,
-        members: Array,
-        people: Array,
-        index: Number,
-        ministries: Array,
-        modelValue: { type: null },
-        value: Object,
-        includeTeamsFromCity: Object,
-        teams: Array,
-        city: Object,
+        title: {
+            /** @type { import('vue').PropType<string | null> } */
+            type: String,
+            default: '',
+        },
+        members: {
+            type: Array,
+            /**
+             * Liefert als Standardwert eine leere Liste.
+             */
+            default: () => [],
+        },
+        people: {
+            type: Array,
+            /**
+             * Liefert als Standardwert eine leere Liste.
+             */
+            default: () => [],
+        },
+        index: {
+            type: Number,
+            default: null,
+        },
+        ministries: {
+            type: Array,
+            /**
+             * Liefert als Standardwert eine leere Liste.
+             */
+            default: () => [],
+        },
+        modelValue: {
+            type: null,
+            default: null,
+        },
+        value: {
+            type: Object,
+            default: null,
+        },
+        includeTeamsFromCity: {
+            type: Object,
+            default: null,
+        },
+        teams: {
+            type: Array,
+            /**
+             * Liefert als Standardwert eine leere Liste.
+             */
+            default: () => [],
+        },
+        city: {
+            type: Object,
+            default: null,
+        },
     },
+    emits: ['input', 'update:modelValue', 'count', 'delete'],
     data() {
-        var myMinistries = []
+        /** @type {Ministry[]} */
+        const myMinistries = []
         const defaults = ['P', 'O', 'M', 'A']
-        this.ministries.forEach(function (ministry) {
+        const ministries = /** @type {Ministry[]} */ (this.ministries || [])
+        ministries.forEach(function (ministry) {
             if (!defaults.includes(ministry.category)) {
                 myMinistries.push(ministry)
             }
         })
         return {
-            myDescription: this.title != 'test' ? this.title : '',
+            myDescription: this.title && this.title !== 'test' ? this.title : '',
             myMinistries: myMinistries,
             myMembers: this.members,
-            store: this.modelValue !== undefined ? this.modelValue : this.value,
+            store: /** @type {Record<string, unknown>} */ (
+                this.modelValue !== undefined ? this.modelValue : this.value
+            ),
         }
     },
     computed: {
@@ -109,8 +162,9 @@ export default {
         myDescription: {
             /**
              * Called when ministry description changes
-             * @param newVal new ministry description
-             * @param oldVal old ministry description
+             * @param {string} newVal New ministry description.
+             * @param {string} oldVal Previous ministry description.
+             * @returns {void}
              */
             handler: function (newVal, oldVal) {
                 this.store[newVal] = this.store[oldVal]
@@ -123,7 +177,8 @@ export default {
     methods: {
         /**
          * Called when ministry assignment changes
-         * @param newVal Array with all assigned people ids
+         * @param {unknown} newVal Array with all assigned people ids.
+         * @returns {void}
          */
         changed(newVal) {
             this.store[this.myDescription] = newVal

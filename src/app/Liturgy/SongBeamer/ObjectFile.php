@@ -131,6 +131,11 @@ class ObjectFile extends AbstractFile
             .$this->line('end');
     }
 
+    /**
+     * Gibt den Klassennamen der SongBeamer-Objektdeklaration zurück.
+     *
+     * @return string Klassenname des Objekts
+     */
     public function getClass(): string
     {
         return $this->class;
@@ -144,6 +149,11 @@ class ObjectFile extends AbstractFile
         $this->class = $class;
     }
 
+    /**
+     * Gibt den Typnamen der SongBeamer-Objektdeklaration zurück.
+     *
+     * @return string Typname des Objekts
+     */
     public function getType(): string
     {
         return $this->type;

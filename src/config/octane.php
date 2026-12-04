@@ -74,7 +74,20 @@ return class_exists('Laravel\\Octane\\Octane') ? [
             'package_max_length' => 100 * 1024 * 1024,
         ],
     ],
+    // Legacy-Wert aus TRUST_PROXY; TrustProxies verwirft '*' und akzeptiert nur konkrete Adressen.
     'trust_proxies' => env('TRUST_PROXY', '*'),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Trusted Proxies
+    |--------------------------------------------------------------------------
+    |
+    | Kommaseparierte IP-Adressen oder CIDR-Blöcke der tatsächlichen Proxies.
+    | Ein Wildcard wird von der Middleware nicht übernommen.
+    |
+    */
+
+    'trusted_proxies' => env('TRUSTED_PROXIES', '127.0.0.1,::1,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16'),
 
     /*
     |--------------------------------------------------------------------------

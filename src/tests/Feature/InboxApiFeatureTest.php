@@ -30,7 +30,7 @@ class InboxApiFeatureTest extends TestCase
 
         $response->assertOk();
         // Returns false when inbox is not configured, or a file array when it is.
-        $payload = json_decode($response->getContent(), true, 512, JSON_THROW_ON_ERROR);
+        $payload = json_decode((string) $response->getContent(), true, 512, JSON_THROW_ON_ERROR);
         $this->assertTrue($payload === false || is_array($payload));
     }
 

@@ -32,6 +32,8 @@ namespace App\Traits;
 
 use App\Models\Attachment;
 use App\Models\Service;
+use App\Tools\SafeRemoteFileFetcher;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -53,10 +55,13 @@ trait HandlesAttachmentsTrait
         /** @var Service $object */
         if ($request->hasFile('attachments')) {
             $files = $request->file('attachments');
-            $descriptions = (array) $request->get('attachment_text', []);
+            $descriptions = $request->input('attachment_text', []);
+            if (! is_array($descriptions)) {
+                $descriptions = is_scalar($descriptions) ? [$descriptions] : [];
+            }
             /** @var string $cut */
-            $cut = $request->get('cut');
-            if (count($files) === 1 && $cut) {
+            $cut = $request->input('cut');
+            if (count($files) === 1 && $cut !== '') {
                 $this->replaceAttachmentCut($object, $cut);
             }
             foreach ($files as $key => $file) {
@@ -75,21 +80,21 @@ trait HandlesAttachmentsTrait
             }
         } elseif ($request->has('uploadFromUrl')) {
             /** @var string $uploadFromUrl */
-            $uploadFromUrl = $request->get('uploadFromUrl');
+            $uploadFromUrl = $request->input('uploadFromUrl');
             $path = 'attachments/'.Str::random(32).'.'.pathinfo($uploadFromUrl, PATHINFO_EXTENSION);
-            Storage::put($path, (string) file_get_contents($uploadFromUrl));
-            $description = $request->get('attachment_text') ?: 'ohne Beschreibung';
+            Storage::put($path, (string) SafeRemoteFileFetcher::fetch($uploadFromUrl));
+            $description = $request->input('attachment_text') ?: 'ohne Beschreibung';
             $object->attachments()->create(['title' => $description, 'file' => $path]);
         } elseif ($request->has('uploadFromInbox')) {
             /** @var string $inboxPath */
             $inboxPath = config('inbox.path');
             /** @var string $uploadFromInbox */
-            $uploadFromInbox = $request->get('uploadFromInbox');
-            $description = $request->get('attachment_text') ?: 'ohne Beschreibung';
+            $uploadFromInbox = $request->input('uploadFromInbox');
+            $description = $request->input('attachment_text') ?: 'ohne Beschreibung';
             $fileOrigin = storage_path($inboxPath.'/'.$uploadFromInbox);
             if (file_exists($fileOrigin)) {
                 /** @var string $uploadFromUrl */
-                $uploadFromUrl = $request->get('uploadFromUrl');
+                $uploadFromUrl = $request->input('uploadFromUrl');
                 $path = 'attachments/'.Str::random(32).'.'.pathinfo($uploadFromUrl, PATHINFO_EXTENSION);
                 Storage::put($path, (string) file_get_contents($fileOrigin));
                 unlink($fileOrigin);
@@ -109,13 +114,15 @@ trait HandlesAttachmentsTrait
      */
     protected function replaceAttachmentCut($object, string $cut): void
     {
-        /** @var Service $object */
-        $object->attachments()->where('cut', $cut)->get()->each(function (Attachment $attachment): void {
+        /** @var Service $object Modell, dessen Attachments ersetzt werden. */
+        /** @var Collection<int, Attachment> $attachments Zu entfernende Attachments. */
+        $attachments = $object->attachments()->where('cut', $cut)->get();
+        foreach ($attachments as $attachment) {
             if (Attachment::where('file', $attachment->file)->where('id', '<>', $attachment->id)->doesntExist()) {
                 Storage::delete($attachment->file);
             }
             $attachment->delete();
-        });
+        }
     }
 
     /**
@@ -130,7 +137,7 @@ trait HandlesAttachmentsTrait
         /** @var Service $object */
         if ($request->has('remove_attachment')) {
             /** @var array<int, int|string> $attachmentIds */
-            $attachmentIds = $request->get('remove_attachment');
+            $attachmentIds = $request->input('remove_attachment');
             foreach ($attachmentIds as $attachmentId) {
                 if (! method_exists($object, 'attachments')) {
                     continue;

@@ -28,8 +28,8 @@
 
 <template>
     <admin-layout title="Gottesdienstliste für den Gemeindebrief erstellen">
-        <template v-slot:navbar-left>
-            <save-button
+        <template #navbar-left>
+            <SaveButton
                 label="Erstellen"
                 title="Gottesdienstliste für den Gemeindebrief erstellen"
                 @click="renderReport"
@@ -40,31 +40,32 @@
             :action="route('reports.render', { report: 'bulletin' })"
             @submit.prevent="renderReport"
         >
-            <form-csrf-token />
-            <form-selectize
+            <FormCsrfToken />
+            <FormSelectize
+                v-model="myCities"
                 name="includeCities[]"
                 label="Folgende Kirchengemeinden mit einbeziehen"
-                v-model="myCities"
                 :options="cities"
                 multiple
             />
-            <form-date-range-picker
-                label="Gottesdienste von"
+            <FormDateRangePicker
                 v-model:from="myStart"
                 v-model:to="myEnd"
+                label="Gottesdienste von"
                 iso-date
             />
             <div class="row">
                 <div
+                    v-for="format in formatList"
+                    :key="format"
                     class="col-6"
-                    v-for="format in formats"
                 >
                     <label>
                         <input
+                            v-model="myFormat"
                             type="radio"
                             name="format"
                             :value="format"
-                            v-model="myFormat"
                         />
                         Format: <b>{{ format }}</b
                         ><br /> </label
@@ -72,6 +73,7 @@
                     <img
                         class="img-fluid"
                         :src="'/img/bulletin/' + slug(format) + '.jpg'"
+                        :alt="'Vorschau des Gemeindebrief-Formats ' + format"
                     />
                 </div>
             </div>
@@ -80,24 +82,72 @@
 </template>
 
 <script>
-import SaveButton from '../../../components/Ui/buttons/SaveButton'
-import FormSelectize from '../../../components/Ui/forms/FormSelectize'
-import FormCsrfToken from '../../../components/Ui/forms/FormCsrfToken'
-import FormInput from '../../../components/Ui/forms/FormInput'
-import FormDateRangePicker from '../../../components/Ui/forms/FormDateRangePicker'
+import SaveButton from '../../../components/Ui/buttons/SaveButton.vue'
+import FormSelectize from '../../../components/Ui/forms/FormSelectize.vue'
+import FormCsrfToken from '../../../components/Ui/forms/FormCsrfToken.vue'
+import FormDateRangePicker from '../../../components/Ui/forms/FormDateRangePicker.vue'
 import { kebabCase } from 'lodash'
 import { submitReportForm } from '../../../helpers/submitReportForm'
+
+/**
+ * Normalisiert die gelieferten Berichtsformate zu einer Liste von Namen.
+ *
+ * @param {Record<string, unknown> | null | undefined} formats Gelieferte Formate.
+ * @returns {string[]} Verfügbare Formatsnamen.
+ */
+function normalizeFormats(formats) {
+    if (!formats || !Array.isArray(formats)) return []
+
+    /** @type {string[]} */
+    const names = []
+    for (const format of formats) {
+        if (typeof format === 'string') names.push(format)
+    }
+    return names
+}
+
 export default {
     name: 'Setup',
-    props: ['cities', 'formats'],
-    components: { FormDateRangePicker, FormInput, FormCsrfToken, FormSelectize, SaveButton },
+    components: { FormDateRangePicker, FormCsrfToken, FormSelectize, SaveButton },
+    props: {
+        cities: {
+            /** @type { import('vue').PropType<unknown[]> } */
+            type: Array,
+            /**
+             * Liefert als Standardwert eine leere Liste.
+             */
+            default: () => [],
+        },
+        formats: {
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
+            type: Object,
+            default: null,
+        },
+    },
     data() {
+        const firstCity = this.cities[0]
+        const firstCityId =
+            firstCity && typeof firstCity === 'object' && 'id' in firstCity
+                ? firstCity.id
+                : undefined
+        const formats = normalizeFormats(this.formats)
+
         return {
-            myCities: this.cities.length ? [this.cities[0].id] : null,
+            myCities: firstCityId !== undefined ? [firstCityId] : null,
             myStart: moment().date(1).add(1, 'months'),
             myEnd: moment().date(1).add(4, 'months').subtract(1, 'day'),
-            myFormat: this.formats.length ? this.formats[0] : null,
+            myFormat: formats.length ? formats[0] : null,
         }
+    },
+    computed: {
+        /**
+         * Liefert die verfügbaren Berichtsformate für die Auswahl.
+         *
+         * @returns {string[]} Formatsnamen.
+         */
+        formatList() {
+            return normalizeFormats(this.formats)
+        },
     },
     methods: {
         renderReport() {
@@ -108,6 +158,12 @@ export default {
                 format: this.myFormat,
             })
         },
+        /**
+         * Bildet aus einem Titel einen URL-Slug.
+         *
+         * @param {string} s Titel.
+         * @returns {string} URL-Slug.
+         */
         slug(s) {
             return kebabCase(s)
         },

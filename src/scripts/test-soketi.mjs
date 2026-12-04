@@ -2,7 +2,7 @@ import crypto from 'node:crypto'
 import http from 'node:http'
 import Pusher from 'pusher-js'
 
-/* global Buffer, clearTimeout, setTimeout */
+/* global Buffer */
 
 /** @type {string} */
 const key = process.env.PUSHER_APP_KEY

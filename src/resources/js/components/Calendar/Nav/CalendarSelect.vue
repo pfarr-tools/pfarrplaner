@@ -31,11 +31,19 @@ export default {
     name: 'CalendarSelect',
     props: {
         modelValue: {
+            /** @type {import('vue').PropType<import('../calendarTypes').CalendarId[]>} */
             type: Array,
+            /**
+             * Standardwert für die ausgewählten Kalender.
+             */
             default: () => [],
         },
         calendars: {
+            /** @type {import('vue').PropType<import('../calendarTypes').CalendarOption[]>} */
             type: Array,
+            /**
+             * Standardwert für die verfügbaren Kalender.
+             */
             default: () => [],
         },
     },
@@ -48,6 +56,7 @@ export default {
             return this.normalizedValue.length
         },
         groupedCalendars() {
+            /** @type {Record<string, import('../calendarTypes').CalendarOption[]>} */
             const groups = {}
             this.calendars.filter(Boolean).forEach((item) => {
                 const groupName = item.group || 'Kalender'
@@ -62,9 +71,21 @@ export default {
         },
     },
     methods: {
+        /**
+         * Prüft, ob ein Kalender aktuell ausgewählt ist.
+         *
+         * @param {import('../calendarTypes').CalendarId} calendarId Kennung des Kalenders.
+         * @returns {boolean} Auswahlzustand.
+         */
         isSelected(calendarId) {
             return this.normalizedValue.includes(calendarId)
         },
+        /**
+         * Schaltet die Auswahl eines Kalenders um und emitiert das neue Modell.
+         *
+         * @param {import('../calendarTypes').CalendarId} calendarId Kennung des Kalenders.
+         * @returns {void}
+         */
         toggleCalendar(calendarId) {
             const current = [...this.normalizedValue]
             const index = current.indexOf(calendarId)
@@ -93,7 +114,7 @@ export default {
             aria-expanded="false"
             title="Kalenderfilter öffnen"
         >
-            <span class="mdi mdi-calendar-multiple"></span>
+            <span class="mdi mdi-calendar-multiple" />
             <span class="d-none d-md-inline">Kalender</span>
             <span class="badge text-bg-secondary">{{ selectedCount }}</span>
         </button>
@@ -107,7 +128,9 @@ export default {
                     :key="group.name"
                     class="calendar-group"
                 >
-                    <div class="calendar-group-heading">{{ group.name }}</div>
+                    <div class="calendar-group-heading">
+                        {{ group.name }}
+                    </div>
                     <button
                         v-for="calendar in group.items"
                         :key="calendar.id"

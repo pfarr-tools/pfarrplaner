@@ -1,7 +1,7 @@
 <template>
     <main class="container py-3 offerings-page">
         <header class="mb-4 text-center">
-            <h1>{{ city.official_name || city.name }}</h1>
+            <h1>{{ city['official_name'] || city['name'] }}</h1>
             <p class="lead mb-0">Opfer erfassen</p>
         </header>
 
@@ -19,7 +19,9 @@
             data-testid="save-confirmation"
         >
             <h2 class="h4">Opfer erfolgreich gespeichert</h2>
-            <p class="mb-3">{{ successMessage }}</p>
+            <p class="mb-3">
+                {{ successMessage }}
+            </p>
             <button
                 type="button"
                 class="btn btn-success"
@@ -92,7 +94,9 @@
                 @submit.prevent="saveOffering"
             >
                 <div class="card-body">
-                    <h2 class="h4">{{ selectedService.title }}</h2>
+                    <h2 class="h4">
+                        {{ selectedService.title }}
+                    </h2>
 
                     <label
                         class="form-label"
@@ -102,8 +106,8 @@
                     <div class="input-group mb-3">
                         <input
                             id="offering-amount"
-                            data-testid="offering-amount"
                             v-model="form.offering_amount"
+                            data-testid="offering-amount"
                             class="form-control form-control-lg"
                             inputmode="decimal"
                             placeholder="0,00"
@@ -118,7 +122,7 @@
                         data-testid="toggle-denominations"
                         @click="toggleDenominations"
                     >
-                        <span class="mdi mdi-cash-multiple me-1"></span>
+                        <span class="mdi mdi-cash-multiple me-1" />
                         {{
                             denominationsExpanded
                                 ? 'Einzelaufstellung ausblenden'
@@ -144,8 +148,8 @@
                             <div class="col-4 col-sm-3">
                                 <input
                                     :id="`denomination-${cents}`"
-                                    :data-denomination="cents"
                                     v-model.number="form.offering_denominations[cents]"
+                                    :data-denomination="cents"
                                     class="form-control"
                                     min="0"
                                     type="number"
@@ -206,9 +210,10 @@
                             data-testid="signature-field"
                         >
                             <SignaturePad
-                                v-model="form.signatures[entry.index]"
+                                :model-value="form.signatures[entry.index] ?? null"
                                 :label="entry.name"
                                 :required="true"
+                                @update:model-value="setSignature(entry.index, $event)"
                             />
                         </div>
                     </div>
@@ -231,13 +236,39 @@
 import { formatPlannerDateForDisplay } from '../../../helpers/plannerDates'
 import SignaturePad from '../../../Components/Forms/SignaturePad.vue'
 
+/** @typedef {{ id: string|number, date: string, time?: string, title?: string, location?: string, offering_goal?: string, offering_amount?: string|number, offering_denominations?: Record<string, number>, offerings_counter1?: string, offerings_counter2?: string }} OfferingService */
+/** @typedef {{ offering_amount: string, offering_denominations: Record<string, number>, offerings_counter1: string, offerings_counter2: string, signatures: string[] }} OfferingForm */
+/** @typedef {{ flash?: { success?: string } }} OfferingsPageProps */
+
 /**
  * Create a fresh empty array for nearby services.
  *
- * @returns {Array} Empty nearby service list.
+ * @returns {OfferingService[]} Empty nearby service list.
  */
 function defaultNearbyServices() {
     return []
+}
+
+/**
+ * Build editable offering form data for a service.
+ *
+ * @param {object} denominations Available offering denominations.
+ * @param {OfferingService} [service] Service with previously recorded values.
+ * @returns {OfferingForm} Editable form data.
+ */
+function buildForm(denominations, service) {
+    /** @type {Record<string, number>} */
+    const counts = {}
+    Object.keys(denominations).forEach((cents) => {
+        counts[cents] = service?.offering_denominations?.[cents] ?? 0
+    })
+    return {
+        offering_amount: String(service?.offering_amount ?? ''),
+        offering_denominations: counts,
+        offerings_counter1: service?.offerings_counter1 ?? '',
+        offerings_counter2: service?.offerings_counter2 ?? '',
+        signatures: ['', ''],
+    }
 }
 
 /**
@@ -247,53 +278,88 @@ export default {
     name: 'PublicCityOfferings',
     components: { SignaturePad },
     props: {
-        city: { type: Object, required: true },
-        services: { type: Array, default: () => [] },
-        nearbyServices: { type: Array, default: defaultNearbyServices },
-        fallback: { type: Boolean, default: false },
-        denominations: { type: Object, default: () => ({}) },
-        electronicSignatures: { type: Boolean, default: false },
+        city: {
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
+            type: Object,
+            required: true,
+        },
+        services: {
+            type: Array,
+            /**
+             * Liefert als Standardwert eine leere Gottesdienstliste.
+             */
+            default: () => [],
+        },
+        nearbyServices: {
+            /** @type {import('vue').PropType<unknown[]>} */
+            type: Array,
+            default: defaultNearbyServices,
+        },
+        fallback: {
+            /** @type {import('vue').PropType<boolean>} */
+            type: Boolean,
+            default: false,
+        },
+        denominations: {
+            type: Object,
+            /**
+             * Liefert als Standardwert eine leere Konfessionsübersicht.
+             */
+            default: () => ({}),
+        },
+        electronicSignatures: {
+            /** @type {import('vue').PropType<boolean>} */
+            type: Boolean,
+            default: false,
+        },
     },
     data() {
         return {
             denominationsExpanded: false,
             confirmationDismissed: false,
+            justSaved: false,
             nearbyServicesExpanded: false,
-            form: this.createForm(),
-            selectedServiceId: null,
+            form: buildForm(this.denominations),
+            selectedServiceId: /** @type {string|number|null} */ (null),
         }
     },
     computed: {
         /**
          * Return the selected service record.
          *
-         * @returns {Object|undefined} Selected service.
+         * @returns {OfferingService|undefined} Selected service.
          */
         selectedService() {
-            return [...this.services, ...this.nearbyServices].find(
-                (service) => service.id === this.selectedServiceId,
-            )
+            const services = /** @type {OfferingService[]} */ ([
+                ...this.services,
+                ...this.nearbyServices,
+            ])
+            return services.find((service) => service.id === this.selectedServiceId)
         },
         /**
          * Return services without a previously recorded offering amount.
          *
-         * @returns {Array} Services that can still be entered.
+         * @returns {OfferingService[]} Services that can still be entered.
          */
         availableServices() {
-            return this.services.filter((service) => !service.offering_amount)
+            return /** @type {OfferingService[]} */ (this.services).filter(
+                (service) => !service.offering_amount,
+            )
         },
         /**
          * Return nearby services without a previously recorded offering amount.
          *
-         * @returns {Array} Additional services that can still be entered.
+         * @returns {OfferingService[]} Additional services that can still be entered.
          */
         availableNearbyServices() {
-            return this.nearbyServices.filter((service) => !service.offering_amount)
+            return /** @type {OfferingService[]} */ (this.nearbyServices).filter(
+                (service) => !service.offering_amount,
+            )
         },
         /**
          * Return the current and optionally expanded nearby service list.
          *
-         * @returns {Array} Services visible in the selection list.
+         * @returns {OfferingService[]} Services visible in the selection list.
          */
         serviceSelectionList() {
             return this.nearbyServicesExpanded
@@ -348,10 +414,27 @@ export default {
         /**
          * Return the success message shared after a saved offering redirect.
          *
+         * Inertia v3 liefert `Inertia::flash()` als Top-Level-Feld der Seite,
+         * während die klassischen Shared Props unter `props.flash` liegen.
+         * Beide Quellen werden geprüft, damit die Bestätigung auch nach einem
+         * Inertia-Redirect zuverlässig erscheint.
+         *
          * @returns {string|null} Success message, if present.
          */
         successMessage() {
-            return this.$page?.props?.flash?.success ?? null
+            const inertiaFlash = /** @type {{ success?: unknown } | undefined} */ (
+                /** @type {unknown} */ (this.$page?.flash)
+            )
+            if (typeof inertiaFlash?.success === 'string' && inertiaFlash.success !== '') {
+                return inertiaFlash.success
+            }
+            const pageProps = /** @type {OfferingsPageProps} */ (
+                /** @type {unknown} */ (this.$page?.props)
+            )
+            if (typeof pageProps.flash?.success === 'string' && pageProps.flash.success !== '') {
+                return pageProps.flash.success
+            }
+            return this.justSaved ? 'Die Opferangaben wurden gespeichert.' : null
         },
         /**
          * Determine whether the save confirmation should be displayed.
@@ -359,7 +442,7 @@ export default {
          * @returns {boolean} True while the confirmation is visible.
          */
         showConfirmation() {
-            return Boolean(this.successMessage) && !this.confirmationDismissed
+            return (Boolean(this.successMessage) || this.justSaved) && !this.confirmationDismissed
         },
     },
     watch: {
@@ -385,26 +468,16 @@ export default {
         /**
          * Build editable form data from a service.
          *
-         * @param {Object|undefined} service Service data.
-         * @returns {Object} Editable form data.
+         * @param {OfferingService} [service] Service data.
+         * @returns {OfferingForm} Editable form data.
          */
         createForm(service) {
-            const counts = {}
-            Object.keys(this.denominations).forEach((cents) => {
-                counts[cents] = service?.offering_denominations?.[cents] ?? 0
-            })
-            return {
-                offering_amount: service?.offering_amount ?? '',
-                offering_denominations: counts,
-                offerings_counter1: service?.offerings_counter1 ?? '',
-                offerings_counter2: service?.offerings_counter2 ?? '',
-                signatures: ['', ''],
-            }
+            return buildForm(this.denominations, service)
         },
         /**
          * Select a service and load its existing offering values.
          *
-         * @param {Object} service Service data.
+         * @param {OfferingService} service Service data.
          * @returns {void}
          */
         selectService(service) {
@@ -429,6 +502,7 @@ export default {
          */
         continueEntry() {
             this.confirmationDismissed = true
+            this.justSaved = false
             this.backToServices()
         },
         /**
@@ -465,20 +539,49 @@ export default {
                     .filter(([, count]) => Number(count) > 0)
                     .map(([cents, count]) => [cents, Number(count)]),
             )
-            this.$inertia.post(this.signedSaveUrl(), {
-                service_id: this.selectedServiceId,
-                offering_amount:
-                    this.calculatedTotalCents > 0
-                        ? this.formatAmount(this.calculatedTotalCents)
-                        : this.form.offering_amount,
-                offering_denominations: denominations,
-                offerings_counter1: this.form.offerings_counter1,
-                offerings_counter2: this.form.offerings_counter2,
-                signatures: this.signatureEntries.map(({ index, name }) => ({
-                    name,
-                    image: this.form.signatures[index],
-                })),
-            })
+            this.justSaved = true
+            this.$inertia.post(
+                this.signedSaveUrl(),
+                {
+                    service_id: this.selectedServiceId,
+                    offering_amount:
+                        this.calculatedTotalCents > 0
+                            ? this.formatAmount(this.calculatedTotalCents)
+                            : this.form.offering_amount,
+                    offering_denominations: denominations,
+                    offerings_counter1: this.form.offerings_counter1,
+                    offerings_counter2: this.form.offerings_counter2,
+                    signatures: this.signatureEntries.map(({ index, name }) => ({
+                        name,
+                        image: this.form.signatures[index],
+                    })),
+                },
+                {
+                    // Der Server-Flash geht beim Inertia-Redirect gelegentlich verloren;
+                    // die Bestätigung wird deshalb zusätzlich lokal nach dem Erfolg gesetzt.
+                    // Ohne preserveState würde Inertia die Komponente neu mounten und
+                    // das lokale Flag beim Rendern der Antwort wieder verlieren.
+                    preserveState: true,
+                    /**
+                     * Setzt die lokale Bestätigung nach einem fehlgeschlagenen Speichern zurück.
+                     *
+                     * @returns {void}
+                     */
+                    onError: () => {
+                        this.justSaved = false
+                    },
+                },
+            )
+        },
+        /**
+         * Store a captured signature for the signer at the given index.
+         *
+         * @param {number} index Index of the signer in the signature list.
+         * @param {string|null} image Captured signature image, or null when cleared.
+         * @returns {void}
+         */
+        setSignature(index, image) {
+            this.form.signatures[index] = image ?? ''
         },
         /**
          * Preserve the signature query parameters from the public page.
@@ -487,7 +590,7 @@ export default {
          */
         signedSaveUrl() {
             const saveUrl = new window.URL(
-                window.route('offerings.save', { city: this.city.id }),
+                window.route('offerings.save', { city: this.city['id'] }),
                 window.location.origin,
             )
             const currentUrl = new window.URL(window.location.href)

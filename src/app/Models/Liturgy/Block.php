@@ -36,6 +36,12 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
+/**
+ * Verwaltet einen liturgischen Baustein innerhalb eines Gottesdienstes.
+ *
+ * Ein Block fasst mehrere Elemente wie Lieder oder Texte zusammen und wird
+ * über die Sortierspalte in der vorgegebenen Reihenfolge ausgegeben.
+ */
 class Block extends Model
 {
     /** @var list<string> */

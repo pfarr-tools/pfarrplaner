@@ -30,25 +30,26 @@
     <div class="homescreen-configuration-tab">
         <div class="mb-3 p-1">
             <div v-if="thirdParty">
-                <form-group
+                <FormGroup
                     id="homeScreen"
+                    v-slot="field"
                     name="homeScreen"
                     input-id="homeScreenInput"
                     label="Startseite für diese Person"
-                    v-slot="field"
                 >
                     <select
                         :id="field.fieldId"
+                        v-model="mySettings.homeScreen"
                         name="homeScreen"
                         class="form-control"
-                        v-model="settings.homeScreen"
                         :aria-describedby="field.describedBy || undefined"
                     >
                         <option value="homescreen:configurable">
                             Konfigurierbare Startseite (Standard)
                         </option>
                         <optgroup
-                            v-for="(group, groupKey, groupIndex) in moduleGroups"
+                            v-for="(group, groupKey) in moduleGroups"
+                            :key="groupKey"
                             :label="
                                 groupKey == 'default'
                                     ? 'Oberste Menügruppe'
@@ -68,30 +69,30 @@
                             </template>
                         </optgroup>
                     </select>
-                </form-group>
+                </FormGroup>
             </div>
         </div>
         <div
+            v-if="mySettings.homeScreen == 'homescreen:configurable'"
             class="mb-3 p-1"
-            v-if="settings.homeScreen == 'homescreen:configurable'"
         >
             <hr />
-            <form-check
+            <FormCheck
+                v-model="mySettings.homeScreenConfig['wizardButtons']"
                 label="Schaltflächen für das schnelle Erstellen von Kasualien anzeigen"
-                v-model="settings.homeScreenConfig.wizardButtons"
             />
-            <form-check
+            <FormCheck
+                v-model="mySettings.homeScreenConfig['showReplacements']"
                 :label="
                     thirdParty
                         ? 'Aktuell von dieser Person vertretene Kolleg:innen anzeigen'
                         : 'Aktuell von mir vertretene Kolleg:innen anzeigen'
                 "
-                v-model="settings.homeScreenConfig.showReplacements"
             />
         </div>
         <div
+            v-if="mySettings.homeScreen == 'homescreen:configurable'"
             class="row"
-            v-if="settings.homeScreen == 'homescreen:configurable'"
         >
             <div class="col-md-9 pl-3">
                 <h3>Angezeigte Reiter</h3>
@@ -104,13 +105,13 @@
                         <div class="tab-block p-1 m-1 rounded-sm">
                             <div class="row">
                                 <div class="col-1">
-                                    <span class="mdi mdi-drag-horizontal"></span>
+                                    <span class="mdi mdi-drag-horizontal" />
                                 </div>
                                 <div class="col-9">
                                     <div class="text-bold">
-                                        {{ tab.config.title || availableTabs[tab.type]?.title }}
+                                        {{ tab.config.title || availableTabs[tab.type]?.['title'] }}
                                     </div>
-                                    <div>{{ availableTabs[tab.type]?.description }}</div>
+                                    <div>{{ availableTabs[tab.type]?.['description'] }}</div>
                                     <div v-if="tab.configVisible">
                                         <hr />
                                         <component
@@ -126,12 +127,12 @@
                                     <button
                                         v-if="hasConfiguration(tab)"
                                         class="btn btn-light btn-sm"
-                                        @click="toggleConfig(tabIndex)"
                                         :title="
                                             tab.configVisible
                                                 ? 'Konfiguration einklappen'
                                                 : 'Dieser Reiter kann weiter konfiguriert werden'
                                         "
+                                        @click="toggleConfig(tabIndex)"
                                     >
                                         <span
                                             :class="
@@ -139,14 +140,14 @@
                                                     ? 'mdi mdi-chevron-down'
                                                     : 'mdi mdi-chevron-right'
                                             "
-                                        ></span>
+                                        />
                                     </button>
                                     <button
                                         class="btn btn-sm btn-danger"
-                                        @click="deleteTab(tabIndex)"
                                         title="Reiter entfernen"
+                                        @click="deleteTab(tabIndex)"
                                     >
-                                        <span class="mdi mdi-delete"></span>
+                                        <span class="mdi mdi-delete" />
                                     </button>
                                 </div>
                             </div>
@@ -157,14 +158,15 @@
             <div class="col-md-3">
                 <h3>Hinzufügen</h3>
                 <div
+                    v-for="tab in availableTabs"
+                    :key="tab.type"
                     class="available-tab btn btn-light mb-1 text-start"
-                    v-for="(tab, tabIndex) in availableTabs"
                     @click="addTab(tab.type)"
                 >
                     <div class="text-bold">
-                        <span class="mdi mdi-toy-brick"></span> {{ tab.title }}
+                        <span class="mdi mdi-toy-brick" /> {{ tab['title'] }}
                     </div>
-                    <div>{{ tab.description }}</div>
+                    <div>{{ tab['description'] }}</div>
                 </div>
             </div>
         </div>
@@ -173,17 +175,30 @@
 
 <script>
 import draggable from 'vuedraggable'
-import NextServicesTabConfig from '../TabConfig/NextServicesTabConfig'
-import PredicantServicesTabConfig from '../TabConfig/PredicantServicesTabConfig'
-import BaptismsTabConfig from '../TabConfig/BaptismsTabConfig'
-import CasesTabConfig from '../TabConfig/CasesTabConfig'
-import FuneralsTabConfig from '../TabConfig/FuneralsTabConfig'
-import MissingEntriesTabConfig from '../TabConfig/MissingEntriesTabConfig'
-import StreamingTabConfig from '../TabConfig/StreamingTabConfig'
-import WeddingsTabConfig from '../TabConfig/WeddingsTabConfig'
-import FormCheck from '../../Ui/forms/FormCheck'
-import FormGroup from '../../Ui/forms/FormGroup'
+import NextServicesTabConfig from '../TabConfig/NextServicesTabConfig.vue'
+import PredicantServicesTabConfig from '../TabConfig/PredicantServicesTabConfig.vue'
+import BaptismsTabConfig from '../TabConfig/BaptismsTabConfig.vue'
+import CasesTabConfig from '../TabConfig/CasesTabConfig.vue'
+import FuneralsTabConfig from '../TabConfig/FuneralsTabConfig.vue'
+import MissingEntriesTabConfig from '../TabConfig/MissingEntriesTabConfig.vue'
+import StreamingTabConfig from '../TabConfig/StreamingTabConfig.vue'
+import WeddingsTabConfig from '../TabConfig/WeddingsTabConfig.vue'
+import FormCheck from '../../Ui/forms/FormCheck.vue'
+import FormGroup from '../../Ui/forms/FormGroup.vue'
 
+/**
+ * @typedef {{ type: string, config?: Record<string, unknown>, configVisible?: boolean, [key: string]: unknown }} HomeScreenTab
+ */
+
+/**
+ * @typedef {{ tabs?: unknown[], [key: string]: unknown }} HomeScreenTabsConfig
+ */
+
+/**
+ * @typedef {{ tabs: HomeScreenTab[], [key: string]: unknown }} NormalizedHomeScreenTabsConfig
+ */
+
+/** @type {Record<string, import('vue').Component>} */
 const TAB_CONFIGURATION_COMPONENTS = {
     nextServices: NextServicesTabConfig,
     predicantServices: PredicantServicesTabConfig,
@@ -195,6 +210,12 @@ const TAB_CONFIGURATION_COMPONENTS = {
     weddings: WeddingsTabConfig,
 }
 
+/**
+ * Kopiert die Konfiguration eines Startseitenreiters ohne geteilte Referenzen.
+ *
+ * @param {Record<string, unknown> | null | undefined} config Zu kopierende Konfiguration.
+ * @returns {Record<string, unknown>} Kopierte Konfiguration.
+ */
 function cloneConfig(config) {
     if (!config || typeof config !== 'object' || Array.isArray(config)) {
         return {}
@@ -203,6 +224,12 @@ function cloneConfig(config) {
     return { ...config }
 }
 
+/**
+ * Stellt sicher, dass die Startseitenkonfiguration eine Reiterliste enthält.
+ *
+ * @param {HomeScreenTabsConfig | null | undefined} config Zu normalisierende Konfiguration.
+ * @returns {NormalizedHomeScreenTabsConfig} Normalisierte Konfiguration.
+ */
 function normalizeHomeScreenTabsConfig(config) {
     if (!config || typeof config !== 'object' || Array.isArray(config)) {
         return { tabs: [] }
@@ -212,11 +239,11 @@ function normalizeHomeScreenTabsConfig(config) {
         config.tabs = []
     }
 
-    return config
+    return /** @type {NormalizedHomeScreenTabsConfig} */ (config)
 }
 
 export default {
-    name: 'homeScreenConfigurationTab',
+    name: 'HomeScreenConfigurationTab',
     components: {
         FormGroup,
         FormCheck,
@@ -230,37 +257,95 @@ export default {
         StreamingTabConfig,
         WeddingsTabConfig,
     },
-    props: [
-        'availableTabs',
-        'homeScreenTabsConfig',
-        'cities',
-        'locations',
-        'ministries',
-        'settings',
-        'thirdParty',
-        'moduleGroups',
-    ],
-    created() {
-        if (undefined === this.settings.homeScreen)
-            this.settings.homeScreen = 'homescreen:configurable'
-        if (undefined === this.settings.homeScreenConfig) this.settings.homeScreenConfig = {}
-        if (undefined === this.settings.homeScreenConfig.wizardButtons)
-            this.settings.homeScreenConfig.wizardButtons = false
-        if (undefined === this.settings.homeScreenConfig.showReplacements)
-            this.settings.homeScreenConfig.showReplacements = false
+    props: {
+        availableTabs: {
+            /** @type {import('vue').PropType<Record<string, HomeScreenTab>>} */
+            type: Object,
+
+            /**
+             * Liefert als Standardwert eine leere Tab-Konfiguration.
+             */
+            default: () => ({}),
+        },
+        homeScreenTabsConfig: {
+            /** @type {import('vue').PropType<HomeScreenTabsConfig | null>} */
+            type: Object,
+            default: null,
+        },
+        cities: {
+            type: Array,
+            /**
+             * Liefert als Standardwert eine leere Städteliste.
+             */
+            default: () => [],
+        },
+        locations: {
+            type: Array,
+            /**
+             * Liefert als Standardwert eine leere Ortliste.
+             */
+            default: () => [],
+        },
+        ministries: {
+            type: Object,
+            /**
+             * Liefert als Standardwert eine leere Ministeriumsübersicht.
+             */
+            default: () => ({}),
+        },
+        settings: {
+            /** @type {import('vue').PropType<Record<string, unknown>>} */
+            type: Object,
+            required: true,
+        },
+        thirdParty: {
+            /** @type {import('vue').PropType<boolean | string | null>} */
+            type: [Boolean, String],
+            default: false,
+        },
+        moduleGroups: {
+            type: Object,
+            /**
+             * Liefert als Standardwert eine leere Modulgruppenübersicht.
+             */
+            default: () => ({}),
+        },
     },
     data() {
+        const self = /** @type {{ normalizeTab: (tab: HomeScreenTab) => HomeScreenTab }} */ (
+            /** @type {unknown} */ (this)
+        )
         const tabsConfig = normalizeHomeScreenTabsConfig(this.homeScreenTabsConfig)
-        tabsConfig.tabs = tabsConfig.tabs.map((tab) => this.normalizeTab(tab))
+        tabsConfig.tabs = tabsConfig.tabs.map((tab) =>
+            self.normalizeTab(/** @type {HomeScreenTab} */ (tab)),
+        )
+
+        const mySettings =
+            /** @type {{ homeScreen?: string, homeScreenConfig: Record<string, any> }} */ ({
+                ...this.settings,
+                homeScreenConfig: { ...(this.settings['homeScreenConfig'] || {}) },
+            })
+        if (mySettings.homeScreen === undefined) mySettings.homeScreen = 'homescreen:configurable'
+        if (mySettings.homeScreenConfig['wizardButtons'] === undefined)
+            mySettings.homeScreenConfig['wizardButtons'] = false
+        if (mySettings.homeScreenConfig['showReplacements'] === undefined)
+            mySettings.homeScreenConfig['showReplacements'] = false
 
         return {
+            mySettings,
             myTabs: tabsConfig.tabs,
         }
     },
     methods: {
+        /**
+         * Ergänzt einen Reiter um Standardwerte und den Konfigurationszustand.
+         *
+         * @param {HomeScreenTab} tab Zu normalisierender Reiter.
+         * @returns {HomeScreenTab} Normalisierter Reiter.
+         */
         normalizeTab(tab) {
-            const defaultTab = this.availableTabs[tab.type] || {}
-            const defaultConfig = cloneConfig(defaultTab.config)
+            const defaultTab = this.availableTabs[tab.type]
+            const defaultConfig = cloneConfig(defaultTab?.config)
             const currentConfig = cloneConfig(tab.config)
 
             return {
@@ -272,24 +357,54 @@ export default {
                 configVisible: false,
             }
         },
+        /**
+         * Fügt einen neuen Reiter zur Startseitenkonfiguration hinzu.
+         *
+         * @param {string} tabType Typ des hinzuzufügenden Reiters.
+         * @returns {void}
+         */
         addTab(tabType) {
-            this.myTabs.push(
-                this.normalizeTab({
-                    type: tabType,
-                    config: this.availableTabs[tabType]?.config,
-                }),
-            )
+            /** @type {HomeScreenTab} */
+            const newTab = { type: tabType }
+            const defaultConfig = this.availableTabs[tabType]?.config
+            if (defaultConfig !== undefined) newTab.config = defaultConfig
+            this.myTabs.push(this.normalizeTab(newTab))
         },
+        /**
+         * Entfernt einen Reiter aus der Startseitenkonfiguration.
+         *
+         * @param {number} tabIndex Index des zu entfernenden Reiters.
+         * @returns {void}
+         */
         deleteTab(tabIndex) {
-            this.MyTabs = this.myTabs.splice(tabIndex, 1)
+            this.myTabs.splice(tabIndex, 1)
         },
+        /**
+         * Blendet die Konfiguration eines Reiters ein oder aus.
+         *
+         * @param {number} tabIndex Index des Reiters.
+         * @returns {void}
+         */
         toggleConfig(tabIndex) {
-            this.myTabs[tabIndex].configVisible = !this.myTabs[tabIndex].configVisible
+            const tab = this.myTabs[tabIndex]
+            if (tab) tab.configVisible = !tab.configVisible
             this.$forceUpdate()
         },
+        /**
+         * Prüft, ob ein Reiter zusätzliche Einstellungen bietet.
+         *
+         * @param {HomeScreenTab} tab Zu prüfender Reiter.
+         * @returns {boolean} Ob Einstellungen vorhanden sind.
+         */
         hasConfiguration(tab) {
             return !!this.configurationComponent(tab) && Object.keys(tab.config || {}).length > 0
         },
+        /**
+         * Ermittelt die Konfigurationskomponente für einen Reitertyp.
+         *
+         * @param {HomeScreenTab} tab Reiter mit dem gewünschten Typ.
+         * @returns {import('vue').Component | null} Passende Komponente oder null.
+         */
         configurationComponent(tab) {
             return TAB_CONFIGURATION_COMPONENTS[tab.type] || null
         },

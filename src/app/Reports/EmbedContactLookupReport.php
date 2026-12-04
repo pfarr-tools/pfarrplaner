@@ -41,6 +41,7 @@ use App\Models\Parish;
 use App\Models\Places\StreetRange;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\Factory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\View\View;
@@ -96,9 +97,9 @@ class EmbedContactLookupReport extends AbstractEmbedReport
             ]
         );
         /** @var array<int, string> $includeCities */
-        $includeCities = $request->get('includeCities');
+        $includeCities = $request->input('includeCities');
         $cities = implode(',', $includeCities);
-        $corsOrigin = $request->get('cors-origin');
+        $corsOrigin = $request->input('cors-origin');
         $report = $this->getKey();
 
         $url = route('report.embed', compact('report', 'cities', 'corsOrigin'));
@@ -116,24 +117,24 @@ class EmbedContactLookupReport extends AbstractEmbedReport
     public function embed(Request $request)
     {
         if ($request->has('city')) {
-            $cities = [$request->get('city')];
+            $cities = [$request->input('city')];
         } elseif ($request->has('resultCities')) {
-            $cities = $request->get('resultCities');
+            $cities = $request->input('resultCities');
         } else {
-            $cities = $request->get('cities');
+            $cities = $request->input('cities');
             if (! is_array($cities)) {
                 $cities = explode(',', is_string($cities) ? $cities : '');
             }
         }
 
-        $street = $request->get('street', '');
+        $street = $request->input('street', '');
         $street = is_string($street) ? $street : '';
-        $number = $request->get('number', '');
+        $number = $request->input('number', '');
         $number = is_string($number) ? $number : '';
 
         $streetRanges = StreetRange::whereHas(
             'parish',
-            function ($query) use ($cities) {
+            function (Builder $query) use ($cities) {
                 $query->whereIn('parishes.city_id', $cities);
             }
         )->get();
@@ -147,25 +148,25 @@ class EmbedContactLookupReport extends AbstractEmbedReport
         ksort($streets);
 
         $randomId = uniqid();
-        $corsOrigin = $request->get('cors-origin');
+        $corsOrigin = $request->input('cors-origin');
         $report = $this->getKey();
 
-        $parish = false;
+        $resolvedParish = null;
         if ($request->has('parish')) {
-            $parishId = $request->get('parish');
-            $parish = Parish::findOrFail(is_numeric($parishId) ? (int) $parishId : 0);
+            $parishId = $request->input('parish');
+            $resolvedParish = Parish::findOrFail(is_numeric($parishId) ? (int) $parishId : 0);
         } elseif (($street != '') && ($number != '')) {
-            $parish = Parish::byAddress($street, (int) $number)->inCities($cities)->first();
-        } elseif ($request->cookie('parish')) {
-            $parish = Parish::findOrFail((int) $request->cookie('parish'));
+            $resolvedParish = Parish::byAddress($street, (int) $number)->inCities($cities)->first();
+        } elseif ((bool) $request->cookie('parish')) {
+            $resolvedParish = Parish::findOrFail((int) $request->cookie('parish'));
         }
 
         $url = route('report.embed', compact('report', 'corsOrigin'));
         $report = $this->getKey();
 
-        if ($parish === null) {
+        if ($resolvedParish === null) {
             $randomId = uniqid();
-            $corsOrigin = $request->get('cors-origin');
+            $corsOrigin = $request->input('cors-origin');
 
             return $this->renderView('render', compact('url', 'randomId'));
         }
@@ -174,12 +175,19 @@ class EmbedContactLookupReport extends AbstractEmbedReport
         $response = response()
             ->view(
                 $this->getViewName('embed'),
-                compact('cities', 'street', 'number', 'streets', 'randomId', 'url', 'parish', 'report')
+                [
+                    'cities' => $cities,
+                    'street' => $street,
+                    'number' => $number,
+                    'streets' => $streets,
+                    'randomId' => $randomId,
+                    'url' => $url,
+                    'parish' => $resolvedParish,
+                    'report' => $report,
+                ]
             );
 
-        if ($parish !== false) {
-            $response->withCookie('parish', $parish->id);
-        }
+        $response->withCookie('parish', $resolvedParish->id);
 
         return $response;
     }

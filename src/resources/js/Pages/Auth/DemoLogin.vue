@@ -38,7 +38,9 @@
                     />
                 </div>
                 <div class="col-md-8 col-lg-6 col-xl-4 offset-xl-1">
-                    <h1 class="ps-0 pl-0 ms-0 ms-0 mb-4">{{ layout.appName }}</h1>
+                    <h1 class="ps-0 pl-0 ms-0 ms-0 mb-4">
+                        {{ layout.appName }}
+                    </h1>
                     <p>
                         Diese Demoversion wird aus anonymisierten Daten einer realen Installation
                         genutzt und bietet dadurch Einblicke in die Verwendung des Dienstes. Ein
@@ -46,23 +48,23 @@
                         einfach unten aus.
                     </p>
                     <form
-                        method="POST"
                         id="loginForm"
-                        @submit.prevent.stop="submit"
+                        method="POST"
                         novalidate
+                        @submit.prevent.stop="submit"
                     >
-                        <form-csrf-token />
+                        <FormCsrfToken />
                         <!-- Email input -->
-                        <form-group label="E-Mailadresse">
+                        <FormGroup label="E-Mailadresse">
                             <select
                                 id="demoUsers"
+                                v-model="form.email"
                                 name="email"
                                 class="form-control"
-                                v-model="form.email"
                                 aria-describedby="demoUsersHelp"
                             >
                                 <option
-                                    v-for="user in users"
+                                    v-for="user in demoUsers"
                                     :key="user.email"
                                     :value="user.email"
                                 >
@@ -76,10 +78,10 @@
                                 class="form-text text-muted"
                                 >Wähle den gewünschten Demo-Benutzer aus.</small
                             >
-                        </form-group>
+                        </FormGroup>
                         <div
-                            class="text-end text-lg-start mt-4 pt-2"
                             :key="attempts"
+                            class="text-end text-lg-start mt-4 pt-2"
                         >
                             <button
                                 type="submit"
@@ -91,7 +93,7 @@
                             </button>
                         </div>
                     </form>
-                    <donation-notice class="mt-4 pt-3 border-top" />
+                    <DonationNotice class="mt-4 pt-3 border-top" />
                 </div>
             </div>
         </div>
@@ -115,7 +117,7 @@
                     href="https://pfarr.tools"
                     class="text-white"
                 >
-                    <i class="fa fa-wrench"></i> pfarr.tools
+                    <i class="fa fa-wrench" /> pfarr.tools
                 </a>
             </div>
             <!-- Right -->
@@ -128,32 +130,62 @@ import FormCsrfToken from '../../components/Ui/forms/FormCsrfToken.vue'
 import FormGroup from '../../components/Ui/forms/FormGroup.vue'
 import DonationNotice from '../../components/Ui/DonationNotice.vue'
 
+/** @typedef {{ email: string, name: string, title?: string }} DemoUser */
+/** @typedef {{ email: string, remember: boolean, _token?: string }} DemoLoginForm */
+
+/**
+ * Liefert ein leeres Array als Standardwert für Options-Properties.
+ *
+ * @returns {Array<unknown>} Ein neues, leeres Array.
+ */
+const emptyArrayDefault = () => []
+
 export default {
     name: 'Login',
     components: { DonationNotice, FormCsrfToken, FormGroup },
-    props: ['users'],
-    computed: {
-        layout() {
-            return this.$page.props
+    props: {
+        users: {
+            /** @type { import('vue').PropType<unknown[]> } */
+            type: Array,
+            default: emptyArrayDefault,
         },
     },
     data() {
+        const users = /** @type {DemoUser[]} */ (this.users || [])
         return {
             csrf: null,
             dev: this.$page.props.dev,
             attempts: 0,
             loggingIn: false,
-            form: {
-                email: this.users?.[0]?.email || '',
+            form: /** @type {DemoLoginForm} */ ({
+                email: users[0]?.email || '',
                 remember: false,
-            },
+            }),
         }
     },
+    computed: {
+        /**
+         * Liefert die für die Anmeldung auswählbaren Demo-Benutzer.
+         *
+         * @returns {DemoUser[]} Liste der Demo-Benutzer.
+         */
+        demoUsers() {
+            return /** @type {DemoUser[]} */ (this.users || [])
+        },
+        layout() {
+            return this.$page.props
+        },
+    },
     methods: {
+        /**
+         * Holt ein frisches CSRF-Token und meldet den gewählten Demo-Benutzer an.
+         *
+         * @returns {void}
+         */
         submit() {
             if (this.loggingIn) return
             this.loggingIn = true
-            axios.get(route('csrf.keepalive')).then((response) => {
+            window.axios.get(route('csrf.keepalive')).then((response) => {
                 this.form._token = response.data.token
                 this.$inertia.post(
                     route('login.demo'),

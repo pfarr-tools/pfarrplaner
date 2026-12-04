@@ -26,7 +26,11 @@
   - along with this program.  If not, see <http://www.gnu.org/licenses/>.
   -->
 
-<template></template>
+<template>
+    <div class="sermon-select">
+        <slot />
+    </div>
+</template>
 
 <script>
 export default {

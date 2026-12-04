@@ -1,11 +1,21 @@
 import { NameService } from '@/libraries/NameService.js'
 
 describe('NameService — comma format ("Last, First")', () => {
-    const ns = new NameService('Fischer, Christoph')
-    it('parses first name', () => expect(ns.first).toBe('Christoph'))
-    it('parses last name', () => expect(ns.last).toBe('Fischer'))
-    it('builds full name', () => expect(ns.name).toBe('Christoph Fischer'))
-    it('builds split array [last, first]', () => expect(ns.split).toEqual(['Fischer', 'Christoph']))
+    it('parses first name', () =>
+        expect(new NameService('Fischer, Christoph').first).toBe('Christoph'))
+    it('parses last name', () => expect(new NameService('Fischer, Christoph').last).toBe('Fischer'))
+    it('builds full name', () =>
+        expect(new NameService('Fischer, Christoph').name).toBe('Christoph Fischer'))
+    it('builds split array [last, first]', () => {
+        expect(new NameService('Fischer, Christoph').split).toEqual(['Fischer', 'Christoph'])
+    })
+
+    it('trims whitespace around both comma-separated names', () => {
+        const paddedName = new NameService('  Fischer  ,  Christoph  ')
+
+        expect(paddedName.first).toBe('Christoph')
+        expect(paddedName.last).toBe('Fischer')
+    })
 })
 
 describe('NameService — space format ("First Last")', () => {
@@ -30,5 +40,16 @@ describe('NameService — spokenName override', () => {
     })
     it('keeps last name unchanged', () => {
         expect(new NameService('Fischer, Christoph', 'Chris').last).toBe('Fischer')
+    })
+})
+
+describe('NameService — empty display name', () => {
+    it.each([null, undefined, ''])('keeps %s as an empty name', (displayName) => {
+        const name = new NameService(displayName)
+
+        expect(name.first).toBe('')
+        expect(name.last).toBe('')
+        expect(name.name).toBe(' ')
+        expect(name.split).toEqual(['', ''])
     })
 })

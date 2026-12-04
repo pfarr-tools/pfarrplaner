@@ -46,6 +46,13 @@ use PhpOffice\PhpWord\Style\Language;
 use PhpOffice\PhpWord\Style\Tab;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
+/**
+ * Basisklasse für erzeugte Word-Dokumente.
+ *
+ * Initialisiert PhpWord mit den zentral konfigurierten Standardstilen und einem Abschnitt,
+ * legt deutsche Spracheinstellungen fest und bietet Zugriff auf Dokument und Abschnitt
+ * sowie den Download des fertigen DOCX. Layout und Stile können von Unterklassen angepasst werden.
+ */
 class DefaultWordDocument
 {
     /** @var PhpWord Word document initialized by the constructor. */
@@ -199,21 +206,41 @@ class DefaultWordDocument
 
     // SETTERS
 
+    /**
+     * Liefert das PhpWord-Dokument, an dem Text und Stile gesetzt werden.
+     *
+     * @return PhpWord Aktives Word-Dokument.
+     */
     public function getPhpWord(): PhpWord
     {
         return $this->phpWord;
     }
 
+    /**
+     * Ersetzt das Word-Dokument durch ein bereits vorbereitetes Exemplar.
+     *
+     * @param  PhpWord  $phpWord  Dokument, das künftig für Änderungen verwendet wird.
+     */
     public function setPhpWord(PhpWord $phpWord): void
     {
         $this->phpWord = $phpWord;
     }
 
+    /**
+     * Liefert den Abschnitt, in den Inhalte eingefügt werden.
+     *
+     * @return Section Aktiver Dokumentabschnitt.
+     */
     public function getSection(): Section
     {
         return $this->section;
     }
 
+    /**
+     * Ersetzt den aktiven Dokumentabschnitt.
+     *
+     * @param  Section  $section  Abschnitt, in den künftig Inhalte geschrieben werden.
+     */
     public function setSection(Section $section): void
     {
         $this->section = $section;
@@ -246,7 +273,7 @@ class DefaultWordDocument
                     $textRun->addText($item, $block[1] ?? []);
                     $ct++;
                 }
-                if (isset($block[2]) && $block[2]) {
+                if (isset($block[2]) && (bool) $block[2]) {
                     $textRun->addTextBreak();
                 }
             }
@@ -353,12 +380,12 @@ class DefaultWordDocument
             } else {
                 preg_match('/\[(.*)?]/', $paragraph, $matches);
                 $keyWord = '';
-                if (count($matches)) {
+                if (count($matches) > 0) {
                     $keyWord = $matches[1] ?? '';
                     $paragraph = trim(str_replace('['.$keyWord.']', '', $paragraph));
                     $paragraph = strtr($paragraph, ["\r" => '', "\n" => '', '>>' => "\t"]);
                 }
-                if (trim($keyWord) && ($keyWord == $this->recipient)) {
+                if (trim($keyWord) !== '' && $this->recipient !== null && $keyWord === $this->recipient) {
                     // highlight for current recipient
                     $textRun->addText(
                         $keyWord."\t",
@@ -367,7 +394,7 @@ class DefaultWordDocument
                 } else {
                     $textRun->addText($keyWord."\t", ['size' => 8, 'italic' => true, 'bold' => false]);
                 }
-                if (trim($paragraph)) {
+                if (trim($paragraph) !== '') {
                     $this->renderWithLineBreaks($textRun, $paragraph, $fontOption);
                 }
             }
@@ -416,7 +443,7 @@ class DefaultWordDocument
             $text .= self::extractTextWithBreaksFromDomNode($childNode);
         }
 
-        if (in_array($node->nodeName, ['p', 'div', 'blockquote', 'li', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6'])) {
+        if (in_array($node->nodeName, ['p', 'div', 'blockquote', 'li', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6'], true)) {
             $text = trim($text);
             if ($text === '') {
                 return '';

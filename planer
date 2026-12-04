@@ -6,6 +6,28 @@ cd "$ROOT"
 source "$ROOT/scripts/quality-files.sh"
 
 compose() { docker compose -f "$ROOT/compose.yaml" "$@"; }
+format_root_sources() {
+  local operation="$1"
+  local prettier_arguments=()
+  local volume_arguments=()
+  local file
+  local root_format_files="${ROOT_FORMAT_FILES:-$(git diff --name-only HEAD; git ls-files --others --exclude-standard)}"
+  while IFS= read -r file; do
+    [[ "$file" == src/* || "$file" == /* || "$file" == ../* || "$file" == */../* \
+      || ! "$file" =~ \.(ya?ml|m?js)$ || ! -f "$ROOT/$file" ]] && continue
+    prettier_arguments+=("/workspace/$file")
+    if [[ "$operation" == write ]]; then
+      volume_arguments+=(--volume "$ROOT/$file:/workspace/$file")
+    else
+      volume_arguments+=(--volume "$ROOT/$file:/workspace/$file:ro")
+    fi
+  done < <(printf '%s\n' "$root_format_files" | sort -u)
+  ((${#prettier_arguments[@]})) || return 0
+  local prettier_flag=--check
+  [[ "$operation" == write ]] && prettier_flag=--write
+  compose run --rm "${volume_arguments[@]}" vite npx prettier "$prettier_flag" \
+    --config /app/.prettierrc.json "${prettier_arguments[@]}"
+}
 repair_dev_query_log_permissions() {
   compose exec -T -u 0 app sh -c \
     'if [ -e storage/logs/query.log ]; then chmod 666 storage/logs/query.log; fi'
@@ -41,10 +63,26 @@ Entwicklung:
   ./planer dev shell
   ./planer dev artisan <Befehl>
   ./planer dev test [Datei|Verzeichnis] [Testoptionen]
+  ./planer dev test:mariadb [Datei ...]
+  ./planer dev test:e2e [Playwright-Optionen]
+  ./planer dev coverage:php
+  ./planer dev migration:test
+  ./planer dev backup:restore:test
+  ./planer dev deployment:smoke [Basis-URL]
+  ./planer dev performance:check
+  ./planer dev documents:check
+  ./planer dev octane:check
+  ./planer dev octane:integration:check
+  ./planer dev secrets:check
+  ./planer dev security:semgrep
+  ./planer dev security:trivy
+  ./planer dev security:zap
+  ./planer dev workflows:check
+  ./planer dev a11y:check
   ./planer dev composer <Befehl>
   ./planer dev npm <Befehl>
   ./planer dev pint <Optionen>
-  ./planer dev format|format:check|analyse|taint:check|docs:check|lint|quality
+  ./planer dev format|format:check|analyse|taint:check|architecture:check|typecheck|security:audit|security:semgrep|security:trivy|security:zap|secrets:check|workflows:check|docs:check|lint|lint:fix|deadcode:check|coverage:check|coverage:php|mutation:check|complexity:check|duplication:check|quality
   ./planer dev fresh --force
   ./planer dev manual build|dusk|site|all|deploy|source-publish
   ./planer dev manual:build|manual:dusk|manual:site|manual:all|manual:deploy|manual:source-publish
@@ -129,31 +167,100 @@ EOF
         -e PUSHER_APP_ID=1 \
         -e PUSHER_APP_KEY=testing-key \
         -e PUSHER_APP_SECRET=testing-secret \
+        -e PFARRPLANER_UPDATE_PDF_BASELINE="${PFARRPLANER_UPDATE_PDF_BASELINE:-0}" \
         app php artisan test "$@" || test_status=$?
       repair_dev_query_log_permissions
       return "$test_status"
       ;;
+    test:mariadb) "$ROOT/scripts/mariadb-test.sh" "$@" ;;
+    test:e2e) "$ROOT/scripts/e2e-test.sh" "$@" ;;
+    coverage:php)
+      repair_dev_query_log_permissions
+      compose exec \
+        --user www-data \
+        -e APP_ENV=testing \
+        -e DB_CONNECTION=sqlite \
+        -e DB_DATABASE=:memory: \
+        -e APP_KEY='base64:MTIzNDU2Nzg5MDEyMzQ1Njc4OTAxMjM0NTY3ODkwMTI=' \
+        -e DATABASE_KEY='base64:MTIzNDU2Nzg5MDEyMzQ1Njc4OTAxMjM0NTY3ODkwMTI=' \
+        -e APP_NAME='Pfarrplaner' \
+        -e PUSHER_APP_ID=1 \
+        -e PUSHER_APP_KEY=testing-key \
+        -e PUSHER_APP_SECRET=testing-secret \
+        app sh -lc 'mkdir -p storage/app/php-coverage storage/framework/testing/phpunit-cache && php -d pcov.enabled=1 -d pcov.directory=/var/www/html/app vendor/bin/phpunit --cache-directory=storage/framework/testing/phpunit-cache --coverage-text=storage/app/php-coverage/summary.txt --only-summary-for-coverage-text --coverage-clover=storage/app/php-coverage/clover.xml --coverage-html=storage/app/php-coverage/html && php scripts/check-php-coverage.php storage/app/php-coverage/clover.xml' \
+        || { local coverage_status=$?; repair_dev_query_log_permissions; return "$coverage_status"; }
+      repair_dev_query_log_permissions
+      ;;
     composer) compose exec --user www-data app composer "$@" ;;
     npm) compose run --rm vite npm "$@" ;;
     pint) compose exec --user www-data app ./vendor/bin/pint "$@" ;;
-    format) compose exec --user www-data app composer format; compose run --rm vite npm run format ;;
+    format)
+      compose exec --user www-data app composer format
+      compose run --rm vite npm run format
+      format_root_sources write
+      ;;
     format:check)
       compose exec --user www-data app composer format:check
       compose run --rm vite npm run format:check
       compose run --rm vite npm run format:blade:check
+      format_root_sources check
       ;;
     analyse) compose exec --user www-data app composer analyse ;;
     taint:check) compose exec --user www-data app composer taint:check ;;
+    typecheck) compose run --rm vite npm run typecheck ;;
+    architecture:check) run_dev test tests/Architecture --no-browser --no-js ;;
+    migration:test)
+      run_dev test tests/Unit/Database/MigrationConventionsTest.php --no-browser --no-js
+      run_dev test tests/Feature/MigrationIntegrityTest.php --no-browser --no-js
+      run_dev test tests/Feature/MigrationUpgradeFeatureTest.php --no-browser --no-js
+      ;;
+    backup:restore:test) "$ROOT/scripts/backup-restore-test.sh" ;;
+    deployment:smoke) "$ROOT/scripts/deployment-smoke-test.sh" "$@" ;;
+    performance:check) "$ROOT/scripts/performance-test.sh" ;;
+    documents:check)
+      run_dev test tests/Unit/Documents/GeneratedDocumentValidationUnitTest.php --no-browser --no-js
+      run_dev test tests/Unit/Quality/OpenXmlConformanceValidatorTest.php --no-browser --no-js
+      run_dev test tests/Unit/PowerPointUnitTest.php --no-browser --no-js
+      run_dev test tests/Unit/IcsTextUnitTest.php --no-browser --no-js
+      run_dev test tests/Feature/GeneratedPdfDocumentValidationFeatureTest.php --no-browser --no-js
+      run_dev test tests/Feature/GeneratedPdfVisualRegressionFeatureTest.php --no-browser --no-js
+      run_dev test tests/Feature/SongPPTLiturgySheetFeatureTest.php --no-browser --no-js
+      run_dev test tests/Feature/ICalFeatureTest.php --no-browser --no-js
+      ;;
+    octane:check)
+      run_dev test tests/Unit/Configuration/OctaneConfigurationUnitTest.php --no-browser --no-js
+      run_dev test tests/Feature/OctaneStateIsolationFeatureTest.php --no-browser --no-js
+      run_dev test tests/Unit/Configuration/OctaneStaticStateAuditTest.php --no-browser --no-js
+      run_dev test tests/Feature/OctaneUserIsolationFeatureTest.php --no-browser --no-js
+      ;;
+    octane:integration:check) "$ROOT/scripts/octane-integration-test.sh" "$@" ;;
+    security:audit) "$ROOT/scripts/security-audit.sh" ;;
+    security:semgrep) compose run --rm --no-deps semgrep ;;
+    security:trivy) "$ROOT/scripts/security-trivy.sh" ;;
+    security:zap) "$ROOT/scripts/security-zap.sh" ;;
+    secrets:check) compose run --rm --no-deps gitleaks ;;
+    workflows:check)
+      compose run --rm --no-deps actionlint
+      compose run --rm --no-deps zizmor
+      ;;
     docs:check)
       compose exec --user www-data app composer docs:check
       compose run --rm vite npm run docs:check
       ;;
+    a11y:check) compose exec --user www-data app composer a11y:check ;;
     lint) compose run --rm vite npm run lint ;;
+    lint:fix) compose run --rm --user node vite npm run lint:fix ;;
+    deadcode:check) compose run --rm -T vite npm run knip ;;
+    coverage:check) compose run --rm -T vite npm run coverage:check ;;
+    mutation:check) compose run --rm -T vite npm run mutation:check ;;
     quality)
-      local quality_files=''
-      quality_files="$(git diff --name-only "${QUALITY_BASE_REF:-origin/main}...HEAD" 2>/dev/null || git diff --name-only HEAD~1)"
-      quality_files+=$'\n'"$(git diff --name-only HEAD)"
-      quality_files+=$'\n'"$(git ls-files --others --exclude-standard)"
+      local changed_quality_files=''
+      changed_quality_files="$(git diff --name-only "${QUALITY_BASE_REF:-origin/main}...HEAD" 2>/dev/null || git diff --name-only HEAD~1)"
+      changed_quality_files+=$'\n'"$(git diff --name-only HEAD)"
+      changed_quality_files+=$'\n'"$(git ls-files --others --exclude-standard)"
+      local root_format_quality_files=''
+      root_format_quality_files="$(printf '%s\n' "$changed_quality_files" | sed '/^$/d' | awk '!/^src\// && /\.(yaml|yml|js|mjs)$/')"
+      local quality_files="$changed_quality_files"
       quality_files="$(printf '%s\n' "$quality_files" | sed '/^$/d; s#^src/##' | while IFS= read -r file; do
         if [[ -f "$ROOT/src/$file" ]]; then
           printf '%s\n' "$file"
@@ -163,18 +270,32 @@ EOF
       format_quality_files="$(quality_format_files "$quality_files")"
       local js_quality_files=''
       js_quality_files="$(quality_js_files "$format_quality_files")"
-      QUALITY_FILES="$format_quality_files" run_dev format:check
+      ROOT_FORMAT_FILES="$root_format_quality_files" QUALITY_FILES="$format_quality_files" run_dev format:check
       run_dev analyse
       run_dev taint:check
+      run_dev architecture:check
       QUALITY_FILES="$js_quality_files" run_dev docs:check
+      run_dev workflows:check
+      run_dev a11y:check
       QUALITY_FILES="$js_quality_files" run_dev lint
+      run_dev deadcode:check
+      compose run --rm vite npm run typecheck
+      run_dev security:semgrep
+      run_dev security:trivy
+      run_dev security:audit
+      run_dev secrets:check
       run_dev complexity:check
       compose run --rm vite npm run build
       repair_dev_build_permissions
       run_dev test --no-js --no-browser
       compose run --rm vite npm run test:js:run
+      run_dev coverage:check
       ;;
-    complexity:check) compose exec --user www-data app composer complexity:check ;;
+    complexity:check)
+      compose exec --user www-data app composer complexity:check
+      compose exec --user www-data app composer duplication:check
+      ;;
+    duplication:check) compose exec --user www-data app composer duplication:check ;;
     manual) PLANER_MANUAL_DEV=1 exec "$ROOT/scripts/manual.sh" "${1:-help}" "${@:2}" ;;
     manual:build) PLANER_MANUAL_DEV=1 exec "$ROOT/scripts/manual.sh" build "$@" ;;
     manual:dusk) PLANER_MANUAL_DEV=1 exec "$ROOT/scripts/manual.sh" dusk "$@" ;;
@@ -229,7 +350,7 @@ run_production() {
       ;;
     install|bootstrap) exec "$ROOT/scripts/bootstrap.sh" "$@" ;;
     help|--help|-h) usage ;;
-  test|composer|npm|pint|format|format:check|analyse|taint:check|docs:check|lint|quality|complexity:check|fresh)
+  test|test:mariadb|test:e2e|coverage:php|composer|npm|pint|format|format:check|analyse|taint:check|architecture:check|migration:test|backup:restore:test|deployment:smoke|performance:check|documents:check|octane:check|octane:integration:check|typecheck|security:audit|security:semgrep|security:trivy|security:zap|secrets:check|workflows:check|docs:check|a11y:check|lint|lint:fix|deadcode:check|coverage:check|mutation:check|quality|complexity:check|duplication:check|fresh)
       echo "Fehler: '$command' ist ein Entwicklungsbefehl. Verwende ./planer dev $command ..." >&2
       exit 2
       ;;

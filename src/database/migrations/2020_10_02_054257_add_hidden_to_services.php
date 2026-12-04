@@ -32,6 +32,9 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
+/**
+ * Fügt Gottesdienste ein Schalterfeld hinzu, mit dem Einträge vor der Veröffentlichung verborgen werden können.
+ */
 class AddHiddenToServices extends Migration
 {
     /**

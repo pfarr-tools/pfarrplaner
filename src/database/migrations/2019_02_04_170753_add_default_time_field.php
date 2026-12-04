@@ -46,8 +46,7 @@ class AddDefaultTimeField extends Migration
     {
         Schema::table(
             'locations',
-            function ($table) {
-                /** @var Blueprint $table */
+            function (Blueprint $table) {
                 $table->time('default_time')->nullable();
             }
         );
@@ -62,8 +61,7 @@ class AddDefaultTimeField extends Migration
     {
         Schema::table(
             'locations',
-            function ($table) {
-                /** @var Blueprint $table */
+            function (Blueprint $table) {
                 $table->dropColumn('default_time');
             }
         );

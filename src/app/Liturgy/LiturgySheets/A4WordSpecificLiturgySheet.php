@@ -90,7 +90,7 @@ class A4WordSpecificLiturgySheet extends AbstractLiturgySheet
      */
     public function render(Service $service)
     {
-        if (! $this->config['includeTexts']) {
+        if (! (bool) $this->config['includeTexts']) {
             $this->config['includeAllTexts']
                 = $this->config['includeAdditionalHeaders']
                 = $this->config['includeSongTexts']
@@ -98,7 +98,7 @@ class A4WordSpecificLiturgySheet extends AbstractLiturgySheet
                 = 0;
         }
 
-        if ($this->config['includeAllTexts']) {
+        if ((bool) $this->config['includeAllTexts']) {
             $this->config['includeAdditionalHeaders'] = 1;
         }
 
@@ -111,7 +111,7 @@ class A4WordSpecificLiturgySheet extends AbstractLiturgySheet
         $recipientsConfig = $this->config['recipients'] ?? [];
         $recipients = $this->normalizeRecipients(array_values(is_array($recipientsConfig) ? $recipientsConfig : []));
 
-        if (count($recipients)) {
+        if (count($recipients) > 0) {
             $first = true;
             foreach ($recipients as $recipient) {
                 $this->currentRecipient = $recipient;
@@ -122,28 +122,29 @@ class A4WordSpecificLiturgySheet extends AbstractLiturgySheet
                 $first = false;
                 $this->renderLiturgyTable($doc, $recipient);
 
-                if ($this->config['includeTexts']) {
+                if ((bool) $this->config['includeTexts']) {
                     // collect items for this user
                     $items = [];
                     $hasHeader = false;
                     foreach ($this->service->liturgyBlocks as $block) {
                         foreach ($block->items as $item) {
-                            if ($this->config['includeAllTexts'] || in_array(
+                            if ((bool) $this->config['includeAllTexts'] || in_array(
                                 $recipient,
-                                $item->recipients()
-                            ) || $this->config['includeAdditionalHeaders']) {
+                                $item->recipients(),
+                                true
+                            ) || (bool) $this->config['includeAdditionalHeaders']) {
                                 if (! $hasHeader) {
                                     $doc->getSection()->addTitle('Texte für '.$recipient, 1);
                                     $hasHeader = true;
                                 }
                                 $doc->getSection()->addTitle($item->title, 2);
-                                if ($this->config['includeAllTexts'] && in_array($recipient, $item->recipients())) {
+                                if ((bool) $this->config['includeAllTexts'] && in_array($recipient, $item->recipients(), true)) {
                                     $doc->getSection()->addText($recipient, ['italic' => true, 'fgColor' => 'yellow']);
                                 }
                             }
-                            if ($this->config['includeAllTexts']
-                                || in_array($recipient, $item->recipients())
-                                || ($this->config['includeSongTexts'] && (in_array($item->data_type, ['song', 'psalm']
+                            if ((bool) $this->config['includeAllTexts']
+                                || in_array($recipient, $item->recipients(), true)
+                                || ((bool) $this->config['includeSongTexts'] && (in_array($item->data_type, ['song', 'psalm'], true
                                 )))) {
                                 if (method_exists($this, ($method = 'render'.ucfirst($item->data_type.'Item')))) {
                                     $this->$method($doc, $item);
@@ -171,7 +172,7 @@ class A4WordSpecificLiturgySheet extends AbstractLiturgySheet
     {
         return collect($recipients)
             ->flatten()
-            ->filter(static fn ($recipient): bool => is_string($recipient) && trim($recipient) !== '')
+            ->filter(static fn (mixed $recipient): bool => is_string($recipient) && trim($recipient) !== '')
             ->map(static fn (string $recipient): string => trim($recipient))
             ->unique()
             ->values()
@@ -196,11 +197,11 @@ class A4WordSpecificLiturgySheet extends AbstractLiturgySheet
                       .$this->service->locationText(), $docConfig['styles']['fonts']['titles'][1] ?? []);
         $doc->getSection()->addTitle($run, 0);
 
-        if (! $this->config['includeTable']) {
+        if (! (bool) $this->config['includeTable']) {
             return;
         }
 
-        if ($recipient) {
+        if ($recipient !== '') {
             $doc->renderNormalText('Ablaufplan für '.$recipient, ['italic' => true], true);
         }
 
@@ -249,7 +250,9 @@ class A4WordSpecificLiturgySheet extends AbstractLiturgySheet
      */
     public function getFileTitle(): string
     {
-        return 'Gottesdienst'.(($this->service) && ($this->service->sermon) ? ' - '.$this->service->sermon->title : '');
+        $sermon = $this->service?->sermon;
+
+        return 'Gottesdienst'.($sermon !== null && $sermon->title !== null ? ' - '.$sermon->title : '');
     }
 
     /**
@@ -300,7 +303,7 @@ class A4WordSpecificLiturgySheet extends AbstractLiturgySheet
     protected function renderFreetextItemRow(DefaultWordDocument $doc, Table $table, Item $item)
     {
         $text = '';
-        if ($item->data['description']) {
+        if ((bool) $item->data['description']) {
             /** @var FreetextItemHelper $helper */
             $helper = $item->getHelper();
             $text = Replacement::replaceAll($helper->getText(), $this->service);
@@ -379,7 +382,7 @@ class A4WordSpecificLiturgySheet extends AbstractLiturgySheet
      */
     protected function renderFreetextItem(DefaultWordDocument $doc, Item $item)
     {
-        if (! $item->data['description']) {
+        if (! (bool) $item->data['description']) {
             return;
         }
         /** @var FreetextItemHelper $helper */
@@ -399,16 +402,17 @@ class A4WordSpecificLiturgySheet extends AbstractLiturgySheet
         if ($this->service->sermon === null) {
             $doc->renderNormalText('Für diesen Gottesdienst wurde noch keine Predigt angelegt.', ['italic' => true]);
         } else {
-            if (! $this->service->sermon->text) {
+            $sermonText = $this->service->sermon->text;
+            if (! is_string($sermonText) || $sermonText === '') {
                 return;
             }
-            $text = strtr($this->service->sermon->text, [
+            $text = strtr($sermonText, [
                 '<h1>' => '<h3>', '</h1>' => '</h3>',
                 '<h2>' => '<h4>', '</h2>' => '</h4>',
             ]);
             $dom = DefaultWordDocument::createDomDocumentFromHtml($text);
             $body = $dom->getElementsByTagName('body')->item(0);
-            if (! $body) {
+            if ($body === null) {
                 return;
             }
             $nodes = [];
@@ -428,7 +432,7 @@ class A4WordSpecificLiturgySheet extends AbstractLiturgySheet
                         Html::addHtml($section, '<body>'.str_replace('<br>', '<br />', $html).'</body>');
                     }
                 }
-                $nodes[] = $node->nodeName.' -> '.$node->nodeValue;
+                $nodes[] = $node->nodeName.' -> '.($node->nodeValue ?? '');
             }
         }
     }
@@ -444,7 +448,7 @@ class A4WordSpecificLiturgySheet extends AbstractLiturgySheet
     {
         $psalm = $item->data['psalm'] ?? null;
         $text = is_array($psalm) ? ($psalm['text'] ?? null) : null;
-        if (! is_scalar($text) || ! $text) {
+        if (! is_scalar($text) || ! (bool) $text) {
             return;
         }
         /** @var PsalmItemHelper $helper */
@@ -472,24 +476,24 @@ class A4WordSpecificLiturgySheet extends AbstractLiturgySheet
         $songDetails = $song['song'] ?? null;
         $songDetails = is_array($songDetails) ? $songDetails : [];
         $copyrights = $songDetails['copyrights'] ?? null;
-        if (is_scalar($copyrights) && $copyrights) {
+        if (is_scalar($copyrights) && (bool) $copyrights) {
             $doc->renderNormalText((string) $copyrights, ['size' => 8]);
         }
-        if (! $this->config['includeSongTexts']) {
+        if (! (bool) $this->config['includeSongTexts']) {
             return;
         }
 
         $refrain = $songDetails['refrain'] ?? '';
         $refrain = is_scalar($refrain) ? (string) $refrain : '';
         foreach ($helper->getActiveVerses() as $verse) {
-            if ($verse['refrain_before']) {
+            if ((bool) $verse['refrain_before']) {
                 $doc->renderNormalText($refrain, ['italic' => true]);
             }
             $number = $verse['number'] ?? '';
             $verseText = $verse['text'] ?? '';
             $doc->renderNormalText((is_scalar($number) ? (string) $number : '').'. '
                 .(is_scalar($verseText) ? (string) $verseText : ''));
-            if ($verse['refrain_after']) {
+            if ((bool) $verse['refrain_after']) {
                 $doc->renderNormalText($refrain, ['italic' => true]);
             }
         }
@@ -504,7 +508,7 @@ class A4WordSpecificLiturgySheet extends AbstractLiturgySheet
      */
     protected function renderReadingItem(DefaultWordDocument $doc, Item $item)
     {
-        if (! $item->data['reference']) {
+        if (! (bool) $item->data['reference']) {
             return;
         }
         $helper = new ReadingItemHelper($item);

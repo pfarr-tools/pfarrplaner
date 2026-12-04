@@ -18,9 +18,9 @@ use GuzzleHttp\Handler\MockHandler;
 use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Middleware;
 use GuzzleHttp\Psr7\Response;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
+use Psr\Http\Message\RequestInterface;
 use ReflectionProperty;
 use Tests\TestCase;
 
@@ -29,9 +29,12 @@ class KonfiAppIntegrationUnitTest extends TestCase
     public function test_api_client_uses_ipv4_for_container_networking(): void
     {
         $integration = new KonfiAppIntegration('test-token');
+        /** @var Client $client HTTP client configured by the integration constructor. */
         $client = (new ReflectionProperty(KonfiAppIntegration::class, 'client'))->getValue($integration);
+        /** @var array<string, mixed> $config Guzzle client configuration. */
+        $config = (new ReflectionProperty(Client::class, 'config'))->getValue($client);
 
-        $this->assertSame('v4', $client->getConfig('force_ip_resolve'));
+        $this->assertSame('v4', $config['force_ip_resolve']);
     }
 
     public function test_event_types_are_cached_after_a_successful_request(): void
@@ -39,7 +42,7 @@ class KonfiAppIntegrationUnitTest extends TestCase
         Cache::setDefaultDriver('array');
         $history = [];
         $handler = new MockHandler([
-            new Response(200, [], json_encode(['data' => ['veranstaltungen' => [['id' => 7]]]])),
+            new Response(200, [], (string) json_encode(['data' => ['veranstaltungen' => [['id' => 7]]]])),
         ]);
         $stack = HandlerStack::create($handler);
         $stack->push(Middleware::history($history));
@@ -49,8 +52,10 @@ class KonfiAppIntegrationUnitTest extends TestCase
         $first = $integration->listEventTypes();
         $second = $integration->listEventTypes();
 
+        /** @var list<array{request: RequestInterface}> $recordedHistory Recorded HTTP transactions. */
+        $recordedHistory = $history;
         $this->assertJsonStringEqualsJsonString($first->toJson(), $second->toJson());
-        $this->assertCount(1, $history);
+        $this->assertCount(1, $recordedHistory);
     }
 
     public function test_stale_event_types_are_used_when_the_api_is_unavailable(): void
@@ -91,7 +96,7 @@ class KonfiAppIntegrationUnitTest extends TestCase
     {
         $history = [];
         $handler = new MockHandler([
-            new Response(200, [], json_encode([
+            new Response(200, [], (string) json_encode([
                 'status' => 200,
                 'shortcode' => 'ok',
                 'detail' => [['code' => 'actual-code']],
@@ -104,14 +109,17 @@ class KonfiAppIntegrationUnitTest extends TestCase
 
         $qrCodes = $integration->listQRCodes(37578);
 
-        $this->assertInstanceOf(Collection::class, $qrCodes);
+        $this->assertCount(1, $qrCodes);
         $this->assertJsonStringEqualsJsonString(
-            json_encode([['code' => 'actual-code']]),
+            (string) json_encode([['code' => 'actual-code']]),
             $qrCodes->toJson()
         );
+        /** @var list<array{request: RequestInterface}> $recordedHistory Recorded HTTP transactions. */
+        $recordedHistory = $history;
+        $request = $recordedHistory[0]['request'];
         $this->assertSame(
             'veranstaltungID=37578',
-            $history[0]['request']->getUri()->getQuery()
+            $request->getUri()->getQuery()
         );
     }
 

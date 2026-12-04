@@ -33,6 +33,12 @@ namespace App\Providers;
 use App\Composers\DefaultComposer;
 use Illuminate\Support\ServiceProvider;
 
+/**
+ * Registriert die globalen View-Composer der Anwendung.
+ *
+ * Beim Booten wird DefaultComposer für alle Views gebunden, damit gemeinsame Variablen
+ * wie aktuelle Gemeinde und Benutzer in jeder Ansicht verfügbar sind.
+ */
 class ViewServiceProvider extends ServiceProvider
 {
     /**

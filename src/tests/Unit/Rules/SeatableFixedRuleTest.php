@@ -20,32 +20,45 @@ use Tests\TestCase;
 
 class SeatableFixedRuleTest extends TestCase
 {
-    public function test_implements_validation_rule_interface()
+    /** Die Regel erfüllt die allgemeine Laravel-Validierungsregel-Schnittstelle. */
+    public function test_implements_validation_rule_interface(): void
     {
-        $this->assertInstanceOf(ValidationRule::class, new SeatableFixed);
+        /** @var class-string $ruleClass Schnittstellenname für die Laufzeitprüfung. */
+        $ruleClass = ValidationRule::class;
+        $this->assertInstanceOf($ruleClass, new SeatableFixed);
     }
 
-    public function test_implements_data_aware_rule_interface()
+    /** Die Regel erfüllt die datenabhängige Validierungsregel-Schnittstelle. */
+    public function test_implements_data_aware_rule_interface(): void
     {
-        $this->assertInstanceOf(DataAwareRule::class, new SeatableFixed);
+        /** @var class-string $ruleClass Schnittstellenname für die Laufzeitprüfung. */
+        $ruleClass = DataAwareRule::class;
+        $this->assertInstanceOf($ruleClass, new SeatableFixed);
     }
 
-    public function test_set_data_returns_self()
+    /** setData() gibt dieselbe Regelinstanz zum Verketten zurück. */
+    public function test_set_data_returns_self(): void
     {
         $rule = new SeatableFixed('booking_id');
         $result = $rule->setData(['service_id' => 1, 'booking_id' => null]);
         $this->assertSame($rule, $result);
     }
 
-    public function test_constructor_accepts_booking_id_key()
+    /** Der Konstruktor akzeptiert einen Schlüssel für die Buchungs-ID. */
+    public function test_constructor_accepts_booking_id_key(): void
     {
+        /** @var class-string $ruleClass Erwartete Klasse für die Laufzeitprüfung. */
+        $ruleClass = SeatableFixed::class;
         $rule = new SeatableFixed('booking_id');
-        $this->assertInstanceOf(SeatableFixed::class, $rule);
+        $this->assertInstanceOf($ruleClass, $rule);
     }
 
-    public function test_constructor_without_booking_id_key()
+    /** Der Konstruktor funktioniert auch ohne expliziten Buchungs-ID-Schlüssel. */
+    public function test_constructor_without_booking_id_key(): void
     {
+        /** @var class-string $ruleClass Erwartete Klasse für die Laufzeitprüfung. */
+        $ruleClass = SeatableFixed::class;
         $rule = new SeatableFixed;
-        $this->assertInstanceOf(SeatableFixed::class, $rule);
+        $this->assertInstanceOf($ruleClass, $rule);
     }
 }

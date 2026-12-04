@@ -41,6 +41,7 @@ use App\Models\Rites\Wedding;
 use App\Models\Service;
 use App\Services\FileNameService;
 use App\Services\MinistryService;
+use App\Support\SafeRedirectDestination;
 use Carbon\Carbon;
 use GuzzleHttp\Client;
 use Illuminate\Contracts\Foundation\Application;
@@ -60,7 +61,7 @@ class PublicController extends Controller
 {
     /**
      * @param  string  $lastName  Last name to look up.
-     * @return Builder|Model|object|null
+     * @return User|null Gefundener Benutzer oder null.
      */
     protected function findUserByLastName($lastName)
     {
@@ -76,13 +77,13 @@ class PublicController extends Controller
      */
     public function childrensChurch(Request $request, $city)
     {
-        $city = City::where('name', 'like', '%'.$city.'%')->first();
-        if (! $city) {
+        $resolvedCity = City::where('name', 'like', '%'.$city.'%')->first();
+        if ($resolvedCity === null) {
             return redirect()->route('home');
         }
 
         $minDate = $maxDate = Carbon::now()->subDays(8);
-        $latest = Service::inCity($city)
+        $latest = Service::inCity($resolvedCity)
             ->ordered('DESC')
             ->limit(1)
             ->first();
@@ -93,17 +94,17 @@ class PublicController extends Controller
         $serviceList = Service::with(['location', 'day'])
             ->between($minDate, $maxDate)
             ->where('cc', 1)
-            ->inCity($city)
+            ->inCity($resolvedCity)
             ->ordered()
             ->get();
         $count = count($serviceList);
-        $serviceList = $serviceList->groupBy('key_date');
+        $groupedServices = $serviceList->groupBy('key_date');
 
-        if ($count) {
+        if ($count !== 0) {
             $firstService = Service::with(['location', 'day'])
                 ->between($minDate, $maxDate)
                 ->where('cc', 1)
-                ->inCity($city)
+                ->inCity($resolvedCity)
                 ->ordered()
                 ->first();
             abort_unless($firstService?->date !== null, 404);
@@ -111,7 +112,7 @@ class PublicController extends Controller
             $lastService = Service::with(['location', 'day'])
                 ->between($minDate, $maxDate)
                 ->where('cc', 1)
-                ->inCity($city)
+                ->inCity($resolvedCity)
                 ->ordered('DESC')
                 ->first();
             abort_unless($lastService?->date !== null, 404);
@@ -123,11 +124,11 @@ class PublicController extends Controller
                 [
                     'start' => $minDate,
                     'end' => $maxDate,
-                    'city' => $city,
-                    'services' => $serviceList,
+                    'city' => $resolvedCity,
+                    'services' => $groupedServices,
                     'count' => $count,
                 ])
-                ->download(FileNameService::make('Kinderkirche '.$city->name, 'pdf', [$minDate, $maxDate]));
+                ->download(FileNameService::make('Kinderkirche '.$resolvedCity->name, 'pdf', [$minDate, $maxDate]));
         }
 
         return view(
@@ -135,8 +136,8 @@ class PublicController extends Controller
             [
                 'start' => $minDate,
                 'end' => $maxDate,
-                'city' => $city,
-                'services' => $serviceList,
+                'city' => $resolvedCity,
+                'services' => $groupedServices,
                 'count' => $count,
             ]
         );
@@ -153,14 +154,14 @@ class PublicController extends Controller
             $cities = explode(',', $city);
             foreach ($cities as $cityName) {
                 $city = City::where('name', 'like', '%'.trim($cityName).'%')->first();
-                if ($city) {
+                if ($city !== null) {
                     $cityIds[] = $city->id;
                 }
             }
         } else {
             $cityIds = [$city->id];
         }
-        if (! count($cityIds)) {
+        if (count($cityIds) === 0) {
             abort(404);
         }
 
@@ -169,18 +170,29 @@ class PublicController extends Controller
             ->where('youtube_url', '!=', '')
             ->ordered()
             ->first();
-        if (! $service) {
+        if ($service === null) {
             // get the last available service with a stream
             $service = Service::inCities($cityIds)
                 ->where('youtube_url', '!=', '')
                 ->ordered('DESC')
                 ->first();
-            if (! $service) {
+            if ($service === null) {
                 abort(404);
             }
         }
 
-        return redirect($service->youtube_url);
+        $youtubeUrl = $service->youtube_url;
+        abort_unless(is_string($youtubeUrl), 404);
+        abort_unless(
+            SafeRedirectDestination::usesAllowedHttpsHost($youtubeUrl, [
+                'youtube.com',
+                'www.youtube.com',
+                'youtu.be',
+            ]),
+            404
+        );
+
+        return redirect()->away($youtubeUrl);
     }
 
     /**
@@ -191,19 +203,23 @@ class PublicController extends Controller
      */
     public function ministryRequest(Request $request, $ministry, User $user, $services, $sender = null)
     {
-        if (! $request->hasValidSignature()) {
+        if (! (bool) $request->hasValidSignature()) {
             abort(401);
         }
-        $services = Service::whereIn('services.id', explode(',', $services))
+        $serviceModels = Service::whereIn('services.id', explode(',', $services))
             ->ordered()
             ->get();
         $report = 'ministryRequest';
         $ministryTitle = MinistryService::all(true)[$ministry];
 
-        return view(
-            'reports.ministryrequest.request',
-            compact('ministry', 'ministryTitle', 'user', 'services', 'report', 'sender')
-        );
+        return view('reports.ministryrequest.request', [
+            'ministry' => $ministry,
+            'ministryTitle' => $ministryTitle,
+            'user' => $user,
+            'services' => $serviceModels,
+            'report' => $report,
+            'sender' => $sender,
+        ]);
     }
 
     /**
@@ -214,22 +230,22 @@ class PublicController extends Controller
      */
     public function ministryRequestFilled(Request $request, $ministry, User $user, $services, $sender = null)
     {
-        if (! $request->hasValidSignature()) {
+        if (! (bool) $request->hasValidSignature()) {
             abort(401);
         }
         $allowedServiceIds = collect(explode(',', $services))
             ->filter()
-            ->map(fn ($serviceId) => (int) $serviceId);
+            ->map(fn (string $serviceId): int => (int) $serviceId);
         $selectedServiceIds = [];
         /** @var array<array-key, mixed> $requestedServices */
-        $requestedServices = $request->get('services', []);
+        $requestedServices = $request->input('services', []);
         foreach ($requestedServices as $key => $service) {
-            if ($service && $allowedServiceIds->contains((int) $key)) {
+            if ((bool) $service && $allowedServiceIds->contains((int) $key)) {
                 $selectedServiceIds[] = (int) $key;
             }
         }
-        $services = Service::whereIn('id', $selectedServiceIds)->get();
-        foreach ($services as $service) {
+        $selectedServices = Service::whereIn('id', $selectedServiceIds)->get();
+        foreach ($selectedServices as $service) {
             $service->participants()->attach([$user->id => ['category' => $ministry]]);
         }
 
@@ -237,7 +253,7 @@ class PublicController extends Controller
             $sender = User::query()->whereKey($sender)->first();
             if ($sender !== null) {
                 Mail::to($sender->email)
-                    ->queue(new MinistryRequestFilled($user, $sender, $ministry, $services));
+                    ->queue(new MinistryRequestFilled($user, $sender, $ministry, $selectedServices));
             }
         }
 
@@ -254,7 +270,7 @@ class PublicController extends Controller
     public function ministryPlan($cityName, $ministry)
     {
         $city = City::where('name', 'like', $cityName)->first();
-        if (! $city) {
+        if ($city === null) {
             abort(404);
         }
 
@@ -264,7 +280,7 @@ class PublicController extends Controller
             $ministries = collect([ucfirst($ministry)]);
         }
         $ministries = $ministries->map(
-            function ($item) {
+            function (string $item): string {
                 return ucfirst(trim($item));
             }
         );
@@ -272,7 +288,7 @@ class PublicController extends Controller
         $services = Service::where('city_id', $city->id)
             ->whereHas(
                 'participants',
-                function ($q) use ($ministries) {
+                function (Builder $q) use ($ministries) {
                     return $q->whereIn('category', $ministries);
                 }
             )
@@ -315,10 +331,10 @@ class PublicController extends Controller
      */
     public function showDimissorial(Request $request, $type, $id)
     {
-        if (! $request->hasValidSignature()) {
+        if (! (bool) $request->hasValidSignature()) {
             abort(401);
         }
-        if (! $rite = $this->getRite($type, $id)) {
+        if (($rite = $this->getRite($type, $id)) === null) {
             abort(404);
         }
 
@@ -326,15 +342,15 @@ class PublicController extends Controller
             if (! $request->has('spouse')) {
                 abort(404);
             }
-            $spouse = $request->get('spouse');
+            $spouse = $request->input('spouse');
             abort_unless(is_string($spouse) || is_int($spouse), 404);
             $method = 'spouse'.$spouse.'_needs_dimissorial';
-            if (! $rite->getAttribute($method)) {
+            if (! (bool) $rite->getAttribute($method)) {
                 abort(403);
             }
             $dimissorialReceived = (bool) $rite->{'spouse'.$spouse.'_dimissorial_received'};
         } else {
-            if (! $rite->getAttribute('needs_dimissorial')) {
+            if (! (bool) $rite->getAttribute('needs_dimissorial')) {
                 abort(403);
             }
             $spouse = null;
@@ -354,10 +370,10 @@ class PublicController extends Controller
      */
     public function grantDimissorial(Request $request, $type, $id)
     {
-        if (! $request->hasValidSignature()) {
+        if (! (bool) $request->hasValidSignature()) {
             abort(401);
         }
-        if (! $rite = $this->getRite($type, $id)) {
+        if (($rite = $this->getRite($type, $id)) === null) {
             abort(404);
         }
         $rite->load(['service']);
@@ -365,15 +381,15 @@ class PublicController extends Controller
             if (! $request->has('spouse')) {
                 abort(404);
             }
-            $spouse = $request->get('spouse');
+            $spouse = $request->input('spouse');
             abort_unless(is_string($spouse) || is_int($spouse), 404);
             $method = 'spouse'.$spouse.'_needs_dimissorial';
-            if (! $rite->getAttribute($method)) {
+            if (! (bool) $rite->getAttribute($method)) {
                 abort(403);
             }
             $rite->update(['spouse'.$spouse.'_dimissorial_received' => Carbon::now()]);
         } else {
-            if (! $rite->getAttribute('needs_dimissorial')) {
+            if (! (bool) $rite->getAttribute('needs_dimissorial')) {
                 abort(403);
             }
             $rite->update(['dimissorial_received' => Carbon::now()]);
@@ -413,7 +429,7 @@ class PublicController extends Controller
             ],
         ]);
         $captchaResult = json_decode($response->getBody(), true);
-        if (! is_array($captchaResult) || ! ($captchaResult['success'] ?? false)) {
+        if (! is_array($captchaResult) || ! (bool) ($captchaResult['success'] ?? false)) {
             abort(403);
         }
 

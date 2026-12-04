@@ -28,8 +28,8 @@
 
 <template>
     <admin-layout title="Adressliste der Angehörigen erstellen">
-        <template v-slot:navbar-left>
-            <save-button
+        <template #navbar-left>
+            <SaveButton
                 label="Erstellen"
                 title="Adressliste der Angehörigen erstellen"
                 @click="renderReport"
@@ -40,22 +40,22 @@
             :action="route('reports.render', { report: 'funeralsRelatives' })"
             @submit.prevent="renderReport"
         >
-            <form-csrf-token />
-            <form-selectize
+            <FormCsrfToken />
+            <FormSelectize
+                v-model="myCity"
                 name="city"
                 label="Adressliste für Beerdigungen in folgender Kirchengemeinde erstellen:"
-                v-model="myCity"
                 :options="cities"
             />
             <input
+                v-model="myCity"
                 type="hidden"
                 name="city"
-                v-model="myCity"
             />
-            <form-date-picker
+            <FormDatePicker
+                v-model="myStart"
                 name="start"
                 label="Gottesdienste von"
-                v-model="myStart"
                 iso-date
             />
         </form>
@@ -63,19 +63,31 @@
 </template>
 
 <script>
-import SaveButton from '../../../components/Ui/buttons/SaveButton'
-import FormSelectize from '../../../components/Ui/forms/FormSelectize'
-import FormCsrfToken from '../../../components/Ui/forms/FormCsrfToken'
-import FormInput from '../../../components/Ui/forms/FormInput'
-import FormDatePicker from '../../../components/Ui/forms/FormDatePicker'
+import SaveButton from '../../../components/Ui/buttons/SaveButton.vue'
+import FormSelectize from '../../../components/Ui/forms/FormSelectize.vue'
+import FormCsrfToken from '../../../components/Ui/forms/FormCsrfToken.vue'
+import FormDatePicker from '../../../components/Ui/forms/FormDatePicker.vue'
 import { submitReportForm } from '../../../helpers/submitReportForm'
 export default {
     name: 'Setup',
-    props: ['cities', 'start'],
-    components: { FormDatePicker, FormInput, FormCsrfToken, FormSelectize, SaveButton },
+    components: { FormDatePicker, FormCsrfToken, FormSelectize, SaveButton },
+    props: {
+        cities: {
+            /** @type { import('vue').PropType<unknown[]> } */
+            type: Array,
+            /** Liefert eine leere Liste als Standardwert. */
+            default: () => [],
+        },
+        start: {
+            /** @type {import('vue').PropType<string | null>} */
+            type: String,
+            default: '',
+        },
+    },
     data() {
+        const firstCity = /** @type {{ id: number | string } | undefined} */ (this.cities[0])
         return {
-            myCity: this.cities.length ? this.cities[0].id : null,
+            myCity: firstCity ? firstCity.id : null,
             myStart: this.start,
         }
     },

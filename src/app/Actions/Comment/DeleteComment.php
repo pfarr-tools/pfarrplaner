@@ -37,15 +37,34 @@ use App\Models\Comment;
 use App\Models\People\User;
 use Illuminate\Support\Facades\Gate;
 
+/**
+ * Löscht einen Kommentar nach erfolgreicher Autorisierung.
+ *
+ * Das Entfernen aus der Datenbank wird von einem DeletedComment-Ereignis
+ * begleitet und über eine Erfolgsmeldung für die Anzeige quittiert.
+ */
 class DeleteComment extends AbstractDeleteAction implements DeletesComments
 {
     use ResolvesCommentOwnership;
 
+    /**
+     * Gibt keine eigene Zielroute zurück.
+     *
+     * Die Weiterleitung erfolgt über den Kontext des kommentierten
+     * Gottesdienstes.
+     */
     public function redirectTo(): string
     {
         return '';
     }
 
+    /**
+     * Löscht den übergebenen Kommentar.
+     *
+     * @param  User  $user  Benutzer, dessen Löschberechtigung geprüft wird.
+     * @param  Comment  $comment  Zu löschender Kommentar.
+     * @return bool|null Ergebnis des Datenbanklöschvorgangs.
+     */
     public function delete(User $user, Comment $comment): ?bool
     {
         Gate::forUser($user)->authorize('delete', $comment);

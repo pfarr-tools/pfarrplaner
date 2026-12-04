@@ -18,7 +18,10 @@ use App\Models\Places\City;
 use App\Models\Service;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\File;
+use PhpOffice\PhpWord\Element\Table;
 use PhpOffice\PhpWord\Element\Text;
+use PhpOffice\PhpWord\Element\TextRun;
+use PHPUnit\Framework\Attributes\DataProvider;
 use ReflectionMethod;
 use ReflectionProperty;
 use Tests\TestCase;
@@ -26,11 +29,38 @@ use Tests\TestCase;
 /** Check the generated contact column without downloading or publishing a document. */
 class SermonHandoutLiturgySheetUnitTest extends TestCase
 {
-    /** A city without a legacy title produces one label and no extra empty text element. */
-    public function test_contact_column_uses_one_city_label(): void
+    /**
+     * Render the city label once, using the configured official name when present.
+     *
+     * @param  string|null  $officialName  Configured official city name, if any.
+     * @param  string  $expected  Expected single label in the contact cell.
+     */
+    #[DataProvider('cityNames')]
+    public function test_contact_column_uses_one_city_label(?string $officialName, string $expected): void
+    {
+        $this->assertSame([$expected], $this->renderContactTexts($officialName));
+    }
+
+    /** @return array<string, array{string|null, string}> City name variants and their expected label. */
+    public static function cityNames(): array
+    {
+        return [
+            'without official name' => [null, 'Kirchengemeinde Teststadt'],
+            'conventional official name' => ['Evangelische Kirchengemeinde Teststadt', 'Kirchengemeinde Teststadt'],
+            'individual official name' => ['Johanneskirchengemeinde Teststadt', 'Johanneskirchengemeinde Teststadt'],
+        ];
+    }
+
+    /**
+     * Render the contact column for a city without pastors.
+     *
+     * @param  string|null  $officialName  Configured official city name, if any.
+     * @return list<string> Text elements in the rendered contact cell.
+     */
+    private function renderContactTexts(?string $officialName): array
     {
         $service = new Service;
-        $service->setRelation('city', new City(['name' => 'Teststadt']));
+        $service->setRelation('city', new City(['name' => 'Teststadt', 'official_name' => $officialName]));
         $service->setRelation('pastors', new Collection);
         $sheet = new SermonHandoutLiturgySheet;
         (new ReflectionProperty($sheet, 'service'))->setValue($sheet, $service);
@@ -39,7 +69,7 @@ class SermonHandoutLiturgySheetUnitTest extends TestCase
         $originalBasePath = base_path();
         $testResourcePath = sys_get_temp_dir().'/handout-resources-'.bin2hex(random_bytes(6));
         File::ensureDirectoryExists($testResourcePath.'/resources/img/logo');
-        file_put_contents($testResourcePath.'/resources/img/logo/ELKW.png', base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aG1cAAAAASUVORK5CYII='));
+        file_put_contents($testResourcePath.'/resources/img/logo/ELKW.png', base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aG1cAAAAASUVORK5CYII=', true));
         $this->app->setBasePath($testResourcePath);
         try {
             (new ReflectionMethod($sheet, 'renderColumn2'))->invoke($sheet, $document);
@@ -49,13 +79,18 @@ class SermonHandoutLiturgySheetUnitTest extends TestCase
         }
 
         $table = $document->getSection()->getElements()[0];
-        $run = $table->getRows()[1]->getCells()[0]->getElements()[0];
+        self::assertInstanceOf(Table::class, $table);
+        $row = $table->getRows()[1];
+        $cell = $row->getCells()[0];
+        $run = $cell->getElements()[0];
+        self::assertInstanceOf(TextRun::class, $run);
         $texts = [];
         foreach ($run->getElements() as $element) {
-            if ($element instanceof Text) {
+            if ($element instanceof Text && is_string($element->getText())) {
                 $texts[] = $element->getText();
             }
         }
-        $this->assertSame(['Kirchengemeinde Teststadt'], $texts);
+
+        return $texts;
     }
 }

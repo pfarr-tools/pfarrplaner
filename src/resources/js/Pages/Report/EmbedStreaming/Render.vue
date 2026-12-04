@@ -27,18 +27,29 @@
   -->
 
 <template>
-    <embed-code
+    <EmbedCode
         :html="html"
         :title="title"
     />
 </template>
 
 <script>
-import EmbedCode from '../../../components/Reports/EmbedCode'
+import EmbedCode from '../../../components/Reports/EmbedCode.vue'
 export default {
     name: 'Render',
     components: { EmbedCode },
-    props: ['html', 'title'],
+    props: {
+        html: {
+            /** @type { import('vue').PropType<string | null> } */
+            type: String,
+            required: true,
+        },
+        title: {
+            /** @type { import('vue').PropType<string | null> } */
+            type: String,
+            default: '',
+        },
+    },
 }
 </script>
 

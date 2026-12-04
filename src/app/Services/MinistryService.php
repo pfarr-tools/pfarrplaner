@@ -48,8 +48,8 @@ class MinistryService
         $ministries = Participant::query()
             ->pluck('category')
             ->unique()
-            ->reject(function ($item) {
-                return in_array($item, ['P', 'O', 'M', 'A']) || is_numeric($item);
+            ->reject(function (mixed $item) {
+                return in_array($item, ['P', 'O', 'M', 'A'], true) || is_numeric($item);
             })
             ->sort();
 
@@ -118,7 +118,7 @@ class MinistryService
     /**
      * Get all ministries as id/name pairs for selection widgets.
      *
-     * @return array<int, array{id: string, name: string}> Ministry id/name pairs.
+     * @return list<array{id: string, name: string}> Ministry id/name pairs.
      */
     public static function selectList(): array
     {

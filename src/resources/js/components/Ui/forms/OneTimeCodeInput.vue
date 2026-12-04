@@ -26,13 +26,13 @@
                 :autofocus="index === 0"
                 required
                 class="form-control code-digit"
-                @input="updateDigit(index, $event.target.value)"
+                @input="inputDigit(index, $event)"
                 @keydown="handleKeydown(index, $event)"
             />
         </div>
         <input
             type="hidden"
-            :name="name"
+            :name="name ?? undefined"
             :value="code"
         />
         <span
@@ -53,17 +53,40 @@
 export default {
     name: 'OneTimeCodeInput',
     props: {
-        modelValue: { type: String, default: '' },
-        length: { type: Number, default: 6 },
-        label: { type: String, required: true },
-        name: { type: String, default: 'code' },
-        testIdPrefix: { type: String, default: 'one-time-code' },
+        modelValue: {
+            /** @type { import('vue').PropType<string | null> } */
+            type: String,
+            default: '',
+        },
+        length: {
+            /** @type { import('vue').PropType<number | null> } */
+            type: Number,
+            default: 6,
+        },
+        label: {
+            /** @type { import('vue').PropType<string | null> } */
+            type: String,
+            required: true,
+        },
+        name: {
+            /** @type { import('vue').PropType<string | null> } */
+            type: String,
+            default: '',
+        },
+        testIdPrefix: {
+            /** @type { import('vue').PropType<string | null> } */
+            type: String,
+            default: '',
+        },
     },
     emits: ['update:modelValue'],
     data() {
         return {
-            digits: Array.from({ length: this.length }, (_, index) => this.modelValue[index] || ''),
-            inputs: [],
+            digits: Array.from(
+                { length: this.length ?? 6 },
+                (_, index) => (this.modelValue ?? '')[index] || '',
+            ),
+            inputs: /** @type {HTMLInputElement[]} */ ([]),
             announcement: '',
         }
     },
@@ -80,66 +103,113 @@ export default {
     watch: {
         /** Resize visible fields when switching between six- and eight-digit codes. */
         length(value) {
-            this.digits = Array.from({ length: value }, (_, index) => this.modelValue[index] || '')
+            this.digits = Array.from(
+                { length: value ?? 6 },
+                (_, index) => (this.modelValue ?? '')[index] || '',
+            )
         },
         /** Distribute browser one-time-code autofill across the fields. */
         modelValue(value) {
-            const normalized = this.cleanCode(value).slice(0, this.length)
+            const normalized = this.cleanCode(value).slice(0, this.length ?? 6)
             if (normalized !== value) this.$emit('update:modelValue', normalized)
             if (normalized === this.code) return
-            this.digits = Array.from({ length: this.length }, (_, index) => normalized[index] || '')
+            this.digits = Array.from(
+                { length: this.length ?? 6 },
+                (_, index) => normalized[index] || '',
+            )
         },
     },
     methods: {
-        /** Keep refs to native inputs for predictable keyboard navigation. */
+        /**
+         * Keep refs to native inputs for predictable keyboard navigation.
+         *
+         * @param {unknown} element Input element assigned by the template ref.
+         * @param {number} index Index of the digit field.
+         * @returns {void}
+         */
         setInputRef(element, index) {
-            if (element) this.inputs[index] = element
+            if (element) this.inputs[index] = /** @type {HTMLInputElement} */ (element)
         },
-        /** Remove whitespace and non-digits from authenticator codes. */
+        /**
+         * Read the value of a digit field and update the code.
+         *
+         * @param {number} index Index of the digit field.
+         * @param {Event} event Input event of the digit field.
+         * @returns {void}
+         */
+        inputDigit(index, event) {
+            this.updateDigit(index, /** @type {HTMLInputElement} */ (event.target).value)
+        },
+        /**
+         * Remove whitespace and non-digits from authenticator codes.
+         *
+         * @param {unknown} value Raw input value.
+         * @returns {string} Digits only.
+         */
         cleanCode(value) {
             return String(value || '').replace(/\D/g, '')
         },
-        /** Update one digit, distribute autofill, and move focus forward. */
+        /**
+         * Update one digit, distribute autofill, and move focus forward.
+         *
+         * @param {number} index Index of the digit field.
+         * @param {unknown} value Raw value entered by the user.
+         * @returns {void}
+         */
         updateDigit(index, value) {
             const entered = this.cleanCode(value)
             const next = [...this.digits]
             if (entered.length > 1) {
                 next.fill('')
                 entered
-                    .slice(0, this.length)
+                    .slice(0, this.length ?? 6)
                     .split('')
                     .forEach((digit, offset) => {
                         next[offset] = digit
                     })
             } else {
                 next[index] = entered
-                if (entered && index < this.length - 1) this.inputs[index + 1]?.focus()
+                if (entered && index < (this.length ?? 6) - 1) this.inputs[index + 1]?.focus()
             }
             this.digits = next
             this.$emit('update:modelValue', next.join(''))
             this.announcement = `${next.filter(Boolean).length} von ${this.length} Ziffern eingegeben.`
         },
-        /** Distribute a pasted numeric code from the first field. */
+        /**
+         * Distribute a pasted numeric code from the first field.
+         *
+         * @param {ClipboardEvent} event Paste event.
+         * @returns {void}
+         */
         pasteCode(event) {
             const pasted = this.cleanCode(event.clipboardData?.getData('text'))
             if (!pasted) return
             event.preventDefault()
-            const normalized = pasted.slice(0, this.length)
-            this.digits = Array.from({ length: this.length }, (_, index) => normalized[index] || '')
+            const normalized = pasted.slice(0, this.length ?? 6)
+            this.digits = Array.from(
+                { length: this.length ?? 6 },
+                (_, index) => normalized[index] || '',
+            )
             this.$emit('update:modelValue', normalized)
             this.announcement =
                 normalized.length === this.length
                     ? 'Sicherheitscode vollständig eingefügt.'
                     : `${normalized.length} von ${this.length} Ziffern eingefügt.`
-            this.inputs[Math.min(pasted.length, this.length) - 1]?.focus()
+            this.inputs[Math.min(pasted.length, this.length ?? 6) - 1]?.focus()
         },
-        /** Move backward on Backspace and support arrow-key navigation. */
+        /**
+         * Move backward on Backspace and support arrow-key navigation.
+         *
+         * @param {number} index Index of the digit field.
+         * @param {KeyboardEvent} event Key event of the digit field.
+         * @returns {void}
+         */
         handleKeydown(index, event) {
             if (event.key === 'Backspace' && !this.digits[index] && index > 0) {
                 this.inputs[index - 1]?.focus()
             } else if (event.key === 'ArrowLeft' && index > 0) {
                 this.inputs[index - 1]?.focus()
-            } else if (event.key === 'ArrowRight' && index < this.length - 1) {
+            } else if (event.key === 'ArrowRight' && index < (this.length ?? 6) - 1) {
                 this.inputs[index + 1]?.focus()
             }
         },

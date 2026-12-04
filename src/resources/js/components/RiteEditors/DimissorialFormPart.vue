@@ -31,63 +31,84 @@
         <legend>Dimissoriale</legend>
         <div class="row">
             <div class="col-md-3">
-                <form-check
+                <FormCheck
+                    v-model="needed"
                     name="needs_dimissorial"
                     label="Dimissoriale benötigt"
-                    v-model="needed"
                 />
             </div>
             <div
-                class="col-md-3"
                 v-if="needed"
+                class="col-md-3"
             >
-                <form-input
+                <FormInput
+                    :model-value="myParent.dimissorial_issuer ?? null"
                     name="dimissorial_issuer"
                     label="Zuständiges Pfarramt"
-                    v-model="parent.dimissorial_issuer"
+                    @update:model-value="myParent.dimissorial_issuer = $event"
                 />
             </div>
             <div
-                class="col-md-3"
                 v-if="needed"
+                class="col-md-3"
             >
-                <form-date-picker
+                <FormDatePicker
+                    :model-value="myParent.dimissorial_requested ?? null"
                     name="dimissorial_requested"
                     label="Beantragt"
-                    v-model="parent.dimissorial_requested"
                     :is-checked-item="true"
+                    @update:model-value="myParent.dimissorial_requested = $event"
                 />
             </div>
             <div
-                class="col-md-3"
                 v-if="needed"
+                class="col-md-3"
             >
-                <form-date-picker
+                <FormDatePicker
+                    :model-value="myParent.dimissorial_received ?? null"
                     name="dimissorial_received"
                     label="Erhalten"
-                    v-model="parent.dimissorial_received"
                     :is-checked-item="true"
+                    @update:model-value="myParent.dimissorial_received = $event"
                 />
             </div>
         </div>
-        <dimissorial-url
+        <DimissorialUrl
             v-if="needed"
-            :url="parent.dimissorialUrl"
+            :url="myParent.dimissorialUrl ?? null"
         />
     </fieldset>
 </template>
 
 <script>
-import FormCheck from '../Ui/forms/FormCheck'
-import FormInput from '../Ui/forms/FormInput'
-import FormDatePicker from '../Ui/forms/FormDatePicker'
-import DimissorialUrl from './DimissorialUrl'
+import FormCheck from '../Ui/forms/FormCheck.vue'
+import FormInput from '../Ui/forms/FormInput.vue'
+import FormDatePicker from '../Ui/forms/FormDatePicker.vue'
+import DimissorialUrl from './DimissorialUrl.vue'
 
+/**
+ * Elterndatensatz mit den Angaben zum Dimissoriale.
+ *
+ * @typedef {Object} DimissorialParent
+ * @property {string} [dimissorial_issuer] Zuständiges Pfarramt.
+ * @property {string|null|undefined} [dimissorial_requested] Beantragt-Datum.
+ * @property {string|null|undefined} [dimissorial_received] Erhalten-Datum.
+ * @property {string|null} [dimissorialUrl] Link zum Dimissoriale.
+ * @property {boolean|undefined} [needs_dimissorial] Ob ein Dimissoriale benötigt wird.
+ */
+
+/**
+ * Normalisiert ein Datum aus dem Formular auf DD.MM.YYYY.
+ *
+ * @param {unknown} value Rohe Datumseingabe.
+ * @returns {unknown} Normalisiertes Datum oder der Ursprungswert.
+ */
 function normalizeDateValue(value) {
     if (!value) return value
     if (typeof value === 'string' && moment(value, 'DD.MM.YYYY', true).isValid()) return value
 
-    const parsedValue = moment(value, ['YYYY-MM-DD', moment.ISO_8601], true)
+    if (typeof value !== 'string' && !(value instanceof Date)) return ''
+    const parsedValue = moment(value, 'YYYY-MM-DD', true)
     if (parsedValue.isValid()) return parsedValue.format('DD.MM.YYYY')
 
     return ''
@@ -96,21 +117,31 @@ function normalizeDateValue(value) {
 export default {
     name: 'DimissorialFormPart',
     components: { DimissorialUrl, FormDatePicker, FormInput, FormCheck },
-    props: ['parent'],
-    watch: {
-        needed: function (newV, oldV) {
-            this.myParent.needs_dimissorial = newV
+    props: {
+        parent: {
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
+            type: Object,
+            required: true,
         },
     },
     data() {
-        var myParent = this.parent
-        myParent.dimissorial_requested = normalizeDateValue(myParent.dimissorial_requested)
-        myParent.dimissorial_received = normalizeDateValue(myParent.dimissorial_received)
+        const myParent = /** @type {DimissorialParent} */ (/** @type {unknown} */ (this.parent))
+        myParent.dimissorial_requested = /** @type {string|null|undefined} */ (
+            normalizeDateValue(myParent.dimissorial_requested)
+        )
+        myParent.dimissorial_received = /** @type {string|null|undefined} */ (
+            normalizeDateValue(myParent.dimissorial_received)
+        )
 
         return {
             myParent: myParent,
-            needed: this.parent.needs_dimissorial,
+            needed: myParent.needs_dimissorial,
         }
+    },
+    watch: {
+        needed: function (newV, _oldV) {
+            this.myParent.needs_dimissorial = newV
+        },
     },
 }
 </script>

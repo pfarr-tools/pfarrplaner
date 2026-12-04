@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="de">
 <head>
-    <style>
+    <style nonce="{{ $cspNonce ?? '' }}">
         @font-face {
             font-face-name: 'Sarabun Light';
         }
@@ -276,15 +276,11 @@
                 <h2>{{ $item->data['psalm']['songbook_abbreviation'] ?: ($item['psalm']['songbook'] ?: '') }}
                     {{ $item->data['psalm']['reference'] ?: '' }}
                     {{ $item->data['psalm']['title'] ?: '' }}</h2>
-                <p>{!! str_replace(
-                    '@@@',
-                    '<br />',
-                    str_replace(
-                        "\n",
-                        '<br /><br />',
-                        str_replace("\n\t", '<br />&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;', $item->data['psalm']['text']),
-                    ),
-                ) !!}</p>
+                <p>{{ \App\Support\SafeHtmlText::withLineBreaks(str_replace(
+                    ["\n\t", '@@@'],
+                    ["\n    ", "\n"],
+                    $item->data['psalm']['text'],
+                )) }}</p>
             @endif
         @endif
     @endforeach

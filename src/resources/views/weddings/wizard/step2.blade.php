@@ -38,7 +38,7 @@
 @endsection
 
 @section('scripts')
-    <script>
+    <script nonce="{{ $cspNonce ?? '' }}">
         function setDefaultTime() {
             if ($('select[name=location_id]').val() == '') {
                 $('input[name=time]').attr('placeholder', 'HH:MM');

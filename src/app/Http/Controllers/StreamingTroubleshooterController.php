@@ -36,6 +36,7 @@ use App\Models\Places\City;
 use App\Models\Service;
 use App\Models\Streaming\Broadcast;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\URL;
@@ -55,11 +56,11 @@ class StreamingTroubleshooterController extends Controller
     public function index(Request $request, string $city): Response
     {
         $selectedCity = City::where('name', $city)->first();
-        if (! $selectedCity) {
+        if ($selectedCity === null) {
             abort(404);
         }
 
-        if (! $request->hasValidSignature()) {
+        if (! (bool) $request->hasValidSignature()) {
             abort(401);
         }
 
@@ -74,7 +75,7 @@ class StreamingTroubleshooterController extends Controller
 
         $nextServicesWithoutStream = Service::inCity($selectedCity)
             ->startingFrom(Carbon::now()->setTime(0, 0, 0))
-            ->where(function ($query) {
+            ->where(function (Builder $query) {
                 $query->where('youtube_url', '')
                     ->orWhereNull('youtube_url');
             })
@@ -121,7 +122,7 @@ class StreamingTroubleshooterController extends Controller
     public function activateBroadcast(string $city, string $broadcast): RedirectResponse
     {
         $selectedCity = City::where('name', $city)->first();
-        if (! $selectedCity) {
+        if ($selectedCity === null) {
             abort(404);
         }
 

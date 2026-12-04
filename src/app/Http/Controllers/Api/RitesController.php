@@ -32,6 +32,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\People\User;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -81,9 +82,9 @@ class RitesController extends Controller
             $selectFields = array_merge(['id'], $queryFields);
 
             foreach (
-                $riteType::select($selectFields)->whereHas('service', function ($q) use ($cityIds, $user) {
+                $riteType::select($selectFields)->whereHas('service', function (Builder $q) use ($cityIds, $user): void {
                     $q->userParticipates($user, 'P')
-                        ->orWhere(function ($q) use ($cityIds) {
+                        ->orWhere(function (Builder $q) use ($cityIds): void {
                             $q->inCities($cityIds);
                         });
                 })->get() as $riteRecord

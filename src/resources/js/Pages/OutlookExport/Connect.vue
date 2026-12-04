@@ -29,28 +29,28 @@
 <template>
     <admin-layout title="Mit Outlook verbinden">
         <FormSelectize
+            v-model="myType"
             label="Welche Art von Kalender möchtest du mit Outlook verbinden?"
             :options="calendarLinks"
-            v-model="myType"
         />
         <div
-            v-if="link.needs.includes('cities')"
+            v-if="link && link.needs.includes('cities')"
             :key="link.id"
         >
             <FormSelectize
+                v-model="myForm.cities"
                 label="Daten für folgende Kirchengemeinden mit einschließen"
                 :options="cities"
-                v-model="myForm.cities"
                 multiple
             />
         </div>
         <div
-            v-if="link.needs.includes('includeHidden')"
+            v-if="link && link.needs.includes('includeHidden')"
             :key="link.id"
         >
             <FormCheck
-                label="Versteckte Gottesdienste mit einbeziehen"
                 v-model="myForm.includeHidden"
+                label="Versteckte Gottesdienste mit einbeziehen"
             />
         </div>
         <hr />
@@ -74,10 +74,10 @@
                             class="btn btn-outline-secondary"
                             type="button"
                             :disabled="!url"
-                            @click="copyToClipboard"
                             title="In die Zwischenablage kopieren"
+                            @click="copyToClipboard"
                         >
-                            <span class="fa fa-clipboard"></span>
+                            <span class="fa fa-clipboard" />
                         </button>
                     </div>
                 </div>
@@ -105,25 +105,67 @@
 </template>
 
 <script>
-/* global route */
+import FormSelectize from '../../components/Ui/forms/FormSelectize.vue'
+import FormCheck from '../../components/Ui/forms/FormCheck.vue'
 
-import FormSelectize from '../../components/Ui/forms/FormSelectize'
-import FormCheck from '../../components/Ui/forms/FormCheck'
+/** @typedef {{ id: string|number, needs: string[] }} CalendarLink */
+/** @typedef {{ id: string|number }} CityOption */
+/** @typedef {{ cities: Array<string|number>, includeHidden: boolean }} CalendarLinkForm */
+/** @typedef {{ data: { id: string|number } }} CurrentUser */
 
 export default {
     name: 'Connect',
-    props: ['calendarLinks', 'cities'],
     components: { FormCheck, FormSelectize },
-    computed: {
-        link() {
-            return this.calendarLinks.filter((item) => {
-                return item.id === this.myType
-            })[0]
+    props: {
+        calendarLinks: {
+            /** @type { import('vue').PropType<unknown[]> } */
+            type: Array,
+            required: true,
         },
+        cities: {
+            /** @type { import('vue').PropType<unknown[]> } */
+            type: Array,
+            required: true,
+        },
+    },
+    data() {
+        const calendarLinks = /** @type {CalendarLink[]} */ (this.calendarLinks || [])
+        const cities = /** @type {CityOption[]} */ (this.cities || [])
+        const firstCalendarLink = calendarLinks[0]
+        const firstCity = cities[0]
+        return {
+            myType: firstCalendarLink ? firstCalendarLink.id : null,
+            feedToken: /** @type {string | null} */ (null),
+            creatingToken: false,
+            myForm: /** @type {CalendarLinkForm} */ ({
+                cities: firstCity ? [firstCity.id] : [],
+                includeHidden: false,
+            }),
+        }
+    },
+    computed: {
+        /**
+         * Ermittelt den gewählten Kalenderlink anhand seiner Kennung.
+         *
+         * @returns {CalendarLink | undefined} Gewählter Kalenderlink.
+         */
+        link() {
+            const calendarLinks = /** @type {CalendarLink[]} */ (this.calendarLinks || [])
+            return calendarLinks.find((item) => item.id === this.myType)
+        },
+        /**
+         * Baut die abonnierbare Kalender-URL mit allen benötigten Parametern.
+         *
+         * @returns {string} Kalender-URL oder ein leerer String ohne Token.
+         */
         url() {
-            if (!this.feedToken) return ''
+            if (!this.feedToken || !this.link) return ''
+            const currentUser = /** @type {CurrentUser} */ (
+                /** @type {unknown} */ (this.$page.props.currentUser)
+            )
+            /** @type {Record<string, string|number>} */
             const data = {
-                user: this.$page.props.currentUser.data.id,
+                user: currentUser.data.id,
                 token: this.feedToken,
                 key: this.link.id,
             }
@@ -135,17 +177,6 @@ export default {
             }
             return route('ical.export', data)
         },
-    },
-    data() {
-        return {
-            myType: this.calendarLinks.length ? this.calendarLinks[0].id : null,
-            feedToken: null,
-            creatingToken: false,
-            myForm: {
-                cities: this.cities.length ? [this.cities[0].id] : null,
-                includeHidden: false,
-            },
-        }
     },
     methods: {
         /** Generate a one-time Sanctum token for the selected calendar URL. */

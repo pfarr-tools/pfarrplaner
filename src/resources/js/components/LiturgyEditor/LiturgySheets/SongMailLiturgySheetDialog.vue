@@ -36,17 +36,17 @@
         <div class="mb-3 d-flex flex-wrap gap-2">
             <button
                 class="btn btn-primary"
-                @click.prevent="sendMail"
                 :disabled="loading || !body"
+                @click.prevent="sendMail"
             >
-                <span class="mdi mdi-email-arrow-right-outline me-1"></span>Nachricht erstellen
+                <span class="mdi mdi-email-arrow-right-outline me-1" />Nachricht erstellen
             </button>
             <button
                 class="btn btn-outline-secondary"
-                @click.prevent="copyToClipboard"
                 :disabled="loading || !body"
+                @click.prevent="copyToClipboard"
             >
-                <span class="mdi mdi-content-copy me-1"></span>Text kopieren
+                <span class="mdi mdi-content-copy me-1" />Text kopieren
             </button>
         </div>
 
@@ -62,11 +62,11 @@
         >
             {{ error }}
         </div>
-        <form-textarea
+        <FormTextarea
             v-else
-            label="E-Mailtext"
             v-model="body"
-            rows="18"
+            label="E-Mailtext"
+            :rows="18"
         />
     </div>
 </template>
@@ -77,29 +77,50 @@ import FormTextarea from '../../Ui/forms/FormTextarea.vue'
 export default {
     name: 'SongMailLiturgySheetDialog',
     components: { FormTextarea },
-    props: ['service', 'sheet'],
+    props: {
+        service: {
+            /** @type {import('vue').PropType<import('../Types/LiturgyEditorTypes').Service>} */
+            type: Object,
+            required: true,
+        },
+        sheet: {
+            /** @type {import('vue').PropType<import('../Types/LiturgyEditorTypes').LiturgySheet>} */
+            type: Object,
+            required: true,
+        },
+    },
     data() {
         return {
             loading: true,
-            error: null,
+            error: /** @type {string | null} */ (null),
             body: '',
             subject: '',
-            recipients: [],
+            recipients: /** @type {string[]} */ ([]),
         }
     },
+    /**
+     * Lädt den E-Mailtext beim Einbinden der Komponente.
+     *
+     * @returns {void}
+     */
     mounted() {
         this.loadData()
     },
     methods: {
+        /**
+         * Lädt den E-Mailtext vom Server.
+         *
+         * @returns {void}
+         */
         loadData() {
             this.loading = true
             this.error = null
-            axios
+            window.axios
                 .get(route('liturgy.dialog', { service: this.service.slug, key: this.sheet.key }))
                 .then((response) => {
                     this.body = response.data.body || ''
                     this.subject = response.data.subject || ''
-                    this.recipients = response.data.recipients || []
+                    this.recipients = /** @type {string[]} */ (response.data.recipients || [])
                 })
                 .catch(() => {
                     this.error = 'Der E-Mailtext konnte nicht geladen werden.'
@@ -108,9 +129,19 @@ export default {
                     this.loading = false
                 })
         },
+        /**
+         * Kopiert den E-Mailtext in die Zwischenablage.
+         *
+         * @returns {void}
+         */
         copyToClipboard() {
             navigator.clipboard.writeText(this.body)
         },
+        /**
+         * Öffnet ein neues E-Mail-Fenster mit dem vorbereiteten Text.
+         *
+         * @returns {void}
+         */
         sendMail() {
             this.copyToClipboard()
             window.location.href =

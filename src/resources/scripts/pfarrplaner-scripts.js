@@ -26,4 +26,4 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-import(/* webpackIgnore: true */ 'resources/scripts/pfarrplaner/forms.js');
+import(/* webpackIgnore: true */ './pfarrplaner/forms.js')

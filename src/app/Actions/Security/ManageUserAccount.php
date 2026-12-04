@@ -27,8 +27,7 @@ class ManageUserAccount
         Gate::forUser($actor)->authorize('manageAccount', $target);
 
         DB::transaction(function () use ($target, $locked): void {
-            /** @var User $lockedTarget */
-            $lockedTarget = User::query()->lockForUpdate()->findOrFail($target->getKey());
+            $lockedTarget = $this->findLockedTarget($target->getKey());
             $lockedTarget->forceFill(['is_locked' => $locked])->save();
         });
     }
@@ -39,8 +38,7 @@ class ManageUserAccount
         Gate::forUser($actor)->authorize('manageAccount', $target);
 
         DB::transaction(function () use ($target): void {
-            /** @var User $lockedTarget */
-            $lockedTarget = User::query()->lockForUpdate()->findOrFail($target->getKey());
+            $lockedTarget = $this->findLockedTarget($target->getKey());
             $lockedTarget->passkeys()->delete();
         });
     }
@@ -51,8 +49,7 @@ class ManageUserAccount
         Gate::forUser($actor)->authorize('manageAccount', $target);
 
         DB::transaction(function () use ($target): void {
-            /** @var User $lockedTarget */
-            $lockedTarget = User::query()->lockForUpdate()->findOrFail($target->getKey());
+            $lockedTarget = $this->findLockedTarget($target->getKey());
             $userId = $lockedTarget->getKey();
             $lockedTarget->disableTwoFactor();
             $lockedTarget->passkeys()->delete();
@@ -89,5 +86,22 @@ class ManageUserAccount
                     ->delete();
             }
         });
+    }
+
+    /**
+     * Load the target account with a row lock so concurrent changes cannot be lost.
+     *
+     * The lookup intentionally lives outside transaction closures: the checked
+     * ModelNotFoundException of findOrFail() cannot be declared on a callable.
+     *
+     * @param  mixed  $userId  Primary key of the account to lock.
+     * @return User The locked account instance.
+     */
+    private function findLockedTarget(mixed $userId): User
+    {
+        /** @var User $lockedTarget */
+        $lockedTarget = User::query()->lockForUpdate()->findOrFail($userId);
+
+        return $lockedTarget;
     }
 }

@@ -35,7 +35,7 @@ final class SuperAdminAccountControlsFeatureTest extends TestCase
         $target = User::factory()->create(['is_official_user' => true]);
 
         $this->actingAs($admin)
-            ->post('/admin/benutzer/'.$target->getKey().'/konto/sperren')
+            ->post('/admin/benutzer/'.$target->id.'/konto/sperren')
             ->assertRedirect(route('user.edit', $target));
 
         self::assertDatabaseHas('users', [
@@ -44,7 +44,7 @@ final class SuperAdminAccountControlsFeatureTest extends TestCase
         ]);
 
         $this->actingAs($admin)
-            ->post('/admin/benutzer/'.$target->getKey().'/konto/entsperren')
+            ->post('/admin/benutzer/'.$target->id.'/konto/entsperren')
             ->assertRedirect(route('user.edit', $target));
 
         self::assertDatabaseHas('users', [
@@ -61,10 +61,12 @@ final class SuperAdminAccountControlsFeatureTest extends TestCase
         $target = User::factory()->create(['is_official_user' => true]);
 
         $this->actingAs($admin)
-            ->post('/admin/benutzer/'.$target->getKey().'/konto/sperren')
+            ->post('/admin/benutzer/'.$target->id.'/konto/sperren')
             ->assertForbidden();
 
-        self::assertFalse($target->fresh()->isLocked);
+        $freshTarget = $target->fresh();
+        self::assertNotNull($freshTarget);
+        self::assertFalse($freshTarget->isLocked);
     }
 
     /** Super-Admins cannot change their own account or another Super-Admin. */
@@ -76,14 +78,18 @@ final class SuperAdminAccountControlsFeatureTest extends TestCase
         $otherSuperAdmin->assignRole(RoleService::ROLE_SUPER_ADMIN);
 
         $this->actingAs($admin)
-            ->post('/admin/benutzer/'.$admin->getKey().'/konto/sperren')
+            ->post('/admin/benutzer/'.$admin->id.'/konto/sperren')
             ->assertForbidden();
         $this->actingAs($admin)
-            ->post('/admin/benutzer/'.$otherSuperAdmin->getKey().'/konto/sperren')
+            ->post('/admin/benutzer/'.$otherSuperAdmin->id.'/konto/sperren')
             ->assertForbidden();
 
-        self::assertFalse($admin->fresh()->isLocked);
-        self::assertFalse($otherSuperAdmin->fresh()->isLocked);
+        $freshAdmin = $admin->fresh();
+        $freshOtherAdmin = $otherSuperAdmin->fresh();
+        self::assertNotNull($freshAdmin);
+        self::assertNotNull($freshOtherAdmin);
+        self::assertFalse($freshAdmin->isLocked);
+        self::assertFalse($freshOtherAdmin->isLocked);
     }
 
     /** Locked accounts cannot receive new passwordless web login links. */
@@ -107,9 +113,11 @@ final class SuperAdminAccountControlsFeatureTest extends TestCase
         $target = User::factory()->create(['is_official_user' => true]);
 
         $this->actingAs($admin)
-            ->post('/admin/benutzer/'.$target->getKey().'/konto/sperren')
+            ->post('/admin/benutzer/'.$target->id.'/konto/sperren')
             ->assertRedirect(route('user.edit', $target));
-        self::assertTrue($target->fresh()->isLocked);
+        $freshTarget = $target->fresh();
+        self::assertNotNull($freshTarget);
+        self::assertTrue($freshTarget->isLocked);
 
         $this->actingAs($target)
             ->get('/profil')
@@ -175,7 +183,7 @@ final class SuperAdminAccountControlsFeatureTest extends TestCase
         ]);
 
         $this->actingAs($admin)
-            ->delete('/admin/benutzer/'.$target->getKey().'/konto')
+            ->delete('/admin/benutzer/'.$target->id.'/konto')
             ->assertRedirect(route('user.edit', $target));
 
         $target->refresh();
@@ -186,8 +194,8 @@ final class SuperAdminAccountControlsFeatureTest extends TestCase
         $davAuthentication = new ReflectionMethod(AuthBackend::class, 'validateUserPass');
         self::assertFalse($davAuthentication->invoke(new AuthBackend, 'person@example.test', 'calendar-token'));
         self::assertNotSame('remember-before-reset', $target->remember_token);
-        self::assertNull($target->two_factor_secret);
-        self::assertNull($target->two_factor_recovery_codes);
+        self::assertNull($target->getAttribute('two_factor_secret'));
+        self::assertNull($target->getAttribute('two_factor_recovery_codes'));
         self::assertDatabaseCount('passkeys', 0);
         self::assertDatabaseCount('personal_access_tokens', 0);
         self::assertNotNull(DB::table('passwordless_login_links')->where('id', $linkId)->value('consumed_at'));
@@ -209,7 +217,7 @@ final class SuperAdminAccountControlsFeatureTest extends TestCase
         }
 
         $this->actingAs($admin)
-            ->delete('/admin/benutzer/'.$target->getKey().'/passkeys')
+            ->delete('/admin/benutzer/'.$target->id.'/passkeys')
             ->assertRedirect(route('user.edit', $target));
 
         self::assertDatabaseCount('passkeys', 0);

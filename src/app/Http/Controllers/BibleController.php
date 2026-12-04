@@ -35,6 +35,13 @@ use App\Liturgy\Bible\ReferenceParser;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
+/**
+ * Controller für die Auflösung von Bibelstellen.
+ *
+ * Wandelt eine Bibelstellenangabe in Text einer Übersetzung um und liefert
+ * neben dem Fließtext auch die normalisierte Referenz und Copyright-Hinweise
+ * als JSON zurück.
+ */
 class BibleController extends Controller
 {
     /**
@@ -53,15 +60,15 @@ class BibleController extends Controller
         /** @var array<int, array{text: array<int, array{verse: string, text: string}>}> $bibleText */
         $bibleText = (new BibleText($version))->get($ref);
 
-        $showVerseNumbers = $request->get('showVerseNumbers', true);
-        $showReference = $request->get('showReference', false);
+        $showVerseNumbers = $request->input('showVerseNumbers', true);
+        $showReference = $request->input('showReference', false);
 
         foreach ($bibleText as $range) {
             foreach ($range['text'] as $verse) {
-                $text .= ($showVerseNumbers ? $verse['verse'].' ' : '').$verse['text'].' ';
+                $text .= ((bool) $showVerseNumbers ? $verse['verse'].' ' : '').$verse['text'].' ';
             }
         }
-        if (($text) && ($showReference)) {
+        if ($text !== '' && (bool) $showReference) {
             $text .= ' ('.$reference.')';
         }
 

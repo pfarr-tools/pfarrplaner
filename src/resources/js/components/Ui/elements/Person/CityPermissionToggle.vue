@@ -36,52 +36,52 @@
             :class="{ active: rights == 'n' }"
         >
             <input
-                type="radio"
                 v-model="rights"
+                type="radio"
                 value="n"
-                @input="changed"
                 title="Keine Rechte"
+                @input="changed"
             />
-            <span class="mdi mdi-eye-off"></span> Keine
+            <span class="mdi mdi-eye-off" /> Keine
         </label>
         <label
             class="btn btn-light btn-sm rights-read"
             :class="{ active: rights == 'r' }"
         >
             <input
-                type="radio"
                 v-model="rights"
+                type="radio"
                 value="r"
-                @input="changed"
                 title="Leserecht"
+                @input="changed"
             />
-            <span class="mdi mdi-eye"></span> Lesen
+            <span class="mdi mdi-eye" /> Lesen
         </label>
         <label
             class="btn btn-light btn-sm rights-write"
             :class="{ active: rights == 'w' }"
         >
             <input
-                type="radio"
                 v-model="rights"
+                type="radio"
                 value="w"
-                @input="changed"
                 title="Schreibrecht"
+                @input="changed"
             />
-            <span class="mdi mdi-pencil"></span> Schreiben
+            <span class="mdi mdi-pencil" /> Schreiben
         </label>
         <label
             class="btn btn-light btn-sm rights-admin"
             :class="{ active: rights == 'a' }"
         >
             <input
-                type="radio"
                 v-model="rights"
+                type="radio"
                 value="a"
-                @input="changed"
                 title="Administrator"
+                @input="changed"
             />
-            <span class="mdi mdi-account-tie-hat"></span> Administrator
+            <span class="mdi mdi-account-tie-hat" /> Administrator
         </label>
     </div>
 </template>
@@ -89,17 +89,30 @@
 <script>
 export default {
     name: 'CityPermissionToggle',
+    props: {
+        modelValue: {
+            /** @type { import('vue').PropType<string | null> } */
+            type: String,
+            default: '',
+        },
+    },
     emits: ['update:modelValue', 'input'],
-    props: ['modelValue'],
     data() {
         return {
             rights: this.modelValue,
         }
     },
     methods: {
+        /**
+         * Emit the selected permission level.
+         *
+         * @param {Event} e Change event of the select element.
+         * @returns {void}
+         */
         changed(e) {
-            this.$emit('update:modelValue', e.target.value)
-            this.$emit('input', e.target.value)
+            const value = /** @type {HTMLSelectElement} */ (e.target).value
+            this.$emit('update:modelValue', value)
+            this.$emit('input', value)
         },
     },
 }

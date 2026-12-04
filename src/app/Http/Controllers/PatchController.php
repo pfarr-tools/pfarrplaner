@@ -34,8 +34,21 @@ use App\Models\People\User;
 use App\Providers\AuthServiceProvider;
 use Illuminate\Http\Request;
 
+/**
+ * Führt Wartungspatches über ihren Routennamen aus.
+ *
+ * Nur Benutzer mit Administrator- oder Super-Rolle dürfen einen Patch starten.
+ * Der Patch wird dynamisch anhand des Namens aus App\Maintenance\Patches
+ * aufgelöst; unbekannte Klassen oder fehlende Callback-Methoden werden
+ * übersprungen.
+ */
 class PatchController extends Controller
 {
+    /**
+     * Erfordert einen angemeldeten Benutzer für den Patch-Endpunkt.
+     *
+     * @return void
+     */
     public function __construct()
     {
         $this->middleware('auth');
@@ -59,9 +72,9 @@ class PatchController extends Controller
 
         $patchClass = '\\App\\Maintenance\\Patches\\'.ucfirst($patch).'Patch';
         if (class_exists($patchClass)) {
-            $patch = new $patchClass;
-            if (is_callable([$patch, 'patch'])) {
-                call_user_func([$patch, 'patch'], $request);
+            $patchInstance = new $patchClass;
+            if (is_callable([$patchInstance, 'patch'])) {
+                call_user_func([$patchInstance, 'patch'], $request);
             }
         }
     }

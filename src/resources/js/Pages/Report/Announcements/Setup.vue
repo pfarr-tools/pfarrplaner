@@ -28,16 +28,17 @@
 
 <template>
     <admin-layout title="Bekanntgaben erstellen">
-        <template v-slot:navbar-left>
-            <nav-button
+        <template #navbar-left>
+            <NavButton
                 type="primary"
                 icon="mdi mdi-email-fast"
                 title="Bekanntgaben erstellen"
                 @click="submitForm"
-                >Erstellen
-            </nav-button>
+            >
+                Erstellen
+            </NavButton>
         </template>
-        <template v-slot:before-flash>
+        <template #before-flash>
             <div
                 v-if="servicesLoading || lastServiceLoading"
                 class="alert alert-warning"
@@ -50,42 +51,42 @@
             :action="route('reports.render', { report: 'announcements' })"
             @submit.prevent="submitForm"
         >
-            <form-csrf-token />
-            <form-selectize
+            <FormCsrfToken />
+            <FormSelectize
+                v-model="myCity"
                 label="Kirchengemeinde"
                 name="city"
-                v-model="myCity"
                 :options="cities"
             />
             <div v-if="!servicesLoading && services.length > 0">
-                <form-selectize
+                <FormSelectize
+                    v-model="myService"
                     label="Bekanntgaben für den folgenden Gottesdienst erstellen"
                     name="service"
                     :options="services"
-                    v-model="myService"
                 />
             </div>
-            <form-check
+            <FormCheck
+                v-model="excludeRegularWeekly"
                 label="Wöchentlich wiederholte Veranstaltungen (nicht Gottesdienste) ausschließen"
                 name="excludeRegularWeekly"
-                v-model="excludeRegularWeekly"
                 class="mb-1"
             />
             <div v-if="!lastServiceLoading && myLastServiceDays.length > 0">
-                <form-selectize
-                    label="Herzlichen Dank für das Opfer der Gottesdienste vom..."
+                <FormSelectize
                     :key="lastServiceDaysLoaded"
+                    v-model="myLastServiceDay"
+                    label="Herzlichen Dank für das Opfer der Gottesdienste vom..."
                     name="lastService"
                     :options="myLastServiceDays"
-                    v-model="myLastServiceDay"
                 />
             </div>
             <div v-if="!amountLoading">
-                <form-input
-                    label="... in Höhe von ..."
+                <FormInput
                     :key="amountLoaded"
-                    name="offerings"
                     v-model="amount"
+                    label="... in Höhe von ..."
+                    name="offerings"
                 />
             </div>
         </form>
@@ -93,54 +94,44 @@
 </template>
 
 <script>
-import FormInput from '../../../components/Ui/forms/FormInput'
-import FormSelectize from '../../../components/Ui/forms/FormSelectize'
-import FormDatePicker from '../../../components/Ui/forms/FormDatePicker'
-import LocationSelect from '../../../components/Ui/elements/LocationSelect'
-import FakeTable from '../../../components/Ui/FakeTable'
-import PeopleSelect from '../../../components/Ui/elements/PeopleSelect'
-import TabHeaders from '../../../components/Ui/tabs/tabHeaders'
-import TabHeader from '../../../components/Ui/tabs/tabHeader'
-import Tabs from '../../../components/Ui/tabs/tabs'
-import Tab from '../../../components/Ui/tabs/tab'
-import FormTextarea from '../../../components/Ui/forms/FormTextarea'
-import NavButton from '../../../components/Ui/buttons/NavButton'
-import FormCheck from '../../../components/Ui/forms/FormCheck'
-import FormCsrfToken from '../../../components/Ui/forms/FormCsrfToken'
+import FormInput from '../../../components/Ui/forms/FormInput.vue'
+import FormSelectize from '../../../components/Ui/forms/FormSelectize.vue'
+import NavButton from '../../../components/Ui/buttons/NavButton.vue'
+import FormCheck from '../../../components/Ui/forms/FormCheck.vue'
+import FormCsrfToken from '../../../components/Ui/forms/FormCsrfToken.vue'
 import { submitReportForm } from '../../../helpers/submitReportForm'
 
 export default {
     name: 'Setup',
-    props: ['cities'],
     components: {
         FormCsrfToken,
         FormCheck,
         NavButton,
-        FormTextarea,
         FormSelectize,
         FormInput,
     },
-    async mounted() {
-        await this.getServices()
-        await this.getLastServiceDays()
-        await this.getAmount()
-    },
-    computed: {
-        currentCity() {
-            if (this.myCity) return this.cities.filter((city) => city.id == this.myCity)[0] || null
+    props: {
+        cities: {
+            /** @type {import('vue').PropType<Array<{ id: number }>>} */
+            type: Array,
+            required: true,
         },
     },
     data() {
+        const pageProps = /** @type {import('../../Inputs/Types/PageTypes').PageProps} */ (
+            /** @type {unknown} */ (this.$page.props)
+        )
+
         return {
-            apiToken: this.$page.props.currentUser.data.api_token,
-            myCity: this.cities.length ? this.cities[0].id : null,
+            apiToken: pageProps.currentUser.data.api_token,
+            myCity: this.cities[0]?.id ?? null,
             servicesLoading: false,
             servicesLoaded: 0,
             lastServiceLoading: false,
-            services: [],
-            myService: null,
-            myLastServiceDays: [],
-            myLastServiceDay: null,
+            services: /** @type {Array<{ id: number }>} */ ([]),
+            myService: /** @type {number | null} */ (null),
+            myLastServiceDays: /** @type {Array<{ id: number }>} */ ([]),
+            myLastServiceDay: /** @type {number | null} */ (null),
             lastServiceDaysLoaded: 1,
             amountLoading: false,
             amountLoaded: 1,
@@ -149,6 +140,15 @@ export default {
             mixOP: false,
             excludeRegularWeekly: true,
         }
+    },
+    computed: {
+        currentCity() {
+            if (this.myCity)
+                return (
+                    this.cities.filter((city) => String(city.id) === String(this.myCity))[0] || null
+                )
+            return null
+        },
     },
     watch: {
         async myCity() {
@@ -161,16 +161,31 @@ export default {
             await this.getAmount()
         },
     },
+    async mounted() {
+        await this.getServices()
+        await this.getLastServiceDays()
+        await this.getAmount()
+    },
     methods: {
+        /**
+         * Normalisiert ein Datum auf das ISO-Format.
+         *
+         * @param {import('dayjs').Dayjs | string} d Datum oder Datumstext.
+         * @returns {string} Datum im Format YYYY-MM-DD.
+         */
         queryDate(d) {
-            return typeof d == 'object'
+            return typeof d === 'object'
                 ? d.format('YYYY-MM-DD')
                 : moment(d, 'DD.MM.YYYY').format('YYYY-MM-DD')
         },
         async getServices() {
             if (!this.myCity) return []
             this.servicesLoading = true
-            this.services = await this.$api()
+            const api = /** @type {import('../../Inputs/Types/PageTypes').ApiComponent} */ (
+                /** @type {unknown} */ (this)
+            ).$api()
+
+            this.services = await api
                 .post(
                     route('api.report.step', {
                         report: 'announcements',
@@ -180,7 +195,7 @@ export default {
                 )
                 .then((response) => {
                     this.services = response.data.services
-                    if (this.services.length) this.myService = this.services[0].id
+                    if (this.services.length) this.myService = this.services[0]?.id ?? null
                     this.servicesLoading = false
                     this.servicesLoaded++
                     return response.data.services
@@ -189,7 +204,11 @@ export default {
         async getLastServiceDays() {
             if (!this.myCity || !this.myService) return []
             this.lastServiceLoading = true
-            this.myLastServiceDays = await this.$api()
+            const api = /** @type {import('../../Inputs/Types/PageTypes').ApiComponent} */ (
+                /** @type {unknown} */ (this)
+            ).$api()
+
+            this.myLastServiceDays = await api
                 .post(
                     route('api.report.step', {
                         report: 'announcements',
@@ -201,17 +220,22 @@ export default {
                 .then((response) => {
                     this.myLastServiceDays = response.data
                     if (this.myLastServiceDays.length)
-                        this.myLastServiceDay = this.myLastServiceDays[0].id
+                        this.myLastServiceDay = this.myLastServiceDays[0]?.id ?? null
                     this.lastServiceLoading = false
                     this.lastServiceDaysLoaded++
                     return response.data
                 })
-            if (this.myLastServiceDays.length) this.myLastServiceDay = this.myLastServiceDays[0].id
+            if (this.myLastServiceDays.length)
+                this.myLastServiceDay = this.myLastServiceDays[0]?.id ?? null
         },
         async getAmount() {
             if (!this.myCity || !this.myLastServiceDay) return []
             this.amountLoading = true
-            this.amount = await this.$api()
+            const api = /** @type {import('../../Inputs/Types/PageTypes').ApiComponent} */ (
+                /** @type {unknown} */ (this)
+            ).$api()
+
+            this.amount = await api
                 .post(
                     route('api.report.step', {
                         report: 'announcements',
@@ -228,10 +252,17 @@ export default {
                         currency: 'EUR',
                     }).format(response.data)
                 })
-            if (this.myLastServiceDays.length) this.myLastServiceDay = this.myLastServiceDays[0].id
+            if (this.myLastServiceDays.length)
+                this.myLastServiceDay = this.myLastServiceDays[0]?.id ?? null
         },
+        /**
+         * Übernimmt die ausgewählte Kirchengemeinde.
+         *
+         * @param {number} e Gemeinde-ID.
+         * @returns {void}
+         */
         setLocation(e) {
-            this.myLocations = e
+            this.myCity = e
         },
         submitForm() {
             submitReportForm(route('reports.render', { report: 'announcements' }), {

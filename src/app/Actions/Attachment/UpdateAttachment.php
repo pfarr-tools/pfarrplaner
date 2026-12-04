@@ -40,8 +40,21 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
+/**
+ * Ersetzt die Datei eines Anhangs durch einen neu hochgeladenen Dateiinhalt.
+ *
+ * Nach der Autorisierung werden die Uploads im Objektspeicher abgelegt, die
+ * bisherige Datei gelöscht und ein UpdatedAttachment-Ereignis ausgelöst. Ein
+ * angegebener Zuschnitt wird in den Dateinamen aufgenommen.
+ */
 class UpdateAttachment extends AbstractUpdateAction implements UpdatesAttachments
 {
+    /**
+     * Gibt keine eigene Zielroute zurück.
+     *
+     * Die Weiterleitung erfolgt über den Kontext, in dem der Anhang bearbeitet
+     * wurde.
+     */
     public function redirectTo(): string
     {
         return '';
@@ -64,10 +77,10 @@ class UpdateAttachment extends AbstractUpdateAction implements UpdatesAttachment
                 continue;
             }
 
-            if ($cut) {
+            if ($cut !== null && $cut !== '') {
                 $path = $file->storeAs(
                     'attachments',
-                    'zuschnitt-'.$attachment->attachable_id.'-'.$cut.'.'.$file->getClientOriginalExtension()
+                    'zuschnitt-'.($attachment->attachable_id ?? 0).'-'.$cut.'.'.$file->getClientOriginalExtension()
                 );
             } else {
                 $path = $file->storeAs('attachments', Str::random(32).'.'.$file->getClientOriginalExtension());

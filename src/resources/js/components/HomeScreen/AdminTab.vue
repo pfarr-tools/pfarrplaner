@@ -35,19 +35,19 @@
         >
             <inertia-link
                 v-for="(module, moduleKey) in modules"
+                :key="moduleKey"
                 :href="module.url"
                 class="btn btn-light"
-                :key="moduleKey"
             >
                 <span
                     :class="module.icon"
                     class="me-1"
-                ></span>
+                />
                 {{ module.text }}
             </inertia-link>
         </div>
         <hr class="my-3" />
-        <dataset
+        <Dataset
             v-slot="{ ds }"
             :ds-data="people"
             ds-sort-by="text"
@@ -58,14 +58,14 @@
                 :data-page-count="ds.dsPagecount"
             >
                 <div class="col-md-6 mb-2 mb-md-0">
-                    <dataset-search
-                        ds-search-placeholder="Suchen..."
+                    <DatasetSearch
                         ref="search"
+                        ds-search-placeholder="Suchen..."
                         autofocus
                     />
                 </div>
                 <div class="col-md-5 text-end">
-                    <dataset-show class="float-right" />
+                    <DatasetShow class="float-right" />
                 </div>
             </div>
             <div class="row">
@@ -75,39 +75,40 @@
                             <thead>
                                 <tr>
                                     <th>Benutzer</th>
-                                    <th></th>
+                                    <th />
                                 </tr>
                             </thead>
-                            <dataset-item tag="tbody">
-                                <template #default="{ row, rowIndex }">
+                            <DatasetItem tag="tbody">
+                                <template #default="{ row }">
                                     <tr v-if="row.isOfficialUser">
                                         <td>
-                                            <span class="mdi mdi-account me-1"></span>
+                                            <span class="mdi mdi-account me-1" />
                                             {{ row.name }}
                                         </td>
                                         <td style="text-align: right">
                                             <inertia-link
-                                                class="btn btn-sm btn-primary mt-md-2"
                                                 v-if="canEdit(row)"
+                                                class="btn btn-sm btn-primary mt-md-2"
                                                 :href="route('user.edit', { user: row.id })"
-                                                ><span class="mdi mdi-pencil"></span
-                                            ></inertia-link>
+                                            >
+                                                <span class="mdi mdi-pencil" />
+                                            </inertia-link>
                                             <button
+                                                v-if="canEdit(row)"
                                                 type="button"
                                                 class="btn btn-sm btn-light mt-md-2"
-                                                v-if="canEdit(row)"
                                                 @click="
                                                     $inertia.post(
                                                         route('user.switch', { user: row.id }),
                                                     )
                                                 "
                                             >
-                                                <span class="mdi mdi-account-switch"></span>
+                                                <span class="mdi mdi-account-switch" />
                                             </button>
                                         </td>
                                     </tr>
                                 </template>
-                            </dataset-item>
+                            </DatasetItem>
                         </table>
                     </div>
                 </div>
@@ -115,30 +116,22 @@
             <div
                 class="d-flex flex-md-row flex-column justify-content-between align-items-center border-top pt-2"
             >
-                <dataset-info class="mb-2 mb-md-0" />
-                <dataset-pager />
+                <DatasetInfo class="mb-2 mb-md-0" />
+                <DatasetPager />
             </div>
-        </dataset>
+        </Dataset>
     </div>
 </template>
 
 <script>
-import FormSelectize from '../Ui/forms/FormSelectize'
-import FakeTable from '../Ui/FakeTable'
-import CheckedProcessItem from '../Ui/elements/CheckedProcessItem'
-import NavButton from '../Ui/buttons/NavButton'
 import { Dataset, DatasetItem, DatasetSearch } from 'vue-dataset'
-import DatasetInfo from '../../components/Ui/dataset/DatasetInfo'
-import DatasetShow from '../../components/Ui/dataset/DatasetShow'
-import DatasetPager from '../../components/Ui/dataset/DatasetPager'
+import DatasetInfo from '../../components/Ui/dataset/DatasetInfo.vue'
+import DatasetShow from '../../components/Ui/dataset/DatasetShow.vue'
+import DatasetPager from '../../components/Ui/dataset/DatasetPager.vue'
 
 export default {
     name: 'AdminTab',
     components: {
-        CheckedProcessItem,
-        FakeTable,
-        FormSelectize,
-        NavButton,
         Dataset,
         DatasetItem,
         DatasetInfo,
@@ -146,28 +139,57 @@ export default {
         DatasetSearch,
         DatasetShow,
     },
-    props: ['modules', 'people'],
+    props: {
+        modules: {
+            /** @type {import('vue').PropType<Array<{ url: string, icon: string, text: string }>>} */
+            type: Array,
+            /**
+             * Standardwert für die Liste der Admin-Module.
+             */
+            default: () => [],
+        },
+        people: {
+            /** @type {import('vue').PropType<import('./homeScreenTypes').HomeScreenUser[]>} */
+            type: Array,
+            /**
+             * Standardwert für die Liste der Personen.
+             */
+            default: () => [],
+        },
+    },
     data() {
+        const pageProps =
+            /** @type {{ currentUser: { data: import('./homeScreenTypes').HomeScreenUser } }} */ (
+                /** @type {unknown} */ (this.$page.props)
+            )
         return {
-            isAdmin: this.$page.props.currentUser.data.isAdmin,
-            currentUser: this.$page.props.currentUser.data,
-            selectedPerson: null,
+            isAdmin: pageProps.currentUser.data.isAdmin,
+            currentUser: pageProps.currentUser.data,
+            selectedPerson: /** @type {import('./homeScreenTypes').HomeScreenId | null} */ (null),
         }
     },
     computed: {
         selectedUser() {
             if (!this.selectedPerson) return null
-            return this.people.filter((person) => person.id == this.selectedPerson)[0]
+            return this.people.filter(
+                (person) => String(person.id) === String(this.selectedPerson),
+            )[0]
         },
     },
     methods: {
+        /**
+         * Prüft, ob ein Benutzer bearbeitet werden darf.
+         *
+         * @param {import('./homeScreenTypes').HomeScreenUser} user Zu prüfender Benutzer.
+         * @returns {boolean} Bearbeitungsberechtigung.
+         */
         canEdit(user) {
             if (user.isAdmin) {
-                if (user.name == 'Admin') return this.currentUser.name == 'Admin'
-                return this.currentUser.isAdmin
+                if (user.name === 'Admin') return this.currentUser.name === 'Admin'
+                return !!this.currentUser.isAdmin
             }
             return (
-                this.currentUser.isAdmin ||
+                !!this.currentUser.isAdmin ||
                 this.currentUser.isLocalAdmin ||
                 this.hasPermission('benutzer-bearbeiten')
             )

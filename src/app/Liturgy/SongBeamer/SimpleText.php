@@ -108,7 +108,7 @@ class SimpleText extends AbstractSngFile
     {
         /** @var array<string, mixed> $scheduleItem */
         $scheduleItem = parent::toScheduleItem();
-        if (count($this->scheduleOptions)) {
+        if (count($this->scheduleOptions) > 0) {
             $scheduleItem = array_merge($this->scheduleOptions, $scheduleItem);
         }
 
@@ -124,7 +124,7 @@ class SimpleText extends AbstractSngFile
     {
         /** @var array<string, mixed> $profile */
         $profile = parent::toProfile();
-        if (count($this->profileOptions)) {
+        if (count($this->profileOptions) > 0) {
             $profile = array_merge($this->profileOptions, $profile);
         }
 

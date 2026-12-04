@@ -31,8 +31,16 @@
 export default {
     name: 'AutoSaveNotice',
     props: {
-        draftAvailable: { type: Boolean, default: false },
-        status: { type: String, default: '' },
+        draftAvailable: {
+            /** @type { import('vue').PropType<boolean> } */
+            type: Boolean,
+            default: false,
+        },
+        status: {
+            /** @type { import('vue').PropType<string | null> } */
+            type: String,
+            default: '',
+        },
     },
     emits: ['restore', 'discard'],
 }

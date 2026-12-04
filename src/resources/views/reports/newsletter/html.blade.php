@@ -67,6 +67,7 @@
                                                                                 target="_blank" title=""
                                                                                 href=""
                                                                                 style="color: #8D197C; ;;;pointer-events: none; user-select: none;"><img
+                                                                                    alt="Bild zum Gottesdienst {{ $event->service->titleText(false) }}"
                                                                                     src="{{ $event->service->getImageCutUrl('bildschirm-16x9') }}"
                                                                                     width="100%"
                                                                                     style="display: inline;"></a></td>

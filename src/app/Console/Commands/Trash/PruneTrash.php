@@ -36,6 +36,15 @@ class PruneTrash extends Command
      */
     protected $description = 'Permanently delete trash entries older than the retention period';
 
+    /**
+     * Löscht bereits als gelöscht markierte Datensätze nach Ablauf der Frist unwiderruflich.
+     *
+     * Die Frist wird über --days angegeben; für alle unterstützten Modelle
+     * werden ältere Einträge ohne Soft-Delete-Scope gesucht und endgültig
+     * entfernt. Der Vorgang wird pro Modell und insgesamt protokolliert.
+     *
+     * @return int Status 0 nach abgeschlossener Bereinigung.
+     */
     public function handle(): int
     {
         $days = (int) $this->option('days');

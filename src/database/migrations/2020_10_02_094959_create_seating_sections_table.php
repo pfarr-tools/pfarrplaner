@@ -32,6 +32,11 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
+/**
+ * Legt Sitzbereiche eines Orts mit Titel und Sitzmodell an.
+ *
+ * Jeder Sitzbereich gehört zu einem Ort; beim Löschen des Orts werden seine Sitzbereiche kaskadierend entfernt.
+ */
 class CreateSeatingSectionsTable extends Migration
 {
     /**

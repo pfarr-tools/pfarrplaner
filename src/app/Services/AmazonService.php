@@ -30,6 +30,7 @@
 
 namespace App\Services;
 
+use App\Tools\SafeXmlParser;
 use SimpleXMLElement;
 
 /** Service for retrieving book information from Amazon. */
@@ -68,6 +69,14 @@ class AmazonService
         $result = curl_exec($ch);
         curl_close($ch);
 
-        return is_string($result) ? (simplexml_load_string($result) ?: null) : null;
+        if (! is_string($result)) {
+            return null;
+        }
+
+        try {
+            return SafeXmlParser::loadSimpleXmlString($result);
+        } catch (\UnexpectedValueException) {
+            return null;
+        }
     }
 }

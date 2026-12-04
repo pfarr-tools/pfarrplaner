@@ -28,61 +28,69 @@
 
 <template>
     <admin-layout title="HTML-Code für eine Veranstaltungstabelle erstellen">
-        <template v-slot:navbar-left>
-            <save-button
+        <template #navbar-left>
+            <SaveButton
                 label="Erstellen"
                 title="HTML-Code für eine Veranstaltungstabelle erstellen"
                 @click="renderReport"
             />
         </template>
-        <form-selectize
+        <FormSelectize
+            v-model="myForm.includeCities"
             name="includeCities[]"
             label="Folgende Kirchengemeinden mit einbeziehen"
-            v-model="myForm.includeCities"
             :options="cities"
             multiple
         />
-        <form-date-picker
+        <FormDatePicker
+            v-model="myForm.singleDay"
             name="singleDay"
             label="Begrenzen auf einen Tag?"
-            v-model="myForm.singleDay"
             placeholder="Leer lassen, um alle Tage anzuzeigen"
             iso-date
         />
-        <form-input
+        <FormInput
+            v-model="myForm.singleService"
             name="singleService"
             label="Nur einen bestimmten Gottesdienst anzeigen?"
             placeholder="ID des Gottesdienstes; leer lassen, um alle Gottesdienste zu zeigen"
-            v-model="myForm.singleService"
         />
-        <form-input
+        <FormInput
+            v-model="myForm['cors-origin']"
             name="cors-origin"
             label="Aufrufende Website"
             placeholder="z.B. https://www.tailfingen-evangelisch.de"
-            v-model="myForm['cors-origin']"
         />
     </admin-layout>
 </template>
 
 <script>
-import SaveButton from '../../../components/Ui/buttons/SaveButton'
-import FormSelectize from '../../../components/Ui/forms/FormSelectize'
-import FormCsrfToken from '../../../components/Ui/forms/FormCsrfToken'
-import FormInput from '../../../components/Ui/forms/FormInput'
-import FormDatePicker from '../../../components/Ui/forms/FormDatePicker'
-import FormCheck from '../../../components/Ui/forms/FormCheck'
+import SaveButton from '../../../components/Ui/buttons/SaveButton.vue'
+import FormSelectize from '../../../components/Ui/forms/FormSelectize.vue'
+import FormInput from '../../../components/Ui/forms/FormInput.vue'
+import FormDatePicker from '../../../components/Ui/forms/FormDatePicker.vue'
 
 export default {
     name: 'Setup',
-    props: ['cities'],
-    components: { FormCheck, FormDatePicker, FormInput, FormCsrfToken, FormSelectize, SaveButton },
+    components: { FormDatePicker, FormInput, FormSelectize, SaveButton },
+    props: {
+        cities: {
+            /** @type { import('vue').PropType<unknown[]> } */
+            type: Array,
+            /**
+             * Liefert als Standardwert eine leere Liste.
+             */
+            default: () => [],
+        },
+    },
     data() {
-        let myStart = moment()
-        let myEnd = moment().add(7, 'days')
+        const cities = /** @type {Array<{ id: string | number, [key: string]: unknown }>} */ (
+            /** @type {unknown} */ (this.cities)
+        )
 
         return {
             myForm: {
-                includeCities: this.cities.length ? [this.cities[0].id] : null,
+                includeCities: cities.length && cities[0] ? [cities[0].id] : null,
                 singleDay: null,
                 singleService: null,
                 'cors-origin': null,
@@ -91,7 +99,10 @@ export default {
     },
     methods: {
         renderReport() {
-            this.$inertia.post(route('reports.render', 'embedRegistration'), this.myForm)
+            this.$inertia.post(
+                route('reports.render', { report: 'embedRegistration' }),
+                this.myForm,
+            )
         },
     },
 }

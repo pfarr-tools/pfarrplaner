@@ -37,6 +37,13 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
+/**
+ * Verwaltet die Einstellungen für Werbeeinblendungen in einem Gottesdienst.
+ *
+ * Die Zuordnung verknüpft einen Gottesdienst mit einem Anzeigenschlüssel,
+ * einem Versatz und dem anzuzeigenden Text. Sie wird ausschließlich intern
+ * verwaltet und ist nicht über die öffentlichen Standardrouten erreichbar.
+ */
 class AdConfig extends AbstractModel
 {
     /** @use HasFactory<AdConfigFactory> */
@@ -65,6 +72,11 @@ class AdConfig extends AbstractModel
 
     protected $fillable = ['service_id', 'slug', 'offset', 'ad_text'];
 
+    /**
+     * Erzeugt eine Factory-Instanz für Werbeeinstellungen.
+     *
+     * @return AdConfigFactory Factory zum Anlegen von Testdatensätzen.
+     */
     protected static function newFactory(): AdConfigFactory
     {
         return AdConfigFactory::new();

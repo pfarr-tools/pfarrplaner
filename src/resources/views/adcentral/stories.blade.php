@@ -8,7 +8,7 @@
     <!-- Bootstrap 4 CSS -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/css/bootstrap.min.css" />
 
-    <style>
+    <style nonce="{{ $cspNonce ?? '' }}">
         /* Full-viewport container */
         .stories {
             position: relative;
@@ -141,7 +141,9 @@
             <?php $index = 0; ?>
             @foreach ($events as $event)
                 <section class="story" data-index="{{ $index++ }}">
-                    <img class="story__img" src="{{ $event->service->getImageCutUrl('story') }}" alt="Story"
+                    <img class="story__img"
+                        alt="Bild zum Gottesdienst {{ $event->service->titleText(false) }}"
+                        src="{{ $event->service->getImageCutUrl('story') }}"
                         data-title="{{ $event->service->titleText(false) }}"
                         data-description="{{ $event->service->descriptionText() }}"
                         data-start="{{ $event->adStart->isoFormat('dddd, D. MMMM') }}"
@@ -182,7 +184,7 @@
         </div>
     </div>
 
-    <script>
+    <script nonce="{{ $cspNonce ?? '' }}">
         (function() {
             var track = document.getElementById('storyTrack');
             var stories = track.querySelectorAll('.story');

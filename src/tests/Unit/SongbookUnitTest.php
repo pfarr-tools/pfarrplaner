@@ -44,9 +44,10 @@ class SongbookUnitTest extends TestCase
         $this->assertNotEmpty($songbook->name);
     }
 
+    /** Created songbooks are instances of the shared application base model. */
     public function test_songbook_extends_abstract_model(): void
     {
-        $this->assertTrue(is_subclass_of(Songbook::class, AbstractModel::class));
+        $this->assertInstanceOf(AbstractModel::class, Songbook::factory()->create());
     }
 
     public function test_songbook_controller_classes_exist(): void
@@ -62,13 +63,16 @@ class SongbookUnitTest extends TestCase
         $this->assertInstanceOf(DeleteSongbook::class, app(Songbook::getContractName('delete')));
     }
 
+    /** The create action stores a songbook and dispatches its creation event. */
     public function test_songbook_can_be_created_via_action(): void
     {
         Event::fake();
         $user = User::factory()->create();
         $user->assignRole(RoleService::ROLE_SUPER_ADMIN);
 
-        $songbook = app(Songbook::getContractName('create'))->create($user, [
+        /** @var CreateSongbook $createAction */
+        $createAction = app(Songbook::getContractName('create'));
+        $songbook = $createAction->create($user, [
             'name' => 'Evangelisches Gesangbuch',
             'code' => 'EG',
         ]);
@@ -77,6 +81,7 @@ class SongbookUnitTest extends TestCase
         Event::assertDispatched(CreatedSongbook::class);
     }
 
+    /** The update action changes a songbook and dispatches its update event. */
     public function test_songbook_can_be_updated_via_action(): void
     {
         Event::fake();
@@ -84,7 +89,9 @@ class SongbookUnitTest extends TestCase
         $user->assignRole(RoleService::ROLE_SUPER_ADMIN);
         $songbook = Songbook::factory()->create(['name' => 'Alt']);
 
-        $updated = app(Songbook::getContractName('update'))->update($user, $songbook, [
+        /** @var UpdateSongbook $updateAction */
+        $updateAction = app(Songbook::getContractName('update'));
+        $updated = $updateAction->update($user, $songbook, [
             'name' => 'Neu',
             'code' => $songbook->code,
         ]);
@@ -93,6 +100,7 @@ class SongbookUnitTest extends TestCase
         Event::assertDispatched(UpdatedSongbook::class);
     }
 
+    /** The delete action removes a songbook and dispatches its deletion event. */
     public function test_songbook_can_be_deleted_via_action(): void
     {
         Event::fake();
@@ -100,9 +108,11 @@ class SongbookUnitTest extends TestCase
         $user->assignRole(RoleService::ROLE_SUPER_ADMIN);
         $songbook = Songbook::factory()->create();
 
-        $result = app(Songbook::getContractName('delete'))->delete($user, $songbook);
+        /** @var DeleteSongbook $deleteAction */
+        $deleteAction = app(Songbook::getContractName('delete'));
+        $result = $deleteAction->delete($user, $songbook);
 
-        $this->assertTrue($result);
+        $this->assertSame(true, $result);
         $this->assertCount(0, Songbook::all());
         Event::assertDispatched(DeletedSongbook::class);
     }

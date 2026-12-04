@@ -32,6 +32,14 @@ namespace App\Services;
 
 use Illuminate\Support\Str;
 
+/**
+ * Stellt Farbwerte für die Darstellung vieler Einträge bereit.
+ *
+ * Die Hilfsmethoden verteilen Farben gleichmäßig über den Farbkreis, etwa für
+ * Kategoriezuordnungen oder farblich markierte Kalendereinträge, und bestimmen
+ * Kontrastfarben für lesbare Beschriftungen. Die Methoden arbeiten rein statisch
+ * und haben keine Seiteneffekte.
+ */
 class ColorService
 {
     /**

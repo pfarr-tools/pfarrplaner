@@ -27,12 +27,14 @@
   -->
 
 <template>
-    <div class="card-footer"><slot /></div>
+    <div class="card-footer">
+        <slot />
+    </div>
 </template>
 
 <script>
 export default {
-    name: 'cardFooter',
+    name: 'CardFooter',
 }
 </script>
 

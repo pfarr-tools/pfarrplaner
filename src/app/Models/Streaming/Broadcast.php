@@ -76,22 +76,21 @@ class Broadcast
      */
     public function __construct(?Service $service = null)
     {
-        if (! YoutubeIntegration::isConfigured()) {
-            return;
-        }
-        if ($service !== null) {
-            $this->setService($service);
-        }
+        if (YoutubeIntegration::isConfigured()) {
+            if ($service !== null) {
+                $this->setService($service);
+            }
 
-        $client = new Google_Client;
-        /** @var array<string, mixed>|string $googleConfig */
-        $googleConfig = config('google');
-        $client->setAuthConfig($googleConfig);
-        $client->addScope(Google_Service_YouTube::YOUTUBE);
-        $this->setClient($client);
+            $client = new Google_Client;
+            /** @var array<string, mixed>|string $googleConfig */
+            $googleConfig = config('google');
+            $client->setAuthConfig($googleConfig);
+            $client->addScope(Google_Service_YouTube::YOUTUBE);
+            $this->setClient($client);
 
-        $youtube = new Google_Service_YouTube($client);
-        $this->setYoutube($youtube);
+            $youtube = new Google_Service_YouTube($client);
+            $this->setYoutube($youtube);
+        }
     }
 
     /**
@@ -147,7 +146,7 @@ class Broadcast
             $instance->authenticate($city);
         } catch (\Exception $exception) {
             Log::warning(
-                'YouTube broadcast lookup skipped for city ID '.$service->city_id
+                'YouTube broadcast lookup skipped for city ID '.($service->city_id ?? 'unknown')
                 .' after authentication failure ('.$exception::class.').'
             );
 
@@ -175,7 +174,7 @@ class Broadcast
      */
     public function authenticate(City $city): void
     {
-        if ($this->getCity() != $city) {
+        if ($this->getCity() !== $city) {
             $this->setCity($city);
         }
         $this->client->refreshToken($city->google_refresh_token ?? '');
@@ -277,8 +276,9 @@ class Broadcast
         $status->setSelfDeclaredMadeForKids(false);
 
         $contentDetails = new \Google_Service_YouTube_LiveBroadcastContentDetails;
-        if ($city->youtube_passive_stream_id) {
-            $contentDetails->setBoundStreamId($city->youtube_passive_stream_id);
+        $boundStreamId = $city->youtube_passive_stream_id ?? '';
+        if ($boundStreamId !== '') {
+            $contentDetails->setBoundStreamId($boundStreamId);
         }
 
         // Create the API request that inserts the liveBroadcast resource.
@@ -302,7 +302,7 @@ class Broadcast
         $video->setId($broadcastsResponse->id);
         $video->setSnippet($service->getVideoSnippet());
         $videoStatus = new \Google_Service_YouTube_VideoStatus;
-        $videoStatus->setSelfDeclaredMadeForKids($city->youtube_self_declared_for_children == 1);
+        $videoStatus->setSelfDeclaredMadeForKids($city->youtube_self_declared_for_children === 1);
         $video->setStatus($videoStatus);
 
         $instance->updateBroadcastVideo($video, (string) $broadcastsResponse->id);
@@ -346,7 +346,7 @@ class Broadcast
      */
     public function getSharerUrl()
     {
-        return $this->liveBroadcast ? 'https://youtu.be/'.$this->liveBroadcast->getId() : '';
+        return is_object($this->liveBroadcast) ? 'https://youtu.be/'.$this->liveBroadcast->getId() : '';
     }
 
     /**
@@ -356,7 +356,7 @@ class Broadcast
      */
     public function getLiveDashboardUrl()
     {
-        return $this->liveBroadcast ? 'https://studio.youtube.com/video/'
+        return is_object($this->liveBroadcast) ? 'https://studio.youtube.com/video/'
             .$this->liveBroadcast->getId()
             .'/livestreaming' : '';
     }
@@ -419,11 +419,12 @@ class Broadcast
      * Get the currently active broadcasts for a city.
      *
      * @param  City  $city  City whose YouTube broadcasts should be queried.
-     * @return Google_Service_YouTube_LiveBroadcast[] Broadcasts bound to the active stream.
+     * @return list<Google_Service_YouTube_LiveBroadcast> Broadcasts bound to the active stream.
      */
     public static function getActive(City $city): array
     {
-        if (! $city->youtube_active_stream_id || ! YoutubeIntegration::isConfigured()) {
+        $activeStreamId = $city->youtube_active_stream_id ?? '';
+        if ($activeStreamId === '' || ! YoutubeIntegration::isConfigured()) {
             return [];
         }
         $instance = new Broadcast;
@@ -438,8 +439,8 @@ class Broadcast
 
         foreach ($broadcastsResponse->getItems() as $broadcastItem) {
             /** @var LiveBroadcast $broadcastItem */
-            if ($broadcastItem->getContentDetails()->boundStreamId == $city->youtube_active_stream_id
-                && $broadcastItem->getStatus()->getLifeCycleStatus() != 'complete') {
+            if ($broadcastItem->getContentDetails()->boundStreamId === $activeStreamId
+                && $broadcastItem->getStatus()->getLifeCycleStatus() !== 'complete') {
                 // Das Google-Modell kennt keine deklarierte service-Eigenschaft.
                 /** @var string $serviceProperty */
                 $serviceProperty = 'service';
@@ -456,11 +457,12 @@ class Broadcast
      * Get incomplete broadcasts that are not bound to the active stream.
      *
      * @param  City  $city  City whose YouTube broadcasts should be queried.
-     * @return Google_Service_YouTube_LiveBroadcast[] Incomplete broadcasts not bound to the active stream.
+     * @return list<Google_Service_YouTube_LiveBroadcast> Incomplete broadcasts not bound to the active stream.
      */
     public static function getInactive(City $city)
     {
-        if (! $city->youtube_active_stream_id || ! YoutubeIntegration::isConfigured()) {
+        $activeStreamId = $city->youtube_active_stream_id ?? '';
+        if ($activeStreamId === '' || ! YoutubeIntegration::isConfigured()) {
             return [];
         }
         $instance = new Broadcast;
@@ -475,7 +477,7 @@ class Broadcast
 
         foreach ($broadcastsResponse->getItems() as $broadcastItem) {
             /** @var LiveBroadcast $broadcastItem */
-            if ($broadcastItem->getContentDetails()->boundStreamId != $city->youtube_active_stream_id && $broadcastItem->getStatus()->getLifeCycleStatus() != 'complete') {
+            if ($broadcastItem->getContentDetails()->boundStreamId !== $activeStreamId && $broadcastItem->getStatus()->getLifeCycleStatus() !== 'complete') {
                 // Das Google-Modell kennt keine deklarierte service-Eigenschaft.
                 /** @var string $serviceProperty */
                 $serviceProperty = 'service';
@@ -499,6 +501,7 @@ class Broadcast
             throw new \RuntimeException('Dem Stream ist keine Kirchengemeinde zugeordnet.');
         }
         $this->authenticate($city);
+        $activeStreamId = $city->youtube_active_stream_id ?? '';
 
         $broadcast = $this->getLiveBroadcast();
 
@@ -511,7 +514,7 @@ class Broadcast
         /** @var LiveBroadcast $broadcast */
         $broadcast = $broadcastsResponse->getItems()[0];
 
-        if ($city->youtube_auto_startstop) {
+        if ($city->youtube_auto_startstop === true) {
             $contentDetails = $broadcast->getContentDetails();
             if ((! $contentDetails->getEnableAutoStart()) || (! $contentDetails->getEnableAutoStop())) {
                 $contentDetails->setEnableAutoStart(true);
@@ -529,9 +532,9 @@ class Broadcast
         );
         foreach ($broadcastsResponse->getItems() as $item) {
             /** @var LiveBroadcast $item */
-            if (($item->getId() != $broadcast->getId())
-                && ($item->getStatus()->getLifeCycleStatus() != 'complete')
-                && ($item->getContentDetails()->getBoundStreamId() == $city->youtube_active_stream_id)) {
+            if (($item->getId() !== $broadcast->getId())
+                && ($item->getStatus()->getLifeCycleStatus() !== 'complete')
+                && ($item->getContentDetails()->getBoundStreamId() === $activeStreamId)) {
                 try {
                     $this->liveBroadcasts()->bind($item->getId(), 'id,snippet,status', ['streamId' => $city->youtube_passive_stream_id]);
                 } catch (Exception $e) {

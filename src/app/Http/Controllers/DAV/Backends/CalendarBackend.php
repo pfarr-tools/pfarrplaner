@@ -39,6 +39,13 @@ use Sabre\CalDAV\Backend\SyncSupport;
 use Sabre\CalDAV\Plugin as CalDAVPlugin;
 use Sabre\CalDAV\Xml\Property\SupportedCalendarComponentSet;
 
+/**
+ * Sabre-CalDAV-Backend für die Kalenderverbindungen der Benutzer.
+ *
+ * Liest die Kalender aus den gespeicherten CalendarConnections und stellt
+ * schreibgeschützte Kalender sowie Sync-Tokens für die CalDAV-Synchronisation
+ * bereit.
+ */
 class CalendarBackend extends AbstractBackend implements SyncSupport
 {
     /**

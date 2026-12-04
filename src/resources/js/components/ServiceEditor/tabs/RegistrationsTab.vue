@@ -36,65 +36,65 @@
         </div>
         <div class="row">
             <div class="col-md-6">
-                <form-check
+                <FormCheck
+                    v-model="myService.needs_reservations"
                     name="needs_reservations"
                     label="Für diese Veranstaltung ist eine Anmeldung notwendig."
-                    v-model="myService.needs_reservations"
                 />
-                <form-check
+                <FormCheck
+                    v-model="myService.registration_active"
                     name="registration_active"
                     label="Online-Anmeldung aktiv"
-                    v-model="myService.registration_active"
                 />
             </div>
             <div class="col-md-6">
-                <form-input
+                <FormInput
+                    v-model="myService.registration_phone"
                     name="registration_phone"
                     label="Nummer für die telefonische Anmeldung"
-                    v-model="myService.registration_phone"
                 />
             </div>
         </div>
         <div class="row">
             <div class="col-md-6">
-                <form-date-picker
+                <FormDatePicker
                     v-model="myService.registration_online_start"
                     label="Anmeldung online ab"
                     :config="myDatePickerConfig"
                 />
             </div>
             <div class="col-md-6">
-                <form-date-picker
+                <FormDatePicker
                     v-model="myService.registration_online_end"
                     label="Anmeldung online bis"
                     :config="myDatePickerConfig"
                 />
             </div>
         </div>
-        <form-input
-            name="registration_max"
+        <FormInput
             v-model="myService.registration_max"
+            name="registration_max"
             type="number"
             label="Anmeldungen begrenzen auf maximal"
             help="Leer lassen, um die Anmeldungen nicht zu begrenzen"
         />
         <div
-            class="row"
             v-if="myService.location"
+            class="row"
         >
             <div class="col-md-4">
-                <section-select
-                    name="exclude_sections"
+                <SectionSelect
                     v-model="myService.exclude_sections"
+                    name="exclude_sections"
                     multiple
                     :location="myService.location"
                     label="Folgende Bereiche sperren"
                 />
             </div>
             <div class="col-md-4">
-                <seat-select
-                    name="exclude_places"
+                <SeatSelect
                     v-model="myService.exclude_places"
+                    name="exclude_places"
                     :location="myService.location"
                     :exclude-sections="myService.exclude_sections"
                     multiple
@@ -102,34 +102,35 @@
                 />
             </div>
             <div class="col-md-4">
-                <seat-select
-                    name="reserved_places"
+                <SeatSelect
                     v-model="myService.reserved_places"
+                    name="reserved_places"
                     :location="myService.location"
                     :exclude-sections="myService.exclude_sections"
                     multiple
                     label="Folgende Plätze zurückhalten"
-                    :help="'z.B. für ' + this.$page.props.labels.sacristan + ', Ordner:in, usw.'"
+                    :help="'z.B. für ' + sacristanLabel + ', Ordner:in, usw.'"
                 />
             </div>
         </div>
         <hr />
-        <nav-button
-            :href="route('seatfinder', service.slug)"
+        <NavButton
+            :href="route('seatfinder', routeParameter(myService.slug))"
             title="Anmeldung hinzufügen"
             type="success"
             icon="mdi mdi-ticket"
-            >Neue Anmeldung</nav-button
         >
+            Neue Anmeldung
+        </NavButton>
         <a
             class="btn btn-light"
-            :href="route('booking.finalize', myService.id)"
-            ><span class="mdi mdi-file-pdf-box"></span> Anmeldeliste</a
+            :href="route('booking.finalize', routeParameter(myService.id))"
+            ><span class="mdi mdi-file-pdf-box" /> Anmeldeliste</a
         >
         <div class="bookings mt-3">
             <div
+                v-if="myService.bookings.length == 0"
                 class="alert alert-info"
-                v-if="service.bookings.length == 0"
             >
                 Für diese Veranstaltung gibt es noch keine Anmeldungen.
             </div>
@@ -147,12 +148,12 @@
                             <th>Kontakt</th>
                             <th>Zeit der Anmeldung</th>
                             <th>Platz*</th>
-                            <th></th>
+                            <th />
                         </tr>
                     </thead>
                     <tbody>
                         <tr
-                            v-for="(booking, bookingKey, bookingIndex) in service.bookings"
+                            v-for="(booking, bookingKey) in myService.bookings"
                             :key="bookingKey"
                         >
                             <td>
@@ -162,15 +163,15 @@
                             <td>{{ booking.number }}</td>
                             <td class="booking-contact">
                                 <div>{{ booking.contact }}</div>
-                                <div v-if="booking.email">{{ booking.email }}</div>
+                                <div v-if="booking.email">
+                                    {{ booking.email }}
+                                </div>
                             </td>
                             <td>{{ moment(booking.created_at).locale('de').format('LLL') }}</td>
                             <td>
-                                <div v-if="service.seating.list">
-                                    <seat
-                                        :seat="
-                                            service.seating.grid[service.seating.list[booking.code]]
-                                        "
+                                <div v-if="myService.seating.list">
+                                    <Seat
+                                        :seat="seatForBooking(booking)"
                                         :booking="booking"
                                     />
                                     <button
@@ -179,17 +180,17 @@
                                         title="Platz festlegen"
                                         @click.prevent="pinToSeat(booking)"
                                     >
-                                        <span class="mdi mdi-pin"></span>
+                                        <span class="mdi mdi-pin" />
                                     </button>
                                 </div>
                             </td>
                             <td>
-                                <nav-button
+                                <NavButton
                                     type="light"
                                     icon="mdi mdi-pencil"
                                     title="Buchung bearbeiten"
                                     class="btn-sm"
-                                    :href="route('booking.edit', booking.id)"
+                                    :href="route('booking.edit', [booking.id])"
                                     force-icon
                                     force-no-text
                                 />
@@ -198,7 +199,7 @@
                                     title="Buchung löschen"
                                     @click.prevent="deleteBooking(booking, bookingKey)"
                                 >
-                                    <span class="mdi mdi-delete"></span>
+                                    <span class="mdi mdi-delete" />
                                 </button>
                             </td>
                         </tr>
@@ -214,16 +215,54 @@
 </template>
 
 <script>
-import FormCheck from '../../Ui/forms/FormCheck'
-import FormInput from '../../Ui/forms/FormInput'
-import FormGroup from '../../Ui/forms/FormGroup'
+import FormCheck from '../../Ui/forms/FormCheck.vue'
+import FormInput from '../../Ui/forms/FormInput.vue'
 import DatePickerConfig from '../../Ui/config/DatePickerConfig.js'
-import FormSelectize from '../../Ui/forms/FormSelectize'
-import SeatSelect from '../../Ui/elements/SeatSelect'
-import Seat from '../../Ui/elements/seating/Seat'
-import SectionSelect from '../../Ui/elements/SectionSelect'
-import FormDatePicker from '../../Ui/forms/FormDatePicker'
-import NavButton from '../../Ui/buttons/NavButton'
+import SeatSelect from '../../Ui/elements/SeatSelect.vue'
+import Seat from '../../Ui/elements/seating/Seat.vue'
+import SectionSelect from '../../Ui/elements/SectionSelect.vue'
+import FormDatePicker from '../../Ui/forms/FormDatePicker.vue'
+import NavButton from '../../Ui/buttons/NavButton.vue'
+
+/**
+ * @typedef {Object} RegistrationBooking
+ * @property {number | string} id Kennung der Anmeldung.
+ * @property {string} name Nachname der angemeldeten Person.
+ * @property {string} [first_name] Vorname der angemeldeten Person.
+ * @property {number | string} number Anzahl der angemeldeten Personen.
+ * @property {string} [contact] Kontaktangabe.
+ * @property {string} [email] E-Mail-Adresse.
+ * @property {string | null} created_at Zeitpunkt der Anmeldung.
+ * @property {string} code Buchungscode.
+ * @property {string | null} [fixed_seat] Fester Sitzplatz der Buchung.
+ */
+
+/**
+ * @typedef {Object} RegistrationSeating
+ * @property {number} count Anzahl der angemeldeten Personen.
+ * @property {number} load Auslastung in Prozent.
+ * @property {Record<string, string>} list Zuordnung von Buchungscode zu Sitzplatz.
+ * @property {Record<string, Record<string, unknown>>} grid Sitzplätze des Raumes.
+ */
+
+/**
+ * @typedef {Object} RegistrationService
+ * @property {boolean} registration_active Online-Anmeldung ist aktiv.
+ * @property {boolean} needs_reservations Anmeldung ist notwendig.
+ * @property {string | null} registration_phone Telefonnummer für Anmeldungen.
+ * @property {string | null} registration_online_start Beginn der Online-Anmeldung.
+ * @property {string | null} registration_online_end Ende der Online-Anmeldung.
+ * @property {string | null} registration_max Maximale Anzahl der Anmeldungen.
+ * @property {Record<string, unknown> | null} location Ort des Gottesdienstes.
+ * @property {unknown[]} exclude_sections Gesperrte Bereiche.
+ * @property {string | null} exclude_places Gesperrte Plätze.
+ * @property {string | null} reserved_places Zurückgehaltene Plätze.
+ * @property {string} [excluded_sections] Gesperrte Bereiche als Text.
+ * @property {number | string} id Kennung des Gottesdienstes.
+ * @property {string} slug Slug des Gottesdienstes.
+ * @property {RegistrationBooking[]} bookings Anmeldungen des Gottesdienstes.
+ * @property {RegistrationSeating} seating Sitzplatzübersicht.
+ */
 
 export default {
     name: 'RegistrationsTab',
@@ -233,43 +272,101 @@ export default {
         SectionSelect,
         Seat,
         SeatSelect,
-        FormSelectize,
-        FormGroup,
         FormInput,
         FormCheck,
     },
-    props: ['service'],
+    props: {
+        service: {
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
+            type: Object,
+            default: null,
+        },
+    },
     data() {
-        var myService = this.service
+        const myService = /** @type {RegistrationService} */ (this.service)
         DatePickerConfig['format'] = 'DD.MM.YYYY HH:mm'
         return {
             myService: myService,
             myDatePickerConfig: DatePickerConfig,
         }
     },
+    computed: {
+        /**
+         * Localized label for the sacristan role.
+         *
+         * @returns {string} Role label or an empty string when unavailable.
+         */
+        sacristanLabel() {
+            const labels = /** @type {import('../types').ServiceLabels | undefined} */ (
+                this.$page?.props.labels
+            )
+            return labels?.sacristan ?? ''
+        },
+    },
     methods: {
+        /**
+         * Pin a booking to its currently assigned seat.
+         *
+         * @param {RegistrationBooking} booking Booking to pin.
+         * @returns {void}
+         */
         pinToSeat(booking) {
-            axios
-                .post(route('booking.pin', booking.id), {
-                    service_id: this.service.id,
+            window.axios
+                .post(route('booking.pin', [booking.id]), {
+                    service_id: this.myService.id,
                     booking_id: booking.id,
-                    fixed_seat: this.service.seating.list[booking.code],
+                    fixed_seat: /** @type {string} */ (this.myService.seating.list[booking.code]),
                     override_seats: '',
                     override_split: '',
                 })
-                .then((response) => {
-                    booking.fixed_seat = this.service.seating.list[booking.code]
+                .then((_response) => {
+                    booking.fixed_seat = /** @type {string} */ (
+                        this.myService.seating.list[booking.code]
+                    )
                 })
         },
+        /**
+         * Delete a booking after it was removed on the server.
+         *
+         * @param {RegistrationBooking} booking Booking to remove.
+         * @param {number} bookingKey Index of the booking in the list.
+         * @returns {void}
+         */
         deleteBooking(booking, bookingKey) {
             if (confirm('Soll diese Anmeldung wirklich gelöscht werden?')) {
-                axios.delete(route('booking.destroy', booking.id)).then(() => {
+                window.axios.delete(route('booking.destroy', [booking.id])).then(() => {
                     this.myService.bookings.splice(bookingKey, 1)
                 })
             }
         },
+        /**
+         * Wandelt einen einzelnen Routenparameter in die vom Helfer erwartete Form um.
+         *
+         * @param {string | number} value Einzelner Routenparameter.
+         * @returns {Parameters<typeof route>[1]} Routenparameter für route().
+         */
+        routeParameter(value) {
+            return /** @type {Parameters<typeof route>[1]} */ (/** @type {unknown} */ (value))
+        },
+        /**
+         * Liefert den Sitzplatz einer Buchung für die Darstellung.
+         *
+         * @param {RegistrationBooking} booking Buchung mit Sitzplatzzuordnung.
+         * @returns {Record<string, unknown>} Sitzplatz der Buchung.
+         */
+        seatForBooking(booking) {
+            const seatCode = /** @type {string} */ (this.myService.seating.list[booking.code])
+            return /** @type {Record<string, unknown>} */ (this.myService.seating.grid[seatCode])
+        },
+        /**
+         * Store the titles of the excluded sections on the service.
+         *
+         * @param {Array<{title: string}>} e Selected sections.
+         * @returns {void}
+         */
         handleExcludedSectionsInput(e) {
-            var items = []
+            /** @type {string[]} */
+            const items = []
             e.forEach((item) => {
                 items.push(item.title)
             })

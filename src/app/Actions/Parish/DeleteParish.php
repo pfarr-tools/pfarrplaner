@@ -39,6 +39,13 @@ use App\Models\Places\City;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\Gate;
 
+/**
+ * Löscht ein Pfarramt einer Kirchengemeinde.
+ *
+ * Die Löschberechtigung wird geprüft und die zugehörige Gemeinde für die
+ * Zielroute ermittelt; fehlt sie, bricht die Aktion mit HTTP 404 ab. Das
+ * Löschen wird von einem DeletedParish-Ereignis begleitet.
+ */
 class DeleteParish extends AbstractDeleteAction implements DeletesParishes
 {
     protected City $city;

@@ -51,6 +51,7 @@ export default {
     },
     props: {
         reports: {
+            /** @type {import('vue').PropType<Record<string, Array<{ key: string; title: string; description: string; icon: string; inertia: boolean }>>>} */
             type: Object,
             required: true,
         },
@@ -64,7 +65,7 @@ export default {
                     title: report.title,
                     description: report.description,
                     icon: report.icon,
-                    href: window.route('reports.setup', report.key),
+                    href: window.route('reports.setup', { report: report.key }),
                     inertia: report.inertia,
                 })),
             }))
@@ -72,9 +73,9 @@ export default {
     },
     methods: {
         /**
-         * Opens a report using its configured navigation mode.
+         * Öffnet einen Report in der konfigurierten Navigationsart.
          *
-         * @param {Object} report The selected report.
+         * @param {{ href: string; inertia: boolean }} report Ausgewählter Report.
          * @returns {void}
          */
         createReport(report) {

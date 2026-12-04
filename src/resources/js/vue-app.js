@@ -55,6 +55,6 @@ files.keys().map((key) => Vue.component(key.split('/').pop().split('.')[0], file
  * or customize the JavaScript scaffolding to fit your unique needs.
  */
 
-const app = new Vue({
+new Vue({
     el: '#app',
 })

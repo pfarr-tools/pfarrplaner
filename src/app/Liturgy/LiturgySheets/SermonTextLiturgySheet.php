@@ -36,6 +36,11 @@ use App\Models\Service;
 use Illuminate\Support\Facades\Auth;
 use PhpOffice\PhpWord\Shared\Html;
 
+/**
+ * Erzeugt ein Word-Dokument mit dem vollständigen Predigttext; nur für berechtigte Benutzer.
+ *
+ * Überschriften werden für die Word-Ausgabe angepasst und Zitate als Blockquotes gesetzt.
+ */
 class SermonTextLiturgySheet extends AbstractLiturgySheet
 {
     protected $title = 'Text der Predigt';
@@ -49,11 +54,20 @@ class SermonTextLiturgySheet extends AbstractLiturgySheet
 
     protected $privileged = true;
 
+    /**
+     * Initialisiert das Blatt und lädt die Konfiguration des angemeldeten Benutzers.
+     */
     public function __construct()
     {
         parent::__construct();
     }
 
+    /**
+     * Erzeugt das Predigttextdokument und sendet es an den Browser.
+     *
+     * @param  Service  $service  Gottesdienst, dessen Predigttext ausgegeben wird
+     * @return mixed Antwort mit dem Word-Dokument
+     */
     public function render(Service $service)
     {
         $this->service = $service;
@@ -63,9 +77,9 @@ class SermonTextLiturgySheet extends AbstractLiturgySheet
 
         // heading
 
-        if ($this->service->sermon) {
+        if ($this->service->sermon !== null) {
             $doc->getSection()->addTitle($this->service->sermon->title, 1);
-            if ($this->service->sermon->subtitle) {
+            if ($this->service->sermon->subtitle !== null && $this->service->sermon->subtitle !== '') {
                 $doc->getSection()->addTitle($this->service->sermon->subtitle, 2);
             }
             $doc->getSection()->addTextBreak();
@@ -79,7 +93,7 @@ class SermonTextLiturgySheet extends AbstractLiturgySheet
             }
         }
 
-        return $doc->sendToBrowser($this->getFileName($service, ($this->service->sermon ? ' - '.$this->service->sermon->title : '')));
+        return $doc->sendToBrowser($this->getFileName($service, ($this->service->sermon !== null ? ' - '.($this->service->sermon->title ?? '') : '')));
     }
 
     /**
@@ -112,7 +126,7 @@ class SermonTextLiturgySheet extends AbstractLiturgySheet
         if ($this->service->sermon === null) {
             $doc->renderNormalText('Für diesen Gottesdienst wurde noch keine Predigt angelegt.', ['italic' => true]);
         } else {
-            if (! $this->service->sermon->text) {
+            if ($this->service->sermon->text === null || $this->service->sermon->text === '') {
                 return;
             }
             $text = strtr($this->service->sermon->text, [
@@ -123,7 +137,7 @@ class SermonTextLiturgySheet extends AbstractLiturgySheet
             ]);
             $dom = DefaultWordDocument::createDomDocumentFromHtml($text);
             $body = $dom->getElementsByTagName('body')->item(0);
-            if (! $body) {
+            if ($body === null) {
                 return;
             }
             $nodes = [];
@@ -142,7 +156,7 @@ class SermonTextLiturgySheet extends AbstractLiturgySheet
                         '<body>'.str_replace('<br>', '<br />', (string) $dom->saveHTML($node)).'</body>'
                     );
                 }
-                $nodes[] = $node->nodeName.' -> '.$node->nodeValue;
+                $nodes[] = $node->nodeName.' -> '.($node->nodeValue ?? '');
             }
         }
     }

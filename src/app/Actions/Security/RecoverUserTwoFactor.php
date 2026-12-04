@@ -4,6 +4,7 @@ namespace App\Actions\Security;
 
 use App\Models\People\TwoFactorRecoveryAudit;
 use App\Models\People\User;
+use Closure;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -18,6 +19,26 @@ use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
 /** Revoke a target account's lost factor and record the recovery atomically. */
 class RecoverUserTwoFactor
 {
+    /**
+     * Run a recovery callback inside a single database transaction.
+     *
+     * The callback is invoked immediately, so checked exceptions thrown by the
+     * recovery steps propagate to the caller and roll the transaction back.
+     *
+     * @template TResult
+     *
+     * @param  Closure(): TResult  $callback  Recovery steps to execute.
+     *
+     * @param-immediately-invoked-callable $callback
+     *
+     * @param  int<1, max>  $attempts  Maximum number of deadlock retries.
+     * @return TResult Value returned by the callback.
+     */
+    private function transaction(Closure $callback, int $attempts): mixed
+    {
+        return DB::transaction($callback, $attempts);
+    }
+
     /** Revoke target factors, sessions and tokens after fresh actor authentication. */
     public function execute(
         User $actor,
@@ -40,7 +61,7 @@ class RecoverUserTwoFactor
         }
 
         $sessionConnection = config('session.connection');
-        if ($sessionConnection && $sessionConnection !== config('database.default')) {
+        if (! empty($sessionConnection) && $sessionConnection !== config('database.default')) {
             throw new ServiceUnavailableHttpException(
                 null,
                 'Die Session- und Anwendungsdatenbank müssen für eine atomare Wiederherstellung dieselbe Verbindung verwenden.',
@@ -48,7 +69,7 @@ class RecoverUserTwoFactor
         }
 
         $failure = null;
-        $audit = DB::transaction(function () use (
+        $audit = $this->transaction(function () use (
             &$failure,
             $actor,
             $target,
@@ -60,7 +81,7 @@ class RecoverUserTwoFactor
             /** @var User $lockedActor */
             $lockedActor = User::query()->lockForUpdate()->findOrFail($actor->getKey());
             $attemptedAt = $lockedActor->two_factor_recovery_attempted_at;
-            $attempts = $attemptedAt && Carbon::parse($attemptedAt)->greaterThan(now()->subMinute())
+            $attempts = $attemptedAt !== null && Carbon::parse($attemptedAt)->greaterThan(now()->subMinute())
                 ? (int) $lockedActor->two_factor_recovery_attempts
                 : 0;
 

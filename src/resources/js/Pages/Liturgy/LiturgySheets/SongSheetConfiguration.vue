@@ -27,39 +27,90 @@
   -->
 
 <template>
-    <liturgy-sheet-configuration-layout
-        :title="sheetConfig.title"
-        :service="service"
-        :sheet-config="sheetConfig"
+    <LiturgySheetConfigurationLayout
+        :title="sheetTitle"
+        :service="layoutService"
+        :sheet-config="layoutSheetConfig"
     >
         <fieldset>
             <legend>Lieder</legend>
-            <form-check
-                label="Wo möglich, Noten abdrucken"
+            <FormCheck
                 v-model="myConfig.renderMusic"
+                label="Wo möglich, Noten abdrucken"
                 name="config[renderMusic]"
             />
-            <form-check
-                label="Verse beim Notendruck kombinieren"
+            <FormCheck
                 v-model="myConfig.renderMusic"
+                label="Verse beim Notendruck kombinieren"
                 name="config[mergeVerses]"
             />
         </fieldset>
-    </liturgy-sheet-configuration-layout>
+    </LiturgySheetConfigurationLayout>
 </template>
 
 <script>
-import LiturgySheetConfigurationLayout from './LiturgySheetConfigurationLayout'
-import FormCheck from '../../../components/Ui/forms/FormCheck'
+import LiturgySheetConfigurationLayout from './LiturgySheetConfigurationLayout.vue'
+import FormCheck from '../../../components/Ui/forms/FormCheck.vue'
+
+/** @typedef {{ slug: string, [key: string]: unknown }} ConfigService */
 
 export default {
     name: 'SongSheetConfiguration',
     components: { FormCheck, LiturgySheetConfigurationLayout },
-    props: ['service', 'sheetConfig', 'config'],
+    props: {
+        service: {
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
+            type: Object,
+            /** Liefert ein leeres Objekt als Standardwert. */
+            default: () => ({}),
+        },
+        sheetConfig: {
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
+            type: Object,
+            /** Liefert ein leeres Objekt als Standardwert. */
+            default: () => ({}),
+        },
+        config: {
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
+            type: Object,
+            /** Liefert ein leeres Objekt als Standardwert. */
+            default: () => ({}),
+        },
+    },
     data() {
         return {
-            myConfig: this.config,
+            myConfig: /** @type {{ renderMusic: boolean }} */ (
+                /** @type {unknown} */ (this.config)
+            ),
         }
+    },
+    computed: {
+        /**
+         * Liefert den Titel des ausgewählten Liturgieblatts.
+         *
+         * @returns {string} Blatt-Titel.
+         */
+        sheetTitle() {
+            return typeof this.sheetConfig['title'] === 'string' ? this.sheetConfig['title'] : ''
+        },
+        /**
+         * Liefert den Gottesdienst mit der für das Layout erforderlichen Kennung.
+         *
+         * @returns {ConfigService} Gottesdienst des Liturgieblatts.
+         */
+        layoutService() {
+            return /** @type {ConfigService} */ (/** @type {unknown} */ (this.service))
+        },
+        /**
+         * Liefert das Liturgieblatt mit der für das Layout erforderlichen Kennung.
+         *
+         * @returns {import('../../../components/LiturgyEditor/Types/LiturgyEditorTypes').LiturgySheet} Liturgieblatt.
+         */
+        layoutSheetConfig() {
+            return /** @type {import('../../../components/LiturgyEditor/Types/LiturgyEditorTypes').LiturgySheet} */ (
+                /** @type {unknown} */ (this.sheetConfig)
+            )
+        },
     },
 }
 </script>

@@ -36,6 +36,7 @@ use App\Models\Places\City;
 use App\Models\Service;
 use App\Services\FileNameService;
 use App\Services\NameService;
+use App\Support\SpreadsheetFormulaSanitizer;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -47,6 +48,14 @@ use PhpOffice\PhpSpreadsheet\Style\Conditional;
 use PhpOffice\PhpSpreadsheet\Style\Fill;
 use PhpOffice\PhpSpreadsheet\Worksheet\PageSetup;
 
+/**
+ * Erstellt eine AZE-Statistik als Excel-Arbeitsmappe.
+ *
+ * Der Bericht listet Gottesdienste hauptamtlicher Mitarbeitender für einen
+ * Zeitraum auf und ordnet sie den Kategorien der kirchlichen
+ * Verwaltungsstatistik zu. Die Einstiegsseite liefert Kirchengemeinden und
+ * auswählbare Personen.
+ */
 class ServicesByWTCCategoryReport extends AbstractExcelDocumentReport
 {
     public const FILE_TITLE = 'AZE-Statistik';
@@ -180,20 +189,20 @@ class ServicesByWTCCategoryReport extends AbstractExcelDocumentReport
             'Summe',
         ];
 
-        $sheet->setCellValue('A1', 'AZE-Statistik vom '.$start->format('d.m.Y').' bis '.$end->format('d.m.Y'));
+        $sheet->setCellValue('A1', SpreadsheetFormulaSanitizer::escapeFormulaInCell('AZE-Statistik vom '.$start->format('d.m.Y').' bis '.$end->format('d.m.Y')));
         $sheet->getStyle('A1')->getFont()->setBold(true);
         $sheet->getStyle('A1')->getFont()->setSize(16);
 
         foreach ($headers as $index => $header) {
             $column = chr(65 + $index);
-            $sheet->setCellValue("{$column}4", $header);
+            $sheet->setCellValue("{$column}4", SpreadsheetFormulaSanitizer::escapeFormulaInCell($header));
             $sheet->getStyle("{$column}4")->getFont()->setBold(true);
         }
-        $sheet->setCellValue('C3', 'Geleistet');
+        $sheet->setCellValue('C3', SpreadsheetFormulaSanitizer::escapeFormulaInCell('Geleistet'));
         $sheet->getStyle('C3')->getFont()->setBold(true);
-        $sheet->setCellValue('G3', 'Laut AZE');
+        $sheet->setCellValue('G3', SpreadsheetFormulaSanitizer::escapeFormulaInCell('Laut AZE'));
         $sheet->getStyle('G3')->getFont()->setBold(true);
-        $sheet->setCellValue('K3', 'Saldo');
+        $sheet->setCellValue('K3', SpreadsheetFormulaSanitizer::escapeFormulaInCell('Saldo'));
         $sheet->getStyle('K3')->getFont()->setBold(true);
 
         $sheet->getColumnDimensionByColumn(1)->setAutoSize(false);
@@ -204,7 +213,7 @@ class ServicesByWTCCategoryReport extends AbstractExcelDocumentReport
 
         $rowCtr = 5;
         foreach ($records as $record) {
-            $sheet->setCellValue("A{$rowCtr}", NameService::fromUser($record['user'])->format(NameService::LAST_COMMA_FIRST));
+            $sheet->setCellValue("A{$rowCtr}", SpreadsheetFormulaSanitizer::escapeFormulaInCell(NameService::fromUser($record['user'])->format(NameService::LAST_COMMA_FIRST)));
             $sheet->getStyle("A{$rowCtr}")->getFont()->setBold(true);
             foreach ($record['categories'] as $key => $categoryData) {
                 $title = $key;
@@ -220,14 +229,15 @@ class ServicesByWTCCategoryReport extends AbstractExcelDocumentReport
                 if ($title == 'A') {
                     $title = 'Sonstige';
                 }
-                $sheet->setCellValue("B{$rowCtr}", $title);
-                $sheet->setCellValue("C{$rowCtr}", $categoryData['HG']);
-                $sheet->setCellValue("D{$rowCtr}", $categoryData['WG']);
-                $sheet->setCellValue("E{$rowCtr}", $categoryData['ohne']);
+                $sheet->setCellValue("B{$rowCtr}", SpreadsheetFormulaSanitizer::escapeFormulaInCell($title));
+                $sheet->setCellValue("C{$rowCtr}", SpreadsheetFormulaSanitizer::escapeFormulaInCell($categoryData['HG']));
+                $sheet->setCellValue("D{$rowCtr}", SpreadsheetFormulaSanitizer::escapeFormulaInCell($categoryData['WG']));
+                $sheet->setCellValue("E{$rowCtr}", SpreadsheetFormulaSanitizer::escapeFormulaInCell($categoryData['ohne']));
+                // Die folgenden Zellen sind bewusst berechnete Formeln, kein nutzerseitiger Freitext.
                 $sheet->setCellValue("F{$rowCtr}", "=SUM(C{$rowCtr}:E{$rowCtr})");
-                $sheet->setCellValue("G{$rowCtr}", 0);
-                $sheet->setCellValue("H{$rowCtr}", 0);
-                $sheet->setCellValue("I{$rowCtr}", 0);
+                $sheet->setCellValue("G{$rowCtr}", SpreadsheetFormulaSanitizer::escapeFormulaInCell(0));
+                $sheet->setCellValue("H{$rowCtr}", SpreadsheetFormulaSanitizer::escapeFormulaInCell(0));
+                $sheet->setCellValue("I{$rowCtr}", SpreadsheetFormulaSanitizer::escapeFormulaInCell(0));
                 $sheet->setCellValue("J{$rowCtr}", "=SUM(G{$rowCtr}:I{$rowCtr})");
                 $sheet->setCellValue("K{$rowCtr}", "=(C{$rowCtr}-G{$rowCtr})");
                 $sheet->setCellValue("L{$rowCtr}", "=(D{$rowCtr}-H{$rowCtr})");
@@ -241,7 +251,7 @@ class ServicesByWTCCategoryReport extends AbstractExcelDocumentReport
                 $sheet->getStyle("K{$rowCtr}:N{$rowCtr}")->setConditionalStyles([$conditionalNegative, $conditionalPositive]);
                 $rowCtr++;
             }
-            if (! count($record['categories'])) {
+            if (count($record['categories']) === 0) {
                 $rowCtr++;
             }
         }

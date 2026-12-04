@@ -16,7 +16,13 @@ describe('SignaturePad', () => {
     }
 
     beforeEach(() => {
+        /**
+         * Liefert den gemockten Canvas-Zeichenkontext.
+         */
         window.HTMLCanvasElement.prototype.getContext = () => context
+        /**
+         * Liefert eine gemockte PNG-Data-URL der Unterschrift.
+         */
         window.HTMLCanvasElement.prototype.toDataURL = () => 'data:image/png;base64,signature'
     })
 

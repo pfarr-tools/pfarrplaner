@@ -32,7 +32,10 @@ class LocationUnitTest extends AbstractModelUnitTest
     public function test_update_via_api()
     {
         $existing = $this->factory()->create();
-        $this->testUser->adminCities()->sync([$existing->city_id]);
+        self::assertInstanceOf(Location::class, $existing);
+        $cityId = $existing->getAttribute('city_id');
+        self::assertIsInt($cityId);
+        $this->testUser->adminCities()->sync([$cityId]);
         $this->assertTrue($this->testUser->can('update', $existing));
 
         $data = $this->factory()->raw();
@@ -46,7 +49,10 @@ class LocationUnitTest extends AbstractModelUnitTest
     public function test_delete_via_api()
     {
         $existing = $this->factory()->create();
-        $this->testUser->adminCities()->sync([$existing->city_id]);
+        self::assertInstanceOf(Location::class, $existing);
+        $cityId = $existing->getAttribute('city_id');
+        self::assertIsInt($cityId);
+        $this->testUser->adminCities()->sync([$cityId]);
         $this->assertTrue($this->testUser->can('delete', $existing));
 
         $apiRoute = 'api.'.($this->modelClass)::singularKey().'.destroy';

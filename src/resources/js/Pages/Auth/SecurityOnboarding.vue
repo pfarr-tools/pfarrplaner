@@ -1,5 +1,5 @@
 <template>
-    <Head title="Kontosicherheit" />
+    <InertiaHead title="Kontosicherheit" />
     <main
         class="container py-5"
         data-testid="security-onboarding"
@@ -10,7 +10,7 @@
         >
             <h1>Schütze dein Konto zusätzlich</h1>
             <p class="lead">
-                Willkommen, {{ user.firstName }}. Dein Konto ist derzeit nur durch den Link in
+                Willkommen, {{ user['firstName'] }}. Dein Konto ist derzeit nur durch den Link in
                 deiner E-Mail geschützt. Mit einem Passkey oder einer Authenticator-App wird es
                 deutlich schwerer, dass jemand anderes Zugriff erhält.
             </p>
@@ -63,25 +63,42 @@ import { Head } from '@inertiajs/vue3'
 import SecurityTab from '@/components/Profile/Tabs/SecurityTab.vue'
 import FormCsrfToken from '@/components/Ui/forms/FormCsrfToken.vue'
 
-/** Return an empty passkey list when Inertia does not provide one. */
-function emptyPasskeys() {
-    return []
-}
+/**
+ * Registriert Inertias Head-Komponente unter einem nicht reservierten Namen.
+ * Der interne Name bleibt „Head“, damit bestehende Komponenten-Stubs greifen.
+ */
+const InertiaHead = { ...Head, name: 'Head' }
 
 /** Explain and start the account's first additional security factor. */
 export default {
     name: 'SecurityOnboarding',
-    components: { Head, SecurityTab, FormCsrfToken },
+    components: { InertiaHead, SecurityTab, FormCsrfToken },
     props: {
-        user: { type: Object, required: true },
-        twoFactorEnabled: { type: Boolean, default: false },
-        twoFactorPending: { type: Boolean, default: false },
-        passkeys: { type: Array, default: emptyPasskeys },
+        user: {
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
+            type: Object,
+            required: true,
+        },
+        twoFactorEnabled: {
+            /** @type { import('vue').PropType<boolean> } */
+            type: Boolean,
+            default: false,
+        },
+        twoFactorPending: {
+            /** @type { import('vue').PropType<boolean> } */
+            type: Boolean,
+            default: false,
+        },
+        passkeys: {
+            /** @type { import('vue').PropType<unknown[]> } */
+            type: Array,
+            default: undefined,
+        },
     },
     /** Track whether this session may navigate past the security reminder. */
     data() {
         return {
-            continueAvailable: this.twoFactorEnabled || this.passkeys.length > 0,
+            continueAvailable: this.twoFactorEnabled || (this.passkeys?.length ?? 0) > 0,
         }
     },
     /** Reveal normal application navigation after either factor is enrolled. */

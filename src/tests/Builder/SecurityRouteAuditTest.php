@@ -31,6 +31,7 @@
 namespace Tests\Builder;
 
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
+use Illuminate\Routing\Route as RouteDefinition;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Route;
@@ -40,7 +41,7 @@ class SecurityRouteAuditTest extends TestCase
 {
     public function test_debug_routes_are_not_registered(): void
     {
-        $uris = collect(Route::getRoutes()->getRoutes())->map(fn ($route) => $route->uri())->values();
+        $uris = collect(Route::getRoutes()->getRoutes())->map(fn (RouteDefinition $route) => $route->uri())->values();
 
         foreach (['_debug/needs-csrf', '_debug/form', 'test-node', 'panic', 'dash'] as $uri) {
             $this->assertFalse($uris->contains($uri), sprintf('Debug route "%s" must not be registered.', $uri));
@@ -53,10 +54,10 @@ class SecurityRouteAuditTest extends TestCase
 
     public function test_boost_and_telescope_routes_stay_disabled_by_default(): void
     {
-        $uris = collect(Route::getRoutes()->getRoutes())->map(fn ($route) => $route->uri())->values();
+        $uris = collect(Route::getRoutes()->getRoutes())->map(fn (RouteDefinition $route) => $route->uri())->values();
 
-        $this->assertCount(0, $uris->filter(fn ($uri) => str_starts_with($uri, '_boost')));
-        $this->assertCount(0, $uris->filter(fn ($uri) => str_starts_with($uri, 'telescope')));
+        $this->assertCount(0, $uris->filter(fn (string $uri) => str_starts_with($uri, '_boost')));
+        $this->assertCount(0, $uris->filter(fn (string $uri) => str_starts_with($uri, 'telescope')));
     }
 
     public function test_only_approved_public_mutation_routes_exist(): void
@@ -72,11 +73,10 @@ class SecurityRouteAuditTest extends TestCase
             '_ignition/update-config',
         ])->sort()->values()->all();
 
-        Artisan::call('route:list', ['--json' => true]);
-        $routes = collect(json_decode(Artisan::output(), true));
+        $routes = collect($this->routeList());
 
         $actual = $routes
-            ->filter(function ($route) {
+            ->filter(function (array $route) {
                 $methods = collect(explode('|', $route['method']));
                 if ($methods->intersect(['POST', 'PUT', 'PATCH', 'DELETE'])->isEmpty()) {
                     return false;
@@ -84,7 +84,7 @@ class SecurityRouteAuditTest extends TestCase
 
                 return ! $this->hasAuthenticationMiddleware(collect($route['middleware'] ?? []));
             })
-            ->map(fn ($route) => $route['uri'])
+            ->map(fn (array $route) => $route['uri'])
             ->unique()
             ->sort()
             ->values()
@@ -95,8 +95,7 @@ class SecurityRouteAuditTest extends TestCase
 
     public function test_sensitive_state_changes_are_not_exposed_via_get_routes(): void
     {
-        Artisan::call('route:list', ['--json' => true]);
-        $routes = collect(json_decode(Artisan::output(), true));
+        $routes = collect($this->routeList());
 
         $sensitiveUris = collect([
             'apiToken',
@@ -107,7 +106,7 @@ class SecurityRouteAuditTest extends TestCase
         ]);
 
         $violations = $routes
-            ->filter(function ($route) use ($sensitiveUris) {
+            ->filter(function (array $route) use ($sensitiveUris) {
                 return $sensitiveUris->contains($route['uri'])
                     && collect(explode('|', $route['method']))->contains('GET');
             })
@@ -120,8 +119,7 @@ class SecurityRouteAuditTest extends TestCase
 
     public function test_vacation_embed_requires_authentication(): void
     {
-        Artisan::call('route:list', ['--json' => true]);
-        $routes = collect(json_decode(Artisan::output(), true));
+        $routes = collect($this->routeList());
 
         $route = $routes->firstWhere('uri', 'user/embed/vacations/{user}');
 
@@ -141,9 +139,29 @@ class SecurityRouteAuditTest extends TestCase
         $this->assertNotContains('auth.basic', $route->middleware());
     }
 
+    /**
+     * Read the JSON output of the Artisan route listing as typed rows.
+     *
+     * @return list<array{method: string, uri: string, middleware?: list<string>}>
+     */
+    private function routeList(): array
+    {
+        Artisan::call('route:list', ['--json' => true]);
+        $decoded = json_decode(Artisan::output(), true);
+        self::assertIsArray($decoded);
+
+        /** @var list<array{method: string, uri: string, middleware?: list<string>}> $decoded */
+        return $decoded;
+    }
+
+    /**
+     * Check whether the given middleware list contains an authentication guard.
+     *
+     * @param  Collection<int, string>  $middleware
+     */
     protected function hasAuthenticationMiddleware(Collection $middleware): bool
     {
-        return $middleware->contains(function ($item) {
+        return $middleware->contains(function (string $item): bool {
             return str_contains($item, 'Authenticate')
                 || str_contains($item, 'auth')
                 || str_contains($item, 'auth:api')

@@ -27,20 +27,20 @@
   -->
 
 <template>
-    <div v-if="parent.needs_dimissorial">
-        <checked-process-item
-            v-if="parent.dimissorial_requested || parent.dimissorial_received"
-            :check="parent.dimissorial_received"
+    <div v-if="needsDimissorial">
+        <CheckedProcessItem
+            v-if="dimissorialRequested || dimissorialReceived"
+            :check="dimissorialReceived"
             :positive="'Dimissoriale  erhalten'"
         >
             <template #negative>
                 Dimissoriale steht noch aus (beantragt am
-                {{ moment(parent.dimissorial_requested).format('DD.MM.YYYY') }})
+                {{ moment(dimissorialRequestedAt).format('DD.MM.YYYY') }})
             </template>
-        </checked-process-item>
-        <checked-process-item
+        </CheckedProcessItem>
+        <CheckedProcessItem
             v-else
-            :check="parent.dimissorial_requested"
+            :check="dimissorialRequested"
             :negative="'Dimissoriale noch nicht beantragt'"
             positive=""
         />
@@ -48,11 +48,54 @@
 </template>
 
 <script>
-import CheckedProcessItem from '../Ui/elements/CheckedProcessItem'
+import CheckedProcessItem from '../Ui/elements/CheckedProcessItem.vue'
 export default {
     name: 'DimissorialCheckItem',
     components: { CheckedProcessItem },
-    props: ['parent'],
+    props: {
+        parent: {
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
+            type: Object,
+            /** Liefert ein leeres Objekt als Standardwert. */
+            default: () => ({}),
+        },
+    },
+    computed: {
+        /**
+         * Gibt an, ob für den Gottesdienst ein Dimissoriale benötigt wird.
+         *
+         * @returns {boolean} Bedarf für ein Dimissoriale.
+         */
+        needsDimissorial() {
+            return /** @type {boolean} */ (this.parent['needs_dimissorial'])
+        },
+        /**
+         * Gibt an, ob das Dimissoriale beantragt wurde.
+         *
+         * @returns {boolean} Beantragungsstatus.
+         */
+        dimissorialRequested() {
+            return /** @type {boolean} */ (this.parent['dimissorial_requested'])
+        },
+        /**
+         * Gibt an, ob das Dimissoriale eingegangen ist.
+         *
+         * @returns {boolean} Eingangsstatus.
+         */
+        dimissorialReceived() {
+            return /** @type {boolean} */ (this.parent['dimissorial_received'])
+        },
+        /**
+         * Liefert das Antragsdatum in der von moment erwarteten Form.
+         *
+         * @returns {string | number | Date | null | undefined} Antragsdatum.
+         */
+        dimissorialRequestedAt() {
+            return /** @type {string | number | Date | null | undefined} */ (
+                this.parent['dimissorial_requested']
+            )
+        },
+    },
 }
 </script>
 

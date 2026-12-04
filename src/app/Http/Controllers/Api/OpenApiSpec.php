@@ -35,4 +35,11 @@ use OpenApi\Attributes as OA;
 #[OA\Tag(name: 'Songbook', description: 'Songbook catalogue')]
 #[OA\Tag(name: 'Tab', description: 'Home screen tab data')]
 #[OA\Tag(name: 'Teams', description: 'Teams by city')]
+/**
+ * Träger der globalen OpenAPI-Metadaten.
+ *
+ * Die Klasse definiert über Attribute die API-Basis-URL und die Tags der
+ * Dokumentation; sie besitzt keine Laufzeitlogik und wird nur vom
+ * Spec-Generator eingelesen.
+ */
 class OpenApiSpec {}

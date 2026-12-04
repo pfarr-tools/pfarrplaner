@@ -33,6 +33,12 @@ namespace App\Providers;
 use App\Services\SettingsService;
 use Illuminate\Support\ServiceProvider;
 
+/**
+ * Stellt den Einstellungsdienst im Anwendungcontainer bereit.
+ *
+ * Der Dienst wird unter dem Schlüssel `settings` registriert und von der Settings-Fassade
+ * sowie an anderen Stellen der Anwendung verwendet.
+ */
 class SettingsServiceProvider extends ServiceProvider
 {
     /**

@@ -28,54 +28,62 @@
 
 <template>
     <admin-layout title="HTML-Code für eine Veranstaltungstabelle erstellen">
-        <template v-slot:navbar-left>
-            <save-button
+        <template #navbar-left>
+            <SaveButton
                 label="Erstellen"
                 title="HTML-Code für eine Veranstaltungstabelle erstellen"
                 @click="renderReport"
             />
         </template>
-        <form-selectize
+        <FormSelectize
+            v-model="myForm.cities"
             name="cities"
             label="Tabelle für folgende Kirchengemeinden erstellen"
-            v-model="myForm.cities"
             :options="cities"
             multiple
         />
-        <form-input
+        <FormInput
+            v-model="myForm.numDays"
             name="numDays"
             label="Anzahl der angezeigten Tage"
             type="number"
-            v-model="myForm.numDays"
         />
-        <form-input
+        <FormInput
+            v-model="myForm['cors-origin']"
             name="cors-origin"
             label="Aufrufende Website"
             placeholder="z.B. https://www.tailfingen-evangelisch.de"
-            v-model="myForm['cors-origin']"
         />
     </admin-layout>
 </template>
 
 <script>
-import SaveButton from '../../../components/Ui/buttons/SaveButton'
-import FormSelectize from '../../../components/Ui/forms/FormSelectize'
-import FormCsrfToken from '../../../components/Ui/forms/FormCsrfToken'
-import FormInput from '../../../components/Ui/forms/FormInput'
-import FormDatePicker from '../../../components/Ui/forms/FormDatePicker'
-import FormCheck from '../../../components/Ui/forms/FormCheck'
+import SaveButton from '../../../components/Ui/buttons/SaveButton.vue'
+import FormSelectize from '../../../components/Ui/forms/FormSelectize.vue'
+import FormInput from '../../../components/Ui/forms/FormInput.vue'
+
+/**
+ * Liefert ein leeres Array als Standardwert für Options-Properties.
+ *
+ * @returns {Array<unknown>} Ein neues, leeres Array.
+ */
+const emptyArrayDefault = () => []
 
 export default {
     name: 'Setup',
-    props: ['cities'],
-    components: { FormCheck, FormDatePicker, FormInput, FormCsrfToken, FormSelectize, SaveButton },
+    components: { FormInput, FormSelectize, SaveButton },
+    props: {
+        cities: {
+            /** @type { import('vue').PropType<unknown[]> } */
+            type: Array,
+            default: emptyArrayDefault,
+        },
+    },
     data() {
-        let myStart = moment()
-        let myEnd = moment().add(7, 'days')
-
+        const firstCity = /** @type {{ id: string | number } | undefined} */ (this.cities[0])
         return {
             myForm: {
-                cities: this.cities.length ? [this.cities[0].id] : null,
+                cities: firstCity ? [firstCity.id] : null,
                 numDays: 8,
                 'cors-origin': null,
             },
@@ -83,7 +91,7 @@ export default {
     },
     methods: {
         renderReport() {
-            this.$inertia.post(route('reports.render', 'embedEventsTable'), this.myForm)
+            this.$inertia.post(route('reports.render', { report: 'embedEventsTable' }), this.myForm)
         },
     },
 }

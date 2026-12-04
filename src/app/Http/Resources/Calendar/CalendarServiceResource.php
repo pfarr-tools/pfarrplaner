@@ -32,6 +32,7 @@ namespace App\Http\Resources\Calendar;
 
 use App\Models\Service;
 use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Attributes\PreserveKeys;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
@@ -39,10 +40,9 @@ use Illuminate\Support\Facades\Gate;
 /**
  * Transforms a service into the detailed calendar representation.
  */
+#[PreserveKeys]
 class CalendarServiceResource extends JsonResource
 {
-    public bool $preserveKeys = true;
-
     /**
      * Transform the resource into an array.
      *

@@ -32,6 +32,9 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
+/**
+ * Fügt liturgischen Texten ein Hinweisfeld für redaktionelle Anmerkungen hinzu.
+ */
 class AddNoticeToLiturgicalTexts extends Migration
 {
     /**

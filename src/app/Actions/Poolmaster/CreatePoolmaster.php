@@ -41,6 +41,13 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 
+/**
+ * Legt einen neuen Einsatz als Poolmaster:in an.
+ *
+ * Die Eingaben werden validiert und die Anlege-Berechtigung geprüft; nach dem
+ * Speichern wird ein CreatedPoolmaster-Ereignis ausgelöst und die Zielroute
+ * auf den Monat des Einsatzbeginns vorbereitet.
+ */
 class CreatePoolmaster extends AbstractCreateAction implements CreatesPoolmasters
 {
     /** @var Poolmaster|null */
@@ -51,7 +58,7 @@ class CreatePoolmaster extends AbstractCreateAction implements CreatesPoolmaster
      */
     public function redirectTo(): string
     {
-        return route('absences.index', $this->poolmaster ? ['year' => Carbon::parse($this->poolmaster->start)->year, 'month' => Carbon::parse($this->poolmaster->start)->month] : null);
+        return route('absences.index', $this->poolmaster !== null ? ['year' => Carbon::parse($this->poolmaster->start)->year, 'month' => Carbon::parse($this->poolmaster->start)->month] : null);
     }
 
     /**

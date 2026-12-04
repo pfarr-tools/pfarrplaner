@@ -34,6 +34,7 @@ use App\Contracts\Psalm\CreatesPsalms;
 use App\Contracts\Psalm\UpdatesPsalms;
 use App\Models\Liturgy\Psalm;
 use App\Models\People\User;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 /**
@@ -53,11 +54,27 @@ class PsalmController extends AbstractApiCRUDController
         $this->middleware('auth:sanctum,api');
     }
 
+    /**
+     * Liefert die Psalmenliste des angemeldeten Benutzers.
+     *
+     * @param  Request  $request  Anfrage mit dem angemeldeten Benutzer.
+     * @return JsonResponse Psalmenliste.
+     */
     public function index(Request $request)
     {
         return response()->json(parent::index($request));
     }
 
+    /**
+     * Legt einen Psalm an und liefert ihn mit der vollständigen Psalmenliste.
+     *
+     * Der Psalm wird über die Creating-Action des Modells erstellt. Die
+     * Eingaben werden nicht zusätzlich validiert, sondern unverändert an die
+     * Action weitergegeben.
+     *
+     * @param  Request  $request  Anfrage mit den Psalmfeldern und dem Benutzer.
+     * @return JsonResponse Neuer Psalm und alle Psalmen.
+     */
     public function store(Request $request)
     {
         /** @var CreatesPsalms $creator */
@@ -72,6 +89,17 @@ class PsalmController extends AbstractApiCRUDController
         return response()->json(compact('psalm', 'psalms'));
     }
 
+    /**
+     * Aktualisiert einen Psalm und liefert ihn mit der vollständigen Liste.
+     *
+     * Der Psalm wird anhand der Anfrage und der Modell-ID ermittelt; die
+     * Änderung erfolgt über die zugehörige Update-Action. Nach dem Speichern
+     * wird das Modell neu geladen.
+     *
+     * @param  Request  $request  Anfrage mit den geänderten Psalmfeldern.
+     * @param  mixed  $modelId  ID des zu aktualisierenden Psalms.
+     * @return JsonResponse Aktualisierter Psalm und alle Psalmen.
+     */
     public function update(Request $request, $modelId)
     {
         $psalm = $this->getSingleModel($request, $modelId);

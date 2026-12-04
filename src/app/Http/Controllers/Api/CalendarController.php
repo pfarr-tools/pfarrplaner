@@ -63,10 +63,10 @@ class CalendarController extends Controller
     {
         $user = Auth::user();
         abort_unless($user instanceof User, 401);
-        $date = Carbon::parse($date.'-01 0:00:00');
-        RedirectorService::setReturnRoute(route('calendar', $date->format('Y-m')));
+        $month = Carbon::parse($date.'-01 0:00:00');
+        RedirectorService::setReturnRoute(route('calendar', $month->format('Y-m')));
 
-        return response()->json(CalendarService::buildMonthPayload($date, $user));
+        return response()->json(CalendarService::buildMonthPayload($month, $user));
     }
 
     /**
@@ -97,14 +97,14 @@ class CalendarController extends Controller
      */
     public function city(City $city, $date)
     {
-        $date = Carbon::parse($date.'-01 0:00:00');
-        if ($date->format('Ym') < 201801) {
+        $month = Carbon::parse($date.'-01 0:00:00');
+        if ((int) $month->format('Ym') < 201801) {
             abort(404);
         }
 
         $services = Service::setEagerLoads([])
             ->with(['baptisms', 'funerals', 'weddings', 'participants'])
-            ->inMonthByDate($date)
+            ->inMonthByDate($month)
             ->inCities([$city->id])
             ->ordered()
             ->get()

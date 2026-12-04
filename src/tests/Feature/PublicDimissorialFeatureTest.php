@@ -51,6 +51,7 @@ class PublicDimissorialFeatureTest extends TestCase
         $this->service->participants()->attach($this->pastor->id, ['category' => 'P']);
     }
 
+    /** A signed baptism link can be opened and the dimissorial can be granted. */
     public function test_public_baptism_dimissorial_can_be_shown_and_granted(): void
     {
         $baptism = Baptism::factory()->create([
@@ -77,7 +78,9 @@ class PublicDimissorialFeatureTest extends TestCase
             ->assertOk()
             ->assertSee('Herzlichen Dank!');
 
-        $this->assertNotNull($baptism->fresh()->dimissorial_received);
+        $freshBaptism = $baptism->fresh();
+        $this->assertNotNull($freshBaptism);
+        $this->assertNotNull($freshBaptism->dimissorial_received);
     }
 
     public function test_public_wedding_dimissorial_shows_already_granted_state_for_signed_spouse(): void

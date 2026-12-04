@@ -86,7 +86,9 @@ class CommentPolicyUnitTest extends TestCase
             'commentable_type' => Service::class,
         ]);
         $user->givePermissionTo('gd-bearbeiten');
-        $user->cities()->attach($comment->commentable->city_id, ['permission' => 'w']);
+        $commentable = $comment->commentable;
+        $this->assertInstanceOf(Service::class, $commentable);
+        $user->cities()->attach($commentable->city_id, ['permission' => 'w']);
 
         $this->assertTrue($this->policy->delete($user, $comment));
     }

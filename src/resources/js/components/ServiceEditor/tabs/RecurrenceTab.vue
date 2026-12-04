@@ -28,10 +28,10 @@
 
 <template>
     <div class="recurrence-tab">
-        <form-check
+        <FormCheck
+            v-model="recurring"
             class="mb-2"
             label="Diese Veranstaltung wird regelmäßig wiederholt."
-            v-model="recurring"
         />
         <div
             v-if="recurring"
@@ -40,27 +40,27 @@
             <hr />
             <div class="row">
                 <div class="col-md-4">
-                    <form-group
+                    <FormGroup
                         class="form-inline"
                         label="Wiederholen alle"
                     >
                         <div class="input-group">
                             <input
                                 id="recurrenceIntervalInput"
+                                v-model="recurrOptions.interval"
                                 type="number"
                                 class="form-control"
                                 aria-label="Intervall"
                                 min="1"
-                                v-model="recurrOptions.interval"
                             />
                             <div class="input-group-text p-0">
                                 <button
                                     class="btn btn-outline-secondary dropdown-toggle"
                                     type="button"
-                                    @click="freqDropdown = !freqDropdown"
                                     data-toggle="dropdown"
                                     aria-haspopup="true"
                                     :aria-expanded="freqDropdown ? 'true' : 'false'"
+                                    @click="freqDropdown = !freqDropdown"
                                 >
                                     {{ freqText }}
                                 </button>
@@ -99,16 +99,15 @@
                                 </div>
                             </div>
                         </div>
-                    </form-group>
+                    </FormGroup>
                 </div>
                 <div
-                    class="col-md-4"
                     v-if="recurrOptions.freq == 'WEEKLY'"
+                    class="col-md-4"
                 >
-                    <form-group label="An folgenden Wochentagen">
+                    <FormGroup label="An folgenden Wochentagen">
                         <div class="d-flex flex-wrap gap-3">
                             <div
-                                class="form-check"
                                 v-for="(dayName, dayKey) in {
                                     MO: 'Mo',
                                     TU: 'Di',
@@ -119,6 +118,7 @@
                                     SU: 'So',
                                 }"
                                 :key="dayKey"
+                                class="form-check"
                             >
                                 <input
                                     :id="`recurrence-${dayKey}`"
@@ -134,31 +134,31 @@
                                 >
                             </div>
                         </div>
-                    </form-group>
+                    </FormGroup>
                 </div>
                 <div
-                    class="col-md-8"
                     v-if="recurrOptions.freq == 'MONTHLY'"
+                    class="col-md-8"
                 >
                     <label class="form-label">Im Monat wiederholen:</label>
                     <div class="row mb-2">
                         <div class="col-1">
                             <input
                                 id="monthModeDayNo"
+                                v-model="recurrOptions.monthMode"
                                 type="radio"
                                 class="form-check-input"
                                 value="dayNo"
-                                v-model="recurrOptions.monthMode"
                             />
                             <label for="monthModeDayNo">am:</label>
                         </div>
                         <div class="col-3">
                             <input
                                 id="recurrenceMonthDayInput"
+                                v-model="recurrOptions.bymonthday"
                                 class="form-control"
                                 type="number"
                                 aria-label="Tag im Monat"
-                                v-model="recurrOptions.bymonthday"
                                 :disabled="recurrOptions.monthMode != 'dayNo'"
                             />
                         </div>
@@ -168,18 +168,18 @@
                         <div class="col-1">
                             <input
                                 id="monthModeRule"
+                                v-model="recurrOptions.monthMode"
                                 type="radio"
                                 class="form-check-input"
                                 value="rule"
-                                v-model="recurrOptions.monthMode"
                             />
                             <label for="monthModeRule">am:</label>
                         </div>
                         <div class="col-4">
                             <select
                                 id="recurrenceBySetPosInput"
-                                class="form-control"
                                 v-model="recurrOptions.bysetpos"
+                                class="form-control"
                                 aria-label="Position im Monat"
                                 :disabled="recurrOptions.monthMode != 'rule'"
                             >
@@ -196,8 +196,8 @@
                         <div class="col-4">
                             <select
                                 id="recurrenceByDayInput"
-                                class="form-control"
                                 v-model="recurrOptions.byday"
+                                class="form-control"
                                 aria-label="Wochentag im Monat"
                                 :disabled="recurrOptions.monthMode != 'rule'"
                             >
@@ -213,7 +213,7 @@
                             </select>
                         </div>
                     </div>
-                    <div class="row"></div>
+                    <div class="row" />
                 </div>
             </div>
             <div class="row mt-2">
@@ -222,29 +222,29 @@
                     <div class="row">
                         <div class="col-6">
                             <input
+                                v-model="recurrOptions.repeatMode"
                                 type="radio"
                                 class="form-check-input"
                                 name="repeat_until"
                                 value="always"
-                                v-model="recurrOptions.repeatMode"
                             />
                             <label>Ohne Ende</label>
                         </div>
-                        <div class="col-6"></div>
+                        <div class="col-6" />
                     </div>
                     <div class="row">
                         <div class="col-6">
                             <input
+                                v-model="recurrOptions.repeatMode"
                                 type="radio"
                                 class="form-check-input"
                                 name="repeat_until"
                                 value="until"
-                                v-model="recurrOptions.repeatMode"
                             />
                             <label>Datum</label>
                         </div>
                         <div class="col-6">
-                            <form-date-picker
+                            <FormDatePicker
                                 v-model="recurrOptions.until"
                                 iso-date
                                 :disabled="recurrOptions.repeatMode != 'until'"
@@ -254,18 +254,18 @@
                     <div class="row">
                         <div class="col-6">
                             <input
+                                v-model="recurrOptions.repeatMode"
                                 type="radio"
                                 class="form-check-input"
                                 name="repeat_until"
                                 value="count"
-                                v-model="recurrOptions.repeatMode"
                             />
                             <label>Anzahl Termine</label>
                         </div>
                         <div class="col-6">
-                            <form-input
-                                type="number"
+                            <FormInput
                                 v-model="recurrOptions.count"
+                                type="number"
                                 :disabled="recurrOptions.repeatMode != 'count'"
                             />
                         </div>
@@ -279,14 +279,45 @@
 <script>
 import FormGroup from '../../Ui/forms/FormGroup.vue'
 import FormCheck from '../../Ui/forms/FormCheck.vue'
-import FormRadioGroup from '../../Ui/forms/FormRadioGroup.vue'
 import FormDatePicker from '../../Ui/forms/FormDatePicker.vue'
 import FormInput from '../../Ui/forms/FormInput.vue'
 
+/**
+ * Liefert ein leeres Objekt als Standardwert für Options-Properties.
+ *
+ * @returns {Object} Ein neues, leeres Objekt.
+ */
+const emptyObjectDefault = () => ({})
+
+/**
+ * @typedef {(service: import('../types').RecurrentService) => import('../types').RecurrenceOptions} RecurrenceParser
+ */
+
 export default {
     name: 'RecurrenceTab',
-    components: { FormInput, FormDatePicker, FormRadioGroup, FormCheck, FormGroup },
-    props: ['service'],
+    components: { FormInput, FormDatePicker, FormCheck, FormGroup },
+    props: {
+        service: {
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
+            type: Object,
+            default: emptyObjectDefault,
+        },
+    },
+    data() {
+        const myService = /** @type {import('../types').RecurrentService} */ (
+            /** @type {unknown} */ (this.service)
+        )
+        myService.rrule = myService.rrule || ''
+        const recurring = myService.rrule !== ''
+        const parse = /** @type {RecurrenceParser} */ (this['parse'])
+
+        return {
+            myService,
+            recurring,
+            recurrOptions: parse(myService),
+            freqDropdown: false,
+        }
+    },
     computed: {
         freqText() {
             switch (this.recurrOptions.freq) {
@@ -299,27 +330,30 @@ export default {
                 case 'YEARLY':
                     return 'Jahre'
             }
+            return ''
         },
         RRule() {
             if (!this.recurring) return ''
-            let rruleConditions = {
+            /** @type {Record<string, string | number | null>} */
+            const rruleConditions = {
                 FREQ: this.recurrOptions.freq,
                 INTERVAL: this.recurrOptions.interval,
             }
 
             switch (this.recurrOptions.freq) {
                 case 'WEEKLY':
-                    if (this.recurrOptions.byday) rruleConditions.BYDAY = this.recurrOptions.byday
+                    if (this.recurrOptions.byday)
+                        rruleConditions['BYDAY'] = this.recurrOptions.byday
                     break
                 case 'MONTHLY':
                     switch (this.recurrOptions.monthMode) {
                         case 'dayNo':
-                            rruleConditions.BYMONTHDAY = this.recurrOptions.bymonthday
+                            rruleConditions['BYMONTHDAY'] = this.recurrOptions.bymonthday
                             break
                         case 'rule':
-                            rruleConditions.BYSETPOS = this.recurrOptions.bysetpos
+                            rruleConditions['BYSETPOS'] = this.recurrOptions.bysetpos
                             if (this.recurrOptions.byday)
-                                rruleConditions.BYDAY = this.recurrOptions.byday
+                                rruleConditions['BYDAY'] = this.recurrOptions.byday
                             break
                     }
                     break
@@ -328,56 +362,44 @@ export default {
             switch (this.recurrOptions.repeatMode) {
                 case 'until':
                     delete rruleConditions['COUNT']
-                    rruleConditions.UNTIL = this.recurrOptions.until
+                    rruleConditions['UNTIL'] = this.recurrOptions.until
                     break
                 case 'count':
                     delete rruleConditions['UNTIL']
-                    rruleConditions.COUNT = this.recurrOptions.count
+                    rruleConditions['COUNT'] = this.recurrOptions.count
                     break
                 case 'always':
                     delete rruleConditions['COUNT']
                     delete rruleConditions['UNTIL']
             }
 
-            let rrule = []
+            const rrule = []
             for (const key in rruleConditions) {
                 rrule.push(key + '=' + rruleConditions[key])
             }
 
-            this.myService.rrule = rrule.join(';')
             return 'RRULE:' + rrule.join(';')
         },
     },
-    data() {
-        let myService = this.service
-        myService.rrule = myService.rrule || ''
-        let recurring = myService.rrule != ''
-
-        return {
-            myService,
-            recurring,
-            recurrOptions: this.parse(myService),
-            freqDropdown: false,
-        }
-    },
     watch: {
-        recurring(newVal, oldVal) {
+        recurring(newVal, _oldVal) {
             if (newVal) {
                 this.recurrOptions = this.setDefaults(this.myService)
             }
         },
-        'recurrOptions.freq': function (newVal, oldVal) {
+        'recurrOptions.freq': function (newVal, _oldVal) {
             switch (newVal) {
                 case 'WEEKLY':
                 case 'MONTHLY':
                     if (!this.recurrOptions.byday)
-                        this.recurrOptions.byday = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'][
-                            moment(this.myService.date).day()
-                        ]
+                        this.recurrOptions.byday =
+                            ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'][
+                                moment(this.myService.date).day()
+                            ] ?? ''
                     break
             }
         },
-        RRule(newVal, oldVal) {
+        RRule(newVal, _oldVal) {
             this.myService.rrule = newVal
         },
     },
@@ -391,13 +413,19 @@ export default {
             this.recurrOptions.freq = frequency
             this.freqDropdown = false
         },
+        /**
+         * Build the default recurrence options for a service.
+         *
+         * @param {import('../types').RecurrentService} service Service being edited.
+         * @returns {import('../types').RecurrenceOptions} Default options.
+         */
         setDefaults(service) {
             return {
                 freq: 'WEEKLY',
                 until: moment(service.date).add(1, 'year').toISOString(),
                 count: 12,
                 interval: 1,
-                byday: ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'][moment(service.date).day()],
+                byday: ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'][moment(service.date).day()] ?? '',
                 byyearday: null,
                 bymonth: null,
                 bymonthday: moment(service.date).date(),
@@ -406,13 +434,21 @@ export default {
                 monthMode: 'dayNo',
             }
         },
+        /**
+         * Parse the stored RRULE into the options used by the form.
+         *
+         * @param {import('../types').RecurrentService} service Service being edited.
+         * @returns {import('../types').RecurrenceOptions} Parsed options.
+         */
         parse(service) {
-            if (service.rrule == '') return this.setDefaults(service)
-            let parsed = {}
-            let parts = service.rrule.replace('RRULE:', '').split(';')
+            if (service.rrule === '') return this.setDefaults(service)
+            /** @type {Record<string, string>} */
+            const parsed = {}
+            const parts = service.rrule.replace('RRULE:', '').split(';')
             for (const key in parts) {
-                let pSet = parts[key].split('=')
-                parsed[pSet[0].toLowerCase()] = pSet[1]
+                /** @type {string[]} Schlüssel-Wert-Paar der RRULE. */
+                const pSet = (parts[key] ?? '').split('=')
+                parsed[(pSet[0] ?? '').toLowerCase()] = pSet[1] ?? ''
             }
             if (parsed['count']) parsed['repeatMode'] = 'count'
             if (parsed['until']) parsed['repeatMode'] = 'until'
@@ -422,18 +458,29 @@ export default {
                 ...parsed,
             }
         },
+        /**
+         * Add or remove a weekday from the weekly repetition rule.
+         *
+         * @param {InputEvent} e Checkbox input event.
+         * @param {string} wkDay Two-letter weekday code.
+         */
         setWeekDayFromInput(e, wkDay) {
-            this.recurrOptions.byday = this.recurrOptions.byday
-                ? this.recurrOptions.byday
-                      .split(',')
-                      .filter((e) => e != wkDay)
-                      .join(',')
-                : ''
-            if (e.target.checked) {
-                let tmp = this.recurrOptions.byday.split(',').filter((e) => e != '')
-                tmp.push(wkDay)
-                this.recurrOptions.byday = tmp.join(',')
+            const target = /** @type {HTMLInputElement} */ (e.target)
+            /** @type {string} */
+            let byday = this.recurrOptions.byday || ''
+            if (byday) {
+                byday = byday
+                    .split(',')
+                    .filter((day) => day !== wkDay)
+                    .join(',')
             }
+            if (target.checked) {
+                /** @type {string[]} */
+                const days = byday.split(',').filter((day) => day !== '')
+                days.push(wkDay)
+                byday = days.join(',')
+            }
+            this.recurrOptions.byday = byday
         },
     },
 }

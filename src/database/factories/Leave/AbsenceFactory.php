@@ -39,6 +39,11 @@ class AbsenceFactory extends Factory
 {
     protected $model = Absence::class;
 
+    /**
+     * Erzeugt eine Abwesenheit mit einem Beginn in einem Monat, einem Ende in zwei Monaten, einer Begründung und einem Benutzer.
+     *
+     * @return array<string, mixed> Attribute für eine Abwesenheit
+     */
     public function definition(): array
     {
         return [

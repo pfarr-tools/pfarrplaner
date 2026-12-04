@@ -38,10 +38,20 @@ use App\Models\People\User;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
 
+/**
+ * Legt ein neues Team an und verknüpft die übermittelten Benutzer.
+ *
+ * Die Benutzerkennungen werden aus verschiedenen Eingabeformen normalisiert,
+ * die Anlege-Berechtigung geprüft und die für die Bearbeitung nötigen
+ * Relationen geladen. Danach wird ein CreatedTeam-Ereignis ausgelöst.
+ */
 class CreateTeam extends AbstractCreateAction implements CreatesTeams
 {
     use NormalizesTeamData;
 
+    /**
+     * Gibt die Verwaltungsübersicht der Teams zurück.
+     */
     public function redirectTo(): string
     {
         return route('admin.teams.index');

@@ -59,7 +59,7 @@ class InstallAdmin extends Command
      */
     public function handle(RoleConfigurationSynchronizer $synchronizer): int
     {
-        if (User::where('last_name', 'Admin')->whereNull('first_name')->count()) {
+        if (User::where('last_name', 'Admin')->whereNull('first_name')->count() > 0) {
             $this->line('<error>ERROR</error> Admin user already exists.');
 
             return Command::FAILURE;
@@ -68,15 +68,16 @@ class InstallAdmin extends Command
         $synchronizer->synchronize();
         $role = Role::where('name', 'Super-Administrator:in')->firstOrFail();
         $domain = parse_url(url('/'), PHP_URL_HOST);
+        $host = is_string($domain) && $domain !== '' ? $domain : 'localhost';
 
         $user = User::create([
             'last_name' => 'Admin',
-            'email' => 'admin@'.$domain,
+            'email' => 'admin@'.$host,
             'is_official_user' => true,
         ]);
         $user->assignRole($role);
 
-        $this->line('<info>SUCCESS</info> Admin user admin@'.$domain.' created.');
+        $this->line('<info>SUCCESS</info> Admin user admin@'.$host.' created.');
 
         return Command::SUCCESS;
     }

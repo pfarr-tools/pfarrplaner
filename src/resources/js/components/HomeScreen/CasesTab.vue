@@ -36,7 +36,7 @@
             <span>Es sind keine Beerdigungen eingetragen.</span>
         </div>
         <div v-else>
-            <fake-table
+            <FakeTable
                 :columns="[2, 2, 4, 3, 1]"
                 collapsed-header="Beerdigungen"
                 :headers="[
@@ -47,16 +47,16 @@
                     '',
                 ]"
             >
-                <funeral
+                <Funeral
                     v-for="(funeral, funeralIndex) in funerals"
-                    :funeral="funeral"
                     :key="'case_funeral_' + funeral.id + '_' + funeralIndex"
+                    :funeral="funeral"
                     :show-service="true"
                     :show-pastor="true"
                     class="row mb-3 p-1"
                     :class="{ 'stripe-odd': funeralIndex % 2 == 0 }"
                 />
-            </fake-table>
+            </FakeTable>
         </div>
         <hr />
         <h2>Trauungen</h2>
@@ -67,7 +67,7 @@
             <span>Es sind keine Trauungen eingetragen.</span>
         </div>
         <div v-else>
-            <fake-table
+            <FakeTable
                 :columns="[2, 2, 4, 3, 1]"
                 collapsed-header="Trauungen"
                 :headers="[
@@ -78,16 +78,16 @@
                     '',
                 ]"
             >
-                <wedding
+                <Wedding
                     v-for="(wedding, weddingIndex) in weddings"
-                    :wedding="wedding"
                     :key="'case_wedding_' + wedding.id + '_' + weddingIndex"
+                    :wedding="wedding"
                     :show-service="true"
                     :show-pastor="true"
                     class="mb-3 p-1"
                     :class="{ 'stripe-odd': weddingIndex % 2 == 0 }"
                 />
-            </fake-table>
+            </FakeTable>
         </div>
         <hr />
         <h2>Taufen</h2>
@@ -98,45 +98,95 @@
             <span>Es sind keine Taufen eingetragen.</span>
         </div>
         <div v-else>
-            <fake-table
+            <FakeTable
                 :columns="[2, 2, 4, 3, 1]"
                 collapsed-header="Taufen"
                 :headers="['Gottesdienst', 'Täufling', 'Informationen zur Taufe', 'Details', '']"
             >
-                <baptism
+                <Baptism
                     v-for="(baptism, baptismIndex) in baptisms"
-                    :baptism="baptism"
                     :key="'case_baptism_' + baptism.id + '_' + baptismIndex"
+                    :baptism="baptism"
                     :show-service="true"
                     :show-pastor="true"
                     class="mb-3 p-1"
                     :class="{ 'stripe-odd': baptismIndex % 2 == 0 }"
                 />
-            </fake-table>
+            </FakeTable>
         </div>
     </div>
 </template>
 
 <script>
-import FakeTable from '../Ui/FakeTable'
-import Baptism from '../ServiceEditor/rites/Baptism'
-import Funeral from '../ServiceEditor/rites/Funeral'
-import Wedding from '../ServiceEditor/rites/Wedding'
+import FakeTable from '../Ui/FakeTable.vue'
+import Baptism from '../ServiceEditor/rites/Baptism.vue'
+import Funeral from '../ServiceEditor/rites/Funeral.vue'
+import Wedding from '../ServiceEditor/rites/Wedding.vue'
 export default {
     name: 'CasesTab',
     components: { Baptism, Funeral, Wedding, FakeTable },
-    props: [
-        'title',
-        'description',
-        'user',
-        'settings',
-        'funerals',
-        'funeralsCount',
-        'weddings',
-        'weddingsCount',
-        'baptisms',
-        'baptismsCount',
-    ],
+    props: {
+        title: {
+            /** @type { import('vue').PropType<string | null> } */
+            type: String,
+            default: '',
+        },
+        description: {
+            /** @type { import('vue').PropType<string | null> } */
+            type: String,
+            default: '',
+        },
+        user: {
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
+            type: Object,
+            /** Liefert ein leeres Objekt als Standardwert. */
+            default: () => ({}),
+        },
+        settings: {
+            type: Object,
+            /** Liefert ein leeres Objekt als Standardwert. */
+            default: () => ({}),
+        },
+        funerals: {
+            /** @type {import('vue').PropType<import('./homeScreenTypes').HomeScreenRite[]>} */
+            type: Array,
+            /**
+             * Standardwert für die Liste der Beerdigungen.
+             */
+            default: () => [],
+        },
+        funeralsCount: {
+            /** @type {import('vue').PropType<number | null>} */
+            type: Number,
+            default: 0,
+        },
+        weddings: {
+            /** @type {import('vue').PropType<import('./homeScreenTypes').HomeScreenRite[]>} */
+            type: Array,
+            /**
+             * Standardwert für die Liste der Trauungen.
+             */
+            default: () => [],
+        },
+        weddingsCount: {
+            /** @type {import('vue').PropType<number | null>} */
+            type: Number,
+            default: 0,
+        },
+        baptisms: {
+            /** @type {import('vue').PropType<import('./homeScreenTypes').HomeScreenRite[]>} */
+            type: Array,
+            /**
+             * Standardwert für die Liste der Taufen.
+             */
+            default: () => [],
+        },
+        baptismsCount: {
+            /** @type {import('vue').PropType<number | null>} */
+            type: Number,
+            default: 0,
+        },
+    },
 }
 </script>
 

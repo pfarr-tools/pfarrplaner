@@ -33,8 +33,8 @@
             :id="selectId"
             :value="dsShowEntries"
             class="form-control me-1 ms-1"
-            @change="change"
             aria-label="Anzahl der angezeigten Datensätze"
+            @change="change"
         >
             <option
                 v-for="option in dsShowEntriesLovs"
@@ -49,15 +49,27 @@
 </template>
 
 <script>
+import { inject } from 'vue'
+
+/**
+ * @typedef {Object} ShowEntriesOption
+ * @property {number|string} value Number of entries represented by the option.
+ * @property {number|string} text Displayed label of the option.
+ */
+
 export default {
-    inject: ['showEntries'],
     props: {
         dsShowEntries: {
+            /** @type { import('vue').PropType<number | null> } */
             type: Number,
             default: 10,
         },
         dsShowEntriesLovs: {
+            /** @type {import('vue').PropType<ShowEntriesOption[]>} */
             type: Array,
+            /**
+             * Liefert die voreingestellten Seitengrößen.
+             */
             default: () => [
                 { value: 5, text: 5 },
                 { value: 10, text: 10 },
@@ -66,6 +78,12 @@ export default {
                 { value: 100, text: 100 },
             ],
         },
+    },
+    emits: ['changed'],
+    setup() {
+        return {
+            showEntries: /** @type {(count: number) => void} */ (inject('showEntries', () => {})),
+        }
     },
     computed: {
         selectId() {
@@ -76,9 +94,16 @@ export default {
         this.showEntries(Number(this.dsShowEntries))
     },
     methods: {
+        /**
+         * Propagate the selected number of displayed entries.
+         *
+         * @param {Event} e Change event of the entries select.
+         * @returns {void}
+         */
         change(e) {
-            this.$emit('changed', Number(e.target.value))
-            this.showEntries(Number(e.target.value))
+            const value = Number(/** @type {HTMLSelectElement} */ (e.target).value)
+            this.$emit('changed', value)
+            this.showEntries(value)
         },
     },
 }

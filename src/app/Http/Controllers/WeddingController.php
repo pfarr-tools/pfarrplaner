@@ -40,6 +40,7 @@ use App\Models\Rites\Wedding;
 use App\Models\Service;
 use App\Traits\HandlesAttachmentsTrait;
 use Carbon\Carbon;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -50,7 +51,10 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * Class WeddingController
+ * Verwaltet Trauungen über die generische CRUD-Basis.
+ *
+ * Bietet zusätzlich einen Assistenten zur Auswahl von Gemeinde, Kirchort,
+ * Ehepaar und Seelsorge sowie die zugehörigen Exporte.
  *
  * @extends AbstractCRUDController<Wedding>
  */
@@ -60,6 +64,11 @@ class WeddingController extends AbstractCRUDController
 
     protected string $modelClass = Wedding::class;
 
+    /**
+     * Erfordert einen angemeldeten Benutzer für alle Endpunkte.
+     *
+     * @return void
+     */
     public function __construct()
     {
         $this->middleware('auth');
@@ -70,7 +79,7 @@ class WeddingController extends AbstractCRUDController
      */
     public function create(Request $request): RedirectResponse
     {
-        $service = Service::findOrFail($request->get('service') ?: $request->get('service_id'));
+        $service = Service::findOrFail($request->input('service') ?: $request->input('service_id'));
         Gate::authorize('create', [Wedding::class, $service]);
         $user = $request->user();
         abort_unless($user instanceof User, 401);
@@ -83,6 +92,17 @@ class WeddingController extends AbstractCRUDController
         return redirect()->route('weddings.edit', $wedding->id);
     }
 
+    /**
+     * Leitet von einem Gottesdienst zur Anlage einer Trauung weiter.
+     *
+     * Geprüft wird die Create-Berechtigung für Trauungen im Kontext des
+     * übergebenen Gottesdienstes.
+     *
+     * @param  Service  $service  Gottesdienst, für den die Trauung angelegt wird.
+     * @return RedirectResponse Weiterleitung zum Anlageformular.
+     *
+     * @throws AuthorizationException Bei fehlender Berechtigung.
+     */
     public function add(Service $service): RedirectResponse
     {
         Gate::authorize('create', [Wedding::class, $service]);
@@ -95,7 +115,7 @@ class WeddingController extends AbstractCRUDController
      */
     protected function getResourcesForEditor(Request $request, $wedding = null): array
     {
-        if ($wedding?->service) {
+        if ($wedding?->service !== null) {
             $wedding->service->setAppends(['pastors', 'locationText', 'timeText']);
         }
         $pronounSets = PronounSets::toArray();
@@ -120,6 +140,18 @@ class WeddingController extends AbstractCRUDController
         return Inertia::render('Rites/WeddingWizard', compact('cities', 'locations', 'people', 'user'));
     }
 
+    /**
+     * Speichert die Eingaben des Trauungs-Assistenten.
+     *
+     * Die Angaben zu Datum, Gemeinde, Kirchort, Ehepaar und Seelsorge werden
+     * validiert und die Trauung über die Creating-Action angelegt. Danach
+     * folgt die Weiterleitung zum Bearbeitungsformular.
+     *
+     * @param  Request  $request  Anfrage mit den Feldern des Assistenten.
+     * @return RedirectResponse Weiterleitung zur neuen Trauung.
+     *
+     * @throws AuthorizationException Bei fehlender Anlageberechtigung.
+     */
     public function wizardSave(Request $request): RedirectResponse
     {
         Gate::authorize('create', Wedding::class);
@@ -161,24 +193,24 @@ class WeddingController extends AbstractCRUDController
             $specialLocation = $data['location'];
             $data['location'] = 0;
             $time = $date->format('H:i');
-            $ccLocation = $request->get('cc_location') ?: '';
+            $ccLocation = $request->input('cc_location') ?: '';
         } else {
-            if ($data['location']) {
+            if ((bool) $data['location']) {
                 $location = Location::query()->whereKey($data['location'])->firstOrFail();
                 $time = $date->format('H:i');
-                $ccLocation = $request->get('cc_location') ?: ($request->get(
+                $ccLocation = $request->input('cc_location') ?: ((bool) $request->input(
                     'cc'
                 ) ? $location->cc_default_location : '');
             } else {
                 $time = $date->format('H:i');
-                $ccLocation = $request->get('cc_location') ?: '';
+                $ccLocation = $request->input('cc_location') ?: '';
             }
         }
 
         $service = Service::create(
             [
                 'date' => $date,
-                'location_id' => ($location ? $location->id : null),
+                'location_id' => ($location !== null ? $location->id : null),
                 'special_location' => $specialLocation ?? null,
                 'city_id' => $city->id,
                 'others' => '',

@@ -32,6 +32,11 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
+/**
+ * Sorgt dafür, dass abhängige Datensätze beim Löschen ihres Elterndatensatzes nicht verwaist zurückbleiben.
+ *
+ * Die Migration normalisiert Schlüsseltypen und ersetzt bestehende Fremdschlüssel an vielen Tabellen durch Constraints mit kaskadierender Löschung.
+ */
 class PreventOrphans extends Migration
 {
     /**
@@ -46,7 +51,7 @@ class PreventOrphans extends Migration
 
         $col = collect($columns)->firstWhere('name', $column);
 
-        if (! $col) {
+        if ($col === null) {
             throw new InvalidArgumentException("Column {$column} not found on table {$table}");
         }
 
@@ -66,7 +71,7 @@ class PreventOrphans extends Migration
     {
         $existingConstraints = $this->listTableForeignKeys($tableName);
         $constraint = $tableName.'_'.$foreignKey.'_foreign';
-        if (in_array($constraint, $existingConstraints)) {
+        if (in_array($constraint, $existingConstraints, true)) {
             // drop existing foreign key constraint
             Schema::table($tableName, function (Blueprint $table) use ($constraint) {
                 $table->dropForeign($constraint);
@@ -75,7 +80,7 @@ class PreventOrphans extends Migration
         $keyType = $this->getColumnType($foreignTableName, 'id');
         $localKeyType = $this->getColumnType($tableName, $foreignKey);
         if ($keyType != $localKeyType) {
-            Schema::table($tableName, function (Blueprint $table) use ($keyType, $foreignKey, $tableName) {
+            Schema::table($tableName, function () use ($keyType, $foreignKey, $tableName) {
                 $normalizedKeyType = strtolower($keyType);
 
                 if (str_starts_with($normalizedKeyType, 'bigint')) {

@@ -27,15 +27,18 @@
   -->
 
 <template>
-    <admin-layout :title="'Willkommen, ' + (user.first_name ? user.first_name : user.name) + '!'">
+    <admin-layout
+        :title="'Willkommen, ' + (user['first_name'] ? user['first_name'] : user['name']) + '!'"
+    >
         <template #navbar-left>
             <div class="btn-group me-1">
                 <inertia-link
                     class="btn btn-primary"
                     :href="route('calendar')"
-                    ><span class="mdi mdi-calendar"></span>
-                    <span class="d-none d-md-inline">Zum Kalender</span></inertia-link
                 >
+                    <span class="mdi mdi-calendar" />
+                    <span class="d-none d-md-inline">Zum Kalender</span>
+                </inertia-link>
                 <button
                     type="button"
                     class="btn btn-primary dropdown-toggle dropdown-toggle-split"
@@ -51,26 +54,27 @@
                         inline
                         auto-apply
                         :time-config="{ enableTimePicker: false }"
-                        @update:modelValue="quickPickerUpdated"
+                        @update:model-value="quickPickerUpdated"
                     />
                     <hr />
                     <div class="px-2 mb-2 text-sm">
-                        <nav-button
+                        <NavButton
+                            :key="myQuickPickViewDate.toISOString()"
                             type="secondary btn-sm"
                             icon="mdi mdi-calendar"
                             force-icon
-                            :key="myQuickPickViewDate.toISOString()"
                             :title="quickPickerMonthText + ' im Kalender öffnen'"
                             @click="openCalendar"
-                            >{{ quickPickerMonthText }} öffnen
-                        </nav-button>
+                        >
+                            {{ quickPickerMonthText }} öffnen
+                        </NavButton>
                     </div>
                     <div
                         v-if="myQuickPickerLoading"
                         class="text-center text-muted"
                         style="font-size: 4em"
                     >
-                        <span class="mdi mdi-spin mdi-loading"></span>
+                        <span class="mdi mdi-spin mdi-loading" />
                     </div>
                     <div
                         v-if="!myQuickPickerLoading && myQuickPickerServices.length > 0"
@@ -79,29 +83,32 @@
                     >
                         <div
                             v-for="service in myQuickPickerServices"
+                            :key="service.id"
                             class="mb-2"
                             style="font-size: 0.8em"
                         >
                             <div class="text-bold">
                                 {{ service.timeText }} {{ service.titleText }}
                             </div>
-                            <div class="text-sm text-muted">{{ service.locationText }}</div>
+                            <div class="text-sm text-muted">
+                                {{ service.locationText }}
+                            </div>
                             <div class="text-end">
-                                <nav-button
+                                <NavButton
                                     type="primary btn-sm"
                                     icon="mdi mdi-pencil"
                                     force-icon
                                     title="Gottesdienst bearbeiten"
                                     @click="editService(service)"
                                 />
-                                <nav-button
+                                <NavButton
                                     type="light  btn-sm"
                                     icon="mdi mdi-view-list"
                                     force-icon
                                     title="Liturgie bearbeiten"
                                     @click="editLiturgy(service)"
                                 />
-                                <nav-button
+                                <NavButton
                                     type="light btn-sm"
                                     icon="mdi mdi-microphone"
                                     force-icon
@@ -121,7 +128,7 @@
                 </div>
             </div>
 
-            <create-service-wizard-button
+            <CreateServiceWizardButton
                 type="success"
                 :cities="cities"
             />
@@ -131,43 +138,48 @@
                 class="btn btn-light"
                 :href="route('baptisms.create')"
             >
-                <span class="mdi mdi-water"></span>
-                <span class="d-none d-md-inline">Taufe anlegen...</span></inertia-link
+                <span class="mdi mdi-water" />
+                <span class="d-none d-md-inline">Taufe anlegen...</span> </inertia-link
             >&nbsp;
             <inertia-link
                 v-if="config.wizardButtons == '1'"
                 class="btn btn-light"
                 :href="route('funerals.wizard')"
             >
-                <span class="mdi mdi-grave-stone"></span>
-                <span class="d-none d-md-inline">Beerdigung anlegen...</span></inertia-link
+                <span class="mdi mdi-grave-stone" />
+                <span class="d-none d-md-inline">Beerdigung anlegen...</span> </inertia-link
             >&nbsp;
             <a
                 v-if="config.wizardButtons == '1'"
                 class="btn btn-light"
                 :href="route('weddings.wizard')"
-                ><span class="mdi mdi-ring"></span>
+                ><span class="mdi mdi-ring" />
                 <span class="d-none d-md-inline">Trauung anlegen...</span></a
             >&nbsp;
         </template>
-        <template v-slot:navbar-right>
+        <template #navbar-right>
             <button
                 class="btn btn-outline-secondary"
                 title="Anzeigeeinstellung"
                 @click="$inertia.get(route('user.profile'))"
             >
-                <span class="mdi mdi-cog"></span> <span class="d-none d-md-inline">Anzeige</span>
+                <span class="mdi mdi-cog" /> <span class="d-none d-md-inline">Anzeige</span>
             </button>
         </template>
 
         <template #before-flash>
             <div
-                v-if="settings.homeScreenConfig.showReplacements && replacements.length > 0"
+                v-if="
+                    mySettings['homeScreenConfig'].showReplacements && typedReplacements.length > 0
+                "
                 class="alert alert-info"
             >
                 <div class="text-bold">Du vertrittst aktuell:</div>
                 <ul>
-                    <li v-for="(replacement, replacementIndex) in replacements">
+                    <li
+                        v-for="replacement in typedReplacements"
+                        :key="replacement.id"
+                    >
                         {{ replacement.absence.user.name }} ({{ replacement.absence.reason }},
                         {{ moment(replacement.from).format('DD.MM.YYYY') }} -
                         {{ moment(replacement.to).format('DD.MM.YYYY') }})
@@ -185,15 +197,18 @@
             </div>
             <div
                 v-if="
-                    settings.homeScreenConfig.showReplacements &&
-                    masteredPools &&
-                    masteredPools.length > 0
+                    mySettings['homeScreenConfig'].showReplacements &&
+                    typedMasteredPools &&
+                    typedMasteredPools.length > 0
                 "
                 class="alert alert-info"
             >
                 <div class="text-bold">Du bist aktuell Poolmaster:in für folgende Pools:</div>
                 <ul>
-                    <li v-for="masteredPool in masteredPools">
+                    <li
+                        v-for="masteredPool in typedMasteredPools"
+                        :key="masteredPool.pool.id"
+                    >
                         <b>{{ masteredPool.pool.name }}</b> ({{
                             moment(masteredPool.start + ' 0:00:00').format('DD.MM.YYYY')
                         }}
@@ -207,9 +222,8 @@
                             Dort vertrittst du aktuell:
                             <ul>
                                 <li
-                                    v-for="(
-                                        replacement, replacementIndex
-                                    ) in masteredPool.current_replacements"
+                                    v-for="replacement in masteredPool.current_replacements"
+                                    :key="replacement.id"
                                 >
                                     {{ replacement.absence.user.name }} ({{
                                         replacement.absence.reason
@@ -229,38 +243,41 @@
                                 </li>
                             </ul>
                         </template>
-                        <template v-else>Dort musst du aktuell niemanden vertreten.</template>
+                        <template v-else> Dort musst du aktuell niemanden vertreten. </template>
                     </li>
                 </ul>
             </div>
         </template>
         <template #tab-headers>
-            <tab-headers>
+            <TabHeaders>
                 <li
-                    v-for="tab in myTabs"
-                    :id="tab.key + 'Tab'"
+                    v-for="screenTab in myTabs"
+                    :id="screenTab.key + 'Tab'"
+                    :key="screenTab.key"
                     class="nav-item"
-                    @click.prevent.stop="loadTab(tab)"
+                    @click.prevent.stop="loadTab(screenTab)"
                 >
                     <a
                         class="nav-link"
-                        :class="{ active: myActiveTab == tab.key }"
+                        :class="{ active: myActiveTab == screenTab.key }"
                         href="#"
                         role="tab"
                         data-bs-toggle="tab"
-                        @click.prevent.stop="loadTab(tab)"
+                        @click.prevent.stop="loadTab(screenTab)"
                     >
-                        {{ tab.title }}
+                        {{ screenTab.title }}
                         <span
-                            v-if="tab.count > 0"
+                            v-if="screenTab.count > 0"
+                            :key="'__' + (screenTab.count || '')"
                             class="badge"
-                            :key="'__' + (tab.count || '')"
-                            :class="tab.badgeType ? 'bg-' + tab.badgeType : 'bg-primary'"
-                            >{{ tab.count }}</span
+                            :class="
+                                screenTab.badgeType ? 'bg-' + screenTab.badgeType : 'bg-primary'
+                            "
+                            >{{ screenTab.count }}</span
                         >
                     </a>
                 </li>
-            </tab-headers>
+            </TabHeaders>
         </template>
         <div
             v-if="myTabsConfig.tabs.length == 0"
@@ -276,68 +293,143 @@
                 >
             </div>
         </div>
-        <tabs>
-            <tab
-                v-for="tab in myTabs"
-                :id="tab.key"
-                :key="tab.key"
+        <Tabs>
+            <Tab
+                v-for="screenTab in myTabs"
+                :id="screenTab.key"
+                :key="screenTab.key"
                 :active-tab="myActiveTab"
             >
                 <component
-                    v-if="tab.loaded"
-                    :is="tabComponent(tab)"
-                    v-bind="tab"
+                    :is="tabComponent(screenTab)"
+                    v-if="screenTab.loaded"
+                    v-bind="screenTab"
                     :user="user"
-                    :settings="settings"
-                    :config="settings.homeScreenTabsConfig.tabs[tab.index].config"
+                    :settings="mySettings"
+                    :config="mySettings['homeScreenTabsConfig']['tabs'][screenTab.index]?.config"
                 />
                 <div
                     v-else
                     class="tab-loader"
                 >
-                    <span class="mdi mdi-spin mdi-loading"></span>
+                    <span class="mdi mdi-spin mdi-loading" />
                 </div>
-            </tab>
-        </tabs>
+            </Tab>
+        </Tabs>
     </admin-layout>
 </template>
 
 <script>
-import TabHeaders from '../components/Ui/tabs/tabHeaders'
-import TabHeader from '../components/Ui/tabs/tabHeader'
-import Tabs from '../components/Ui/tabs/tabs'
-import Tab from '../components/Ui/tabs/tab'
-import AdminTab from '../components/HomeScreen/AdminTab'
+import TabHeaders from '../components/Ui/tabs/tabHeaders.vue'
+import TabHeader from '../components/Ui/tabs/tabHeader.vue'
+import Tabs from '../components/Ui/tabs/tabs.vue'
+import Tab from '../components/Ui/tabs/tab.vue'
+import AdminTab from '../components/HomeScreen/AdminTab.vue'
 import AdminBackupTab from '../components/HomeScreen/AdminBackupTab.vue'
-import AbsencesTab from '../components/HomeScreen/AbsencesTab'
-import AbsenceRequestsTab from '../components/HomeScreen/AbsenceRequestsTab'
-import BaptismsTab from '../components/HomeScreen/BaptismsTab'
-import CasesTab from '../components/HomeScreen/CasesTab'
-import FuneralsTab from '../components/HomeScreen/FuneralsTab'
-import MissingEntriesTab from '../components/HomeScreen/MissingEntriesTab'
-import NextOfferingsTab from '../components/HomeScreen/NextOfferingsTab'
-import NextServicesTab from '../components/HomeScreen/NextServicesTab'
+import AbsencesTab from '../components/HomeScreen/AbsencesTab.vue'
+import AbsenceRequestsTab from '../components/HomeScreen/AbsenceRequestsTab.vue'
+import BaptismsTab from '../components/HomeScreen/BaptismsTab.vue'
+import CasesTab from '../components/HomeScreen/CasesTab.vue'
+import FuneralsTab from '../components/HomeScreen/FuneralsTab.vue'
+import MissingEntriesTab from '../components/HomeScreen/MissingEntriesTab.vue'
+import NextOfferingsTab from '../components/HomeScreen/NextOfferingsTab.vue'
+import NextServicesTab from '../components/HomeScreen/NextServicesTab.vue'
 import PredicantServicesTab from '../components/HomeScreen/PredicantServicesTab.vue'
-import RegistrationsTab from '../components/HomeScreen/RegistrationsTab'
-import StreamingTab from '../components/HomeScreen/StreamingTab'
-import WeddingsTab from '../components/HomeScreen/WeddingsTab'
+import RegistrationsTab from '../components/HomeScreen/RegistrationsTab.vue'
+import StreamingTab from '../components/HomeScreen/StreamingTab.vue'
+import WeddingsTab from '../components/HomeScreen/WeddingsTab.vue'
 import FormDatePicker from '../components/Ui/forms/FormDatePicker.vue'
 import NavButton from '../components/Ui/buttons/NavButton.vue'
 import CreateServiceWizardButton from '../components/Ui/wizards/CreateServiceWizardButton.vue'
 import { SERVICE_REALTIME_CHANGED_EVENT } from '../services/ServiceRealtime.js'
+import { resolveApiClient } from '../components/Ui/apiClient.js'
+import dayjs from 'dayjs'
 
+/**
+ * Konfiguration eines einzelnen Startbildschirm-Tabs.
+ *
+ * @typedef {{ type: string, config?: Record<string, unknown>, [key: string]: unknown }} HomeScreenTabDefinition
+ */
+
+/**
+ * Vollständige Tab-Konfiguration des Startbildschirms.
+ *
+ * @typedef {{ tabs: HomeScreenTabDefinition[], [key: string]: unknown }} HomeScreenTabsConfig
+ */
+
+/**
+ * Allgemeine Anzeigeeinstellungen des Startbildschirms.
+ *
+ * @typedef {{ wizardButtons: boolean|string, showReplacements: boolean, [key: string]: unknown }} HomeScreenConfig
+ */
+
+/**
+ * Laufzeitzustand eines angezeigten Tabs.
+ *
+ * @typedef {Object} HomeTabView
+ * @property {string} key Eindeutiger Schlüssel des Tabs.
+ * @property {string} type Typ des Tabs.
+ * @property {string} title Angezeigter Titel.
+ * @property {number} index Index in der Tab-Konfiguration.
+ * @property {string} description Beschreibung des Tabs.
+ * @property {number} count Anzahl der Einträge.
+ * @property {boolean} loaded Ob die Tab-Daten bereits geladen wurden.
+ * @property {HomeScreenTabDefinition} [tabObject] Ursprüngliche Tab-Konfiguration.
+ * @property {string} [badgeType] Farbe des Zähler-Badges.
+ * @property {unknown} [extra] Weitere, von Tab-Komponenten genutzte Werte.
+ */
+
+/**
+ * Gottesdienst aus der Schnellauswahl des Startbildschirms.
+ *
+ * @typedef {{ id: number|string, slug?: string, timeText?: string, titleText?: string, locationText?: string, [key: string]: unknown }} QuickPickService
+ */
+
+/**
+ * Vertretung mit den Angaben zur zugehörigen Abwesenheit.
+ *
+ * @typedef {{ id: number|string, from: string, to: string, absence: { user: { name: string }, reason: string, replacement_notes?: string | null }, [key: string]: unknown }} HomeReplacement
+ */
+
+/**
+ * Poolmaster-Einsatz mit den aktuell zu vertretenden Abwesenheiten.
+ *
+ * @typedef {{ id: number|string, start: string, end: string, pool: { id: number|string, name: string }, current_replacements?: HomeReplacement[], [key: string]: unknown }} MasteredPool
+ */
+
+/**
+ * Stellt sicher, dass die Tab-Konfiguration immer ein Array enthält.
+ *
+ * @param {unknown} config Rohwert aus den Inertia-Props.
+ * @returns {HomeScreenTabsConfig} Normalisierte Tab-Konfiguration.
+ */
 function normalizeHomeScreenTabsConfig(config) {
     if (!config || typeof config !== 'object' || Array.isArray(config)) {
         return { tabs: [] }
     }
 
-    if (!Array.isArray(config.tabs)) {
-        config.tabs = []
-    }
+    const source = /** @type {Record<string, unknown>} */ (config)
+    const tabs = Array.isArray(source['tabs'])
+        ? source['tabs'].filter(
+              (tab) =>
+                  Boolean(tab) &&
+                  typeof tab === 'object' &&
+                  typeof (/** @type {{ type?: unknown }} */ (tab).type) === 'string',
+          )
+        : []
 
-    return config
+    return {
+        ...source,
+        tabs: /** @type {HomeScreenTabDefinition[]} */ (tabs),
+    }
 }
 
+/**
+ * Stellt sicher, dass die Anzeigeeinstellungen vollständig sind.
+ *
+ * @param {unknown} config Rohwert aus den Inertia-Props.
+ * @returns {HomeScreenConfig} Normalisierte Anzeigeeinstellungen.
+ */
 function normalizeHomeScreenConfig(config) {
     if (!config || typeof config !== 'object' || Array.isArray(config)) {
         return {
@@ -346,15 +438,19 @@ function normalizeHomeScreenConfig(config) {
         }
     }
 
-    if (typeof config.wizardButtons === 'undefined') {
-        config.wizardButtons = false
-    }
+    const source = /** @type {Record<string, unknown>} */ (config)
+    const wizardButtons =
+        typeof source['wizardButtons'] === 'string' || typeof source['wizardButtons'] === 'boolean'
+            ? source['wizardButtons']
+            : false
+    const showReplacements =
+        typeof source['showReplacements'] === 'boolean' ? source['showReplacements'] : false
 
-    if (typeof config.showReplacements === 'undefined') {
-        config.showReplacements = false
+    return {
+        ...source,
+        wizardButtons,
+        showReplacements,
     }
-
-    return config
 }
 
 export default {
@@ -382,45 +478,85 @@ export default {
         StreamingTab,
         WeddingsTab,
     },
-    props: [
-        'user',
-        'settings',
-        'activeTab',
-        'replacements',
-        'tab',
-        'tabTitles',
-        'cities',
-        'masteredPools',
-    ],
-    created() {
-        this.settings.homeScreenConfig = normalizeHomeScreenConfig(this.settings.homeScreenConfig)
-        this.settings.homeScreenTabsConfig = normalizeHomeScreenTabsConfig(
-            this.settings.homeScreenTabsConfig,
-        )
-        var index = 0
-        this.myTabsConfig.tabs.forEach(function (tab, tabIndex) {
-            this.myTabs[tab.type + tabIndex] = {
-                title: this.tabTitles[tabIndex],
-                key: tab.type + tabIndex,
-                description: '',
-                count: 0,
-                tabObject: tab,
-                loaded: false,
-            }
-        }, this)
-    },
-    computed: {
-        quickPickerMonthText() {
-            return this.myQuickPickViewDate.locale('de').format('MMMM YYYY')
+    props: {
+        user: {
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
+            type: Object,
+            required: true,
+        },
+        settings: {
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
+            type: Object,
+            required: true,
+        },
+        activeTab: {
+            /** @type { import('vue').PropType<string | null> } */
+            type: String,
+            default: '',
+        },
+        replacements: {
+            /** @type { import('vue').PropType<unknown[]> } */
+            type: Array,
+            required: true,
+        },
+        tab: {
+            /** @type { import('vue').PropType<string | null> } */
+            type: String,
+            default: '',
+        },
+        tabTitles: {
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
+            type: Object,
+            required: true,
+        },
+        cities: {
+            /** @type { import('vue').PropType<unknown[]> } */
+            type: Array,
+            required: true,
+        },
+        masteredPools: {
+            /** @type { import('vue').PropType<unknown[]> } */
+            type: Array,
+            required: true,
         },
     },
+    /**
+     * Initialer Zustand des Startbildschirms.
+     *
+     * @returns {{
+     *   myUser: unknown,
+     *   mySettings: {
+     *     homeScreenConfig: HomeScreenConfig,
+     *     homeScreenTabsConfig: HomeScreenTabsConfig,
+     *     [key: string]: unknown
+     *   },
+     *   config: HomeScreenConfig,
+     *   myTabNames: string[],
+     *   myTabsConfig: HomeScreenTabsConfig,
+     *   myTabs: Record<string, HomeTabView>,
+     *   myActiveTab: string | null,
+     *   myDatePickerSettings: { format: string, locale: string },
+     *   myQuickPickerDate: import('dayjs').Dayjs,
+     *   myQuickPickViewDate: import('dayjs').Dayjs,
+     *   myQuickPickerServices: QuickPickService[],
+     *   myQuickPickerChanges: number,
+     *   myQuickPickerLoading: boolean
+     * }}
+     */
     data() {
-        let myTabNames = this.settings.homeScreenTabs ? this.settings.homeScreenTabs.split(',') : []
-        const homeScreenConfig = normalizeHomeScreenConfig(this.settings.homeScreenConfig)
-        const tabsConfig = normalizeHomeScreenTabsConfig(this.settings.homeScreenTabsConfig)
+        const myTabNames = this.settings['homeScreenTabs']
+            ? String(this.settings['homeScreenTabs']).split(',')
+            : []
+        const homeScreenConfig = normalizeHomeScreenConfig(this.settings['homeScreenConfig'])
+        const tabsConfig = normalizeHomeScreenTabsConfig(this.settings['homeScreenTabsConfig'])
 
         return {
             myUser: this.user,
+            mySettings: {
+                ...this.settings,
+                homeScreenConfig,
+                homeScreenTabsConfig: tabsConfig,
+            },
             config: homeScreenConfig,
             myTabNames: myTabNames,
             myTabsConfig: tabsConfig,
@@ -438,50 +574,123 @@ export default {
             myQuickPickerLoading: true,
         }
     },
+    computed: {
+        /**
+         * Monat des aktuell gewählten Schnellauswahl-Datums.
+         *
+         * @returns {string} Lokalisierter Monat mit Jahr.
+         */
+        quickPickerMonthText() {
+            return this.myQuickPickViewDate.locale('de').format('MMMM YYYY')
+        },
+        /**
+         * Liefert die Vertretungen mit konkretem Elementtyp für die Anzeige.
+         *
+         * @returns {HomeReplacement[]} Vertretungen aus den Inertia-Props.
+         */
+        typedReplacements() {
+            return /** @type {HomeReplacement[]} */ (
+                this.replacements.filter(
+                    (replacement) =>
+                        Boolean(replacement) &&
+                        typeof replacement === 'object' &&
+                        !Array.isArray(replacement),
+                )
+            )
+        },
+        /**
+         * Liefert die Poolmaster-Einsätze mit konkretem Elementtyp für die Anzeige.
+         *
+         * @returns {MasteredPool[]} Poolmaster-Einsätze aus den Inertia-Props.
+         */
+        typedMasteredPools() {
+            return /** @type {MasteredPool[]} */ (
+                this.masteredPools.filter(
+                    (masteredPool) =>
+                        Boolean(masteredPool) &&
+                        typeof masteredPool === 'object' &&
+                        !Array.isArray(masteredPool),
+                )
+            )
+        },
+    },
+    created() {
+        this.myTabsConfig.tabs.forEach((tab, tabIndex) => {
+            this.myTabs[tab.type + tabIndex] = {
+                title:
+                    typeof this.tabTitles[tabIndex] === 'string'
+                        ? this.tabTitles[tabIndex]
+                        : tab.type,
+                key: tab.type + tabIndex,
+                type: tab.type,
+                index: tabIndex,
+                description: '',
+                count: 0,
+                tabObject: tab,
+                loaded: false,
+            }
+        })
+    },
     async mounted() {
         window.addEventListener(SERVICE_REALTIME_CHANGED_EVENT, this.serviceRealtimeHandler)
 
-        if (this.myActiveTab) {
-            await this.$api()
+        const activeTab = this.myActiveTab
+        if (activeTab) {
+            await resolveApiClient(this.$api)
                 .get(
                     route('api.tab', {
-                        tab: this.myActiveTab,
+                        tab: activeTab,
                     }),
                 )
                 .then((response) => {
-                    this.myTabs[this.myActiveTab] = response.data.data
-                    this.myTabs[this.myActiveTab].loaded = true
+                    const data = /** @type {{ data: Partial<HomeTabView> }} */ (response.data)
+                    const tab = this.myTabs[activeTab]
+                    if (!tab) return
+
+                    this.myTabs[activeTab] = { ...tab, ...data.data, loaded: true }
                     this.$forceUpdate()
                 })
 
-            await Object.keys(this.myTabs).forEach(function (tabKey) {
-                this.$api()
+            Object.keys(this.myTabs).forEach((tabKey) => {
+                resolveApiClient(this.$api)
                     .get(
                         route('api.tab.count', {
                             tab: tabKey,
                         }),
                     )
                     .then((response) => {
-                        this.myTabs[response.data.key].count = response.data.count
+                        const data = /** @type {{ key: string, count: number }} */ (response.data)
+                        const tab = this.myTabs[data.key]
+                        if (!tab) return
+
+                        tab.count = data.count
                         this.$forceUpdate()
                     })
-            }, this)
+            })
 
-            await Object.keys(this.myTabs).forEach(function (tabKey) {
-                if (!this.myTabs[tabKey].loaded) {
-                    this.$api()
-                        .get(
-                            route('api.tab', {
-                                tab: tabKey,
-                            }),
-                        )
-                        .then((response) => {
-                            this.myTabs[tabKey] = response.data.data
-                            this.myTabs[tabKey].loaded = true
-                            this.$forceUpdate()
-                        })
-                }
-            }, this)
+            Object.keys(this.myTabs).forEach((tabKey) => {
+                const tab = this.myTabs[tabKey]
+                if (tab?.loaded) return
+
+                resolveApiClient(this.$api)
+                    .get(
+                        route('api.tab', {
+                            tab: tabKey,
+                        }),
+                    )
+                    .then((response) => {
+                        const data = /** @type {{ data: Partial<HomeTabView> }} */ (response.data)
+                        const currentTab = this.myTabs[tabKey]
+                        if (!currentTab) return
+
+                        this.myTabs[tabKey] = {
+                            ...currentTab,
+                            ...data.data,
+                            loaded: true,
+                        }
+                        this.$forceUpdate()
+                    })
+            })
         }
 
         this.quickPickDate(this.myQuickPickerDate)
@@ -492,64 +701,109 @@ export default {
     methods: {
         serviceRealtimeHandler() {
             Object.keys(this.myTabs)
-                .filter((tabKey) => this.myTabs[tabKey].loaded)
+                .filter((tabKey) => this.myTabs[tabKey]?.loaded)
                 .forEach((tabKey) => {
-                    this.$api()
+                    resolveApiClient(this.$api)
                         .get(route('api.tab', { tab: tabKey }))
                         .then((response) => {
-                            this.myTabs[tabKey] = response.data.data
-                            this.myTabs[tabKey].loaded = true
+                            const data = /** @type {{ data: Partial<HomeTabView> }} */ (
+                                response.data
+                            )
+                            const tab = this.myTabs[tabKey]
+                            if (!tab) return
+
+                            this.myTabs[tabKey] = { ...tab, ...data.data, loaded: true }
                             this.$forceUpdate()
                         })
-                        .catch((error) => {
-                            console.error('[Pfarrplaner] Home screen realtime refresh failed', {
-                                tab: tabKey,
-                                error,
-                            })
-                        })
+                        .catch((error) => this.logTabRefreshError(tabKey, error))
                 })
 
-            this.quickPickerDate(this.myQuickPickerDate)
+            this.quickPickDate(this.myQuickPickerDate)
         },
         /**
-         * Refresh quick-pick data and the visible calendar date.
+         * Protokolliert einen fehlgeschlagenen Realtime-Refresh eines Tabs.
          *
-         * @param {unknown} value Updated date value from the date picker.
+         * @param {string} tabKey Schlüssel des betroffenen Tabs.
+         * @param {unknown} error Aufgetretener Fehler.
+         * @returns {void}
+         */
+        logTabRefreshError(tabKey, error) {
+            console.error('[Pfarrplaner] Home screen realtime refresh failed', {
+                tab: tabKey,
+                error,
+            })
+        },
+        /**
+         * Aktualisiert die Schnellauswahl und das sichtbare Kalenderdatum.
+         *
+         * @param {unknown} value Neuer Wert des Datums-Pickers.
+         * @returns {void}
          */
         quickPickerUpdated(value) {
             this.quickPickDate(value)
             this.updateViewDate()
         },
+        /**
+         * Bestimmt den Komponentennamen zum Tab-Typ.
+         *
+         * @param {HomeTabView} tab Anzuzeigender Tab.
+         * @returns {string} Registrierter Komponentenname.
+         */
         tabComponent(tab) {
             return tab.type.charAt(0).toUpperCase() + tab.type.slice(1) + 'Tab'
         },
+        /**
+         * Aktiviert einen Tab.
+         *
+         * @param {HomeTabView} tab Anzuzeigender Tab.
+         * @returns {void}
+         */
         loadTab(tab) {
             this.myActiveTab = tab.key
             this.$forceUpdate()
         },
+        /**
+         * Lädt die Gottesdienste für das gewählte Schnellauswahl-Datum.
+         *
+         * @param {unknown} d Neuer Datumswert des Pickers.
+         * @returns {void}
+         */
         quickPickDate(d) {
-            const quickPickerDate = moment.isMoment(d) ? d : moment(d)
+            const input =
+                typeof d === 'string' ||
+                typeof d === 'number' ||
+                d instanceof Date ||
+                dayjs.isDayjs(d)
+                    ? d
+                    : undefined
+            const quickPickerDate = moment(input)
             if (!quickPickerDate.isValid()) {
                 return
             }
 
             this.myQuickPickerDate = quickPickerDate
             this.myQuickPickerLoading = true
-            this.$api()
+            resolveApiClient(this.$api)
                 .get(
                     route('api.calendar.quick-pick', {
                         date: this.myQuickPickerDate.format('DD.MM.YYYY'),
                     }),
                 )
                 .then((response) => {
-                    this.myQuickPickerServices = response.data
+                    this.myQuickPickerServices = /** @type {QuickPickService[]} */ (response.data)
                     this.myQuickPickerLoading = false
                     this.myQuickPickerChanges++
                     this.$forceUpdate()
                 })
         },
+        /**
+         * Übernimmt das sichtbare Datum aus einem Date-Picker-Event.
+         *
+         * @param {{ viewDate?: import('dayjs').Dayjs } | undefined} [e] Date-Picker-Event.
+         * @returns {void}
+         */
         updateViewDate(e) {
-            if (e && e.viewDate) {
+            if (e?.viewDate) {
                 this.myQuickPickViewDate = e.viewDate
             }
             this.$forceUpdate()
@@ -559,12 +813,30 @@ export default {
                 route('calendar', { date: this.myQuickPickViewDate.format('YYYY-MM') }),
             )
         },
+        /**
+         * Öffnet den Editor für einen Gottesdienst.
+         *
+         * @param {QuickPickService} service Ausgewählter Gottesdienst.
+         * @returns {void}
+         */
         editService(service) {
             this.$inertia.get(route('service.edit', { service: service.slug }))
         },
+        /**
+         * Öffnet den Liturgie-Editor für einen Gottesdienst.
+         *
+         * @param {QuickPickService} service Ausgewählter Gottesdienst.
+         * @returns {void}
+         */
         editLiturgy(service) {
             this.$inertia.get(route('liturgy.editor', { service: service.slug }))
         },
+        /**
+         * Öffnet den Predigt-Editor für einen Gottesdienst.
+         *
+         * @param {QuickPickService} service Ausgewählter Gottesdienst.
+         * @returns {void}
+         */
         editSermon(service) {
             this.$inertia.get(route('service.sermon.editor', { service: service.slug }))
         },

@@ -19,13 +19,16 @@ use App\Models\Attachment;
 use App\Models\People\User;
 use App\Models\Sermon;
 use App\Models\Service;
+use App\Support\OpenXmlConformanceValidator;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
 use PhpOffice\PhpPresentation\PhpPresentation;
 use Tests\TestCase;
 use ZipArchive;
 
-/** Regression tests for configurable PowerPoint/ODP separator slides. */
+/**
+ * Regression tests for configurable PowerPoint/ODP separator slides.
+ */
 class SongPPTLiturgySheetFeatureTest extends TestCase
 {
     /**
@@ -70,7 +73,10 @@ class SongPPTLiturgySheetFeatureTest extends TestCase
                 $mediaFiles[] = $path;
             }
             if (is_string($path) && str_ends_with($path, '.rels')) {
-                $relationshipFiles[] = $zip->getFromName($path);
+                $relationships = $zip->getFromName($path);
+                if (is_string($relationships)) {
+                    $relationshipFiles[] = $relationships;
+                }
             }
         }
         $contentTypes = $zip->getFromName('[Content_Types].xml');
@@ -80,8 +86,65 @@ class SongPPTLiturgySheetFeatureTest extends TestCase
 
         $this->assertCount(1, $mediaFiles);
         $this->assertMatchesRegularExpression('#^ppt/media/[^/]+\.jpg$#', $mediaFiles[0]);
+        $this->assertIsString($contentTypes);
         $this->assertStringNotContainsString('Extension=""', $contentTypes);
         $this->assertStringContainsString(basename($mediaFiles[0]), implode('', $relationshipFiles));
+    }
+
+    /**
+     * Achtet der exportierte PPTX-Gate auf alle bekannten Reparaturauslöser.
+     *
+     * Der Prüfer deckt Bildendungen, Relationships, Content-Types,
+     * XML-Wohlgeformtheit und Makro-Parts ab. Ein echter Öffnungstest in
+     * Microsoft PowerPoint lässt sich nicht automatisieren; siehe
+     * docs/superpowers/specs/2026-12-01-dokumentenvalidierung.md.
+     */
+    public function test_exported_pptx_has_no_powerpoint_repair_triggers(): void
+    {
+        $sourcePath = tempnam(sys_get_temp_dir(), 'ppt-repair-source-');
+        $outputPath = tempnam(sys_get_temp_dir(), 'ppt-repair-export-').'.pptx';
+        self::assertIsString($sourcePath);
+        file_put_contents(
+            $sourcePath,
+            base64_decode('/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////2wBDAf//////////////////////////////////////////////////////////////////////////////////////wAARCAABAAEDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAb/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/9oADAMBAAIQAxAAAAF//8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABBQJ//8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAgBAwEBPwF//8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPyF//9oADAMBAAIAAwAAABAf/8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAgBAgEBPxB//8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAgBAgEBPxB//9oACAEBAAE/EB//2Q==', true)
+        );
+        $sheet = new class extends SongPPTLiturgySheet
+        {
+            /**
+             * Erzeugt eine echte Präsentation mit Bild ohne Endung und fachlichem Text.
+             *
+             * @param  string  $sourcePath  Pfad des Bildes ohne Dateiendung.
+             * @param  string  $outputPath  Zielpfad der PPTX-Datei.
+             */
+            public function exportForRepairGate(string $sourcePath, string $outputPath): void
+            {
+                $this->ppt = new PhpPresentation;
+                $slide = $this->ppt->getActiveSlide();
+                $slide->createDrawingShape()->setPath($sourcePath)->setWidth(1)->setHeight(1);
+                $slide->createRichTextShape()->getActiveParagraph()->createTextRun(
+                    'Erntedankgottesdienst – 06.12.2026, 18:00 Uhr, Stadtkirche Musterstadt'
+                );
+                $this->createPPTFile($outputPath);
+            }
+        };
+
+        try {
+            $sheet->exportForRepairGate($sourcePath, $outputPath);
+
+            $errors = (new OpenXmlConformanceValidator)->validate(
+                $outputPath,
+                OpenXmlConformanceValidator::TYPE_PPTX
+            );
+
+            $this->assertSame([], $errors, implode("\n", $errors));
+        } finally {
+            if (is_file($sourcePath)) {
+                unlink($sourcePath);
+            }
+            if (is_file($outputPath)) {
+                unlink($outputPath);
+            }
+        }
     }
 
     /** ODP content keeps indentation from Psalm verse tabs. */
@@ -121,7 +184,26 @@ class SongPPTLiturgySheetFeatureTest extends TestCase
         $sheet = new class extends SongPPTLiturgySheet
         {
             /**
-             * @param  array<string, int|string>  $layout
+             * @param  array{
+             *         listFontSize: int,
+             *         descriptionFontSize: int,
+             *         locationFontSize: int,
+             *         listWidth: int,
+             *         listHeight: int,
+             *         listOffsetX: int,
+             *         listOffsetY: int,
+             *         leftColumnWidthPixels: int,
+             *         rightColumnOffsetX: int,
+             *         rightColumnWidth: int,
+             *         detailsInnerPaddingPx: int,
+             *         maxTitleWidthPx: int,
+             *         titleFontTtfPath: string,
+             *         descriptionFontTtfPath: string,
+             *         locationFontTtfPath: string,
+             *         titleMarginBottom: int,
+             *         descriptionMarginBottom: int,
+             *         locationMarginBottom: int
+             *     }  $layout
              * @return array<string, mixed>
              */
             public function eventListEntryLayoutForTest(object $event, array $layout): array
@@ -131,7 +213,12 @@ class SongPPTLiturgySheetFeatureTest extends TestCase
         };
         $service = new class
         {
-            public string $locationTextWithCity = 'Musterkirche, Musterstadt';
+            public readonly string $locationTextWithCity;
+
+            public function __construct()
+            {
+                $this->locationTextWithCity = 'Musterkirche, Musterstadt';
+            }
 
             public function titleText(bool $short = true): string
             {
@@ -152,9 +239,9 @@ class SongPPTLiturgySheetFeatureTest extends TestCase
         };
         $event = new class($service, $eventDetails)
         {
-            public object $service;
+            public readonly object $service;
 
-            public object $event;
+            public readonly object $event;
 
             public function __construct(object $service, object $event)
             {
@@ -169,14 +256,30 @@ class SongPPTLiturgySheetFeatureTest extends TestCase
         };
 
         $entry = $sheet->eventListEntryLayoutForTest($event, [
-            'titleFontTtfPath' => resource_path('fonts/Sarabun-SemiBold.ttf'),
             'listFontSize' => 20,
-            'maxTitleWidthPx' => 1000,
-            'descriptionFontTtfPath' => resource_path('fonts/Sarabun-Regular.ttf'),
             'descriptionFontSize' => 18,
+            'locationFontSize' => 11,
+            'listWidth' => 950,
+            'listHeight' => 500,
+            'listOffsetX' => 10,
+            'listOffsetY' => 80,
+            'leftColumnWidthPixels' => 220,
+            'rightColumnOffsetX' => 230,
+            'rightColumnWidth' => 730,
+            'detailsInnerPaddingPx' => 10,
+            'maxTitleWidthPx' => 1000,
+            'titleFontTtfPath' => resource_path('fonts/Sarabun-SemiBold.ttf'),
+            'descriptionFontTtfPath' => resource_path('fonts/Sarabun-Regular.ttf'),
+            'locationFontTtfPath' => resource_path('fonts/Sarabun-Light.ttf'),
+            'titleMarginBottom' => 4,
+            'descriptionMarginBottom' => 4,
+            'locationMarginBottom' => 14,
         ]);
 
-        $this->assertSame('mit Abendmahl', implode(' ', $entry['descriptionLines']));
+        $descriptionLines = $entry['descriptionLines'];
+        $this->assertIsArray($descriptionLines);
+        /** @var list<string> $descriptionLines */
+        $this->assertSame('mit Abendmahl', implode(' ', $descriptionLines));
     }
 
     public function test_long_event_lists_are_split_across_multiple_slides(): void
@@ -184,7 +287,8 @@ class SongPPTLiturgySheetFeatureTest extends TestCase
         $sheet = new class extends SongPPTLiturgySheet
         {
             /**
-             * @return array<int, Collection>
+             * @param  Collection<int, mixed>  $events
+             * @return list<Collection<int, mixed>>
              */
             public function paginateSlidesForTest(Collection $events): array
             {
@@ -192,8 +296,9 @@ class SongPPTLiturgySheetFeatureTest extends TestCase
             }
 
             /**
-             * @param  array<string, array<int, Collection>>  $pagesByDate
-             * @return array<string, array<int, Collection>>
+             * @param  array<int|string, array<int, Collection<int, mixed>>>  $pagesByDate
+             * @param  iterable<string, mixed>  $highlightedEventsByDate
+             * @return array<int|string, array<int, Collection<int, mixed>>>
              */
             public function suppressHighlightedOnlySlidesForTest(array $pagesByDate, iterable $highlightedEventsByDate): array
             {
@@ -208,7 +313,12 @@ class SongPPTLiturgySheetFeatureTest extends TestCase
         $events = collect(range(1, 8))->map(function (int $index) {
             $service = new class
             {
-                public string $locationTextWithCity = 'Musterkirche, Musterstadt';
+                public readonly string $locationTextWithCity;
+
+                public function __construct()
+                {
+                    $this->locationTextWithCity = 'Musterkirche, Musterstadt';
+                }
 
                 public function timeText(): string
                 {
@@ -226,7 +336,12 @@ class SongPPTLiturgySheetFeatureTest extends TestCase
 
             $eventMeta = new class
             {
-                public bool $is_allday = false;
+                public readonly bool $is_allday;
+
+                public function __construct()
+                {
+                    $this->is_allday = false;
+                }
 
                 public function descriptionText(): string
                 {
@@ -236,9 +351,9 @@ class SongPPTLiturgySheetFeatureTest extends TestCase
 
             return new class($index, $service, $eventMeta)
             {
-                public object $service;
+                public readonly object $service;
 
-                public object $event;
+                public readonly object $event;
 
                 private int $index;
 
@@ -258,7 +373,9 @@ class SongPPTLiturgySheetFeatureTest extends TestCase
             };
         });
 
-        $pages = $sheet->paginateSlidesForTest($events);
+        /** @var Collection<int, mixed> $typedEvents */
+        $typedEvents = $events;
+        $pages = $sheet->paginateSlidesForTest($typedEvents);
 
         $this->assertGreaterThan(1, count($pages));
         $this->assertGreaterThan(0, $pages[0]->count());
@@ -272,8 +389,9 @@ class SongPPTLiturgySheetFeatureTest extends TestCase
         $sheet = new class extends SongPPTLiturgySheet
         {
             /**
-             * @param  array<string, array<int, Collection>>  $pagesByDate
-             * @return array<string, array<int, Collection>>
+             * @param  array<int|string, array<int, Collection<int, mixed>>>  $pagesByDate
+             * @param  iterable<string, mixed>  $highlightedEventsByDate
+             * @return array<int|string, array<int, Collection<int, mixed>>>
              */
             public function suppressHighlightedOnlySlidesForTest(array $pagesByDate, iterable $highlightedEventsByDate): array
             {
@@ -291,7 +409,9 @@ class SongPPTLiturgySheetFeatureTest extends TestCase
             ],
         ];
 
-        $filteredPages = $sheet->suppressHighlightedOnlySlidesForTest($pagesByDate, [
+        /** @var array<int|string, array<int, Collection<int, mixed>>> $typedPagesByDate */
+        $typedPagesByDate = $pagesByDate;
+        $filteredPages = $sheet->suppressHighlightedOnlySlidesForTest($typedPagesByDate, [
             '2026-05-24' => collect([$highlightedEvent]),
         ]);
 
@@ -469,13 +589,14 @@ class SongPPTLiturgySheetFeatureTest extends TestCase
     {
         $service = new class($id)
         {
-            public int $id;
+            public readonly int $id;
 
-            public string $locationTextWithCity = 'Musterkirche, Musterstadt';
+            public readonly string $locationTextWithCity;
 
             public function __construct(int $id)
             {
                 $this->id = $id;
+                $this->locationTextWithCity = 'Musterkirche, Musterstadt';
             }
 
             public function timeText(): string
@@ -494,18 +615,23 @@ class SongPPTLiturgySheetFeatureTest extends TestCase
 
         $eventMeta = new class
         {
-            public bool $is_allday = false;
+            public readonly bool $is_allday;
+
+            public function __construct()
+            {
+                $this->is_allday = false;
+            }
         };
 
         return new class($id, $service, $eventMeta)
         {
-            public int $id;
+            public readonly int $id;
 
-            public object $service;
+            public readonly object $service;
 
-            public object $event;
+            public readonly object $event;
 
-            public Carbon $start;
+            public readonly Carbon $start;
 
             public function __construct(int $id, object $service, object $event)
             {

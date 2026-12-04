@@ -28,31 +28,60 @@
 
 <template>
     <div class="baptisms-tab-config">
-        <form-check
+        <FormCheck
+            v-model="myConfig.mine"
             label="Nur meine eigenen Taufen anzeigen"
-            v-model="tab.config.mine"
         />
-        <form-check
+        <FormCheck
+            v-model="myConfig.showRequests"
             label="Taufanfragen anzeigen"
-            v-model="tab.config.showRequests"
         />
-        <form-check
+        <FormCheck
+            v-model="myConfig.newestFirst"
             label="Späteste Tauftermine zuerst anzeigen"
-            v-model="tab.config.newestFirst"
         />
-        <form-check
+        <FormCheck
+            v-model="myConfig.excludeProcessed"
             label="Ins Kirchenbuch eingetragene Taufen ausblenden"
-            v-model="tab.config.excludeProcessed"
         />
     </div>
 </template>
 
 <script>
-import FormCheck from '../../Ui/forms/FormCheck'
+import FormCheck from '../../Ui/forms/FormCheck.vue'
+
+/**
+ * Konfigurationsfelder des Taufen-Reiters.
+ *
+ * @typedef {Object} BaptismsConfig
+ * @property {boolean} [mine] Nur eigene Taufen anzeigen.
+ * @property {boolean} [showRequests] Taufanfragen anzeigen.
+ * @property {boolean} [newestFirst] Späteste Termine zuerst anzeigen.
+ * @property {boolean} [excludeProcessed] Eingetragene Taufen ausblenden.
+ */
+
 export default {
     name: 'BaptismsTabConfig',
     components: { FormCheck },
-    props: ['tab'],
+    props: {
+        tab: {
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
+            type: Object,
+            default: null,
+        },
+    },
+    /**
+     * Stellt die Konfiguration des übergebenen Reiters als bearbeitbaren Zustand bereit.
+     *
+     * @returns {{ myConfig: BaptismsConfig }} Bearbeitbare Reiterkonfiguration.
+     */
+    data() {
+        const tab = /** @type {Record<string, unknown>} */ (/** @type {unknown} */ (this.tab))
+        const myConfig = /** @type {BaptismsConfig} */ (
+            /** @type {unknown} */ (tab['config'] || {})
+        )
+        return { myConfig }
+    },
 }
 </script>
 

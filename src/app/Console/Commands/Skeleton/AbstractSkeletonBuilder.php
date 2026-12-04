@@ -35,7 +35,14 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Finder\Finder;
+use Symfony\Component\Finder\SplFileInfo;
 
+/**
+ * Grundklasse für die make:-Befehle der Skelettgeneratoren.
+ *
+ * Sie stellt das Auflösen von Stubs und die gemeinsame Namensraumlogik
+ * bereit; die konkreten Befehle legen Art, Verb und Namensraumergänzungen fest.
+ */
 abstract class AbstractSkeletonBuilder extends GeneratorCommand
 {
     /** @var string Verb (like "creates") */
@@ -70,14 +77,14 @@ abstract class AbstractSkeletonBuilder extends GeneratorCommand
     protected function getDefaultNamespace($rootNamespace)
     {
         return $rootNamespace.'\\'.Str::studly(Str::plural($this->type)).'\\'
-            .(count($this->namespaceAdditions) ? implode('\\', $this->namespaceAdditions).'\\' : '')
+            .(count($this->namespaceAdditions) !== 0 ? implode('\\', $this->namespaceAdditions).'\\' : '')
             .str_replace(Str::studly($this->verb), '', $this->getBaseName($this->getNameInput()));
     }
 
     /**
      * Get the console command options.
      *
-     * @return array<int, array{0: string, 1: string|null, 2: int, 3: string}>
+     * @return list<array{0: string, 1: string|null, 2: int, 3: string}>
      */
     protected function getOptions()
     {
@@ -147,9 +154,9 @@ abstract class AbstractSkeletonBuilder extends GeneratorCommand
         $modelPath = is_dir(app_path('Models')) ? app_path('Models') : app_path();
 
         return new Collection(Finder::create()->files()->depth('< 2')->in($modelPath))
-            ->reject(fn ($file) => $file->getBasename('.php') != $basename)
+            ->reject(fn (SplFileInfo $file) => $file->getBasename('.php') != $basename)
             ->map(
-                fn ($file) => str_replace(
+                fn (SplFileInfo $file) => str_replace(
                     '.php',
                     '',
                     str_replace('/', '\\', str_replace($modelPath, 'App/Models', $file->getPathName()))
@@ -194,7 +201,7 @@ abstract class AbstractSkeletonBuilder extends GeneratorCommand
 
         return new Collection(Finder::create()->files()->depth('< 2')->in($modelPath))
             ->map(
-                fn ($file) => str_replace(
+                fn (SplFileInfo $file) => str_replace(
                     '.php',
                     '',
                     str_replace('/', '\\', str_replace($modelPath, 'App/Models', $file->getPathName()))

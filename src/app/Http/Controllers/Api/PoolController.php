@@ -88,15 +88,15 @@ class PoolController extends AbstractApiCRUDController
      */
     public function mastered(User $user, string $date): JsonResponse
     {
-        $date = Carbon::parse($date);
+        $dateValue = Carbon::parse($date);
         $mastered = Poolmaster::with(['pool', 'pool.users', 'pool.cities'])
             ->where('user_id', $user->id)
             ->where('start', '<=', now()->startOfDay())
             ->where('end', '>=', now()->endOfDay())
             ->get();
 
-        $startOfRelevantPeriod = $date->copy()->subDays(4)->startOfDay();
-        $endOfRelevantPeriod = $date->copy()->addDays(4)->endOfDay();
+        $startOfRelevantPeriod = $dateValue->copy()->subDays(4)->startOfDay();
+        $endOfRelevantPeriod = $dateValue->copy()->addDays(4)->endOfDay();
         $period = [$startOfRelevantPeriod, $endOfRelevantPeriod];
 
         $users = [];

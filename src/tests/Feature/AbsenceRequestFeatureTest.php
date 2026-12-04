@@ -144,7 +144,8 @@ class AbsenceRequestFeatureTest extends TestCase
         $absence->update($request->validated());
         $absence->setupReplacements($this->user, $payload['replacements']);
 
-        $replacement = $absence->fresh()->replacements()->first();
+        $absence->refresh();
+        $replacement = $absence->replacements()->first();
 
         $this->assertNotNull($replacement);
         $this->assertSame('2026-06-01', $replacement->getRawOriginal('from'));
@@ -182,7 +183,8 @@ class AbsenceRequestFeatureTest extends TestCase
         $absence->update($request->validated());
         $absence->setupReplacements($this->user, $payload['replacements']);
 
-        $replacement = $absence->fresh()->replacements()->first();
+        $absence->refresh();
+        $replacement = $absence->replacements()->first();
 
         $this->assertNotNull($replacement);
         $this->assertSame('2026-08-02', $replacement->getRawOriginal('from'));
@@ -219,6 +221,12 @@ class AbsenceRequestFeatureTest extends TestCase
         $this->assertArrayHasKey('reason', $validator->errors()->toArray());
     }
 
+    /**
+     * Erzeugt einen AbsenceRequest mit den übergebenen Formulardaten.
+     *
+     * @param  array<string, mixed>  $data  Formulardaten des Requests.
+     * @param  Absence  $absence  Abwesenheit, auf die sich der Request bezieht.
+     */
     protected function makeRequest(array $data, Absence $absence): AbsenceRequest
     {
         $request = AbsenceRequest::create('/urlaub/'.$absence->id, 'PATCH', $data);

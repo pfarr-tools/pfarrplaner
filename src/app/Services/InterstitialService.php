@@ -34,6 +34,14 @@ use App\Facades\Settings;
 use App\Models\People\User;
 use Illuminate\Validation\ValidationException;
 
+/**
+ * Steuert einmalige und wiederkehrende Hinweise an Benutzerinnen und Benutzer.
+ *
+ * Der Dienst liest die konfigurierten Hinweise, prüft Zielgruppe und gespeicherten
+ * Status und liefert nur die aktuell anzuzeigenden Einträge. In lokalen
+ * Entwicklungsumgebungen bleiben Hinweise ohne ausdrücklichen URL-Parameter
+ * ausgeblendet.
+ */
 class InterstitialService
 {
     public const ACTION_DISMISS = 'dismiss';
@@ -43,7 +51,7 @@ class InterstitialService
     /**
      * Resolve all configured interstitials that should currently be shown.
      *
-     * @return array<int, array<string, mixed>>
+     * @return list<array<string, mixed>>
      */
     public function forUser(User $user): array
     {
@@ -69,12 +77,12 @@ class InterstitialService
 
             $state = $states[$key] ?? [];
             if (($state['status'] ?? null) === self::ACTION_DISMISS
-                && ($item['dismissible'] ?? true)) {
+                && (bool) ($item['dismissible'] ?? true)) {
                 continue;
             }
 
             $snoozedUntil = $state['snoozed_until'] ?? null;
-            if (($item['repeatable'] ?? false)
+            if ((bool) ($item['repeatable'] ?? false)
                 && ($state['status'] ?? null) === self::ACTION_LATER
                 && (is_string($snoozedUntil) || $snoozedUntil instanceof \DateTimeInterface)
                 && now()->lt($snoozedUntil)) {
@@ -115,13 +123,13 @@ class InterstitialService
             ]);
         }
 
-        if (! in_array($action, [self::ACTION_DISMISS, self::ACTION_LATER])) {
+        if (! in_array($action, [self::ACTION_DISMISS, self::ACTION_LATER], true)) {
             throw ValidationException::withMessages([
                 'action' => 'Ungültige Interstitial-Aktion.',
             ]);
         }
 
-        if ($action === self::ACTION_DISMISS && ! ($items[$key]['dismissible'] ?? true)) {
+        if ($action === self::ACTION_DISMISS && ! (bool) ($items[$key]['dismissible'] ?? true)) {
             throw ValidationException::withMessages([
                 'action' => 'Dieser Hinweis muss bis zur Einrichtung eines zusätzlichen Faktors wiederholt werden.',
             ]);
@@ -132,7 +140,7 @@ class InterstitialService
             'status' => $action,
             'updated_at' => now()->toIso8601String(),
         ];
-        if ($action === self::ACTION_LATER && ($items[$key]['repeatable'] ?? false)) {
+        if ($action === self::ACTION_LATER && (bool) ($items[$key]['repeatable'] ?? false)) {
             /** @var int $snoozeDays */
             $snoozeDays = $items[$key]['snooze_days'] ?? 21;
             $states[$key]['snoozed_until'] = now()->addDays(max(1, (int) $snoozeDays))->toIso8601String();

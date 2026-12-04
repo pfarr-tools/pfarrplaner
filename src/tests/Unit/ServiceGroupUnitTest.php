@@ -16,6 +16,9 @@ namespace Tests\Unit;
 use App\Actions\ServiceGroup\CreateServiceGroup;
 use App\Actions\ServiceGroup\DeleteServiceGroup;
 use App\Actions\ServiceGroup\UpdateServiceGroup;
+use App\Contracts\ServiceGroup\CreatesServiceGroups;
+use App\Contracts\ServiceGroup\DeletesServiceGroups;
+use App\Contracts\ServiceGroup\UpdatesServiceGroups;
 use App\Events\Models\ServiceGroup\CreatedServiceGroup;
 use App\Events\Models\ServiceGroup\DeletedServiceGroup;
 use App\Events\Models\ServiceGroup\UpdatedServiceGroup;
@@ -40,7 +43,7 @@ class ServiceGroupUnitTest extends TestCase
 
     public function test_service_group_extends_abstract_model(): void
     {
-        $this->assertTrue(is_subclass_of(ServiceGroup::class, AbstractModel::class));
+        $this->assertSame(AbstractModel::class, get_parent_class(ServiceGroup::class));
     }
 
     public function test_service_group_controller_classes_exist(): void
@@ -60,7 +63,9 @@ class ServiceGroupUnitTest extends TestCase
     {
         Event::fake();
 
-        $group = app(ServiceGroup::getContractName('create'))->create($this->user, ['name' => 'Musikteam']);
+        /** @var CreatesServiceGroups $creator */
+        $creator = app(ServiceGroup::getContractName('create'));
+        $group = $creator->create($this->user, ['name' => 'Musikteam']);
 
         $this->assertSame('Musikteam', $group->name);
         $this->assertCount(1, ServiceGroup::all());
@@ -72,7 +77,9 @@ class ServiceGroupUnitTest extends TestCase
         Event::fake();
 
         $group = ServiceGroup::factory()->create(['name' => 'Alt']);
-        $updated = app(ServiceGroup::getContractName('update'))->update($this->user, $group, ['name' => 'Neu']);
+        /** @var UpdatesServiceGroups $updater */
+        $updater = app(ServiceGroup::getContractName('update'));
+        $updated = $updater->update($this->user, $group, ['name' => 'Neu']);
 
         $this->assertSame('Neu', $updated->name);
         Event::assertDispatched(UpdatedServiceGroup::class);
@@ -83,7 +90,9 @@ class ServiceGroupUnitTest extends TestCase
         Event::fake();
 
         $group = ServiceGroup::factory()->create();
-        $result = app(ServiceGroup::getContractName('delete'))->delete($this->user, $group);
+        /** @var DeletesServiceGroups $deleter */
+        $deleter = app(ServiceGroup::getContractName('delete'));
+        $result = $deleter->delete($this->user, $group);
 
         $this->assertTrue($result);
         $this->assertCount(0, ServiceGroup::all());

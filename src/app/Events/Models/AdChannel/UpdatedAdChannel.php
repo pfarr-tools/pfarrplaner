@@ -10,6 +10,9 @@ use Illuminate\Broadcasting\PrivateChannel;
 use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
 
+/**
+ * Meldet die Änderung eines Werbekanals durch einen Benutzer; der Event trägt den auslösenden Benutzer und den geänderten Datensatz für nachgelagerte Listener.
+ */
 class UpdatedAdChannel
 {
     use Dispatchable, InteractsWithSockets, SerializesModels;
@@ -32,7 +35,7 @@ class UpdatedAdChannel
     /**
      * Get the channels the event should broadcast on.
      *
-     * @return array<int, Channel>
+     * @return list<Channel> Kanäle, auf denen das Ereignis gesendet wird.
      */
     public function broadcastOn(): array
     {

@@ -35,6 +35,13 @@ use GuzzleHttp\Client;
 use Illuminate\Console\Command;
 use Illuminate\Support\Str;
 
+/**
+ * Basisklasse für Helfer, die aus externen Quellen Predigtlinks zu Kalendertagen sammeln.
+ *
+ * Stellt einen HTTP-Client, die Ausgabe über die aufrufende Konsolenanwendung und das
+ * Zusammenführen der gefundenen Links in die Studiendaten bereit. Konkrete Helfer lesen
+ * ihre Quelle in `read()` und ergänzen Links für einen einzelnen Tag in `getLinks()`.
+ */
 abstract class AbstractStudyHelper
 {
     /** @var string */
@@ -96,12 +103,12 @@ abstract class AbstractStudyHelper
         $readData = $data;
         $studyData = $this->read($readData);
         foreach ($studyData as $date => $record) {
-            $date = Carbon::createFromFormat('d.m.Y', $date);
-            if ($date === null) {
+            $parsedDate = Carbon::createFromFormat('d.m.Y', $date);
+            if ($parsedDate === null) {
                 continue;
             }
-            $year = $date->year;
-            $day = $date->format('Y-m-d');
+            $year = $parsedDate->year;
+            $day = $parsedDate->format('Y-m-d');
             $yearData = $data[$year] ?? null;
             if (! is_array($yearData) || ! isset($yearData['Tage']) || ! is_array($yearData['Tage'])) {
                 continue;

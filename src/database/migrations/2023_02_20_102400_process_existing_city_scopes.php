@@ -30,6 +30,7 @@
 
 use App\Models\People\User;
 use App\Models\Places\City;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Migrations\Migration;
 
 return new class extends Migration
@@ -42,7 +43,7 @@ return new class extends Migration
     public function up()
     {
         foreach (User::all() as $user) {
-            $cityIds = City::whereHas('services', function ($q) use ($user) {
+            $cityIds = City::whereHas('services', function (Builder $q) use ($user): void {
                 $q->userParticipates($user);
             })->pluck('id');
             $user->cityScopes()->sync($cityIds);

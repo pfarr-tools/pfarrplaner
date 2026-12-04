@@ -30,68 +30,68 @@
     <div class="home-tab">
         <div class="row">
             <div class="col-md-6">
-                <form-check
+                <FormCheck
+                    v-model="myService.baptism"
                     name="baptism"
                     label="Dies ist ein Taufgottesdienst."
-                    v-model="service.baptism"
                 />
             </div>
             <div class="col-md-6">
-                <form-check
+                <FormCheck
+                    v-model="myService.eucharist"
                     name="eucharist"
                     label="Dies ist ein Abendmahlsgottesdienst."
-                    v-model="service.eucharist"
                 />
             </div>
         </div>
         <hr />
         <div class="row">
             <div class="col-md-6">
-                <form-input
+                <FormInput
+                    v-model="myService.title"
                     name="title"
                     label="Abweichender Titel"
-                    v-model="service.title"
                     help="z.B. für öffentliche Listen"
                 />
             </div>
             <div class="col-md-6">
-                <form-input
+                <FormInput
+                    v-model="myService.description"
                     name="description"
                     label="Anmerkungen"
-                    v-model="service.description"
                     help="Wird als Beschreibung in öffentlichen Listen angezeigt"
                 />
             </div>
         </div>
-        <form-textarea
+        <FormTextarea
+            v-model="myService.announcements"
             name="announcements"
             label="Zusätzliche Bekanntgaben"
-            v-model="service.announcements"
             help="Bekanntgaben, die über die automatisch erstellte Terminliste hinausgehen."
         />
         <hr />
-        <form-textarea
+        <FormTextarea
+            v-model="myService.internal_remarks"
             name="internal_remarks"
             label="Interne Anmerkungen"
-            v-model="service.internal_remarks"
             help="Diese Anmerkungen werden nirgends veröffentlicht, sondern sind nur hier zu sehen."
             pre-label="eye-slash"
         />
         <div class="row">
             <div class="col-md-6">
-                <form-selectize
+                <FormSelectize
+                    v-model="myService.tags"
                     name="tags"
                     label="Kennzeichnungen"
-                    v-model="service.tags"
                     help="Kennzeichnungen z.B. für den Gemeindebrief"
                     :items="tags"
                 />
             </div>
             <div class="col-md-6">
-                <form-selectize
+                <FormSelectize
+                    v-model="myService.service_groups"
                     name="service_groups"
                     label="Dieser Gottesdienst gehört zu folgenden Gruppen"
-                    v-model="service.service_groups"
                     help="Gruppen z.B. für den Gemeindebrief"
                     :items="serviceGroups"
                 />
@@ -101,10 +101,24 @@
 </template>
 
 <script>
-import FormCheck from '../../Ui/forms/FormCheck'
-import FormInput from '../../Ui/forms/FormInput'
-import FormTextarea from '../../Ui/forms/FormTextarea'
-import FormSelectize from '../../Ui/forms/FormSelectize'
+import FormCheck from '../../Ui/forms/FormCheck.vue'
+import FormInput from '../../Ui/forms/FormInput.vue'
+import FormTextarea from '../../Ui/forms/FormTextarea.vue'
+import FormSelectize from '../../Ui/forms/FormSelectize.vue'
+
+/**
+ * Gottesdienst mit den im Register „Spezielles“ bearbeiteten Feldern.
+ *
+ * @typedef {Object} SpecialService
+ * @property {unknown} baptism Kennzeichen eines Taufgottesdienstes.
+ * @property {unknown} eucharist Kennzeichen eines Abendmahlsgottesdienstes.
+ * @property {string | number | null} title Abweichender Titel für öffentliche Listen.
+ * @property {string | number | null} description Anmerkungen für öffentliche Listen.
+ * @property {unknown} announcements Zusätzliche Bekanntgaben.
+ * @property {unknown} internal_remarks Interne Anmerkungen.
+ * @property {unknown} tags Kennzeichnungen des Gottesdienstes.
+ * @property {unknown} service_groups Zugeordnete Gottesdienstgruppen.
+ */
 
 export default {
     name: 'SpecialTab',
@@ -115,14 +129,36 @@ export default {
         FormCheck,
     },
     props: {
-        service: Object,
-        tags: Array,
-        serviceGroups: Array,
+        service: {
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
+            type: Object,
+            required: true,
+        },
+        tags: {
+            /** @type { import('vue').PropType<unknown[]> } */
+            type: Array,
+            /** Standardwert für die Liste der Schlagwörter. */
+            default: () => [],
+        },
+        serviceGroups: {
+            type: Array,
+            /** Standardwert für die Liste der Gottesdienstgruppen. */
+            default: () => [],
+        },
     },
+    emits: ['update:service'],
     data() {
         return {
-            myService: this.service,
+            myService: /** @type {SpecialService} */ (/** @type {unknown} */ ({ ...this.service })),
         }
+    },
+    watch: {
+        myService: {
+            deep: true,
+            handler(newService) {
+                this.$emit('update:service', newService)
+            },
+        },
     },
     methods: {},
 }

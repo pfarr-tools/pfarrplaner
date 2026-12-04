@@ -33,6 +33,9 @@ const denominations = {
 
 describe('Public offerings page', () => {
     beforeEach(() => {
+        /**
+         * Stubt die Canvas-Zeichenfläche für Tests.
+         */
         window.HTMLCanvasElement.prototype.getContext = () => ({
             beginPath() {},
             moveTo() {},
@@ -43,9 +46,15 @@ describe('Public offerings page', () => {
             scale() {},
             closePath() {},
         })
+        /**
+         * Stubt den Canvas-Export für Tests.
+         */
         window.HTMLCanvasElement.prototype.toDataURL = () => 'data:image/png;base64,signature'
     })
 
+    /**
+     * Montiert die Seite mit Standard-Props für Tests.
+     */
     const mountPage = (props = {}, inertia = { post: vi.fn() }, flash = {}) =>
         mount(Offerings, {
             props: {
@@ -104,6 +113,10 @@ describe('Public offerings page', () => {
                 service_id: 10,
                 offering_denominations: expect.objectContaining({ 2000: 1 }),
             }),
+            expect.objectContaining({
+                preserveState: true,
+                onError: expect.any(Function),
+            }),
         )
     })
 
@@ -137,6 +150,10 @@ describe('Public offerings page', () => {
                     { name: 'Anna Beispiel', image: 'data:image/png;base64,anna' },
                     { name: 'Bernd Beispiel', image: 'data:image/png;base64,bernd' },
                 ],
+            }),
+            expect.objectContaining({
+                preserveState: true,
+                onError: expect.any(Function),
             }),
         )
     })

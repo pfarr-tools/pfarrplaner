@@ -30,6 +30,13 @@
 
 namespace App\Actions\Team;
 
+/**
+ * Normalisiert die Benutzerzuordnung eines Teams.
+ *
+ * Das Trait wandelt übermittelte Benutzereinträge aus Arrays und Objekten in
+ * Kennungen um, verwirft leere Werte und liefert eine fortlaufend nummerierte
+ * Liste für die Synchronisierung der Teammitglieder.
+ */
 trait NormalizesTeamData
 {
     /**
@@ -40,7 +47,7 @@ trait NormalizesTeamData
     {
         /** @var array{users?: array<int, mixed>} $input */
         $input['users'] = collect($input['users'] ?? [])
-            ->map(function ($user) {
+            ->map(function (mixed $user) {
                 if (is_array($user)) {
                     return $user['id'] ?? null;
                 }

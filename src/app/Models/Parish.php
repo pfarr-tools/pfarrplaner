@@ -138,8 +138,8 @@ class Parish extends AbstractModel
         unset($records[0]);
         array_walk(
             $records,
-            function (&$record) use (&$ctr, $user) {
-                if ($record[4] == $this->code) {
+            function (array &$record) use (&$ctr, $user) {
+                if (($record[4] ?? '') === $this->code) {
                     $record[5] = array_pad(explode(' bis ', (is_string($record[5] ?? null) ? $record[5] : ''), 2), 2, '');
                     $record[6] = array_pad(explode(' bis ', (is_string($record[6] ?? null) ? $record[6] : ''), 2), 2, '');
                     /** @var CreatesStreetRanges $creator */
@@ -172,7 +172,7 @@ class Parish extends AbstractModel
 
         return $this->whereHas(
             'streetRanges',
-            function ($query2) use ($street, $number) {
+            function (Builder $query2) use ($street, $number) {
                 $query2->where('name', $street);
                 if (($number % 2) == 0) {
                     $query2->where('even_start', '<=', $number)

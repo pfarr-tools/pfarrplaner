@@ -32,6 +32,11 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
+/**
+ * Legt eine Pivot-Tabelle für Beziehungen zwischen Benutzern an.
+ *
+ * Gespeichert werden die beiden beteiligten Benutzer und der Typ ihrer Beziehung.
+ */
 class AddUserUserPivot extends Migration
 {
     /**

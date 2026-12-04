@@ -33,12 +33,11 @@
                 class="btn btn-success"
                 :href="route('location.create')"
             >
-                <span class="d-inline d-md-none mdi mdi-plus"></span>
+                <span class="d-inline d-md-none mdi mdi-plus" />
                 <span class="d-none d-md-inline">Neuen Ort hinzufügen</span>
             </a>
         </template>
-        <dataset
-            v-slot="{ ds }"
+        <Dataset
             :ds-data="locations"
             ds-sort-by="name"
             :ds-search-in="['name', 'city']"
@@ -46,9 +45,9 @@
                 city: searchAsCity,
             }"
         >
-            <dataset-search
-                ds-search-placeholder="Suchen..."
+            <DatasetSearch
                 ref="search"
+                ds-search-placeholder="Suchen..."
                 autofocus
             />
             <div class="row">
@@ -60,11 +59,11 @@
                                     <th>Kirche / Gottesdienstort</th>
                                     <th>Kirchengemeinde</th>
                                     <th>Gottesdienst um</th>
-                                    <th></th>
+                                    <th />
                                 </tr>
                             </thead>
-                            <dataset-item tag="tbody">
-                                <template #default="{ row, rowIndex }">
+                            <DatasetItem tag="tbody">
+                                <template #default="{ row }">
                                     <tr>
                                         <td>{{ row.name }}</td>
                                         <td>{{ row.city.name }}</td>
@@ -76,26 +75,26 @@
                                             }}
                                         </td>
                                         <td class="text-end">
-                                            <nav-button
+                                            <NavButton
                                                 type="light"
                                                 icon="mdi mdi-pencil"
                                                 title="Ort bearbeiten"
-                                                @click="editLocation(row)"
                                                 force-icon
                                                 force-no-text
+                                                @click="editLocation(row)"
                                             />
-                                            <nav-button
+                                            <NavButton
                                                 type="danger"
                                                 icon="mdi mdi-delete"
                                                 title="Ort löschen"
-                                                @click="deleteLocation(row)"
                                                 force-icon
                                                 force-no-text
+                                                @click="deleteLocation(row)"
                                             />
                                         </td>
                                     </tr>
                                 </template>
-                            </dataset-item>
+                            </DatasetItem>
                         </table>
                     </div>
                 </div>
@@ -103,23 +102,28 @@
             <div
                 class="d-flex flex-md-row flex-column justify-content-between align-items-center border-top pt-2"
             >
-                <dataset-info class="mb-2 mb-md-0" />
-                <dataset-pager />
+                <DatasetInfo class="mb-2 mb-md-0" />
+                <DatasetPager />
             </div>
-        </dataset>
+        </Dataset>
     </admin-layout>
 </template>
 
 <script>
 import { Dataset, DatasetItem, DatasetSearch } from 'vue-dataset'
-import DatasetInfo from '../../../components/Ui/dataset/DatasetInfo'
-import DatasetPager from '../../../components/Ui/dataset/DatasetPager'
-import DatasetShow from '../../../components/Ui/dataset/DatasetShow'
-import NavButton from '../../../components/Ui/buttons/NavButton'
+import DatasetInfo from '../../../components/Ui/dataset/DatasetInfo.vue'
+import DatasetPager from '../../../components/Ui/dataset/DatasetPager.vue'
+import NavButton from '../../../components/Ui/buttons/NavButton.vue'
+
+/**
+ * Liefert ein leeres Array als Standardwert für Options-Properties.
+ *
+ * @returns {Array<unknown>} Ein neues, leeres Array.
+ */
+const emptyArrayDefault = () => []
 
 export default {
     name: 'Index',
-    props: ['locations'],
     components: {
         NavButton,
         Dataset,
@@ -127,18 +131,44 @@ export default {
         DatasetInfo,
         DatasetPager,
         DatasetSearch,
-        DatasetShow,
+    },
+    props: {
+        locations: {
+            /** @type { import('vue').PropType<unknown[]> } */
+            type: Array,
+            default: emptyArrayDefault,
+        },
     },
     methods: {
+        /**
+         * Sucht Orte anhand des Namens ihrer Kirchengemeinde.
+         *
+         * @param {string} value Aktueller Zellwert.
+         * @param {string} searchString Suchbegriff.
+         * @param {{ city: { name: string } | null }} rowData Datensatz der Tabelle.
+         * @returns {boolean} Ob der Datensatz zum Suchbegriff passt.
+         */
         searchAsCity(value, searchString, rowData) {
-            return rowData.city.name.toLowerCase().includes(searchString)
+            return (rowData.city?.name || '').toLowerCase().includes(searchString)
         },
+        /**
+         * Öffnet den Editor für den gewählten Ort.
+         *
+         * @param {{ id: number | string }} location Zu bearbeitender Ort.
+         * @returns {void}
+         */
         editLocation(location) {
-            this.$inertia.get(route('location.edit', location.id))
+            this.$inertia.get(route('location.edit', [location.id]))
         },
+        /**
+         * Löscht den gewählten Ort nach Rückfrage.
+         *
+         * @param {{ id: number | string }} location Zu löschender Ort.
+         * @returns {void}
+         */
         deleteLocation(location) {
             if (confirm('Willst du diesen Ort wirklich löschen?'))
-                this.$inertia.delete(route('location.destroy', location.id))
+                this.$inertia.delete(route('location.destroy', [location.id]))
         },
     },
 }

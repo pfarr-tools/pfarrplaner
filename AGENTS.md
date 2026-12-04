@@ -4,6 +4,8 @@ Dieses Repository enthält die Docker-, Betriebs- und Migrationsschicht für
 Pfarrplaner. Die Laravel-Anwendung liegt als Git-Subtree unter `src/`. Die
 fachlichen und PHP-spezifischen Regeln von `src/AGENTS.md` gelten auch hier;
 diese Datei ergänzt sie um die Regeln für das Root-Repository.
+Verbindliche Qualitätsstandards und die aktuellen Gate-Werte stehen in
+[`QUALITY.md`](QUALITY.md); diese Datei verweist darauf.
 
 ## Commit Messages
 
@@ -84,6 +86,9 @@ beschrieben.
   ungeprüft direkt auf `storage/app` festgelegt werden.
 - Lokale Tests verwenden ausschließlich die vom `./planer dev test`-Befehl
   vorgegebene Isolation oder eine ausdrücklich konfigurierte Testdatenbank.
+- Für repräsentative Tests mit der Produktionsdatenbanktechnologie dient
+  `./planer dev test:mariadb`; der Befehl erzeugt ein eigenes Compose-Projekt
+  mit einer separaten Testdatenbank und entfernt dessen Volume anschließend.
 - PHPUnit darf niemals direkt mit der Standardkonfiguration des App-Containers
   ausgeführt werden: `RefreshDatabase` kann sonst die Dev-Datenbank
   zurücksetzen oder verändern. Direkte fokussierte Läufe benötigen mindestens
@@ -136,7 +141,8 @@ Bezeichnern, Dateinamen, URLs und CLI-Optionen vorbehalten.
   neue oder geänderte JavaScript-/Vue-Deklarationen erhalten JSDoc.
 - Qualitätswerkzeuge laufen ausschließlich über Docker: `./planer dev format`,
   `./planer dev format:check`, `./planer dev analyse`, `./planer dev taint:check`,
-  `./planer dev lint`, `./planer dev docs:check` und `./planer dev quality`.
+  `./planer dev lint`, `./planer dev docs:check`, `./planer dev secrets:check`,
+  `./planer dev workflows:check` und `./planer dev quality`.
 - Prettier ist für JavaScript, Vue, Skripte, CSS, SCSS, Sass, JSON und YAML
   verbindlich;
   `blade-formatter` ist für `src/resources/views/**/*.blade.php` verbindlich.
@@ -150,9 +156,13 @@ Bezeichnern, Dateinamen, URLs und CLI-Optionen vorbehalten.
   nur mit den ausdrücklich dafür vorgesehenen Formatierungsbefehlen ausgeführt.
 - Baselines dokumentieren nur bestehende Altlasten. Neue Verstöße dürfen nicht
   durch Ignore-Regeln oder pauschale Unterdrückungen verborgen werden.
+- GitHub-Actions-Referenzen werden auf vollständige Commit-SHAs gepinnt und
+  mit dem zugehörigen Versions-Tag kommentiert.
 - Weiche Komplexitätshinweise (50 Zeilen je Funktion, 400 je Klasse bzw.
-  Komponente, höchstens 5 Parameter, Verschachtelung 3, Zyklomatik 10) sind
-  Review-Hinweise und keine automatische fachliche Zerlegungspflicht.
+  Komponente, höchstens 5 Parameter, Verschachtelung 3, Zyklomatik 10,
+  NPath 200, höchstens 20 öffentliche Methoden und 15 Klassenimports je
+  Klasse sowie duplizierte Sequenzen ab 8 Token) sind Review-Hinweise und
+  keine automatische fachliche Zerlegungspflicht.
 
 ## Issues und Arbeitsgrundlage
 

@@ -1,6 +1,6 @@
-<script defer>
+<script nonce="{{ $cspNonce ?? '' }}" defer>
     document.addEventListener("DOMContentLoaded", function(event) {
-        fetch('{!! $url !!}').then((res) => {
+        fetch({{ \Illuminate\Support\Js::from($url) }}).then((res) => {
             return res.text();
         }).then((data) => {
             document.getElementById('{{ $randomId }}').innerHTML = data;

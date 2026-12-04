@@ -33,7 +33,7 @@ class OfferingSignatureService
      */
     public function validateImage(string $dataUrl): string
     {
-        if (! preg_match('/^data:image\/png;base64,(?<payload>[A-Za-z0-9+\/=]+)$/', $dataUrl, $matches)) {
+        if (preg_match('/^data:image\/png;base64,(?<payload>[A-Za-z0-9+\/=]+)$/', $dataUrl, $matches) !== 1) {
             throw ValidationException::withMessages(['signatures' => 'Die Unterschrift muss als PNG übermittelt werden.']);
         }
 

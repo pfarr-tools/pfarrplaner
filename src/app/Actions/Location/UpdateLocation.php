@@ -41,6 +41,13 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 
+/**
+ * Ändert die Angaben eines Veranstaltungsorts.
+ *
+ * Die Änderungsberechtigung und die Kirchengemeinde des Orts werden geprüft,
+ * die validierten Eingaben gespeichert und ein UpdatedLocation-Ereignis
+ * ausgelöst.
+ */
 class UpdateLocation extends AbstractUpdateAction implements UpdatesLocations
 {
     /** @var City */

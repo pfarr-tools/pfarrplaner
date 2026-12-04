@@ -32,7 +32,7 @@
             v-if="reloadingTree"
             class="tree-loader"
         >
-            <span class="mdi mdi-spin mdi-loading"></span>
+            <span class="mdi mdi-spin mdi-loading" />
         </div>
         <div
             v-else
@@ -47,21 +47,21 @@
                     class="btn btn-primary"
                     @click.prevent.stop="addBlock()"
                 >
-                    <span class="mdi mdi-format-section me-1"></span>
+                    <span class="mdi mdi-format-section me-1" />
                     Abschnitt einfügen
                 </button>
             </div>
             <draggable
+                :key="treeState + blocks.length"
                 :list="blocks"
                 item-key="id"
                 group="blocks"
-                v-bind:class="{ ghostClass: 'ghost-block' }"
+                :class="{ ghostClass: 'ghost-block' }"
                 class="liturgy-blocks-list"
-                :key="treeState + blocks.length"
-                @start="focusOff"
-                @end="saveState"
                 :disabled="!editable"
                 handle=".handle"
+                @start="focusOff"
+                @end="saveState"
             >
                 <template #item="{ element: block, index: blockIndex }">
                     <div class="liturgy-block-shell">
@@ -69,12 +69,12 @@
                             v-if="editable"
                             class="insert-zone insert-zone--section"
                         >
-                            <div class="insert-zone__line"></div>
+                            <div class="insert-zone__line" />
                             <button
                                 class="btn btn-sm btn-outline-secondary insert-zone__section-button"
                                 @click.prevent.stop="addBlock(blockIndex)"
                             >
-                                <span class="mdi mdi-format-section me-md-1"></span>
+                                <span class="mdi mdi-format-section me-md-1" />
                                 <span class="d-none d-md-inline">Abschnitt hier einfügen</span>
                             </button>
                         </div>
@@ -84,48 +84,48 @@
                             @click="focusBlock(blockIndex)"
                         >
                             <div
-                                class="row align-items-center pe-2"
                                 :ref="'block' + blockIndex"
                                 :key="'block' + blockIndex"
+                                class="row align-items-center pe-2"
                             >
                                 <div class="col-10 liturgy-block-title">
                                     <span
                                         class="mdi mdi-drag-horizontal handle me-1"
                                         title="Klicken und ziehen, um die Position im Ablauf zu verändern"
-                                    ></span>
+                                    />
                                     <span
                                         class="mdi mdi-chevron-right-circle"
                                         style="display: none"
-                                    ></span>
+                                    />
                                     {{ block.title }}
                                 </div>
                                 <div
-                                    class="col-2 text-end pe-2"
                                     v-if="editable"
+                                    class="col-2 text-end pe-2"
                                 >
                                     <button
-                                        @click.stop="deleteBlock(blockIndex)"
                                         class="btn btn-sm btn-danger liturgy-block__delete-button me-2"
                                         title="Abschnitt löschen"
+                                        @click.stop="deleteBlock(blockIndex)"
                                     >
-                                        <span class="mdi mdi-delete"></span>
+                                        <span class="mdi mdi-delete" />
                                     </button>
                                 </div>
                             </div>
-                            <details-pane
+                            <DetailsPane
                                 v-if="block.editing == true"
                                 :service="service"
                                 :element="block"
-                                @unfocus="cancelEditing($event, blockIndex)"
                                 :agenda-mode="agendaMode"
                                 :markers="markers"
+                                @unfocus="cancelEditing($event, blockIndex)"
                             />
                             <div
                                 v-if="editable"
                                 class="insert-zone insert-zone--block"
                             >
-                                <div class="insert-zone__line"></div>
-                                <liturgy-insert-menu
+                                <div class="insert-zone__line" />
+                                <LiturgyInsertMenu
                                     label="Am Anfang einfügen"
                                     @insert="addItem(blockIndex, $event, 0)"
                                 />
@@ -137,16 +137,15 @@
                                 group="items"
                                 class="liturgy-items-list"
                                 handle=".handle"
-                                v-bind:class="{ ghostClass: 'ghost-item' }"
+                                :class="{ ghostClass: 'ghost-item' }"
+                                :disabled="!editable"
                                 @start="focusOff"
                                 @end="saveState"
-                                :disabled="!editable"
                             >
                                 <template #item="{ element: item, index: itemIndex }">
                                     <div class="liturgy-item-shell">
                                         <div
                                             class="liturgy-item"
-                                            @click.stop="focusItem(blockIndex, itemIndex)"
                                             :class="{
                                                 focused:
                                                     focusedBlock == blockIndex &&
@@ -154,10 +153,11 @@
                                             }"
                                             :data-block-index="blockIndex"
                                             :data-item-index="itemIndex"
+                                            @click.stop="focusItem(blockIndex, itemIndex)"
                                         >
                                             <div
-                                                class="row item align-items-start"
                                                 :ref="'block' + blockIndex + '_item' + itemIndex"
+                                                class="row item align-items-start"
                                                 title="Klicken, um zu bearbeiten."
                                             >
                                                 <div class="col-sm-3 item-title">
@@ -165,16 +165,16 @@
                                                         class="fa data-type-icon handle me-1"
                                                         :class="icons[item.data_type]"
                                                         title="Klicken und ziehen, um die Position im Ablauf zu verändern"
-                                                    ></span>
+                                                    />
                                                     <span
                                                         class="mdi mdi-chevron-right-circle"
                                                         style="display: none"
-                                                    ></span>
+                                                    />
                                                     {{ item.title }}
                                                 </div>
                                                 <div
-                                                    class="col-sm-4"
                                                     v-if="item.data_type == 'sermon'"
+                                                    class="col-sm-4"
                                                 >
                                                     <div v-if="myService.sermon === null">
                                                         <i
@@ -189,8 +189,8 @@
                                                                     sermon: myService.sermon.id,
                                                                 })
                                                             "
-                                                            @click.stop=""
                                                             title="Hier klicken, um die Predigt zu bearbeiten"
+                                                            @click.stop=""
                                                         >
                                                             {{ myService.sermon.title
                                                             }}<span v-if="myService.sermon.subtitle"
@@ -209,8 +209,8 @@
                                                     </div>
                                                 </div>
                                                 <div
-                                                    class="col-sm-4"
                                                     v-else
+                                                    class="col-sm-4"
                                                 >
                                                     {{ itemDescription(item) }}
                                                     <span
@@ -221,7 +221,7 @@
                                                         <span
                                                             class="mdi mdi-account"
                                                             :title="dataReplacerTitle(item)"
-                                                        ></span>
+                                                        />
                                                     </span>
                                                     <span
                                                         v-if="
@@ -236,16 +236,20 @@
                                                 <div class="col-sm-2 responsible-list">
                                                     <div v-if="item.data.responsible.length > 0">
                                                         <span
-                                                            class="badge bg-light me-1"
                                                             v-for="record in item.data.responsible"
-                                                            v-html="displayResponsible(record)"
-                                                        />
+                                                            :key="record"
+                                                            class="badge bg-light me-1"
+                                                        >
+                                                            <RichText
+                                                                :html="displayResponsible(record)"
+                                                            />
+                                                        </span>
                                                     </div>
                                                     <div v-else>
                                                         <div v-if="editable">
                                                             <span
                                                                 class="mdi mdi-account-multiple"
-                                                            ></span>
+                                                            />
                                                             Hier klicken, um Verantwortliche
                                                             auszuwählen.
                                                         </div>
@@ -253,15 +257,15 @@
                                                 </div>
                                                 <div class="col-sm-2">
                                                     <div
-                                                        class="row"
                                                         v-if="!agendaMode"
+                                                        class="row"
                                                     >
-                                                        <item-starting-time
+                                                        <ItemStartingTime
                                                             class="col-6"
                                                             :item="item"
                                                             :service="service"
                                                         />
-                                                        <item-text-stats
+                                                        <ItemTextStats
                                                             class="col-6"
                                                             :item="item"
                                                             :service="service"
@@ -269,25 +273,23 @@
                                                     </div>
                                                 </div>
                                                 <div
-                                                    class="col-1 text-end"
                                                     v-if="editable"
+                                                    class="col-1 text-end"
                                                 >
                                                     <button
+                                                        class="btn btn-sm btn-danger"
+                                                        title="Element löschen"
                                                         @click.stop="
                                                             deleteItem(blockIndex, itemIndex)
                                                         "
-                                                        class="btn btn-sm btn-danger"
-                                                        title="Element löschen"
                                                     >
-                                                        <span class="mdi mdi-delete"></span>
+                                                        <span class="mdi mdi-delete" />
                                                     </button>
                                                 </div>
                                             </div>
                                         </div>
-                                        <details-pane
+                                        <DetailsPane
                                             v-if="item.editing == true"
-                                            :service="service"
-                                            :element="item"
                                             :key="
                                                 treeState +
                                                 blockIndex +
@@ -296,16 +298,18 @@
                                                 '_' +
                                                 (item.editing ? 1 : 2)
                                             "
-                                            @unfocus="cancelEditing($event, blockIndex, itemIndex)"
+                                            :service="service"
+                                            :element="item"
                                             :agenda-mode="agendaMode"
                                             :markers="markers"
+                                            @unfocus="cancelEditing($event, blockIndex, itemIndex)"
                                         />
                                         <div
                                             v-if="editable"
                                             class="insert-zone"
                                         >
-                                            <div class="insert-zone__line"></div>
-                                            <liturgy-insert-menu
+                                            <div class="insert-zone__line" />
+                                            <LiturgyInsertMenu
                                                 @insert="addItem(blockIndex, $event, itemIndex + 1)"
                                             />
                                         </div>
@@ -317,7 +321,7 @@
                                 class="liturgy-block__empty"
                             >
                                 <div class="text-muted mb-2">Dieser Abschnitt ist noch leer.</div>
-                                <liturgy-insert-menu
+                                <LiturgyInsertMenu
                                     label="Element einfügen"
                                     @insert="addItem(blockIndex, $event, 0)"
                                 />
@@ -330,20 +334,20 @@
                 v-if="editable && blocks.length"
                 class="insert-zone insert-zone--section insert-zone--section-end"
             >
-                <div class="insert-zone__line"></div>
+                <div class="insert-zone__line" />
                 <button
                     class="btn btn-sm btn-outline-secondary insert-zone__section-button"
                     @click.prevent.stop="addBlock(blocks.length)"
                 >
-                    <span class="mdi mdi-format-section me-md-1"></span>
+                    <span class="mdi mdi-format-section me-md-1" />
                     <span class="d-none d-md-inline">Abschnitt hier einfügen</span>
                 </button>
             </div>
             <div
-                class="row"
                 v-if="blocks.length > 0 && !agendaMode"
+                class="row"
             >
-                <div class="col-sm-7"></div>
+                <div class="col-sm-7" />
                 <div
                     class="col-sm-2"
                     style="border-top: solid 1px lightgray"
@@ -352,13 +356,13 @@
                 </div>
                 <div class="col-sm-2">
                     <div class="row">
-                        <item-starting-time
+                        <ItemStartingTime
                             class="col-6"
                             style="border-top: solid 1px lightgray"
                             :item="{ id: -1 }"
                             :service="service"
                         />
-                        <item-starting-time
+                        <ItemStartingTime
                             class="col-6"
                             style="border-top: solid 1px lightgray"
                             :item="{ id: -1 }"
@@ -368,20 +372,20 @@
                     </div>
                 </div>
             </div>
-            <modal
-                title="Elemente importieren"
+            <Modal
                 v-if="modalOpen"
+                title="Elemente importieren"
                 min-height="50vh"
-                @close="importElements"
-                @cancel="modalOpen = false"
                 close-button-label="Importieren"
                 cancel-button-label="Abbrechen"
                 max-width="800"
+                @close="importElements"
+                @cancel="modalOpen = false"
             >
                 <div v-if="importFrom != null">
-                    <form-selectize
-                        :options="sources"
+                    <FormSelectize
                         v-model="importFrom"
+                        :options="sources"
                         :settings="sourceSelectizeSettings"
                     />
                     <div
@@ -403,40 +407,88 @@
                     class="text-align: right; width: 100%; color: darkgray;"
                 >
                     Importmöglichquellen werden geladen...
-                    <span class="mdi mdi-spin mdi-loading"></span>
+                    <span class="mdi mdi-spin mdi-loading" />
                 </div>
-            </modal>
+            </Modal>
         </div>
     </div>
 </template>
 
 <script>
 import draggable from 'vuedraggable'
-import LiturgyBlock from '../Elements/LiturgyBlock'
-import DetailsPane from './DetailsPane'
-import Modal from '../../Ui/modals/Modal'
-import FormSelectize from '../../Ui/forms/FormSelectize'
-import ItemTextStats from '../Elements/ItemTextStats'
-import ItemStartingTime from '../Elements/ItemStartingTime'
-import NavButton from '../../Ui/buttons/NavButton'
+import DetailsPane from './DetailsPane.vue'
+import Modal from '../../Ui/modals/Modal.vue'
+import RichText from '@/components/Ui/elements/RichText.vue'
+import FormSelectize from '../../Ui/forms/FormSelectize.vue'
+import ItemTextStats from '../Elements/ItemTextStats.vue'
+import ItemStartingTime from '../Elements/ItemStartingTime.vue'
 import LiturgyInsertMenu from '../Elements/LiturgyInsertMenu.vue'
+import { typedApi } from '../Types/ApiClient.js'
+
+/** @typedef {import('../Types/LiturgyEditorTypes').LiturgyBlock} LiturgyBlock */
+/** @typedef {import('../Types/LiturgyEditorTypes').LiturgyItem} LiturgyItem */
 
 export default {
     name: 'LiturgyTree',
     components: {
-        NavButton,
         ItemStartingTime,
         ItemTextStats,
         FormSelectize,
         Modal,
-        LiturgyBlock,
         DetailsPane,
         draggable,
         LiturgyInsertMenu,
+        RichText,
+    },
+    provide() {
+        const lists = {}
+
+        Object.defineProperty(lists, 'songs', {
+            enumerable: true,
+            /**
+             * Stellt die Liedliste für untergeordnete Komponenten bereit.
+             */
+            get: () => this.songList,
+        })
+        Object.defineProperty(lists, 'texts', {
+            enumerable: true,
+            /**
+             * Stellt die Texte für untergeordnete Komponenten bereit.
+             */
+            get: () => this.texts,
+        })
+        Object.defineProperty(lists, 'sermons', {
+            enumerable: true,
+            /**
+             * Stellt die Predigten für untergeordnete Komponenten bereit.
+             */
+            get: () => this.sermons,
+        })
+        Object.defineProperty(lists, 'ministries', {
+            enumerable: true,
+            /**
+             * Stellt die Mitwirkenden für untergeordnete Komponenten bereit.
+             */
+            get: () => this.ministries,
+        })
+        return {
+            lists,
+        }
     },
     props: {
-        service: Object,
-        sheets: Object,
+        service: {
+            /** @type {import('vue').PropType<import('../Types/LiturgyEditorTypes').Service>} */
+            type: Object,
+            required: true,
+        },
+        sheets: {
+            /** @type {import('vue').PropType<Record<string, import('../Types/LiturgyEditorTypes').LiturgySheet>>} */
+            type: Object,
+            /**
+             * Standardwert für die Liedzettel-Konfiguration.
+             */
+            default: () => ({}),
+        },
         agendaMode: {
             type: Boolean,
             default: false,
@@ -450,12 +502,90 @@ export default {
             default: null,
         },
         ministries: {
-            type: Object,
-            default: [],
+            /** @type {import('vue').PropType<import('../Types/LiturgyEditorTypes').Person[]>} */
+            type: Array,
+            /**
+             * Standardwert für die Liste der Mitwirkenden.
+             */
+            default: () => [],
         },
         markers: {
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             default: null,
+        },
+    },
+    emits: ['update-block-count', 'update-focus'],
+    data() {
+        const myService = this.service
+        const myBlocks = /** @type {import('../Types/LiturgyEditorTypes').LiturgyBlock[]} */ ([
+            ...(myService.liturgy_blocks || []),
+        ])
+        myBlocks.forEach(function (block) {
+            block.data_type = 'block'
+            block.typeDescription = 'Abschnitt'
+            block.editing = false
+            block.items.forEach(function (item) {
+                item.editing = false
+                if (item.data.responsible === undefined || item.data.responsible === null)
+                    item.data.responsible = []
+            })
+        })
+
+        return {
+            myService,
+            apiToken: /** @type {import('../Types/LiturgyEditorTypes').LiturgyPageProps} */ (
+                /** @type {unknown} */ (this.$page.props)
+            ).currentUser.data.api_token,
+            reloadingTree: false,
+            treeState: Math.random().toString(36).substr(2, 9),
+            icons: /** @type {Record<string, string>} */ ({
+                freetext: 'mdi mdi-text',
+                psalm: 'mdi mdi-hands-pray',
+                reading: 'mdi mdi-book-open-variant',
+                sermon: 'mdi mdi-microphone',
+                song: 'mdi mdi-music',
+            }),
+            blocks: myBlocks,
+            focusedBlock: /** @type {number | null} */ (null),
+            focusedItem: /** @type {number | null} */ (null),
+            editable: true,
+            importFrom: /** @type {number | null} */ (null),
+            modalOpen: false,
+            sermons: /** @type {import('../Types/LiturgyEditorTypes').Sermon[]} */ ([]),
+            songList: /** @type {import('../Types/LiturgyEditorTypes').SongReference[]} */ ([]),
+            texts: /** @type {import('../Types/LiturgyEditorTypes').LiturgicalText[]} */ ([]),
+            sources:
+                /** @type {Array<{ id: number, group?: string, description?: string, source?: string }>} */ ([]),
+            sourceSelectizeSettings: {
+                placeholder: 'Bitte warten, Quellen werden geladen...',
+                valueField: 'id',
+                labelField: 'name',
+                searchField: ['name'],
+                optgroupField: 'group',
+                optgroupLabelField: 'groupName',
+                optgroupValueField: 'groupName',
+                optgroups: [{ groupName: 'Vorlagen' }, { groupName: 'Gottesdienste' }],
+            },
+        }
+    },
+    computed: {
+        /**
+         * Gibt die ausgewählte Importquelle zurück.
+         *
+         * @returns {{ id: number, group?: string, description?: string, source?: string } | null} Die Importquelle.
+         */
+        selectedSource() {
+            if (!this.importFrom || !this.sources.length) return null
+            return this.sources.find((s) => String(s.id) === String(this.importFrom)) || null
+        },
+    },
+    watch: {
+        blocks: {
+            handler(blocks) {
+                this.$emit('update-block-count', blocks.length)
+            },
+            immediate: true,
         },
     },
     /**
@@ -463,7 +593,7 @@ export default {
      * @returns {Promise<void>}
      */
     async created() {
-        this.$api()
+        typedApi(this.$api)()
             .get(
                 route('api.liturgy.sources', {
                     serviceId: this.service.id,
@@ -477,40 +607,45 @@ export default {
                 }
             })
 
-        axios
-            .get(route('liturgy.sermons', this.myService.slug))
+        window.axios
+            .get(route('liturgy.sermons', [this.myService.slug]))
             .then((response) => (this.sermons = response.data))
-        this.$api()
+        typedApi(this.$api)()
             .get(route('api.liturgy.text.list'))
             .then((response) => (this.texts = response.data))
-        this.$api()
+        typedApi(this.$api)()
             .get(route('api.liturgy.song.select'))
             .then((response) => {
                 this.songList = response.data
             })
     },
+    /**
+     * Fokussiert die per URL vorgegebenen Elemente nach dem Aufbau der Ansicht.
+     *
+     * @returns {void}
+     */
     mounted() {
         if (this.autoFocusItem && this.autoFocusBlock) {
-            var autoFocusBlock = parseInt(this.autoFocusBlock)
-            var autoFocusItem = parseInt(this.autoFocusItem)
-            var foundBlock = false
-            var foundItem = false
-            this.blocks.forEach(function (block, blockIndex) {
-                block.items.forEach(function (item, itemIndex) {
-                    if (block.id == autoFocusBlock && item.id == autoFocusItem) {
+            const autoFocusBlock = parseInt(this.autoFocusBlock)
+            const autoFocusItem = parseInt(this.autoFocusItem)
+            let foundBlock = /** @type {number | false} */ (false)
+            let foundItem = /** @type {number | false} */ (false)
+            this.blocks.forEach((block, blockIndex) => {
+                block.items.forEach((item, itemIndex) => {
+                    if (Number(block.id) === autoFocusBlock && Number(item.id) === autoFocusItem) {
                         foundBlock = blockIndex
                         foundItem = itemIndex
                     }
-                }, this)
-            }, this)
+                })
+            })
             if (foundBlock !== false && foundItem !== false) this.focusItem(foundBlock, foundItem)
         } else {
             if (this.autoFocusBlock) {
-                var autoFocusBlock = parseInt(this.autoFocusBlock)
-                var foundBlock = false
-                this.blocks.forEach(function (block, blockIndex) {
-                    if (block.id == autoFocusBlock) foundBlock = blockIndex
-                }, this)
+                const autoFocusBlock = parseInt(this.autoFocusBlock)
+                let foundBlock = /** @type {number | false} */ (false)
+                this.blocks.forEach((block, blockIndex) => {
+                    if (Number(block.id) === autoFocusBlock) foundBlock = blockIndex
+                })
                 if (foundBlock !== false) this.focusBlock(foundBlock)
             }
         }
@@ -518,70 +653,23 @@ export default {
     beforeUnmount() {
         // here we need to do some dirty checking and saving!
     },
-    computed: {
-        selectedSource() {
-            if (!this.importFrom || !this.sources.length) return null
-            return this.sources.find((s) => s.id == this.importFrom) || null
-        },
-    },
-    data() {
-        let myService = this.service
-        if (undefined != myService.liturgy_blocks) {
-            var myBlocks = myService.liturgy_blocks
-        } else {
-            var myBlocks = []
-        }
-        myBlocks.forEach(function (val, idx) {
-            myBlocks[idx].data_type = 'block'
-            myBlocks[idx].typeDescription = 'Abschnitt'
-            myBlocks[idx].editing = false
-            myBlocks[idx].items.forEach(function (val2, idx2) {
-                myBlocks[idx].items[idx2].editing = false
-                if (undefined == myBlocks[idx].items[idx2].data.responsible)
-                    myBlocks[idx].items[idx2].data.responsible = []
-            })
-        })
-
-        return {
-            myService,
-            apiToken: this.$page.props.currentUser.data.api_token,
-            reloadingTree: false,
-            treeState: Math.random().toString(36).substr(2, 9),
-            icons: {
-                freetext: 'mdi mdi-text',
-                psalm: 'mdi mdi-hands-pray',
-                reading: 'mdi mdi-book-open-variant',
-                sermon: 'mdi mdi-microphone',
-                song: 'mdi mdi-music',
-            },
-            blocks: myBlocks,
-            focusedBlock: null,
-            focusedItem: null,
-            editable: true,
-            importFrom: null,
-            modalOpen: false,
-            sermons: [],
-            songList: [],
-            texts: [],
-            sources: [],
-            sourceSelectizeSettings: {
-                placeholder: 'Bitte warten, Quellen werden geladen...',
-                valueField: 'id',
-                labelField: 'name',
-                searchField: ['name'],
-                optgroupField: 'group',
-                optgroupLabelField: 'groupName',
-                optgroupValueField: 'groupName',
-                optgroups: [{ groupName: 'Vorlagen' }, { groupName: 'Gottesdienste' }],
-            },
-        }
-    },
     methods: {
+        /**
+         * Öffnet den Dialog für den Import vorhandener Abläufe.
+         *
+         * @returns {void}
+         */
         openImportModal() {
             this.modalOpen = true
         },
+        /**
+         * Legt einen neuen Abschnitt an.
+         *
+         * @param {number | null} insertIndex Einfügeposition, oder null am Ende.
+         * @returns {void}
+         */
         addBlock(insertIndex = null) {
-            this.$api()
+            typedApi(this.$api)()
                 .post(
                     route('api.liturgy.block.store', {
                         service: this.service.id,
@@ -591,13 +679,13 @@ export default {
                     },
                 )
                 .then((response) => {
-                    let block = response.data
-                    if (undefined == block.items) block.items = []
+                    const block = response.data
+                    if (block.items === undefined || block.items === null) block.items = []
                     block.data_type = 'block'
                     block.typeDescription = 'Abschnitt'
                     block.editing = false
                     if (insertIndex === null || insertIndex >= this.blocks.length) {
-                        let blockIndex = this.blocks.push(response.data)
+                        const blockIndex = this.blocks.push(response.data)
                         this.focusBlock(blockIndex - 1)
                         return
                     }
@@ -607,28 +695,41 @@ export default {
                     this.saveState(false)
                 })
         },
+        /**
+         * Löscht einen Abschnitt.
+         *
+         * @param {number} index Index des Abschnitts.
+         * @returns {void}
+         */
         deleteBlock(index) {
-            this.$api()
+            const block = /** @type {LiturgyBlock} */ (this.blocks[index])
+            typedApi(this.$api)()
                 .delete(
                     route('api.liturgy.block.destroy', {
-                        block: this.blocks[index].id,
+                        block: block.id,
                     }),
                 )
-                .then((response) => {
+                .then(() => {
                     this.blocks.splice(index, 1)
                 })
         },
+        /**
+         * Speichert die Sortierung der Abschnitte und Elemente.
+         *
+         * @param {boolean} reload Ob die Ansicht danach neu geladen wird.
+         * @returns {void}
+         */
         saveState(reload = true) {
-            var i = 0
+            let i = 0
             this.blocks.forEach(function (block) {
                 block.sortable = i++
-                var j = 0
+                let j = 0
                 block.items.forEach(function (item) {
                     item.sortable = j++
                 })
             })
 
-            this.$api()
+            typedApi(this.$api)()
                 .post(route('api.liturgy.tree.save', { service: this.service.id }), {
                     blocks: this.blocks,
                 })
@@ -636,9 +737,17 @@ export default {
                     if (reload) this.reloadTree(response.data)
                 })
         },
+        /**
+         * Fügt ein neues Element in einen Abschnitt ein.
+         *
+         * @param {number} blockIndex Index des Abschnitts.
+         * @param {'Freetext' | 'Psalm' | 'Reading' | 'Sermon' | 'Song'} type Elementtyp.
+         * @param {number | null} insertIndex Einfügeposition, oder null am Ende.
+         * @returns {void | boolean}
+         */
         addItem(blockIndex, type, insertIndex = null) {
             if (!this.editable) return false
-            var obj
+            let obj
             switch (type) {
                 case 'Freetext':
                     obj = {
@@ -673,88 +782,126 @@ export default {
                     }
                     break
             }
-            this.$api()
+            typedApi(this.$api)()
                 .post(
                     route('api.liturgy.item.store', {
-                        block: this.blocks[blockIndex].id,
+                        block: /** @type {LiturgyBlock} */ (this.blocks[blockIndex]).id,
                     }),
                     obj,
                 )
                 .then((response) => {
-                    let item = response.data.item
-                    if (item.data.length == 0) item.data = {}
-                    if (undefined == item.data.responsible) item.data.responsible = []
-                    if (
-                        insertIndex === null ||
-                        insertIndex >= this.blocks[blockIndex].items.length
-                    ) {
-                        let itemIndex = this.blocks[blockIndex].items.push(item)
+                    const block = /** @type {LiturgyBlock} */ (this.blocks[blockIndex])
+                    const item = response.data.item
+                    if (item.data.length === 0) item.data = {}
+                    if (item.data.responsible === undefined || item.data.responsible === null)
+                        item.data.responsible = []
+                    if (insertIndex === null || insertIndex >= block.items.length) {
+                        const itemIndex = block.items.push(item)
                         this.focusItem(blockIndex, itemIndex - 1)
                         return
                     }
 
-                    this.blocks[blockIndex].items.splice(insertIndex, 0, item)
+                    block.items.splice(insertIndex, 0, item)
                     this.focusItem(blockIndex, insertIndex)
                     this.saveState(false)
                 })
         },
+        /**
+         * Löscht ein Element aus einem Abschnitt.
+         *
+         * @param {number} blockIndex Index des Abschnitts.
+         * @param {number} itemIndex Index des Elements.
+         * @returns {void}
+         */
         deleteItem(blockIndex, itemIndex) {
-            this.$api()
+            const block = /** @type {LiturgyBlock} */ (this.blocks[blockIndex])
+            const item = /** @type {LiturgyItem} */ (block.items[itemIndex])
+            typedApi(this.$api)()
                 .delete(
                     route('api.liturgy.item.destroy', {
-                        item: this.blocks[blockIndex].items[itemIndex].id,
+                        item: item.id,
                     }),
                 )
-                .then((response) => {
-                    this.blocks[blockIndex].items.splice(itemIndex, 1)
+                .then(() => {
+                    const currentBlock = /** @type {LiturgyBlock} */ (this.blocks[blockIndex])
+                    currentBlock.items.splice(itemIndex, 1)
                 })
         },
+        /**
+         * Fokussiert einen Abschnitt zur Bearbeitung.
+         *
+         * @param {number} blockIndex Index des Abschnitts.
+         * @returns {void | boolean}
+         */
         focusBlock(blockIndex) {
             if (!this.editable) return false
-            if (this.focusedBlock == blockIndex) {
-                this.blocks[blockIndex].editing = false
+            const block = /** @type {LiturgyBlock} */ (this.blocks[blockIndex])
+            if (this.focusedBlock === blockIndex) {
+                block.editing = false
                 this.focusOff()
             } else {
                 this.focusOff()
-                this.blocks[blockIndex].editing = true
+                block.editing = true
                 this.focusedBlock = blockIndex
                 this.focusedItem = null
-                this.updateFocus(this.blocks[blockIndex])
+                this.updateFocus(block)
                 this.scrollToRef('block' + blockIndex)
             }
         },
+        /**
+         * Fokussiert ein Element zur Bearbeitung.
+         *
+         * @param {number} blockIndex Index des Abschnitts.
+         * @param {number} itemIndex Index des Elements.
+         * @returns {void | boolean}
+         */
         focusItem(blockIndex, itemIndex) {
             if (!this.editable) return false
-            if (this.focusedBlock == blockIndex && this.focusedItem == itemIndex) {
-                this.blocks[blockIndex].items[itemIndex].editing = false
+            const block = /** @type {LiturgyBlock} */ (this.blocks[blockIndex])
+            const item = /** @type {LiturgyItem} */ (block.items[itemIndex])
+            if (this.focusedBlock === blockIndex && this.focusedItem === itemIndex) {
+                item.editing = false
                 this.focusOff()
             } else {
                 this.focusOff()
-                this.blocks[blockIndex].items[itemIndex].editing = true
+                item.editing = true
                 this.focusedBlock = blockIndex
                 this.focusedItem = itemIndex
-                this.updateFocus(this.blocks[blockIndex].items[itemIndex])
+                this.updateFocus(item)
             }
         },
+        /**
+         * Beendet die Bearbeitung.
+         *
+         * @returns {void}
+         */
         focusOff() {
             this.focusedBlock = this.focusedItem = null
             this.updateFocus(null)
         },
+        /**
+         * Erzeugt die Kurzbeschreibung eines Ablaufelements.
+         *
+         * @param {import('../Types/LiturgyEditorTypes').LiturgyItem} item Ablaufelement.
+         * @returns {string} Kurzbeschreibung.
+         */
         itemDescription(item) {
+            let title = ''
             switch (item.data_type) {
-                case 'freetext':
+                case 'freetext': {
                     if (null === item.data.description) return ''
                     if (undefined === item.data.description) return ''
-                    let s = item.data.description
+                    const s = item.data.description
                         .replaceAll('<p>', '')
                         .replaceAll('</p>', '\r\n')
                         .replaceAll('<br>', '\n')
                         .replaceAll('<br />', '\n')
                         .replaceAll('<br/>', '\n')
                     return s.length > 40 ? s.substr(0, 40) + '...' : s
+                }
                 case 'psalm':
-                    if (undefined == item.data.psalm) return ''
-                    var title = item.data.psalm.title
+                    if (item.data.psalm === undefined || item.data.psalm === null) return ''
+                    title = item.data.psalm.title || ''
                     if (item.data.psalm.reference) {
                         title = item.data.psalm.reference + ' ' + title
                     }
@@ -765,15 +912,15 @@ export default {
                     }
                     return title
                 case 'sermon':
-                    return
+                    return ''
                 case 'reading':
-                    return item.data.reference
+                    return item.data.reference || ''
                 case 'song':
-                    if (undefined == item.data.song) return ''
-                    if (undefined == item.data.song.song) return ''
-                    var title = item.data.song.song.title
-                    if (item.data.song.altEG) {
-                        title = '(EG ' + item.data.song.altEG + ') ' + title
+                    if (item.data.song === undefined || item.data.song === null) return ''
+                    if (item.data.song.song === undefined || item.data.song.song === null) return ''
+                    title = item.data.song.song.title || ''
+                    if (item.data.song['altEG']) {
+                        title = '(EG ' + item.data.song['altEG'] + ') ' + title
                     }
                     if (item.data.song.reference) {
                         title = item.data.song.reference + ' ' + title
@@ -790,10 +937,22 @@ export default {
             }
             return ''
         },
+        /**
+         * Gibt den Fokuswechsel an die Elternkomponente weiter.
+         *
+         * @param {import('../Types/LiturgyEditorTypes').LiturgyItem | import('../Types/LiturgyEditorTypes').LiturgyBlock | null} object Fokussiertes Objekt.
+         * @returns {void}
+         */
         updateFocus(object) {
             this.editable = object === null
             this.$emit('update-focus', this.focusedBlock, this.focusedItem, object)
         },
+        /**
+         * Übernimmt die vom Server zurückgegebenen Daten in die Ansicht.
+         *
+         * @param {{ service?: import('../Types/LiturgyEditorTypes').Service, tree?: import('../Types/LiturgyEditorTypes').LiturgyBlock[] } | null} data Antwort des Servers.
+         * @returns {void}
+         */
         reloadTree(data = null) {
             if (!data) return
             if (data.service) this.myService = data.service
@@ -803,22 +962,29 @@ export default {
             }
 
             for (const idx in this.blocks) {
-                this.blocks[idx].data_type = 'block'
-                this.blocks[idx].typeDescription = 'Abschnitt'
-                this.blocks[idx].editing = false
-                for (const idx2 in this.blocks[idx].items) {
-                    this.blocks[idx].items[idx2].editing = false
-                    if (undefined == this.blocks[idx].items[idx2].data.responsible)
-                        this.blocks[idx].items[idx2].data.responsible = []
+                const block = /** @type {LiturgyBlock} */ (this.blocks[idx])
+                block.data_type = 'block'
+                block.typeDescription = 'Abschnitt'
+                block.editing = false
+                for (const idx2 in block.items) {
+                    const item = /** @type {LiturgyItem} */ (block.items[idx2])
+                    item.editing = false
+                    if (item.data.responsible === undefined || item.data.responsible === null)
+                        item.data.responsible = []
                 }
             }
 
             this.reloadingTree = false
             this.treeState = Math.random().toString(36).substr(2, 9)
         },
+        /**
+         * Speichert den aktuellen Ablaufplan.
+         *
+         * @returns {void}
+         */
         save() {
             this.reloadingTree = true
-            this.$api()
+            typedApi(this.$api)()
                 .post(
                     route('api.liturgy.tree.save', {
                         service: this.service.id,
@@ -827,37 +993,47 @@ export default {
                 )
                 .then((response) => this.reloadTree(response.data))
         },
+        /**
+         * Erzeugt die Anzeige für eine verantwortliche Person oder Gruppe.
+         *
+         * @param {string | import('../Types/LiturgyEditorTypes').Person} record Verantwortlicher.
+         * @returns {string} HTML für die Anzeige.
+         */
         displayResponsible(record) {
             let title = ''
             let tmp = []
-            if (typeof record != 'string') return
+            if (typeof record !== 'string') return ''
             if (record.includes(':')) {
                 tmp = record.split(':')
             } else {
                 tmp = ['free', record]
             }
-            if (tmp[0] == 'user') {
+            if (tmp[0] === 'user') {
                 this.myService.participants.forEach(function (person) {
-                    if (person.id == tmp[1])
+                    if (String(person.id) === tmp[1])
                         title = '<span class="mdi mdi-account-check"></span> ' + person.name
                 })
                 return title
-            } else if (tmp[0] == 'ministry') {
+            } else if (tmp[0] === 'ministry') {
+                const pageProps =
+                    /** @type {import('../Types/LiturgyEditorTypes').LiturgyPageProps} */ (
+                        /** @type {unknown} */ (this.$page.props)
+                    )
                 switch (tmp[1]) {
                     case 'pastors':
                         return (
                             '<span class="mdi mdi-account-multiple"></span> ' +
-                            this.$page.props.labels.pastor
+                            pageProps.labels.pastor
                         )
                     case 'organists':
                         return (
                             '<span class="mdi mdi-account-multiple"></span> ' +
-                            this.$page.props.labels.organist
+                            pageProps.labels.organist
                         )
                     case 'sacristans':
                         return (
                             '<span class="mdi mdi-account-multiple"></span> ' +
-                            this.$page.props.labels.sacristan
+                            pageProps.labels.sacristan
                         )
                 }
                 return '<span class="mdi mdi-account-multiple"></span> ' + tmp[1]
@@ -865,11 +1041,16 @@ export default {
                 return '<span class="mdi mdi-account-question"></span> ' + tmp[1]
             }
         },
+        /**
+         * Importiert Elemente aus einem ausgewählten Gottesdienst.
+         *
+         * @returns {void}
+         */
         importElements() {
             this.modalOpen = false
-            if (this.importFrom == -1) return
+            if (String(this.importFrom) === '-1') return
             this.reloadingTree = true
-            this.$api()
+            typedApi(this.$api)()
                 .post(
                     route('api.liturgy.tree.import', {
                         service: this.service.id,
@@ -880,49 +1061,61 @@ export default {
                     this.reloadTree(response.data)
                 })
         },
+        /**
+         * Erzeugt den Tooltip für einen Platzhalter-Ersetzer.
+         *
+         * @param {import('../Types/LiturgyEditorTypes').LiturgyItem} item Ablaufelement.
+         * @returns {string} Tooltip-Text.
+         */
         dataReplacerTitle(item) {
             if (!item.data.needs_replacement) return ''
-            var t = 'Dieses Element wird mit Hilfe von persönlichen Daten '
-            var error = ''
-            var replacerObject = null
-            this.service[item.data.needs_replacement + 's'].forEach((obj) => {
-                if (obj.id == item.data.replacement) replacerObject = obj
+            let t = 'Dieses Element wird mit Hilfe von persönlichen Daten '
+            let error = ''
+            let replacerObject =
+                /** @type {import('../Types/LiturgyEditorTypes').RiteEvent | null} */ (null)
+            const serviceByType =
+                /** @type {Record<string, import('../Types/LiturgyEditorTypes').RiteEvent[]>} */ (
+                    /** @type {unknown} */ (this.service)
+                )
+            const relevantEvents = serviceByType[String(item.data.needs_replacement) + 's'] || []
+            relevantEvents.forEach((obj) => {
+                if (String(obj.id) === String(item.data['replacement'])) replacerObject = obj
             })
-            if (null === replacerObject) item.data.replacement = null
+            if (null === replacerObject) item.data['replacement'] = null
             switch (item.data.needs_replacement) {
                 case 'funeral':
                     t += 'für eine Bestattung'
-                    if (!item.data.replacement) {
+                    if (!item.data['replacement']) {
                         error = 'Es ist noch keine Bestattung ausgewählt!'
-                        if (this.myService.funerals.length == 0)
+                        if (this.myService.funerals.length === 0)
                             error += ' Dem Gottesdienst sind keine Bestattungen zugeordnet!'
                     } else {
-                        t += ' (' + replacerObject.buried_name + ')'
+                        t += ' (' + replacerObject?.buried_name + ')'
                     }
                     break
                 case 'baptism':
                     t += 'für eine Taufe'
-                    if (!item.data.replacement) {
+                    if (!item.data['replacement']) {
                         3
                         error = 'Es ist noch keine Taufe ausgewählt!'
-                        if (this.myService.baptisms.length == 0)
+                        if (this.myService.baptisms.length === 0)
                             error += ' Dem Gottesdienst sind keine Taufen zugeordnet!'
                     } else {
-                        t += ' (' + replacerObject.candidate_name + ')'
+                        t += ' (' + replacerObject?.candidate_name + ')'
                     }
                     break
                 case 'wedding':
                     t += 'für eine Trauung'
-                    if (!item.data.replacement) {
+                    if (!item.data['replacement']) {
                         error = 'Es ist noch keine Trauung ausgewählt!'
-                        if (this.myService.weddings.length == 0)
+                        if (this.myService.weddings.length === 0)
                             error += ' Dem Gottesdienst sind keine Trauungen zugeordnet!'
                     } else {
                         t +=
                             ' (' +
-                            replacerObject.spouse1_name +
+                            replacerObject?.spouse1_name +
                             ' / ' +
-                            replacerObject.spouse2_name +
+                            replacerObject?.spouse2_name +
                             ')'
                     }
                     break
@@ -930,62 +1123,67 @@ export default {
             t += ' angepasst.' + (error ? ' ' + error : '')
             return t
         },
+        /**
+         * Ermittelt die CSS-Klasse für den Platzhalter-Ersetzer.
+         *
+         * @param {import('../Types/LiturgyEditorTypes').LiturgyItem} item Ablaufelement.
+         * @returns {string} CSS-Klasse.
+         */
         dataReplacerClass(item) {
             if (!item.data.needs_replacement) return ''
-            if (!item.data.replacement) return 'badge-danger'
+            if (!item.data['replacement']) return 'badge-danger'
             return 'badge-success'
         },
+        /**
+         * Scrollt zu einem Referenz-element in der Ansicht.
+         *
+         * @param {string} refId Name der Referenz.
+         * @returns {void}
+         */
         scrollToRef(refId) {
             this.$nextTick(function () {
-                let el = this.$refs[refId].$el
-                if (undefined == el) return
+                const ref = /** @type {{ $el?: HTMLElement } | undefined} */ (
+                    /** @type {unknown} */ (this.$refs[refId])
+                )
+                const el = ref?.$el
+                if (!el) return
                 window.scrollTo(el.offsetLeft, el.offsetTop)
             })
         },
+        /**
+         * Verwirft die Bearbeitung eines Elements oder Abschnitts.
+         *
+         * @param {import('../Types/LiturgyEditorTypes').LiturgyItem | import('../Types/LiturgyEditorTypes').LiturgyBlock} item Element oder Abschnitt.
+         * @param {number} blockIndex Index des Abschnitts.
+         * @param {number | null} itemIndex Index des Elements, oder null für Abschnitte.
+         * @returns {void}
+         */
         cancelEditing(item, blockIndex, itemIndex = null) {
-            if (item.data && undefined == item.data.responsible) item.data.responsible = []
             if (null !== itemIndex) {
-                this.blocks[blockIndex].items[itemIndex] = item
-                this.blocks[blockIndex].items[itemIndex].editing = false
+                const editedItem =
+                    /** @type {import('../Types/LiturgyEditorTypes').LiturgyItem} */ (
+                        /** @type {unknown} */ (item)
+                    )
+                if (
+                    editedItem.data.responsible === undefined ||
+                    editedItem.data.responsible === null
+                )
+                    editedItem.data.responsible = []
+                const block = /** @type {LiturgyBlock} */ (this.blocks[blockIndex])
+                block.items[itemIndex] = editedItem
+                editedItem.editing = false
             } else {
-                this.blocks[blockIndex] = item
+                const editedBlock =
+                    /** @type {import('../Types/LiturgyEditorTypes').LiturgyBlock} */ (
+                        /** @type {unknown} */ (item)
+                    )
+                this.blocks[blockIndex] = editedBlock
                 this.blocks[blockIndex].editing = false
             }
             this.treeState = Math.random().toString(36).substr(2, 9)
             this.$forceUpdate()
             this.focusOff()
         },
-    },
-    watch: {
-        blocks: {
-            handler(blocks) {
-                this.$emit('update-block-count', blocks.length)
-            },
-            immediate: true,
-        },
-    },
-    provide() {
-        const lists = {}
-
-        Object.defineProperty(lists, 'songs', {
-            enumerable: true,
-            get: () => this.songList,
-        })
-        Object.defineProperty(lists, 'texts', {
-            enumerable: true,
-            get: () => this.texts,
-        })
-        Object.defineProperty(lists, 'sermons', {
-            enumerable: true,
-            get: () => this.sermons,
-        })
-        Object.defineProperty(lists, 'ministries', {
-            enumerable: true,
-            get: () => this.ministries,
-        })
-        return {
-            lists,
-        }
     },
 }
 </script>

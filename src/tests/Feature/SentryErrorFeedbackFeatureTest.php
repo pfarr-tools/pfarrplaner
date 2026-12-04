@@ -21,6 +21,8 @@ use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Mockery;
+use Mockery\Expectation;
+use Mockery\MockInterface;
 use RuntimeException;
 use Sentry\SentrySdk;
 use Sentry\State\HubInterface;
@@ -35,9 +37,11 @@ class SentryErrorFeedbackFeatureTest extends TestCase
     {
         $exception = new RuntimeException('Sentry regression test');
         $originalHub = SentrySdk::getCurrentHub();
+        /** @var HubInterface&MockInterface $hub */
         $hub = Mockery::mock(HubInterface::class);
-        $hub->shouldReceive('captureException')
-            ->once()
+        /** @var Expectation $expectation */
+        $expectation = $hub->shouldReceive('captureException');
+        $expectation->once()
             ->with($exception, Mockery::type('Sentry\\EventHint'))
             ->andReturnNull();
 
@@ -119,7 +123,7 @@ class SentryErrorFeedbackFeatureTest extends TestCase
 
         $response->assertRedirect('/__test/500');
         $response->assertSessionHas('feedback_success');
-        Http::assertSent(function ($request) {
+        Http::assertSent(function (\Illuminate\Http\Client\Request $request): bool {
             return $request->url() === 'https://sentry.example/api/0/projects/pfarr-tools/pfarrplaner/user-feedback/'
                 && $request->hasHeader('Authorization', 'Bearer feedback-token')
                 && $request['event_id'] === str_repeat('a', 32)
@@ -148,7 +152,7 @@ class SentryErrorFeedbackFeatureTest extends TestCase
             'Der Kalender konnte nicht geöffnet werden.',
         ));
 
-        Http::assertSent(fn ($request) => $request->url()
+        Http::assertSent(fn (\Illuminate\Http\Client\Request $request): bool => $request->url()
             === 'https://example.invalid/api/0/projects/pfarr-tools/pfarrplaner/user-feedback/');
     }
 

@@ -39,253 +39,299 @@
         <template #navbar-left>
             <button
                 class="btn btn-primary"
-                @click.prevent="saveWedding"
                 title="Speichern"
+                @click.prevent="saveWedding"
             >
-                <span class="d-inline d-md-none mdi mdi-content-save"></span>
+                <span class="d-inline d-md-none mdi mdi-content-save" />
                 <span class="d-none d-md-inline">Speichern</span></button
             >&nbsp;
             <button
                 class="btn btn-danger"
-                @click.prevent="deleteWedding"
                 title="Löschen"
+                @click.prevent="deleteWedding"
             >
-                <span class="d-inline d-md-none mdi mdi-delete"></span>
+                <span class="d-inline d-md-none mdi mdi-delete" />
                 <span class="d-none d-md-inline">Löschen</span>
             </button>
         </template>
         <template #tab-headers>
-            <tab-headers>
-                <tab-header
-                    title="Brautpaar"
+            <TabHeaders>
+                <TabHeader
                     id="home"
+                    title="Brautpaar"
                     :active-tab="activeTab"
                     :is-checked-item="true"
-                    :check-value="permissionChecks()"
+                    :check-value="Number(permissionChecks())"
                 />
-                <tab-header
-                    title="Vorbereitung"
+                <TabHeader
                     id="prep"
+                    title="Vorbereitung"
                     :active-tab="activeTab"
                     :is-checked-item="true"
-                    :check-value="prepChecks()"
+                    :check-value="Number(prepChecks())"
                 />
-                <tab-header
-                    title="Dateien"
+                <TabHeader
                     id="attachments"
+                    title="Dateien"
                     :active-tab="activeTab"
                     :count="myWedding.attachments.length"
                 />
-            </tab-headers>
+            </TabHeaders>
         </template>
-        <tabs>
-            <tab
+        <Tabs>
+            <Tab
                 id="home"
                 :active-tab="activeTab"
             >
                 <div class="row">
                     <div
                         v-for="spouseIndex in [1, 2]"
+                        :key="spouseIndex"
                         class="col-md-6"
                     >
-                        <form-input
+                        <FormInput
+                            :model-value="spouseFields[spouseKey(spouseIndex, 'name')] ?? null"
                             :name="spouseKey(spouseIndex, 'name')"
                             label="Name"
-                            v-model="myWedding[spouseKey(spouseIndex, 'name')]"
+                            @update:model-value="
+                                setSpouseField(spouseKey(spouseIndex, 'name'), $event)
+                            "
                         />
-                        <form-group label="Zu verwendendes Pronomen">
+                        <FormGroup label="Zu verwendendes Pronomen">
                             <div>
                                 <div
-                                    class="form-check-inline"
-                                    v-for="(pronounSet, pronounSetIndex) in pronounSets"
+                                    v-for="pronounSet in typedPronounSets"
                                     :key="'pronouns_' + pronounSet.key"
+                                    class="form-check-inline"
                                 >
                                     <label class="form-check-label">
                                         <input
+                                            v-model="spouseFields['pronoun_set' + spouseIndex]"
                                             type="radio"
                                             class="form-check-input"
-                                            v-model="myWedding['pronoun_set' + spouseIndex]"
                                             :value="pronounSet.key"
                                         />{{ pronounSet.label }}
                                     </label>
                                 </div>
                             </div>
-                        </form-group>
-                        <form-input
+                        </FormGroup>
+                        <FormInput
+                            :model-value="
+                                spouseFields[spouseKey(spouseIndex, 'birth_name')] ?? null
+                            "
                             :name="spouseKey(spouseIndex, 'birth_name')"
                             label="Evtl. Geburtsname"
-                            v-model="myWedding[spouseKey(spouseIndex, 'birth_name')]"
+                            @update:model-value="
+                                setSpouseField(spouseKey(spouseIndex, 'birth_name'), $event)
+                            "
                         />
-                        <form-input
+                        <FormInput
+                            :model-value="spouseFields[spouseKey(spouseIndex, 'phone')] ?? null"
                             :name="spouseKey(spouseIndex, 'phone')"
                             label="Telefon"
-                            v-model="myWedding[spouseKey(spouseIndex, 'phone')]"
+                            @update:model-value="
+                                setSpouseField(spouseKey(spouseIndex, 'phone'), $event)
+                            "
                         />
-                        <form-input
+                        <FormInput
+                            :model-value="spouseFields[spouseKey(spouseIndex, 'email')] ?? null"
                             :name="spouseKey(spouseIndex, 'email')"
                             label="E-Mailadresse"
-                            v-model="myWedding[spouseKey(spouseIndex, 'email')]"
+                            @update:model-value="
+                                setSpouseField(spouseKey(spouseIndex, 'email'), $event)
+                            "
                         />
-                        <form-check
+                        <FormCheck
+                            v-model="spouseFields[spouseKey(spouseIndex, 'needs_dimissorial')]"
                             :name="spouseKey(spouseIndex, 'needs_dimissorial')"
                             label="Dimissoriale benötigt"
-                            v-model="myWedding[spouseKey(spouseIndex, 'needs_dimissorial')]"
                         />
-                        <div v-if="myWedding[spouseKey(spouseIndex, 'needs_dimissorial')]">
-                            <form-input
+                        <div v-if="spouseFields[spouseKey(spouseIndex, 'needs_dimissorial')]">
+                            <FormInput
+                                :model-value="
+                                    spouseFields[spouseKey(spouseIndex, 'dimissorial_issuer')] ??
+                                    null
+                                "
                                 :name="spouseKey(spouseIndex, 'dimissorial_issuer')"
                                 label="Zuständiges Pfarramt"
                                 :is-checked-item="true"
-                                v-model="myWedding[spouseKey(spouseIndex, 'dimissorial_issuer')]"
+                                @update:model-value="
+                                    setSpouseField(
+                                        spouseKey(spouseIndex, 'dimissorial_issuer'),
+                                        $event,
+                                    )
+                                "
                             />
-                            <form-date-picker
+                            <FormDatePicker
+                                :model-value="
+                                    spouseFields[spouseKey(spouseIndex, 'dimissorial_requested')] ??
+                                    null
+                                "
                                 :name="spouseKey(spouseIndex, 'dimissorial_requested')"
-                                v-model="myWedding[spouseKey(spouseIndex, 'dimissorial_requested')]"
                                 :is-checked-item="true"
                                 label="Dimissoriale beantragt am"
+                                @update:model-value="
+                                    setSpouseField(
+                                        spouseKey(spouseIndex, 'dimissorial_requested'),
+                                        $event,
+                                    )
+                                "
                             />
-                            <form-date-picker
+                            <FormDatePicker
+                                :model-value="
+                                    spouseFields[spouseKey(spouseIndex, 'dimissorial_received')] ??
+                                    null
+                                "
                                 :name="spouseKey(spouseIndex, 'dimissorial_received')"
-                                v-model="myWedding[spouseKey(spouseIndex, 'dimissorial_received')]"
                                 :is-checked-item="true"
                                 label="Dimissoriale erhalten am"
+                                @update:model-value="
+                                    setSpouseField(
+                                        spouseKey(spouseIndex, 'dimissorial_received'),
+                                        $event,
+                                    )
+                                "
                             />
                             <div>
-                                <dimissorial-url
-                                    :url="myWedding['spouse' + spouseIndex + 'DimissorialUrl']"
-                                />
+                                <DimissorialUrl :url="dimissorialUrl(spouseIndex)" />
                             </div>
                         </div>
                     </div>
                 </div>
                 <fieldset>
                     <legend>Genehmigung</legend>
-                    <form-selectize
-                        name="needs_permission"
+                    <FormSelectize
                         v-model="permissionState"
+                        name="needs_permission"
                         :options="permissionItems"
                         :settings="{ searchField: ['name'] }"
                     />
                     <div
                         v-if="permissionState != 0"
-                        class="row"
                         :key="permissionState"
+                        class="row"
                     >
                         <div class="col-md-6">
-                            <form-date-picker
-                                name="permission_requested"
+                            <FormDatePicker
                                 v-model="myWedding.permission_requested"
+                                name="permission_requested"
                                 :is-checked-item="true"
                                 label="Genehmigung beantragt"
                             />
                         </div>
                         <div class="col-md-6">
-                            <form-date-picker
-                                name="permission_received"
+                            <FormDatePicker
                                 v-model="myWedding.permission_received"
+                                name="permission_received"
                                 :is-checked-item="true"
                                 label="Genehmigung erhalten"
                             />
                         </div>
                     </div>
                 </fieldset>
-            </tab>
-            <tab
+            </Tab>
+            <Tab
                 id="prep"
                 :active-tab="activeTab"
             >
-                <fake-table
+                <FakeTable
                     :columns="[2, 2, 2, 3, 3]"
-                    :headers="['Datum', 'Uhrzeit', 'Ort', $page.props.labels.pastor, '']"
+                    :headers="['Datum', 'Uhrzeit', 'Ort', labels.pastor, '']"
                     collapsed-header="Bestattung"
                 >
                     <div class="row p-1">
                         <div class="col-md-2">
                             {{ moment(myWedding.service.date).format('DD.MM.YYYY') }}
                         </div>
-                        <div class="col-md-2">{{ myWedding.service.timeText }}</div>
-                        <div class="col-md-2">{{ myWedding.service.locationText }}</div>
+                        <div class="col-md-2">
+                            {{ myWedding.service.timeText }}
+                        </div>
+                        <div class="col-md-2">
+                            {{ myWedding.service.locationText }}
+                        </div>
                         <div class="col-md-3">
-                            <participants :participants="myWedding.service.pastors"></participants>
+                            <Participants :participants="myWedding.service.pastors" />
                         </div>
                         <div class="col-md-3 text-end">
                             <inertia-link
-                                :href="route('service.edit', wedding.service.slug)"
+                                :href="route('service.edit', { service: weddingService.slug })"
                                 title="Gottesdienst bearbeiten"
                                 class="btn btn-light"
                             >
-                                <span class="mdi mdi-pencil"></span>
+                                <span class="mdi mdi-pencil" />
                                 <span class="d-none d-md-inline">Gottesdienst</span>
                             </inertia-link>
                             <inertia-link
-                                :href="route('liturgy.editor', wedding.service.slug)"
+                                :href="route('liturgy.editor', { service: weddingService.slug })"
                                 title="Liturgie bearbeiten"
                                 class="btn btn-light"
                             >
-                                <span class="mdi mdi-view-list"></span>
+                                <span class="mdi mdi-view-list" />
                                 <span class="d-none d-md-inline">Liturgie</span>
                             </inertia-link>
                             <inertia-link
-                                :href="route('service.sermon.editor', wedding.service.slug)"
+                                :href="
+                                    route('service.sermon.editor', { service: weddingService.slug })
+                                "
                                 title="Predigt bearbeiten"
                                 class="btn btn-light"
                             >
-                                <span class="mdi mdi-microphone"></span>
+                                <span class="mdi mdi-microphone" />
                                 <span class="d-none d-md-inline">Predigt</span>
                             </inertia-link>
                         </div>
                     </div>
-                </fake-table>
+                </FakeTable>
                 <hr />
                 <fieldset id="fsPrep">
                     <legend>Traugespräch</legend>
-                    <form-date-picker
+                    <FormDatePicker
+                        v-model="myWedding.appointment"
                         label="Traugespräch"
                         :is-checked-item="true"
                         name="appointment"
-                        v-model="myWedding.appointment"
                         :config="myDateTimePickerConfig"
                     />
-                    <form-bible-reference-input
+                    <FormBibleReferenceInput
+                        v-model="myWedding.text"
                         name="text"
                         label="Trautext"
-                        v-model="myWedding.text"
                         :is-checked-item="true"
                     />
-                    <form-textarea
+                    <FormTextarea
+                        v-model="myWedding.notes"
                         name="notes"
                         label="Notizen aus dem Traugespräch"
-                        v-model="myWedding.notes"
                     />
                 </fieldset>
                 <fieldset>
                     <legend>Trauung</legend>
-                    <form-textarea
+                    <FormTextarea
+                        v-model="myWedding.music"
                         name="music"
                         label="Musikalische Wünsche"
-                        v-model="myWedding.music"
                     />
-                    <form-input
+                    <FormInput
+                        v-model="myWedding.gift"
                         name="gift"
                         label="Bibel/Buchgabe"
-                        v-model="myWedding.gift"
                     />
-                    <form-textarea
+                    <FormTextarea
+                        v-model="myWedding.flowers"
                         name="flowers"
                         label="Blumenschmuck"
-                        v-model="myWedding.flowers"
                     />
                 </fieldset>
                 <fieldset>
                     <legend>Unterlagen</legend>
-                    <form-group label="Format der Urkunde">
+                    <FormGroup label="Format der Urkunde">
                         <div>
                             <div class="form-check-inline">
                                 <label class="form-check-label">
                                     <input
+                                        v-model="myWedding.docs_format"
                                         type="radio"
                                         class="form-check-input"
-                                        v-model="myWedding.docs_format"
                                         value="0"
                                     />
                                     Urkunde klein (für Familienstammbuch)
@@ -294,16 +340,16 @@
                             <div class="form-check-inline">
                                 <label class="form-check-label">
                                     <input
+                                        v-model="myWedding.docs_format"
                                         type="radio"
                                         class="form-check-input"
-                                        v-model="myWedding.docs_format"
                                         value="1"
                                     />
                                     Urkunde A4
                                 </label>
                             </div>
                         </div>
-                    </form-group>
+                    </FormGroup>
                     <div
                         v-if="!hasRegistrationForm"
                         class="mb-3"
@@ -313,33 +359,33 @@
                             hier hochladen:
                         </p>
                         <form-file-uploader
+                            v-model="myWedding.attachments"
                             :single="true"
                             :parent="myWedding"
-                            :upload-route="route('wedding.attach', this.myWedding.id)"
+                            :upload-route="route('wedding.attach', { wedding: myWedding.id })"
                             title="Anmeldeformular"
-                            v-model="myWedding.attachments"
                         />
                     </div>
                     <div v-else>
-                        <checked-process-item
-                            check="1"
+                        <CheckedProcessItem
+                            :check="true"
                             positive="Anmeldedaten aufgenommen und Anmeldeformular erstellt"
                         />
-                        <form-check
-                            label="Anmeldung unterschrieben"
+                        <FormCheck
                             v-model="myWedding.signed"
+                            label="Anmeldung unterschrieben"
                             name="signed"
                             :is-checked-item="true"
                         />
-                        <form-check
-                            label="Urkunden erstellt"
+                        <FormCheck
                             v-model="myWedding.docs_ready"
+                            label="Urkunden erstellt"
                             name="ready"
                             :is-checked-item="true"
                         />
-                        <form-input
-                            label="Urkunden hinterlegt"
+                        <FormInput
                             v-model="myWedding.docs_where"
+                            label="Urkunden hinterlegt"
                             name="docs_where"
                             class="mt-3"
                             help="Wo sind die Unterlagen hinterlegt?"
@@ -347,32 +393,32 @@
                         />
                     </div>
 
-                    <form-check
+                    <FormCheck
+                        v-model="myWedding.processed"
                         name="processed"
                         label="Kirchenbucheintrag abgeschlossen"
-                        v-model="myWedding.processed"
                         is-checked-item
                     />
                 </fieldset>
-            </tab>
-            <tab
+            </Tab>
+            <Tab
                 id="attachments"
                 :active-tab="activeTab"
             >
                 <fieldset>
                     <legend>Angehängte Dateien</legend>
-                    <attachment-list
+                    <AttachmentList
+                        :key="myWedding.attachments.length"
                         v-model="myWedding.attachments"
                         delete-route-name="wedding.detach"
                         :parent-object="myWedding"
                         parent-type="wedding"
-                        :upload-route="route('wedding.attach', myWedding.id)"
+                        :upload-route="route('wedding.attach', { wedding: myWedding.id })"
                         chunk-upload-route="/api/attachment-uploads"
                         :chunk-target="{
                             target_type: 'App\\Models\\Rites\\Wedding',
                             target_id: myWedding.id,
                         }"
-                        :key="myWedding.attachments.length"
                     />
                 </fieldset>
                 <fieldset>
@@ -384,8 +430,8 @@
                         >
                     </div>
                 </fieldset>
-            </tab>
-        </tabs>
+            </Tab>
+        </Tabs>
     </admin-layout>
 </template>
 
@@ -394,23 +440,22 @@ import { useForm } from '@inertiajs/vue3'
 import __ from 'lodash'
 import AutoSaveNotice from '../../components/RiteEditors/AutoSaveNotice.vue'
 import { clearRiteDraft, getRiteDraft, saveRiteDraft } from '../../helpers/riteAutoSave'
-import Tab from '../../components/Ui/tabs/tab'
-import Tabs from '../../components/Ui/tabs/tabs'
-import TabHeaders from '../../components/Ui/tabs/tabHeaders'
-import TabHeader from '../../components/Ui/tabs/tabHeader'
-import FormInput from '../../components/Ui/forms/FormInput'
-import FormGroup from '../../components/Ui/forms/FormGroup'
-import AttachmentList from '../../components/Ui/elements/AttachmentList'
-import FormCheck from '../../components/Ui/forms/FormCheck'
-import FormTextarea from '../../components/Ui/forms/FormTextarea'
-import CheckedProcessItem from '../../components/Ui/elements/CheckedProcessItem'
-import FormDatePicker from '../../components/Ui/forms/FormDatePicker'
-import FormRadioGroup from '../../components/Ui/forms/FormRadioGroup'
-import FormSelectize from '../../components/Ui/forms/FormSelectize'
-import DimissorialUrl from '../../components/RiteEditors/DimissorialUrl'
-import FormBibleReferenceInput from '../../components/Ui/forms/FormBibleReferenceInput'
-import FakeTable from '../../components/Ui/FakeTable'
-import Participants from '../../components/Calendar/Service/Participants'
+import Tab from '../../components/Ui/tabs/tab.vue'
+import Tabs from '../../components/Ui/tabs/tabs.vue'
+import TabHeaders from '../../components/Ui/tabs/tabHeaders.vue'
+import TabHeader from '../../components/Ui/tabs/tabHeader.vue'
+import FormInput from '../../components/Ui/forms/FormInput.vue'
+import FormGroup from '../../components/Ui/forms/FormGroup.vue'
+import AttachmentList from '../../components/Ui/elements/AttachmentList.vue'
+import FormCheck from '../../components/Ui/forms/FormCheck.vue'
+import FormTextarea from '../../components/Ui/forms/FormTextarea.vue'
+import CheckedProcessItem from '../../components/Ui/elements/CheckedProcessItem.vue'
+import FormDatePicker from '../../components/Ui/forms/FormDatePicker.vue'
+import FormSelectize from '../../components/Ui/forms/FormSelectize.vue'
+import DimissorialUrl from '../../components/RiteEditors/DimissorialUrl.vue'
+import FormBibleReferenceInput from '../../components/Ui/forms/FormBibleReferenceInput.vue'
+import FakeTable from '../../components/Ui/FakeTable.vue'
+import Participants from '../../components/Calendar/Service/Participants.vue'
 
 /**
  * Formats a date value for the wedding form.
@@ -435,9 +480,10 @@ function formatDateTimeValue(value) {
 }
 
 /**
- * Prepares a wedding record for editing.
- * @param {Object} wedding Wedding record.
- * @returns {Object} Formatted wedding form data.
+ * Bereitet eine Trauung für die Bearbeitung vor.
+ *
+ * @param {import('./Types/RiteTypes').WeddingFormData} wedding Trauungseintrag.
+ * @returns {import('./Types/RiteTypes').WeddingFormData} Aufbereitete Formulardaten.
  */
 function formatWeddingForForm(wedding) {
     const formData = __.cloneDeep(wedding)
@@ -445,6 +491,7 @@ function formatWeddingForForm(wedding) {
     formData.docs_format = formData.docs_format || 0
     formData.needs_permission = formData.needs_permission || 0
     formData.appointment = formatDateTimeValue(formData.appointment)
+    const fields = /** @type {Record<string, unknown>} */ (/** @type {unknown} */ (formData))
     ;[
         'permission_requested',
         'permission_received',
@@ -455,7 +502,7 @@ function formatWeddingForForm(wedding) {
         'spouse1_dob',
         'spouse2_dob',
     ].forEach((item) => {
-        formData[item] = formatDateValue(formData[item])
+        fields[item] = formatDateValue(fields[item])
     })
 
     return formData
@@ -470,7 +517,6 @@ export default {
         FormBibleReferenceInput,
         DimissorialUrl,
         FormSelectize,
-        FormRadioGroup,
         FormDatePicker,
         CheckedProcessItem,
         FormTextarea,
@@ -483,28 +529,43 @@ export default {
         TabHeaders,
         Tabs,
     },
-    computed: {
-        autoSaveSnapshot() {
-            return JSON.stringify(this.prepareWeddingForm())
+    props: {
+        wedding: {
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
+            type: Object,
+            /** Liefert ein leeres Objekt als Standardwert. */
+            default: () => ({}),
         },
-        hasRegistrationForm() {
-            var found = false
-            this.myWedding.attachments.forEach((attachment) => {
-                found = found || attachment.title == 'Anmeldeformular'
-            })
-            return found
+        tab: {
+            /** @type {import('vue').PropType<string | null>} */
+            type: String,
+            default: '',
+        },
+        pronounSets: {
+            /** @type { import('vue').PropType<unknown[]> } */
+            type: Array,
+            /** Liefert eine leere Liste als Standardwert. */
+            default: () => [],
         },
     },
-    props: ['wedding', 'tab', 'pronounSets'],
     data() {
-        const myWedding = useForm(formatWeddingForForm(this.wedding))
-        const autoSaveDraft = getRiteDraft('weddings', this.wedding.id)
+        const myWedding = useForm(
+            formatWeddingForForm(
+                /** @type {import('./Types/RiteTypes').WeddingFormData} */ (
+                    /** @type {unknown} */ (this.wedding)
+                ),
+            ),
+        )
+        const autoSaveDraft =
+            /** @type {import('./Types/RiteTypes').RiteDraft<import('./Types/RiteTypes').WeddingFormData> | null} */ (
+                getRiteDraft('weddings', /** @type {string | number} */ (this.wedding['id']))
+            )
 
         return {
             myWedding: myWedding,
             autoSaveDraft,
             autoSaveDraftHandled: !autoSaveDraft,
-            autoSaveTimer: null,
+            autoSaveTimer: /** @type {number | null} */ (null),
             autoSavePending: false,
             autoSaveQueued: false,
             autoSaveStatus: '',
@@ -537,6 +598,62 @@ export default {
             ],
         }
     },
+    computed: {
+        /**
+         * Liefert die Fürwort-Sets mit konkretem Elementtyp.
+         *
+         * @returns {import('./Types/RiteTypes').PronounSet[]} Fürwort-Sets.
+         */
+        typedPronounSets() {
+            return /** @type {import('./Types/RiteTypes').PronounSet[]} */ (
+                /** @type {unknown} */ (this.pronounSets)
+            )
+        },
+        /**
+         * Liefert den Gottesdienst der Trauung einschließlich seines Slugs.
+         *
+         * @returns {{ slug: string }} Gottesdienst der Trauung.
+         */
+        weddingService() {
+            return /** @type {{ slug: string }} */ (
+                /** @type {unknown} */ (this.wedding['service'])
+            )
+        },
+        autoSaveSnapshot() {
+            return JSON.stringify(this.prepareWeddingForm())
+        },
+        /**
+         * Ermöglicht den dynamischen Zugriff auf die Felder der Ehepartner:innen.
+         *
+         * @returns {Record<string, string | number | null>} Formulardaten als Schlüssel-Wert-Zuordnung.
+         */
+        spouseFields() {
+            return /** @type {Record<string, string | number | null>} */ (
+                /** @type {unknown} */ (this.myWedding)
+            )
+        },
+        /**
+         * Liefert die Beschriftungen aus den Inertia-Seiten-Props.
+         *
+         * @returns {import('../Inputs/Types/PageTypes').PageLabels} Beschriftungen.
+         */
+        labels() {
+            const pageProps = /** @type {import('../Inputs/Types/PageTypes').PageProps} */ (
+                /** @type {unknown} */ (this.$page.props)
+            )
+            return pageProps.labels
+        },
+        hasRegistrationForm() {
+            let found = false
+            const attachments = /** @type {import('./Types/RiteTypes').RiteAttachment[]} */ (
+                this.myWedding.attachments
+            )
+            attachments.forEach((attachment) => {
+                found = found || attachment.title === 'Anmeldeformular'
+            })
+            return found
+        },
+    },
     watch: {
         autoSaveSnapshot(snapshot) {
             this.queueAutoSave(snapshot)
@@ -547,15 +664,27 @@ export default {
     },
     beforeUnmount() {
         window.removeEventListener('online', this.retryAutoSave)
-        window.clearTimeout(this.autoSaveTimer)
+        if (this.autoSaveTimer !== null) window.clearTimeout(this.autoSaveTimer)
         if (this.hasUnsavedChanges) this.persistAutoSaveDraft(this.autoSaveSnapshot)
     },
     methods: {
+        /**
+         * Speichert einen Formular-Snapshot lokal als Entwurf.
+         *
+         * @param {string} snapshot Serialisierte Formulardaten.
+         * @returns {void}
+         */
         persistAutoSaveDraft(snapshot) {
             const data = JSON.parse(snapshot)
             saveRiteDraft('weddings', this.myWedding.id, data)
             this.autoSaveDraft = { data, updatedAt: new Date().toISOString() }
         },
+        /**
+         * Veranlasst das entprellte Speichern eines Formular-Snapshots.
+         *
+         * @param {string} snapshot Serialisierte Formulardaten.
+         * @returns {void}
+         */
         queueAutoSave(snapshot) {
             if (!this.autoSaveDraftHandled) return
             this.hasUnsavedChanges = true
@@ -566,9 +695,15 @@ export default {
                 return
             }
             this.autoSaveStatus = 'Änderungen werden gespeichert …'
-            window.clearTimeout(this.autoSaveTimer)
+            if (this.autoSaveTimer !== null) window.clearTimeout(this.autoSaveTimer)
             this.autoSaveTimer = window.setTimeout(() => this.syncAutoSave(snapshot), 1000)
         },
+        /**
+         * Synchronisiert einen Formular-Snapshot mit dem Server.
+         *
+         * @param {string} snapshot Serialisierte Formulardaten.
+         * @returns {Promise<void>}
+         */
         async syncAutoSave(snapshot) {
             if (this.autoSavePending) {
                 this.autoSaveQueued = true
@@ -577,7 +712,7 @@ export default {
             this.autoSavePending = true
             try {
                 await window.axios.patch(
-                    window.route('weddings.update', this.myWedding.id),
+                    window.route('weddings.update', { modelId: this.myWedding.id }),
                     {
                         ...JSON.parse(snapshot),
                         _autosave: true,
@@ -592,7 +727,8 @@ export default {
             } catch (error) {
                 this.autoSaveStatus =
                     'Änderungen sind auf diesem Gerät gesichert; Synchronisierung fehlgeschlagen.'
-                if (!error.response && window.navigator.onLine) {
+                const requestError = /** @type {{ response?: unknown }} */ (error)
+                if (!requestError.response && window.navigator.onLine) {
                     this.autoSaveTimer = window.setTimeout(
                         () => this.syncAutoSave(this.autoSaveSnapshot),
                         5000,
@@ -606,10 +742,20 @@ export default {
                 }
             }
         },
+        /**
+         * Versucht einen lokalen Entwurf erneut zu synchronisieren.
+         *
+         * @returns {void}
+         */
         retryAutoSave() {
             if (!this.autoSaveDraftHandled || !this.autoSaveDraft) return
             this.syncAutoSave(JSON.stringify(this.autoSaveDraft.data))
         },
+        /**
+         * Stellt einen lokal gespeicherten Entwurf wieder her.
+         *
+         * @returns {void}
+         */
         restoreAutoSaveDraft() {
             if (!this.autoSaveDraft) return
             this.autoSaveDraftHandled = true
@@ -617,13 +763,24 @@ export default {
                 ...this.myWedding.data(),
                 ...this.autoSaveDraft.data,
             })
+            const form = /** @type {Record<string, unknown>} */ (
+                /** @type {unknown} */ (this.myWedding)
+            )
+            const source = /** @type {Record<string, unknown>} */ (
+                /** @type {unknown} */ (restored)
+            )
             Object.keys(restored).forEach((key) => {
-                if (!['id', 'attachments'].includes(key)) this.myWedding[key] = restored[key]
+                if (!['id', 'attachments'].includes(key)) form[key] = source[key]
             })
             this.permissionState = restored.needs_permission || 0
             this.myWedding.clearErrors()
             this.autoSaveStatus = 'Entwurf wiederhergestellt.'
         },
+        /**
+         * Verwirft einen lokal gespeicherten Entwurf.
+         *
+         * @returns {void}
+         */
         discardAutoSaveDraft() {
             if (this.autoSaveDraft) {
                 clearRiteDraft(
@@ -647,27 +804,70 @@ export default {
             )
         },
         permissionChecks() {
-            var check = true
+            let check = true
             if (this.myWedding.spouse1_needs_dimissorial)
-                check = check && this.myWedding.spouse1_dimissorial_received
+                check = check && Boolean(this.myWedding.spouse1_dimissorial_received)
             if (this.myWedding.spouse2_needs_dimissorial)
-                check = check && this.myWedding.spouse2_dimissorial_received
-            if (this.permissionState != 0) check = check && this.myWedding.permission_received
+                check = check && Boolean(this.myWedding.spouse2_dimissorial_received)
+            if (Number(this.permissionState) !== 0)
+                check = check && Boolean(this.myWedding.permission_received)
             return check
         },
+        /**
+         * Bildet den Anzeigenamen einer Ehepartner:in.
+         *
+         * @param {number} index Nummer der Ehepartner:in.
+         * @returns {string} Anzeigename.
+         */
         spouseName(index) {
-            var name = this.myWedding['spouse' + index + '_name'].split(', ')
+            const name = /** @type {string} */ (
+                this.spouseFields['spouse' + index + '_name']
+            ).split(', ')
             return name[1] + ' ' + name[0]
         },
+        /**
+         * Liefert die Dimissoriale-URL einer Ehepartner:in als Zeichenkette.
+         *
+         * @param {number} index Nummer der Ehepartner:in.
+         * @returns {string | null} Dimissoriale-URL, sofern vorhanden.
+         */
+        dimissorialUrl(index) {
+            const value = this.spouseFields['spouse' + index + 'DimissorialUrl']
+            return typeof value === 'string' ? value : null
+        },
+        /**
+         * Bildet den Formularfeldnamen einer Ehepartner:in.
+         *
+         * @param {number} index Nummer der Ehepartner:in.
+         * @param {string} key Feldname.
+         * @returns {string} Formularfeldname.
+         */
         spouseKey(index, key) {
             return 'spouse' + index + '_' + key
         },
+        /**
+         * Setzt einen Formularwert einer Ehepartner:in.
+         *
+         * @param {string} key Formularfeldname.
+         * @param {string | number | null} value Neuer Feldwert.
+         * @returns {void}
+         */
+        setSpouseField(key, value) {
+            this.spouseFields[key] = value
+        },
+        /**
+         * Bereitet die Formulardaten für das Speichern vor.
+         *
+         * @returns {Record<string, unknown>} Speicherbare Formulardaten.
+         */
         prepareWeddingForm() {
-            const result = {
-                ...__.cloneDeep(this.myWedding.data()),
-                needs_permission: this.permissionState,
-                service: this.myWedding.service.id,
-            }
+            const result = /** @type {Record<string, unknown>} */ (
+                /** @type {unknown} */ ({
+                    ...__.cloneDeep(this.myWedding.data()),
+                    needs_permission: this.permissionState,
+                    service: this.myWedding.service.id,
+                })
+            )
 
             ;[
                 'permission_requested',
@@ -681,14 +881,14 @@ export default {
             ].forEach((item) => {
                 result[item] = formatDateValue(result[item])
             })
-            result.appointment = formatDateTimeValue(result.appointment)
+            result['appointment'] = formatDateTimeValue(result['appointment'])
 
             return result
         },
         saveWedding() {
             this.myWedding
                 .transform(() => this.prepareWeddingForm())
-                .patch(route('weddings.update', this.myWedding.id), {
+                .patch(route('weddings.update', { modelId: this.myWedding.id }), {
                     errorBag: 'updateWedding',
                 })
         },
@@ -699,7 +899,11 @@ export default {
                 )
             )
                 return
-            this.$inertia.delete(route('weddings.destroy', this.myWedding.id), this.myWedding)
+            this.$inertia.delete(route('weddings.destroy', { modelId: this.myWedding.id }), {
+                data: /** @type {import('@inertiajs/core').RequestPayload} */ (
+                    /** @type {unknown} */ (this.myWedding.data())
+                ),
+            })
         },
     },
 }

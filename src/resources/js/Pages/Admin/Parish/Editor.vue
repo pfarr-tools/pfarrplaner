@@ -28,100 +28,124 @@
 
 <template>
     <admin-layout :title="(parish.name || 'Neues Pfarramt') + ' bearbeiten'">
-        <template v-slot:navbar-left>
-            <save-button @click="saveParish" />
-            <nav-button
-                @click="deleteParish"
+        <template #navbar-left>
+            <SaveButton @click="saveParish" />
+            <NavButton
                 title="Pfarramt löschen"
                 class="ms-1"
                 type="danger"
                 icon="mdi mdi-delete"
-                >Löschen</nav-button
+                @click="deleteParish"
             >
+                Löschen
+            </NavButton>
         </template>
-        <form-input
+        <FormInput
+            :model-value="myParish.name ?? null"
             name="name"
             label="Name"
-            v-model="myParish.name"
+            @update:model-value="myParish.name = $event"
         />
-        <form-input
+        <FormInput
+            :model-value="myParish.code ?? null"
             name="code"
             label="Bezeichnung in DaviP"
-            v-model="myParish.code"
+            @update:model-value="myParish.code = $event"
         />
-        <form-input
+        <FormInput
+            :model-value="myParish.congregation_name ?? null"
             name="congregation_name"
             label="Name der Teilkirchengemeinde"
-            v-model="myParish.congregation_name"
             placeholder="Leer lassen, wenn keine Teilkirchengemeinde"
+            @update:model-value="myParish.congregation_name = $event"
         />
-        <form-input
+        <FormInput
+            :model-value="myParish.congregation_url ?? null"
             name="congregation_url"
             label="Link zur Teilkirchengemeinde"
-            v-model="myParish.congregation_url"
             placeholder="Leer lassen, wenn keine Teilkirchengemeinde"
+            @update:model-value="myParish.congregation_url = $event"
         />
-        <form-input
+        <FormInput
+            :model-value="myParish.address ?? null"
             name="address"
             label="Straße"
-            v-model="myParish.address"
+            @update:model-value="myParish.address = $event"
         />
-        <form-input
+        <FormInput
+            :model-value="myParish.zip ?? null"
             name="zip"
             label="Postleitzahl"
-            v-model="myParish.zip"
+            @update:model-value="myParish.zip = $event"
         />
-        <form-input
+        <FormInput
+            :model-value="myParish.city ?? null"
             name="city"
             label="Ort"
-            v-model="myParish.city"
+            @update:model-value="myParish.city = $event"
         />
-        <form-input
+        <FormInput
+            :model-value="myParish.phone ?? null"
             name="phone"
             label="Telefon"
-            v-model="myParish.phone"
+            @update:model-value="myParish.phone = $event"
         />
-        <form-input
+        <FormInput
+            :model-value="myParish.email ?? null"
             name="email"
             label="E-Mailadresse"
-            v-model="myParish.email"
+            @update:model-value="myParish.email = $event"
         />
-        <form-input
+        <FormInput
+            :model-value="myParish.assistant ?? null"
             name="assistant"
             label="Assistenz im Büro"
-            v-model="myParish.assistant"
+            @update:model-value="myParish.assistant = $event"
         />
-        <form-input
+        <FormInput
+            :model-value="myParish.opening_hours ?? null"
             name="opening_hours"
             label="Öffnungszeiten"
-            v-model="myParish.opening_hours"
+            @update:model-value="myParish.opening_hours = $event"
         />
-        <form-textarea
+        <FormTextarea
+            v-model="myParish.csv"
             name="csv"
             label="CSV-formatierte Straßeneinträge aus DaviP"
-            rows="15"
-            v-model="myParish.csv"
+            :rows="15"
         />
     </admin-layout>
 </template>
 
 <script>
-import SaveButton from '../../../components/Ui/buttons/SaveButton'
-import NavButton from '../../../components/Ui/buttons/NavButton'
-import FormInput from '../../../components/Ui/forms/FormInput'
-import FormSelectize from '../../../components/Ui/forms/FormSelectize'
-import FormTextarea from '../../../components/Ui/forms/FormTextarea'
+import SaveButton from '../../../components/Ui/buttons/SaveButton.vue'
+import NavButton from '../../../components/Ui/buttons/NavButton.vue'
+import FormInput from '../../../components/Ui/forms/FormInput.vue'
+import FormTextarea from '../../../components/Ui/forms/FormTextarea.vue'
 export default {
     name: 'ParishEditor',
-    components: { FormTextarea, FormSelectize, FormInput, NavButton, SaveButton },
+    components: { FormTextarea, FormInput, NavButton, SaveButton },
     props: {
-        parish: Object,
-        cities: Array,
+        parish: {
+            /** @type {import('vue').PropType<import('./ParishTypes').Parish>} */
+            type: Object,
+            required: true,
+        },
+        cities: {
+            /** @type {import('vue').PropType<Array<{ id: number | string, name: string }>>} */
+            type: Array,
+
+            /**
+             * Standardwert für die Liste der Gemeinden.
+             */
+            default: () => [],
+        },
     },
     data() {
-        let myParish = this.parish
+        /** @type {import('./ParishTypes').Parish} */
+        const myParish = this.parish
 
-        myParish.owningCity = myParish.city_id
+        myParish.owningCity = myParish.city_id ?? null
         myParish.csv = myParish.csv || ''
         return {
             myParish,
@@ -131,14 +155,14 @@ export default {
         saveParish() {
             console.log(this.myParish)
             if (this.myParish.id) {
-                this.$inertia.patch(route('admin.parish.update', this.myParish.id), this.myParish)
+                this.$inertia.patch(route('admin.parish.update', [this.myParish.id]), this.myParish)
             } else {
                 this.$inertia.post(route('admin.parishes.store'), this.myParish)
             }
         },
         deleteParish() {
             if (!confirm('Willst du dieses Pfarramt wirklich löschen?')) return
-            this.$inertia.delete(route('admin.parish.destroy', this.myParish.id))
+            this.$inertia.delete(route('admin.parish.destroy', [this.myParish.id]))
         },
     },
 }

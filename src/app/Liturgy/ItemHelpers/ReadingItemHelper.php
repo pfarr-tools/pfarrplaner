@@ -34,7 +34,11 @@ use App\Documents\Word\DefaultWordDocument;
 use App\Liturgy\Bible\BibleText;
 use App\Liturgy\Bible\ReferenceParser;
 use App\Models\Liturgy\Item;
+use App\Support\SafeHtmlText;
 
+/**
+ * Prepares scripture readings for public and printed liturgy output.
+ */
 class ReadingItemHelper extends AbstractItemHelper
 {
     /**
@@ -71,7 +75,7 @@ class ReadingItemHelper extends AbstractItemHelper
     /**
      * Liefert den Bibeltext der Schriftlesung als Abschnitte mit Versen.
      *
-     * @return array<int, array<string, mixed>> Abschnitte mit je einem text-Eintrag.
+     * @return list<array<string, mixed>> Abschnitte mit je einem text-Eintrag.
      */
     public function getText(): array
     {
@@ -95,7 +99,7 @@ class ReadingItemHelper extends AbstractItemHelper
         if ($this->reference['version'] == 'Eigener Text') {
             $customText = $this->item->data['customText'] ?? '';
 
-            return is_scalar($customText) ? (string) $customText : '';
+            return SafeHtmlText::withLineBreaks(is_scalar($customText) ? (string) $customText : '')->toHtml();
         }
         $bibleText = (new BibleText($this->reference['version']))->get($this->reference);
         $text = '';
@@ -110,8 +114,8 @@ class ReadingItemHelper extends AbstractItemHelper
                 }
                 $verseNumber = $verse['verse'] ?? '';
                 $verseText = $verse['text'] ?? '';
-                $text .= '<sup>'.(is_scalar($verseNumber) ? (string) $verseNumber : '')
-                    .'</sup> '.(is_scalar($verseText) ? (string) $verseText : '');
+                $text .= '<sup>'.e(is_scalar($verseNumber) ? (string) $verseNumber : '')
+                    .'</sup> '.e(is_scalar($verseText) ? (string) $verseText : '');
             }
         }
 
@@ -135,7 +139,7 @@ class ReadingItemHelper extends AbstractItemHelper
         }
         /** @var array{styles: array{paragraphs: array{default: array{spaceAfter: int}}}} $docConfig */
         $docConfig = $doc->getConfig();
-        if ($this->reference['versionCopyrights']) {
+        if ($this->reference['versionCopyrights'] !== '') {
             $doc->renderNormalText(
                 $this->reference['versionCopyrights'],
                 ['size' => 8],
@@ -145,7 +149,7 @@ class ReadingItemHelper extends AbstractItemHelper
 
         // Include intro to reading?
         $intro = $includeIntro ? ($this->item->data['intro'] ?? '') : '';
-        if (is_scalar($intro) && $intro) {
+        if (is_scalar($intro) && (bool) $intro) {
             foreach (explode("\n", (string) $intro) as $line) {
                 $doc->renderParagraph(DefaultWordDocument::NORMAL, [[$line, ['italic' => true]]]);
             }
@@ -163,7 +167,7 @@ class ReadingItemHelper extends AbstractItemHelper
                 if (! is_array($verse)) {
                     continue;
                 }
-                if ($range['verse'] ?? false) {
+                if ((bool) ($range['verse'] ?? false)) {
                     $verseNumber = $verse['verse'] ?? '';
                     $run[] = [(is_scalar($verseNumber) ? (string) $verseNumber : '').' ', ['superScript' => true]];
                 }

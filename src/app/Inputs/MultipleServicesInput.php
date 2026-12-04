@@ -54,6 +54,11 @@ class MultipleServicesInput extends AbstractInput
 
     public $description = 'Eine ganze Reihe von Gottesdiensten auf einmal anlegen';
 
+    /**
+     * Prüft, ob der angemeldete Benutzer mehrere Gottesdienste auf einmal anlegen darf.
+     *
+     * @return bool Wahr bei Vorhandensein der Berechtigung `gd-bearbeiten`.
+     */
     public function canEdit(): bool
     {
         return Auth::user()?->can('gd-bearbeiten') ?? false;
@@ -68,7 +73,7 @@ class MultipleServicesInput extends AbstractInput
         $user = Auth::user();
         abort_unless($user !== null, 403);
         foreach ($user->writableCities as $city) {
-            if ($city->konfiapp_apikey) {
+            if (is_string($city->konfiapp_apikey) && $city->konfiapp_apikey !== '') {
                 $konfiApp = new KonfiAppIntegration($city->konfiapp_apikey);
                 $eventTypes[$city->id] = [
                     'types' => $konfiApp->listEventTypes(),
@@ -129,7 +134,7 @@ class MultipleServicesInput extends AbstractInput
                 ->first();
 
             $service = null;
-            if (! $existing) {
+            if ($existing === null) {
                 $service = [
                     'date' => $date,
                     'location_id' => $serviceData['location'],
@@ -146,12 +151,12 @@ class MultipleServicesInput extends AbstractInput
                 ];
 
                 // check KonfiApp event types
-                if (($data['eventType'] ?? null) && $city->konfiapp_apikey) {
+                if (($data['eventType'] ?? null) !== null && is_string($city->konfiapp_apikey) && $city->konfiapp_apikey !== '') {
                     $service['konfiapp_event_type'] = $data['eventType'];
                 }
                 $serviceRecords[] = $serviceModel = Service::create($service);
 
-                if (($data['eventType'] ?? null) && $city->konfiapp_apikey) {
+                if (($data['eventType'] ?? null) !== null && is_string($city->konfiapp_apikey) && $city->konfiapp_apikey !== '') {
                     $konfiApp = new KonfiAppIntegration($city->konfiapp_apikey);
                     $serviceModel->update(['konfiapp_event_qr' => $konfiApp->createQRCode($serviceModel)]);
                 }
@@ -173,7 +178,7 @@ class MultipleServicesInput extends AbstractInput
             Subscription::send($service, ServiceCreatedMultiple::class, ['services' => $serviceRecords]);
         }
 
-        if ($ctrExisting) {
+        if ($ctrExisting > 0) {
             return redirect()->route('calendar')->with(
                 'warning',
                 sprintf(

@@ -33,6 +33,13 @@ namespace App\Console\Commands\DevBuilder;
 use App\Services\PackageService;
 use Illuminate\Console\Command;
 
+/**
+ * Baut das Online-Handbuch aus den Markdown-Quellen des Repositories.
+ *
+ * Der Befehl erzeugt Versionsangaben und Lizenzseite neu, ordnet Bilddateien
+ * in den Medienordner um, passt Bildverweise an und schreibt die
+ * Inhaltsverzeichnisse in die Handbuchseiten.
+ */
 class BuildManualPages extends Command
 {
     /**
@@ -83,6 +90,14 @@ class BuildManualPages extends Command
         $this->line('Done');
     }
 
+    /**
+     * Schreibt die automatisch erzeugten Versionsangaben in das Benutzerhandbuch.
+     *
+     * Die Datei versionsangaben.md erhält Paketversion, Build-Datum, Git-Branch
+     * und Git-Stand sowie die Zusammenfassung der Änderungen.
+     *
+     * @return void Die erzeugte Datei wird neu geschrieben.
+     */
     protected function writeGeneratedFrontMatter()
     {
         $package = PackageService::info();
@@ -236,6 +251,12 @@ class BuildManualPages extends Command
         return trim(implode(PHP_EOL, $output)) ?: 'Für diese Version liegen keine zusammengefassten Änderungen vor.';
     }
 
+    /**
+     * Ersetzt in Handbuchtexten transliterierte Umlaute durch echte Umlaute.
+     *
+     * @param  string  $text  Handbuchtext, der gegebenenfalls Ae, Oe und Ue enthält.
+     * @return string Text mit korrekten deutschen Umlauten.
+     */
     protected function normalizeGermanManualText(string $text): string
     {
         return str_replace(
@@ -259,6 +280,14 @@ class BuildManualPages extends Command
         );
     }
 
+    /**
+     * Liest die Inhaltsverzeichnis-Markierungen aller Handbuchseiten.
+     *
+     * Die gefundenen Nummern, Titel und Dateinamen werden nach der
+     * Versionsnummer sortiert zurückgegeben.
+     *
+     * @return array<int, array{number: string, title: string, file: string}> Einträge des Inhaltsverzeichnisses.
+     */
     protected function getTOC()
     {
         $toc = [];
@@ -285,6 +314,14 @@ class BuildManualPages extends Command
         return $toc;
     }
 
+    /**
+     * Formatiert eine Ebene des Inhaltsverzeichnisses als Markdown-Liste.
+     *
+     * @param  array<int, array{number: string, title: string, file: string}>  $data  Einträge der Ebene.
+     * @param  int  $level  Aktuelle Verschachtelungstiefe.
+     * @param  string  $prefix  Präfix für verschachtelte Nummerierungen.
+     * @return string Markdown-Linien mit Links auf die Handbuchseiten.
+     */
     protected function outputTOCLevel($data, $level = 0, $prefix = '')
     {
         $o = '';
@@ -298,16 +335,31 @@ class BuildManualPages extends Command
         return $o;
     }
 
+    /**
+     * Liefert alle Markdown-Dateien des Benutzerhandbuchs.
+     *
+     * @return array<int, string> Pfade der Handbuchseiten.
+     */
     protected function getAllPages()
     {
         return glob($this->userManualDir().'/*.md');
     }
 
+    /**
+     * Liefert das konfigurierte Stammverzeichnis der Handbücher.
+     *
+     * @return string Verzeichnis ohne abschließenden Schrägstrich.
+     */
     protected function manualRoot(): string
     {
         return rtrim((string) config('manual.root', base_path('manual')), '/');
     }
 
+    /**
+     * Liefert das Verzeichnis des Benutzerhandbuchs.
+     *
+     * @return string Pfad zum Unterordner benutzerhandbuch.
+     */
     protected function userManualDir(): string
     {
         return $this->manualRoot().'/benutzerhandbuch';

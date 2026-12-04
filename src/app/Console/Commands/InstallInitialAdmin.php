@@ -8,6 +8,12 @@ use App\Services\RoleConfigurationSynchronizer;
 use App\Services\RoleService;
 use Illuminate\Console\Command;
 
+/**
+ * Legt den ersten Super-Administrator idempotent an.
+ *
+ * Bereits vorhandene Benutzer werden aktualisiert; zuvor werden die Rollen
+ * aus der Konfiguration synchronisiert.
+ */
 class InstallInitialAdmin extends Command
 {
     protected $signature = 'pfarrplaner:initial-admin
@@ -48,7 +54,7 @@ class InstallInitialAdmin extends Command
         }
 
         $existing = User::query()->where('email', $email)->first();
-        if ($existing) {
+        if ($existing !== null) {
             $this->synchronizer->synchronize();
             $existing->assignRole(RoleService::ROLE_SUPER_ADMIN);
             $this->components->info("Super-Administrator {$email} ist bereits vorhanden.");
@@ -62,6 +68,12 @@ class InstallInitialAdmin extends Command
             'last_name' => $lastName,
             'email' => $email,
         ]);
+
+        if ($user->email === null) {
+            $this->components->error('Der angelegte Administrator hat keine E-Mail-Adresse.');
+
+            return self::FAILURE;
+        }
 
         $this->components->info("Super-Administrator {$user->email} wurde angelegt.");
 

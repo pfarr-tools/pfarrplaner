@@ -1,9 +1,9 @@
 /**
  * Convert configured advertising image cuts into uploader target presets.
  *
- * @param {Object} cuts Configured cut names mapped to [width, height].
- * @param {Function} slugify Function converting a display name to its cut key.
- * @returns {Object[]} Target presets for the shared uploader.
+ * @param {Record<string, [number, number]>} cuts Configured cut names mapped to [width, height].
+ * @param {(value: string) => string} slugify Function converting a display name to its cut key.
+ * @returns {import('./types').AdsImagePreset[]} Target presets for the shared uploader.
  */
 export function createAdsImagePresets(cuts, slugify) {
     return Object.entries(cuts || {}).map(([title, dimensions]) => {

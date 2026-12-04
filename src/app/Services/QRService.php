@@ -30,6 +30,13 @@
 
 namespace App\Services;
 
+/**
+ * Erzeugt QR-Codes über das externe Werkzeug qrencode.
+ *
+ * Der Dienst baut den Aufruf mit maskierten Dateipfaden und schreibt das
+ * PNG in eine temporäre Datei. Der Aufruf setzt ein funktionierendes qrencode
+ * auf dem Server voraus.
+ */
 class QRService
 {
     /**

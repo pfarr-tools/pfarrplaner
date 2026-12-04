@@ -30,10 +30,27 @@
 
 namespace App\Casts;
 
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
 
+/**
+ * Entschlüsselt Datenbankwerte und führt die historisch mehrfach serialisierte Rückgabe auf den Ursprungswert zurück.
+ *
+ * Ältere Datensätze besitzen ein "_____"-Präfix und können mehrfach ineinander serialisiert sein. Beim Lesen
+ * werden diese Reste schrittweise entfernt; beim Schreiben wird der Wert einmal serialisiert und dann
+ * wie gewohnt verschlüsselt abgelegt.
+ */
 class EncryptedSerializedAttribute extends EncryptedAttribute
 {
+    /**
+     * Entschlüsselt den gespeicherten Wert und hebt alle Serialisierungsebenen auf.
+     *
+     * @param  Model  $model  Modell, dessen Attribut umgewandelt wird.
+     * @param  string  $key  Name des Attributs.
+     * @param  mixed  $value  Verschlüsselter Wert aus der Datenbank.
+     * @param  array<string, mixed>  $attributes  Sämtliche Attribute des Modells.
+     * @return mixed Entschlüsselter und deserialisierter Ursprungswert.
+     */
     public function get($model, $key, $value, $attributes)
     {
         $decrypted = parent::get($model, $key, $value, $attributes);
@@ -41,7 +58,7 @@ class EncryptedSerializedAttribute extends EncryptedAttribute
             $decrypted = substr($decrypted, 5);
         }
         while (is_string($decrypted)) {
-            $unserialized = @unserialize($decrypted);
+            $unserialized = @unserialize($decrypted, ['allowed_classes' => false]);
             // unserialize() returns false both on failure and for a serialized false value;
             // only stop if it actually failed (i.e. input wasn't the serialization of false)
             if ($unserialized === false && $decrypted !== 'b:0;') {
@@ -56,6 +73,12 @@ class EncryptedSerializedAttribute extends EncryptedAttribute
         return $decrypted;
     }
 
+    /**
+     * Serialisiert den Wert und verschlüsselt die Serialisierung für die Datenbank.
+     *
+     * @param  mixed  $value  Zu speichernder Ursprungswert.
+     * @return string Verschlüsselte Serialisierung des Werts.
+     */
     public static function encrypt($value)
     {
         return parent::encrypt(serialize($value));

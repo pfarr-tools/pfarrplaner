@@ -41,19 +41,20 @@
 
 use App\Http\Middleware\RejectCalendarFeedToken;
 
-Route::name('api.')->group(function () {
-    Route::group([], base_path('routes/api/Health.php'));
+Route::group(['as' => 'api.'], base_path('routes/api/Health.php'));
 
-    Route::middleware([
+$protectedAttributes = [
+    'as' => 'api.',
+    'middleware' => [
         'auth:sanctum,api',
         RejectCalendarFeedToken::class,
-    ])->group(function () {
-        foreach (glob(base_path('routes/api/*.php')) ?: [] as $file) {
-            if (basename($file) === 'Health.php') {
-                continue;
-            }
+    ],
+];
 
-            Route::group([], $file);
-        }
-    });
-});
+foreach (glob(base_path('routes/api/*.php')) ?: [] as $file) {
+    if (basename($file) === 'Health.php') {
+        continue;
+    }
+
+    Route::group($protectedAttributes, $file);
+}

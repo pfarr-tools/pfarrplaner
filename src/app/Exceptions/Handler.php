@@ -33,15 +33,24 @@ namespace App\Exceptions;
 use App\Models\People\User;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Exceptions\Handler as ExceptionHandler;
+use Illuminate\Http\Request;
 use Illuminate\Routing\Route;
 use Illuminate\Session\TokenMismatchException;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Sentry\SentrySdk;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Throwable;
 
+/**
+ * Zentrale Ausnahmebehandlung der Anwendung.
+ *
+ * Ergänzt Fehler um eine Referenz, protokolliert nicht unterdrückte Ausnahmen und gibt die
+ * von Laravel erzeugte Antwort zurück. HTTP-419-Antworten werden zusätzlich mit Kontext
+ * ohne Cookie-Werte in einen gesonderten Log-Kanal geschrieben.
+ */
 class Handler extends ExceptionHandler
 {
     /**
@@ -71,6 +80,17 @@ class Handler extends ExceptionHandler
      */
     public function register(): void {}
 
+    /**
+     * Rendert eine Ausnahme und protokolliert sie mit einer stabilen Fehlerreferenz.
+     *
+     * Die Referenz wird aus der laufenden Sentry-Sitzung oder als Zufallswert erzeugt und im
+     * Request abgelegt. Bei Status 419 wird zusätzlich ein Eintrag in den Kanal `csrf419`
+     * geschrieben; ein Fehler beim Loggen darf das Rendern nicht verhindern.
+     *
+     * @param  Request  $request  Anfrage, die die Ausnahme ausgelöst hat.
+     * @param  Throwable  $e  Zu rendernde Ausnahme.
+     * @return Response Antwort mit dem Fehlerergebnis.
+     */
     public function render($request, Throwable $e)
     {
         if (! $request->attributes->has('error_reference')) {

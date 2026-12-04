@@ -78,12 +78,13 @@ class ItemUnitTest extends TestCase
         $item->save();
 
         $fresh = Item::find($item->id);
+        $this->assertNotNull($fresh);
         $this->assertEquals($data, $fresh->data);
     }
 
     public function test_data_attribute_returns_empty_array_when_serialized_empty(): void
     {
-        $item = Item::create([
+        $item = Item::forceCreate([
             'liturgy_block_id' => $this->block->id,
             'title' => 'Test-Element',
             'data_type' => 'text',
@@ -91,6 +92,7 @@ class ItemUnitTest extends TestCase
             'sortable' => 1,
         ]);
         $fresh = Item::find($item->id);
+        $this->assertNotNull($fresh);
         $this->assertIsArray($fresh->data);
         $this->assertEmpty($fresh->data);
     }
@@ -103,10 +105,11 @@ class ItemUnitTest extends TestCase
         ]);
 
         $service = $this->block->service;
+        $this->assertNotNull($service);
         $service->participants()->attach($user->id, ['category' => 'Lektor:innen']);
         $service->refresh();
 
-        $item = Item::create([
+        $item = Item::forceCreate([
             'liturgy_block_id' => $this->block->id,
             'title' => 'Test-Element',
             'data_type' => 'text',

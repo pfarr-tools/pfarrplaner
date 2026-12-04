@@ -26,6 +26,8 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+/* global require -- CommonJS-require wird vom Laravel-Mix-Bundler bereitgestellt. */
+
 window._ = require('lodash')
 
 /**
@@ -39,7 +41,9 @@ try {
     //    window.$ = window.jQuery = require('jquery');
 
     require('bootstrap')
-} catch (e) {}
+} catch {
+    // Das Bootstrap-jQuery-Plugin ist optional; die Anwendung läuft auch ohne es.
+}
 
 /**
  * We'll load the axios HTTP library which allows us to easily issue requests
@@ -57,7 +61,7 @@ window.axios.defaults.headers.common['X-Requested-With'] = 'XMLHttpRequest'
  * a simple convenience so we don't have to attach every token manually.
  */
 
-let token = document.head.querySelector('meta[name="csrf-token"]')
+const token = document.head.querySelector('meta[name="csrf-token"]')
 
 if (token) {
     window.axios.defaults.headers.common['X-CSRF-TOKEN'] = token.content

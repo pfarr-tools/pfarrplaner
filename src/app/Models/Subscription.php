@@ -97,15 +97,16 @@ class Subscription extends Model
 
         // queue messages
         foreach ($subscribers as $subscriber) {
-            if (! config('app.dev')) {
-                if ($subscriber->email && filter_var($subscriber->email, FILTER_VALIDATE_EMAIL)) {
+            if (! (bool) config('app.dev')) {
+                if ($subscriber->email !== null && $subscriber->email !== ''
+                    && filter_var($subscriber->email, FILTER_VALIDATE_EMAIL) !== false) {
                     Log::debug('Sending ServiceUpdated to '.$subscriber->email);
                     Mail::to($subscriber)->queue(new $mailClass($subscriber, $service, $originatingUser, $data));
                 } else {
                     Log::debug('User '.$subscriber->fullName().' has no valid email to send ServiceUpdated.');
                 }
             } else {
-                Log::debug('Sending ServiceUpdated to dev@toph.de instead of '.$subscriber->email);
+                Log::debug('Sending ServiceUpdated to dev@toph.de instead of '.($subscriber->email ?? ''));
                 $subscriber->email = 'dev@toph.de';
                 Mail::to($subscriber)->queue(new $mailClass($subscriber, $service, $originatingUser, $data));
             }

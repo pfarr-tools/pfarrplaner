@@ -30,8 +30,8 @@
     <div class="songbook-list">
         <label>Steht in folgenden Liederbüchern:</label>
         <table
-            class="table table-striped table-hover"
             :key="mySongbooks.length"
+            class="table table-striped table-hover"
         >
             <tbody>
                 <tr
@@ -39,18 +39,22 @@
                     :key="`${songbook.id || songbook.pivot?.id || `songbook-${songbookIndex}`}-${editing === songbookIndex ? 'editing' : 'view'}`"
                 >
                     <td
-                        colspan="2"
                         v-if="editing == songbookIndex"
+                        colspan="2"
                     >
-                        <songbook-select
+                        <SongbookSelect
                             :songbooks="allSongbooks"
-                            :model-value="mySongbooks[songbookIndex]"
+                            :model-value="songbook"
                             :pivot="songbook.pivot"
-                            @update:modelValue="updateSongbook(songbookIndex, $event)"
+                            @update:model-value="updateSongbook(songbookIndex, $event)"
                         />
                     </td>
-                    <td v-if="editing != songbookIndex">{{ songbook.code }}</td>
-                    <td v-if="editing != songbookIndex">{{ songbook.name }}</td>
+                    <td v-if="editing != songbookIndex">
+                        {{ songbook.code }}
+                    </td>
+                    <td v-if="editing != songbookIndex">
+                        {{ songbook.name }}
+                    </td>
                     <td v-if="editing != songbookIndex">
                         <div
                             v-if="songbook.pivot.color"
@@ -61,52 +65,54 @@
                                     : ''
                             "
                             :title="songbook.color || ''"
-                        ></div>
+                        />
                     </td>
                     <td>
                         <div v-if="editing == songbookIndex">
-                            <form-input v-model="songbook.pivot.reference" />
+                            <FormInput v-model="songbook.pivot.reference" />
                         </div>
-                        <div v-else>{{ songbook.pivot.reference || '' }}</div>
+                        <div v-else>
+                            {{ songbook.pivot.reference || '' }}
+                        </div>
                     </td>
                     <td v-if="editing == songbookIndex">
-                        <form-selectize
-                            :options="colors"
+                        <FormSelectize
                             v-model="songbook.pivot.color"
+                            :options="colors"
                         />
                     </td>
                     <td class="text-end">
-                        <nav-button
+                        <NavButton
+                            v-if="editing != songbookIndex"
                             icon="mdi mdi-pencil"
                             title="Eintrag bearbeiten"
-                            v-if="editing != songbookIndex"
                             class="btn-sm"
                             force-no-text
                             force-icon
                             @click="editEntry(songbookIndex)"
                         />
-                        <nav-button
+                        <NavButton
+                            v-if="editing != songbookIndex"
                             icon="mdi mdi-delete"
                             title="Eintrag löschen"
-                            v-if="editing != songbookIndex"
                             class="btn-sm"
                             type="danger"
                             force-no-text
                             force-icon
                             @click="deleteEntry(songbookIndex)"
                         />
-                        <nav-button
+                        <NavButton
+                            v-if="allowSplit && editing != songbookIndex && mySongbooks.length > 1"
                             icon="mdi mdi-call-split"
                             title="Eintrag zu neuem Lied umwandeln"
-                            v-if="allowSplit && editing != songbookIndex && mySongbooks.length > 1"
                             class="btn-sm"
                             force-no-text
                             force-icon
                             @click="splitOffEntry(songbook)"
                         />
-                        <nav-button
-                            icon="mdi mdi-check"
+                        <NavButton
                             v-if="editing == songbookIndex"
+                            icon="mdi mdi-check"
                             class="btn-sm"
                             type="success"
                             title="Bestätigen"
@@ -119,44 +125,51 @@
             </tbody>
         </table>
         <hr />
-        <nav-button
+        <NavButton
             icon="mdi mdi-plus"
             title="Eintrag hinzufügen"
             class="btn-sm"
             @click="addEntry"
-            >Eintrag hinzufügen</nav-button
         >
+            Eintrag hinzufügen
+        </NavButton>
     </div>
 </template>
 
 <script>
-import NavButton from '../../../Ui/buttons/NavButton'
-import FormInput from '../../../Ui/forms/FormInput'
-import SongbookSelect from './SongbookSelect'
+import NavButton from '../../../Ui/buttons/NavButton.vue'
+import FormInput from '../../../Ui/forms/FormInput.vue'
+import SongbookSelect from './SongbookSelect.vue'
 import FormSelectize from '../../../Ui/forms/FormSelectize.vue'
+import { typedApi } from '../../Types/ApiClient.js'
 export default {
     name: 'SongbookList',
-    emits: ['update:modelValue'],
     components: { FormSelectize, SongbookSelect, FormInput, NavButton },
-    props: ['modelValue', 'allowSplit'],
-    created() {
-        this.$api()
-            .get(route('api.songbooks.index'))
-            .then((result) => {
-                this.allSongbooks = result.data
-            })
-        this.$api()
-            .get(route('api.songbooks.colors'))
-            .then((result) => {
-                this.colors = result.data
-            })
+    props: {
+        modelValue: {
+            /** @type {import('vue').PropType<import('../../Types/LiturgyEditorTypes').EditableSongbook[]>} */
+            type: Array,
+            /**
+             * Liefert als Standardwert eine leere Gesangbuchliste.
+             */
+            default: () => [],
+        },
+        allowSplit: {
+            type: Boolean,
+            default: false,
+        },
     },
+    emits: ['update:modelValue'],
     data() {
         return {
             editing: -1,
-            mySongbooks: [...(this.modelValue || [])],
-            allSongbooks: [],
-            colors: [],
+            mySongbooks:
+                /** @type {import('../../Types/LiturgyEditorTypes').EditableSongbook[]} */ ([
+                    ...(this.modelValue || []),
+                ]),
+            allSongbooks:
+                /** @type {import('../../Types/LiturgyEditorTypes').EditableSongbook[]} */ ([]),
+            colors: /** @type {string[]} */ ([]),
         }
     },
     watch: {
@@ -169,10 +182,43 @@ export default {
             },
         },
     },
+    /**
+     * Lädt die verfügbaren Gesangbücher und Farben.
+     *
+     * @returns {void}
+     */
+    created() {
+        typedApi(this.$api)()
+            .get(route('api.songbooks.index'))
+            .then((result) => {
+                this.allSongbooks =
+                    /** @type {import('../../Types/LiturgyEditorTypes').EditableSongbook[]} */ (
+                        result.data
+                    )
+            })
+        typedApi(this.$api)()
+            .get(route('api.songbooks.colors'))
+            .then((result) => {
+                this.colors = /** @type {string[]} */ (result.data)
+            })
+    },
     methods: {
+        /**
+         * Schaltet den Bearbeitungsmodus für einen Eintrag um.
+         *
+         * @param {number} songbookIndex Index des Eintrags.
+         * @returns {void}
+         */
         editEntry(songbookIndex) {
             this.editing = songbookIndex
         },
+        /**
+         * Ersetzt einen Eintrag durch die bearbeitete Zuordnung.
+         *
+         * @param {number} songbookIndex Index des Eintrags.
+         * @param {import('../../Types/LiturgyEditorTypes').EditableSongbook} songbook Neue Zuordnung.
+         * @returns {void}
+         */
         updateSongbook(songbookIndex, songbook) {
             this.mySongbooks.splice(songbookIndex, 1, songbook)
             this.$emit('update:modelValue', [...this.mySongbooks])
@@ -181,6 +227,12 @@ export default {
             this.editing = -1
             this.$emit('update:modelValue', [...this.mySongbooks])
         },
+        /**
+         * Löscht einen Eintrag aus der Liste.
+         *
+         * @param {number} songbookIndex Index des Eintrags.
+         * @returns {void}
+         */
         deleteEntry(songbookIndex) {
             this.mySongbooks.splice(songbookIndex, 1)
             this.$emit('update:modelValue', [...this.mySongbooks])
@@ -203,6 +255,12 @@ export default {
             this.editing = this.mySongbooks.length - 1
             this.$emit('update:modelValue', [...this.mySongbooks])
         },
+        /**
+         * Erstellt aus der Zuordnung ein separates Lied.
+         *
+         * @param {import('../../Types/LiturgyEditorTypes').EditableSongbook} songbook Zuordnung.
+         * @returns {void}
+         */
         splitOffEntry(songbook) {
             if (!confirm('Willst du wirklich ein separates Lied aus diesem Eintrag erstellen?'))
                 return

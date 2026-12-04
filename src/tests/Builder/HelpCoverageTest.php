@@ -35,25 +35,33 @@ use Tests\TestCase;
 
 class HelpCoverageTest extends TestCase
 {
-    public function test_all_get_routes_have_help_file()
+    /**
+     * Ensure every named GET route has a matching page in the user manual.
+     */
+    public function test_all_get_routes_have_help_file(): void
     {
+        /** @var array<string, list<\Illuminate\Routing\Route>> $routes */
         $routes = Route::getRoutes()->getRoutesByMethod();
+        /** @var list<string> $routeKeys */
         $routeKeys = [];
+        $manualRoot = config('manual.root');
+        if (! is_string($manualRoot)) {
+            $manualRoot = '';
+        }
         ksort($routes);
-        /** @var \Illuminate\Routing\Route $route */
         foreach ($routes['GET'] as $route) {
             $routeKey = $route->getAction('as');
-            if ($routeKey) {
-                if (! file_exists(config('manual.root').'/benutzerhandbuch/'.$routeKey.'.md')) {
+            if (is_string($routeKey) && $routeKey !== '') {
+                if (! file_exists($manualRoot.'/benutzerhandbuch/'.$routeKey.'.md')) {
                     $routeKeys[] = $routeKey;
                 }
             }
         }
-        if (count($routeKeys)) {
-            $this->output('');
-            $this->output('WARNING: The following routes have no associated page in the manual:');
-            $this->output(implode(', ', $routeKeys));
-            $this->output('');
+        if ($routeKeys !== []) {
+            fwrite(STDERR, PHP_EOL);
+            fwrite(STDERR, 'WARNING: The following routes have no associated page in the manual:'.PHP_EOL);
+            fwrite(STDERR, implode(', ', $routeKeys).PHP_EOL);
+            fwrite(STDERR, PHP_EOL);
         }
         $this->assertCount(0, $routeKeys);
     }

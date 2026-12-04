@@ -17,10 +17,12 @@ use App\Models\People\Team;
 use App\Models\Places\City;
 use App\Services\RoleService;
 use Illuminate\Database\Eloquent\Factories\Factory;
+use Illuminate\Database\Eloquent\Model;
 use Tests\AbstractModelFeatureTest;
 
 class TeamFeatureTest extends AbstractModelFeatureTest
 {
+    /** @var class-string<Team> Modellklasse dieses Feature-Tests. */
     protected $modelClass = Team::class;
 
     private City $city;
@@ -33,12 +35,21 @@ class TeamFeatureTest extends AbstractModelFeatureTest
         $this->testUser->cities()->attach($this->city->id, ['permission' => 'w']);
     }
 
+    /**
+     * Erzeugt Teams mit der für den Test angelegten Stadt.
+     *
+     * @return Factory<Model> Factory für Teams dieser Stadt.
+     */
     protected function factory(): Factory
     {
-        return Team::factory()->state(['city_id' => $this->city->id]);
+        /** @var Factory<Model> $factory Für die Teststadt vorbereitete Team-Factory. */
+        $factory = Team::factory()->state(['city_id' => $this->city->id]);
+
+        return $factory;
     }
 
-    public function test_index_view_works()
+    /** Die Team-Listenansicht wird im City-Editor geprüft und ist hier übersprungen. */
+    public function test_index_view_works(): void
     {
         $this->markTestSkipped('Teams werden im City-Editor als Tab verwaltet.');
     }

@@ -32,6 +32,11 @@ namespace App\Liturgy\SongBeamer;
 
 use ZipArchive;
 
+/**
+ * Basisklasse für Dateien, die in ein SongBeamer-ZIP-Paket geschrieben werden.
+ *
+ * Sie verwaltet den Pfad innerhalb des Archivs und den exportierten Text.
+ */
 abstract class AbstractFile
 {
     /** @var string Path of the file inside the ZIP archive */
@@ -75,6 +80,11 @@ abstract class AbstractFile
         $zipArchive->addFromString($this->pathInZip, $this->toText(), ZipArchive::FL_OVERWRITE);
     }
 
+    /**
+     * Gibt den Pfad der Datei innerhalb des ZIP-Archivs zurück.
+     *
+     * @return string Archivpfad
+     */
     public function getPathInZip(): string
     {
         return $this->pathInZip;

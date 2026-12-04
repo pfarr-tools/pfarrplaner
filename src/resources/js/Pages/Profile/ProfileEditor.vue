@@ -34,43 +34,43 @@
                 title="Profil speichern"
                 @click="saveProfile"
             >
-                <span class="d-inline d-md-none mdi mdi-content-save"></span>
+                <span class="d-inline d-md-none mdi mdi-content-save" />
                 <span class="d-none d-md-inline">Speichern</span>
             </button>
         </template>
         <template #tab-headers>
             <TabHeaders>
                 <TabHeader
-                    title="Profil"
                     id="profile"
+                    title="Profil"
                     :active-tab="activeTab"
                 />
                 <TabHeader
-                    title="Sicherheit"
                     id="security"
+                    title="Sicherheit"
                     :active-tab="activeTab"
                 />
                 <TabHeader
-                    title="E-Mailbenachrichtigungen"
                     id="subscriptions"
+                    title="E-Mailbenachrichtigungen"
                     :active-tab="activeTab"
                 />
                 <TabHeader
-                    title="Startseite"
                     id="homeScreenConfiguration"
+                    title="Startseite"
                     :active-tab="activeTab"
                 />
                 <TabHeader
-                    title="Verbundene Kalender"
                     id="calendars"
+                    title="Verbundene Kalender"
                     :active-tab="activeTab"
                     :count="calendarConnections.length"
-                    :disabled="user.email.slice(-8) != '@elkw.de'"
+                    :disabled="userEmail.slice(-8) != '@elkw.de'"
                     disabled-title="Diese Funktion ist nur für Benutzer mit einem ELKW-Konto verfügbar."
                 />
                 <TabHeader
-                    title="Externe Inhalte"
                     id="externalContent"
+                    title="Externe Inhalte"
                     :active-tab="activeTab"
                 />
             </TabHeaders>
@@ -107,7 +107,7 @@
                 :active-tab="activeTab"
             >
                 <HomeScreenConfigurationTab
-                    :available-tabs="availableTabs"
+                    :available-tabs="typedAvailableTabs"
                     :cities="cities"
                     :home-screen-tabs-config="myHomeScreenTabsConfig"
                     :locations="locations"
@@ -121,7 +121,7 @@
             >
                 <CalendarConnectionsTab
                     :user="user"
-                    :calendar-connections="calendarConnections"
+                    :calendar-connections="typedCalendarConnections"
                 />
             </Tab>
             <Tab
@@ -135,47 +135,64 @@
 </template>
 
 <script>
-import TabHeaders from '../../components/Ui/tabs/tabHeaders'
-import TabHeader from '../../components/Ui/tabs/tabHeader'
-import Tabs from '../../components/Ui/tabs/tabs'
-import Tab from '../../components/Ui/tabs/tab'
-import ProfileTab from '../../components/Profile/Tabs/ProfileTab'
-import SecurityTab from '../../components/Profile/Tabs/SecurityTab'
-import CalendarConnectionsTab from '../../components/Profile/Tabs/CalendarConnectionsTab'
-import SubscriptionsTab from '../../components/Profile/Tabs/SubscriptionsTab'
-import HomeScreenConfigurationTab from '../../components/Profile/Tabs/HomeScreenConfigurationTab'
-import ExternalContentTab from '../../components/Profile/Tabs/ExternalContentTab'
+import TabHeaders from '../../components/Ui/tabs/tabHeaders.vue'
+import TabHeader from '../../components/Ui/tabs/tabHeader.vue'
+import Tabs from '../../components/Ui/tabs/tabs.vue'
+import Tab from '../../components/Ui/tabs/tab.vue'
+import ProfileTab from '../../components/Profile/Tabs/ProfileTab.vue'
+import SecurityTab from '../../components/Profile/Tabs/SecurityTab.vue'
+import CalendarConnectionsTab from '../../components/Profile/Tabs/CalendarConnectionsTab.vue'
+import SubscriptionsTab from '../../components/Profile/Tabs/SubscriptionsTab.vue'
+import HomeScreenConfigurationTab from '../../components/Profile/Tabs/HomeScreenConfigurationTab.vue'
+import ExternalContentTab from '../../components/Profile/Tabs/ExternalContentTab.vue'
 
-/** Normalize the optional home-screen configuration before editor use. */
+/**
+ * Vollständige Tab-Konfiguration des Startbildschirms.
+ *
+ * @typedef {{ tabs: unknown[], [key: string]: unknown }} HomeScreenTabsConfig
+ */
+
+/**
+ * Konfiguration eines einzelnen Startseitenreiters.
+ *
+ * @typedef {{ type: string, config?: Record<string, unknown>, configVisible?: boolean, [key: string]: unknown }} HomeScreenTab
+ */
+
+/**
+ * Stellt sicher, dass die Startseitenkonfiguration eine Reiterliste enthält.
+ *
+ * @param {unknown} config Rohwert aus den Inertia-Props.
+ * @returns {HomeScreenTabsConfig} Normalisierte Tab-Konfiguration.
+ */
 function normalizeHomeScreenTabsConfig(config) {
     if (!config || typeof config !== 'object' || Array.isArray(config)) {
         return { tabs: [] }
     }
 
-    if (!Array.isArray(config.tabs)) {
-        config.tabs = []
+    const source = /** @type {Record<string, unknown>} */ (config)
+    if (!Array.isArray(source['tabs'])) {
+        source['tabs'] = []
     }
 
-    return config
+    return /** @type {HomeScreenTabsConfig} */ (source)
 }
+
+/**
+ * Liefert ein leeres Array als Standardwert für Options-Properties.
+ *
+ * @returns {Array<unknown>} Ein neues, leeres Array.
+ */
+const emptyArrayDefault = () => []
+
+/**
+ * Liefert ein leeres Objekt als Standardwert für Options-Properties.
+ *
+ * @returns {Object} Ein neues, leeres Objekt.
+ */
+const emptyObjectDefault = () => ({})
 
 export default {
     name: 'ProfileEditor',
-    props: [
-        'tab',
-        'user',
-        'calendarConnections',
-        'cities',
-        'subscriptions',
-        'availableTabs',
-        'homeScreenTabsConfig',
-        'locations',
-        'ministries',
-        'settings',
-        'twoFactorEnabled',
-        'twoFactorPending',
-        'passkeys',
-    ],
     components: {
         ExternalContentTab,
         HomeScreenConfigurationTab,
@@ -188,6 +205,73 @@ export default {
         TabHeader,
         TabHeaders,
     },
+    props: {
+        tab: {
+            /** @type { import('vue').PropType<string | null> } */
+            type: String,
+            default: null,
+        },
+        user: {
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
+            type: Object,
+            default: emptyObjectDefault,
+        },
+        calendarConnections: {
+            /** @type { import('vue').PropType<unknown[]> } */
+            type: Array,
+            default: emptyArrayDefault,
+        },
+        cities: {
+            /** @type { import('vue').PropType<unknown[]> } */
+            type: Array,
+            default: emptyArrayDefault,
+        },
+        subscriptions: {
+            /** @type { import('vue').PropType<unknown[]> } */
+            type: Array,
+            default: emptyArrayDefault,
+        },
+        availableTabs: {
+            /** @type {import('vue').PropType<unknown[] | Record<string, unknown> | null>} */
+            type: [Array, Object],
+            default: emptyArrayDefault,
+        },
+        homeScreenTabsConfig: {
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
+            type: Object,
+            default: emptyObjectDefault,
+        },
+        locations: {
+            /** @type { import('vue').PropType<unknown[]> } */
+            type: Array,
+            default: emptyArrayDefault,
+        },
+        ministries: {
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
+            type: Object,
+            default: emptyObjectDefault,
+        },
+        settings: {
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
+            type: Object,
+            default: emptyObjectDefault,
+        },
+        twoFactorEnabled: {
+            /** @type {import('vue').PropType<boolean>} */
+            type: Boolean,
+            default: false,
+        },
+        twoFactorPending: {
+            /** @type {import('vue').PropType<boolean>} */
+            type: Boolean,
+            default: false,
+        },
+        passkeys: {
+            /** @type { import('vue').PropType<unknown[]> } */
+            type: Array,
+            default: emptyArrayDefault,
+        },
+    },
     data() {
         return {
             activeTab: this.tab || 'profile',
@@ -195,25 +279,67 @@ export default {
             myHomeScreenTabsConfig: normalizeHomeScreenTabsConfig(this.homeScreenTabsConfig),
         }
     },
+    computed: {
+        /**
+         * Liefert die verfügbaren Startseitenreiter mit konkretem Reitertyp.
+         *
+         * @returns {Record<string, HomeScreenTab>} verfügbare Startseitenreiter.
+         */
+        typedAvailableTabs() {
+            return /** @type {Record<string, HomeScreenTab>} */ (
+                /** @type {unknown} */ (this.availableTabs)
+            )
+        },
+        /**
+         * E-Mail-Adresse des angemeldeten Benutzers.
+         *
+         * @returns {string} E-Mail-Adresse.
+         */
+        userEmail() {
+            return typeof this.user['email'] === 'string' ? this.user['email'] : ''
+        },
+        /**
+         * Kalenderverbindungen mit den Feldern, die die Anzeige erwartet.
+         *
+         * @returns {{ id: number, title?: string, uri?: string }[]} Kalenderverbindungen.
+         */
+        typedCalendarConnections() {
+            return /** @type {{ id: number, title?: string, uri?: string }[]} */ (
+                /** @type {unknown} */ (
+                    this.calendarConnections.filter(
+                        (connection) =>
+                            connection &&
+                            typeof connection === 'object' &&
+                            !Array.isArray(connection),
+                    )
+                )
+            )
+        },
+    },
     methods: {
         saveProfile() {
             const result = {
-                email: this.user.email,
-                first_name: this.user.first_name,
-                last_name: this.user.last_name,
-                office: this.user.office,
-                address: this.user.address,
-                phone: this.user.phone,
+                email: this.user['email'],
+                first_name: this.user['first_name'],
+                last_name: this.user['last_name'],
+                office: this.user['office'],
+                address: this.user['address'],
+                phone: this.user['phone'],
                 subscriptions: this.subscriptions,
                 homeScreenTabsConfig: this.myHomeScreenTabsConfig,
                 settings: this.settings,
-                own_website: this.user.own_website,
-                own_podcast_title: this.user.own_podcast_title,
-                own_podcast_url: this.user.own_podcast_url,
-                own_podcast_spotify: this.user.own_podcast_spotify,
-                own_podcast_itunes: this.user.own_podcast_itunes,
+                own_website: this.user['own_website'],
+                own_podcast_title: this.user['own_podcast_title'],
+                own_podcast_url: this.user['own_podcast_url'],
+                own_podcast_spotify: this.user['own_podcast_spotify'],
+                own_podcast_itunes: this.user['own_podcast_itunes'],
             }
-            this.$inertia.patch(window.route('user.profile.save'), result)
+            this.$inertia.patch(
+                window.route('user.profile.save'),
+                /** @type {Record<string, import('@inertiajs/core').FormDataConvertible>} */ (
+                    /** @type {unknown} */ (result)
+                ),
+            )
         },
     },
 }

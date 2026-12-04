@@ -43,6 +43,11 @@ class SongbookController extends AbstractApiCRUDController
 {
     protected string $modelClass = Songbook::class;
 
+    /**
+     * Erfordert ein Sanctum- bzw. Legacy-API-Token für alle Endpunkte.
+     *
+     * @return void
+     */
     public function __construct()
     {
         $this->middleware('auth:sanctum,api');

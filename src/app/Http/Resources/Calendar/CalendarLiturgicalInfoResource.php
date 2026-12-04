@@ -5,6 +5,13 @@ namespace App\Http\Resources\Calendar;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
+/**
+ * Ressource für liturgische Tagesinformationen.
+ *
+ * Gibt Titel, liturgische Farbe, die sechs Perikopenfelder und zugehörige Links
+ * sowie den Predigttext an das Frontend weiter. Fehlende Werte werden durch
+ * leere Zeichenketten ersetzt.
+ */
 class CalendarLiturgicalInfoResource extends JsonResource
 {
     /**

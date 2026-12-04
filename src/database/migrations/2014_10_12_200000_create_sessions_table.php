@@ -6,6 +6,11 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
+    /**
+     * Legt die Tabelle sessions für serverseitige Sitzungen an.
+     *
+     * Gespeichert werden Sitzungskennung, optionaler Benutzer, IP-Adresse, User-Agent, Sitzungsinhalt und letzte Aktivität; die Indizes beschleunigen Sitzungs- und Benutzerabfragen.
+     */
     public function up(): void
     {
         Schema::create('sessions', function (Blueprint $table) {
@@ -18,6 +23,9 @@ return new class extends Migration
         });
     }
 
+    /**
+     * Entfernt die Sitzungstabelle und damit alle gespeicherten Sitzungen.
+     */
     public function down(): void
     {
         Schema::dropIfExists('sessions');

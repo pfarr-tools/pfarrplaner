@@ -34,6 +34,11 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 use Spatie\Permission\Models\Role;
 
+/**
+ * Ergänzt Benutzer um Schalter für die Urlaubsanzeige im Kalender und den Vertretungsbedarf.
+ *
+ * Für Benutzer mit der Rolle „Pfarrer:in“ werden beide Schalter vorbelegt.
+ */
 class AddShowVacationInCalendarToUsers extends Migration
 {
     /**

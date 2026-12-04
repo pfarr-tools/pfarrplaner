@@ -39,18 +39,18 @@
                 v-if="saving"
                 class="alert alert-warning"
             >
-                Änderungen werden gespeichert ... <span class="mdi mdi-spin mdi-loading"></span>
+                Änderungen werden gespeichert ... <span class="mdi mdi-spin mdi-loading" />
             </div>
             <div
                 v-if="saved"
                 class="alert alert-success"
             >
-                <span class="mdi mdi-check"></span> Änderungen wurden automatisch gespeichert.
+                <span class="mdi mdi-check" /> Änderungen wurden automatisch gespeichert.
             </div>
         </template>
         <div v-if="serviceSlugs.length - serviceLoaded == 0">
-            <dataset
-                v-slot="{ ds }"
+            <Dataset
+                v-slot="{}"
                 :ds-data="services"
                 ds-sort-by="date"
             >
@@ -62,15 +62,14 @@
                                     <tr>
                                         <th>Gottesdienst</th>
                                         <th
-                                            v-for="(
-                                                ministry, ministryKey, ministryIndex
-                                            ) in ministries"
+                                            v-for="(ministry, ministryKey) in ministries"
+                                            :key="ministryKey"
                                         >
                                             {{ ministry }}
                                         </th>
                                     </tr>
                                 </thead>
-                                <dataset-item tag="tbody">
+                                <DatasetItem tag="tbody">
                                     <template #default="{ row, rowIndex }">
                                         <tr>
                                             <td>
@@ -82,7 +81,7 @@
                                                     }}</span>
                                                 </div>
                                                 <div>
-                                                    <nav-button
+                                                    <NavButton
                                                         type="primary"
                                                         icon="mdi mdi-pencil"
                                                         force-icon
@@ -90,23 +89,16 @@
                                                         force-no-text
                                                         title="Gottesdienst bearbeiten (in neuem Tab)"
                                                         @click="editService(row)"
-                                                        >Bearbeiten
-                                                    </nav-button>
+                                                    >
+                                                        Bearbeiten
+                                                    </NavButton>
                                                 </div>
                                             </td>
                                             <td
-                                                v-for="(
-                                                    ministry, ministryKey, ministryIndex
-                                                ) in ministries"
+                                                v-for="(ministry, ministryKey) in ministries"
                                                 :key="ministryKey + rowIndex"
                                             >
-                                                <people-select
-                                                    :label="ministry"
-                                                    :people="users"
-                                                    :teams="teams"
-                                                    :include-teams-from-city="row.city"
-                                                    :city="row.city"
-                                                    v-model="row.ministries[ministryKey]"
+                                                <PeopleSelect
                                                     :key="
                                                         'people_' +
                                                         rowIndex +
@@ -115,8 +107,14 @@
                                                         '_' +
                                                         users.length
                                                     "
+                                                    v-model="row.ministries[ministryKey]"
+                                                    :label="ministry"
+                                                    :people="users"
+                                                    :teams="teams"
+                                                    :include-teams-from-city="row.city"
+                                                    :city="row.city"
                                                     @added="onPersonAdded"
-                                                    @update:modelValue="
+                                                    @update:model-value="
                                                         onMinistryChanged(row, ministryKey, $event)
                                                     "
                                                 />
@@ -128,7 +126,7 @@
                                             <p class="text-center">No results found</p>
                                         </div>
                                     </template>
-                                </dataset-item>
+                                </DatasetItem>
                             </table>
                         </div>
                     </div>
@@ -136,25 +134,25 @@
                 <div
                     class="d-flex flex-md-row flex-column justify-content-between align-items-center border-top pt-2"
                 >
-                    <dataset-info class="mb-2 mb-md-0" />
-                    <dataset-show
+                    <DatasetInfo class="mb-2 mb-md-0" />
+                    <DatasetShow
                         class="mb-2 mb-md-0"
                         :ds-show-entries="showEntries"
                     />
-                    <dataset-pager />
+                    <DatasetPager />
                 </div>
-            </dataset>
+            </Dataset>
         </div>
     </admin-layout>
 </template>
 
 <script>
-import PeopleSelect from '../../../components/Ui/elements/PeopleSelect'
-import NavButton from '../../../components/Ui/buttons/NavButton'
-import { Dataset, DatasetItem, DatasetSearch } from 'vue-dataset'
-import DatasetInfo from '../../../components/Ui/dataset/DatasetInfo'
-import DatasetPager from '../../../components/Ui/dataset/DatasetPager'
-import DatasetShow from '../../../components/Ui/dataset/DatasetShow'
+import PeopleSelect from '../../../components/Ui/elements/PeopleSelect.vue'
+import NavButton from '../../../components/Ui/buttons/NavButton.vue'
+import { Dataset, DatasetItem } from 'vue-dataset'
+import DatasetInfo from '../../../components/Ui/dataset/DatasetInfo.vue'
+import DatasetPager from '../../../components/Ui/dataset/DatasetPager.vue'
+import DatasetShow from '../../../components/Ui/dataset/DatasetShow.vue'
 import __ from 'lodash'
 
 export default {
@@ -166,20 +164,67 @@ export default {
         DatasetItem,
         DatasetInfo,
         DatasetPager,
-        DatasetSearch,
         DatasetShow,
     },
-    props: ['serviceSlugs', 'users', 'ministries', 'teams'],
+    props: {
+        serviceSlugs: {
+            /** @type {import('vue').PropType<string[]>} */
+            type: Array,
+            required: true,
+        },
+        users: {
+            /** @type {import('vue').PropType<Array<Record<string, unknown>>>} */
+            type: Array,
+            required: true,
+        },
+        ministries: {
+            /** @type {import('vue').PropType<Record<string, string>>} */
+            type: Object,
+            required: true,
+        },
+        teams: {
+            /** @type {import('vue').PropType<Array<Record<string, unknown>>>} */
+            type: Array,
+            required: true,
+        },
+    },
+    data() {
+        let columnWidth = 4
+        const ministryCount = Object.keys(this.ministries).length
+        if (ministryCount === 1) columnWidth = 12
+        if (ministryCount === 2) columnWidth = 6
+
+        return {
+            basicMinistryKeys: {
+                P: 'pastors',
+                O: 'organists',
+                M: 'sacristans',
+                A: 'otherParticipants',
+            },
+            serviceLoaded: 0,
+            services: /** @type {import('../Types/PageTypes').PlanningService[]} */ ([]),
+            columnWidth: columnWidth,
+            saving: false,
+            saved: false,
+            showEntries: 25,
+            addPerson: /** @type {Record<string, unknown> | null} */ (null),
+            saveHandlers: /** @type {Record<string, () => void>} */ ({}),
+            saveQueue:
+                /** @type {Record<string, import('../Types/PageTypes').PlanningServiceSnapshot>} */ ({}),
+            saveInFlight: /** @type {Record<string, boolean>} */ ({}),
+        }
+    },
     created() {
-        var myMinistries = []
+        const myMinistries = []
         Object.keys(this.ministries).forEach((ministry) => {
             if (!['P', 'O', 'M', 'A'].includes(ministry)) myMinistries.push(ministry)
         })
         this.serviceSlugs.forEach((slug) => {
             if (slug) {
-                axios.get(route('service.data', slug)).then((response) => {
-                    var record = {
-                        ministries: {},
+                window.axios.get(route('service.data', { service: slug })).then((response) => {
+                    const record = {
+                        ministries:
+                            /** @type {Record<string, Array<{ id: number | string }>>} */ ({}),
                         slug: response.data.slug,
                         date: moment(response.data.date).format('DD.MM.YYYY'),
                         rawDate: moment(response.data.date).format('YYYYMMDD'),
@@ -193,8 +238,11 @@ export default {
                             record['ministries'][ministryKey] =
                                 response.data.ministriesByCategory[ministryKey] || []
                         } else {
+                            const ministryKeys = /** @type {Record<string, string>} */ (
+                                this.basicMinistryKeys
+                            )
                             record['ministries'][ministryKey] =
-                                response.data[this.basicMinistryKeys[ministryKey]] || []
+                                response.data[ministryKeys[ministryKey] ?? ''] || []
                         }
                     }
 
@@ -207,32 +255,13 @@ export default {
             }
         })
     },
-    data() {
-        let columnWidth = 4
-        let ministryCount = Object.keys(this.ministries).length
-        if (ministryCount == 1) columnWidth = 12
-        if (ministryCount == 2) columnWidth = 6
-
-        return {
-            basicMinistryKeys: {
-                P: 'pastors',
-                O: 'organists',
-                M: 'sacristans',
-                A: 'otherParticipants',
-            },
-            serviceLoaded: 0,
-            services: [],
-            columnWidth: columnWidth,
-            saving: false,
-            saved: false,
-            showEntries: 25,
-            addPerson: null,
-            saveHandlers: {},
-            saveQueue: {},
-            saveInFlight: {},
-        }
-    },
     methods: {
+        /**
+         * Erzeugt eine kompakte Kopie der Personen-Zuordnung eines Gottesdienstes.
+         *
+         * @param {import('../Types/PageTypes').PlanningService} service Gottesdienst.
+         * @returns {import('../Types/PageTypes').PlanningServiceSnapshot} Kompakte Kopie.
+         */
         cloneService(service) {
             return {
                 slug: service.slug,
@@ -246,10 +275,24 @@ export default {
                 ),
             }
         },
+        /**
+         * Übernimmt eine geänderte Personen-Zuordnung und veranlasst das Speichern.
+         *
+         * @param {import('../Types/PageTypes').PlanningService} service Gottesdienst.
+         * @param {string} ministryKey Dienst-Schlüssel.
+         * @param {Array<{ id: number | string }>} people Zugeordnete Personen.
+         * @returns {void}
+         */
         onMinistryChanged(service, ministryKey, people) {
             service.ministries[ministryKey] = people
             this.saveService(service.slug, service)
         },
+        /**
+         * Liefert den entprellten Speicherhandler für einen Gottesdienst.
+         *
+         * @param {string} slug Slug des Gottesdienstes.
+         * @returns {() => void} Entprellter Speicherhandler.
+         */
         getSaveHandler(slug) {
             if (!this.saveHandlers[slug]) {
                 this.saveHandlers[slug] = __.debounce(() => {
@@ -259,6 +302,13 @@ export default {
 
             return this.saveHandlers[slug]
         },
+        /**
+         * Stellt einen Gottesdienst zum entprellten Speichern in die Warteschlange.
+         *
+         * @param {string} slug Slug des Gottesdienstes.
+         * @param {import('../Types/PageTypes').PlanningService} service Zu speichernder Gottesdienst.
+         * @returns {void}
+         */
         saveService(slug, service) {
             this.saved = false
             this.saving = true
@@ -267,6 +317,12 @@ export default {
             this.saveQueue[slug] = this.cloneService(service)
             this.getSaveHandler(slug)()
         },
+        /**
+         * Sendet den nächsten wartenden Gottesdienst an den Server.
+         *
+         * @param {string} slug Slug des Gottesdienstes.
+         * @returns {void}
+         */
         flushQueuedSave(slug) {
             if (this.saveInFlight[slug] || !this.saveQueue[slug]) return
 
@@ -274,9 +330,12 @@ export default {
             delete this.saveQueue[slug]
             this.saveInFlight[slug] = true
 
-            this.$api()
-                .post(route('inputs.save', 'planning'), payload)
-                .then((response) => {
+            const api = /** @type {import('../Types/PageTypes').ApiComponent} */ (
+                /** @type {unknown} */ (this)
+            ).$api()
+
+            api.post(route('inputs.save', { input: 'planning' }), payload)
+                .then(() => {
                     this.saving = false
                     this.saved = true
                     this.$forceUpdate()
@@ -292,9 +351,21 @@ export default {
                     this.addPerson = null
                 })
         },
+        /**
+         * Öffnet den Gottesdienst im Editor.
+         *
+         * @param {import('../Types/PageTypes').PlanningService} service Zu bearbeitender Gottesdienst.
+         * @returns {void}
+         */
         editService(service) {
-            window.open(route('service.edit', service.slug))
+            window.open(route('service.edit', { service: service.slug }))
         },
+        /**
+         * Übernimmt eine neu hinzugefügte Person.
+         *
+         * @param {Record<string, unknown>} person Hinzugefügte Person.
+         * @returns {void}
+         */
         onPersonAdded(person) {
             this.addPerson = person
         },

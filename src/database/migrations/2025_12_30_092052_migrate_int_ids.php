@@ -83,7 +83,8 @@ return new class extends Migration
     }
 
     /**
-     * @param  string  $table  Table name.\n     * @param  string  $column  Column name.\n     * @return bool
+     * @param  string  $table  Table name.
+     * @param  string  $column  Column name.
      */
     public function isColumnNullable(string $table, string $column): bool
     {
@@ -167,8 +168,8 @@ return new class extends Migration
         /** @var array<int, object{fk_table: string, fk_column: string, DELETE_RULE: string, UPDATE_RULE: string, CONSTRAINT_NAME: string}> $constraints */
         $constraints = DB::table('information_schema.REFERENTIAL_CONSTRAINTS as rc')
             ->join('information_schema.KEY_COLUMN_USAGE as kcu', function (JoinClause $join) {
-                $join->on('rc.CONSTRAINT_NAME', '=', 'kcu.CONSTRAINT_NAME')
-                    ->on('rc.CONSTRAINT_SCHEMA', '=', 'kcu.TABLE_SCHEMA');
+                $join->whereColumn('rc.CONSTRAINT_NAME', '=', 'kcu.CONSTRAINT_NAME')
+                    ->whereColumn('rc.CONSTRAINT_SCHEMA', '=', 'kcu.TABLE_SCHEMA');
             })
             ->where('rc.CONSTRAINT_SCHEMA', $database)
             ->where('kcu.REFERENCED_TABLE_NAME', $table)
@@ -186,7 +187,8 @@ return new class extends Migration
     }
 
     /**
-     * @param  string  $tableName  Table name.\n     * @param  string  $targetType  Target column type.\n     * @return void
+     * @param  string  $tableName  Table name.
+     * @param  string  $targetType  Target column type.
      */
     public function migrateUnconstrainedIdFields(string $tableName, string $targetType): void
     {
@@ -227,9 +229,9 @@ return new class extends Migration
         // Alle Spalten mit diesem Namen finden
         $columns = DB::table('information_schema.COLUMNS as c')
             ->leftJoin('information_schema.KEY_COLUMN_USAGE as k', function (JoinClause $join) {
-                $join->on('k.TABLE_SCHEMA', '=', 'c.TABLE_SCHEMA')
-                    ->on('k.TABLE_NAME', '=', 'c.TABLE_NAME')
-                    ->on('k.COLUMN_NAME', '=', 'c.COLUMN_NAME')
+                $join->whereColumn('k.TABLE_SCHEMA', '=', 'c.TABLE_SCHEMA')
+                    ->whereColumn('k.TABLE_NAME', '=', 'c.TABLE_NAME')
+                    ->whereColumn('k.COLUMN_NAME', '=', 'c.COLUMN_NAME')
                     ->whereNotNull('k.REFERENCED_TABLE_NAME'); // nur echte FKs
             })
             ->where('c.TABLE_SCHEMA', $database)

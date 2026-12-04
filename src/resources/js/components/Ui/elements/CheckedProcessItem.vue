@@ -31,7 +31,7 @@
         <span
             :class="checkClass(check)"
             :style="{ color: check ? colorPositive : colorNegative }"
-        ></span>
+        />
         <span v-if="check"
             ><slot name="positive">{{ positive }}</slot></span
         >
@@ -46,10 +46,20 @@ export default {
     name: 'CheckedProcessItem',
     props: {
         check: {
-            type: null,
+            /** @type { import('vue').PropType<boolean> } */
+            type: Boolean,
+            default: false,
         },
-        positive: String,
-        negative: String,
+        positive: {
+            /** @type {import('vue').PropType<string | null>} */
+            type: String,
+            default: '',
+        },
+        negative: {
+            /** @type {import('vue').PropType<string | null>} */
+            type: String,
+            default: '',
+        },
         iconPositive: {
             type: String,
             default: 'mdi mdi-check-circle',
@@ -68,6 +78,12 @@ export default {
         },
     },
     methods: {
+        /**
+         * Return the icon for a fulfilled or unfulfilled criterion.
+         *
+         * @param {unknown} criterion Value of the criterion.
+         * @returns {string} Icon class.
+         */
         checkClass(criterion) {
             return criterion ? this.iconPositive : this.iconNegative
         },

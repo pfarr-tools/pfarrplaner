@@ -16,7 +16,19 @@ namespace App\Contracts\SeatingSection;
 use App\Models\People\User;
 use App\Models\Seating\SeatingSection;
 
+/**
+ * Vertrag für Dienste, die einen Sitzbereich löschen.
+ *
+ * Die Umsetzung prüft die Löschberechtigung und entfernt den Sitzbereich samt abhängiger Sitzreihen.
+ */
 interface DeletesSeatingSections
 {
+    /**
+     * Löscht einen Sitzbereich und meldet das Ergebnis.
+     *
+     * @param  User  $user  Handelnde Person, deren Löschberechtigung geprüft wird
+     * @param  SeatingSection  $seatingSection  Zu löschender Sitzbereich
+     * @return bool True, wenn der Sitzbereich gelöscht wurde, sonst false
+     */
     public function delete(User $user, SeatingSection $seatingSection): bool;
 }

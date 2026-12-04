@@ -38,6 +38,13 @@ use Recurr\Rule;
 use Recurr\Transformer\ArrayTransformer;
 use Recurr\Transformer\ArrayTransformerConfig;
 
+/**
+ * Hält die Terminwiederholungen eines Gottesdienstes aktuell.
+ *
+ * Beim Anlegen und Ändern eines Gottesdienstes werden vorhandene Vorkommen gelöscht und
+ * aus dem RRULE neu berechnet, höchstens jedoch 5000 Vorkommen innerhalb von fünf Jahren.
+ * Ungültige Wiederholungsregeln werden übersprungen, der erste Termin bleibt immer erhalten.
+ */
 class EventRecurrenceObserver
 {
     /**
@@ -74,7 +81,7 @@ class EventRecurrenceObserver
         //        }
 
         $date = $service->date;
-        if (! $date) {
+        if ($date === null) {
             return;
         }
 
@@ -86,7 +93,7 @@ class EventRecurrenceObserver
         ]);
 
         //        if (($service->rrule) && ($service->getOriginal('rrule') != $service->rrule)) {
-        if ($service->rrule) {
+        if ($service->rrule !== null && $service->rrule !== '') {
             try {
                 $rrule = new Rule($service->rrule);
             } catch (InvalidRRule $exception) {
@@ -98,7 +105,7 @@ class EventRecurrenceObserver
             $rrule->setEndDate($date->copy()->setTimezone('Europe/Berlin')->addMinutes($service->duration)->toDateTime());
 
             // sanity check: no more than 5 years, no more than 5000 occurrences
-            if ((! $rrule->getCount()) && (! $rrule->getUntil())) {
+            if (($rrule->getCount() === null || $rrule->getCount() === 0) && $rrule->getUntil() === null) {
                 $rrule->setUntil(Carbon::now()->startOfYear()->addYears(5));
             }
 

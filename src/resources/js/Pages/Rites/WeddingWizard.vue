@@ -31,7 +31,6 @@
         <template #navbar-left>
             <button
                 class="btn btn-primary"
-                @click.prevent="createWedding"
                 :disabled="
                     !(
                         wedding.city &&
@@ -41,17 +40,18 @@
                         wedding.spouse2_name
                     )
                 "
+                @click.prevent="createWedding"
             >
                 Erstellen
             </button>
         </template>
-        <form-group label="Datum">
+        <FormGroup label="Datum">
             <date-picker
-                :config="myDatePickerConfig"
                 v-model="wedding.date"
+                :config="myDatePickerConfig"
             />
-        </form-group>
-        <form-selectize
+        </FormGroup>
+        <FormSelectize
             v-model="wedding.city"
             :options="cities"
             name="city"
@@ -59,46 +59,71 @@
             title-key="name"
             label="Kirchengemeinde"
         />
-        <location-select
+        <LocationSelect
             v-model="wedding.location"
             :locations="locations"
             name="location"
             label="Ort"
             @set-location="setLocation"
         />
-        <form-input
+        <FormInput
+            v-model="wedding.spouse1_name"
             label="1. Ehepartner:in"
             placeholder="Nachname, Vorname"
             name="spouse1_name"
-            v-model="wedding.spouse1_name"
         />
-        <form-input
+        <FormInput
+            v-model="wedding.spouse2_name"
             label="2. Ehepartner:in"
             placeholder="Nachname, Vorname"
             name="spouse2_name"
-            v-model="wedding.spouse2_name"
         />
-        <form-group :label="$page.props.labels.pastor">
-            <people-select
-                :people="people"
+        <FormGroup :label="labels.pastor">
+            <PeopleSelect
                 v-model="wedding.pastor"
+                :people="people"
                 :city="{ id: wedding.city }"
             />
-        </form-group>
+        </FormGroup>
     </admin-layout>
 </template>
 
 <script>
-import FormSelectize from '../../components/Ui/forms/FormSelectize'
-import FormGroup from '../../components/Ui/forms/FormGroup'
-import LocationSelect from '../../components/Ui/elements/LocationSelect'
-import FormInput from '../../components/Ui/forms/FormInput'
-import PeopleSelect from '../../components/Ui/elements/PeopleSelect'
+import FormSelectize from '../../components/Ui/forms/FormSelectize.vue'
+import FormGroup from '../../components/Ui/forms/FormGroup.vue'
+import LocationSelect from '../../components/Ui/elements/LocationSelect.vue'
+import FormInput from '../../components/Ui/forms/FormInput.vue'
+import PeopleSelect from '../../components/Ui/elements/PeopleSelect.vue'
 
 export default {
     name: 'WeddingWizard',
     components: { PeopleSelect, FormInput, LocationSelect, FormGroup, FormSelectize },
-    props: ['cities', 'locations', 'people', 'user'],
+    props: {
+        cities: {
+            /** @type { import('vue').PropType<unknown[]> } */
+            type: Array,
+            /** Liefert eine leere Liste als Standardwert. */
+            default: () => [],
+        },
+        locations: {
+            /** @type { import('vue').PropType<unknown[]> } */
+            type: Array,
+            /** Liefert eine leere Liste als Standardwert. */
+            default: () => [],
+        },
+        people: {
+            /** @type { import('vue').PropType<unknown[]> } */
+            type: Array,
+            /** Liefert eine leere Liste als Standardwert. */
+            default: () => [],
+        },
+        user: {
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
+            type: Object,
+            /** Liefert ein leeres Objekt als Standardwert. */
+            default: () => ({}),
+        },
+    },
     data() {
         return {
             myDatePickerConfig: {
@@ -108,19 +133,48 @@ export default {
             wedding: {
                 date: null,
                 city: null,
-                location: null,
+                location: /** @type {number | null} */ (null),
                 spouse1_name: null,
                 spouse2_name: null,
-                pastor: [this.user.id],
+                pastor: [this.user['id']],
             },
         }
     },
+    computed: {
+        /**
+         * Liefert die Beschriftungen aus den Inertia-Seiten-Props.
+         *
+         * @returns {import('../Inputs/Types/PageTypes').PageLabels} Beschriftungen.
+         */
+        labels() {
+            const pageProps = /** @type {import('../Inputs/Types/PageTypes').PageProps} */ (
+                /** @type {unknown} */ (this.$page.props)
+            )
+            return pageProps.labels
+        },
+    },
     methods: {
+        /**
+         * Übernimmt die ausgewählte Gemeinde.
+         *
+         * @param {number} e Orts-ID.
+         * @returns {void}
+         */
         setLocation(e) {
             this.wedding.location = e
         },
+        /**
+         * Sendet die erfassten Angaben zur Trauung an den Wizard-Endpunkt.
+         *
+         * @returns {void}
+         */
         createWedding() {
-            this.$inertia.post(route('weddings.wizard.save'), this.wedding)
+            this.$inertia.post(
+                route('weddings.wizard.save'),
+                /** @type {import('@inertiajs/core').RequestPayload} */ (
+                    /** @type {unknown} */ (this.wedding)
+                ),
+            )
         },
     },
 }

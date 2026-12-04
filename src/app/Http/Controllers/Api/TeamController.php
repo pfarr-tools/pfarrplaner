@@ -44,6 +44,15 @@ class TeamController extends AbstractApiCRUDController
 {
     protected string $modelClass = Team::class;
 
+    /**
+     * Liefert die Teams in den Gemeinden des angemeldeten Benutzers.
+     *
+     * Die Ergebnisse werden alphabetisch nach Name sortiert und mit den für
+     * die Indexansicht benötigten Beziehungen geladen. Ohne angemeldeten
+     * Benutzer bricht die Abfrage mit HTTP 401 ab.
+     *
+     * @return Collection<int, Team> Sichtbare Teams.
+     */
     protected function getModelsForIndex(): Collection
     {
         $user = Auth::user();

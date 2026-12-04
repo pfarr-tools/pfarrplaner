@@ -62,22 +62,26 @@ class HashMatchRuleTest extends TestCase
         return ! $failed;
     }
 
-    public function test_hash_match_passes_for_matching_value()
+    /** Ein übereinstimmender Klartext besteht die HashMatch-Prüfung. */
+    public function test_hash_match_passes_for_matching_value(): void
     {
         $this->assertTrue($this->runHashMatch($this->plain));
     }
 
-    public function test_hash_match_fails_for_wrong_value()
+    /** Ein abweichender Klartext lässt die HashMatch-Prüfung fehlschlagen. */
+    public function test_hash_match_fails_for_wrong_value(): void
     {
         $this->assertFalse($this->runHashMatch('wrong'));
     }
 
-    public function test_not_hash_match_passes_for_different_value()
+    /** Ein abweichender Klartext besteht die NotHashMatch-Prüfung. */
+    public function test_not_hash_match_passes_for_different_value(): void
     {
         $this->assertTrue($this->runNotHashMatch('different'));
     }
 
-    public function test_not_hash_match_fails_for_matching_value()
+    /** Ein übereinstimmender Klartext lässt die NotHashMatch-Prüfung fehlschlagen. */
+    public function test_not_hash_match_fails_for_matching_value(): void
     {
         $this->assertFalse($this->runNotHashMatch($this->plain));
     }

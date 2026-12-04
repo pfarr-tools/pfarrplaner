@@ -30,68 +30,68 @@
     <div class="liturgy-text-editor form-group">
         <label>{{ myLabel }}</label>
         <div
-            class="tiptap-toolbar btn-toolbar mb-1"
             v-if="editor"
+            class="tiptap-toolbar btn-toolbar mb-1"
         >
             <button
                 v-if="mySettings.toolbar.bold"
                 class="btn btn-sm btn-outline-secondary me-1"
-                @click.prevent="editor.chain().focus().toggleBold().run()"
                 :class="{ active: editor.isActive('bold') }"
                 title="Fett"
+                @click.prevent="editor.chain().focus().toggleBold().run()"
             >
                 <b>B</b>
             </button>
             <button
                 v-if="mySettings.toolbar.italic"
                 class="btn btn-sm btn-outline-secondary me-1"
-                @click.prevent="editor.chain().focus().toggleItalic().run()"
                 :class="{ active: editor.isActive('italic') }"
                 title="Kursiv"
+                @click.prevent="editor.chain().focus().toggleItalic().run()"
             >
                 <i>I</i>
             </button>
             <button
                 v-if="mySettings.toolbar.underline"
                 class="btn btn-sm btn-outline-secondary me-2"
-                @click.prevent="editor.chain().focus().toggleUnderline().run()"
                 :class="{ active: editor.isActive('underline') }"
                 title="Unterstrichen"
+                @click.prevent="editor.chain().focus().toggleUnderline().run()"
             >
                 <u>U</u>
             </button>
             <button
                 v-if="mySettings.toolbar.header"
                 class="btn btn-sm btn-outline-secondary me-1"
-                @click.prevent="editor.chain().focus().toggleHeading({ level: 1 }).run()"
                 :class="{ active: editor.isActive('heading', { level: 1 }) }"
                 title="Überschrift"
+                @click.prevent="editor.chain().focus().toggleHeading({ level: 1 }).run()"
             >
                 H1
             </button>
             <button
                 v-if="mySettings.toolbar.blockquote"
                 class="btn btn-sm btn-outline-secondary me-2"
-                @click.prevent="editor.chain().focus().toggleBlockquote().run()"
                 :class="{ active: editor.isActive('blockquote') }"
                 title="Zitat"
+                @click.prevent="editor.chain().focus().toggleBlockquote().run()"
             >
                 &ldquo;
             </button>
             <template v-if="mySettings.toolbar.formats && mySettings.toolbar.formats.length > 0">
                 <button
                     class="btn btn-sm btn-outline-secondary me-1"
-                    @click.prevent="editor.chain().focus().toggleOrderedList().run()"
                     :class="{ active: editor.isActive('orderedList') }"
                     title="Nummerierte Liste"
+                    @click.prevent="editor.chain().focus().toggleOrderedList().run()"
                 >
                     1.
                 </button>
                 <button
                     class="btn btn-sm btn-outline-secondary me-2"
-                    @click.prevent="editor.chain().focus().toggleBulletList().run()"
                     :class="{ active: editor.isActive('bulletList') }"
                     title="Aufzählung"
+                    @click.prevent="editor.chain().focus().toggleBulletList().run()"
                 >
                     &bull;
                 </button>
@@ -99,56 +99,56 @@
             <button
                 v-if="mySettings.toolbar.clean"
                 class="btn btn-sm btn-outline-secondary me-2"
-                @click.prevent="editor.chain().focus().unsetAllMarks().clearNodes().run()"
                 title="Formatierung entfernen"
+                @click.prevent="editor.chain().focus().unsetAllMarks().clearNodes().run()"
             >
                 &#10005;
             </button>
             <button
                 class="btn btn-sm btn-outline-secondary me-1"
-                @click.prevent="dialogs.insertWord = true"
                 title="Aus Worddokument importieren"
+                @click.prevent="dialogs.insertWord = true"
             >
-                <span class="mdi mdi-file-word"></span> Word
+                <span class="mdi mdi-file-word" /> Word
             </button>
             <button
                 class="btn btn-sm btn-outline-secondary me-1"
-                @click.prevent="dialogs.insertBible = true"
                 title="Bibeltext hinzufügen"
+                @click.prevent="dialogs.insertBible = true"
             >
-                <span class="mdi mdi-book-open-variant"></span> Bibel
+                <span class="mdi mdi-book-open-variant" /> Bibel
             </button>
             <button
                 class="btn btn-sm btn-outline-secondary me-2"
-                @click.prevent="dialogs.insertLiturgic = true"
                 title="Liturgischen Text hinzufügen"
+                @click.prevent="dialogs.insertLiturgic = true"
             >
-                <span class="mdi mdi-text"></span> Lit. Texte
+                <span class="mdi mdi-text" /> Lit. Texte
             </button>
 
-            <quill-dropdown
+            <QuillDropdown
                 v-for="funeralDataset in funeralDataSets"
-                :key="funeralDataset.funeral.id"
-                :label="funeralDataset.funeral.buried_name"
+                :key="funeralDataset.funeral.id ?? ''"
+                :label="funeralDataset.funeral.buried_name || ''"
                 :title="'Textbausteine zur Beerdigung von ' + funeralDataset.funeral.buried_name"
                 icon="mdi mdi-grave-stone"
                 :items="funeralDataset.data"
                 @input="insertText($event)"
             />
 
-            <quill-dropdown
+            <QuillDropdown
                 v-for="baptismDataset in baptismDataSets"
-                :key="baptismDataset.baptism.id"
-                :label="baptismDataset.baptism.candidate_name"
+                :key="baptismDataset.baptism.id ?? ''"
+                :label="baptismDataset.baptism.candidate_name || ''"
                 :title="'Textbausteine zur Taufe von ' + baptismDataset.baptism.candidate_name"
                 icon="mdi mdi-water"
                 :items="baptismDataset.data"
                 @input="insertText($event)"
             />
 
-            <quill-dropdown
+            <QuillDropdown
                 v-for="weddingDataset in weddingDataSets"
-                :key="weddingDataset.wedding.id"
+                :key="weddingDataset.wedding.id ?? ''"
                 :label="
                     weddingDataset.wedding.spouse1_name +
                     ' &amp; ' +
@@ -165,24 +165,24 @@
                 @input="insertText($event)"
             />
         </div>
-        <editor-content
+        <EditorContent
             :editor="editor"
             class="form-control tiptap-editor"
         />
 
-        <insert-liturgic-text-dialog
+        <InsertLiturgicTextDialog
             v-if="dialogs.insertLiturgic"
             class="dialog"
             :service="service"
             @input="insertLiturgicText"
         />
-        <insert-bible-text-dialog
+        <InsertBibleTextDialog
             v-if="dialogs.insertBible"
             class="dialog"
             :service="service"
             @input="insertBibleText"
         />
-        <insert-word-document-dialog
+        <InsertWordDocumentDialog
             v-if="dialogs.insertWord"
             class="dialog"
             @input="insertWordText"
@@ -203,6 +203,13 @@ import InsertBibleTextDialog from '../Dialogs/InsertBibleTextDialog.vue'
 import InsertWordDocumentDialog from '../Dialogs/InsertWordDocumentDialog.vue'
 import { NameService } from '../../../../libraries/NameService'
 
+/**
+ * Liefert ein leeres Objekt als Standardwert für Options-Properties.
+ *
+ * @returns {Object} Ein neues, leeres Objekt.
+ */
+const emptyObjectDefault = () => ({})
+
 export default {
     name: 'LiturgyTextEditor',
     components: {
@@ -212,11 +219,33 @@ export default {
         QuillDropdown,
         EditorContent,
     },
-    emits: ['update:modelValue'],
-    props: ['service', 'modelValue', 'settings', 'label'],
     inject: ['lists'],
+    props: {
+        service: {
+            /** @type {import('vue').PropType<import('../../Types/LiturgyEditorTypes').Service>} */
+            type: Object,
+            required: true,
+        },
+        modelValue: {
+            /** @type {import('vue').PropType<string | null>} */
+            type: String,
+            default: null,
+        },
+        settings: {
+            /** @type {import('vue').PropType<Record<string, unknown>>} */
+            type: Object,
+            default: emptyObjectDefault,
+        },
+        label: {
+            /** @type {import('vue').PropType<string | null>} */
+            type: String,
+            default: null,
+        },
+    },
+    emits: ['update:modelValue'],
     data() {
-        let funeralDataSets = []
+        const funeralDataSets =
+            /** @type {Array<{ funeral: import('../../Types/LiturgyEditorTypes').RiteEvent, data: Record<string, string | number | undefined> }>} */ ([])
         this.service.funerals.forEach((funeral) => {
             funeralDataSets.push({
                 funeral: funeral,
@@ -239,9 +268,10 @@ export default {
             })
         })
 
-        let baptismDataSets = []
+        const baptismDataSets =
+            /** @type {Array<{ baptism: import('../../Types/LiturgyEditorTypes').RiteEvent, data: Record<string, string> }>} */ ([])
         this.service.baptisms.forEach((baptism) => {
-            let nameSet = new NameService(baptism.candidate_name)
+            const nameSet = new NameService(baptism.candidate_name)
             baptismDataSets.push({
                 baptism: baptism,
                 data: {
@@ -252,23 +282,27 @@ export default {
             })
         })
 
-        let weddingDataSets = []
+        const weddingDataSets =
+            /** @type {Array<{ wedding: import('../../Types/LiturgyEditorTypes').RiteEvent, data: Record<string, string> }>} */ ([])
         this.service.weddings.forEach((wedding) => {
-            let nameSet = [wedding.spouse1_name.split(','), wedding.spouse2_name.split(',')]
+            const nameSet = [
+                String(wedding.spouse1_name || '').split(','),
+                String(wedding.spouse2_name || '').split(','),
+            ]
             weddingDataSets.push({
                 wedding: wedding,
                 data: {
-                    'Name 1': nameSet[0][1].trim() + ' ' + nameSet[0][0].trim(),
-                    'Vorname 1': nameSet[0][1].trim(),
-                    'Nachname 1': nameSet[0][0].trim(),
-                    'Name 2': nameSet[1][1].trim() + ' ' + nameSet[1][0].trim(),
-                    'Vorname 2': nameSet[1][1].trim(),
-                    'Nachname 2': nameSet[1][0].trim(),
+                    'Name 1': (nameSet[0]?.[1] || '').trim() + ' ' + (nameSet[0]?.[0] || '').trim(),
+                    'Vorname 1': (nameSet[0]?.[1] || '').trim(),
+                    'Nachname 1': (nameSet[0]?.[0] || '').trim(),
+                    'Name 2': (nameSet[1]?.[1] || '').trim() + ' ' + (nameSet[1]?.[0] || '').trim(),
+                    'Vorname 2': (nameSet[1]?.[1] || '').trim(),
+                    'Nachname 2': (nameSet[1]?.[0] || '').trim(),
                 },
             })
         })
 
-        let defaultSettings = {
+        const defaultSettings = {
             toolbar: {
                 bold: false,
                 italic: false,
@@ -278,7 +312,10 @@ export default {
                 formats: {},
             },
         }
-        let mySettings = { ...defaultSettings, ...this.settings }
+        const mySettings =
+            /** @type {{ toolbar: { formats: string[], clean?: boolean, bold?: boolean, italic?: boolean, underline?: boolean, header?: boolean, blockquote?: boolean } }} */ (
+                /** @type {unknown} */ ({ ...defaultSettings, ...this.settings })
+            )
 
         return {
             myLabel: this.label || 'Inhalt',
@@ -299,6 +336,9 @@ export default {
                         Underline,
                         Placeholder.configure({ placeholder: 'Hier Text eingeben...' }),
                     ],
+                    /**
+                     * Übernimmt den HTML-Inhalt des Editors in das Modell.
+                     */
                     onUpdate: ({ editor }) => {
                         this.$emit('update:modelValue', editor.getHTML())
                     },
@@ -318,7 +358,7 @@ export default {
         /**
          * Insert liturgical text and close its dialog.
          *
-         * @param {unknown} value Text emitted by the dialog.
+         * @param {string | number | undefined} value Text emitted by the dialog.
          */
         insertLiturgicText(value) {
             this.dialogs.insertLiturgic = false
@@ -327,7 +367,7 @@ export default {
         /**
          * Insert Bible text and close its dialog.
          *
-         * @param {unknown} value Text emitted by the dialog.
+         * @param {string | number | undefined} value Text emitted by the dialog.
          */
         insertBibleText(value) {
             this.dialogs.insertBible = false
@@ -336,13 +376,20 @@ export default {
         /**
          * Insert document text and close its dialog.
          *
-         * @param {unknown} value Text emitted by the dialog.
+         * @param {string | number | undefined} value Text emitted by the dialog.
          */
         insertWordText(value) {
             this.dialogs.insertWord = false
             this.insertText(value)
         },
-        insertText(value, withHtml = false) {
+        /**
+         * Fügt Text am aktuellen Cursor ein.
+         *
+         * @param {string | number | undefined} value Einzufügender Text.
+         * @param {boolean} _withHtml Ob der Text als HTML eingefügt wird.
+         * @returns {void}
+         */
+        insertText(value, _withHtml = false) {
             if (!value) return
             this.editor.chain().focus().insertContent(String(value)).run()
         },

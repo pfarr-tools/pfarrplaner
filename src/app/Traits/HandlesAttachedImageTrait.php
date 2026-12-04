@@ -30,6 +30,7 @@
 
 namespace App\Traits;
 
+use App\Tools\SafeRemoteFileFetcher;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -37,6 +38,13 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
+/**
+ * Verarbeitet hochgeladene Bilder für Bildfelder eines Modells.
+ *
+ * Der Trait kümmert sich um Rechteprüfung, Speicherung im Storage-Disk und das Setzen
+ * des Bildpfads am Modell. Bilder können als Datei-Upload oder über eine externe URL
+ * übernommen werden; Antworten enthalten die URL für die Bildanzeige.
+ */
 trait HandlesAttachedImageTrait
 {
     /**
@@ -69,12 +77,12 @@ trait HandlesAttachedImageTrait
                     'model' => $modelObject, 'id' => $model, 'field' => $imageField]);
             }
         } elseif ($request->has('uploadFromUrl')) {
-            $uploadFromUrl = $request->get('uploadFromUrl');
+            $uploadFromUrl = $request->input('uploadFromUrl');
             if (! is_string($uploadFromUrl)) {
                 return null;
             }
             $fullPath = 'attachments/'.Str::random(32).'.'.pathinfo($uploadFromUrl, PATHINFO_EXTENSION);
-            Storage::put($fullPath, (string) file_get_contents($uploadFromUrl));
+            Storage::put($fullPath, (string) SafeRemoteFileFetcher::fetch($uploadFromUrl));
             $modelObject->update([$imageField => $fullPath]);
             $path = basename($fullPath);
 
@@ -104,7 +112,7 @@ trait HandlesAttachedImageTrait
             return response()->json();
         }
         $existingPath = $modelObject->$imageField;
-        if ($existingPath && is_string($existingPath)) {
+        if ((bool) $existingPath && is_string($existingPath)) {
             Storage::delete($existingPath);
             $modelObject->update([$imageField => '']);
         }

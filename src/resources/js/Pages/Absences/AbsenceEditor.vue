@@ -29,67 +29,67 @@
 <template>
     <admin-layout title="Abwesenheit bearbeiten">
         <template #navbar-left>
-            <nav-button
+            <NavButton
                 v-if="role == 'editor'"
-                @click="saveAbsence"
                 type="primary"
                 icon="mdi mdi-content-save"
                 force-icon
                 :disabled="form.processing"
                 title="Abwesenheitseintrag speichern und zur Überprüfung absenden"
+                @click="saveAbsence"
             >
                 Zur Überprüfung absenden
-            </nav-button>
+            </NavButton>
 
-            <save-button
+            <SaveButton
                 v-if="role == 'self-editor'"
-                @click="saveAbsence"
                 :disabled="form.processing"
                 class="btn btn-primary"
                 title="Abwesenheitseintrag speichern"
+                @click="saveAbsence"
             />
 
-            <nav-button
+            <NavButton
                 v-if="role == 'admin'"
-                @click="checkAndSave()"
                 type="success"
                 icon="mdi mdi-check"
                 force-icon
+                @click="checkAndSave()"
             >
                 Zur Genehmigung weiterleiten
-            </nav-button>
+            </NavButton>
 
-            <nav-button
+            <NavButton
                 v-if="role == 'approver'"
-                @click="approveAndSave()"
                 type="success"
                 icon="mdi mdi-check"
                 force-icon
+                @click="approveAndSave()"
             >
                 Genehmigen
-            </nav-button>
+            </NavButton>
 
-            <nav-button
+            <NavButton
                 v-if="role == 'approver'"
-                @click="returnAndSave()"
                 class="ms-1"
                 type="warning"
                 icon="mdi mdi-undo"
                 force-icon
+                @click="returnAndSave()"
             >
                 Erneut überprüfen lassen
-            </nav-button>
+            </NavButton>
 
-            <nav-button
+            <NavButton
                 v-if="role == 'admin' || role == 'approver'"
-                @click="rejectAbsence"
                 class="ms-1"
                 type="danger"
                 icon="mdi mdi-close-octagon"
                 force-icon
+                @click="rejectAbsence"
             >
                 Ablehnen
-            </nav-button>
+            </NavButton>
 
             <button
                 v-if="mayDelete"
@@ -98,97 +98,104 @@
                 title="Abwesenheit löschen"
                 @click.prevent="deleteAbsence"
             >
-                <span class="mdi mdi-delete"></span>
+                <span class="mdi mdi-delete" />
                 <span class="d-none d-md-inline">Löschen</span>
             </button>
         </template>
 
         <template #before-flash>
             <div
-                v-if="form.workflow_status < 10 && hasApprovalWorkflow"
+                v-if="typedForm().workflow_status < 10 && hasApprovalWorkflow"
                 class="alert"
                 :class="setApproved ? 'alert-success' : 'alert-danger'"
             >
-                <checked-process-item
-                    :check="form.workflow_status > 0"
-                    :negative="needsCheckText(form.user.vacation_admins, 'überprüft')"
+                <CheckedProcessItem
+                    :check="typedForm().workflow_status > 0"
+                    :negative="needsCheckText(typedForm().user.vacation_admins, 'überprüft')"
                 >
                     <template #positive>
                         Der Urlaubsantrag wurde
-                        <span v-if="form.checked_at">
-                            am {{ moment(form.checked_at).locale('de').format('DD.MM.YYYY') }} um
-                            {{ moment(form.checked_at).locale('de').format('HH:mm') }} Uhr
+                        <span v-if="typedForm().checked_at">
+                            am
+                            {{ moment(typedForm().checked_at).locale('de').format('DD.MM.YYYY') }}
+                            um {{ moment(typedForm().checked_at).locale('de').format('HH:mm') }} Uhr
                         </span>
-                        <span v-if="form.checked_by">von {{ form.checked_by.name }}</span>
+                        <span v-if="typedForm().checked_by"
+                            >von {{ typedForm().checked_by?.name }}</span
+                        >
                         überprüft und zur Genehmigung weitergeleitet.
                     </template>
-                </checked-process-item>
+                </CheckedProcessItem>
 
-                <div v-if="form.admin_notes && role == 'approver'">
+                <div v-if="typedForm().admin_notes && role == 'approver'">
                     <div class="text-bold">Bemerkungen zur Überprüfung:</div>
                     <nl2br
                         class="text-small"
-                        :text="form.admin_notes"
+                        :text="typedForm().admin_notes"
                     />
                 </div>
 
-                <form-textarea
-                    v-if="form.workflow_status == 0 && role == 'admin'"
+                <FormTextarea
+                    v-if="typedForm().workflow_status == 0 && role == 'admin'"
+                    v-model="typedForm().admin_notes"
                     name="admin_notes"
                     label="Bemerkungen zur Überprüfung"
-                    v-model="form.admin_notes"
                 />
 
-                <checked-process-item
-                    :check="form.workflow_status > 1"
-                    :negative="needsCheckText(form.user.vacation_approvers, 'genehmigt')"
+                <CheckedProcessItem
+                    :check="typedForm().workflow_status > 1"
+                    :negative="needsCheckText(typedForm().user.vacation_approvers, 'genehmigt')"
                 >
                     <template #positive>
                         Der Urlaubsantrag wurde
-                        <span v-if="form.approved_at">
-                            am {{ moment(form.approved_at).locale('de').format('DD.MM.YYYY') }} um
-                            {{ moment(form.approved_at).locale('de').format('HH:mm') }} Uhr
+                        <span v-if="typedForm().approved_at">
+                            am
+                            {{ moment(typedForm().approved_at).locale('de').format('DD.MM.YYYY') }}
+                            um
+                            {{ moment(typedForm().approved_at).locale('de').format('HH:mm') }} Uhr
                         </span>
-                        <span v-if="form.approved_by">von {{ form.approved_by.name }}</span>
+                        <span v-if="typedForm().approved_by"
+                            >von {{ typedForm().approved_by?.name }}</span
+                        >
                         genehmigt.
                     </template>
-                </checked-process-item>
+                </CheckedProcessItem>
 
-                <div v-if="role != 'approver' && form.approver_notes">
+                <div v-if="role != 'approver' && typedForm().approver_notes">
                     <div class="text-bold">Bemerkungen zur Genehmigung:</div>
                     <nl2br
                         class="text-small"
-                        :text="form.approver_notes"
+                        :text="typedForm().approver_notes"
                     />
                 </div>
 
-                <form-textarea
+                <FormTextarea
                     v-if="role == 'approver'"
+                    v-model="typedForm().approver_notes"
                     label="Bemerkungen zur Genehmigung"
-                    v-model="form.approver_notes"
                     name="approver_notes"
                 />
             </div>
         </template>
 
         <template #tab-headers>
-            <tab-headers>
-                <tab-header
+            <TabHeaders>
+                <TabHeader
                     id="home"
                     :active-tab="myActiveTab"
                     title="Abwesenheit"
                     :switch-handler="true"
                     @tab="switchTab"
                 />
-                <tab-header
-                    v-if="form.user.needs_replacement"
+                <TabHeader
+                    v-if="typedForm().user.needs_replacement"
                     id="replacement"
                     :active-tab="myActiveTab"
                     title="Vertretung"
                     :switch-handler="true"
                     @tab="switchTab"
                 />
-                <tab-header
+                <TabHeader
                     id="attachments"
                     :active-tab="myActiveTab"
                     title="Dateien"
@@ -196,107 +203,109 @@
                     :switch-handler="true"
                     @tab="switchTab"
                 />
-            </tab-headers>
+            </TabHeaders>
         </template>
 
-        <tabs>
-            <tab
+        <Tabs>
+            <Tab
                 id="home"
                 :active-tab="myActiveTab"
             >
                 <!-- ✅ NEW: v-model DateRangeInput -->
-                <date-range-input
-                    label="Zeitraum"
+                <DateRangeInput
                     v-model="dateRange"
+                    label="Zeitraum"
                     :disabled="!mayEdit"
                 />
 
-                <form-input
+                <FormInput
+                    :model-value="typedForm().reason ?? null"
                     label="Beschreibung"
                     help="Grund der Abwesenheit"
                     name="reason"
                     placeholder="z.B. Urlaub"
-                    v-model="form.reason"
                     :disabled="!mayEdit"
+                    @update:model-value="typedForm().reason = $event"
                 />
 
-                <form-check
+                <FormCheck
+                    v-model="typedForm().sick_days"
                     label="Es handelt sich um eine Krankmeldung"
                     name="sick_days"
-                    v-model="form.sick_days"
                     :disabled="!mayEdit"
                 />
 
                 <hr />
 
-                <form-textarea
+                <FormTextarea
+                    v-model="typedForm().internal_notes"
                     label="Interne Anmerkungen"
-                    v-model="form.internal_notes"
                     name="internal_notes"
                     :disabled="!mayEdit"
                 />
 
                 <div
-                    class="row"
                     v-if="role == 'self-editor'"
+                    class="row"
                 >
                     <div class="col-md-6">
-                        <form-check
-                            label="Von der zuständigen Stelle genehmigt"
+                        <FormCheck
                             v-model="setApproved"
+                            label="Von der zuständigen Stelle genehmigt"
                             :is-checked-item="true"
                         />
                     </div>
 
                     <div
-                        class="col-md-6"
                         v-if="setApproved"
+                        class="col-md-6"
                     >
-                        <form-date-picker
+                        <FormDatePicker
+                            :model-value="typedForm().approved_at ?? null"
                             label="Datum der Genehmigung"
-                            v-model="form.approved_at"
                             :is-checked-item="true"
+                            @update:model-value="typedForm().approved_at = $event"
                         />
                     </div>
                 </div>
-            </tab>
+            </Tab>
 
-            <tab
-                v-if="form.user.needs_replacement"
+            <Tab
+                v-if="typedForm().user.needs_replacement"
                 id="replacement"
                 :active-tab="myActiveTab"
             >
-                <fake-table
+                <FakeTable
+                    :key="typedForm().replacements.length"
                     :columns="[3, 2, 4, 1]"
                     :headers="['Vertreter:in', 'oder: Pool', 'Zeitraum', '']"
                     collapsed-header="Vertreten durch"
                     class="mt-3"
-                    :key="form.replacements.length"
                 >
                     <div
-                        class="row py-1 fake-table-row"
-                        v-for="(replacement, index) in form.replacements"
+                        v-for="(replacement, index) in typedForm().replacements"
                         :key="index"
+                        class="row py-1 fake-table-row"
                     >
                         <div class="col-md-3">
-                            <people-select
-                                :people="users"
+                            <PeopleSelect
                                 v-model="replacement.users"
-                                :city="form.user.cities[0]"
+                                :people="users"
+                                :city="typedForm().user.cities?.[0] ?? null"
                                 :disabled="!mayEdit"
                             />
                         </div>
 
                         <div class="col-md-2">
-                            <form-selectize
-                                :options="form.user.pools"
+                            <FormSelectize
                                 v-model="replacement.pool_id"
+                                :options="typedForm().user.pools ?? []"
                             />
                         </div>
 
                         <div class="col-md-4">
                             <!-- ✅ NEW: replacement uses v-model too -->
-                            <date-range-input
+                            <DateRangeInput
                                 v-model="replacement.range"
                                 :disabled="!mayEdit"
                             />
@@ -305,59 +314,59 @@
                         <div class="col-md-1 text-end">
                             <button
                                 class="btn btn-danger"
-                                @click.prevent="deleteReplacement(index)"
                                 :disabled="!mayEdit"
+                                @click.prevent="deleteReplacement(index)"
                             >
-                                <span class="mdi mdi-delete"></span>
+                                <span class="mdi mdi-delete" />
                             </button>
                         </div>
                     </div>
-                </fake-table>
+                </FakeTable>
 
                 <button
                     class="btn btn-light"
-                    @click.prevent="addReplacement"
                     :disabled="!mayEdit"
+                    @click.prevent="addReplacement"
                 >
                     Vertretung hinzufügen
                 </button>
 
                 <hr />
 
-                <form-textarea
+                <FormTextarea
+                    v-model="typedForm().replacement_notes"
                     label="Notizen für die Vertretung"
-                    v-model="form.replacement_notes"
                     name="replacement_notes"
                     :disabled="!mayEdit"
                 />
-            </tab>
+            </Tab>
 
-            <tab
+            <Tab
                 id="attachments"
                 :active-tab="myActiveTab"
             >
                 <h3>Angehängte Dateien</h3>
 
-                <attachment-list
-                    v-model="form.attachments"
+                <AttachmentList
+                    :key="typedForm().attachments.length"
+                    v-model="typedForm().attachments"
                     delete-route-name="absence.detach"
                     :parent-object="form"
                     parent-type="absence"
-                    :upload-route="route('absence.attach', form.id)"
+                    :upload-route="route('absence.attach', { absence: typedForm().id ?? 0 })"
                     chunk-upload-route="/api/attachment-uploads"
                     :chunk-target="{
                         target_type: 'App\\Models\\Leave\\Absence',
-                        target_id: form.id,
+                        target_id: typedForm().id,
                     }"
-                    :key="form.attachments.length"
                 />
-            </tab>
-        </tabs>
+            </Tab>
+        </Tabs>
     </admin-layout>
 </template>
 
 <script>
-import DateRangeInput from '../../components/Ui/elements/DateRangeInput'
+import DateRangeInput from '../../components/Ui/elements/DateRangeInput.vue'
 import { clone } from 'lodash'
 import FormTextarea from '../../components/Ui/forms/FormTextarea.vue'
 import CheckedProcessItem from '../../components/Ui/elements/CheckedProcessItem.vue'
@@ -375,6 +384,40 @@ import FormSelectize from '../../components/Ui/forms/FormSelectize.vue'
 import AttachmentList from '../../components/Ui/elements/AttachmentList.vue'
 import SaveButton from '../../components/Ui/buttons/SaveButton.vue'
 import { serializePlannerDateToUtc } from '../../helpers/plannerDates'
+
+/** @typedef {{ name: string }} AbsenceUserName */
+
+/** @typedef {Array<AbsenceUserName> | null | undefined} AbsenceReviewers */
+
+/** @typedef {{ users: unknown[], pool_id: number | string | null, range: [string | Date | null, string | Date | null] }} AbsenceReplacement */
+
+/**
+ * @typedef {{
+ *   id?: number | string | null,
+ *   workflow_status: number,
+ *   user: {
+ *     needs_replacement?: boolean,
+ *     vacation_admins?: AbsenceReviewers,
+ *     vacation_approvers?: AbsenceReviewers,
+ *     cities?: Array<{ id: number | string }>,
+ *     pools?: Array<{ id: number | string }>
+ *   },
+ *   checked_at?: string | null,
+ *   checked_by?: AbsenceUserName | null,
+ *   admin_notes?: string | null,
+ *   approved_at?: string | null,
+ *   approved_by?: AbsenceUserName | null,
+ *   approver_notes?: string | null,
+ *   reason?: string | null,
+ *   sick_days?: boolean,
+ *   internal_notes?: string | null,
+ *   replacement_notes?: string | null,
+ *   from?: string | Date | null,
+ *   to?: string | Date | null,
+ *   replacements: AbsenceReplacement[],
+ *   attachments: import('../../components/Ui/elements/attachmentTypes').AttachmentRecord[]
+ * }} AbsenceFormRecord
+ */
 
 export default {
     name: 'AbsenceEditor',
@@ -398,25 +441,62 @@ export default {
         SaveButton,
     },
 
-    props: ['absence', 'users', 'mayCheck', 'mayApprove', 'maySelfAdminister', 'activeTab'],
+    props: {
+        absence: {
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
+            type: Object,
+            default: null,
+        },
+        users: {
+            /** @type { import('vue').PropType<unknown[]> } */
+            type: Array,
+            /**
+             * Liefert als Standardwert eine leere Liste.
+             */
+            default: () => [],
+        },
+        mayCheck: {
+            type: Boolean,
+            default: false,
+        },
+        mayApprove: {
+            type: Boolean,
+            default: false,
+        },
+        maySelfAdminister: {
+            type: Boolean,
+            default: false,
+        },
+        activeTab: {
+            type: String,
+            default: '',
+        },
+    },
 
     data() {
-        let form = this.$inertia.form({
-            ...this.absence,
-            replacements: this.absence.replacements ?? [],
-            attachments: this.absence.attachments ?? [],
+        const absence = /** @type {AbsenceFormRecord} */ (/** @type {unknown} */ (this.absence))
+        const form = this.$inertia.form({
+            ...absence,
+            replacements:
+                /** @type {import('@inertiajs/core').FormDataType<AbsenceReplacement>[] & AbsenceReplacement[]} */ (
+                    absence.replacements ?? []
+                ),
+            attachments:
+                /** @type {import('../../components/Ui/elements/attachmentTypes').AttachmentRecord[]} */ (
+                    absence.attachments ?? []
+                ),
         })
 
         return {
             form,
-            setApproved: [2, 11].includes(Number(this.absence.workflow_status)),
+            setApproved: [2, 11].includes(Number(absence.workflow_status)),
             myActiveTab: this.activeTab ?? 'home',
         }
     },
 
     computed: {
         isPersisted() {
-            return !!this.form.id
+            return !!this.typedForm().id
         },
         role() {
             if (this.maySelfAdminister) {
@@ -438,7 +518,7 @@ export default {
             return 'editor'
         },
         mayEdit() {
-            const workflowStatus = Number(this.form.workflow_status)
+            const workflowStatus = Number(this.typedForm().workflow_status)
 
             if (this.maySelfAdminister) {
                 return true
@@ -451,10 +531,10 @@ export default {
             )
         },
         mayDelete() {
-            const workflowStatus = Number(this.form.workflow_status)
+            const workflowStatus = Number(this.typedForm().workflow_status)
 
             return !!(
-                this.form.id &&
+                this.typedForm().id &&
                 ((this.role === 'editor' && workflowStatus === 0) ||
                     this.role === 'self-editor' ||
                     this.mayCheck ||
@@ -468,30 +548,67 @@ export default {
          */
         hasApprovalWorkflow() {
             return Boolean(
-                this.form.user?.vacation_admins?.length ||
-                this.form.user?.vacation_approvers?.length,
+                this.typedForm().user?.vacation_admins?.length ||
+                this.typedForm().user?.vacation_approvers?.length,
             )
         },
         // ✅ bridge for new DateRangeInput
         dateRange: {
             get() {
-                return [this.form.from, this.form.to]
+                return [this.typedForm().from, this.typedForm().to]
             },
+            /**
+             * Setzt den gewählten Zeitraum im Formular.
+             *
+             * @param {[string | Date | null, string | Date | null]} value Gewählter Zeitraum.
+             */
             set([from, to]) {
-                this.form.from = from ? this.serializePlannerDate(from) : null
-                this.form.to = to ? this.serializePlannerDate(to, true) : null
+                this.typedForm().from = from ? this.serializePlannerDate(from) : null
+                this.typedForm().to = to ? this.serializePlannerDate(to, true) : null
             },
         },
 
         fileCount() {
-            return this.form.attachments.length
+            return this.typedForm().attachments.length
+        },
+    },
+    watch: {
+        activeTab(value) {
+            this.myActiveTab = value ?? 'home'
+        },
+        setApproved(value) {
+            if (!this.maySelfAdminister) return
+
+            this.typedForm().workflow_status = value ? 11 : 10
         },
     },
 
     methods: {
+        /**
+         * Liefert das Inertia-Formular mit der dokumentierten Absence-Struktur.
+         *
+         * @returns {AbsenceFormRecord} Formular mit typisierten Feldern.
+         */
+        typedForm() {
+            return /** @type {AbsenceFormRecord} */ (/** @type {unknown} */ (this.form))
+        },
+        /**
+         * Serialisiert ein Datum im Planer-Zeitformat.
+         *
+         * @param {string | Date | import('luxon').DateTime | null} value Datumswert.
+         * @param {boolean} endOfDay Ob das Tagesende verwendet wird.
+         * @returns {string | null} Serialisiertes Datum.
+         */
         serializePlannerDate(value, endOfDay = false) {
             return serializePlannerDateToUtc(value, { endOfDay })
         },
+        /**
+         * Erzeugt den Hinweistext für noch ausstehende Prüfungen.
+         *
+         * @param {AbsenceReviewers} users Betroffene Prüferinnen und Prüfer.
+         * @param {string} action Auszuführende Handlung.
+         * @returns {string} Hinweistext.
+         */
         needsCheckText(users, action) {
             if (!users || !users.length) {
                 return `Dieser Antrag muss noch ${action} werden.`
@@ -501,27 +618,40 @@ export default {
         },
 
         addReplacement() {
-            this.form.replacements.push({
+            this.typedForm().replacements.push({
                 users: [],
                 pool_id: null,
-                range: [this.form.from, this.form.to],
+                range: [this.typedForm().from ?? null, this.typedForm().to ?? null],
             })
         },
 
+        /**
+         * Entfernt die Vertretung am angegebenen Index.
+         *
+         * @param {number | string} index Index der zu entfernenden Vertretung.
+         * @returns {void}
+         */
         deleteReplacement(index) {
-            this.form.replacements.splice(index, 1)
+            this.typedForm().replacements.splice(Number(index), 1)
         },
 
         prepareForm() {
-            let record = clone(this.form)
+            const source = this.typedForm()
+            const record = /** @type {AbsenceFormRecord} */ (
+                /** @type {unknown} */ (clone(this.form))
+            )
 
-            record.from = this.serializePlannerDate(record.from)
-            record.to = this.serializePlannerDate(record.to, true)
+            record.from = this.serializePlannerDate(source.from ?? null)
+            record.to = this.serializePlannerDate(source.to ?? null, true)
 
-            record.replacements = record.replacements.map((r) => ({
-                ...r,
-                from: r.range?.[0] ? this.serializePlannerDate(r.range[0]) : null,
-                to: r.range?.[1] ? this.serializePlannerDate(r.range[1], true) : null,
+            record.replacements = source.replacements.map((replacement) => ({
+                ...replacement,
+                from: replacement.range?.[0]
+                    ? this.serializePlannerDate(replacement.range[0])
+                    : null,
+                to: replacement.range?.[1]
+                    ? this.serializePlannerDate(replacement.range[1], true)
+                    : null,
             }))
 
             if (this.maySelfAdminister) {
@@ -537,27 +667,32 @@ export default {
             return record
         },
 
+        /**
+         * Wechselt den aktiven Reiter.
+         *
+         * @param {string} tab Kennung des Reiters.
+         * @returns {void}
+         */
         switchTab(tab) {
             this.myActiveTab = tab
         },
         saveAbsence() {
             const routeName = this.isPersisted ? 'absence.update' : 'absence.store'
-            const parameters = this.isPersisted ? { absence: this.form.id } : {}
+            const parameters = this.isPersisted ? { absence: this.typedForm().id } : {}
 
-            this.form
-                .transform(() => this.prepareForm())
-                [this.isPersisted ? 'patch' : 'post'](route(routeName, parameters))
+            const request = this.form.transform(() => this.prepareForm())
+            request[this.isPersisted ? 'patch' : 'post'](route(routeName, parameters))
         },
         checkAndSave() {
-            this.form.workflow_status = 1
+            this.typedForm().workflow_status = 1
             this.saveAbsence()
         },
         approveAndSave() {
-            this.form.workflow_status = 2
+            this.typedForm().workflow_status = 2
             this.saveAbsence()
         },
         returnAndSave() {
-            this.form.workflow_status = 0
+            this.typedForm().workflow_status = 0
             this.saveAbsence()
         },
         rejectAbsence() {
@@ -568,11 +703,11 @@ export default {
             )
                 return
 
-            this.$inertia.delete(route('absence.destroy', { absence: this.form.id }), {
+            this.$inertia.delete(route('absence.destroy', { absence: this.typedForm().id }), {
                 data: {
                     sendRejectionMail: true,
-                    month: moment(this.form.from).format('M'),
-                    year: moment(this.form.from).format('YYYY'),
+                    month: moment(this.typedForm().from).format('M'),
+                    year: moment(this.typedForm().from).format('YYYY'),
                 },
             })
         },
@@ -584,22 +719,12 @@ export default {
             )
                 return
 
-            this.$inertia.delete(route('absence.destroy', { absence: this.form.id }), {
+            this.$inertia.delete(route('absence.destroy', { absence: this.typedForm().id }), {
                 data: {
-                    month: moment(this.form.from).format('M'),
-                    year: moment(this.form.from).format('YYYY'),
+                    month: moment(this.typedForm().from).format('M'),
+                    year: moment(this.typedForm().from).format('YYYY'),
                 },
             })
-        },
-    },
-    watch: {
-        activeTab(value) {
-            this.myActiveTab = value ?? 'home'
-        },
-        setApproved(value) {
-            if (!this.maySelfAdminister) return
-
-            this.form.workflow_status = value ? 11 : 10
         },
     },
 }

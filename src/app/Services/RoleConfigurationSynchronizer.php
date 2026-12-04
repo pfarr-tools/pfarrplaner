@@ -45,7 +45,7 @@ class RoleConfigurationSynchronizer
                 ->where('guard_name', $guard)
                 ->first();
 
-            if ($permission) {
+            if ($permission !== null) {
                 $result->unchanged++;
 
                 continue;
@@ -64,7 +64,7 @@ class RoleConfigurationSynchronizer
                 ->where('guard_name', $guard)
                 ->first();
 
-            if (! $role) {
+            if ($role === null) {
                 $result->created++;
                 $result->changes[] = "Rolle: {$roleName}";
                 if (! $dryRun) {

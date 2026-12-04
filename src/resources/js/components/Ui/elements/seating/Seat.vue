@@ -30,29 +30,73 @@
     <div
         class="seat"
         :style="{
-            backgroundColor: seat.color,
+            backgroundColor: backgroundColor ?? undefined,
             padding: icon == 'mdi mdi-sofa' ? '1px 30px 1px 30px' : '1px 3px',
-            fontWeight: booking.fixed_seat ? 'bold' : 'normal',
-            fontStyle: booking.fixed_seat ? 'normal' : 'italic',
+            fontWeight: fixedSeat ? 'bold' : 'normal',
+            fontStyle: fixedSeat ? 'normal' : 'italic',
         }"
     >
         <span
             class="fa"
             :class="[icon]"
-        ></span>
-        {{ seat.title }}
+        />
+        {{ seatTitle }}
     </div>
 </template>
 
 <script>
 export default {
     name: 'Seat',
-    props: ['seat', 'booking'],
+    props: {
+        seat: {
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
+            type: Object,
+            default: undefined,
+        },
+        booking: {
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
+            type: Object,
+            default: undefined,
+        },
+    },
     computed: {
+        /**
+         * Liefert die Hintergrundfarbe des Sitzplatzes für die Darstellung.
+         *
+         * @returns {string | undefined} CSS-Farbe oder undefined ohne Farbe.
+         */
+        backgroundColor() {
+            const color = this.seat?.['color']
+            return typeof color === 'string' ? color : undefined
+        },
+        /**
+         * Wählt das Symbol je nach Anzahl der Plätze aus.
+         *
+         * @returns {string} CSS-Klasse des Symbols.
+         */
         icon() {
-            return !isNaN(this.seat.title) && this.seat.seats > 1
+            const title = this.seat?.['title']
+            const seats = this.seat?.['seats']
+            return !isNaN(Number(title)) && Number(seats) > 1
                 ? 'mdi mdi-sofa'
                 : 'mdi mdi-sofa-single'
+        },
+        /**
+         * Liefert den anzuzeigenden Text des Sitzplatzes.
+         *
+         * @returns {string} Sitzplatzbezeichnung.
+         */
+        seatTitle() {
+            const title = this.seat?.['title']
+            return title === null || title === undefined ? '' : String(title)
+        },
+        /**
+         * Gibt an, ob die Buchung einen festen Sitzplatz hat.
+         *
+         * @returns {boolean} Wahr bei einem festen Sitzplatz.
+         */
+        fixedSeat() {
+            return Boolean(this.booking?.['fixed_seat'])
         },
     },
 }

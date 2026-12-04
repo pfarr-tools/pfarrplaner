@@ -1,4 +1,4 @@
-<style>
+<style nonce="{{ $cspNonce ?? '' }}">
     @page {
         size: auto;
         margin-left: 10mm;

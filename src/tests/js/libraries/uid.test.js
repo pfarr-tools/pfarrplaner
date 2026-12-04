@@ -1,4 +1,4 @@
-import { uid } from '@/libraries/uid.js'
+import { uid } from '@/libraries/uid'
 
 describe('uid()', () => {
     it('returns a string', () => expect(typeof uid()).toBe('string'))

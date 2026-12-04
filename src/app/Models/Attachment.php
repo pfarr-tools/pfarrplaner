@@ -78,9 +78,20 @@ class Attachment extends AbstractModel
         return $this->morphTo();
     }
 
+    /**
+     * Ermittelt das zu einem Anhang gehörende Modell auch bei gelöschten Einträgen.
+     *
+     * Anders als die gewöhnliche polymorphe Beziehung berücksichtigt die Methode
+     * Modelle mit SoftDeletes und gibt null zurück, wenn Typ oder Kennung fehlen
+     * oder die Zielklasse nicht vorhanden ist.
+     *
+     * @return Model|null Zugehöriges Modell einschließlich gelöschter Datensätze.
+     */
     public function resolveAttachableIncludingTrashed(): ?Model
     {
-        if (! $this->attachable_type || ! $this->attachable_id || ! class_exists($this->attachable_type)) {
+        $attachableType = $this->attachable_type;
+        $attachableId = $this->attachable_id;
+        if ($attachableType === null || $attachableType === '' || $attachableId === null || $attachableId === 0 || ! class_exists($attachableType)) {
             return null;
         }
 
@@ -96,16 +107,31 @@ class Attachment extends AbstractModel
         return $query->find($this->attachable_id);
     }
 
+    /**
+     * Liefert die Anzeigebezeichnung des Anhangs.
+     *
+     * @return string Anzeigebezeichnung.
+     */
     public function getLabelAttribute(): string
     {
         return (string) ($this->title ?? basename((string) $this->file));
     }
 
+    /**
+     * Gibt an, ob eine Datei hinterlegt ist.
+     *
+     * @return bool Ob eine Datei existiert.
+     */
     public function getHasFileAttribute(): bool
     {
-        return $this->file && Storage::exists($this->file);
+        return $this->file !== '' && Storage::exists($this->file);
     }
 
+    /**
+     * Liefert die Dateigröße in Bytes.
+     *
+     * @return int|null Größe oder null ohne Datei.
+     */
     public function getSizeAttribute(): ?int
     {
         if (! $this->hasFile) {
@@ -115,6 +141,11 @@ class Attachment extends AbstractModel
         return Storage::size($this->file);
     }
 
+    /**
+     * Liefert den MIME-Typ der Datei.
+     *
+     * @return string MIME-Typ oder leerer Text.
+     */
     public function getMimeTypeAttribute(): string
     {
         if (! $this->hasFile) {
@@ -168,11 +199,21 @@ class Attachment extends AbstractModel
         return 'fa-file';
     }
 
+    /**
+     * Liefert die Dateiendung des Anhangs.
+     *
+     * @return string Dateiendung.
+     */
     public function getExtensionAttribute(): string
     {
         return (string) pathinfo((string) $this->file, PATHINFO_EXTENSION);
     }
 
+    /**
+     * Liefert eine Fehlermeldung bei fehlerhaftem Upload.
+     *
+     * @return string|null Fehlermeldung oder null.
+     */
     public function getErrorMessageAttribute(): ?string
     {
         if ($this->hasFile) {

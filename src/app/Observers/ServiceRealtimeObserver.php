@@ -61,7 +61,7 @@ class ServiceRealtimeObserver
         /** @var string|null $date Frühes Datum des Gottesdienstes. */
         $date = $service->getOriginal('date');
 
-        return $date ? Carbon::parse($date)->setTimezone('Europe/Berlin')->toDateString() : null;
+        return ($date ?? '') !== '' ? Carbon::parse($date)->setTimezone('Europe/Berlin')->toDateString() : null;
     }
 
     /**

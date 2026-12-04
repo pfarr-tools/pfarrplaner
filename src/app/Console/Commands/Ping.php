@@ -33,6 +33,12 @@ namespace App\Console\Commands;
 use App\Services\InstanceRegistryService;
 use Illuminate\Console\Command;
 
+/**
+ * Meldet die laufende Instanz beim zentralen Instanzregister.
+ *
+ * Der Befehl ruft den Ping-Dienst der zentralen Registrierung auf und
+ * dient der Überwachung der Installation.
+ */
 class Ping extends Command
 {
     /**

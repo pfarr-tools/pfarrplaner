@@ -36,15 +36,16 @@
                         <th class="no-print">Kirchengemeinde</th>
                         <th
                             v-for="day in days"
-                            v-bind:key="day.id"
-                            v-html="formatDate(day.date)"
+                            :key="day.id"
                             :class="renderClassAttribute(day)"
                             :title="renderDayTitle(day)"
                             :data-day="day.id"
-                        ></th>
+                        >
+                            <RichText :html="formatDate(day.date)" />
+                        </th>
                     </tr>
                 </thead>
-                <calendar-cities-column :days="days"></calendar-cities-column>
+                <calendar-cities-column :days="days" />
             </table>
             <hr />
         </div>
@@ -52,12 +53,29 @@
 </template>
 
 <script>
+import RichText from '@/components/Ui/elements/RichText.vue'
+import { typedApi } from './LiturgyEditor/Types/ApiClient.js'
+
+/** @typedef {import('./Calendar/calendarTypes').CalendarDayData} CalendarDayData */
+
 export default {
     name: 'CalendarMonth',
-    props: ['year', 'month'],
+    components: { RichText },
+    props: {
+        year: {
+            /** @type { import('vue').PropType<string | number | null> } */
+            type: [String, Number],
+            default: null,
+        },
+        month: {
+            /** @type { import('vue').PropType<string | number | null> } */
+            type: [String, Number],
+            default: null,
+        },
+    },
     data() {
         return {
-            days: [],
+            days: /** @type {CalendarDayData[]} */ ([]),
         }
     },
 
@@ -65,23 +83,35 @@ export default {
         this.getData()
     },
     beforeMount() {
-        this.days.forEach(function (day, idx) {
-            this.days[idx]['collapsed'] = day.day_type == 1
-            this.days[idx]['foo'] = 'bar'
+        this.days.forEach((day) => {
+            day['collapsed'] = day.day_type === 1
+            day['foo'] = 'bar'
         })
     },
 
     methods: {
+        /**
+         * Lädt die Tagesdaten des gewählten Monats.
+         *
+         * @param {string} [api_url] Alternative API-URL.
+         * @returns {void}
+         */
         getData(api_url) {
-            api_url = api_url || '/api/calendar/month/' + this.year + '/' + this.month
-            this.$api()
-                .get(api_url)
+            const url = api_url || '/api/calendar/month/' + this.year + '/' + this.month
+            typedApi(this.$api)()
+                .get(url)
                 .then((response) => {
                     this.days = response.data.days
                 })
         },
+        /**
+         * Formatiert das Datum einer Monatsspalte.
+         *
+         * @param {string} dateString Datum als Zeichenkette.
+         * @returns {string} HTML für die Spaltenüberschrift.
+         */
         formatDate: function (dateString) {
-            var m = moment(dateString)
+            const m = moment(dateString)
             if (m.day() > 0) {
                 return (
                     '<span class="special-weekday">' +
@@ -93,11 +123,23 @@ export default {
                 return m.format('DD.MM.YYYY')
             }
         },
+        /**
+         * Liefert die CSS-Klassen einer Monatsspalte.
+         *
+         * @param {CalendarDayData} day Tagesdaten der Spalte.
+         * @returns {string} CSS-Klassen der Spalte.
+         */
         renderClassAttribute: function (day) {
-            return 'hide_buttons ' + (day.day_type == 1 ? 'limited collapsed ' : '')
+            return 'hide_buttons ' + (day.day_type === 1 ? 'limited collapsed ' : '')
         },
+        /**
+         * Liefert den Tooltip einer Monatsspalte.
+         *
+         * @param {CalendarDayData} day Tagesdaten der Spalte.
+         * @returns {string} Tooltip-Text der Spalte.
+         */
         renderDayTitle: function (day) {
-            return day.day_type == 1
+            return day.day_type === 1
                 ? moment(day.date).format('DD.MM.YYYY') + ' (Klicken, um Ansicht umzuschalten)'
                 : ''
         },

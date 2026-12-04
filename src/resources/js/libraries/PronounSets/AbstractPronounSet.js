@@ -26,16 +26,28 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+/**
+ * Base class providing pronoun replacements for liturgical text templates.
+ */
 export class AbstractPronounSet {
+    /** @type {Record<string, string>} */
     data = {}
+
+    /**
+     * Build a replacement map with placeholders scoped to one person.
+     *
+     * @param {string} prefix Placeholder prefix, e.g. "trauung:person1".
+     * @returns {Record<string, string>} Placeholder to replacement mapping.
+     */
     replacementSet(prefix) {
-        let dataset = {}
+        /** @type {Record<string, string>} */
+        const dataset = {}
         for (const key in this.data) {
-            dataset[prefix + ':' + key] = this.data[key]
-            if (key.charAt(0) == key.charAt().toLowerCase()) {
-                let key2 = key.charAt(0).toUpperCase() + key.slice(1)
-                dataset[prefix + ':' + key2] =
-                    this.data[key].charAt(0).toUpperCase() + this.data[key].slice(1)
+            const value = this.data[key] ?? ''
+            dataset[prefix + ':' + key] = value
+            if (key.charAt(0) === key.charAt(0).toLowerCase()) {
+                const key2 = key.charAt(0).toUpperCase() + key.slice(1)
+                dataset[prefix + ':' + key2] = value.charAt(0).toUpperCase() + value.slice(1)
             }
         }
         return dataset

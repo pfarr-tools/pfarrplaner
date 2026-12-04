@@ -39,6 +39,13 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+/**
+ * Hält einen einzelnen Termin eines wiederkehrenden Gottesdienstes.
+ *
+ * Der Datensatz verknüpft das Auftreten einer Serie mit dem ursprünglichen
+ * Gottesdienst und dem Zeitraum, in dem es stattfindet. Die Beziehungen
+ * umgehen bewusst den globalen Filter für sichtbare Gottesdienste.
+ */
 class Occurence extends Model
 {
     protected $guarded = [];
@@ -86,8 +93,8 @@ class Occurence extends Model
         if (! $includeEnded) {
             $query->where('end', '>=', $adDate);
         }
-        $query->whereHas('service', function ($query2) use ($adChannelSlug, $adDate, $exactDate) {
-            $query2->whereHas('adConfigs', function ($query3) use ($adChannelSlug, $adDate, $exactDate) {
+        $query->whereHas('service', function (Builder $query2) use ($adChannelSlug, $adDate, $exactDate) {
+            $query2->whereHas('adConfigs', function (Builder $query3) use ($adChannelSlug, $adDate, $exactDate) {
                 $query3->where('ad_configs.slug', $adChannelSlug)
                     ->whereRaw('DATE_SUB(DATE(services.date), INTERVAL ad_configs.offset DAY) '
                                .($exactDate ? '=' : '<=').' ?',
@@ -134,7 +141,7 @@ class Occurence extends Model
      */
     public function getLiturgicalInfoAttribute(): array
     {
-        if (! $this->event) {
+        if ($this->event === null) {
             return [];
         }
         if ($this->event->isAlternateProprium) {
@@ -166,7 +173,7 @@ class Occurence extends Model
     public function getAdText(string $adChannelKey, string $defaultTo = ''): string
     {
         $adConfig = $this->getAdConfig($adChannelKey);
-        if ($adConfig) {
+        if ($adConfig !== null) {
             $adText = $adConfig->ad_text ?? '';
         }
 

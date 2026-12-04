@@ -157,7 +157,7 @@ class TemplateController extends Controller
         $this->authorize('create', Service::class);
         $newTemplate = Service::create([
             'date' => Carbon::parse('1978-03-05 0:00:00'),
-            'title' => $template->title.' (Kopie)',
+            'title' => ($template->title ?? '').' (Kopie)',
             'description' => $template->description,
             'special_location' => $template->special_location,
             'internal_remarks' => $template->internal_remarks,

@@ -32,6 +32,11 @@ namespace App\Liturgy\ItemHelpers;
 
 use Illuminate\Support\Str;
 
+/**
+ * Bereitet Freitextfelder eines liturgischen Elements für Ausgabe und Druck auf.
+ *
+ * HTML-Zeilenumbrüche werden in Zeilenumbrüche übersetzt; der Text kann auf eine maximale Länge gekürzt werden.
+ */
 class FreetextItemHelper extends AbstractItemHelper
 {
     /**
@@ -65,7 +70,7 @@ class FreetextItemHelper extends AbstractItemHelper
     public function getText(int|false $shorten = false): string
     {
         $value = $this->item->data[$this->field];
-        if (! $value) {
+        if (! (bool) $value) {
             return '';
         }
         $s = strtr(is_scalar($value) ? (string) $value : '', [
@@ -76,7 +81,7 @@ class FreetextItemHelper extends AbstractItemHelper
             '<p>' => '',
             '&nbsp;' => ' ',
         ]);
-        if ($shorten) {
+        if ($shorten !== false && $shorten !== 0) {
             return Str::limit($s, $shorten, '...', true);
         }
 

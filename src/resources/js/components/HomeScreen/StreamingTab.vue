@@ -36,7 +36,7 @@
         </div>
         <div v-else>
             <div v-if="Object.values(streams).length">
-                <fake-table
+                <FakeTable
                     :columns="[2, 4, 6]"
                     :headers="['Ort', 'Aktiver Stream', 'Links']"
                     collapsed-header="Aktive Streams"
@@ -44,12 +44,15 @@
                 >
                     <div
                         v-for="(localStreams, streamIndex) in streams"
+                        :key="localStreams.city || streamIndex"
                         class="row mt-3 py-1"
                         :class="{ 'stripe-odd': streamIndex % 2 == 0 }"
                     >
-                        <div class="col-md-2">{{ localStreams.city }}</div>
+                        <div class="col-md-2">
+                            {{ localStreams.city }}
+                        </div>
                         <div class="col-md-4">
-                            <checked-process-item
+                            <CheckedProcessItem
                                 :check="localStreams.streams.length == 1"
                                 positive="1 aktiver Stream"
                                 :negative="
@@ -57,13 +60,13 @@
                                         ? 'Kein aktiver Stream'
                                         : 'Mehrere aktive Streams'
                                 "
-                            >
-                            </checked-process-item>
+                            />
                             <div
                                 v-for="stream in localStreams.streams"
+                                :key="stream.service.id"
                                 class="my-1"
                             >
-                                <div>{{ stream.service.titleText || '' }}</div>
+                                <div>{{ stream.service['titleText'] || '' }}</div>
                                 <div>
                                     {{ moment(stream.service.date).locale('de').format('LLLL') }}
                                 </div>
@@ -72,50 +75,63 @@
                         </div>
                         <div class="col-md-6">
                             <div
-                                v-if="localStreams.streams.length == 1"
+                                v-if="activeStream(localStreams.streams)"
                                 class="mb-1"
                             >
                                 <a
                                     class="btn btn-light"
-                                    :href="localStreams.streams[0].service.youtube_url"
+                                    :href="
+                                        safeUrl(
+                                            activeStream(localStreams.streams)?.service.youtube_url,
+                                        )
+                                    "
                                     target="_blank"
                                     title="Gehe zum Livestream auf YouTube"
-                                    ><span class="mdi mdi-youtube"></span>
+                                    ><span class="mdi mdi-youtube" />
                                     <span class="d-none d-md-inline">Video</span>
                                 </a>
                                 <a
+                                    v-if="
+                                        activeStream(localStreams.streams)?.service &&
+                                        dashboardUrl(activeStream(localStreams.streams)?.service)
+                                    "
                                     class="btn btn-light"
-                                    v-if="dashboardUrl(localStreams.streams[0].service)"
-                                    :href="dashboardUrl(localStreams.streams[0].service)"
+                                    :href="
+                                        safeUrl(
+                                            dashboardUrl(
+                                                activeStream(localStreams.streams)?.service,
+                                            ),
+                                        )
+                                    "
                                     target="_blank"
                                     title="Gehe zum Live Dashboard auf YouTube"
-                                    ><span class="mdi mdi-video"></span>
+                                    ><span class="mdi mdi-video" />
                                 </a>
                                 <a
                                     class="btn btn-light"
                                     :href="
-                                        route(
-                                            'broadcast.refresh',
-                                            localStreams.streams[0].service.id,
-                                        )
+                                        route('broadcast.refresh', [
+                                            activeStream(localStreams.streams)?.service.id,
+                                        ])
                                     "
                                     title="Beschreibung auf YouTube erneuern"
-                                    ><span class="mdi mdi-sync"></span>
+                                    ><span class="mdi mdi-sync" />
                                 </a>
                             </div>
-                            <nav-button
+                            <NavButton
                                 type="light"
                                 icon="mdi mdi-movie-open-check-outline"
                                 force-icon
-                                @click="openTroubleShooter(localStreams.troubleShooter)"
                                 title="Streaming-Troubleshooter öffnen"
-                                >Streaming-Troubleshooter</nav-button
+                                @click="openTroubleShooter(localStreams.troubleShooter)"
                             >
+                                Streaming-Troubleshooter
+                            </NavButton>
                         </div>
                     </div>
-                </fake-table>
+                </FakeTable>
             </div>
-            <fake-table
+            <FakeTable
                 :columns="[2, 4, 6]"
                 :headers="['Gottesdienst', 'Informationen zum Gottesdienst', '']"
                 collapsed-header="Gottesdienste"
@@ -132,89 +148,124 @@
                         <div>{{ service.locationText }}</div>
                     </div>
                     <div class="col-md-4">
-                        <details-info :service="service" />
+                        <DetailsInfo :service="service" />
                     </div>
                     <div
+                        :key="
+                            String(service.youtube_url ?? '') +
+                            String(service.creatingStream ?? false) +
+                            service.id
+                        "
                         class="col-md-6"
-                        :key="service.youtube_url + service.creatingStream + service.id"
                     >
                         <div v-if="!service.youtube_url">
                             <div
-                                v-if="service.city.google_access_token && !service.creatingStream"
+                                v-if="service.city?.hasGoogleToken && !service.creatingStream"
                                 class="form-class"
                             >
                                 <button
                                     class="btn btn-light"
                                     @click.prevent="createLivestream(serviceIndex)"
                                 >
-                                    <span class="mdi mdi-youtube"></span> Jetzt auf YouTube anlegen
+                                    <span class="mdi mdi-youtube" /> Jetzt auf YouTube anlegen
                                 </button>
                             </div>
                             <div
                                 v-if="service.creatingStream"
-                                :key="service.creatingStream"
+                                :key="service.creatingStream ? 'creating' : 'idle'"
                             >
                                 <div class="alert alert-info">
-                                    <span class="mdi mdi-spin mdi-loading"></span> Ein Livestream
-                                    wird angelegt. Bitte warten...
+                                    <span class="mdi mdi-spin mdi-loading" /> Ein Livestream wird
+                                    angelegt. Bitte warten...
                                 </div>
                             </div>
                         </div>
                         <div v-else>
                             <a
                                 class="btn btn-light"
-                                :href="service.youtube_url"
+                                :href="safeUrl(service.youtube_url)"
                                 target="_blank"
                                 title="Gehe zum Livestream auf YouTube"
-                                ><span class="mdi mdi-youtube"></span>
+                                ><span class="mdi mdi-youtube" />
                                 <span class="d-none d-md-inline">Video</span>
                             </a>
                             <a
-                                class="btn btn-light"
                                 v-if="dashboardUrl(service)"
-                                :href="dashboardUrl(service)"
+                                class="btn btn-light"
+                                :href="safeUrl(dashboardUrl(service))"
                                 target="_blank"
                                 title="Gehe zum Live Dashboard auf YouTube"
-                                ><span class="mdi mdi-video"></span>
+                                ><span class="mdi mdi-video" />
                             </a>
                             <a
                                 class="btn btn-light"
-                                :href="route('broadcast.refresh', service.id)"
+                                :href="route('broadcast.refresh', [service.id])"
                                 title="Beschreibung auf YouTube erneuern"
-                                ><span class="mdi mdi-sync"></span>
+                                ><span class="mdi mdi-sync" />
                             </a>
                             <button
                                 class="btn btn-danger"
-                                @click.prevent="deleteBroadcast(service)"
                                 title="Livestream löschen"
+                                @click.prevent="deleteBroadcast(service)"
                             >
-                                <span class="mdi mdi-delete"></span>
+                                <span class="mdi mdi-delete" />
                             </button>
                         </div>
                     </div>
                 </div>
-            </fake-table>
+            </FakeTable>
         </div>
     </div>
 </template>
 
 <script>
-import FakeTable from '../Ui/FakeTable'
-import DetailsInfo from '../Service/DetailsInfo'
-import CheckedProcessItem from '../Ui/elements/CheckedProcessItem'
-import NavButton from '../Ui/buttons/NavButton'
+import { safeUrl as sanitizeLinkUrl } from '@/libraries/safeUrl'
+import FakeTable from '../Ui/FakeTable.vue'
+import DetailsInfo from '../Service/DetailsInfo.vue'
+import CheckedProcessItem from '../Ui/elements/CheckedProcessItem.vue'
+import NavButton from '../Ui/buttons/NavButton.vue'
 
 export default {
     name: 'StreamingTab',
     components: { NavButton, CheckedProcessItem, DetailsInfo, FakeTable },
     props: {
-        title: String,
-        description: String,
-        user: Object,
-        settings: Object,
-        services: Array,
-        count: Number,
-        streams: Array,
+        title: {
+            /** @type { import('vue').PropType<string | null> } */
+            type: String,
+            default: '',
+        },
+        description: {
+            type: String,
+            default: '',
+        },
+        user: {
+            type: Object,
+            default: null,
+        },
+        settings: {
+            type: Object,
+            default: null,
+        },
+        services: {
+            /** @type {import('vue').PropType<import('./homeScreenTypes').HomeScreenService[]>} */
+            type: Array,
+            /**
+             * Liefert als Standardwert eine leere Liste.
+             */
+            default: () => [],
+        },
+        count: {
+            type: Number,
+            default: null,
+        },
+        streams: {
+            /** @type {import('vue').PropType<import('./homeScreenTypes').StreamGroup[]>} */
+            type: Array,
+            /**
+             * Liefert als Standardwert eine leere Liste.
+             */
+            default: () => [],
+        },
     },
     data() {
         this.services.forEach((service) => {
@@ -223,36 +274,86 @@ export default {
         return {}
     },
     methods: {
+        /**
+         * Gibt ein Linkziel nur frei, wenn es ein erlaubtes Schema verwendet.
+         *
+         * @param {string | null | undefined} url Zu prüfendes Linkziel.
+         * @returns {string | undefined} Erlaubte URL oder undefined.
+         */
+        safeUrl(url) {
+            return sanitizeLinkUrl(url)
+        },
+        /**
+         * Liefert den einzigen aktiven Stream einer Ortsgruppe.
+         *
+         * @param {import('./homeScreenTypes').ActiveStream[]} streams Streams der Ortsgruppe.
+         * @returns {import('./homeScreenTypes').ActiveStream | undefined} Aktiver Stream.
+         */
+        activeStream(streams) {
+            return streams.length === 1 ? streams[0] : undefined
+        },
+        /**
+         * Löscht einen Livestream nach Rückfrage.
+         *
+         * @param {import('./homeScreenTypes').HomeScreenService} service Gottesdienst mit Stream.
+         * @returns {void}
+         */
         deleteBroadcast(service) {
             if (!confirm('Willst du diesen Livestream wirklich löschen?')) return
-            this.$inertia.delete(route('broadcast.delete', service.id), { preserveState: false })
+            this.$inertia.delete(route('broadcast.delete', [service.id]), {
+                preserveState: false,
+            })
         },
+        /**
+         * Erzeugt die URL zum YouTube-Live-Dashboard, sofern ein Stream existiert.
+         *
+         * @param {import('./homeScreenTypes').HomeScreenService | undefined} service Gottesdienst mit Stream.
+         * @returns {string | undefined} URL des Dashboards.
+         */
         dashboardUrl(service) {
-            if (!service.city.youtube_channel_url) return null
-            if (!service.youtube_url) return null
-            var videoId = service.youtube_url
+            if (!service?.city?.youtube_channel_url) return undefined
+            if (!service.youtube_url) return undefined
+            const videoId = service.youtube_url
                 .replace('https://youtu.be/', '')
                 .replace('https://www.youtube.com/watch?v=', '')
             return 'https://studio.youtube.com/video/' + videoId + '/livestreaming'
         },
+        /**
+         * Legt einen Livestream für einen Gottesdienst an.
+         *
+         * @param {number} serviceIndex Index des Gottesdienstes in der Liste.
+         * @returns {void}
+         */
         createLivestream(serviceIndex) {
-            let service = this.services[serviceIndex]
-            let myServiceIndex = serviceIndex
-            this.services[myServiceIndex].creatingStream = true
+            const service = this.services[serviceIndex]
+            if (!service) return
+            service.creatingStream = true
             this.$forceUpdate()
-            axios
+            window.axios
                 .get(route('broadcast.create', { service: service.id, json: 1 }))
-                .then((response) => {
-                    return response.data
-                })
-                .then((data) => {
-                    this.services[myServiceIndex].creatingStream = false
-                    this.services[myServiceIndex].youtube_url = data.url
-                    this.$forceUpdate()
-                })
+                .then((response) => response.data)
+                .then(
+                    /**
+                     * Übernimmt die URL des neu angelegten Livestreams.
+                     *
+                     * @param {{ url: string }} data Antwort der Broadcast-API.
+                     */
+                    (data) => {
+                        service.creatingStream = false
+                        service.youtube_url = sanitizeLinkUrl(data.url) ?? ''
+                        this.$forceUpdate()
+                    },
+                )
         },
+        /**
+         * Öffnet den Streaming-Troubleshooter.
+         *
+         * @param {string} url Signierte URL des Troubleshooters.
+         * @returns {void}
+         */
         openTroubleShooter(url) {
-            window.open(url)
+            const target = sanitizeLinkUrl(url)
+            if (target) window.open(target)
         },
     },
 }

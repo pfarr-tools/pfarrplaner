@@ -34,10 +34,18 @@ use App\Calendars\LocalEventCalendars\LocalEventCalendarFactory;
 use App\Http\Resources\OccurenceResource;
 use App\Models\Calendar\Occurence;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Str;
 
+/**
+ * API-Controller für lokale Kalenderereignisse.
+ *
+ * Liefert die Vorkommnisse wiederkehrender Gottesdienste für einen Zeitraum
+ * und eine Auswahl von Kalendern. Jeder Kalender filtert die Abfrage über seine
+ * eigene adjustQuery()-Logik.
+ */
 class EventController
 {
     /**
@@ -50,26 +58,26 @@ class EventController
      */
     public function byRange(Request $request, string $calendar, string $start, string $end): JsonResource
     {
-        $start = Carbon::parse(Str::beforeLast($start, '('));
-        $end = Carbon::parse(Str::beforeLast($end, '('));
+        $startDate = Carbon::parse(Str::beforeLast($start, '('));
+        $endDate = Carbon::parse(Str::beforeLast($end, '('));
 
         $calendars = explode(',', $calendar);
-        if (! count($calendars)) {
+        if (count($calendars) === 0) {
             return new JsonResource([]);
         }
 
         $occurences = Occurence::with('event')
-            ->between($start, $end)
-            ->whereHas('service', function ($query) use ($calendars) {
+            ->between($startDate, $endDate)
+            ->whereHas('service', function (Builder $query) use ($calendars) {
                 $ct = 0;
                 foreach ($calendars as $calendarReference) {
                     $calendar = LocalEventCalendarFactory::get($calendarReference);
                     if ($ct == 0) {
-                        $query->where(function ($q) use ($calendar) {
+                        $query->where(function (Builder $q) use ($calendar) {
                             $q = $calendar->adjustQuery($q);
                         });
                     } else {
-                        $query->orWhere(function ($q) use ($calendar) {
+                        $query->orWhere(function (Builder $q) use ($calendar) {
                             $q = $calendar->adjustQuery($q);
                         });
                     }

@@ -60,7 +60,7 @@ class TeamController extends AbstractCRUDController
             ->inCities($user->cities->pluck('id'))
             ->orderBy('name')
             ->get()
-            ->map(function ($item) use ($writableCityIds) {
+            ->map(function (Team $item) use ($writableCityIds): Team {
                 $item->setAttribute('writable', $writableCityIds->contains($item->city_id));
 
                 return $item;

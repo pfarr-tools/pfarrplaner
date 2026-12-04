@@ -32,6 +32,11 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
+/**
+ * Ergänzt Gottesdienste um Anmeldeoptionen.
+ *
+ * Erfasst werden der Anmeldeschalter, ausgeschlossene Plätze und eine Telefonnummer für Rückfragen.
+ */
 class AddMoreRegistrationFieldsToServices extends Migration
 {
     /**

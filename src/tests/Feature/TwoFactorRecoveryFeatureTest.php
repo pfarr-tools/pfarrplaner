@@ -7,6 +7,7 @@ use App\Http\Controllers\ICalController;
 use App\Models\People\TwoFactorRecoveryAudit;
 use App\Models\People\User;
 use App\Services\RoleService;
+use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
@@ -58,9 +59,15 @@ final class TwoFactorRecoveryFeatureTest extends TestCase
             'ip_address' => '192.0.2.18',
         ]);
 
-        self::assertSame($actor->getKey(), $audit->actor->getKey());
-        self::assertSame($target->getKey(), $audit->target->getKey());
-        self::assertSame('SUP-2026-001', $audit->fresh()->support_reference);
+        $auditActor = $audit->actor;
+        self::assertInstanceOf(User::class, $auditActor);
+        $auditTarget = $audit->target;
+        self::assertInstanceOf(User::class, $auditTarget);
+        self::assertSame($actor->getKey(), $auditActor->getKey());
+        self::assertSame($target->getKey(), $auditTarget->getKey());
+        $freshAudit = $audit->fresh();
+        self::assertInstanceOf(TwoFactorRecoveryAudit::class, $freshAudit);
+        self::assertSame('SUP-2026-001', $freshAudit->support_reference);
     }
 
     /** The recovery migration refuses to destroy security state on rollback. */
@@ -69,9 +76,13 @@ final class TwoFactorRecoveryFeatureTest extends TestCase
         $migration = require database_path(
             'migrations/2026_11_16_000001_add_two_factor_recovery_state_and_audit_table.php',
         );
+        self::assertInstanceOf(Migration::class, $migration);
+        self::assertTrue(method_exists($migration, 'down'));
         $attemptMigration = require database_path(
             'migrations/2026_11_16_000002_add_two_factor_recovery_attempt_tracking_to_users.php',
         );
+        self::assertInstanceOf(Migration::class, $attemptMigration);
+        self::assertTrue(method_exists($attemptMigration, 'down'));
 
         try {
             $migration->down();
@@ -137,19 +148,19 @@ final class TwoFactorRecoveryFeatureTest extends TestCase
             );
 
         $target->refresh();
-        self::assertNull($target->two_factor_secret);
+        self::assertNull($target->twoFactorSecret());
         self::assertNotNull($target->two_factor_recovery_required_at);
         self::assertSame($targetPassword, $target->password);
         self::assertSame((bool) $targetMustChangePassword, (bool) $target->must_change_password);
-        self::assertSame(0, (int) $admin->fresh()->two_factor_recovery_attempts);
-        self::assertNull($admin->fresh()->two_factor_recovery_attempted_at);
+        self::assertSame(0, (int) $this->freshUser($admin)->two_factor_recovery_attempts);
+        self::assertNull($this->freshUser($admin)->two_factor_recovery_attempted_at);
         self::assertSame(1, TwoFactorRecoveryAudit::query()->count());
         self::assertDatabaseHas('two_factor_recovery_audits', [
             'actor_user_id' => $admin->getKey(),
             'target_user_id' => $target->getKey(),
             'support_reference' => 'SUP-2026-080',
         ]);
-        self::assertTrue(Hash::check('admin-password', $admin->fresh()->password));
+        self::assertTrue(Hash::check('admin-password', (string) $this->freshUser($admin)->password));
     }
 
     /** Regular admins and self-recovery requests are forbidden. */
@@ -191,7 +202,7 @@ final class TwoFactorRecoveryFeatureTest extends TestCase
             $this->validRecoveryPayload(),
         )->assertUnprocessable();
 
-        self::assertNull($target->fresh()->two_factor_recovery_required_at);
+        self::assertNull($this->freshUser($target)->two_factor_recovery_required_at);
         self::assertSame(0, TwoFactorRecoveryAudit::query()->count());
     }
 
@@ -206,8 +217,8 @@ final class TwoFactorRecoveryFeatureTest extends TestCase
         $this->actingAs($admin)->post(route('user.two-factor.recover', $target), $this->validRecoveryPayload())
             ->assertRedirect();
 
-        self::assertNull($target->fresh()->two_factor_secret);
-        self::assertNotNull($target->fresh()->two_factor_recovery_required_at);
+        self::assertNull($this->freshUser($target)->twoFactorSecret());
+        self::assertNotNull($this->freshUser($target)->two_factor_recovery_required_at);
     }
 
     /** Current TOTP confirmation is required and repeated failures are throttled. */
@@ -231,13 +242,13 @@ final class TwoFactorRecoveryFeatureTest extends TestCase
                 ->assertJsonValidationErrors('code');
         }
 
-        self::assertSame(5, (int) $admin->fresh()->two_factor_recovery_attempts);
-        self::assertNotNull($admin->fresh()->two_factor_recovery_attempted_at);
+        self::assertSame(5, (int) $this->freshUser($admin)->two_factor_recovery_attempts);
+        self::assertNotNull($this->freshUser($admin)->two_factor_recovery_attempted_at);
 
         $this->actingAs($admin)->postJson(route('user.two-factor.recover', $target), $payload)
             ->assertStatus(429);
-        self::assertSame(5, (int) $admin->fresh()->two_factor_recovery_attempts);
-        self::assertNull($target->fresh()->two_factor_recovery_required_at);
+        self::assertSame(5, (int) $this->freshUser($admin)->two_factor_recovery_attempts);
+        self::assertNull($this->freshUser($target)->two_factor_recovery_required_at);
         self::assertSame(0, TwoFactorRecoveryAudit::query()->count());
     }
 
@@ -253,7 +264,7 @@ final class TwoFactorRecoveryFeatureTest extends TestCase
             'support_reference' => 'SUP-2026-081',
         ])->assertUnprocessable()->assertJsonValidationErrors('code');
 
-        self::assertNull($target->fresh()->two_factor_recovery_required_at);
+        self::assertNull($this->freshUser($target)->two_factor_recovery_required_at);
         self::assertSame(0, TwoFactorRecoveryAudit::query()->count());
     }
 
@@ -268,10 +279,10 @@ final class TwoFactorRecoveryFeatureTest extends TestCase
             app(RecoverUserTwoFactor::class)->execute($admin, $target, '000000', 'SUP-2026-081', '192.0.2.1');
             self::fail('An incorrect TOTP code must be rejected.');
         } catch (ValidationException) {
-            self::assertSame(1, (int) $admin->fresh()->two_factor_recovery_attempts);
+            self::assertSame(1, (int) $this->freshUser($admin)->two_factor_recovery_attempts);
         }
 
-        self::assertNotNull($admin->fresh()->two_factor_recovery_attempted_at);
+        self::assertNotNull($this->freshUser($admin)->two_factor_recovery_attempted_at);
     }
 
     /** Pending login challenges and links are consumed and the audit stores no secrets. */
@@ -329,8 +340,8 @@ final class TwoFactorRecoveryFeatureTest extends TestCase
             self::assertSame(503, $exception->getStatusCode());
         }
 
-        self::assertNotNull($target->fresh()->two_factor_secret);
-        self::assertNull($target->fresh()->two_factor_recovery_required_at);
+        self::assertNotNull($this->freshUser($target)->twoFactorSecret());
+        self::assertNull($this->freshUser($target)->two_factor_recovery_required_at);
         self::assertSame(0, TwoFactorRecoveryAudit::query()->count());
     }
 
@@ -362,11 +373,11 @@ final class TwoFactorRecoveryFeatureTest extends TestCase
             'tokenable_id' => $target->getKey(),
             'name' => 'recovery-test',
         ]);
-        self::assertNotSame($rememberToken, $target->fresh()->remember_token);
-        self::assertNotSame($legacyApiToken, $target->fresh()->api_token);
-        self::assertNull(Auth::guard('web')->getProvider()->retrieveByToken($target->getKey(), $rememberToken));
+        self::assertNotSame($rememberToken, $this->freshUser($target)->remember_token);
+        self::assertNotSame($legacyApiToken, $this->freshUser($target)->api_token);
+        self::assertNull(Auth::guard('web')->getProvider()->retrieveByToken($this->userKey($target), (string) $rememberToken));
         Auth::guard('web')->logout();
-        $this->withToken($legacyApiToken)->getJson(route('api.events.range', [
+        $this->withToken((string) $legacyApiToken)->getJson(route('api.events.range', [
             'calendar' => 'unknown',
             'start' => '2026-01-01',
             'end' => '2026-01-31',
@@ -406,8 +417,8 @@ final class TwoFactorRecoveryFeatureTest extends TestCase
             $this->actingAs($admin)->post(route('user.two-factor.recover', $target), $this->validRecoveryPayload());
             self::fail('An audit write failure must fail the recovery operation.');
         } catch (QueryException) {
-            self::assertNotNull($target->fresh()->two_factor_secret);
-            self::assertNull($target->fresh()->two_factor_recovery_required_at);
+            self::assertNotNull($this->freshUser($target)->twoFactorSecret());
+            self::assertNull($this->freshUser($target)->two_factor_recovery_required_at);
         }
     }
 
@@ -444,7 +455,7 @@ final class TwoFactorRecoveryFeatureTest extends TestCase
         $user = $this->createRecoveredAccount();
         $user->forceFill(['api_token' => 'gated-api-token'])->save();
 
-        $this->withToken($user->api_token)->getJson(route('api.events.range', [
+        $this->withToken((string) $user->api_token)->getJson(route('api.events.range', [
             'calendar' => 'unknown',
             'start' => '2026-01-01',
             'end' => '2026-01-31',
@@ -464,24 +475,24 @@ final class TwoFactorRecoveryFeatureTest extends TestCase
     public function test_failed_or_incomplete_totp_confirmation_keeps_recovery_gate(): void
     {
         $user = $this->createRecoveredAccount();
-        RateLimiter::clear('two-factor-reauth:'.$user->getKey());
-        RateLimiter::clear('two-factor-confirm:'.$user->getKey());
+        RateLimiter::clear('two-factor-reauth:'.$this->userKey($user));
+        RateLimiter::clear('two-factor-confirm:'.$this->userKey($user));
 
         $this->actingAs($user)->postJson(route('user.two-factor.confirm'), [
             'current_password' => 'user-password',
             'code' => '123456',
         ])->assertUnprocessable();
 
-        self::assertNotNull($user->fresh()->two_factor_recovery_required_at);
+        self::assertNotNull($this->freshUser($user)->two_factor_recovery_required_at);
 
-        $setup = $user->fresh()->startTwoFactorEnrolment();
+        $setup = $this->freshUser($user)->startTwoFactorEnrolment();
         $this->actingAs($user)->postJson(route('user.two-factor.confirm'), [
             'current_password' => 'user-password',
             'code' => '000000',
         ])->assertUnprocessable();
 
-        self::assertNotNull($user->fresh()->two_factor_recovery_required_at);
-        self::assertNotNull($user->fresh()->two_factor_secret);
+        self::assertNotNull($this->freshUser($user)->two_factor_recovery_required_at);
+        self::assertNotNull($this->freshUser($user)->twoFactorSecret());
         self::assertNotSame('', $setup->secret);
     }
 
@@ -490,26 +501,30 @@ final class TwoFactorRecoveryFeatureTest extends TestCase
     {
         $user = $this->createRecoveredAccount();
         $setup = $user->startTwoFactorEnrolment();
-        RateLimiter::clear('two-factor-reauth:'.$user->getKey());
-        RateLimiter::clear('two-factor-confirm:'.$user->getKey());
+        RateLimiter::clear('two-factor-reauth:'.$this->userKey($user));
+        RateLimiter::clear('two-factor-confirm:'.$this->userKey($user));
 
         $confirmationResponse = $this->actingAs($user)->postJson(route('user.two-factor.confirm'), [
             'current_password' => 'user-password',
             'code' => app(TwoFactorService::class)->currentCode($setup->secret),
         ]);
-        self::assertSame(200, $confirmationResponse->status(), json_encode([
+        self::assertSame(200, $confirmationResponse->status(), (string) json_encode([
             'location' => $confirmationResponse->headers->get('Location'),
             'body' => $confirmationResponse->getContent(),
         ]));
         $confirmationResponse->assertJson(['enabled' => true]);
 
-        self::assertNull($user->fresh()->two_factor_recovery_required_at);
-        self::assertTrue($user->fresh()->hasTwoFactorEnabled());
+        self::assertNull($this->freshUser($user)->two_factor_recovery_required_at);
+        self::assertTrue($this->freshUser($user)->hasTwoFactorEnabled());
         $user->refresh();
         $this->actingAs($user)->get(route('home'))->assertOk();
     }
 
-    /** Create an administrator and target account for recovery endpoint tests. */
+    /**
+     * Create an administrator and target account for recovery endpoint tests.
+     *
+     * @return array{User, User} Administrator and account to be recovered.
+     */
     private function createRecoveryPair(bool $superAdmin = true): array
     {
         $admin = User::factory()->create([
@@ -523,7 +538,7 @@ final class TwoFactorRecoveryFeatureTest extends TestCase
         $this->recoveryAdminCode = $setup->recoveryCodes[0];
         $admin->confirmTwoFactor(app(TwoFactorService::class)->currentCode($setup->secret));
         $this->travel(61)->seconds();
-        RateLimiter::clear('two-factor:App\\Models\\People\\User:'.$admin->getKey());
+        RateLimiter::clear('two-factor:App\\Models\\People\\User:'.$this->userKey($admin));
         $this->recoveryAdmin = $admin;
 
         return [$admin, User::factory()->create()];
@@ -541,12 +556,44 @@ final class TwoFactorRecoveryFeatureTest extends TestCase
         return $user;
     }
 
-    /** Return valid re-authentication and support-reference input. */
+    /**
+     * Return valid re-authentication and support-reference input.
+     *
+     * @return array{code: string, support_reference: string} TOTP step-up code and support case reference.
+     */
     private function validRecoveryPayload(): array
     {
         return [
-            'code' => app(TwoFactorService::class)->currentCode((string) $this->recoveryAdmin?->two_factor_secret),
+            'code' => app(TwoFactorService::class)->currentCode((string) $this->recoveryAdmin?->twoFactorSecret()),
             'support_reference' => 'SUP-2026-080',
         ];
+    }
+
+    /**
+     * Reload a user from the database, asserting that the account still exists.
+     *
+     * @param  User  $user  User whose persisted state is being inspected.
+     * @return User Freshly loaded user model.
+     */
+    private function freshUser(User $user): User
+    {
+        $freshUser = $user->fresh();
+        self::assertInstanceOf(User::class, $freshUser);
+
+        return $freshUser;
+    }
+
+    /**
+     * Return a user's integer primary key as a string for limiter keys and token lookups.
+     *
+     * @param  User  $user  User whose identifier is needed.
+     * @return string String representation of the persisted primary key.
+     */
+    private function userKey(User $user): string
+    {
+        $key = $user->getKey();
+        self::assertIsInt($key);
+
+        return (string) $key;
     }
 }

@@ -34,10 +34,13 @@ class ReplacementPolicyUnitTest extends TestCase
         Permission::findOrCreate('fremden-urlaub-bearbeiten', 'web');
     }
 
+    /** Verify that the user owning an absence may create a replacement for it. */
     public function test_absence_owner_can_create_replacement(): void
     {
         $absence = Absence::factory()->create();
-        $this->assertTrue($this->policy->create($absence->user, $absence));
+        $user = $absence->user;
+        $this->assertNotNull($user);
+        $this->assertTrue($this->policy->create($user, $absence));
     }
 
     public function test_unrelated_user_cannot_create_replacement(): void
@@ -47,10 +50,15 @@ class ReplacementPolicyUnitTest extends TestCase
         $this->assertFalse($this->policy->create($user, $absence));
     }
 
+    /** Verify that the owner of a replacement's absence may update the replacement. */
     public function test_absence_owner_can_update_replacement(): void
     {
         $replacement = Replacement::factory()->create();
-        $this->assertTrue($this->policy->update($replacement->absence->user, $replacement));
+        $absence = $replacement->absence;
+        $this->assertNotNull($absence);
+        $user = $absence->user;
+        $this->assertNotNull($user);
+        $this->assertTrue($this->policy->update($user, $replacement));
     }
 
     public function test_unrelated_user_cannot_update_replacement(): void
@@ -60,9 +68,14 @@ class ReplacementPolicyUnitTest extends TestCase
         $this->assertFalse($this->policy->update($user, $replacement));
     }
 
+    /** Verify that the owner of a replacement's absence may delete the replacement. */
     public function test_absence_owner_can_delete_replacement(): void
     {
         $replacement = Replacement::factory()->create();
-        $this->assertTrue($this->policy->delete($replacement->absence->user, $replacement));
+        $absence = $replacement->absence;
+        $this->assertNotNull($absence);
+        $user = $absence->user;
+        $this->assertNotNull($user);
+        $this->assertTrue($this->policy->delete($user, $replacement));
     }
 }

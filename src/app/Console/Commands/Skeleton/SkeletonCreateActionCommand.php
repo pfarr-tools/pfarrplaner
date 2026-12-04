@@ -33,6 +33,12 @@ namespace App\Console\Commands\Skeleton;
 use Illuminate\Console\Concerns\CreatesMatchingTest;
 use Symfony\Component\Console\Attribute\AsCommand;
 
+/**
+ * Erzeugt aus einer Vorlage eine Action zum Anlegen eines Modells.
+ *
+ * Der Generatorbefehl make:create-action legt zusätzlich einen passenden
+ * Test an.
+ */
 #[AsCommand(name: 'make:create-action')]
 class SkeletonCreateActionCommand extends AbstractSkeletonBuilder
 {

@@ -36,6 +36,11 @@ use App\Services\FileNameService;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
 
+/**
+ * Basisklasse für Liturgieblätter mit Titel, Symbol, Papierformat und Benutzerkonfiguration.
+ *
+ * Sie rendert PDFs, benennt die erzeugten Dateien und liest und speichert Einstellungen je Benutzer.
+ */
 class AbstractLiturgySheet
 {
     /** @var string */
@@ -76,6 +81,11 @@ class AbstractLiturgySheet
     /** @var bool */
     protected $privileged = false;
 
+    /**
+     * Initialisiert das Liturgieblatt mit der Konfiguration des angemeldeten Benutzers.
+     *
+     * Die Konfiguration wird aus Standardwerten und den gespeicherten Benutzereinstellungen zusammengeführt.
+     */
     public function __construct()
     {
         $this->config = $this->getConfiguration();
@@ -159,10 +169,10 @@ class AbstractLiturgySheet
      */
     public function getFileSignature(Service $service)
     {
-        if ($service->funerals->count()) {
+        if ($service->funerals->count() > 0) {
             return '51.6';
         }
-        if ($service->weddings->count()) {
+        if ($service->weddings->count() > 0) {
             return '51.5';
         }
 
@@ -177,7 +187,7 @@ class AbstractLiturgySheet
     {
         return FileNameService::make(
             ($title ?? $this->getFileTitle()),
-            ($this->extension ? '.'.$this->extension : ''),
+            ($this->extension !== '' ? '.'.$this->extension : ''),
             $this->getFileSignature($service),
             $service->date,
             true

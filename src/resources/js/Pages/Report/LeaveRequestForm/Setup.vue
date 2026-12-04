@@ -28,8 +28,8 @@
 
 <template>
     <admin-layout title="Urlaubsantrag erstellen">
-        <template v-slot:navbar-left>
-            <save-button
+        <template #navbar-left>
+            <SaveButton
                 label="Erstellen"
                 title="Urlaubsantrag erstellen"
                 @click="renderReport"
@@ -40,40 +40,61 @@
             :action="route('reports.render', { report: 'leaveRequestForm' })"
             @submit.prevent="renderReport"
         >
-            <form-csrf-token />
-            <form-selectize
+            <FormCsrfToken />
+            <FormSelectize
+                v-model="myAbsence"
                 name="absence"
                 label="Abwesenheitseintrag"
-                v-model="myAbsence"
                 :options="myAbsences"
             />
             <input
+                v-model="myAbsence"
                 type="hidden"
                 name="absence"
-                v-model="myAbsence"
             />
         </form>
     </admin-layout>
 </template>
 
 <script>
-import SaveButton from '../../../components/Ui/buttons/SaveButton'
-import FormSelectize from '../../../components/Ui/forms/FormSelectize'
-import FormCsrfToken from '../../../components/Ui/forms/FormCsrfToken'
+import SaveButton from '../../../components/Ui/buttons/SaveButton.vue'
+import FormSelectize from '../../../components/Ui/forms/FormSelectize.vue'
+import FormCsrfToken from '../../../components/Ui/forms/FormCsrfToken.vue'
 import { submitReportForm } from '../../../helpers/submitReportForm'
+/**
+ * Liefert ein leeres Array als Standardwert für Options-Properties.
+ *
+ * @returns {Array<unknown>} Ein neues, leeres Array.
+ */
+const emptyArrayDefault = () => []
+
+/**
+ * Abwesenheitseintrag in der Auswahl des Urlaubsantrags.
+ *
+ * @typedef {{ id: number | string, name?: string, durationText: string, reason: string, [key: string]: unknown }} AbsenceOption
+ */
+
 export default {
     name: 'Setup',
-    props: ['absences'],
     components: { FormCsrfToken, FormSelectize, SaveButton },
+    props: {
+        absences: {
+            /** @type { import('vue').PropType<unknown[]> } */
+            type: Array,
+            default: emptyArrayDefault,
+        },
+    },
     data() {
-        let myAbsences = this.absences
+        const myAbsences = /** @type {AbsenceOption[]} */ (this.absences)
 
-        for (let key in myAbsences) {
-            myAbsences[key].name = myAbsences[key].durationText + ' ' + myAbsences[key].reason
+        for (const key in myAbsences) {
+            const absence = myAbsences[key]
+            if (!absence) continue
+            absence.name = absence.durationText + ' ' + absence.reason
         }
 
         return {
-            myAbsence: myAbsences.length ? myAbsences[0].id : null,
+            myAbsence: myAbsences.length ? (myAbsences[0]?.id ?? null) : null,
             myAbsences,
         }
     },

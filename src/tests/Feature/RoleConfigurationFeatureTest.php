@@ -18,6 +18,9 @@ use Illuminate\Database\Events\MigrationsEnded;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Testing\PendingCommand;
+use Mockery\Expectation;
+use Mockery\MockInterface;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
@@ -29,6 +32,7 @@ class RoleConfigurationFeatureTest extends TestCase
 
     public function test_configuration_contains_all_roles_and_permissions(): void
     {
+        /** @var array{guard: string, permissions: list<string>, roles: array<string, list<string>>} $configuration Rollenkonfiguration der Anwendung. */
         $configuration = config('roles');
 
         $this->assertSame('web', $configuration['guard']);
@@ -76,8 +80,11 @@ class RoleConfigurationFeatureTest extends TestCase
 
     public function test_sync_resets_the_permission_cache(): void
     {
+        /** @var PermissionRegistrar&MockInterface $registrar Gemockter Registrar mit dem erwarteten Vertrag. */
         $registrar = \Mockery::mock(PermissionRegistrar::class);
-        $registrar->shouldReceive('forgetCachedPermissions')->once();
+        /** @var Expectation $expectation Erwartung an den Cache-Reset. */
+        $expectation = $registrar->shouldReceive('forgetCachedPermissions');
+        $expectation->once();
 
         (new RoleConfigurationSynchronizer($registrar))->synchronize();
     }
@@ -87,16 +94,20 @@ class RoleConfigurationFeatureTest extends TestCase
         Role::query()->delete();
         Permission::query()->delete();
 
-        $this->artisan('roles:sync', ['--dry-run' => true])
-            ->expectsOutput('Vorschau: Rollen und Berechtigungen abgeglichen.')
+        /** @var PendingCommand $command Ausgeführter Artisan-Befehl. */
+        $command = $this->artisan('roles:sync', ['--dry-run' => true]);
+        $command->expectsOutput('Vorschau: Rollen und Berechtigungen abgeglichen.')
             ->expectsOutputToContain('Rolle: Administrator:in')
             ->assertExitCode(0);
     }
 
     public function test_migrations_reset_the_permission_cache(): void
     {
+        /** @var PermissionRegistrar&MockInterface $registrar Gemockter Registrar mit dem erwarteten Vertrag. */
         $registrar = \Mockery::mock(PermissionRegistrar::class);
-        $registrar->shouldReceive('forgetCachedPermissions')->once();
+        /** @var Expectation $expectation Erwartung an den Cache-Reset. */
+        $expectation = $registrar->shouldReceive('forgetCachedPermissions');
+        $expectation->once();
         $this->app->instance(PermissionRegistrar::class, $registrar);
 
         Event::dispatch(new MigrationsEnded('up'));

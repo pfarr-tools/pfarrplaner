@@ -30,12 +30,39 @@
 
 namespace App\FileFormats;
 
+use Closure;
 use DOMDocument;
 use DOMElement;
 use DOMXPath;
 
+/**
+ * Arbeitet auf PowerPoint-Paketen und korrigiert unter anderem VBA-, Bild-, Text- und Foliennamen.
+ *
+ * Die Klasse öffnet die PPTX/PPTM-Datei als ZIP-Archiv und ändert darin XML-Dateien, ohne die
+ * Präsentation selbst neu zu schreiben. So bleiben Makros, eingebettete Medien und Layouts erhalten,
+ * während von PHPPresentation erzeugte Artefakte nachträglich behoben werden.
+ */
 class PowerPoint extends AbstractZIPBasedFileFormat
 {
+    /**
+     * Patch an XML file inside the archive, invoking the callback immediately.
+     *
+     * The callback is documented as immediately invoked so checked exceptions
+     * thrown by DOM operations are propagated to the calling method instead of
+     * being hidden inside a deferred callable.
+     *
+     * @param  string  $path  Path to the XML file relative to the archive root.
+     * @param  Closure  $callback  Callback receiving the DOMDocument to patch.
+     *
+     * @param-immediately-invoked-callable  $callback
+     *
+     * @return void
+     */
+    protected function patchXMLFile(string $path, Closure $callback)
+    {
+        parent::patchXMLFile($path, $callback);
+    }
+
     /** @var array<string, array{extension: string, contentType: string}> Image MIME types supported by PowerPoint. */
     protected const IMAGE_FORMATS = [
         'image/bmp' => ['extension' => 'bmp', 'contentType' => 'image/bmp'],
@@ -172,7 +199,7 @@ class PowerPoint extends AbstractZIPBasedFileFormat
                     $already = true;
                 }
                 $id = $rel->getAttribute('Id'); // rIdN
-                if (preg_match('/^rId(\d+)$/', $id, $m)) {
+                if (preg_match('/^rId(\d+)$/', $id, $m) === 1) {
                     $maxId = max($maxId, (int) $m[1]);
                 }
             }
@@ -265,7 +292,7 @@ class PowerPoint extends AbstractZIPBasedFileFormat
             $imagePaths = [];
             for ($index = 0; $index < $this->zip->numFiles; $index++) {
                 $path = $this->zip->getNameIndex($index);
-                if (is_string($path) && preg_match('#^ppt/media/[^/]+$#', $path)) {
+                if (is_string($path) && preg_match('#^ppt/media/[^/]+$#', $path) === 1) {
                     $imagePaths[] = $path;
                 }
             }
@@ -490,7 +517,7 @@ class PowerPoint extends AbstractZIPBasedFileFormat
         $slidePaths = [];
         for ($index = 0; $index < $this->zip->numFiles; $index++) {
             $path = $this->zip->getNameIndex($index);
-            if (is_string($path) && preg_match('#^ppt/slides/slide\d+\.xml$#', $path)) {
+            if (is_string($path) && preg_match('#^ppt/slides/slide\d+\.xml$#', $path) === 1) {
                 $slidePaths[] = $path;
             }
         }

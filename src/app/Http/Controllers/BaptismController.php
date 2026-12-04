@@ -52,7 +52,10 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\View;
 
 /**
- * Class BaptismController
+ * Verwaltet Taufen über die generische CRUD-Basis.
+ *
+ * Bietet Anlage und Bearbeitung, verwaltet Anhänge und liefert die
+ * Druckansichten; alle Endpunkte setzen eine Anmeldung voraus.
  *
  * @extends AbstractCRUDController<Baptism>
  */
@@ -62,6 +65,11 @@ class BaptismController extends AbstractCRUDController
 
     protected string $modelClass = Baptism::class;
 
+    /**
+     * Erfordert einen angemeldeten Benutzer für alle Endpunkte.
+     *
+     * @return void
+     */
     public function __construct()
     {
         $this->middleware('auth');
@@ -75,7 +83,7 @@ class BaptismController extends AbstractCRUDController
     public function create(Request $request)
     {
         if ($request->filled('service_id')) {
-            Gate::authorize('update', Service::findOrFail($request->get('service_id')));
+            Gate::authorize('update', Service::findOrFail($request->input('service_id')));
         } else {
             Gate::authorize('create', Baptism::class);
         }
@@ -135,7 +143,7 @@ class BaptismController extends AbstractCRUDController
             ->inCities($user->cities)
             ->startingFrom(Carbon::now())
             ->ordered();
-        if ($baptism?->service_id) {
+        if ($baptism !== null && $baptism->service_id !== null && $baptism->service_id !== 0) {
             $baptismalServicesQuery->orWhere('services.id', (int) $baptism->service_id);
         }
         $baptismalServices = $baptismalServicesQuery->get();
@@ -163,7 +171,7 @@ class BaptismController extends AbstractCRUDController
                     ).' Uhr ('.$service->locationText().'), '
                         .($service->titleText() == 'GD' ? '' : $service->titleText(false).', ')
                         .$service->participantsText('P')
-                        .(count($service->baptisms) ? ' [bisherige Taufen: '.count($service->baptisms).']' : ''),
+                        .(count($service->baptisms) > 0 ? ' [bisherige Taufen: '.count($service->baptisms).']' : ''),
                     'category' => $category,
                 ];
             }

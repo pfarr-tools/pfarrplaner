@@ -58,7 +58,7 @@ class QueryLogService
         if (self::$logFile != '') {
             $file = self::$logFile;
         } else {
-            $file = self::$logFile = storage_path('/logs/query.log'.($log ? '.'.$log : ''));
+            $file = self::$logFile = storage_path('/logs/query.log'.($log !== '' ? '.'.$log : ''));
         }
 
         return $file;
@@ -81,7 +81,7 @@ class QueryLogService
      * Get all stored queries
      *
      * @param  string  $log  Optional suffix for the query log file name.
-     * @return array<int, array{time: Carbon, query: string}>
+     * @return list<array{time: Carbon, query: string}> Einträge in Schreibreihenfolge.
      *
      * @throws FileNotFoundException
      */
@@ -94,7 +94,7 @@ class QueryLogService
         $lines = explode(self::SEPARATOR, File::get(self::file()));
         $queries = [];
         foreach ($lines as $line) {
-            if (trim($line)) {
+            if (trim($line) !== '') {
                 $t = explode('|||||||', $line);
                 $queries[] = [
                     'time' => Carbon::createFromTimestamp($t[0]),
@@ -116,11 +116,10 @@ class QueryLogService
          * Log all queries except select
          */
         DB::listen(
-            function ($query) {
-                /** @var QueryExecuted $query */
+            function (QueryExecuted $query): void {
                 $bindings = $query->bindings;
                 $normalizedBindings = array_map(
-                    function ($binding) {
+                    function (mixed $binding) {
                         if (is_object($binding) && is_a($binding, \DateTime::class)) {
                             return '"'.$binding->format('Y-m-d H:i:s').'"';
                         }

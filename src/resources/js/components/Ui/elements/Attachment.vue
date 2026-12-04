@@ -29,15 +29,15 @@
 <template>
     <div
         class="attachment"
-        @click.prevent="download"
         :title="tooltipTitle"
+        @click.prevent="download"
     >
         <div class="attachment-content">
             <b
                 ><span
                     class="fa"
                     :class="attachment.icon"
-                ></span>
+                />
                 {{ attachment.title }}</b
             ><br />
             <small
@@ -48,7 +48,7 @@
             <small v-else
                 >.{{ attachment.extension
                 }}<span v-if="attachment.size !== null"
-                    >, {{ fileSize(attachment.size) }}</span
+                    >, {{ fileSize(Number(attachment.size)) }}</span
                 ></small
             >
         </div>
@@ -60,7 +60,7 @@
                 title="Anhang löschen"
                 @click.prevent.stop="deleteAttachment($event)"
             >
-                <span class="mdi mdi-delete"></span>
+                <span class="mdi mdi-delete" />
             </button>
             <button
                 type="button"
@@ -72,13 +72,14 @@
                 <span
                     class="mdi"
                     :class="downloadIconClass"
-                ></span>
+                />
             </button>
         </div>
         <img
             v-if="isImage"
             class="preview"
             :src="imageRoute()"
+            :alt="'Vorschau von ' + attachment.title"
             @click.stop="openLightbox"
         />
         <div
@@ -91,7 +92,7 @@
                 class="btn btn-dark lightbox-close"
                 title="Vorschau schließen"
             >
-                <span class="mdi mdi-close"></span>
+                <span class="mdi mdi-close" />
             </div>
             <div
                 class="lightbox"
@@ -100,6 +101,7 @@
                 <img
                     class="img-fluid"
                     :src="imageRoute()"
+                    :alt="'Vorschau von ' + attachment.title"
                     @keydown.esc="showLightBox = false"
                 />
                 <div
@@ -126,14 +128,24 @@
 </template>
 
 <script>
+/** @typedef {import('./attachmentTypes').AttachmentRecord} AttachmentRecord */
+
 export default {
     name: 'Attachment',
-    emits: ['delete-attachment', 'show-lightbox'],
     props: {
-        attachment: Object,
+        attachment: {
+            /** @type {import('vue').PropType<AttachmentRecord>} */
+            type: Object,
+            required: true,
+        },
         allowDelete: Boolean,
-        inlineLightbox: { type: Boolean, default: true },
+        inlineLightbox: {
+            /** @type {import('vue').PropType<boolean>} */
+            type: Boolean,
+            default: true,
+        },
     },
+    emits: ['delete-attachment', 'show-lightbox'],
     data() {
         return {
             showLightBox: false,
@@ -141,7 +153,10 @@ export default {
     },
     computed: {
         isImage() {
-            return this.attachment.hasFile && this.attachment.mimeType.substr(0, 5) === 'image'
+            return (
+                Boolean(this.attachment.hasFile) &&
+                this.attachment.mimeType?.substr(0, 5) === 'image'
+            )
         },
         tooltipTitle() {
             return this.attachment.errorMessage
@@ -157,27 +172,43 @@ export default {
             if (!this.attachment.hasFile) return
             this.redirectTo(route('attachment', { attachment: this.attachment.id }))
         },
+        /**
+         * Navigate to a download URL.
+         *
+         * @param {string} url Download URL.
+         * @returns {void}
+         */
         redirectTo(url) {
             window.location.href = url
         },
         /**
          * Get human-readable file size
-         * @param size
+         * @param {number} size File size in bytes.
          * @returns {string}
-         * @source https://programanddesign.com/js/human-readable-file-size-in-javascript/
+         * @see https://programanddesign.com/js/human-readable-file-size-in-javascript/
          */
         fileSize(size) {
             if (!size) return '0 B'
-            var i = Math.floor(Math.log(size) / Math.log(1024))
+            const i = Math.floor(Math.log(size) / Math.log(1024))
             return (
-                (size / Math.pow(1024, i)).toFixed(2) * 1 + ' ' + ['B', 'kB', 'MB', 'GB', 'TB'][i]
+                parseFloat((size / Math.pow(1024, i)).toFixed(2)) +
+                ' ' +
+                ['B', 'kB', 'MB', 'GB', 'TB'][i]
             )
         },
-        deleteAttachment(event) {
+        /**
+         * Ask the parent to delete this attachment.
+         *
+         * @param {Event} _event Click event on the delete button.
+         * @returns {void}
+         */
+        deleteAttachment(_event) {
             this.$emit('delete-attachment')
         },
         imageRoute() {
-            return route('image', { path: this.attachment.file.replace('attachments/', '') })
+            return route('image', {
+                path: this.attachment.file?.replace('attachments/', '') || '',
+            })
         },
         openLightbox() {
             this.$emit('show-lightbox', this.attachment)

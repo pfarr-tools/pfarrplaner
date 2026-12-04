@@ -31,21 +31,21 @@
         <template #navbar-left>
             <button
                 class="btn btn-primary"
-                @click.prevent="createFuneral"
                 :disabled="!(funeral.city && funeral.location && funeral.date && funeral.name)"
+                @click.prevent="createFuneral"
             >
                 Erstellen
             </button>
         </template>
-        <form-group label="Datum">
+        <FormGroup label="Datum">
             <date-picker
-                :config="myDatePickerConfig"
                 v-model="funeral.date"
+                :config="myDatePickerConfig"
                 iso-date
                 @input="checkPools"
             />
-        </form-group>
-        <form-selectize
+        </FormGroup>
+        <FormSelectize
             v-model="funeral.city"
             :options="cities"
             name="city"
@@ -53,40 +53,43 @@
             title-key="name"
             label="Kirchengemeinde"
         />
-        <location-select
+        <LocationSelect
             v-model="funeral.location"
             :locations="locations"
             name="location"
             label="Ort"
             @set-location="setLocation"
         />
-        <form-input
+        <FormInput
+            v-model="funeral.name"
             label="Verstorbene:r"
             placeholder="Nachname, Vorname"
             name="name"
-            v-model="funeral.name"
         />
-        <form-group
-            :label="$page.props.labels.pastor"
+        <FormGroup
             :key="pastorUpdated"
+            :label="labels.pastor"
         >
-            <people-select
-                :people="people"
+            <PeopleSelect
                 v-model="funeral.pastor"
+                :people="people"
                 :city="{ id: funeral.city }"
             />
-        </form-group>
+        </FormGroup>
         <div v-if="mastered.length">
             <hr />
-            <div v-for="masteredPool in mastered">
-                <h3><span class="mdi mdi-pool"></span> Pool "{{ masteredPool.pool.name }}"</h3>
+            <div
+                v-for="masteredPool in mastered"
+                :key="masteredPool.pool.name"
+            >
+                <h3><span class="mdi mdi-pool" /> Pool "{{ masteredPool.pool.name }}"</h3>
                 <div class="text-sm text-muted">
                     (Du bist Poolmaster:in von
                     {{ moment(masteredPool.start).format('DD.MM.YYYY') }}
                     bis {{ moment(masteredPool.end).format('DD.MM.YYYY') }})
                 </div>
 
-                <fake-table
+                <FakeTable
                     v-if="Object.keys(poolUsers).length > 0"
                     :key="'pools_' + poolsUpdated"
                     :columns="[3, 4, 4, 1]"
@@ -94,36 +97,41 @@
                     collapsed-header="Anwesende Kolleg:innen"
                 >
                     <div
-                        v-for="(user, userIndex) in masteredPool.pool.users"
+                        v-for="(poolUser, userIndex) in masteredPool.pool.users"
                         :key="'pool_user_' + userIndex"
                     >
                         <div
+                            v-if="!poolUsers[poolUser.id]?.absent"
                             class="row mb-3 p-1"
                             :class="{ 'stripe-odd': userIndex % 2 == 0 }"
-                            v-if="!poolUsers[user.id].absent"
                         >
                             <div class="col-md-3 font-bold">
-                                {{ user.name }}
+                                {{ poolUser.name }}
                                 <div
+                                    v-if="poolUser.phone"
                                     class="text-sm"
-                                    v-if="user.phone"
                                 >
-                                    {{ user.phone }}
+                                    {{ poolUser.phone }}
                                 </div>
                                 <div
+                                    v-if="poolUser.email"
                                     class="text-sm"
-                                    v-if="user.email"
                                 >
-                                    <a :href="'mailto:' + user.email">{{ user.email }}</a>
+                                    <a :href="'mailto:' + poolUser.email">{{ poolUser.email }}</a>
                                 </div>
                             </div>
                             <div class="col-md-4">
-                                <div v-if="poolUsers[user.id].services.length == 0">keine</div>
+                                <div v-if="poolUsers[poolUser.id]?.services.length == 0">keine</div>
                                 <ul
                                     v-else
                                     class="text-sm"
                                 >
-                                    <li v-for="service in poolUsers[user.id].services">
+                                    <li
+                                        v-for="service in poolUsers[poolUser.id]?.services"
+                                        :key="
+                                            service.date + service.titleText + service.locationText
+                                        "
+                                    >
                                         {{ moment(service.date).format('DD.MM.YYYY, HH:mm') }} Uhr,
                                         {{ service.locationText }}<br />
                                         <b>{{ service.titleText }}</b>
@@ -131,12 +139,15 @@
                                 </ul>
                             </div>
                             <div class="col-md-4">
-                                <div v-if="poolUsers[user.id].absences.length == 0">keine</div>
+                                <div v-if="poolUsers[poolUser.id]?.absences.length == 0">keine</div>
                                 <ul
                                     v-else
                                     class="text-sm"
                                 >
-                                    <li v-for="absence in poolUsers[user.id].absences">
+                                    <li
+                                        v-for="absence in poolUsers[poolUser.id]?.absences"
+                                        :key="absence.from + absence.to + absence.reason"
+                                    >
                                         {{ moment(absence.from).format('DD.MM.YYYY') }}-{{
                                             moment(absence.to).format('DD.MM.YYYY')
                                         }}<br />
@@ -147,32 +158,62 @@
                             <div class="col-md-1">
                                 <button
                                     class="btn btn-primary me-2"
-                                    @click="setPastor(user)"
+                                    @click="setPastor(poolUser)"
                                 >
                                     Übernehmen
                                 </button>
                             </div>
                         </div>
                     </div>
-                </fake-table>
+                </FakeTable>
             </div>
         </div>
     </admin-layout>
 </template>
 
 <script>
-import FormSelectize from '../../components/Ui/forms/FormSelectize'
-import FormGroup from '../../components/Ui/forms/FormGroup'
-import LocationSelect from '../../components/Ui/elements/LocationSelect'
-import FormInput from '../../components/Ui/forms/FormInput'
-import PeopleSelect from '../../components/Ui/elements/PeopleSelect'
+import FormSelectize from '../../components/Ui/forms/FormSelectize.vue'
+import FormGroup from '../../components/Ui/forms/FormGroup.vue'
+import LocationSelect from '../../components/Ui/elements/LocationSelect.vue'
+import FormInput from '../../components/Ui/forms/FormInput.vue'
+import PeopleSelect from '../../components/Ui/elements/PeopleSelect.vue'
 import FakeTable from '../../components/Ui/FakeTable.vue'
 
 export default {
     name: 'FuneralWizard',
     components: { FakeTable, PeopleSelect, FormInput, LocationSelect, FormGroup, FormSelectize },
-    props: ['cities', 'locations', 'people', 'user', 'mastered'],
+    props: {
+        cities: {
+            /** @type {import('vue').PropType<Array<Record<string, unknown>>>} */
+            type: Array,
+            required: true,
+        },
+        locations: {
+            /** @type {import('vue').PropType<Array<Record<string, unknown>>>} */
+            type: Array,
+            required: true,
+        },
+        people: {
+            /** @type {import('vue').PropType<Array<Record<string, unknown>>>} */
+            type: Array,
+            required: true,
+        },
+        user: {
+            /** @type {import('vue').PropType<{ id: number }>} */
+            type: Object,
+            required: true,
+        },
+        mastered: {
+            /** @type {import('vue').PropType<import('./Types/RiteTypes').MasteredPool[]>} */
+            type: Array,
+            required: true,
+        },
+    },
     data() {
+        const pageProps = /** @type {import('../Inputs/Types/PageTypes').PageProps} */ (
+            /** @type {unknown} */ (this.$page.props)
+        )
+
         return {
             myDatePickerConfig: {
                 format: 'DD.MM.YYYY HH:mm',
@@ -181,38 +222,83 @@ export default {
             funeral: {
                 date: null,
                 city: null,
-                location: null,
+                location: /** @type {number | null} */ (null),
                 name: null,
-                pastor: [this.$page.props.currentUser.data],
+                pastor: /** @type {Array<Record<string, unknown>>} */ ([
+                    pageProps.currentUser.data,
+                ]),
             },
             poolsUpdated: 0,
             pastorUpdated: 0,
-            poolUsers: [],
+            poolUsers: /** @type {import('./Types/RiteTypes').PoolUserInfo[]} */ ([]),
             myCities: this.cities,
-            originalCities: Object.assign(this.cities),
+            originalCities: [...this.cities],
         }
     },
+    computed: {
+        /**
+         * Liefert die Beschriftungen aus den Inertia-Seiten-Props.
+         *
+         * @returns {import('../Inputs/Types/PageTypes').PageLabels} Beschriftungen.
+         */
+        labels() {
+            const pageProps = /** @type {import('../Inputs/Types/PageTypes').PageProps} */ (
+                /** @type {unknown} */ (this.$page.props)
+            )
+            return pageProps.labels
+        },
+    },
     methods: {
+        /**
+         * Übernimmt die ausgewählte Gemeinde.
+         *
+         * @param {number} e Orts-ID.
+         * @returns {void}
+         */
         setLocation(e) {
             this.funeral.location = e
         },
+        /**
+         * Legt die Beerdigung aus den Wizard-Angaben an.
+         *
+         * @returns {void}
+         */
         createFuneral() {
-            this.$inertia.post(route('funerals.wizard.save'), this.funeral)
+            this.$inertia.post(
+                route('funerals.wizard.save'),
+                /** @type {import('@inertiajs/core').RequestPayload} */ (
+                    /** @type {unknown} */ (this.funeral)
+                ),
+            )
         },
+        /**
+         * Lädt die Poolinformationen für den gewählten Termin.
+         *
+         * @param {string} date Datum im ISO-Format.
+         * @returns {void}
+         */
         checkPools(date) {
             console.log('checkPools', date)
-            this.$api()
-                .get(
-                    route('api.pools.mastered', {
-                        user: this.user.id,
-                        date: date.substring(0, 10),
-                    }),
-                )
-                .then((response) => {
-                    this.poolUsers = response.data.users
-                    this.poolsUpdated++
-                })
+            const api = /** @type {import('../Inputs/Types/PageTypes').ApiComponent} */ (
+                /** @type {unknown} */ (this)
+            ).$api()
+
+            api.get(
+                route('api.pools.mastered', {
+                    user: this.user.id,
+                    date: date.substring(0, 10),
+                }),
+            ).then((response) => {
+                this.poolUsers = response.data.users
+                this.poolsUpdated++
+            })
         },
+        /**
+         * Übernimmt eine Person als Pfarrer:in.
+         *
+         * @param {Record<string, unknown>} user Ausgewählte Person.
+         * @returns {void}
+         */
         setPastor(user) {
             this.funeral.pastor = [user]
             this.pastorUpdated++

@@ -142,7 +142,14 @@ class AbstractReport
     }
 
     /**
-     * @return string
+     * Erzeugt die Antwort des Berichts.
+     *
+     * Die konkreten Berichte liefern je nach Ausgabeformat einen String oder ein
+     * Response-Objekt, etwa einen CSV-Download oder eine Weiterleitung. Die
+     * Basisimplementierung gibt einen leeren String zurück.
+     *
+     * @param  Request  $request  Aktuelle Anfrage mit den Eingaben des Berichts.
+     * @return mixed Ausgabe des Berichts.
      */
     public function render(Request $request)
     {
@@ -188,13 +195,18 @@ class AbstractReport
         return ViewFacade::file(ViewFacade::getFinder()->find($this->getViewName($view)), $data);
     }
 
+    /**
+     * Meldet, ob der Bericht sein Auswahlformular über Inertia rendert.
+     *
+     * @return bool True bei Inertia-basierter Einstiegsseite, sonst false.
+     */
     public function isInertia(): bool
     {
         return $this->inertia;
     }
 
     /**
-     * @param  bool  $inertia  Whether the report uses Inertia.\n     * @return void
+     * @param  bool  $inertia  Whether the report uses Inertia.
      */
     public function setInertia(bool $inertia): void
     {

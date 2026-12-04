@@ -28,23 +28,24 @@
 
 <template>
     <admin-layout title="Als E-Mail versenden">
-        <template v-slot:navbar-left>
-            <nav-button
+        <template #navbar-left>
+            <NavButton
                 type="primary"
                 icon="mdi mdi-email-arrow-right-outline"
-                @click="sendMail"
                 title="Nachricht erstellen"
-                >Nachricht erstellen</nav-button
+                @click="sendMail"
             >
+                Nachricht erstellen
+            </NavButton>
         </template>
         <div class="alert alert-warning">
             Der Text deiner Nachricht ist zu lang, um automatisch an Outlook übergeben zu werden.
             Klicke auf "Nachricht erstellen", um den Text in die Zwischenanlage zu kopieren und eine
             leere Nachricht zu öffnen. Du kannst den Text anschließend mit Strg+V dort einfügen.
         </div>
-        <form-textarea
-            label="E-Mailtext"
+        <FormTextarea
             v-model="myBody"
+            label="E-Mailtext"
         />
     </admin-layout>
 </template>
@@ -53,22 +54,71 @@
 import FormTextarea from '../../../components/Ui/forms/FormTextarea.vue'
 import NavButton from '../../../components/Ui/buttons/NavButton.vue'
 
+/**
+ * Ziggy akzeptiert für Routen mit einem einzigen Parameter auch einen
+ * Skalarwert; die globale Typdeklaration ist enger als die Laufzeit-API.
+ */
+const routeWithScalar =
+    /** @type {(name: string, parameters?: Record<string, unknown> | readonly unknown[] | string | number) => string} */ (
+        /** @type {unknown} */ (route)
+    )
+
+/**
+ * Liefert ein leeres Array als Standardwert für Options-Properties.
+ *
+ * @returns {Array<unknown>} Ein neues, leeres Array.
+ */
+const emptyArrayDefault = () => []
+
+/**
+ * Liefert ein leeres Objekt als Standardwert für Options-Properties.
+ *
+ * @returns {Object} Ein neues, leeres Objekt.
+ */
+const emptyObjectDefault = () => ({})
+
 export default {
     name: 'SongMailOverflow',
-    props: ['body', 'subject', 'recipients', 'service'],
+    components: { NavButton, FormTextarea },
+    props: {
+        body: {
+            /** @type { import('vue').PropType<string | null> } */
+            type: String,
+            default: null,
+        },
+        subject: {
+            /** @type { import('vue').PropType<string | null> } */
+            type: String,
+            default: null,
+        },
+        recipients: {
+            /** @type { import('vue').PropType<unknown[]> } */
+            type: Array,
+            default: emptyArrayDefault,
+        },
+        service: {
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
+            type: Object,
+            default: emptyObjectDefault,
+        },
+    },
     data() {
         return {
             myBody: this.body,
         }
     },
-    components: { NavButton, FormTextarea },
     methods: {
         sendMail() {
             const cb = navigator.clipboard
-            cb.writeText(this.myBody)
+            cb.writeText(this.myBody ?? '')
             window.location.href =
                 'mailto:' + this.recipients.join(',') + '?subject=' + this.subject
-            this.$inertia.get(route('liturgy.editor', this.service.slug))
+            this.$inertia.get(
+                routeWithScalar(
+                    'liturgy.editor',
+                    /** @type {string | number} */ (this.service['slug']),
+                ),
+            )
         },
     },
 }

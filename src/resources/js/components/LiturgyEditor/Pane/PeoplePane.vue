@@ -31,22 +31,22 @@
         <form @submit.prevent="save">
             <label>Verantwortlich</label>
             <Multiselect
-                name="data[responsible][]"
                 v-model="editedElement.data.responsible"
+                name="data[responsible][]"
                 mode="tags"
                 :groups="true"
                 :options="groupedOptions"
                 value-prop="id"
                 label="name"
                 :searchable="true"
-                :create-option="createFreeOption"
+                :create-option="createOptionFlag"
                 locale="de"
                 :no-results-text="{ de: 'Keine Ergebnisse gefunden', en: 'No results found' }"
                 :no-options-text="{ de: 'Die Liste ist leer', en: 'The list is empty' }"
             />
             <div
-                class="mt-2"
                 v-if="agendaMode"
+                class="mt-2"
             >
                 <label>Beschreibung (Vorlage)</label>
                 <div class="tiptap-toolbar btn-group btn-group-sm mb-1">
@@ -54,8 +54,8 @@
                         type="button"
                         class="btn btn-outline-secondary"
                         :class="{ active: editor.isActive('bold') }"
-                        @click.prevent="editor.chain().focus().toggleBold().run()"
                         title="Fett"
+                        @click.prevent="editor.chain().focus().toggleBold().run()"
                     >
                         <span class="mdi mdi-format-bold" />
                     </button>
@@ -63,8 +63,8 @@
                         type="button"
                         class="btn btn-outline-secondary"
                         :class="{ active: editor.isActive('italic') }"
-                        @click.prevent="editor.chain().focus().toggleItalic().run()"
                         title="Kursiv"
+                        @click.prevent="editor.chain().focus().toggleItalic().run()"
                     >
                         <span class="mdi mdi-format-italic" />
                     </button>
@@ -72,8 +72,8 @@
                         type="button"
                         class="btn btn-outline-secondary"
                         :class="{ active: editor.isActive('underline') }"
-                        @click.prevent="editor.chain().focus().toggleUnderline().run()"
                         title="Unterstrichen"
+                        @click.prevent="editor.chain().focus().toggleUnderline().run()"
                     >
                         <span class="mdi mdi-format-underline" />
                     </button>
@@ -81,25 +81,24 @@
                         type="button"
                         class="btn btn-outline-secondary"
                         :class="{ active: editor.isActive('heading', { level: 1 }) }"
-                        @click.prevent="editor.chain().focus().toggleHeading({ level: 1 }).run()"
                         title="Überschrift"
+                        @click.prevent="editor.chain().focus().toggleHeading({ level: 1 }).run()"
                     >
                         <span class="mdi mdi-format-header-1" />
                     </button>
                 </div>
-                <editor-content
+                <EditorContent
                     :editor="editor"
                     class="form-control tiptap-editor"
                 />
             </div>
             <div
-                class="mt-1"
                 v-else-if="editedElement.data.agenda_description"
+                class="mt-1"
             >
-                <small
-                    class="text-muted"
-                    v-html="editedElement.data.agenda_description"
-                />
+                <small class="text-muted">
+                    <RichText :html="editedElement.data.agenda_description" />
+                </small>
             </div>
         </form>
     </div>
@@ -112,54 +111,87 @@ import { markRaw } from 'vue'
 import { Editor, EditorContent } from '@tiptap/vue-3'
 import StarterKit from '@tiptap/starter-kit'
 import Underline from '@tiptap/extension-underline'
+import RichText from '@/components/Ui/elements/RichText.vue'
 
 export default {
     name: 'PeoplePane',
+    components: { Multiselect, EditorContent, RichText },
     props: {
-        element: Object,
-        service: Object,
+        element: {
+            /** @type {import('vue').PropType<import('../Types/LiturgyEditorTypes').LiturgyItem>} */
+            type: Object,
+            required: true,
+        },
+        service: {
+            /** @type {import('vue').PropType<import('../Types/LiturgyEditorTypes').Service>} */
+            type: Object,
+            required: true,
+        },
         agendaMode: {
             type: Boolean,
             default: false,
         },
         ministries: {
+            /** @type {import('vue').PropType<Record<string, unknown>>} */
             type: Object,
-            default() {
-                return {}
-            },
+            /**
+             * Liefert als Standardwert eine leere Konfiguration.
+             */
+            default: () => ({}),
         },
     },
-    components: { Multiselect, EditorContent },
+    emits: ['save'],
     data() {
-        var e = this.element
-        var emptyOption = { name: '', type: '' }
-        if (undefined == e.data.responsible) e.data.responsible = [emptyOption]
-        if (e.data.responsible.length == 0) e.data.responsible = [emptyOption]
-        if (undefined == e.data.agenda_description) e.data.agenda_description = ''
+        const e = /** @type {import('../Types/LiturgyEditorTypes').PeopleEditorItem} */ (
+            /** @type {unknown} */ (this.element)
+        )
+        const emptyOption =
+            /** @type {import('../Types/LiturgyEditorTypes').ResponsibleOption} */ ({
+                name: '',
+                type: '',
+            })
+        if (e.data.responsible === undefined || e.data.responsible === null)
+            e.data.responsible = [emptyOption]
+        if (e.data.responsible.length === 0) e.data.responsible = [emptyOption]
+        if (e.data.agenda_description === undefined || e.data.agenda_description === null)
+            e.data.agenda_description = ''
 
-        var options = []
-        const basicMinistries = {
-            pastors: this.$page.props.labels.pastor,
-            organists: this.$page.props.labels.organist,
-            sacristans: this.$page.props.labels.sacristan,
-        }
-        for (var ministryIndex in basicMinistries) {
+        const options =
+            /** @type {import('../Types/LiturgyEditorTypes').ResponsibleOption[]} */ ([])
+        const pageProps = /** @type {import('../Types/LiturgyEditorTypes').LiturgyPageProps} */ (
+            /** @type {unknown} */ (this.$page.props)
+        )
+        const basicMinistries = /** @type {Record<string, string>} */ ({
+            pastors: pageProps.labels.pastor,
+            organists: pageProps.labels.organist,
+            sacristans: pageProps.labels.sacristan,
+        })
+        const serviceByMinistry =
+            /** @type {Record<string, import('../Types/LiturgyEditorTypes').Person[]>} */ (
+                /** @type {unknown} */ (this.service)
+            )
+        for (const ministryIndex in basicMinistries) {
+            const ministryLabel = basicMinistries[ministryIndex] ?? ''
             options.push({
                 id: 'ministry:' + ministryIndex,
-                name: basicMinistries[ministryIndex],
-                category: basicMinistries[ministryIndex],
+                name: ministryLabel,
+                category: ministryLabel,
                 type: 'users',
             })
-            this.service[ministryIndex].forEach((person) => {
+            const ministryPeople = serviceByMinistry[ministryIndex] || []
+            ministryPeople.forEach((person) => {
                 options.push({
                     id: 'user:' + person.id,
                     name: person.name,
-                    category: basicMinistries[ministryIndex],
+                    category: ministryLabel,
                     type: 'user-check',
                 })
             })
         }
-        var knownMinistries = this.service.ministriesByCategory
+        const knownMinistries =
+            /** @type {Record<string, import('../Types/LiturgyEditorTypes').Person[]>} */ (
+                this.service.ministriesByCategory || {}
+            )
         Object.keys(this.ministries).forEach((ministry) => {
             if (knownMinistries[ministry]) {
                 options.push({
@@ -181,12 +213,12 @@ export default {
         e.data.responsible.forEach((item) => {
             if (
                 item &&
-                typeof item == 'string' &&
-                (item.substr(0, 5) == 'free:' || !item.includes(':'))
+                typeof item === 'string' &&
+                (item.substr(0, 5) === 'free:' || !item.includes(':'))
             ) {
                 options.push({
                     id: item,
-                    name: item.includes(':') ? item.split(':')[1] : item,
+                    name: item.includes(':') ? (item.split(':')[1] ?? '') : item,
                     category: 'Eigene Eingaben',
                     type: 'user-times',
                 })
@@ -200,16 +232,25 @@ export default {
                 new Editor({
                     content: e.data.agenda_description || '',
                     extensions: [StarterKit, Underline],
+                    /**
+                     * Schreibt den HTML-Inhalt des Editors in die Agendabeschreibung.
+                     */
                     onUpdate: ({ editor }) => {
-                        this.editedElement.data.agenda_description = editor.getHTML()
+                        e.data.agenda_description = editor.getHTML()
                     },
                 }),
             ),
         }
     },
     computed: {
+        /**
+         * Gibt die Verantwortlichen nach Kategorien gruppiert zurück.
+         *
+         * @returns {Array<{ label: string, options: import('../Types/LiturgyEditorTypes').ResponsibleOption[] }>} Gruppierte Optionen.
+         */
         groupedOptions() {
-            const groups = {}
+            const groups =
+                /** @type {Record<string, import('../Types/LiturgyEditorTypes').ResponsibleOption[]>} */ ({})
             this.options.forEach((opt) => {
                 const cat = opt.category || 'Sonstige'
                 if (!groups[cat]) groups[cat] = []
@@ -217,11 +258,30 @@ export default {
             })
             return Object.entries(groups).map(([label, opts]) => ({ label, options: opts }))
         },
+        /**
+         * Stellt die Callback-Funktion für das Multiselect-Feld bereit.
+         *
+         * @returns {boolean} Die Callback-Function in der vom Plugin erwarteten Form.
+         */
+        createOptionFlag() {
+            return /** @type {boolean} */ (/** @type {unknown} */ (this.createFreeOption))
+        },
     },
+    /**
+     * Zerstört den Editor beim Verlassen der Komponente.
+     *
+     * @returns {void}
+     */
     beforeUnmount() {
         this.editor.destroy()
     },
     methods: {
+        /**
+         * Erzeugt eine freie Option für eine noch unbekannte verantwortliche Person.
+         *
+         * @param {string} query Eingegebener Name.
+         * @returns {import('../Types/LiturgyEditorTypes').ResponsibleOption} Neue Option.
+         */
         createFreeOption(query) {
             const newOpt = {
                 id: 'free:' + query,
@@ -231,6 +291,14 @@ export default {
             }
             this.options.push(newOpt)
             return newOpt
+        },
+        /**
+         * Gibt das Absenden des Formulars an die Elternkomponente weiter.
+         *
+         * @returns {void}
+         */
+        save() {
+            this.$emit('save')
         },
     },
 }

@@ -28,44 +28,67 @@
 
 <template>
     <div>
-        <form-selectize
+        <FormSelectize
+            v-model="myCities"
             :name="cityFieldName"
             :label="cityLabel"
             :options="cities"
             :multiple="multipleCities"
-            v-model="myCities"
         />
-        <location-select
+        <LocationSelect
             :key="locationSelectKey"
+            v-model="myLocations"
             :name="locationFieldName"
             :label="locationLabel"
             :placeholder="locationPlaceholder"
             :locations="filteredLocations"
             :multiple="multipleLocations"
             use-input
-            v-model="myLocations"
         />
     </div>
 </template>
 
 <script>
-import FormSelectize from '../Ui/forms/FormSelectize'
-import LocationSelect from '../Ui/elements/LocationSelect'
+import FormSelectize from '../Ui/forms/FormSelectize.vue'
+import LocationSelect from '../Ui/elements/LocationSelect.vue'
+
+/** @typedef {string | number} FilterValue */
+/** @typedef {{ id?: FilterValue, city_id?: FilterValue, [key: string]: unknown }} FilterLocation */
+
+/**
+ * Normalisiert einen Einzelwert oder eine Liste zu einem Array.
+ *
+ * @param {unknown} value Rohe Auswahl.
+ * @returns {FilterValue[]} Array der ausgewählten Kennungen.
+ */
+function toFilterArray(value) {
+    if (Array.isArray(value)) return /** @type {FilterValue[]} */ ([...value])
+    if (value === null || value === undefined || value === '') return []
+    return /** @type {FilterValue[]} */ ([value])
+}
 
 export default {
     name: 'CityLocationFilter',
     components: { LocationSelect, FormSelectize },
     props: {
         cities: {
+            /** @type {import('vue').PropType<FilterValue[]>} */
             type: Array,
             required: true,
         },
         locations: {
+            /** @type {import('vue').PropType<FilterLocation[]>} */
             type: Array,
             required: true,
         },
-        cityModelValue: { type: null, default: null },
-        locationModelValue: { type: null, default: null },
+        cityModelValue: {
+            type: null,
+            default: null,
+        },
+        locationModelValue: {
+            type: null,
+            default: null,
+        },
         cityFieldName: {
             type: String,
             default: 'cities[]',
@@ -98,25 +121,25 @@ export default {
     emits: ['update:cityModelValue', 'update:locationModelValue'],
     data() {
         return {
-            myCities: this.normalizeToArray(this.cityModelValue),
-            myLocations: this.normalizeToArray(this.locationModelValue),
+            myCities: /** @type {FilterValue[]} */ (toFilterArray(this.cityModelValue)),
+            myLocations: /** @type {FilterValue[]} */ (toFilterArray(this.locationModelValue)),
         }
     },
     computed: {
         selectedCityIds() {
             return this.normalizeToArray(this.myCities)
-                .map((item) => parseInt(item, 10))
+                .map((item) => parseInt(String(item), 10))
                 .filter((item) => !isNaN(item))
         },
         filteredLocations() {
             if (!this.selectedCityIds.length) return []
             return (this.locations || []).filter((location) =>
-                this.selectedCityIds.includes(parseInt(location.city_id, 10)),
+                this.selectedCityIds.includes(parseInt(String(location.city_id), 10)),
             )
         },
         filteredLocationIds() {
             return this.filteredLocations
-                .map((location) => parseInt(location.id, 10))
+                .map((location) => parseInt(String(location.id), 10))
                 .filter((id) => !isNaN(id))
         },
         locationSelectKey() {
@@ -171,11 +194,22 @@ export default {
         },
     },
     methods: {
+        /**
+         * Normalisiert einen Einzelwert oder eine Liste zu einem Array.
+         *
+         * @param {unknown} value Rohe Auswahl.
+         * @returns {FilterValue[]} Array der ausgewählten Kennungen.
+         */
         normalizeToArray(value) {
-            if (Array.isArray(value)) return [...value]
-            if (value === null || value === undefined || value === '') return []
-            return [value]
+            return toFilterArray(value)
         },
+        /**
+         * Vergleicht zwei Auswahllisten elementweise.
+         *
+         * @param {unknown[]} left Erste Liste.
+         * @param {unknown[]} right Zweite Liste.
+         * @returns {boolean} Ob beide Listen gleich sind.
+         */
         areArraysEqual(left, right) {
             if (left.length !== right.length) return false
 
@@ -183,7 +217,7 @@ export default {
         },
         pruneLocations() {
             const prunedLocations = this.normalizeToArray(this.myLocations).filter((locationId) => {
-                return this.filteredLocationIds.includes(parseInt(locationId, 10))
+                return this.filteredLocationIds.includes(parseInt(String(locationId), 10))
             })
 
             if (!this.areArraysEqual(this.normalizeToArray(this.myLocations), prunedLocations)) {

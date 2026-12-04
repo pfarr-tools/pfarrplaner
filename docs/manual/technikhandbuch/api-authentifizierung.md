@@ -13,17 +13,62 @@ Die API ist standardmäßig mit `auth:sanctum,api` abgesichert. Öffentliche API
 
 Browseraufrufe der Anwendung verwenden die Sanctum-Sitzung mit CSRF-Schutz.
 Externe Clients authentifizieren sich mit einem persönlichen Sanctum-Token im
-`Authorization: Bearer …`-Header. Bestehende Integrationen mit dem bisherigen
-Benutzerfeld `api_token` bleiben während der Umstellung gültig; sie können den
-Wert weiterhin als Bearer-Token oder über den bisherigen Query-Parameter
-`api_token` senden. Query-Parameter sind wegen möglicher Speicherung in
-Serverlogs, Browserhistorie und Proxylogs nur ein Übergangsweg. Neue Tokens
-werden ausschließlich im Tokenbereich einmalig im Klartext ausgegeben und
-danach gehasht gespeichert. Eine vorwärtsgerichtete Datenbankmigration hasht
-auch bisherige Klartextwerte, ohne den von Integrationen gesendeten Token zu
-ändern; bereits gehashte Werte bleiben unverändert. Persönliche Tokens lassen
-sich im Tokenbereich widerrufen. Der Kalenderfeed-Token ist auf den Feed
-beschränkt und wird von der allgemeinen JSON-API abgewiesen.
+`Authorization: Bearer …`-Header. Der Query-Parameter `api_token` ist seit #271
+nicht mehr zulässig: Er würde Zugangsdaten in Server-, Proxy- und Browserlogs
+sowie in der Browserhistorie hinterlassen.
+
+Bestehende Integrationen mit dem bisherigen Benutzerfeld `users.api_token`
+bleiben zunächst gültig, werden aber beim ersten Bearer-Header-Login
+einmalig rotiert: Die Anwendung erzeugt ein persönliches Sanctum-Token namens
+`API-Token` und gibt es genau einmal im Antwort-Header
+`X-Rotated-Api-Token` im Klartext zurück. Der bisherige Bearer-Wert bleibt
+während der konfigurierten Gnadenfrist (`auth.api_token_rotation.grace_minutes`,
+Standard sieben Tage) weiterhin gültig und wird danach dauerhaft abgelehnt.
+Das rotierte Token oder ein im Tokenbereich erzeugtes Token funktioniert ab der
+Rotation sofort. Bereits gehashte Legacy-Werte werden ohne Kenntnis des
+Klartextwerts rotiert, weil die Anfrage den gesendeten Bearer-Wert mit dem
+gespeicherten SHA-256-Wert vergleicht.
+
+Die Rotation ist über `auth.api_token_rotation.enabled` abschaltbar. Wird sie
+abgeschaltet, bleibt der Legacy-Guard unverändert aktiv; dies ist ausschließlich
+für ein kontrolliertes Übergangsfenster bei Problemen mit einzelnen Clients
+vorgesehen und keine dauerhafte Konfiguration. Für DAV-Clients, die keine
+Antwort-Header auslesen können, muss die Zugangsdaten vor Ablauf der
+Gnadenfrist im Tokenbereich manuell auf ein persönliches Sanctum-Token
+umgestellt werden.
+
+Neue Tokens werden ausschließlich im Tokenbereich einmalig im Klartext
+ausgegeben und danach gehasht gespeichert. Eine vorwärtsgerichtete
+Datenbankmigration hasht auch bisherige Klartextwerte, ohne den von
+Integrationen gesendeten Token zu ändern; bereits gehashte Werte bleiben
+unverändert. Persönliche Tokens lassen sich im Tokenbereich widerrufen. Der
+Kalenderfeed-Token ist auf den Feed beschränkt und wird von der allgemeinen
+JSON-API abgewiesen.
+
+## Allgemeine Ratenbegrenzung
+
+Zusätzlich zu den gezielten Limits der Anmelde-, Passkey- und Feedback-Routen
+gilt eine konfigurierbare Anti-Automatisierung für Endpunkte, die sich
+massenhaft automatisieren lassen:
+
+| Kategorie | Betroffene Anfragen | Standard |
+| --- | --- | --- |
+| `login` | Anmeldeseite, Demo-Login, E-Mail-Link und Passkey-Anmeldung | 60 pro Minute je IP |
+| `offering` | signierte öffentliche Opfererfassung unter `/opfer/…` | 60 pro Minute je IP |
+| `registration` | Anmeldemaske unter `/anmelden/…` und Anmeldungs-Embeds mit Formulardaten | 60 pro Minute je IP |
+| `api_read` | lesende API-Anfragen, ausgenommen `/api/health` | 600 pro Minute je IP |
+| `api_write` | API-Anfragen mit POST, PUT, PATCH oder DELETE | 120 pro Minute je IP |
+
+Die Werte liegen unter `auth.anti_automation.limits` und sind über
+`ANTI_AUTOMATION_ENABLED`, `LOGIN_RATE_LIMIT`, `OFFERING_RATE_LIMIT`,
+`REGISTRATION_RATE_LIMIT`, `API_READ_RATE_LIMIT` und `API_WRITE_RATE_LIMIT`
+konfigurierbar. Ein Wert unter eins deaktiviert die jeweilige Kategorie.
+Überschreitungen liefern HTTP 429 mit `Retry-After`, `X-RateLimit-Limit`,
+`X-RateLimit-Remaining` und `X-RateLimit-Reset`; JSON-Clients erhalten zusätzlich
+eine `message` mit dem Zeitpunkt der Freigabe. Die Zählung erfolgt je Quell-IP;
+hinter einem Proxy ist daher eine korrekt konfigurierte
+`TRUST_PROXY`-Einstellung Voraussetzung. Der Health-Check bleibt ausdrücklich
+ohne Limit, damit Monitoring und Deployment-Prüfungen nicht beeinflusst werden.
 
 ## Projektbezug
 
@@ -101,9 +146,14 @@ und TOTP-Ablauf wie ein per E-Mail versendeter Link.
 - Neue externe Integrationen sollten ein persönliches Sanctum-Token im
   Bearer-Header verwenden und nicht auf Cookie-Sitzungen vertrauen.
 - Bestehende Clients mit `api_token` müssen nicht gleichzeitig umgestellt
-  werden. Die Migration erhält den ursprünglichen Zugangswert; bei einer
-  bewussten Tokenrotation wird die alte Zugangsdaten-Spalte geleert und ein
-  persönliches Sanctum-Token ausgegeben.
+  werden. Die Migration erhält den ursprünglichen Zugangswert. Beim ersten
+  Bearer-Header-Login wird automatisch ein persönliches Sanctum-Token erzeugt
+  und im Header `X-Rotated-Api-Token` geliefert; Clients sollten diesen Wert
+  übernehmen und für weitere Anfragen verwenden. Nach der Gnadenfrist wird der
+  alte Wert abgelehnt. Eine bewusste Rotation im Tokenbereich leert die alte
+  Zugangsdaten-Spalte sofort und gibt ein persönliches Sanctum-Token aus.
+- Ein Token im Query-String wird nicht akzeptiert; die Umstellung muss immer
+  über den Bearer-Header erfolgen.
 - Vor dem Einsatz sind Route, Controller, erwartete Rechte und Datenumfang zu prüfen.
 - Für dokumentierte Schnittstellen sollte zusätzlich die generierte OpenAPI-Spezifikation bereitgestellt werden.
 

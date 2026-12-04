@@ -46,14 +46,14 @@
                     class="mdi"
                     :class="loading ? 'mdi-loading mdi-spin' : 'mdi-magnify'"
                     aria-hidden="true"
-                ></span>
+                />
                 Suchen
             </button>
         </div>
         <small class="form-text text-muted"
             >Die Suchergebnisse werden in einem Auswahlfenster angezeigt.</small
         >
-        <modal
+        <Modal
             v-if="dialogOpen"
             title="Bild von Pixabay auswählen"
             max-width="1100px"
@@ -84,7 +84,7 @@
                 <span
                     class="mdi mdi-loading mdi-spin"
                     aria-hidden="true"
-                ></span>
+                />
                 Ergebnisse werden geladen …
             </div>
             <div
@@ -112,7 +112,7 @@
                             <span
                                 class="mdi mdi-chevron-left"
                                 aria-hidden="true"
-                            ></span>
+                            />
                             Zurück
                         </button>
                         <button
@@ -125,7 +125,7 @@
                             <span
                                 class="mdi mdi-chevron-right"
                                 aria-hidden="true"
-                            ></span>
+                            />
                         </button>
                     </div>
                 </div>
@@ -152,24 +152,36 @@
                     Keine Bilder gefunden.
                 </div>
             </template>
-        </modal>
+        </Modal>
     </div>
 </template>
 
 <script>
-import FormGroup from './FormGroup'
-import Modal from '../modals/Modal'
+import Modal from '../modals/Modal.vue'
+import { resolveApiClient } from '../apiClient.js'
+
+/**
+ * @typedef {Object} PixabayResult
+ * @property {number|string} id Identifier of the image.
+ * @property {string} [user] Name of the contributing user.
+ * @property {string} [webformatURL] Medium-sized image URL.
+ * @property {string} [previewURL] Small preview image URL.
+ * @property {string} [tags] Comma separated tags of the image.
+ */
+
 export default {
     name: 'FormPixabayPicker',
+    components: { Modal },
     emits: ['input'],
-    components: { Modal, FormGroup },
     data() {
         return {
             page: 1,
             pages: 0,
-            token: this.$page.props.currentUser.data.api_token,
+            token: /** @type {{data: {api_token?: string}}} */ (
+                /** @type {Record<string, unknown>} */ (this.$page.props)['currentUser']
+            ).data.api_token,
             totalHits: 0,
-            results: [],
+            results: /** @type {PixabayResult[]} */ ([]),
             search: '',
             loading: false,
             error: '',
@@ -187,7 +199,7 @@ export default {
             this.page = page
             this.dialogOpen = true
             const searchUrl = route('api.pixabay.query', { query: this.search })
-            this.$api()
+            resolveApiClient(this.$api)
                 .get(`${searchUrl}/${page}`)
                 .then((response) => {
                     this.totalHits = response.data.totalHits || 0
@@ -205,6 +217,12 @@ export default {
                 })
         },
         /** Emit the selected Pixabay hit to the shared local upload flow. */
+        /**
+         * Emit a Pixabay result selected by the user.
+         *
+         * @param {PixabayResult} result Selected result.
+         * @returns {void}
+         */
         selectResult(result) {
             this.$emit('input', result)
             this.dialogOpen = false

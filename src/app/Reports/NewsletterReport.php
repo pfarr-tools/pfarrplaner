@@ -34,6 +34,7 @@ use App\Models\Announcements;
 use App\Models\Calendar\Occurence;
 use App\Models\Location;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\View;
 use Inertia\Inertia;
@@ -101,21 +102,21 @@ class NewsletterReport extends AbstractWordDocumentReport
 
         $events = Occurence::with('event')
             ->between($start, $end)
-            ->whereHas('service', function ($query) use ($data, $start) {
+            ->whereHas('service', function (Builder $query) use ($data, $start) {
                 $query->inCitiesAndLocations($data['cities'], $data['locations'] ?? null)
                     ->displayable($start)
                     ->notHidden();
             })
             ->orderBy('start')
             ->get();
-        $events = Announcements::expandMultiDayEvents($events)
-            ->groupBy(function ($item) {
+        $groupedEvents = Announcements::expandMultiDayEvents($events)
+            ->groupBy(function (Occurence $item): string {
                 return $item->start->format('Y-m-d');
             });
 
         $featuredEvents = Occurence::with('event')
             ->adRunningAt('newsletter', $start)
-            ->whereHas('service', function ($query) use ($data, $start) {
+            ->whereHas('service', function (Builder $query) use ($data, $start) {
                 $query->inCitiesAndLocations($data['cities'], $data['locations'] ?? null)
                     ->displayable($start)
                     ->notHidden();
@@ -123,9 +124,13 @@ class NewsletterReport extends AbstractWordDocumentReport
             ->orderBy('start')
             ->get();
 
-        $html = View::make('reports.newsletter.html',
-            compact('events', 'data', 'start', 'end', 'featuredEvents'))
-            ->render();
+        $html = View::make('reports.newsletter.html', [
+            'events' => $groupedEvents,
+            'data' => $data,
+            'start' => $start,
+            'end' => $end,
+            'featuredEvents' => $featuredEvents,
+        ])->render();
 
         return Inertia::render('Report/Newsletter/Render', compact('html'));
 

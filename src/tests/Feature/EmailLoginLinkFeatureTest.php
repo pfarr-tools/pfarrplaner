@@ -36,7 +36,7 @@ final class EmailLoginLinkFeatureTest extends TestCase
             'password' => null,
         ]);
 
-        (new ProcessPasswordlessLoginLinkRequest($user->email))->handle();
+        (new ProcessPasswordlessLoginLinkRequest((string) $user->email))->handle();
 
         self::assertSame(0, DB::table('passwordless_login_links')->count());
         Mail::assertNothingQueued();
@@ -60,7 +60,7 @@ final class EmailLoginLinkFeatureTest extends TestCase
     public function test_known_and_unknown_addresses_receive_the_same_generic_response(): void
     {
         $user = User::factory()->create(['email' => 'person@example.test']);
-        RateLimiter::clear('login-link-email:'.hash_hmac('sha256', mb_strtolower($user->email), config('app.key')));
+        $this->clearEmailRateLimiter((string) $user->email);
 
         $knownResponse = $this->from(route('login'))->post(route('login.link.request'), [
             'email' => $user->email,
@@ -81,17 +81,22 @@ final class EmailLoginLinkFeatureTest extends TestCase
     {
         $user = User::factory()->create(['email' => 'person@example.test']);
         $token = $this->requestLinkAndReadToken($user);
+        /** @var object{id: int, token_hash: string, expires_at: string}|null $link */
         $link = DB::table('passwordless_login_links')->first();
+        self::assertNotNull($link);
 
         self::assertSame(hash('sha256', $token), $link->token_hash);
         self::assertNotSame($token, $link->token_hash);
-        Mail::assertQueued(LoginLink::class, function (LoginLink $mail) use ($token): bool {
-            self::assertStringNotContainsString($token, serialize($mail));
-            self::assertSame($token, Crypt::decryptString($mail->encryptedToken));
-            self::assertStringContainsString($token, $mail->render());
-
-            return true;
-        });
+        $queuedMails = Mail::queued(LoginLink::class);
+        self::assertCount(1, $queuedMails);
+        $mail = $queuedMails->first();
+        self::assertInstanceOf(LoginLink::class, $mail);
+        $serializedMail = serialize($mail);
+        $decryptedToken = Crypt::decryptString($mail->encryptedToken);
+        $renderedMail = $mail->render();
+        self::assertStringNotContainsString($token, $serializedMail);
+        self::assertSame($token, $decryptedToken);
+        self::assertStringContainsString($token, $renderedMail);
         self::assertTrue(now()->addMinutes(9)->lessThanOrEqualTo($link->expires_at));
         self::assertTrue(now()->addMinutes(10)->greaterThanOrEqualTo($link->expires_at));
 
@@ -121,7 +126,8 @@ final class EmailLoginLinkFeatureTest extends TestCase
 
         $this->assertAuthenticatedAs($user);
         self::assertNotNull(DB::table('passwordless_login_links')->value('consumed_at'));
-        self::assertSame(1, $user->fresh()->security_onboarding_email_logins);
+        $user->refresh();
+        self::assertSame(1, $user->security_onboarding_email_logins);
 
         auth()->logout();
         $this->withSession([])
@@ -165,6 +171,7 @@ final class EmailLoginLinkFeatureTest extends TestCase
         $user = User::factory()->create(['email' => 'person@example.test']);
         $token = $this->requestLinkAndReadToken($user);
         $expiresAt = DB::table('passwordless_login_links')->value('expires_at');
+        self::assertIsString($expiresAt);
 
         $this->get(route('login.link.open', ['token' => $token]))
             ->assertRedirect(route('login.link.confirm-form'));
@@ -182,8 +189,8 @@ final class EmailLoginLinkFeatureTest extends TestCase
         $setup = $user->startTwoFactorEnrolment();
         $user->confirmTwoFactor(app(TwoFactorService::class)->currentCode($setup->secret));
         $this->travel(31)->seconds();
-        RateLimiter::clear('two-factor-login:'.$user->getKey().':127.0.0.1');
-        RateLimiter::clear('two-factor:'.User::class.':'.$user->getKey());
+        RateLimiter::clear('two-factor-login:'.$user->id.':127.0.0.1');
+        RateLimiter::clear('two-factor:'.User::class.':'.$user->id);
         $token = $this->requestLinkAndReadToken($user);
 
         $this->get(route('login.link.open', ['token' => $token]))
@@ -193,7 +200,8 @@ final class EmailLoginLinkFeatureTest extends TestCase
             ->assertSessionHas('login.challenge.user_id', $user->getKey());
 
         $this->assertGuest();
-        self::assertSame(0, $user->fresh()->security_onboarding_email_logins);
+        $user->refresh();
+        self::assertSame(0, $user->security_onboarding_email_logins);
         $this->from(route('login.challenge'))
             ->post(route('login.challenge.verify'), [
                 'code' => app(TwoFactorService::class)->currentCode($setup->secret),
@@ -205,11 +213,11 @@ final class EmailLoginLinkFeatureTest extends TestCase
     public function test_passwordless_link_requests_are_limited_by_normalized_email(): void
     {
         $user = User::factory()->create(['email' => 'person@example.test']);
-        RateLimiter::clear('login-link-email:'.hash_hmac('sha256', mb_strtolower($user->email), config('app.key')));
+        $this->clearEmailRateLimiter((string) $user->email);
 
         for ($attempt = 0; $attempt < 4; $attempt++) {
             $this->from(route('login'))
-                ->post(route('login.link.request'), ['email' => strtoupper($user->email)])
+                ->post(route('login.link.request'), ['email' => strtoupper((string) $user->email)])
                 ->assertRedirect(route('login'))
                 ->assertSessionHas('status', self::GENERIC_RESPONSE);
         }
@@ -217,21 +225,31 @@ final class EmailLoginLinkFeatureTest extends TestCase
         Mail::assertQueued(LoginLink::class, 3);
     }
 
+    /**
+     * Setzt den Rate-Limiter für die normalisierte E-Mail-Adresse zurück.
+     *
+     * @param  string  $email  E-Mail-Adresse des Anmeldeversuchs.
+     */
+    private function clearEmailRateLimiter(string $email): void
+    {
+        $appKey = config('app.key');
+        self::assertIsString($appKey);
+        RateLimiter::clear('login-link-email:'.hash_hmac('sha256', mb_strtolower($email), $appKey));
+    }
+
     private function requestLinkAndReadToken(User $user): string
     {
-        RateLimiter::clear('login-link-email:'.hash_hmac('sha256', mb_strtolower($user->email), config('app.key')));
+        $this->clearEmailRateLimiter((string) $user->email);
 
         $this->from(route('login'))->post(route('login.link.request'), [
             'email' => $user->email,
         ])->assertRedirect(route('login'));
 
-        $token = null;
-        Mail::assertQueued(LoginLink::class, function (LoginLink $mail) use (&$token): bool {
-            $token = Crypt::decryptString($mail->encryptedToken);
-
-            return true;
-        });
-
+        $queuedMails = Mail::queued(LoginLink::class);
+        self::assertCount(1, $queuedMails);
+        $mail = $queuedMails->first();
+        self::assertInstanceOf(LoginLink::class, $mail);
+        $token = Crypt::decryptString($mail->encryptedToken);
         self::assertIsString($token);
 
         return $token;

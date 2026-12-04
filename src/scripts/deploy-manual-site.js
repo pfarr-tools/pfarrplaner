@@ -12,9 +12,13 @@ const USER = process.env.MANUAL_DEPLOY_USER || 'peregrinus'
 const HOST = process.env.MANUAL_DEPLOY_HOST || 'pfarr.tools'
 const PATH = process.env.MANUAL_DEPLOY_PATH || '/home/peregrinus/pfarr.tools/planer-handbuch/'
 const TARGET = process.env.MANUAL_DEPLOY_TARGET || `${USER}@${HOST}:${PATH}`
+/** Zusätzliche SSH-Optionen aus der Umgebung, als Argumentliste zerlegt. */
 const SSH_OPTS = (process.env.MANUAL_DEPLOY_SSH_OPTS || '').split(/\s+/).filter(Boolean)
 const DRY_RUN = process.argv.includes('--dry-run')
 
+/**
+ * Führt einen Befehl asynchron aus.
+ */
 function run(command, args) {
     return new Promise((resolve, reject) => {
         const child = spawn(command, args, {

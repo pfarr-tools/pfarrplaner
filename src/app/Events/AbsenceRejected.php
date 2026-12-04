@@ -36,6 +36,9 @@ use Illuminate\Broadcasting\PrivateChannel;
 use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
 
+/**
+ * Signalisiert die Ablehnung einer beantragten Abwesenheit und löst die Benachrichtigung über die Ablehnung aus.
+ */
 class AbsenceRejected
 {
     use Dispatchable, InteractsWithSockets, SerializesModels;

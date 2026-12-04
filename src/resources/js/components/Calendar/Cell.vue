@@ -30,28 +30,28 @@
     <td
         valign="top"
         class="calendar-cell"
-        v-bind:class="{
+        :class="{
             now: false, // TODO: next day
         }"
     >
         <div class="celldata">
             <template v-if="loading">
-                <calendar-service-skeleton
+                <CalendarServiceSkeleton
                     v-for="index in skeletonCount"
                     :key="'skeleton_' + index"
                 />
             </template>
             <div
-                v-for="(service, index) in services"
+                v-for="(service, index) in calendarServices"
                 :key="service.id"
             >
-                <calendar-service
-                    :service="service"
+                <CalendarService
                     :key="service.id"
+                    :service="service"
                     :index="index"
-                    :city="city"
-                    :targetMode="targetMode"
-                    :target="target"
+                    :city="calendarCity"
+                    :target-mode="targetMode"
+                    :target="calendarTarget"
                     @deleted="forwardDeletedService"
                 />
             </div>
@@ -59,23 +59,91 @@
     </td>
 </template>
 <script>
-import EventBus from '../../plugins/EventBus'
-import { CalendarToggleDayColumnEvent } from '../../events/CalendarToggleDayColumnEvent'
-import NavButton from '../Ui/buttons/NavButton'
 import CalendarService from './Service.vue'
 import CalendarServiceSkeleton from './Service/Skeleton.vue'
 
 export default {
     name: 'CalendarCell',
+    components: { CalendarServiceSkeleton, CalendarService },
+    props: {
+        city: {
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
+            type: Object,
+            /** Liefert ein leeres Objekt als Standardwert. */
+            default: () => ({}),
+        },
+        day: {
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
+            type: Object,
+            /** Liefert ein leeres Objekt als Standardwert. */
+            default: () => ({}),
+        },
+        services: {
+            /** @type { import('vue').PropType<unknown[]> } */
+            type: Array,
+            /** Liefert eine leere Liste als Standardwert. */
+            default: () => [],
+        },
+        targetMode: {
+            /** @type {import('vue').PropType<boolean>} */
+            type: Boolean,
+            default: false,
+        },
+        target: {
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
+            type: Object,
+            /** Liefert ein leeres Objekt als Standardwert. */
+            default: () => ({}),
+        },
+        loading: {
+            /** @type {import('vue').PropType<boolean>} */
+            type: Boolean,
+            default: false,
+        },
+    },
     emits: ['deleted'],
-    props: ['city', 'day', 'services', 'targetMode', 'target', 'loading'],
-    components: { CalendarServiceSkeleton, CalendarService, NavButton },
     computed: {
+        /**
+         * Stellt die Gottesdienste mit dem vom Kalender erwarteten Typ bereit.
+         *
+         * @returns {import('./calendarTypes').CalendarService[]} Typisierte Gottesdienste.
+         */
+        calendarServices() {
+            return /** @type {import('./calendarTypes').CalendarService[]} */ (
+                /** @type {unknown} */ (this.services)
+            )
+        },
+        /**
+         * Stellt die Gemeinde mit dem vom Kalender erwarteten Typ bereit.
+         *
+         * @returns {import('./calendarTypes').CalendarCity} Typisierte Gemeinde.
+         */
+        calendarCity() {
+            return /** @type {import('./calendarTypes').CalendarCity} */ (
+                /** @type {unknown} */ (this.city)
+            )
+        },
+        /**
+         * Stellt das Zuordnungsziel mit dem vom Kalender erwarteten Typ bereit.
+         *
+         * @returns {import('./calendarTypes').CalendarTarget} Typisiertes Ziel.
+         */
+        calendarTarget() {
+            return /** @type {import('./calendarTypes').CalendarTarget} */ (
+                /** @type {unknown} */ (this.target)
+            )
+        },
         skeletonCount() {
-            return this.city?.is_org ? 3 : 2
+            return this.calendarCity.is_org ? 3 : 2
         },
     },
     methods: {
+        /**
+         * Leitet das Löschen eines Gottesdienstes an die Elternkomponente weiter.
+         *
+         * @param {import('./calendarTypes').CalendarService} payload Gelöschter Gottesdienst.
+         * @returns {void}
+         */
         forwardDeletedService(payload) {
             this.$emit('deleted', payload)
         },

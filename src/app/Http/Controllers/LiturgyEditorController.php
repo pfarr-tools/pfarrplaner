@@ -45,8 +45,20 @@ use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
 
+/**
+ * Stellt den Liturgie-Editor und die Sortierung seiner Inhalte bereit.
+ *
+ * Die Editor-Ansicht und der Download sind ohne Anmeldung erreichbar; alle
+ * übrigen Endpunkte erfordern eine Anmeldung und die passende
+ * View- bzw. Update-Berechtigung am Gottesdienst.
+ */
 class LiturgyEditorController extends Controller
 {
+    /**
+     * Schützt alle Endpunkte außer download mit der Auth-Middleware.
+     *
+     * @return void
+     */
     public function __construct()
     {
         $this->middleware('auth')->except(['download']);
@@ -65,8 +77,8 @@ class LiturgyEditorController extends Controller
         $service->load('liturgyBlocks', 'sermon');
         $liturgySheets = LiturgySheets::all();
         $services = [];
-        $autoFocusBlock = $request->get('autoFocusBlock', null);
-        $autoFocusItem = $request->get('autoFocusItem', null);
+        $autoFocusBlock = $request->input('autoFocusBlock', null);
+        $autoFocusItem = $request->input('autoFocusItem', null);
         $ministries = $this->getAvailableMinistries();
         $markers = Replacement::getList();
 
@@ -114,7 +126,7 @@ class LiturgyEditorController extends Controller
      */
     public function download(Request $request, Service $service, string $key)
     {
-        if (! Auth::check() && ! $request->hasValidSignature()) {
+        if (! Auth::check() && ! (bool) $request->hasValidSignature()) {
             abort(401);
         }
 
@@ -130,7 +142,7 @@ class LiturgyEditorController extends Controller
         }
 
         if ($sheet->getConfigurationPage() !== null) {
-            $config = $request->get('config', []);
+            $config = $request->input('config', []);
             abort_unless(is_array($config), 400);
             /** @var array<string, mixed> $config */
             $sheet->setConfiguration($config);
@@ -216,10 +228,10 @@ class LiturgyEditorController extends Controller
         $services = [];
         foreach ($services3 as $service) {
             $service->load(['day', 'location']);
-            if ($service->day !== null && $service->date !== null) {
+            if ($service->day !== null) {
                 $services[$service->dateTime->timestamp.$service->id] = [
                     'id' => $service->id,
-                    'text' => trim(($service->day ? $service->date->format('d.m.Y') : '').' '.$service->timeText().' '.$service->titleText().' ('.$service->locationText().')'),
+                    'text' => trim(($service->date?->format('d.m.Y') ?? '').' '.$service->timeText().' '.$service->titleText().' ('.$service->locationText().')'),
                 ];
             }
         }
@@ -269,7 +281,6 @@ class LiturgyEditorController extends Controller
         $ct = count($service->liturgyBlocks);
         foreach ($source->liturgyBlocks as $sourceBlock) {
             $ct++;
-            unset($sourceBlock->id);
             $newBlock = $sourceBlock->replicate();
             $newBlock->sortable = $ct;
             $newBlock->service_id = $service->id;
@@ -305,9 +316,9 @@ class LiturgyEditorController extends Controller
             }
         }
         ksort($recipients);
-        $recipients = array_values($recipients);
+        $recipientOptions = array_values($recipients);
 
-        return response()->json(compact('recipients'));
+        return response()->json(['recipients' => $recipientOptions]);
     }
 
     /**

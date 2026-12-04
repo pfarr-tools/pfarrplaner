@@ -34,30 +34,67 @@ use App\Models\People\User;
 use App\Models\ServiceGroup;
 use Illuminate\Auth\Access\HandlesAuthorization;
 
+/**
+ * Regelt den Zugriff auf Gottesdienstgruppen; alle angemeldeten Benutzer dürfen sie uneingeschränkt verwalten.
+ *
+ * Es gibt keine rollen- oder stadtbezogenen Einschränkungen.
+ */
 class ServiceGroupPolicy
 {
     use HandlesAuthorization;
 
+    /**
+     * Erlaubt allen Benutzern das Auflisten der Gottesdienstgruppen.
+     *
+     * @param  User  $user  Anfragender Benutzer
+     * @return bool Immer true
+     */
     public function viewAny(User $user): bool
     {
         return true;
     }
 
+    /**
+     * Erlaubt allen Benutzern den Zugriff auf die Übersicht der Gottesdienstgruppen.
+     *
+     * @param  User  $user  Anfragender Benutzer
+     * @return bool Immer true
+     */
     public function index(User $user): bool
     {
         return true;
     }
 
+    /**
+     * Erlaubt allen Benutzern das Anlegen einer Gottesdienstgruppe.
+     *
+     * @param  User  $user  Anfragender Benutzer
+     * @return bool Immer true
+     */
     public function create(User $user): bool
     {
         return true;
     }
 
+    /**
+     * Erlaubt allen Benutzern das Ändern einer Gottesdienstgruppe.
+     *
+     * @param  User  $user  Anfragender Benutzer
+     * @param  ServiceGroup  $serviceGroup  Zu ändernde Gottesdienstgruppe
+     * @return bool Immer true
+     */
     public function update(User $user, ServiceGroup $serviceGroup): bool
     {
         return true;
     }
 
+    /**
+     * Erlaubt allen Benutzern das Löschen einer Gottesdienstgruppe.
+     *
+     * @param  User  $user  Anfragender Benutzer
+     * @param  ServiceGroup  $serviceGroup  Zu löschende Gottesdienstgruppe
+     * @return bool Immer true
+     */
     public function delete(User $user, ServiceGroup $serviceGroup): bool
     {
         return true;

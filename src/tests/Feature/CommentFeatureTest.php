@@ -62,7 +62,9 @@ class CommentFeatureTest extends TestCase
             ->delete(route('comment.destroy', $comment->id));
 
         $response->assertOk();
-        $this->assertStringContainsString('Der Kommentar wurde gelöscht.', $response->getContent());
+        $content = $response->getContent();
+        self::assertIsString($content);
+        $this->assertStringContainsString('Der Kommentar wurde gelöscht.', $content);
         $this->assertSame(0, Comment::count());
     }
 }

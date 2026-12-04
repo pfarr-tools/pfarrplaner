@@ -38,7 +38,6 @@ use Carbon\Carbon;
 use Exception;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\Factory;
-use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 use Inertia\Inertia;
@@ -77,7 +76,7 @@ class KonfiAppQRReport extends AbstractPDFDocumentReport
     {
         $isActive = false;
         foreach ($this->authenticatedUser()->cities as $city) {
-            $isActive = $isActive || ($city->konfiapp_apikey != '');
+            $isActive = $isActive || ($city->konfiapp_apikey ?? '') !== '';
         }
 
         return $isActive;
@@ -88,15 +87,15 @@ class KonfiAppQRReport extends AbstractPDFDocumentReport
      */
     public function setup()
     {
-        $cities = $this->authenticatedUser()->writableCities->reject(function ($item) {
-            return $item->konfiapp_apikey == '';
+        $cities = $this->authenticatedUser()->writableCities->reject(function (City $item): bool {
+            return ($item->konfiapp_apikey ?? '') === '';
         });
 
         return Inertia::render('Report/KonfiAppQR/Setup', compact('cities'));
     }
 
     /**
-     * @return RedirectResponse|mixed|string
+     * @return mixed
      *
      * @throws Exception
      */
@@ -158,7 +157,7 @@ class KonfiAppQRReport extends AbstractPDFDocumentReport
      */
     public function single(Request $request)
     {
-        $serviceId = $request->get('service');
+        $serviceId = $request->input('service');
         abort_unless(is_int($serviceId) || is_string($serviceId), 404);
         $service = Service::findOrFail((int) $serviceId);
         $services[$service->locationText()][] = $service;
@@ -167,7 +166,7 @@ class KonfiAppQRReport extends AbstractPDFDocumentReport
             abort(404);
         }
         $types = KonfiAppIntegration::get($city)->listEventTypes();
-        $copies = $request->get('copies', 1);
+        $copies = $request->input('copies', 1);
 
         return $this->sendToFile(
             $service->trueDate()->format('Ymd').' QR-Code.pdf',

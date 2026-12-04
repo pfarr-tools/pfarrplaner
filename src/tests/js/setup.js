@@ -11,6 +11,9 @@ window.route = vi.fn((name) => `/${name}`)
 window.confirm = vi.fn(() => true)
 
 // window.axios / window.api — minimal mock so $api() doesn't throw
+/**
+ * Erzeugt einen minimalen axios-Mock für Tests.
+ */
 const makeAxiosMock = () => ({
     get: vi.fn(() => Promise.resolve({ data: {} })),
     post: vi.fn(() => Promise.resolve({ data: {} })),
@@ -46,8 +49,13 @@ config.global.mocks = {
     route: window.route,
     moment: window.moment,
     $inertia: {
-        get: vi.fn(), post: vi.fn(), put: vi.fn(),
-        patch: vi.fn(), delete: vi.fn(), visit: vi.fn(), reload: vi.fn(),
+        get: vi.fn(),
+        post: vi.fn(),
+        put: vi.fn(),
+        patch: vi.fn(),
+        delete: vi.fn(),
+        visit: vi.fn(),
+        reload: vi.fn(),
     },
     $bus: { emit: vi.fn(), on: vi.fn(), off: vi.fn() },
     $can: vi.fn(() => false),

@@ -60,7 +60,7 @@ class LiturgyController extends Controller
     {
         Gate::authorize('update', $service);
         $blockIds = $service->liturgyBlocks()->pluck('id');
-        $blocks = $request->get('blocks');
+        $blocks = $request->input('blocks');
         foreach (is_iterable($blocks) ? $blocks : [] as $block) {
             if (! is_array($block)) {
                 continue;
@@ -100,7 +100,6 @@ class LiturgyController extends Controller
 
         foreach ($source->liturgyBlocks as $sourceBlock) {
             $ct++;
-            unset($sourceBlock->id);
             $newBlock = $sourceBlock->replicate();
             $newBlock->sortable = $ct;
             $newBlock->service_id = $service->id;
@@ -172,12 +171,13 @@ class LiturgyController extends Controller
         $data = $this->validateItemRequest($request);
         $data['liturgy_block_id'] = $block->id;
         $data['sortable'] = count($block->items);
-        if (! isset($data['responsible'])) {
-            $data['responsible'] = [];
-        }
+        $hasItemData = isset($data['data']);
+        $itemData = is_array($data['data'] ?? null) ? $data['data'] : [];
+        $itemData['responsible'] ??= [];
+        $data['data'] = $itemData;
 
         $item = Item::create($data);
-        if (isset($data['data'])) {
+        if ($hasItemData) {
             /** @var array<string, mixed> $itemData */
             $itemData = $data['data'];
             $item->data = $itemData;
@@ -279,7 +279,7 @@ class LiturgyController extends Controller
         $sources = [];
         foreach ($serviceGroups as $services) {
             foreach ($services as $service) {
-                if ($service->date?->format('Ymd') == '19780305') {
+                if (($service->date?->format('Ymd') ?? '') === '19780305') {
                     $sources[] = [
                         'id' => $service->id,
                         'date' => 0,
@@ -292,15 +292,15 @@ class LiturgyController extends Controller
                     $sources[] = [
                         'id' => $service->id,
                         'date' => $service->date?->format('YmdHi'),
-                        'name' => $service->date?->setTimezone('Europe/Berlin')->isoFormat('L, LT').' Uhr, '.$service->locationText(),
+                        'name' => ($service->date?->setTimezone('Europe/Berlin')->isoFormat('L, LT') ?? '').' Uhr, '.$service->locationText(),
                         'group' => 'Gottesdienste',
                     ];
                 }
             }
         }
 
-        usort($sources, function ($a, $b) {
-            return $a['date'] <=> $b['date'];
+        usort($sources, static function (array $a, array $b): int {
+            return (string) ($a['date'] ?? '') <=> (string) ($b['date'] ?? '');
         });
 
         return response()->json($sources);
@@ -319,8 +319,7 @@ class LiturgyController extends Controller
                 'title' => 'required|string',
                 'instructions' => 'nullable|string',
                 'data_type' => 'required|string',
-                'serialized_data' => 'nullable',
-                'data' => 'nullable',
+                'data' => 'nullable|array',
             ]
         );
 

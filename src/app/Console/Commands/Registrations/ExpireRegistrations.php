@@ -35,6 +35,12 @@ use App\Models\Service;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
 
+/**
+ * Löscht Anmeldungen zu Gottesdiensten, die länger als fünf Wochen vergangen sind.
+ *
+ * Für jeden Gottesdienst mit Anmeldungen wird das Ablaufdatum geprüft;
+ * abgelaufene Buchungen werden gelöscht und der Vorgang protokolliert.
+ */
 class ExpireRegistrations extends Command
 {
     /**

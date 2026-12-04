@@ -34,12 +34,12 @@ import NavButton from '../../../../components/Ui/buttons/NavButton.vue'
 
 export default {
     name: 'Setup',
-    props: ['baptism'],
     components: { NavButton, FormSkipLabelsInput, FormSelectize, FormInput },
-    computed: {
-        labels() {
-            if (this.size == 37) return 24
-            return 21
+    props: {
+        baptism: {
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
+            type: Object,
+            default: null,
         },
     },
     data() {
@@ -49,12 +49,26 @@ export default {
             skipLabels: 0,
         }
     },
+    computed: {
+        labels() {
+            if (this.size === 37) return 24
+            return 21
+        },
+    },
     methods: {
+        /**
+         * Baut die URL für den Download der Adressetiketten.
+         *
+         * @returns {void}
+         */
         download() {
+            const baptism = /** @type {{ id: string | number }} */ (
+                /** @type {unknown} */ (this.baptism)
+            )
             window.location.href = route('auto-attachment', {
                 type: 'baptism',
                 attachment: 'baptismLettersAddressLabels',
-                attachable: this.baptism.id,
+                attachable: baptism.id,
                 size: this.size / 10,
                 years: this.years,
                 skipLabels: this.skipLabels,
@@ -66,32 +80,33 @@ export default {
 
 <template>
     <admin-layout title="Adressetiketten drucken">
-        <template v-slot:navbar-left>
-            <nav-button
+        <template #navbar-left>
+            <NavButton
                 type="primary"
                 @click="download"
-                >Etiketten ausgeben</nav-button
             >
+                Etiketten ausgeben
+            </NavButton>
         </template>
-        <form-selectize
-            label="Etikettentyp"
+        <FormSelectize
             v-model="size"
+            label="Etikettentyp"
             :options="[
                 { id: 37, name: '70x37mm' },
                 { id: 41, name: '70x41mm' },
             ]"
         />
-        <form-input
+        <FormInput
+            v-model="years"
             label="Für wie viele Jahre sollen Etiketten gedruckt werden?"
             type="number"
-            v-model="years"
         />
-        <form-skip-labels-input
-            label="Wo soll mit dem Druck begonnen werden?"
+        <FormSkipLabelsInput
+            :key="'_labels_' + labels + '_' + 'years'"
             v-model="skipLabels"
+            label="Wo soll mit dem Druck begonnen werden?"
             :labels="labels"
             :length="years"
-            :key="'_labels_' + labels + '_' + 'years'"
         />
     </admin-layout>
 </template>

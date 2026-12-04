@@ -29,20 +29,52 @@
 <template>
     <span
         class="badge bg-light"
-        :style="{ backgroundColor: color }"
-        >{{ value.title }}</span
+        :style="{ backgroundColor: color ?? undefined }"
+        >{{ labelTitle }}</span
     >
 </template>
 
 <script>
 export default {
     name: 'SeatingLabel',
-    props: ['value'],
+    props: {
+        value: {
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
+            type: Object,
+            default: undefined,
+        },
+    },
     computed: {
+        /**
+         * Liefert die Beschriftung des Sitzplatzes.
+         *
+         * @returns {unknown} Titel des übergebenen Werts.
+         */
+        labelTitle() {
+            return this.value?.['title']
+        },
+        /**
+         * Ermittelt die Hintergrundfarbe aus dem Sitzplatz oder seinem Sitzbereich.
+         *
+         * @returns {string | null} Farbe des Sitzplatzes.
+         */
         color() {
-            let color = this.value.color || null
-            if (null === color && undefined !== this.value.seating_section)
-                return this.value.seating_section.color
+            const value = this.value
+            if (!value) return null
+            const rawColor = value['color']
+            const color = typeof rawColor === 'string' && rawColor ? rawColor : null
+            const section = value['seating_section']
+            if (color === null && section !== undefined && section !== null) {
+                if (typeof section === 'object' && !Array.isArray(section)) {
+                    const sectionData = /** @type {Record<string, unknown>} */ (
+                        /** @type {unknown} */ (section)
+                    )
+                    const sectionColor = sectionData['color']
+                    if (typeof sectionColor === 'string' && sectionColor) {
+                        return sectionColor
+                    }
+                }
+            }
             return color
         },
     },

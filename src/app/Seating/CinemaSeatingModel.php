@@ -30,6 +30,12 @@
 
 namespace App\Seating;
 
+/**
+ * Sitzverfahren, bei dem vorhandene Reihen wie im Kino vollständig belegt werden.
+ *
+ * Das Modell liefert den festen Titel "Kinositzverfahren" und überlässt die eigentliche
+ * Platzberechnung der Basisklasse beziehungsweise dem zugehörigen Sitzplatzfinder.
+ */
 class CinemaSeatingModel extends AbstractSeatingModel
 {
     protected $title = 'Kinositzverfahren';

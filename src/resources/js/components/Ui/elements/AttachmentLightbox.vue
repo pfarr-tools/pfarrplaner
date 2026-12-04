@@ -16,7 +16,7 @@
             <span
                 class="mdi mdi-close"
                 aria-hidden="true"
-            ></span>
+            />
         </button>
         <button
             v-if="attachments.length > 1"
@@ -28,7 +28,7 @@
             <span
                 class="mdi mdi-chevron-left"
                 aria-hidden="true"
-            ></span>
+            />
         </button>
         <figure class="lightbox-content">
             <div
@@ -44,7 +44,9 @@
             </div>
             <figcaption>
                 <strong>{{ current.title }}</strong>
-                <span class="lightbox-counter">{{ index + 1 }} / {{ attachments.length }}</span>
+                <span class="lightbox-counter"
+                    >{{ (index ?? 0) + 1 }} / {{ attachments.length }}</span
+                >
                 <span
                     class="lightbox-controls"
                     aria-label="Bildzoom"
@@ -81,7 +83,7 @@
                     <span
                         class="mdi mdi-download"
                         aria-hidden="true"
-                    ></span>
+                    />
                     Download
                 </a>
                 <a
@@ -102,34 +104,54 @@
             <span
                 class="mdi mdi-chevron-right"
                 aria-hidden="true"
-            ></span>
+            />
         </button>
     </div>
 </template>
 
 <script>
+/** @typedef {import('./attachmentTypes').AttachmentRecord} AttachmentRecord */
+
 export default {
     name: 'AttachmentLightbox',
-    emits: ['close', 'previous', 'next', 'download'],
     props: {
-        attachments: { type: Array, default: () => [] },
-        index: { type: Number, default: 0 },
+        attachments: {
+            /** @type {import('vue').PropType<AttachmentRecord[]>} */
+            type: Array,
+            /**
+             * Standardwert für die Liste der Anhänge.
+             */
+            default: () => [],
+        },
+        index: {
+            /** @type {import('vue').PropType<number | null>} */
+            type: Number,
+            default: 0,
+        },
     },
+    emits: ['close', 'previous', 'next', 'download'],
     data() {
         return { zoom: 1 }
+    },
+    computed: {
+        /**
+         * Attachment shown at the current lightbox index.
+         *
+         * @returns {AttachmentRecord}
+         */
+        current() {
+            return (
+                this.attachments[this.index ?? 0] || this.attachments[0] || { title: '', file: '' }
+            )
+        },
     },
     watch: {
         index() {
             this.zoom = 1
         },
     },
-    computed: {
-        current() {
-            return this.attachments[this.index] || this.attachments[0]
-        },
-    },
     mounted() {
-        this.$el.focus()
+        ;/** @type {HTMLElement} */ (this.$el).focus()
     },
     methods: {
         close() {
@@ -141,17 +163,34 @@ export default {
         next() {
             this.$emit('next')
         },
-        /** Change the lightbox zoom while keeping it within a usable range. */
+        /**
+         * Change the lightbox zoom while keeping it within a usable range.
+         *
+         * @param {number} delta Relative zoom change.
+         * @returns {void}
+         */
         changeZoom(delta) {
             this.zoom = Math.max(0.25, Math.min(4, this.zoom + delta))
         },
-        /** Zoom only when the user explicitly holds Ctrl while scrolling. */
+        /**
+         * Zoom only when the user explicitly holds Ctrl while scrolling.
+         *
+         * @param {WheelEvent} event Wheel event on the lightbox.
+         * @returns {void}
+         */
         handleWheel(event) {
             if (event.ctrlKey) this.changeZoom(event.deltaY < 0 ? 0.25 : -0.25)
         },
+        /**
+         * Build the image URL for an attachment.
+         *
+         * @param {AttachmentRecord} attachment Attachment to display.
+         * @param {boolean} download Whether a download is requested.
+         * @returns {string} Image URL.
+         */
         imageRoute(attachment, download = false) {
             return route('image', {
-                path: attachment.file.replace('attachments/', ''),
+                path: attachment.file?.replace('attachments/', '') || '',
                 ...(download ? { download: 1 } : {}),
             })
         },

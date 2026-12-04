@@ -45,8 +45,11 @@ use Tests\TestCase;
  */
 class ServiceFeatureTest extends TestCase
 {
-    /** @var City */
+    /** @var City Stadt, der die Gottesdienste in diesem Test zugeordnet sind. */
     protected $city;
+
+    /** Benutzer mit Schreibrechten für die Teststadt. */
+    protected User $user;
 
     /**
      * Test that a service can be created
@@ -71,8 +74,8 @@ class ServiceFeatureTest extends TestCase
     {
         Event::fake(['App\\Events\\ServiceRealtimeChanged']);
 
-        $city = (City::class)::factory()->create();
-        $service = Service::factory()->create(['city_id' => $city->id]);
+        $city = City::factory()->createOne();
+        $service = Service::factory()->createOne(['city_id' => $city->id]);
         $this->user->writableCities()->attach($city->id);
         $response = $this->actingAs($this->user)
             ->patch(
@@ -80,7 +83,9 @@ class ServiceFeatureTest extends TestCase
                 ['description' => 'cool title']
             );
         $response->assertStatus(302);
-        $this->assertEquals('cool title', $service->fresh()->description);
+        $updatedService = $service->fresh();
+        self::assertNotNull($updatedService);
+        $this->assertEquals('cool title', $updatedService->description);
         Event::assertDispatched('App\\Events\\ServiceRealtimeChanged');
     }
 
@@ -91,8 +96,8 @@ class ServiceFeatureTest extends TestCase
      */
     public function test_service_cannot_be_updated_for_city_without_write_permissions()
     {
-        $city = (City::class)::factory()->create();
-        $service = Service::factory()->create(['city_id' => $city->id]);
+        $city = City::factory()->createOne();
+        $service = Service::factory()->createOne(['city_id' => $city->id]);
         $title = $service->description;
         $response = $this->actingAs($this->user)
             ->patch(
@@ -100,7 +105,9 @@ class ServiceFeatureTest extends TestCase
                 ['description' => 'cool title']
             );
         $response->assertStatus(403);
-        $this->assertEquals($title, $service->fresh()->description);
+        $unchangedService = $service->fresh();
+        self::assertNotNull($unchangedService);
+        $this->assertEquals($title, $unchangedService->description);
     }
 
     /**
@@ -112,7 +119,7 @@ class ServiceFeatureTest extends TestCase
     {
         Event::fake(['App\\Events\\ServiceRealtimeChanged']);
 
-        $service = Service::factory()->create(['city_id' => $this->city->id]);
+        $service = Service::factory()->createOne(['city_id' => $this->city->id]);
         $this->assertCount(1, Service::all());
         $response = $this->actingAs($this->user)
             ->delete(route('service.destroy', $service->slug));
@@ -132,10 +139,9 @@ class ServiceFeatureTest extends TestCase
         Permission::firstOrCreate(['name' => 'gd-bearbeiten']);
         Permission::firstOrCreate(['name' => 'gd-allgemein-bearbeiten']);
 
-        $this->city = (City::class)::factory()->create();
+        $this->city = City::factory()->createOne();
 
-        /** @var User */
-        $this->user = User::factory()->create();
+        $this->user = User::factory()->createOne();
         $this->user->givePermissionTo('gd-bearbeiten');
         $this->user->givePermissionTo('gd-allgemein-bearbeiten');
         $this->user->writableCities()->attach($this->city);

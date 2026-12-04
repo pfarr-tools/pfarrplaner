@@ -39,6 +39,11 @@ class ParishFactory extends Factory
 {
     protected $model = Parish::class;
 
+    /**
+     * Erzeugt eine Kirchengemeinde mit zufälligem Namen, dreistelligem Code und einer zugehörigen Gemeinde.
+     *
+     * @return array<string, mixed> Attribute für eine Kirchengemeinde
+     */
     public function definition()
     {
         return [

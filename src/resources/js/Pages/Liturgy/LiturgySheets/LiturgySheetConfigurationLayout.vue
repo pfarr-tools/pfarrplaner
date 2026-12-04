@@ -33,54 +33,82 @@
                 class="btn btn-primary"
                 @click="submit"
             >
-                <span class="d-inline d-md-none mdi mdi-download"></span>
+                <span class="d-inline d-md-none mdi mdi-download" />
                 <span class="d-none d-md-inline">Herunterladen</span>
             </button>
             <button
                 class="btn btn-light ms-1"
                 @click="back"
             >
-                <span class="d-inline d-md-none mdi mdi-chevron-left"></span>
+                <span class="d-inline d-md-none mdi mdi-chevron-left" />
                 <span class="d-none d-md-inline">Zurück</span>
             </button>
         </template>
         <div class="alert alert-info">
             Zu diesem Ausgabeformat gibt es Einstellungen, die du verändern kannst:
         </div>
-        <card>
-            <card-header>Einstellungen für {{ title }}</card-header>
-            <card-body>
+        <Card>
+            <CardHeader>Einstellungen für {{ title }}</CardHeader>
+            <CardBody>
                 <form
                     id="configForm"
                     method="post"
                     :action="
                         route('liturgy.download', {
-                            service: this.service.slug,
-                            key: this.sheetConfig.key,
+                            service: service.slug,
+                            key: sheetConfig.key,
                         })
                     "
                 >
-                    <form-csrf-token />
+                    <FormCsrfToken />
                     <slot />
                 </form>
-            </card-body>
-        </card>
+            </CardBody>
+        </Card>
     </admin-layout>
 </template>
 
 <script>
-import Card from '../../../components/Ui/cards/card'
-import CardHeader from '../../../components/Ui/cards/cardHeader'
-import CardBody from '../../../components/Ui/cards/cardBody'
+import Card from '../../../components/Ui/cards/card.vue'
+import CardHeader from '../../../components/Ui/cards/cardHeader.vue'
+import CardBody from '../../../components/Ui/cards/cardBody.vue'
 import FormCsrfToken from '../../../components/Ui/forms/FormCsrfToken.vue'
+
+/**
+ * @typedef {{ slug: string, [key: string]: unknown }} LiturgyConfigService
+ */
 
 export default {
     name: 'LiturgySheetConfigurationLayout',
     components: { FormCsrfToken, CardBody, CardHeader, Card },
-    props: ['title', 'service', 'sheetConfig'],
+    props: {
+        title: {
+            /** @type { import('vue').PropType<string | null> } */
+            type: String,
+            required: true,
+        },
+        service: {
+            /** @type {import('vue').PropType<LiturgyConfigService>} */
+            type: Object,
+            required: true,
+        },
+        sheetConfig: {
+            /** @type {import('vue').PropType<import('../../../components/LiturgyEditor/Types/LiturgyEditorTypes').LiturgySheet>} */
+            type: Object,
+            required: true,
+        },
+    },
     methods: {
+        /**
+         * Sendet das Einstellungsformular des Liturgieblatts ab.
+         *
+         * @returns {void}
+         */
         submit() {
-            document.getElementById('configForm').submit()
+            const form = /** @type {HTMLFormElement | null} */ (
+                document.getElementById('configForm')
+            )
+            form?.submit()
         },
         back() {
             history.back()

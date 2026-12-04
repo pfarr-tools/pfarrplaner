@@ -38,14 +38,20 @@
                     <li>
                         Lege ein neues Inhaltselement auf der gewünschten Seite an.
                         <br />
-                        <img src="/img/typo3/new-element.png" />
+                        <img
+                            src="/img/typo3/new-element.png"
+                            alt="Screenshot: Neues Inhaltselement in TYPO3 anlegen"
+                        />
                         <br />
                     </li>
 
                     <li>
                         Wähle den Typ "HTML"
                         <br />
-                        <img src="/img/typo3/new-html-element.png" />
+                        <img
+                            src="/img/typo3/new-html-element.png"
+                            alt="Screenshot: Inhaltstyp HTML in TYPO3 auswählen"
+                        />
                         <br />
                     </li>
                     <li>
@@ -54,38 +60,50 @@
                 </ol>
             </div>
             <div class="col-md-6">
-                <form-textarea
-                    label="HTML-Code zum Kopieren"
+                <FormTextarea
                     v-model="myHtml"
-                    rows="20"
+                    label="HTML-Code zum Kopieren"
+                    :rows="20"
                 />
-                <nav-button
+                <NavButton
                     type="light"
                     icon="mdi mdi-content-copy"
                     force-icon
-                    @click="copyToClipboard"
                     title="In die Zwischenablage kopieren"
-                    >Kopieren
-                </nav-button>
+                    @click="copyToClipboard"
+                >
+                    Kopieren
+                </NavButton>
             </div>
         </div>
     </admin-layout>
 </template>
 
 <script>
-import FormTextarea from '../Ui/forms/FormTextarea'
-import NavButton from '../Ui/buttons/NavButton'
+import FormTextarea from '../Ui/forms/FormTextarea.vue'
+import NavButton from '../Ui/buttons/NavButton.vue'
 export default {
     name: 'EmbedCode',
     components: { NavButton, FormTextarea },
-    props: ['html', 'title'],
+    props: {
+        html: {
+            /** @type { import('vue').PropType<string | null> } */
+            type: String,
+            default: '',
+        },
+        title: {
+            /** @type { import('vue').PropType<string | null> } */
+            type: String,
+            default: '',
+        },
+    },
     data() {
         return { myHtml: this.html }
     },
     methods: {
         copyToClipboard() {
             const cb = navigator.clipboard
-            cb.writeText(this.myHtml).then((result) => {})
+            cb.writeText(this.myHtml ?? '').then(() => {})
         },
     },
 }

@@ -28,51 +28,60 @@
 
 <template>
     <admin-layout title="HTML-Code für Gottesdienststreams erstellen">
-        <template v-slot:navbar-left>
-            <save-button
+        <template #navbar-left>
+            <SaveButton
                 label="Erstellen"
                 title="HTML-Code für Gottesdienststreams erstellen"
                 @click="renderReport"
             />
         </template>
-        <form-selectize
+        <FormSelectize
+            v-model="myForm.city"
             name="city"
             label="Code für folgende Kirchengemeinde erstellen"
-            v-model="myForm.city"
             :options="cities"
         />
-        <form-input
+        <FormInput
+            v-model="myForm['cors-origin']"
             name="cors-origin"
             label="Aufrufende Website"
             placeholder="z.B. https://www.tailfingen-evangelisch.de"
-            v-model="myForm['cors-origin']"
         />
     </admin-layout>
 </template>
 
 <script>
-import SaveButton from '../../../components/Ui/buttons/SaveButton'
-import FormSelectize from '../../../components/Ui/forms/FormSelectize'
-import FormCsrfToken from '../../../components/Ui/forms/FormCsrfToken'
-import FormInput from '../../../components/Ui/forms/FormInput'
-import FormDatePicker from '../../../components/Ui/forms/FormDatePicker'
-import FormCheck from '../../../components/Ui/forms/FormCheck'
+import SaveButton from '../../../components/Ui/buttons/SaveButton.vue'
+import FormSelectize from '../../../components/Ui/forms/FormSelectize.vue'
+import FormInput from '../../../components/Ui/forms/FormInput.vue'
+
+/** @typedef {{ id: number | string, [key: string]: unknown }} CityOption */
 
 export default {
     name: 'Setup',
-    props: ['cities'],
-    components: { FormCheck, FormDatePicker, FormInput, FormCsrfToken, FormSelectize, SaveButton },
+    components: { FormInput, FormSelectize, SaveButton },
+    props: {
+        cities: {
+            /** @type { import('vue').PropType<unknown[]> } */
+            type: Array,
+            /** Liefert eine leere Liste als Standardwert. */
+            default: () => [],
+        },
+    },
     data() {
+        const cities = /** @type {CityOption[]} */ (/** @type {unknown} */ (this.cities))
+        const firstCity = cities[0]
+
         return {
             myForm: {
-                city: this.cities.length ? this.cities[0].id : null,
+                city: firstCity ? firstCity.id : null,
                 'cors-origin': null,
             },
         }
     },
     methods: {
         renderReport() {
-            this.$inertia.post(route('reports.render', 'embedStreaming'), this.myForm)
+            this.$inertia.post(route('reports.render', { report: 'embedStreaming' }), this.myForm)
         },
     },
 }

@@ -38,6 +38,13 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Support\Str;
 
+/**
+ * Verwaltet einen Vertretungspool für die Dienstplanung.
+ *
+ * Ein Pool bündelt Personen, die für Vertretungen herangezogen werden
+ * können, und enthält Kontaktangaben sowie die Information, ob der Pool
+ * gruppierbar ist. Er gehört zur Fachdomäne der Abwesenheitsverwaltung.
+ */
 class Pool extends AbstractModel
 {
     /** @use HasFactory<PoolFactory> */
@@ -127,14 +134,14 @@ class Pool extends AbstractModel
     {
         parent::boot();
 
-        static::creating(function ($pool) {
+        static::creating(function (self $pool) {
             /** @var self $pool */
             $name = $pool->name;
             /** @var string $name */
             $pool->slug = Str::slug($name, '-', 'de');
         });
 
-        static::updating(function ($pool) {
+        static::updating(function (self $pool) {
             /** @var self $pool */
             $name = $pool->name;
             /** @var string $name */

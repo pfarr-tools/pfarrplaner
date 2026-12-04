@@ -36,6 +36,12 @@ use Carbon\Carbon;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 
+/**
+ * Controller für die Anzeige laufender Story-Werbung.
+ *
+ * Zeigt die aktuell aktiven Story-Kampagnen und ergänzt die Termine um den
+ * berechneten Startzeitpunkt, den die View für die animated Story benötigt.
+ */
 class AdCentralController extends Controller
 {
     /**
@@ -46,9 +52,9 @@ class AdCentralController extends Controller
     public function stories(Request $request): View
     {
         $userId = null;
-        if (! $request->user()) {
+        if ($request->user() === null) {
             if ($request->has('user')) {
-                $userId = $request->get('user');
+                $userId = $request->input('user');
             }
         } else {
             $userId = $request->user()->id;
@@ -59,21 +65,19 @@ class AdCentralController extends Controller
             ->adRunningAt('story', Carbon::now())
             ->get();
 
-        $events->map(function ($item) {
+        foreach ($events as $item) {
             $service = $item->service;
             if ($service === null) {
-                return $item;
+                continue;
             }
-            $adConfig = $service->adConfigs->first(fn ($config) => $config->slug == 'story');
+            $adConfig = $service->adConfigs->firstWhere('slug', 'story');
             if ($adConfig === null) {
-                return $item;
+                continue;
             }
             // Das Attribut wird zur Laufzeit dynamisch am Modell ergänzt und im View genutzt.
             /** @var Occurence&object{adStart: Carbon} $item */
             $item->setAttribute('adStart', $item->start->copy()->subDays($adConfig->offset)->startOfDay());
-
-            return $item;
-        });
+        }
 
         return view('adcentral.stories', compact('events'));
     }

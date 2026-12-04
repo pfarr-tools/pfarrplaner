@@ -28,15 +28,15 @@
 
 <template>
     <div>
-        <form-group
+        <FormGroup
+            :key="tabUpdate"
             :name="name"
             :label="label"
             :help="help"
-            :key="tabUpdate"
         >
             <ul
-                class="nav nav-pills mb-1"
                 v-if="!noSourceTabs"
+                class="nav nav-pills mb-1"
             >
                 <li class="nav-item">
                     <a
@@ -47,8 +47,8 @@
                     >
                 </li>
                 <li
-                    class="nav-item"
                     v-if="!noUrl"
+                    class="nav-item"
                 >
                     <a
                         class="nav-link"
@@ -58,8 +58,8 @@
                     >
                 </li>
                 <li
-                    class="nav-item"
                     v-if="!noCamera"
+                    class="nav-item"
                 >
                     <a
                         class="nav-link"
@@ -69,8 +69,8 @@
                     >
                 </li>
                 <li
-                    class="nav-item"
                     v-if="showInbox"
+                    class="nav-item"
                 >
                     <a
                         class="nav-link"
@@ -80,8 +80,8 @@
                     >
                 </li>
                 <li
-                    class="nav-item"
                     v-if="!noPixabay && pixabayEnabled"
+                    class="nav-item"
                 >
                     <a
                         class="nav-link"
@@ -92,12 +92,12 @@
                 </li>
             </ul>
             <div
-                class="upload-container"
                 v-if="showTab == 0"
+                class="upload-container"
             >
                 <div
+                    :key="String(dragging)"
                     class="drop-target"
-                    :key="dragging"
                     :class="{ dragging: dragging }"
                     @dragenter.prevent="dragEnter"
                     @dragover.prevent
@@ -108,9 +108,9 @@
                         ref="fileInput"
                         class="form-control-file"
                         type="file"
-                        :name="name"
-                        @change="handleInput"
+                        :name="name ?? undefined"
                         :multiple="multi"
+                        @change="handleInput"
                         @dragenter="dragEnter"
                         @dragleave="dragLeave"
                         @drop="drop"
@@ -120,30 +120,31 @@
                 </div>
             </div>
             <div v-if="showTab == 1">
-                <form-input
-                    label="Url der Datei"
+                <FormInput
                     v-model="uploadUrl"
+                    label="Url der Datei"
                 />
-                <nav-button
+                <NavButton
                     icon="mdi-upload"
-                    @click="uploadFromUrl"
                     :disabled="!uploadUrl"
-                    >Von URL laden</nav-button
+                    @click="uploadFromUrl"
                 >
+                    Von URL laden
+                </NavButton>
             </div>
             <div
-                class="upload-container"
                 v-if="showTab == 2"
+                class="upload-container"
             >
                 <div
+                    :key="String(dragging)"
                     class="drop-target"
-                    :key="dragging"
                     :class="{ dragging: dragging }"
                 >
                     <input
                         class="form-control-file"
                         accept="image/*"
-                        capture="camera"
+                        capture="environment"
                         type="file"
                         @change="handleInput"
                     />
@@ -152,12 +153,13 @@
             </div>
             <div v-if="showTab == 3">
                 <div
-                    class="row inbox-row"
                     v-for="inboxFile in inboxFiles"
+                    :key="inboxFile.name"
+                    class="row inbox-row"
                     @click="uploadFromInbox(inboxFile)"
                 >
                     <div class="col-md-8">
-                        <b><span :class="inboxFile.icon"></span> {{ inboxFile.name }}</b>
+                        <b><span :class="inboxFile.icon" /> {{ inboxFile.name }}</b>
                     </div>
                     <div class="col-md-2 text-muted">
                         {{ moment(inboxFile.date).format('DD.MM.YYYY HH:mm') }}
@@ -170,51 +172,89 @@
                     </div>
                 </div>
                 <hr />
-                <nav-button
+                <NavButton
                     icon="mdi-refresh"
                     @click="refreshInboxIndex"
-                    >Ablage neu einlesen</nav-button
                 >
+                    Ablage neu einlesen
+                </NavButton>
             </div>
             <div v-if="showTab == 4">
-                <form-pixabay-picker @input="uploadFromPixabay" />
+                <FormPixabayPicker @input="uploadFromPixabay" />
             </div>
-        </form-group>
+        </FormGroup>
     </div>
 </template>
 
 <script>
-import FormGroup from './FormGroup'
-import NavButton from '../buttons/NavButton'
-import FormInput from './FormInput'
-import FormPixabayPicker from './FormPixabayPicker'
-import __ from 'lodash'
+import FormGroup from './FormGroup.vue'
+import NavButton from '../buttons/NavButton.vue'
+import FormInput from './FormInput.vue'
+import FormPixabayPicker from './FormPixabayPicker.vue'
+import { resolveApiClient } from '../apiClient.js'
 
 export default {
     name: 'FormFileUpload',
-    emits: ['input', 'upload-url', 'upload-inbox'],
-    props: [
-        'name',
-        'label',
-        'help',
-        'multiple',
-        'helpText',
-        'noCamera',
-        'noUrl',
-        'noPixabay',
-        'noDescription',
-        'noInbox',
-        'noSourceTabs',
-        'cut',
-    ],
     components: { FormPixabayPicker, FormInput, NavButton, FormGroup },
+    props: {
+        name: {
+            /** @type { import('vue').PropType<string | null> } */
+            type: String,
+            default: '',
+        },
+        label: {
+            type: String,
+            default: '',
+        },
+        help: {
+            type: String,
+            default: '',
+        },
+        multiple: {
+            type: Boolean,
+            default: false,
+        },
+        helpText: {
+            type: String,
+            default: '',
+        },
+        noCamera: {
+            type: Boolean,
+            default: false,
+        },
+        noUrl: {
+            type: Boolean,
+            default: false,
+        },
+        noPixabay: {
+            type: Boolean,
+            default: false,
+        },
+        noDescription: {
+            type: Boolean,
+            default: false,
+        },
+        noInbox: {
+            type: Boolean,
+            default: false,
+        },
+        noSourceTabs: {
+            type: Boolean,
+            default: false,
+        },
+        cut: {
+            type: String,
+            default: '',
+        },
+    },
+    emits: ['input', 'upload-url', 'upload-inbox'],
     data() {
         return {
             dragging: false,
             multi: this.multiple ? true : false,
             showTab: 0,
             uploadUrl: '',
-            info: null,
+            info: /** @type {unknown} */ (null),
             inboxFiles: [],
             showInbox: !this.noInbox,
             tabUpdate: 0,
@@ -225,9 +265,16 @@ export default {
         this.refreshInboxIndex()
     },
     methods: {
+        /**
+         * Emit files selected with the native file input.
+         *
+         * @param {Event} event Change event of the file input.
+         * @returns {void}
+         */
         handleInput(event) {
-            this.emitFiles(event.target.files)
-            event.target.value = ''
+            const input = /** @type {HTMLInputElement} */ (event.target)
+            this.emitFiles(input.files || [])
+            input.value = ''
             this.dragging = false
         },
         /**
@@ -241,12 +288,30 @@ export default {
             if (!this.multi) selectedFiles.splice(1)
             selectedFiles.forEach((file) => this.$emit('input', file))
         },
-        dragEnter(e) {
+        /**
+         * Mark the drop target as active.
+         *
+         * @param {DragEvent} _e Drag event.
+         * @returns {void}
+         */
+        dragEnter(_e) {
             this.dragging = true
         },
-        dragLeave(e) {
+        /**
+         * Remove the active marker from the drop target.
+         *
+         * @param {DragEvent} _e Drag event.
+         * @returns {void}
+         */
+        dragLeave(_e) {
             this.dragging = false
         },
+        /**
+         * Handle dropped files or a dropped URL.
+         *
+         * @param {DragEvent} e Drop event.
+         * @returns {Promise<void>}
+         */
         async drop(e) {
             this.dragging = false
 
@@ -257,7 +322,7 @@ export default {
                 return
             }
 
-            // 2) Dropped URL (e.g. dragging an <img> or link)
+            // 2) Dropped URL (e.g. dragging a picture or link)
             const uri =
                 e.dataTransfer?.getData('text/uri-list') || e.dataTransfer?.getData('text/plain')
             if (uri && /^https?:\/\//i.test(uri.trim())) {
@@ -268,18 +333,20 @@ export default {
         },
         /**
          * Get human-readable file size
-         * @param size
+         * @param {number} size File size in bytes.
          * @returns {string}
-         * @source https://programanddesign.com/js/human-readable-file-size-in-javascript/
+         * @see https://programanddesign.com/js/human-readable-file-size-in-javascript/
          */
         fileSize(size) {
-            var i = Math.floor(Math.log(size) / Math.log(1024))
+            const i = Math.floor(Math.log(size) / Math.log(1024))
             return (
-                (size / Math.pow(1024, i)).toFixed(2) * 1 + ' ' + ['B', 'kB', 'MB', 'GB', 'TB'][i]
+                parseFloat((size / Math.pow(1024, i)).toFixed(2)) +
+                ' ' +
+                ['B', 'kB', 'MB', 'GB', 'TB'][i]
             )
         },
         refreshInboxIndex() {
-            this.$api()
+            resolveApiClient(this.$api)
                 .get(route('api.inbox.index'))
                 .then((response) => {
                     if (!response.data) {
@@ -295,13 +362,19 @@ export default {
         uploadFromUrl() {
             this.$emit('upload-url', { url: this.uploadUrl, info: this.info })
         },
+        /**
+         * Prepare a Pixabay result for upload.
+         *
+         * @param {{webformatURL?: string, largeImageURL?: string, fullHDURL?: string, previewURL?: string}} e Pixabay result.
+         * @returns {void}
+         */
         uploadFromPixabay(e) {
             const imageUrls = [e.webformatURL, e.largeImageURL, e.fullHDURL, e.previewURL].filter(
                 Boolean,
             )
             const cdnUrl = imageUrls.find((url) => {
                 try {
-                    return new URL(url).hostname === 'cdn.pixabay.com'
+                    return new URL(url || '').hostname === 'cdn.pixabay.com'
                 } catch {
                     return false
                 }
@@ -312,10 +385,21 @@ export default {
             this.info = e
             this.$emit('upload-url', { url: this.uploadUrl, info: this.info, pixabay: true })
         },
-        /** Prefer the high-resolution CDN variant while avoiding Pixabay's rate-limited get URLs. */
+        /**
+         * Prefer the high-resolution CDN variant while avoiding Pixabay's rate-limited URLs.
+         *
+         * @param {string} url Candidate image URL.
+         * @returns {string} Preferred image URL.
+         */
         preferredPixabayUrl(url) {
             return url.replace(/_(?:150|640)\.(?=[a-z0-9]+(?:\?|$))/i, '_1280.')
         },
+        /**
+         * Emit a file selected from the server-side inbox.
+         *
+         * @param {{name: string}} e Inbox file.
+         * @returns {void}
+         */
         uploadFromInbox(e) {
             this.$emit('upload-inbox', e)
         },

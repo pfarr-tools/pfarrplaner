@@ -101,7 +101,7 @@ class EmbedServiceTableReport extends AbstractEmbedReport
             ]
         );
 
-        $listType = $request->get('listType');
+        $listType = $request->input('listType');
         $ids = $data['listType'] == 'table-locations' ? implode(',', $data['locations'] ?? []) : implode(',', $data['cities'] ?? []);
 
         $limit = $data['limit'] ?? 5;

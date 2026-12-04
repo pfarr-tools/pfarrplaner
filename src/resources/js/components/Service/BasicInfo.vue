@@ -28,16 +28,34 @@
 
 <template>
     <div class="basic-info">
-        <div>{{ moment(service.date).locale('de').format('LL') }}</div>
-        <div>{{ moment(service.date).locale('de').format('HH:mm') }} Uhr</div>
-        <div>{{ service.locationText }}</div>
+        <div>{{ moment(myService.date).locale('de').format('LL') }}</div>
+        <div>{{ moment(myService.date).locale('de').format('HH:mm') }} Uhr</div>
+        <div>{{ myService.locationText }}</div>
     </div>
 </template>
 
 <script>
 export default {
     name: 'BasicInfo',
-    props: ['service'],
+    props: {
+        service: {
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
+            type: Object,
+            default: undefined,
+        },
+    },
+    /**
+     * Stellt die Veranstaltungsdaten in einer konkret typisierten Form bereit.
+     *
+     * @returns {{ myService: { date: string, locationText?: string } }} Lokale Ansichtsdaten.
+     */
+    data() {
+        return {
+            myService: /** @type {{ date: string, locationText?: string }} */ (
+                /** @type {unknown} */ (this.service)
+            ),
+        }
+    },
 }
 </script>
 

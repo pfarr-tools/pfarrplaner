@@ -38,8 +38,18 @@ use App\Models\People\User;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
 
+/**
+ * Ändert die Daten eines Lieds und synchronisiert seine Beziehungen.
+ *
+ * Neben den Stammdaten werden Verse und Liederbücher aktualisiert und die
+ * Bearbeitungsrelationen neu geladen. Den Abschluss bildet ein
+ * UpdatedSong-Ereignis.
+ */
 class UpdateSong extends AbstractUpdateAction implements UpdatesSongs
 {
+    /**
+     * Gibt die Verwaltungsübersicht der Lieder zurück.
+     */
     public function redirectTo(): string
     {
         return route('admin.songs.index');

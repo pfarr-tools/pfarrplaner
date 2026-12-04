@@ -29,27 +29,70 @@
 <template>
     <div
         class="attachment btn btn-light"
-        @click="download"
         :title="title + ' herunterladen'"
+        @click="download"
     >
         <b
             ><span
                 class="fa"
                 :class="icon"
-            ></span>
+            />
             {{ title }}</b
         ><br />
         <small v-if="description">{{ description }}<br /></small>
         <small>.{{ extension }}{{ size ? ', ' + size : '' }}</small>
-        <span class="float-right mdi mdi-download"></span>
+        <span class="float-right mdi mdi-download" />
     </div>
 </template>
 
 <script>
 export default {
     name: 'FakeAttachment',
-    props: ['title', 'icon', 'extension', 'size', 'href', 'description', 'useInertia'],
+    props: {
+        title: {
+            /** @type { import('vue').PropType<string | null> } */
+            type: String,
+            default: null,
+        },
+        icon: {
+            /** @type { import('vue').PropType<string | null> } */
+            type: String,
+            default: null,
+        },
+        extension: {
+            /** @type { import('vue').PropType<string | null> } */
+            type: String,
+            default: null,
+        },
+        size: {
+            /** @type { import('vue').PropType<string | number | null> } */
+            type: [String, Number],
+            default: null,
+        },
+        href: {
+            /** @type { import('vue').PropType<string | null> } */
+            type: String,
+            default: null,
+        },
+        description: {
+            /** @type { import('vue').PropType<string | null> } */
+            type: String,
+            default: null,
+        },
+        useInertia: {
+            /** @type { import('vue').PropType<boolean> } */
+            type: Boolean,
+            default: false,
+        },
+    },
+    emits: ['download', 'delete-attachment'],
     methods: {
+        /**
+         * Open a generated attachment or notify the parent.
+         *
+         * @param {MouseEvent} e Click event on the attachment.
+         * @returns {void}
+         */
         download(e) {
             if (this.href) {
                 e.preventDefault()
@@ -64,17 +107,25 @@ export default {
         },
         /**
          * Get human-readable file size
-         * @param size
+         * @param {number} size File size in bytes.
          * @returns {string}
-         * @source https://programanddesign.com/js/human-readable-file-size-in-javascript/
+         * @see https://programanddesign.com/js/human-readable-file-size-in-javascript/
          */
         fileSize(size) {
-            var i = Math.floor(Math.log(size) / Math.log(1024))
+            const i = Math.floor(Math.log(size) / Math.log(1024))
             return (
-                (size / Math.pow(1024, i)).toFixed(2) * 1 + ' ' + ['B', 'kB', 'MB', 'GB', 'TB'][i]
+                parseFloat((size / Math.pow(1024, i)).toFixed(2)) +
+                ' ' +
+                ['B', 'kB', 'MB', 'GB', 'TB'][i]
             )
         },
-        deleteAttachment(event) {
+        /**
+         * Ask the parent to delete this attachment.
+         *
+         * @param {Event} _event Click event on the delete button.
+         * @returns {void}
+         */
+        deleteAttachment(_event) {
             this.$emit('delete-attachment')
         },
     },

@@ -112,7 +112,8 @@ class BaptismLettersAddressLabelsAttachment extends AbstractBaptismAttachment
         ]);
 
         $data = [];
-        for ($i = 1; $i <= $config['years']; $i++) {
+        $years = is_numeric($config['years']) ? (int) $config['years'] : 0;
+        for ($i = 1; $i <= $years; $i++) {
             $data[] = [
                 'name' => NameService::fromName(is_string($this->baptism->candidate_name) ? $this->baptism->candidate_name : '')->format(NameService::FIRST_LAST),
                 'address' => $this->baptism->candidate_address,

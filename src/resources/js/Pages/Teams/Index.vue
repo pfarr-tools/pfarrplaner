@@ -10,7 +10,7 @@
   -->
 
 <template>
-    <model-index-page
+    <ModelIndexPage
         title="Teams"
         :records="teams"
         :can-create="canCreate"
@@ -34,7 +34,7 @@
                 </span>
             </td>
         </template>
-    </model-index-page>
+    </ModelIndexPage>
 </template>
 
 <script>
@@ -45,6 +45,19 @@ export default {
     components: {
         ModelIndexPage,
     },
-    props: ['teams', 'canCreate'],
+    props: {
+        teams: {
+            /** @type { import('vue').PropType<unknown[]> } */
+            type: Array,
+            /**
+             * Liefert als Standardwert eine leere Liste.
+             */
+            default: () => [],
+        },
+        canCreate: {
+            type: Boolean,
+            default: false,
+        },
+    },
 }
 </script>

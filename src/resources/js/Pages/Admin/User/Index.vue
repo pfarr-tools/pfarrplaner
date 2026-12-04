@@ -29,25 +29,27 @@
 <template>
     <admin-layout title="Benutzerverwaltung">
         <template #navbar-left>
-            <nav-button
+            <NavButton
                 v-if="canCreate"
                 type="success"
                 icon="mdi mdi-account-plus"
                 title="Neue Person anlegen"
                 @click="createUser"
-                >Person hinzufügen</nav-button
             >
-            <nav-button
+                Person hinzufügen
+            </NavButton>
+            <NavButton
                 v-if="isSuperAdmin"
                 type="warning"
                 icon="mdi mdi-account-multiple-check"
                 title="Doppelte Personeneinträge finden"
                 class="ms-1"
                 @click="findDuplicates"
-                >Duplikate finden</nav-button
             >
+                Duplikate finden
+            </NavButton>
         </template>
-        <dataset
+        <Dataset
             v-slot="{ ds }"
             :ds-data="users"
             ds-sort-by="sortName"
@@ -59,9 +61,9 @@
                 :data-page-count="ds.dsPagecount"
             >
                 <div class="col-md-6 mb-2 mb-md-0">
-                    <dataset-search
-                        ds-search-placeholder="Suchen..."
+                    <DatasetSearch
                         ref="search"
+                        ds-search-placeholder="Suchen..."
                         autofocus
                     />
                 </div>
@@ -76,20 +78,20 @@
                             :title="checkbox.title"
                         >
                             <input
-                                type="checkbox"
                                 v-model="checkbox.value"
+                                type="checkbox"
                                 :title="checkbox.title"
                             />
                             <span
                                 v-if="checkbox.icon"
                                 :class="checkbox.icon"
-                            ></span>
+                            />
                             <span v-if="checkbox.label">{{ checkbox.label }}</span>
                         </label>
                     </template>
                 </div>
                 <div class="col-md-5 text-end">
-                    <dataset-show class="float-right" />
+                    <DatasetShow class="float-right" />
                 </div>
             </div>
             <div class="row">
@@ -101,11 +103,11 @@
                                     <th>Name</th>
                                     <th>Kirchengemeinde(n)</th>
                                     <th>E-Mailadresse</th>
-                                    <th></th>
+                                    <th />
                                 </tr>
                             </thead>
-                            <dataset-item tag="tbody">
-                                <template #default="{ row, rowIndex }">
+                            <DatasetItem tag="tbody">
+                                <template #default="{ row }">
                                     <tr>
                                         <td>
                                             <div>
@@ -115,7 +117,7 @@
                                                             ? 'mdi mdi-account-check'
                                                             : 'mdi mdi-account-question-outline'
                                                     "
-                                                ></span>
+                                                />
                                                 <span v-if="row.last_name && row.first_name">
                                                     <b>{{ row.last_name }}</b
                                                     >, {{ row.first_name }}
@@ -123,63 +125,64 @@
                                                 <span v-else>{{ row.name }}</span>
                                             </div>
                                             <span
-                                                class="badge bg-secondary"
                                                 v-for="city in row.home_cities"
+                                                :key="city.id"
+                                                class="badge bg-secondary"
                                                 >{{ city.name }}</span
                                             >
                                         </td>
                                         <td>
-                                            <cities-with-access :user="row" />
+                                            <CitiesWithAccess :user="row" />
                                         </td>
                                         <td>
                                             <div>{{ row.email }}</div>
-                                            <role-badge
+                                            <RoleBadge
                                                 v-for="role in row.roles"
-                                                :role="role"
                                                 :key="role.name"
+                                                :role="role"
                                             />
                                         </td>
                                         <td class="text-end">
-                                            <nav-button
+                                            <NavButton
+                                                v-if="canEdit(row)"
                                                 type="primary"
                                                 icon="mdi mdi-account-edit"
                                                 title="Person bearbeiten"
                                                 class="btn-sm"
-                                                v-if="canEdit(row)"
                                                 force-icon
                                                 force-no-text
                                                 @click="editUser(row)"
                                             />
-                                            <nav-button
+                                            <NavButton
+                                                v-if="canEdit(row)"
                                                 type="light"
                                                 icon="mdi mdi-call-merge"
                                                 title="Personen zusammenführen"
                                                 class="btn-sm"
-                                                v-if="canEdit(row)"
                                                 force-icon
                                                 force-no-text
                                                 @click="mergeUser(row)"
                                             />
-                                            <nav-button
-                                                type="light"
-                                                icon="mdi mdi-account-switch"
-                                                title="Als diese Person anmelden"
+                                            <NavButton
                                                 v-if="
                                                     isAdmin &&
                                                     currentUser.id != row.id &&
                                                     row.isOfficialUser
                                                 "
+                                                type="light"
+                                                icon="mdi mdi-account-switch"
+                                                title="Als diese Person anmelden"
                                                 class="btn-sm"
                                                 force-icon
                                                 force-no-text
                                                 @click="loginAsUser(row)"
                                             />
-                                            <nav-button
+                                            <NavButton
+                                                v-if="canEdit(row)"
                                                 type="danger"
                                                 icon="mdi mdi-account-remove"
                                                 title="Person löschen"
                                                 class="btn-sm"
-                                                v-if="canEdit(row)"
                                                 force-icon
                                                 force-no-text
                                                 @click="deleteUser(row)"
@@ -187,7 +190,7 @@
                                         </td>
                                     </tr>
                                 </template>
-                            </dataset-item>
+                            </DatasetItem>
                         </table>
                     </div>
                 </div>
@@ -195,41 +198,40 @@
             <div
                 class="d-flex flex-md-row flex-column justify-content-between align-items-center border-top pt-2"
             >
-                <dataset-info class="mb-2 mb-md-0" />
-                <dataset-pager />
+                <DatasetInfo class="mb-2 mb-md-0" />
+                <DatasetPager />
             </div>
-        </dataset>
+        </Dataset>
     </admin-layout>
 </template>
 
 <script>
-import Card from '../../../components/Ui/cards/card'
-import CardBody from '../../../components/Ui/cards/cardBody'
-import FakeTable from '../../../components/Ui/FakeTable'
-import CardHeader from '../../../components/Ui/cards/cardHeader'
-import FormInput from '../../../components/Ui/forms/FormInput'
-import PersonName from '../../../components/Ui/elements/Person/PersonName'
-import NavButton from '../../../components/Ui/buttons/NavButton'
+import NavButton from '../../../components/Ui/buttons/NavButton.vue'
 import { Dataset, DatasetItem, DatasetSearch } from 'vue-dataset'
-import CitiesWithAccess from '../../../components/Ui/elements/Person/CitiesWithAccess'
-import RoleBadge from '../../../components/Ui/elements/Person/RoleBadge'
-import DatasetInfo from '../../../components/Ui/dataset/DatasetInfo'
-import DatasetShow from '../../../components/Ui/dataset/DatasetShow'
-import DatasetPager from '../../../components/Ui/dataset/DatasetPager'
+
+/**
+ * Prüft eine Berechtigung über das global registrierte LaravelPermission-Plugin.
+ *
+ * @param {unknown} context Komponenteninstanz oder globales Vue-Objekt.
+ * @param {string} permission Berechtigungskennung.
+ * @returns {boolean} Ob die Berechtigung vorliegt.
+ */
+function hasGlobalPermission(context, permission) {
+    const plugin = /** @type {{ hasPermission: (name: string) => boolean }} */ (context)
+    return plugin.hasPermission(permission)
+}
+import CitiesWithAccess from '../../../components/Ui/elements/Person/CitiesWithAccess.vue'
+import RoleBadge from '../../../components/Ui/elements/Person/RoleBadge.vue'
+import DatasetInfo from '../../../components/Ui/dataset/DatasetInfo.vue'
+import DatasetShow from '../../../components/Ui/dataset/DatasetShow.vue'
+import DatasetPager from '../../../components/Ui/dataset/DatasetPager.vue'
 
 export default {
     name: 'Index',
-    props: ['users', 'canCreate'],
     components: {
         RoleBadge,
         CitiesWithAccess,
         NavButton,
-        PersonName,
-        FormInput,
-        CardHeader,
-        FakeTable,
-        CardBody,
-        Card,
         Dataset,
         DatasetItem,
         DatasetInfo,
@@ -237,23 +239,40 @@ export default {
         DatasetSearch,
         DatasetShow,
     },
+    props: {
+        users: {
+            /** @type { import('vue').PropType<unknown[]> } */
+            type: Array,
+            /** Liefert eine leere Liste als Standardwert. */
+            default: () => [],
+        },
+        canCreate: {
+            /** @type {import('vue').PropType<boolean>} */
+            type: Boolean,
+            default: false,
+        },
+    },
     data() {
+        const pageProps =
+            /** @type {{ currentUser: { data: { id: number, name: string, isAdmin: boolean, isSuperAdmin: boolean, isLocalAdmin: boolean } }, settings: { userIndexFilterOfficialOnly?: number } }} */ (
+                /** @type {unknown} */ (this.$page.props)
+            )
         return {
             filter: '',
-            isAdmin: this.$page.props.currentUser.data.isAdmin,
-            isSuperAdmin: this.$page.props.currentUser.data.isSuperAdmin,
-            currentUser: this.$page.props.currentUser.data,
+            isAdmin: pageProps.currentUser.data.isAdmin,
+            isSuperAdmin: pageProps.currentUser.data.isSuperAdmin,
+            currentUser: pageProps.currentUser.data,
             checkboxes: [
                 {
                     name: 'isOfficialUser',
                     title: 'Nur Benutzerkonten anzeigen (Personen ohne Login-Konto ausblenden)',
                     icon: 'mdi mdi-account-check',
                     label: 'nur Benutzerkonten',
-                    value: !!(this.$page.props.settings.userIndexFilterOfficialOnly ?? 1),
+                    value: !!(pageProps.settings.userIndexFilterOfficialOnly ?? 1),
                     condition:
-                        this.$page.props.currentUser.data.isLocalAdmin ||
-                        this.$page.props.currentUser.data.isAdmin ||
-                        this.hasPermission('benutzer-beabeiten'),
+                        pageProps.currentUser.data.isLocalAdmin ||
+                        pageProps.currentUser.data.isAdmin ||
+                        hasGlobalPermission(this, 'benutzer-beabeiten'),
                 },
             ],
         }
@@ -271,10 +290,16 @@ export default {
     watch: {
         checkboxes: {
             deep: true,
+            /**
+             * Speichert die Filteroptionen für den Benutzer.
+             *
+             * @param {Array<{ name: string, value: boolean }>} checkboxes Filteroptionen.
+             * @returns {void}
+             */
             handler(checkboxes) {
                 const cb = checkboxes.find((c) => c.name === 'isOfficialUser')
                 if (cb) {
-                    axios.post(
+                    window.axios.post(
                         route('setting.set', {
                             user: this.currentUser.id,
                             key: 'userIndexFilterOfficialOnly',
@@ -286,37 +311,67 @@ export default {
         },
     },
     methods: {
+        /**
+         * Prüft, ob das angegebene Benutzerkonto bearbeitet werden darf.
+         *
+         * @param {{ id: number | string, name: string, isAdmin?: boolean }} user Zu prüfendes Benutzerkonto.
+         * @returns {boolean} Ob das Konto bearbeitet werden darf.
+         */
         canEdit(user) {
             if (user.isAdmin) {
-                if (user.name == 'Admin') return this.currentUser.name == 'Admin'
+                if (user.name === 'Admin') return this.currentUser.name === 'Admin'
                 return this.currentUser.isAdmin
             }
             return (
                 this.currentUser.isAdmin ||
                 this.currentUser.isLocalAdmin ||
-                this.hasPermission('benutzer-bearbeiten')
+                hasGlobalPermission(this, 'benutzer-bearbeiten')
             )
         },
         createUser() {
             this.$inertia.get(route('user.create'))
         },
+        /**
+         * Öffnet den Editor für das gewählte Benutzerkonto.
+         *
+         * @param {{ id: number | string, name: string }} user Zu bearbeitendes Benutzerkonto.
+         * @returns {void}
+         */
         editUser(user) {
-            this.$inertia.get(route('user.edit', user.id))
+            this.$inertia.get(route('user.edit', [user.id]))
         },
+        /**
+         * Löscht das gewählte Benutzerkonto nach Rückfrage.
+         *
+         * @param {{ id: number | string, name: string }} user Zu löschendes Benutzerkonto.
+         * @returns {void}
+         */
         deleteUser(user) {
             if (
                 confirm(
                     'Möchtest du ' + user.name + ' wirklich endgültig und unwiderruflich löschen?',
                 )
             ) {
-                this.$inertia.delete(route('user.destroy', user.id))
+                this.$inertia.delete(route('user.destroy', [user.id]))
             }
         },
+        /**
+         * Wechselt in die Ansicht des gewählten Benutzerkontos.
+         *
+         * @param {{ id: number | string, name: string }} user Zu übernehmendes Benutzerkonto.
+         * @returns {void}
+         */
         loginAsUser(user) {
-            this.$inertia.post(route('user.switch', user.id))
+            this.$inertia.post(route('user.switch', [user.id]))
         },
+        /**
+         * Öffnet den Assistenten zum Zusammenführen von Benutzerkonten.
+         *
+         * @param {{ id: number | string, name: string }} user Zu zusammenführendes Benutzerkonto.
+         * @returns {void}
+         */
         mergeUser(user) {
-            window.location.href = route('user.join', user.id)
+            window.location.href = route('user.join', [user.id])
         },
         findDuplicates() {
             this.$inertia.get(route('users.duplicates'))

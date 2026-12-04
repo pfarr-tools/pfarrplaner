@@ -32,6 +32,9 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
+/**
+ * Fügt Predigten einen Slug hinzu, damit sie über lesbare Adressen aufgerufen werden können.
+ */
 class AddSlugToSermons extends Migration
 {
     /**

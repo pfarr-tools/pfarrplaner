@@ -61,6 +61,9 @@ class Upgrader extends Command
      */
     protected $migrator;
 
+    /**
+     * Initialisiert den Upgrader mit dem Migrationendienst der Anwendung.
+     */
     public function __construct()
     {
         parent::__construct();
@@ -109,6 +112,13 @@ class Upgrader extends Command
 
     }
 
+    /**
+     * Führt eine Aktion aus und gibt ihr Ergebnis mit Status aus.
+     *
+     * @param  string  $title  Angezeigter Bezeichner der Aktion.
+     * @param  callable(): mixed  $resultCallBack  Auszuführende Aktion.
+     * @return mixed Rückgabe der Aktion.
+     */
     protected function writeDelayedResult($title, $resultCallBack)
     {
         $this->output->write(str_pad($title, 60), false);
@@ -118,6 +128,13 @@ class Upgrader extends Command
         return $result;
     }
 
+    /**
+     * Gibt ein bereits vorliegendes Ergebnis mit Status aus.
+     *
+     * @param  string  $title  Angezeigter Bezeichner der Prüfung.
+     * @param  mixed  $result  Ergebnis, das über Wahr oder Falsch entscheidet.
+     * @return mixed Unverändertes Ergebnis.
+     */
     protected function writeResult($title, $result)
     {
         $this->output->write(str_pad($title, 60), false);
@@ -126,6 +143,15 @@ class Upgrader extends Command
         return $result;
     }
 
+    /**
+     * Gibt das Ergebnis einer Sicherheitsprüfung aus.
+     *
+     * @param  string  $title  Bezeichner der Prüfung.
+     * @param  mixed  $examinedValue  Geprüfter Wert.
+     * @param  mixed  $compareTo  Erwarteter Wert für den Vergleich.
+     * @param  bool  $individualMethod  Wenn true, gilt die Prüfung ohne Vergleich als bestanden.
+     * @return bool Erfolg der Prüfung.
+     */
     protected function checkRequirement($title, $examinedValue, $compareTo = true, $individualMethod = false)
     {
         return $this->writeResult(
@@ -134,6 +160,11 @@ class Upgrader extends Command
         );
     }
 
+    /**
+     * Prüft, ob auf die Migrationstabelle zugegriffen werden kann.
+     *
+     * @return bool True, wenn das Repository der Migrationen verfügbar ist.
+     */
     protected function checkRequirements()
     {
         return $this->checkRequirement(
@@ -143,6 +174,11 @@ class Upgrader extends Command
         );
     }
 
+    /**
+     * Zählt die noch nicht ausgeführten Migrationen.
+     *
+     * @return int Anzahl der ausstehenden Migrationsdateien.
+     */
     protected function hasMigrations()
     {
         $ran = collect($this->migrator->getRepository()->getRan());

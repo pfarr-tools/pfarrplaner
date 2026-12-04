@@ -39,15 +39,15 @@
                 title="Ablaufelemente importieren"
                 @click.prevent.stop="openImport"
             >
-                <span class="mdi mdi-file-import-outline me-lg-1"></span>
+                <span class="mdi mdi-file-import-outline me-lg-1" />
                 <span class="d-none d-lg-inline">Importieren</span>
             </button>
-            <liturgy-sheet-download-button
+            <LiturgySheetDownloadButton
                 class="me-2"
                 :service="service"
                 :sheets="templateMode ? {} : liturgySheets"
                 :block-count="blockCount"
-                :show-privileged="service.isEditable"
+                :show-privileged="Boolean(service.isEditable)"
             />
             <span v-if="!templateMode">
                 <a
@@ -55,88 +55,95 @@
                     class="btn btn-secondary"
                     title="Als Vorlage speichern"
                     @click.prevent.stop="saveAsTemplate"
-                    ><span class="mdi mdi-file-plus me-lg-1"></span
-                    ><span class="d-none d-lg-inline">Als Vorlage speichern</span></a
+                    ><span class="mdi mdi-file-plus me-lg-1" /><span class="d-none d-lg-inline"
+                        >Als Vorlage speichern</span
+                    ></a
                 >&nbsp;
             </span>
             <span v-else>
-                <save-button
+                <SaveButton
                     v-if="service.isEditable"
                     @click="saveTemplate"
-                    >Vorlage speichern</save-button
+                    >Vorlage speichern</SaveButton
                 >&nbsp;
                 <a
                     class="btn btn-danger"
                     title="Vorlage löschen"
                     @click.prevent.stop="deleteTemplate"
-                    ><span class="mdi mdi-delete me-lg-1"></span
-                    ><span class="d-none d-lg-inline">Löschen</span></a
+                    ><span class="mdi mdi-delete me-lg-1" /><span class="d-none d-lg-inline"
+                        >Löschen</span
+                    ></a
                 >
             </span>
             <slot name="toolbar" />
         </template>
         <template #navbar-right>
             <div class="d-flex align-items-center">
-                <liturgy-materials-button
+                <LiturgyMaterialsButton
                     class="me-2"
                     :service="service"
                 />
                 <div
+                    v-if="service.isEditable"
                     class="btn-group calendar-mode-toggle"
                     role="group"
                     aria-label="Ansicht umschalten"
-                    v-if="service.isEditable"
                 >
                     <inertia-link
                         class="btn btn-outline-secondary"
-                        :href="route('service.edit', service.slug)"
+                        :href="route('service.edit', [service.slug])"
                         title="Gottesdienst bearbeiten"
                     >
-                        <span class="mdi mdi-pencil me-lg-1"></span>
+                        <span class="mdi mdi-pencil me-lg-1" />
                         <span class="d-none d-lg-inline">Bearbeiten</span>
                     </inertia-link>
                     <button
                         class="btn btn-secondary"
                         href="#"
                     >
-                        <span class="mdi mdi-view-list me-lg-1"></span>
+                        <span class="mdi mdi-view-list me-lg-1" />
                         <span class="d-none d-lg-inline">Liturgie</span>
                     </button>
                     <inertia-link
                         class="btn btn-outline-secondary"
-                        :href="route('service.sermon.editor', service.slug)"
+                        :href="route('service.sermon.editor', [service.slug])"
                         title="Liturgie anzeigen"
                     >
-                        <span class="mdi mdi-microphone me-lg-1"></span>
+                        <span class="mdi mdi-microphone me-lg-1" />
                         <span class="d-none d-lg-inline">Predigt</span>
                     </inertia-link>
                     <inertia-link
                         v-if="service.slug && !templateMode"
                         class="btn btn-outline-secondary"
-                        :href="route('service.ads', service.slug)"
+                        :href="route('service.ads', [service.slug])"
                         title="Werbung bearbeiten"
                     >
-                        <span class="mdi mdi-bullhorn me-lg-1"></span>
+                        <span class="mdi mdi-bullhorn me-lg-1" />
                         <span class="d-none d-lg-inline">Werbung</span>
                     </inertia-link>
                 </div>
             </div>
         </template>
         <template
-            #control-sidebar
             v-if="service.isEditable"
+            #control-sidebar
         >
-            <form-check
+            <FormCheck
+                v-model="$settings['liturgy_times_rounded']"
                 label="Zeitangaben runden"
-                v-model="$settings.liturgy_times_rounded"
                 @input="setLiturgyTimesRounded"
             />
-            <form-input
+            <FormInput
+                :model-value="
+                    typeof $settings['wpm'] === 'string' || typeof $settings['wpm'] === 'number'
+                        ? $settings['wpm']
+                        : null
+                "
                 class="mt-2"
                 label="Sprechgeschwindigkeit"
-                v-model="$settings.wpm"
-                @input="setWPM"
                 help="Wörter pro Minute"
+                @input="setWPM"
+                @update:model-value="$settings['wpm'] = $event"
             />
             <button
                 class="btn btn-sm btn-primary"
@@ -146,37 +153,37 @@
             </button>
         </template>
         <div class="liturgy-editor-page">
-            <liturgy-workspace-header
+            <LiturgyWorkspaceHeader
                 :service="service"
                 :template-mode="templateMode"
-                :editable="service.isEditable"
+                :editable="Boolean(service.isEditable)"
                 :block-count="blockCount"
             />
-            <info-pane
+            <InfoPane
                 v-if="!templateMode"
                 :service="service"
                 :show-materials-button="false"
                 @info="infoWindow = true"
             />
-            <template-info-pane
+            <TemplateInfoPane
                 v-if="templateMode"
                 v-model="myService"
             />
-            <liturgy-tree
-                ref="liturgyTree"
+            <LiturgyTree
                 v-if="service.isEditable"
+                ref="liturgyTree"
                 :service="service"
                 :sheets="templateMode ? {} : liturgySheets"
                 :agenda-mode="templateMode"
                 :auto-focus-block="autoFocusBlock"
                 :auto-focus-item="autoFocusItem"
                 :ministries="ministries"
-                :markers="markers"
+                :markers="markersForTree"
                 @update-focus="updateFocus"
                 @update-block-count="updateBlockCount"
             />
-            <liturgy-viewer
-                v-else="service.isEditable"
+            <LiturgyViewer
+                v-else
                 :service="service"
                 :sheets="templateMode ? {} : liturgySheets"
             />
@@ -186,39 +193,34 @@
 
 <script>
 import dayjs from 'dayjs'
-import FormCheck from '../components/Ui/forms/FormCheck'
-import FormInput from '../components/Ui/forms/FormInput'
+import FormCheck from '../components/Ui/forms/FormCheck.vue'
+import FormInput from '../components/Ui/forms/FormInput.vue'
 import SaveButton from '../components/Ui/buttons/SaveButton.vue'
-import InfoPane from '../components/LiturgyEditor/Pane/InfoPane'
-import TemplateInfoPane from '../components/TemplateEditor/Pane/InfoPane'
-import LiturgyTree from '../components/LiturgyEditor/Pane/LiturgyTree'
-import LiturgyViewer from '../components/LiturgyEditor/Pane/LiturgyViewer'
+import InfoPane from '../components/LiturgyEditor/Pane/InfoPane.vue'
+import TemplateInfoPane from '../components/TemplateEditor/Pane/InfoPane.vue'
+import LiturgyTree from '../components/LiturgyEditor/Pane/LiturgyTree.vue'
+import LiturgyViewer from '../components/LiturgyEditor/Pane/LiturgyViewer.vue'
 import LiturgyMaterialsButton from '../components/LiturgyEditor/Elements/LiturgyMaterialsButton.vue'
 import LiturgySheetDownloadButton from '../components/LiturgyEditor/Elements/LiturgySheetDownloadButton.vue'
 import LiturgyWorkspaceHeader from '../components/LiturgyEditor/Pane/LiturgyWorkspaceHeader.vue'
 
+/**
+ * @typedef {import('../components/LiturgyEditor/Types/LiturgyEditorTypes').Service} Service
+ * @typedef {import('../components/LiturgyEditor/Types/LiturgyEditorTypes').LiturgySheet} LiturgySheet
+ * @typedef {import('../components/LiturgyEditor/Types/LiturgyEditorTypes').Person} Person
+ * @typedef {import('../components/LiturgyEditor/Types/LiturgyEditorTypes').LiturgyBlock} LiturgyBlock
+ * @typedef {import('../components/LiturgyEditor/Types/LiturgyEditorTypes').LiturgyItem} LiturgyItem
+ * @typedef {import('../components/LiturgyEditor/Types/LiturgyEditorTypes').LiturgyPageProps} LiturgyPageProps
+ */
+
+/**
+ * Liefert ein leeres Array als Standardwert für Options-Properties.
+ *
+ * @returns {Array<unknown>} Ein neues, leeres Array.
+ */
+const emptyArrayDefault = () => []
+
 export default {
-    props: {
-        service: Object,
-        liturgySheets: Object,
-        autoFocusBlock: {
-            type: String,
-            default: null,
-        },
-        autoFocusItem: {
-            type: String,
-            default: null,
-        },
-        ministries: {
-            type: Object,
-            default: [],
-        },
-        markers: {
-            type: Object,
-            default: null,
-        },
-        liturgyInfo: Array,
-    },
     components: {
         SaveButton,
         FormInput,
@@ -231,22 +233,82 @@ export default {
         LiturgySheetDownloadButton,
         LiturgyWorkspaceHeader,
     },
+    props: {
+        service: {
+            /** @type {import('vue').PropType<Service>} */
+            type: Object,
+            required: true,
+        },
+        liturgySheets: {
+            /** @type {import('vue').PropType<Record<string, LiturgySheet>>} */
+            type: Object,
+
+            /**
+             * Liefert als Standardwert eine leere liturgische Information.
+             */
+            default: () => ({}),
+        },
+        autoFocusBlock: {
+            type: String,
+            default: null,
+        },
+        autoFocusItem: {
+            type: String,
+            default: null,
+        },
+        ministries: {
+            /** @type {import('vue').PropType<Person[]>} */
+            type: Array,
+
+            /**
+             * Liefert als Standardwert eine leere Markierungsliste.
+             */
+            default: () => [],
+        },
+        markers: {
+            /** @type { import('vue').PropType<Record<string, unknown> | null> } */
+            type: Object,
+            default: null,
+        },
+        liturgyInfo: {
+            /** @type { import('vue').PropType<unknown[]> } */
+            type: Array,
+            default: emptyArrayDefault,
+        },
+    },
     data() {
-        if (undefined == this.$settings.liturgy_times_rounded)
-            this.$settings.liturgy_times_rounded = false
-        if (undefined == this.$settings.wpm) this.$settings.wpm = 110
+        if (this.$settings['liturgy_times_rounded'] === undefined)
+            this.$settings['liturgy_times_rounded'] = false
+        if (this.$settings['wpm'] === undefined) this.$settings['wpm'] = 110
 
         return {
-            blockIndex: null,
-            itemIndex: null,
-            element: null,
+            blockIndex: /** @type {number | null} */ (null),
+            itemIndex: /** @type {number | null} */ (null),
+            element: /** @type {LiturgyItem | LiturgyBlock | null} */ (null),
             infoWindow: false,
-            templateMode: this.service.isTemplate,
+            showModal: false,
+            templateMode: !!this.service['isTemplate'],
             myService: this.service,
             blockCount: (this.service.liturgy_blocks || []).length,
         }
     },
+    computed: {
+        /**
+         * Gibt die Markierungen in der vom Liturgiebaum erwarteten Form weiter.
+         *
+         * @returns {Record<string, unknown>} Markierungen des Gottesdienstes.
+         */
+        markersForTree() {
+            return /** @type {Record<string, unknown>} */ (/** @type {unknown} */ (this.markers))
+        },
+    },
     methods: {
+        /**
+         * Ermittelt den Seitentitel für Gottesdienst oder Vorlage.
+         *
+         * @param {Service} service Dargestellter Gottesdienst.
+         * @returns {string} Seitentitel.
+         */
         title(service) {
             if (this.templateMode) return 'Vorlage bearbeiten'
             return (
@@ -256,54 +318,111 @@ export default {
                 service.timeText
             )
         },
+        /**
+         * Übernimmt das fokussierte Ablaufelement aus dem Liturgiebaum.
+         *
+         * @param {number | null} blockIndex Index des Abschnitts.
+         * @param {number | null} itemIndex Index des Elements im Abschnitt.
+         * @param {LiturgyItem | LiturgyBlock | null} element Fokussiertes Element.
+         * @returns {void}
+         */
         updateFocus(blockIndex, itemIndex, element) {
             this.blockIndex = blockIndex
             this.itemIndex = itemIndex
             this.element = element
             this.showModal = true
         },
+        /**
+         * Aktualisiert die Anzahl der Abschnitte des Ablaufs.
+         *
+         * @param {number} blockCount Neue Anzahl der Abschnitte.
+         * @returns {void}
+         */
         updateBlockCount(blockCount) {
             this.blockCount = blockCount
         },
+        /**
+         * Speichert die Einstellung zum Runden der Zeitangaben.
+         *
+         * @returns {void}
+         */
         setLiturgyTimesRounded() {
+            const user = /** @type {LiturgyPageProps} */ (/** @type {unknown} */ (this.$page.props))
+                .currentUser
             this.$inertia.post(
                 route('setting.set', {
-                    user: this.$page.props.currentUser.data.id,
+                    user: user.data.id,
                     key: 'liturgy_times_rounded',
                 }),
                 {
-                    value: this.$settings.liturgy_times_rounded,
+                    value: /** @type {boolean} */ (this.$settings['liturgy_times_rounded']),
                 },
             )
             window.location.reload()
         },
+        /**
+         * Speichert die Sprechgeschwindigkeit des aktuellen Benutzers.
+         *
+         * @returns {void}
+         */
         setWPM() {
-            this.$inertia.post(
-                route('setting.set', { user: this.$page.props.currentUser.data.id, key: 'wpm' }),
-                {
-                    value: this.$settings.wpm,
-                },
-            )
+            const user = /** @type {LiturgyPageProps} */ (/** @type {unknown} */ (this.$page.props))
+                .currentUser
+            this.$inertia.post(route('setting.set', { user: user.data.id, key: 'wpm' }), {
+                value: /** @type {number} */ (this.$settings['wpm']),
+            })
         },
+        /**
+         * Lädt die Seite nach geänderten Einstellungen neu.
+         *
+         * @returns {void}
+         */
         reloadPage() {
             window.location.reload()
         },
+        /**
+         * Öffnet den Import-Dialog des Liturgiebaums.
+         *
+         * @returns {void}
+         */
         openImport() {
-            this.$refs.liturgyTree?.openImportModal()
+            const tree = /** @type {{ openImportModal: () => void } | undefined} */ (
+                /** @type {unknown} */ (this.$refs['liturgyTree'])
+            )
+            tree?.openImportModal()
         },
+        /**
+         * Speichert die Änderungen an der aktuellen Vorlage.
+         *
+         * @returns {void}
+         */
         saveTemplate() {
-            this.$inertia.patch(route('template.update', this.myService.id), this.myService)
+            const payload =
+                /** @type {Record<string, string | number | boolean | null | undefined>} */ (
+                    /** @type {unknown} */ (this.myService)
+                )
+            this.$inertia.patch(route('template.update', [this.myService.id]), payload)
         },
+        /**
+         * Speichert den aktuellen Gottesdienst als neue Vorlage.
+         *
+         * @returns {void}
+         */
         saveAsTemplate() {
             this.$inertia.post(
-                route('template.saveAsTemplate', this.service.id),
+                route('template.saveAsTemplate', [this.service.id]),
                 {},
                 { preserveState: false },
             )
         },
+        /**
+         * Löscht die aktuelle Vorlage nach Rückfrage.
+         *
+         * @returns {void}
+         */
         deleteTemplate() {
             if (!confirm('Willst du diese Vorlage wirklich unwiderruflich löschen?')) return
-            this.$inertia.delete(route('template.destroy', this.service.id))
+            this.$inertia.delete(route('template.destroy', [this.service.id]))
         },
     },
 }

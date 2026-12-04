@@ -19,6 +19,14 @@ use Illuminate\Console\Command;
 use Illuminate\Encryption\Encrypter;
 use Illuminate\Support\Str;
 
+/**
+ * Installiert Pfarrplaner für die erste Inbetriebnahme.
+ *
+ * Der Befehl erfragt die Konfigurationswerte, schreibt die Umgebungsdatei,
+ * führt Migrationen und Rollen-Seeder aus und legt den ersten
+ * Super-Administrator an. Vorhandene Umgebungsdateien werden nur mit
+ * --force oder nach Rückfrage überschrieben.
+ */
 class InstallCommand extends Command
 {
     protected $signature = 'pfarrplaner:install
@@ -130,7 +138,7 @@ class InstallCommand extends Command
 
         $this->newLine();
         $this->components->info('Installation abgeschlossen.');
-        $this->line('Admin-Benutzer: '.$user->email);
+        $this->line('Admin-Benutzer: '.($user->email ?? ''));
         $this->line('Rolle: Super-Administrator:in');
         $this->line('Konfiguration: '.$envPath);
 
@@ -351,11 +359,11 @@ class InstallCommand extends Command
     {
         $host = parse_url($appUrl, PHP_URL_HOST);
 
-        if (! $host) {
+        if ($host === false || $host === null || $host === '') {
             return 'noreply@example.com';
         }
 
-        return 'noreply@'.preg_replace('/^www\./', '', $host);
+        return 'noreply@'.(preg_replace('/^www\./', '', $host) ?? $host);
     }
 
     /**
@@ -384,7 +392,7 @@ class InstallCommand extends Command
         $defaults = [];
 
         foreach (preg_split('/\r\n|\r|\n/', $template) ?: [] as $line) {
-            if ((! $line) || Str::startsWith(trim($line), '#') || ! str_contains($line, '=')) {
+            if ($line === '' || Str::startsWith(trim($line), '#') || ! str_contains($line, '=')) {
                 continue;
             }
 

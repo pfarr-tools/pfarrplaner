@@ -32,6 +32,11 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
+/**
+ * Legt Predigten mit Text, Medien, Schlagwörtern und Lizenzangaben an.
+ *
+ * Gottesdienste werden über eine nullable Spalte sermon_id mit einer Predigt verknüpft.
+ */
 class AddSermonsTable extends Migration
 {
     /**

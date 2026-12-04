@@ -27,55 +27,76 @@
   -->
 
 <template>
-    <liturgy-sheet-configuration-form
+    <LiturgySheetConfigurationForm
         :service="service"
         :sheet="sheet"
     >
         <fieldset>
             <legend>Folgende Inhalte mit einschließen:</legend>
-            <form-check
-                label="Komplette Liedtexte"
+            <FormCheck
                 v-model="myConfig.includeSongTexts"
+                label="Komplette Liedtexte"
                 name="config[includeSongTexts]"
             />
-            <form-check
-                label="Komplette Schriftlesungen"
+            <FormCheck
                 v-model="myConfig.includeFullReadings"
+                label="Komplette Schriftlesungen"
                 name="config[includeFullReadings]"
             />
-            <form-check
-                label="Ausführende Personen"
+            <FormCheck
                 v-model="myConfig.includeRecipients"
+                label="Ausführende Personen"
                 name="config[includeRecipients]"
             />
-            <form-check
-                v-if="service.city.konfiapp_apikey"
-                label="QR-Code für KonfiApp"
+            <FormCheck
+                v-if="sheetService.city?.hasKonfiAppKey"
                 v-model="myConfig.includeFullReadings"
+                label="QR-Code für KonfiApp"
                 name="config[includeQR]"
             />
         </fieldset>
         <fieldset>
             <legend>Layout</legend>
-            <form-check
-                label="Seitenzahlen"
+            <FormCheck
                 v-model="myConfig.pageNumbers"
+                label="Seitenzahlen"
                 name="config[pageNumbers]"
             />
         </fieldset>
-    </liturgy-sheet-configuration-form>
+    </LiturgySheetConfigurationForm>
 </template>
 
 <script>
-import LiturgySheetConfigurationForm from './LiturgySheetConfigurationForm'
-import FormCheck from '../../Ui/forms/FormCheck'
+import LiturgySheetConfigurationForm from './LiturgySheetConfigurationForm.vue'
+import FormCheck from '../../Ui/forms/FormCheck.vue'
+
+/**
+ * Gottesdienst im Sheet-Konfigurator.
+ *
+ * @typedef {Object} LiturgySheetService
+ * @property {{hasKonfiAppKey?: boolean}} city Gemeinde des Gottesdienstes.
+ */
+
 export default {
     name: 'FullTextLiturgySheetConfiguration',
     components: { FormCheck, LiturgySheetConfigurationForm },
-    props: ['service', 'sheet'],
+    props: {
+        service: {
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
+            type: Object,
+            default: null,
+        },
+        sheet: {
+            type: Object,
+            default: null,
+        },
+    },
     data() {
         return {
-            myConfig: this.sheet.config,
+            myConfig: this.sheet['config'],
+            sheetService: /** @type {LiturgySheetService} */ (
+                /** @type {unknown} */ (this.service)
+            ),
         }
     },
 }

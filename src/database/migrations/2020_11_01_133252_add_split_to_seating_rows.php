@@ -32,6 +32,9 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
+/**
+ * Fügt Sitzreihen eine Teilungsangabe hinzu, mit der Sitzblöcke in mehrere Abschnitte aufgeteilt werden.
+ */
 class AddSplitToSeatingRows extends Migration
 {
     /**

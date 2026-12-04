@@ -32,7 +32,7 @@ class BlockUnitTest extends AbstractSimpleModelUnitTest
         $service = Service::factory()->create();
         $block = Block::create(['title' => 'Test Block', 'service_id' => $service->id, 'sortable' => 1]);
         $this->assertCount(1, Block::all());
-        $this->assertEquals('Test Block', Block::first()->title);
+        $this->assertEquals('Test Block', Block::firstOrFail()->title);
     }
 
     public function test_block_has_service_relationship(): void

@@ -32,6 +32,13 @@ namespace App\Traits;
 
 use App\Services\LiturgyService;
 
+/**
+ * Ergänzt Modelle um liturgische Informationen zum jeweiligen Datum.
+ *
+ * Die Informationen werden über den LiturgyService geladen, für alternative Proprien
+ * anhand des Proprium-Codes und sonst anhand des Datums. Ergebnisse werden pro Instanz
+ * zwischengespeichert.
+ */
 trait HasLiturgicalInfo
 {
     /** @var array<string, mixed>|null */

@@ -51,14 +51,19 @@ class AttachmentPolicyUnitTest extends TestCase
         $this->assertTrue($this->policy->update($user, $attachment));
     }
 
+    /** An attachment whose parent was soft-deleted cannot be updated. */
     public function test_attachment_on_trashed_parent_cannot_be_updated(): void
     {
         $user = User::factory()->create();
         $attachment = Attachment::factory()->create();
         $user->assignRole(RoleService::ROLE_SUPER_ADMIN);
 
-        $attachment->attachable->delete();
+        $attachable = $attachment->attachable;
+        $this->assertNotNull($attachable);
+        $attachable->delete();
 
-        $this->assertFalse($this->policy->update($user, $attachment->fresh()));
+        $freshAttachment = $attachment->fresh();
+        $this->assertNotNull($freshAttachment);
+        $this->assertFalse($this->policy->update($user, $freshAttachment));
     }
 }

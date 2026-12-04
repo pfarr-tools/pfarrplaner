@@ -28,8 +28,8 @@
 
 <template>
     <admin-layout title="EKD-Statistikbericht erstellen">
-        <template v-slot:navbar-left>
-            <save-button
+        <template #navbar-left>
+            <SaveButton
                 label="Erstellen"
                 title="EKD-Statistikbericht erstellen"
                 @click="renderReport"
@@ -40,18 +40,18 @@
             :action="route('reports.render', { report: 'eKDStats' })"
             @submit.prevent="renderReport"
         >
-            <form-csrf-token />
-            <form-selectize
+            <FormCsrfToken />
+            <FormSelectize
+                v-model="myCities"
                 name="cities[]"
                 label="Themenplan für folgende Kirchengemeinden erstellen"
                 :options="cities"
-                v-model="myCities"
                 multiple
             />
-            <form-input
+            <FormInput
+                v-model="myYear"
                 name="year"
                 label="Jahr"
-                v-model="myYear"
                 type="number"
             />
         </form>
@@ -59,21 +59,37 @@
 </template>
 
 <script>
-import SaveButton from '../../../components/Ui/buttons/SaveButton'
-import FormSelectize from '../../../components/Ui/forms/FormSelectize'
-import FormCsrfToken from '../../../components/Ui/forms/FormCsrfToken'
-import FormInput from '../../../components/Ui/forms/FormInput'
-import FormDatePicker from '../../../components/Ui/forms/FormDatePicker'
+import SaveButton from '../../../components/Ui/buttons/SaveButton.vue'
+import FormSelectize from '../../../components/Ui/forms/FormSelectize.vue'
+import FormCsrfToken from '../../../components/Ui/forms/FormCsrfToken.vue'
+import FormInput from '../../../components/Ui/forms/FormInput.vue'
 import { submitReportForm } from '../../../helpers/submitReportForm'
+
+/** @typedef {{ id: string | number, [key: string]: unknown }} CityRecord */
+
 export default {
     name: 'Setup',
-    props: ['cities'],
-    components: { FormDatePicker, FormInput, FormCsrfToken, FormSelectize, SaveButton },
+    components: { FormInput, FormCsrfToken, FormSelectize, SaveButton },
+    props: {
+        cities: {
+            /** @type { import('vue').PropType<unknown[]> } */
+            type: Array,
+            /** Liefert eine leere Liste als Standardwert. */
+            default: () => [],
+        },
+    },
     data() {
+        const pageProps = /** @type {import('../../Inputs/Types/PageTypes').PageProps} */ (
+            /** @type {unknown} */ (this.$page.props)
+        )
+
+        const cities = /** @type {CityRecord[]} */ (/** @type {unknown} */ (this.cities))
+        const firstCityId = cities[0]?.id
+
         return {
-            myUser: this.$page.props.currentUser.data.id,
-            myCities: this.cities.length > 0 ? [this.cities[0].id] : [],
-            myYear: moment().subYear(1).format('YYYY'),
+            myUser: pageProps.currentUser.data.id,
+            myCities: firstCityId === undefined ? [] : [firstCityId],
+            myYear: moment().subtract(1, 'year').format('YYYY'),
         }
     },
     methods: {

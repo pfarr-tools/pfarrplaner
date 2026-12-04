@@ -38,8 +38,17 @@ use App\Models\People\User;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
 
+/**
+ * Legt ein neues Liederbuch an.
+ *
+ * Die Anlege-Berechtigung wird geprüft, die Eingaben validiert und das Buch
+ * gespeichert. Anschließend wird ein CreatedSongbook-Ereignis ausgelöst.
+ */
 class CreateSongbook extends AbstractCreateAction implements CreatesSongbooks
 {
+    /**
+     * Gibt die Verwaltungsübersicht der Liederbücher zurück.
+     */
     public function redirectTo(): string
     {
         return route('admin.songbooks.index');

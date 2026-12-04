@@ -39,6 +39,13 @@ use Carbon\Carbon;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
 
+/**
+ * Ändert die Angaben eines Einsatzes als Poolmaster:in.
+ *
+ * Die Eingaben werden validiert, der Einsatz gespeichert und anschließend ein
+ * UpdatedPoolmaster-Ereignis ausgelöst. Die Zielroute wird auf den Monat des
+ * Einsatzbeginns gesetzt.
+ */
 class UpdatePoolmaster extends AbstractUpdateAction implements UpdatesPoolmasters
 {
     /** @var Poolmaster|null */
@@ -49,7 +56,7 @@ class UpdatePoolmaster extends AbstractUpdateAction implements UpdatesPoolmaster
      */
     public function redirectTo(): string
     {
-        return route('absences.index', $this->poolmaster ? ['year' => Carbon::parse($this->poolmaster->start)->year, 'month' => Carbon::parse($this->poolmaster->start)->month] : null);
+        return route('absences.index', $this->poolmaster !== null ? ['year' => Carbon::parse($this->poolmaster->start)->year, 'month' => Carbon::parse($this->poolmaster->start)->month] : null);
     }
 
     /**

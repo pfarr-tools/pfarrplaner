@@ -6,6 +6,13 @@ use App\Models\Service;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
+/**
+ * Ressource für Gottesdienste als Kalendertermin.
+ *
+ * Bildet einen Gottesdienst auf das Kalenderformat ab: Slug als ID, Titel,
+ * Beschreibung, Ort, Zeitraum und Gemeinde als Kalender-ID. Der Termin gilt als
+ * schreibgeschützt, wenn der aktuelle Nutzer den Gottesdienst nicht ändern darf.
+ */
 class EventResource extends JsonResource
 {
     /**

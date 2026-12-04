@@ -29,6 +29,7 @@
 <template>
     <FormGroup
         :id="myId"
+        v-slot="field"
         :input-id="`${myId}Input`"
         :label="label"
         :help="help"
@@ -37,81 +38,152 @@
         :required="required"
         :value="currentValue"
         :is-checked-item="isCheckedItem"
-        v-slot="field"
     >
         <input
             :id="field.fieldId"
             :value="currentValue"
             class="form-control"
             :class="{ 'is-invalid': field.error, 'checked-input': isCheckedItem }"
-            :type="type"
-            :autocomplete="autocomplete"
-            :inputmode="inputmode"
-            :placeholder="placeholder"
+            :type="inputType"
+            :autocomplete="autocomplete ?? undefined"
+            :inputmode="inputMode"
+            :placeholder="placeholder ?? undefined"
             :autofocus="autofocus"
             :disabled="disabled"
             :required="required"
             :aria-required="required ? 'true' : 'false'"
             :aria-invalid="field.error ? 'true' : 'false'"
             :aria-describedby="field.describedBy || undefined"
-            :name="name"
-            @input="onInput($event.target.value)"
+            :name="name ?? undefined"
+            @input="onInput"
         />
     </FormGroup>
 </template>
 
 <script>
-import FormGroup from './FormGroup'
+import FormGroup from './FormGroup.vue'
 import { uid } from '../../../libraries/uid'
 
 export default {
     name: 'FormInput',
     components: { FormGroup },
-    emits: ['input', 'update:modelValue'],
     props: {
-        label: String,
-        id: String,
+        label: {
+            /** @type { import('vue').PropType<string | null> } */
+            type: String,
+            default: '',
+        },
+        id: {
+            /** @type { import('vue').PropType<string | null> } */
+            type: String,
+            default: '',
+        },
         type: {
+            /** @type { import('vue').PropType<string | null> } */
             type: String,
             default: 'text',
         },
-        autocomplete: String,
-        inputmode: String,
+        autocomplete: {
+            /** @type {import('vue').PropType<string | null>} */
+            type: String,
+            default: '',
+        },
+        inputmode: {
+            /** @type {import('vue').PropType<string | null>} */
+            type: String,
+            default: '',
+        },
         required: {
             type: Boolean,
             default: false,
         },
-        name: String,
-        modelValue: { type: null },
-        value: { type: null },
-        help: String,
-        placeholder: String,
-        preLabel: String,
+        name: {
+            /** @type {import('vue').PropType<string | null>} */
+            type: String,
+            default: '',
+        },
+        modelValue: {
+            /** @type {import('vue').PropType<string | number | null>} */
+            type: [String, Number],
+            default: undefined,
+        },
+        value: {
+            /** @type {import('vue').PropType<string | number | null>} */
+            type: [String, Number],
+            default: undefined,
+        },
+        help: {
+            /** @type {import('vue').PropType<string | null>} */
+            type: String,
+            default: '',
+        },
+        placeholder: {
+            /** @type {import('vue').PropType<string | null>} */
+            type: String,
+            default: '',
+        },
+        preLabel: {
+            /** @type {import('vue').PropType<string | null>} */
+            type: String,
+            default: '',
+        },
         autofocus: Boolean,
         disabled: {
             type: Boolean,
             default: false,
         },
-        handleInput: Object,
+        handleInput: {
+            /** @type {import('vue').PropType<Record<string, unknown>>} */
+            type: Object,
+            default: null,
+        },
         isCheckedItem: {
             type: null,
             default: false,
         },
     },
-    computed: {
-        currentValue() {
-            return this.modelValue !== undefined ? this.modelValue : this.value
-        },
-    },
+    emits: ['input', 'update:modelValue'],
     data() {
         return {
             myId: this.id || uid(),
         }
     },
+    computed: {
+        /**
+         * Validated input type for the native input element.
+         *
+         * @returns {'search'|'text'|'url'|'none'|'email'|'tel'|'numeric'|'decimal'}
+         */
+        inputType() {
+            return /** @type {'search'|'text'|'url'|'none'|'email'|'tel'|'numeric'|'decimal'} */ (
+                this.type || 'text'
+            )
+        },
+        /**
+         * Validated inputmode for the native input element.
+         *
+         * @returns {'none'|'text'|'tel'|'url'|'email'|'numeric'|'decimal'|'search'|undefined}
+         */
+        inputMode() {
+            return /** @type {'none'|'text'|'tel'|'url'|'email'|'numeric'|'decimal'|'search'|undefined} */ (
+                this.inputmode
+            )
+        },
+        currentValue() {
+            return this.modelValue !== undefined ? this.modelValue : this.value
+        },
+    },
     methods: {
-        onInput(v) {
-            this.$emit('input', v)
-            this.$emit('update:modelValue', v)
+        /**
+         * Emit the current value of the text input.
+         *
+         * @param {Event} event Input event of the text input.
+         * @returns {void}
+         */
+        onInput(event) {
+            const value = /** @type {HTMLInputElement} */ (event.target).value
+            this.$emit('input', value)
+            this.$emit('update:modelValue', value)
         },
     },
 }

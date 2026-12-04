@@ -33,11 +33,11 @@
                 class="page-link"
                 href="#"
                 title="Zurück"
-                :tabindex="disabledPrevious && '-1'"
+                :tabindex="disabledPrevious ? '-1' : undefined"
                 :aria-disabled="disabledPrevious && 'true'"
                 @click.prevent="setActive(dsPage !== 1 && dsPagecount !== 0 ? dsPage - 1 : dsPage)"
             >
-                <span class="mdi mdi-chevron-left"></span>
+                <span class="mdi mdi-chevron-left" />
             </a>
         </li>
         <template
@@ -72,13 +72,13 @@
                 class="page-link"
                 href="#"
                 title="Weiter"
-                :tabindex="disabledNext && '-1'"
+                :tabindex="disabledNext ? '-1' : undefined"
                 :aria-disabled="disabledNext && 'true'"
                 @click.prevent="
                     setActive(dsPage !== dsPagecount && dsPagecount !== 0 ? dsPage + 1 : dsPage)
                 "
             >
-                <span class="mdi mdi-chevron-right"></span>
+                <span class="mdi mdi-chevron-right" />
             </a>
         </li>
     </ul>

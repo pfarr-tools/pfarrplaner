@@ -39,8 +39,20 @@ use App\Models\Places\StreetRange;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
 
+/**
+ * Legt einen Straßenbereich eines Pfarramts an.
+ *
+ * Die Anlege-Berechtigung wird gegen das Pfarramt geprüft, dessen Kennung in
+ * die Eingaben übernommen wird. Nach Validierung und Speichern wird ein
+ * CreatedStreetRange-Ereignis ausgelöst.
+ */
 class CreateStreetRange extends AbstractCreateAction implements CreatesStreetRanges
 {
+    /**
+     * Gibt keine eigene Zielroute zurück.
+     *
+     * Straßenbereiche werden im Kontext des zugehörigen Pfarramts bearbeitet.
+     */
     public function redirectTo(): string
     {
         return '';

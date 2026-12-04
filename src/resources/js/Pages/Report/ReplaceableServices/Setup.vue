@@ -28,37 +28,38 @@
 
 <template>
     <admin-layout title="Zu vertretende Dienste für eine Person finden">
-        <template v-slot:navbar-left>
-            <save-button
+        <template #navbar-left>
+            <SaveButton
                 label="Erstellen"
                 title="Zu vertretende Dienste für eine Person finden"
                 @click="renderReport"
             />
-            <nav-button
+            <NavButton
                 title="Zur Übersicht der Diensten mit Möglichkeit zum Eintragen"
                 icon="mdi mdi-list"
                 class="ms-1"
                 @click="wizard"
-                >Direkt eintragen</nav-button
             >
+                Direkt eintragen
+            </NavButton>
         </template>
         <form
+            :key="myAction"
             method="post"
             :action="myAction"
             @submit.prevent="renderReport"
-            :key="myAction"
         >
-            <form-csrf-token />
-            <form-selectize
+            <FormCsrfToken />
+            <FormSelectize
+                v-model="myUser"
                 name="person"
                 label="Nach folgender Person suchen"
                 :options="users"
-                v-model="myUser"
             />
-            <form-date-range-picker
-                label="Dienste von"
+            <FormDateRangePicker
                 v-model:from="myStart"
                 v-model:to="myEnd"
+                label="Dienste von"
                 iso-date
             />
         </form>
@@ -66,27 +67,35 @@
 </template>
 
 <script>
-import SaveButton from '../../../components/Ui/buttons/SaveButton'
-import FormSelectize from '../../../components/Ui/forms/FormSelectize'
-import FormCsrfToken from '../../../components/Ui/forms/FormCsrfToken'
-import FormInput from '../../../components/Ui/forms/FormInput'
-import FormDateRangePicker from '../../../components/Ui/forms/FormDateRangePicker'
+import SaveButton from '../../../components/Ui/buttons/SaveButton.vue'
+import FormSelectize from '../../../components/Ui/forms/FormSelectize.vue'
+import FormCsrfToken from '../../../components/Ui/forms/FormCsrfToken.vue'
+import FormDateRangePicker from '../../../components/Ui/forms/FormDateRangePicker.vue'
 import NavButton from '../../../components/Ui/buttons/NavButton.vue'
 import { submitReportForm } from '../../../helpers/submitReportForm'
 export default {
     name: 'Setup',
-    props: ['users'],
     components: {
         NavButton,
         FormDateRangePicker,
-        FormInput,
         FormCsrfToken,
         FormSelectize,
         SaveButton,
     },
+    props: {
+        users: {
+            /** @type { import('vue').PropType<unknown[]> } */
+            type: Array,
+            required: true,
+        },
+    },
     data() {
+        const pageProps = /** @type {import('../../Inputs/Types/PageTypes').PageProps} */ (
+            /** @type {unknown} */ (this.$page.props)
+        )
+
         return {
-            myUser: this.$page.props.currentUser.data.id,
+            myUser: pageProps.currentUser.data.id,
             myStart: moment(),
             myEnd: moment().endOf('year'),
             myAction: route('reports.render', { report: 'replaceableServices' }),

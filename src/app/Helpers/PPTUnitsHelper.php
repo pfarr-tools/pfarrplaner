@@ -32,6 +32,13 @@ namespace App\Helpers;
 
 use PhpOffice\PhpSpreadsheet\Shared\Drawing;
 
+/**
+ * Rechnet Längen zwischen Präsentationseinheiten um und schätzt Textumbrüche auf Folien.
+ *
+ * Die Umrechnung läuft über EMU als Zwischeneinheit. Für die Textmessung werden nach Möglichkeit
+ * echte TTF-Schriftmaße verwendet; ohne GD/FreeType greifen konservative Näherungen, damit
+ * Exporte auch in eingeschränkten Umgebungen funktionieren.
+ */
 class PPTUnitsHelper
 {
     const UNIT_EMU = 'emu';
@@ -378,7 +385,7 @@ class PPTUnitsHelper
                 $candidates[] = $pos + 1;
             }
         }
-        if (! $candidates) {
+        if ($candidates === []) {
             foreach ($secondary as $p) {
                 $pos = mb_strrpos($text, $p);
                 if ($pos !== false) {
@@ -387,7 +394,7 @@ class PPTUnitsHelper
             }
         }
 
-        if (! $candidates) {
+        if ($candidates === []) {
             return null;
         }
 
@@ -398,7 +405,7 @@ class PPTUnitsHelper
         $len = mb_strlen($text);
         while ($splitPos < $len) {
             $ch = mb_substr($text, $splitPos, 1);
-            if (! preg_match('/\s/u', $ch)) {
+            if (preg_match('/\s/u', $ch) !== 1) {
                 break;
             }
             $splitPos++;

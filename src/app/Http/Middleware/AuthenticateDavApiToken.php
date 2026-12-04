@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Http\Middleware\Support\LegacyApiTokenRotation;
 use App\Models\People\User;
 use App\Services\ApiTokenAuthenticator;
 use Closure;
@@ -25,10 +26,12 @@ class AuthenticateDavApiToken
             : null;
 
         $tokenUser = ApiTokenAuthenticator::findUser($token);
-        if (! $user
-            || ! $tokenUser
+        if ($user === null
+            || $tokenUser === null
             || $tokenUser->getKey() !== $user->getKey()
-            || $user->two_factor_recovery_required_at) {
+            || (LegacyApiTokenRotation::matchesLegacyCredential($user, $token)
+                && LegacyApiTokenRotation::isRevoked($user))
+            || ($user->two_factor_recovery_required_at ?? '') !== '') {
             $appName = config('app.name');
 
             return response('Unauthorized', Response::HTTP_UNAUTHORIZED)

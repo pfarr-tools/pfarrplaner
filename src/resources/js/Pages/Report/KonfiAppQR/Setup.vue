@@ -28,8 +28,8 @@
 
 <template>
     <admin-layout title="QR-Codes für Gottesdienste erstellen">
-        <template v-slot:navbar-left>
-            <save-button
+        <template #navbar-left>
+            <SaveButton
                 label="Erstellen"
                 title="QR-Codes für Gottesdienste erstellen"
                 @click="renderReport"
@@ -40,52 +40,78 @@
             :action="route('reports.render', { report: 'konfiAppQR' })"
             @submit.prevent="renderReport"
         >
-            <form-csrf-token />
-            <form-selectize
+            <FormCsrfToken />
+            <FormSelectize
+                v-model="myCity"
                 name="city"
                 label="QR-Codes für folgende Kirchengemeinde erstellen"
-                v-model="myCity"
                 :options="cities"
             />
             <input
+                v-model="myCity"
                 type="hidden"
                 name="city"
-                v-model="myCity"
             />
-            <form-date-range-picker
-                label="Gottesdienste von"
+            <FormDateRangePicker
                 v-model:from="myStart"
                 v-model:to="myEnd"
+                label="Gottesdienste von"
                 iso-date
             />
-            <form-input
+            <FormInput
+                v-model="myCopies"
                 name="copies"
                 label="Anzahl Kopien pro QR-Code"
                 type="number"
-                v-model="myCopies"
             />
         </form>
     </admin-layout>
 </template>
 
 <script>
-import SaveButton from '../../../components/Ui/buttons/SaveButton'
-import FormSelectize from '../../../components/Ui/forms/FormSelectize'
-import FormCsrfToken from '../../../components/Ui/forms/FormCsrfToken'
-import FormInput from '../../../components/Ui/forms/FormInput'
-import FormDateRangePicker from '../../../components/Ui/forms/FormDateRangePicker'
+import SaveButton from '../../../components/Ui/buttons/SaveButton.vue'
+import FormSelectize from '../../../components/Ui/forms/FormSelectize.vue'
+import FormCsrfToken from '../../../components/Ui/forms/FormCsrfToken.vue'
+import FormInput from '../../../components/Ui/forms/FormInput.vue'
+import FormDateRangePicker from '../../../components/Ui/forms/FormDateRangePicker.vue'
 import { submitReportForm } from '../../../helpers/submitReportForm'
+/**
+ * Liefert ein leeres Array als Standardwert für Options-Properties.
+ *
+ * @returns {Array<unknown>} Ein neues, leeres Array.
+ */
+const emptyArrayDefault = () => []
+
+/**
+ * Kirchengemeinde in der Auswahlliste des QR-Code-Assistenten.
+ *
+ * @typedef {Object} SetupCity
+ * @property {number|string} id Kennung der Gemeinde.
+ */
+
 export default {
     name: 'Setup',
-    props: ['cities', 'start'],
     components: { FormDateRangePicker, FormInput, FormCsrfToken, FormSelectize, SaveButton },
+    props: {
+        cities: {
+            /** @type { import('vue').PropType<unknown[]> } */
+            type: Array,
+            default: emptyArrayDefault,
+        },
+        start: {
+            /** @type {import('vue').PropType<string | null>} */
+            type: String,
+            default: null,
+        },
+    },
     data() {
-        let myStart = moment()
-        let myEnd = moment().add(3, 'months')
-        let myCopies = 1
+        const myStart = moment()
+        const myEnd = moment().add(3, 'months')
+        const myCopies = 1
+        const cities = /** @type {SetupCity[]} */ (/** @type {unknown} */ (this.cities))
 
         return {
-            myCity: this.cities.length ? this.cities[0].id : null,
+            myCity: cities.length ? (cities[0]?.id ?? null) : null,
             myStart,
             myEnd,
             myCopies,

@@ -53,7 +53,7 @@ class Item extends Model
 
     protected $table = 'liturgy_items';
 
-    protected $fillable = ['liturgy_block_id', 'title', 'instructions', 'data_type', 'serialized_data', 'sortable'];
+    protected $fillable = ['liturgy_block_id', 'title', 'instructions', 'data_type', 'data', 'sortable'];
 
     protected const replacement = ['pastors' => 'P', 'organists' => 'O', 'sacristans' => 'M'];
 
@@ -101,7 +101,7 @@ class Item extends Model
     public function getDataAttribute(): array
     {
         $serialized = $this->attributes['serialized_data'] ?? '';
-        $data = is_string($serialized) ? unserialize($serialized) : false;
+        $data = is_string($serialized) ? @unserialize($serialized, ['allowed_classes' => false]) : false;
 
         /** @var array<string, mixed> $data */
         return is_array($data) ? $data : [];
@@ -141,7 +141,7 @@ class Item extends Model
             } else {
                 continue;
             }
-            if ((! $type) || (! $id)) {
+            if (! (bool) $type || ! (bool) $id) {
                 continue;
             }
             if (! is_string($id) && ! is_int($id)) {
@@ -203,7 +203,7 @@ class Item extends Model
         }
         $bible = new BibleText;
         $bibleText = [];
-        if ($reference) {
+        if ($reference !== '') {
             /** @var array{parsed: array<int, array<string, mixed>>} $parsedReference */
             $parsedReference = ReferenceParser::getInstance()->parse($reference);
             $bibleText = $bible->get($parsedReference);
@@ -216,7 +216,7 @@ class Item extends Model
                 $text .= $verse['verse'].' '.$verse['text'].' ';
             }
         }
-        $data['text'] = trim($text) ? trim($text).' ('.$reference.')' : '';
+        $data['text'] = trim($text) !== '' ? trim($text).' ('.$reference.')' : '';
         $this->data = $data;
     }
 

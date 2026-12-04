@@ -33,6 +33,12 @@ namespace App\Console\Commands\Skeleton;
 use Illuminate\Console\Concerns\CreatesMatchingTest;
 use Symfony\Component\Console\Attribute\AsCommand;
 
+/**
+ * Erzeugt aus einer Vorlage eine Action zum Löschen eines Modells.
+ *
+ * Der Generatorbefehl make:delete-action legt zusätzlich einen passenden
+ * Test an.
+ */
 #[AsCommand(name: 'make:delete-action')]
 class SkeletonDeleteActionCommand extends AbstractSkeletonBuilder
 {

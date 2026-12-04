@@ -41,6 +41,13 @@ use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
+/**
+ * Legt eine neue Kennzeichnung an.
+ *
+ * Die Anlege-Berechtigung wird geprüft, die Eingaben validiert und ein leerer
+ * Code aus dem Namen erzeugt. Nach dem Speichern wird ein CreatedTag-Ereignis
+ * ausgelöst.
+ */
 class CreateTag extends AbstractCreateAction implements CreatesTags
 {
     /**

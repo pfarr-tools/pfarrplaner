@@ -22,7 +22,9 @@ use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\URL;
+use Inertia\Testing\AssertableInertia as Assert;
 use Mockery;
+use Mockery\Expectation;
 use Tests\TestCase;
 
 /**
@@ -49,7 +51,7 @@ class PublicOfferingsFeatureTest extends TestCase
         $response = $this->get(URL::signedRoute('offerings.public', ['city' => $city]));
 
         $response->assertOk()
-            ->assertInertia(fn ($page) => $page
+            ->assertInertia(fn (Assert $page) => $page
                 ->component('Public/City/Offerings')
                 ->where('city.id', $city->id)
                 ->where('services.0.id', $service->id)
@@ -65,7 +67,7 @@ class PublicOfferingsFeatureTest extends TestCase
 
         $this->get(URL::signedRoute('offerings.public', ['city' => $city]))
             ->assertOk()
-            ->assertInertia(fn ($page) => $page->where('electronicSignatures', true));
+            ->assertInertia(fn (Assert $page) => $page->where('electronicSignatures', true));
     }
 
     /**
@@ -77,6 +79,34 @@ class PublicOfferingsFeatureTest extends TestCase
 
         $this->get(route('offerings.public', ['city' => $city]))
             ->assertForbidden();
+    }
+
+    /**
+     * An expired temporary signature cannot access the public page.
+     */
+    public function test_guest_cannot_view_the_page_with_an_expired_signature(): void
+    {
+        $city = City::factory()->create();
+        $expiredUrl = URL::temporarySignedRoute(
+            'offerings.public',
+            Carbon::now()->subMinute(),
+            ['city' => $city],
+        );
+
+        $this->get($expiredUrl)
+            ->assertForbidden();
+    }
+
+    /**
+     * A valid public offerings link can be reused by multiple visitors.
+     */
+    public function test_guest_can_reuse_a_valid_signature(): void
+    {
+        $city = City::factory()->create();
+        $signedUrl = URL::signedRoute('offerings.public', ['city' => $city]);
+
+        $this->get($signedUrl)->assertOk();
+        $this->get($signedUrl)->assertOk();
     }
 
     /**
@@ -94,7 +124,7 @@ class PublicOfferingsFeatureTest extends TestCase
         $response = $this->get(URL::signedRoute('offerings.public', ['city' => $city]));
 
         $response->assertOk()
-            ->assertInertia(fn ($page) => $page
+            ->assertInertia(fn (Assert $page) => $page
                 ->where('services.0.id', $service->id)
                 ->where('fallback', true));
     }
@@ -125,7 +155,7 @@ class PublicOfferingsFeatureTest extends TestCase
         $response = $this->get(URL::signedRoute('offerings.public', ['city' => $city]));
 
         $response->assertOk()
-            ->assertInertia(fn ($page) => $page
+            ->assertInertia(fn (Assert $page) => $page
                 ->where('services.0.id', $todayService->id)
                 ->where('nearbyServices.0.id', $nearbyService->id)
                 ->has('nearbyServices', 1)
@@ -219,14 +249,17 @@ class PublicOfferingsFeatureTest extends TestCase
             'offering_amount' => '',
         ]);
         $finalizer = Mockery::mock(OfferingSettlementFinalizer::class);
-        $finalizer->expects('finalize')
+        /** @var Expectation $expectation */
+        $expectation = $finalizer->expects('finalize');
+        $expectation
             ->once()
             ->withArgs(static function (Service $actualService, array $signatures) use ($service): bool {
+                /** @var array<int, array{name: string, image: string}> $signatures */
                 return $actualService->is($service)
                     && $signatures[0]['name'] === 'Anna'
                     && $signatures[1]['name'] === 'Bernd';
             })
-            ->andReturn(OfferingSettlement::make(['status' => 'finalized']));
+            ->andReturn(new OfferingSettlement(['status' => 'finalized']));
         $this->app->instance(OfferingSettlementFinalizer::class, $finalizer);
 
         $this->post(URL::signedRoute('offerings.save', ['city' => $city]), [
@@ -274,7 +307,7 @@ class PublicOfferingsFeatureTest extends TestCase
         ]);
 
         $this->get(URL::signedRoute('offerings.public', ['city' => $city]))
-            ->assertInertia(fn ($page) => $page->has('services', 0));
+            ->assertInertia(fn (Assert $page) => $page->has('services', 0));
 
         $this->post(URL::signedRoute('offerings.save', ['city' => $city]), [
             'service_id' => $service->id,
@@ -307,8 +340,11 @@ class PublicOfferingsFeatureTest extends TestCase
         ])->assertRedirect();
 
         Mail::assertQueued(OfferingCertificateMail::class, function (OfferingCertificateMail $mail): bool {
-            return $mail->from[0]['address'] === 'configured@example.test'
-                && $mail->from[0]['name'] === 'Configured Sender';
+            /** @var array<int, array{address: string, name: string}> $from */
+            $from = $mail->from;
+
+            return $from[0]['address'] === 'configured@example.test'
+                && $from[0]['name'] === 'Configured Sender';
         });
     }
 }

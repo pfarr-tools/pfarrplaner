@@ -39,6 +39,7 @@ namespace App\Traits;
 
 use App\Models\Comment;
 use App\Models\People\User;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Support\Facades\Auth;
 
@@ -82,7 +83,7 @@ trait HasCommentsTrait
     public function commentsForUser(User $user)
     {
         return $this->comments()->where(
-            function ($query) use ($user) {
+            function (Builder $query) use ($user): void {
                 $query->where('private', 0);
                 $query->orWhere('user_id', $user->id);
             }

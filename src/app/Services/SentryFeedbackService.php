@@ -18,6 +18,14 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
+/**
+ * Übermittelt Rückmeldungen zu einem Fehlerereignis an Sentry.
+ *
+ * Der Dienst baut den user-feedback-Endpunkt aus der Konfiguration, sendet
+ * Name, E-Mail-Adresse und Kommentar und protokolliert eine Warnung, wenn die
+ * Konfiguration unvollständig ist. Bei fehlender Konfiguration wird false
+ * zurückgegeben, ohne eine Ausnahme zu werfen.
+ */
 class SentryFeedbackService
 {
     /**
@@ -58,7 +66,7 @@ class SentryFeedbackService
                 'name' => $name,
                 'email' => $email,
                 'comments' => $comments,
-            ], static fn ($value) => $value !== null && $value !== ''));
+            ], static fn (mixed $value): bool => $value !== null && $value !== ''));
         } catch (Throwable $exception) {
             Log::warning('Sentry user feedback request failed.', [
                 'event_id' => $eventId,

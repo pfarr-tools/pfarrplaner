@@ -35,14 +35,15 @@ use App\Models\Places\City;
 use App\Models\Service;
 use App\Services\FileNameService;
 use App\Services\LiturgyService;
+use App\Support\SpreadsheetFormulaSanitizer;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
+use PhpOffice\PhpSpreadsheet\Exception;
 use PhpOffice\PhpSpreadsheet\Worksheet\PageSetup;
-use PhpOffice\PhpSpreadsheet\Writer\Exception;
 use PhpOffice\PhpWord\Shared\Converter;
 
 /**
@@ -84,7 +85,6 @@ class EKDStatsReport extends AbstractExcelDocumentReport
     /**
      * @return string|void
      *
-     * @throws \PhpOffice\PhpSpreadsheet\Exception
      * @throws Exception
      */
     public function render(Request $request)
@@ -156,8 +156,7 @@ class EKDStatsReport extends AbstractExcelDocumentReport
             ->whereIn(DB::raw('DATE(date)'), $weekdays)
             ->whereHas('pastors')
             ->get()
-            ->groupBy(function ($item) {
-                /** @var Service $item */
+            ->groupBy(function (Service $item): string {
                 $location = $item->locationTextWithCity;
 
                 return is_scalar($location) ? (string) $location : '';
@@ -225,28 +224,28 @@ class EKDStatsReport extends AbstractExcelDocumentReport
 
         // content rows
         $sheet->getStyle('A1')->getFont()->setBold(true)->setSize(16);
-        $sheet->setCellValue('A1', 'Statistikdaten für '.$data['year']);
+        $sheet->setCellValue('A1', SpreadsheetFormulaSanitizer::escapeFormulaInCell('Statistikdaten für '.$data['year']));
 
         $sheet->getStyle('A3')->getFont()->setBold(true);
-        $sheet->setCellValue('A3', 'Gottesdienste an Sonn- und Feiertagen');
-        $sheet->setCellValue('B3', $ctSundays);
+        $sheet->setCellValue('A3', SpreadsheetFormulaSanitizer::escapeFormulaInCell('Gottesdienste an Sonn- und Feiertagen'));
+        $sheet->setCellValue('B3', SpreadsheetFormulaSanitizer::escapeFormulaInCell($ctSundays));
 
         $sheet->getStyle('A4')->getFont()->setBold(true);
-        $sheet->setCellValue('A4', 'Gottesdienste an Werktagen');
-        $sheet->setCellValue('B4', $ctWeekdays);
+        $sheet->setCellValue('A4', SpreadsheetFormulaSanitizer::escapeFormulaInCell('Gottesdienste an Werktagen'));
+        $sheet->setCellValue('B4', SpreadsheetFormulaSanitizer::escapeFormulaInCell($ctWeekdays));
 
         $row = 6;
         foreach ($weekdayServices as $location => $services) {
-            $sheet->setCellValue('A'.$row, '--> '.$location);
-            $sheet->setCellValue('B'.$row, count($services));
+            $sheet->setCellValue('A'.$row, SpreadsheetFormulaSanitizer::escapeFormulaInCell('--> '.$location));
+            $sheet->setCellValue('B'.$row, SpreadsheetFormulaSanitizer::escapeFormulaInCell(count($services)));
             $row++;
 
             /** @var Service $service */
             foreach ($services as $service) {
                 $sheet->getStyle('C'.$row)->getFont()->setSize(8);
-                $sheet->setCellValue('C'.$row, $service->trueDate()->setTimezone('Europe/Berlin')->format('d.m.Y H:i'));
+                $sheet->setCellValue('C'.$row, SpreadsheetFormulaSanitizer::escapeFormulaInCell($service->trueDate()->setTimezone('Europe/Berlin')->format('d.m.Y H:i')));
                 $sheet->getStyle('D'.$row)->getFont()->setSize(8);
-                $sheet->setCellValue('D'.$row, $service->titleText(false));
+                $sheet->setCellValue('D'.$row, SpreadsheetFormulaSanitizer::escapeFormulaInCell($service->titleText(false)));
                 $row++;
             }
 
@@ -254,18 +253,18 @@ class EKDStatsReport extends AbstractExcelDocumentReport
         }
 
         $sheet->getStyle("A{$row}")->getFont()->setBold(true);
-        $sheet->setCellValue("A{$row}", 'Gottesdienste am 24.12.');
-        $sheet->setCellValue("B{$row}", $ctChristmasEve);
+        $sheet->setCellValue("A{$row}", SpreadsheetFormulaSanitizer::escapeFormulaInCell('Gottesdienste am 24.12.'));
+        $sheet->setCellValue("B{$row}", SpreadsheetFormulaSanitizer::escapeFormulaInCell($ctChristmasEve));
         $row += 2;
 
         $sheet->getStyle("A{$row}")->getFont()->setBold(true);
-        $sheet->setCellValue("A{$row}", 'Zusätzlich online verfügbare Gottesdienste');
-        $sheet->setCellValue("B{$row}", $ctOnline);
+        $sheet->setCellValue("A{$row}", SpreadsheetFormulaSanitizer::escapeFormulaInCell('Zusätzlich online verfügbare Gottesdienste'));
+        $sheet->setCellValue("B{$row}", SpreadsheetFormulaSanitizer::escapeFormulaInCell($ctOnline));
         $row += 2;
 
         $sheet->getStyle("A{$row}")->getFont()->setBold(true);
-        $sheet->setCellValue("A{$row}", 'Abendmahlsgottesdienste');
-        $sheet->setCellValue("B{$row}", $ctEucharist);
+        $sheet->setCellValue("A{$row}", SpreadsheetFormulaSanitizer::escapeFormulaInCell('Abendmahlsgottesdienste'));
+        $sheet->setCellValue("B{$row}", SpreadsheetFormulaSanitizer::escapeFormulaInCell($ctEucharist));
         $row += 2;
 
         // output

@@ -14,6 +14,7 @@
 namespace Tests\Browser\Stage2;
 
 use App\Models\Places\City;
+use Closure;
 use Laravel\Dusk\Browser;
 use Tests\AbstractPageLoadTest;
 use Tests\Browser\Pages\CalendarPage;
@@ -21,6 +22,21 @@ use Tests\Browser\Pages\CalendarPage;
 class CalendarFeatureTest extends AbstractPageLoadTest
 {
     protected City $city;
+
+    /**
+     * Run a Dusk browser callback immediately.
+     *
+     * The callback is invoked right away, so WebDriver timeouts surface as
+     * failures of the calling test instead of inside a deferred callable.
+     *
+     * @param  Closure(Browser): mixed  $callback  Browser interactions to perform.
+     *
+     * @param-immediately-invoked-callable $callback
+     */
+    private function browseImmediately(Closure $callback): void
+    {
+        $this->browse($callback);
+    }
 
     protected function setUp(): void
     {
@@ -31,7 +47,7 @@ class CalendarFeatureTest extends AbstractPageLoadTest
 
     public function test_calendar_renders_without_error(): void
     {
-        $this->browse(function (Browser $browser) {
+        $this->browseImmediately(function (Browser $browser) {
             $browser->loginAs($this->superAdminUser, 'web')
                 ->visit(new CalendarPage(2025, 1))
                 ->assertDontSee('500')
@@ -41,7 +57,7 @@ class CalendarFeatureTest extends AbstractPageLoadTest
 
     public function test_prev_month_button_navigates(): void
     {
-        $this->browse(function (Browser $browser) {
+        $this->browseImmediately(function (Browser $browser) {
             $browser->loginAs($this->superAdminUser, 'web')
                 ->visit(new CalendarPage(2025, 6))
                 ->waitFor('.mdi-chevron-left', 10)
@@ -54,7 +70,7 @@ class CalendarFeatureTest extends AbstractPageLoadTest
 
     public function test_next_month_button_navigates(): void
     {
-        $this->browse(function (Browser $browser) {
+        $this->browseImmediately(function (Browser $browser) {
             $browser->loginAs($this->superAdminUser, 'web')
                 ->visit(new CalendarPage(2025, 6))
                 ->waitFor('.mdi-chevron-right', 10)
@@ -67,7 +83,7 @@ class CalendarFeatureTest extends AbstractPageLoadTest
 
     public function test_month_dropdown_shows_month_names(): void
     {
-        $this->browse(function (Browser $browser) {
+        $this->browseImmediately(function (Browser $browser) {
             $browser->loginAs($this->superAdminUser, 'web')
                 ->visit(new CalendarPage(2025, 6))
                 ->waitFor('#app', 10)

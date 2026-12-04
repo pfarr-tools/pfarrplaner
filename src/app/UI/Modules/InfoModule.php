@@ -30,6 +30,12 @@
 
 namespace App\UI\Modules;
 
+/**
+ * UI-Modul für die Information über Pfarrplaner.
+ *
+ * Der Menütitel wird aus dem konfigurierten Anwendungsnamen gebildet, damit
+ * Installationen mit eigenem Namen ihn wiedererkennen.
+ */
 class InfoModule extends AbstractModule
 {
     protected $title = 'Über Pfarrplaner';
@@ -38,6 +44,12 @@ class InfoModule extends AbstractModule
 
     protected $defaultRoute = 'about';
 
+    /**
+     * Bildet den Modultitel aus dem konfigurierten Anwendungsnamen.
+     *
+     * @param  array<string, mixed>  $config  Modulkonfiguration.
+     * @return void
+     */
     public function __construct(array $config)
     {
         parent::__construct($config);
@@ -45,6 +57,14 @@ class InfoModule extends AbstractModule
         $this->title = 'Über '.(is_string($appName) ? $appName : '');
     }
 
+    /**
+     * Ergänzt die Menüeinträge um die Über-Seite.
+     *
+     * Der Titel enthält den konfigurierten Anwendungsnamen.
+     *
+     * @param  array<int|string, mixed>  $items  Bereits vorhandene Menüeinträge.
+     * @return array<int|string, mixed> Erweiterte Menüeinträge.
+     */
     public function addItems(array $items): array
     {
         $appName = config('app.name');

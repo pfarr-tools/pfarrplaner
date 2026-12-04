@@ -33,6 +33,12 @@ namespace App\Console\Commands\Skeleton;
 use Illuminate\Console\Concerns\CreatesMatchingTest;
 use Symfony\Component\Console\Attribute\AsCommand;
 
+/**
+ * Erzeugt aus einer Vorlage ein Ereignis für einen abgeschlossenen Lösch-Vorgang.
+ *
+ * Der Generatorbefehl make:delete-event legt die Klasse unter Models ab und
+ * erzeugt zusätzlich einen passenden Test.
+ */
 #[AsCommand(name: 'make:delete-event')]
 class SkeletonDeleteEventCommand extends AbstractSkeletonBuilder
 {

@@ -34,6 +34,13 @@ use Illuminate\Console\Command;
 use Illuminate\Console\ConfirmableTrait;
 use Illuminate\Encryption\Encrypter;
 
+/**
+ * Erzeugt den Schlüssel für die Verschlüsselung von Datenbankfeldern.
+ *
+ * Der Schlüssel wird mit --show nur angezeigt oder sonst in die
+ * Umgebungsdatei geschrieben und in die laufende Konfiguration übernommen.
+ * Bestehende Schlüssel werden nur nach ausdrücklicher Bestätigung ersetzt.
+ */
 class GenerateDatabaseKey extends Command
 {
     use ConfirmableTrait;
@@ -136,12 +143,10 @@ class GenerateDatabaseKey extends Command
     protected function writeNewEnvironmentFileWith($key)
     {
         $environmentFilePath = $this->laravel->environmentFilePath();
-        $contents = file_get_contents($environmentFilePath);
-        if ($contents === false) {
-            $contents = '';
-        }
+        $rawContents = file_get_contents($environmentFilePath);
+        $contents = is_string($rawContents) ? $rawContents : '';
 
-        if ($this->environmentFileWithExists()) {
+        if ($this->environmentFileWithExists() !== false) {
             file_put_contents($environmentFilePath, preg_replace(
                 $this->keyReplacementPattern(),
                 'DATABASE_KEY='.$key,

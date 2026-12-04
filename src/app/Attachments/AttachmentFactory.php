@@ -47,7 +47,7 @@ class AttachmentFactory
      */
     public static function getList(string $type): array|Collection
     {
-        if (! in_array($type, ['baptism', 'funeral', 'wedding'])) {
+        if (! in_array($type, ['baptism', 'funeral', 'wedding'], true)) {
             return [];
         }
 
@@ -79,10 +79,10 @@ class AttachmentFactory
     public static function get(string $type, string $key, int|string $id): ?AbstractAttachment
     {
         /** @var array{key: string, class: class-string<AbstractAttachment>}|null $item Gefundenes Attachment-Metadatum. */
-        $item = collect(static::getList($type))->first(function ($item) use ($key) {
+        $item = collect(static::getList($type))->first(function (mixed $item) use ($key) {
             return is_array($item) && ($item['key'] ?? null) == $key;
         });
-        if (! $item) {
+        if ($item === null) {
             return null;
         }
 

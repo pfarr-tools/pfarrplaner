@@ -74,7 +74,9 @@ class AttachmentUnitTest extends AbstractSimpleModelUnitTest
         $funeral = Funeral::factory()->for(Service::factory(), 'service')->create();
         $this->assertCount(1, Funeral::all());
         $funeral->attachments()->create(['title' => 'cool title', 'file' => 'file.txt']);
-        $this->assertCount(1, Funeral::first()->attachments);
+        /** @var Funeral $savedFuneral Reloaded funeral with its attachments. */
+        $savedFuneral = Funeral::first();
+        $this->assertCount(1, $savedFuneral->attachments);
     }
 
     public function test_attachment_update_route_exists(): void

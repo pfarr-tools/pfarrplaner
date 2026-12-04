@@ -38,6 +38,11 @@ class ServiceGroupFactory extends Factory
 {
     protected $model = ServiceGroup::class;
 
+    /**
+     * Erzeugt eine Gottesdienstgruppe mit einem aus drei zufälligen Wörtern gebildeten Namen.
+     *
+     * @return array<string, mixed> Attribute für eine Gottesdienstgruppe
+     */
     public function definition()
     {
         return [

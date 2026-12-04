@@ -28,8 +28,8 @@
 
 <template>
     <admin-layout title="Dienstplan für einzelne Dienste erstellen">
-        <template v-slot:navbar-left>
-            <save-button
+        <template #navbar-left>
+            <SaveButton
                 label="Erstellen"
                 title="Dienstplan für einzelne Dienste erstellen"
                 @click="renderReport"
@@ -40,59 +40,76 @@
             :action="route('reports.render', { report: 'singleMinistry' })"
             @submit.prevent="renderReport"
         >
-            <form-csrf-token />
-            <city-location-filter
-                :cities="cities"
-                :locations="locations"
+            <FormCsrfToken />
+            <CityLocationFilter
+                v-model:city-model-value="myCities"
+                v-model:location-model-value="myLocations"
+                :cities="filterCities"
+                :locations="filterLocations"
                 city-label="Plan für folgende Kirchengemeinden erstellen"
                 location-label="Auf folgende Orte beschränken"
                 location-placeholder="Leer lassen für alle Orte"
-                v-model:city-model-value="myCities"
-                v-model:location-model-value="myLocations"
             />
-            <form-selectize
+            <FormSelectize
+                v-model="mySelectedMinistries"
                 name="ministries[]"
                 label="Dienste"
                 :options="myMinistries"
-                v-model="mySelectedMinistries"
                 multiple
             />
-            <form-date-range-picker
-                label="Gottesdienste von"
+            <FormDateRangePicker
                 v-model:from="myStart"
                 v-model:to="myEnd"
+                label="Gottesdienste von"
                 iso-date
             />
-            <form-radio-group
+            <FormRadioGroup
+                v-model="myFileFormat"
                 name="file_format"
                 label="Dateiformat"
-                v-model="myFileFormat"
                 :items="{
                     pdf: 'PDF-Datei',
                     xlsx: 'Microsoft Excel-Tabelle',
                 }"
             />
-            <form-check
+            <FormCheck
+                v-model="includeHeader"
                 name="includeHeader"
                 label="Überschriftenblock mit ausgeben"
-                v-model="includeHeader"
             />
         </form>
     </admin-layout>
 </template>
 
 <script>
-import SaveButton from '../../../components/Ui/buttons/SaveButton'
-import FormSelectize from '../../../components/Ui/forms/FormSelectize'
-import FormCsrfToken from '../../../components/Ui/forms/FormCsrfToken'
-import FormDateRangePicker from '../../../components/Ui/forms/FormDateRangePicker'
+import SaveButton from '../../../components/Ui/buttons/SaveButton.vue'
+import FormSelectize from '../../../components/Ui/forms/FormSelectize.vue'
+import FormCsrfToken from '../../../components/Ui/forms/FormCsrfToken.vue'
+import FormDateRangePicker from '../../../components/Ui/forms/FormDateRangePicker.vue'
 import FormRadioGroup from '../../../components/Ui/forms/FormRadioGroup.vue'
 import FormCheck from '../../../components/Ui/forms/FormCheck.vue'
 import CityLocationFilter from '../../../components/Reports/CityLocationFilter.vue'
 import { submitReportForm } from '../../../helpers/submitReportForm'
+/**
+ * Liefert ein leeres Array als Standardwert für Options-Properties.
+ *
+ * @returns {Array<unknown>} Ein neues, leeres Array.
+ */
+const emptyArrayDefault = () => []
+
+/**
+ * Liefert ein leeres Objekt als Standardwert für Options-Properties.
+ *
+ * @returns {Object} Ein neues, leeres Objekt.
+ */
+const emptyObjectDefault = () => ({})
+
+/** @typedef {string | number} FilterValue */
+/** @typedef {{ id?: FilterValue, city_id?: FilterValue, [key: string]: unknown }} FilterLocation */
+/** @typedef {{ id: FilterValue, [key: string]: unknown }} CityOption */
+
 export default {
     name: 'Setup',
-    props: ['cities', 'locations', 'ministries'],
     components: {
         CityLocationFilter,
         FormCheck,
@@ -102,23 +119,64 @@ export default {
         FormSelectize,
         SaveButton,
     },
+    props: {
+        cities: {
+            /** @type { import('vue').PropType<unknown[]> } */
+            type: Array,
+            default: emptyArrayDefault,
+        },
+        locations: {
+            /** @type { import('vue').PropType<unknown[]> } */
+            type: Array,
+            default: emptyArrayDefault,
+        },
+        ministries: {
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
+            type: Object,
+            default: emptyObjectDefault,
+        },
+    },
     data() {
-        let myMinistries = []
-        for (let key in this.ministries) {
+        const myMinistries = []
+        for (const key in this.ministries) {
             myMinistries.push({ id: key, name: this.ministries[key] })
         }
 
+        const cities = /** @type {CityOption[]} */ (/** @type {unknown} */ (this.cities))
+
+        const pageProps = /** @type {import('../../Inputs/Types/PageTypes').PageProps} */ (
+            /** @type {unknown} */ (this.$page.props)
+        )
+
         return {
-            myUser: this.$page.props.currentUser.data.id,
+            myUser: pageProps.currentUser.data.id,
             myStart: moment(),
             myEnd: moment().endOf('year'),
             myMinistries,
             mySelectedMinistries: ['P'],
-            myCities: this.cities.length > 0 ? [this.cities[0].id] : [],
+            myCities: cities.length > 0 && cities[0] ? [cities[0].id] : [],
             myLocations: [],
             myFileFormat: 'pdf',
             includeHeader: true,
         }
+    },
+    computed: {
+        /**
+         * Liefert die Kirchengemeinden in der vom Filter erwarteten Struktur.
+         *
+         * @returns {FilterValue[]} Kennungen der Kirchengemeinden.
+         */
+        filterCities() {
+            return /** @type {FilterValue[]} */ (/** @type {unknown} */ (this.cities))
+        },
+        /**
+         * Liefert die Orte in der vom Filter erwarteten Struktur.
+         *
+         * @returns {FilterLocation[]} Orte mit ihren Kennungen.
+         */
+        filterLocations() {
+            return /** @type {FilterLocation[]} */ (/** @type {unknown} */ (this.locations))
+        },
     },
     methods: {
         renderReport() {

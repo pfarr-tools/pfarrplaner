@@ -17,56 +17,84 @@ RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates
 ENV LANG=de_DE.UTF-8 LANGUAGE=de_DE:de LC_ALL=de_DE.UTF-8 TZ=Europe/Berlin
 WORKDIR /var/www/html
 COPY src/ /var/www/html/
-RUN composer install --no-interaction --prefer-dist --no-scripts \
- && cp -a vendor /opt/pfarrplaner-vendor \
- && npm install \
+RUN PUPPETEER_SKIP_DOWNLOAD=1 PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm install \
  && rm -f public/hot \
  && mkdir -p storage/logs storage/framework/cache storage/framework/sessions storage/framework/views bootstrap/cache \
- && chmod -R 775 storage bootstrap/cache
+ && chmod -R u+rwX,g+rwX,o-rwx storage bootstrap/cache
 RUN printf '%s\n' \
   '#!/bin/sh' \
   'set -eu' \
   'mkdir -p /var/www/html/vendor' \
+  'vendor_source="${PFARRPLANER_VENDOR_SOURCE:-/opt/pfarrplaner-vendor}"' \
   'composer_lock_hash="$(sha256sum /var/www/html/composer.lock | awk '\''{print $1}'\'')"' \
   '( flock 9' \
-  '  if [ ! -f /var/www/html/vendor/autoload.php ]; then' \
-  '    cp -a /opt/pfarrplaner-vendor/. /var/www/html/vendor/' \
+  '  if [ ! -f /var/www/html/vendor/autoload.php ] && [ -d "$vendor_source" ]; then' \
+  '    cp -a "$vendor_source"/. /var/www/html/vendor/' \
   '  fi' \
   '  installed_lock_hash=""' \
   '  if [ -f /var/www/html/vendor/.composer-lock.sha256 ]; then' \
   '    installed_lock_hash="$(cat /var/www/html/vendor/.composer-lock.sha256)"' \
   '  fi' \
   '  if [ "$installed_lock_hash" != "$composer_lock_hash" ]; then' \
-  '    composer install --no-interaction --prefer-dist --no-scripts --no-progress' \
+  '    if [ "${PFARRPLANER_COMPOSER_NO_DEV:-0}" = "1" ]; then' \
+  '      composer install --no-interaction --prefer-dist --no-scripts --no-progress --no-dev' \
+  '    else' \
+  '      composer install --no-interaction --prefer-dist --no-scripts --no-progress' \
+  '    fi' \
   '    printf '\''%s\\n'\'' "$composer_lock_hash" > /var/www/html/vendor/.composer-lock.sha256' \
   '  fi' \
   ') 9>/var/www/html/vendor/.composer-sync.lock' \
   'mkdir -p /var/www/html/storage/logs /var/www/html/storage/framework/cache /var/www/html/storage/framework/sessions /var/www/html/storage/framework/views /var/www/html/bootstrap/cache /var/backups/pfarrplaner' \
-  'chown -R www-data:www-data /var/www/html/storage/framework /var/www/html/storage/logs /var/www/html/bootstrap/cache' \
-  'chmod -R a+rwX /var/www/html/storage /var/www/html/bootstrap/cache /var/backups/pfarrplaner' \
+  'chown -R www-data:www-data /var/www/html/storage /var/www/html/bootstrap/cache /var/backups/pfarrplaner' \
+  'chmod -R u+rwX,g+rwX,o-rwx /var/www/html/storage /var/www/html/bootstrap/cache /var/backups/pfarrplaner' \
   'touch /var/www/html/storage/logs/query.log' \
-  'chmod 666 /var/www/html/storage/logs/query.log' \
+  'chmod 660 /var/www/html/storage/logs/query.log' \
   '(cd /var/www/html && php artisan config:clear >/dev/null 2>&1 || true)' \
   '(cd /var/www/html && php artisan permission:cache-reset >/dev/null 2>&1)' \
   'exec "$@"' \
   > /usr/local/bin/pfarrplaner-app-entrypoint \
  && chmod +x /usr/local/bin/pfarrplaner-app-entrypoint
 
+# Entwicklungsabhängigkeiten bleiben ausschließlich in diesem und dem
+# Entwicklungsimage; das Produktionsimage wird aus `base` separat aufgebaut.
+FROM base AS development-vendor
+RUN composer install --no-interaction --prefer-dist --no-scripts \
+ && cp -a vendor /opt/pfarrplaner-vendor
+
 FROM base AS development
-RUN printf '#!/bin/sh\nexec php-fpm8.4 -t\n' > /usr/local/bin/php-fpm-healthcheck && chmod +x /usr/local/bin/php-fpm-healthcheck
+COPY --from=development-vendor /var/www/html/vendor /var/www/html/vendor
+COPY --from=development-vendor /opt/pfarrplaner-vendor /opt/pfarrplaner-vendor
+ENV PFARRPLANER_VENDOR_SOURCE=/opt/pfarrplaner-vendor PFARRPLANER_COMPOSER_NO_DEV=0
+RUN apt-get update && apt-get install -y --no-install-recommends php8.4-pcov qpdf \
+ && rm -rf /var/lib/apt/lists/* \
+ && printf '#!/bin/sh\nexec php-fpm8.4 -t\n' > /usr/local/bin/php-fpm-healthcheck \
+ && chmod +x /usr/local/bin/php-fpm-healthcheck
 CMD ["php-fpm8.4", "-F"]
 
 FROM base AS production
-RUN apt-get update && apt-get install -y --no-install-recommends php8.4-swoole \
+ENV PFARRPLANER_VENDOR_SOURCE=/opt/pfarrplaner-vendor-production PFARRPLANER_COMPOSER_NO_DEV=1
+RUN composer install --no-interaction --prefer-dist --no-scripts --no-dev \
+ && composer dump-autoload --optimize --no-dev \
+ && composer_lock_hash="$(sha256sum composer.lock | awk '{print $1}')" \
+ && printf '%s\n' "$composer_lock_hash" > vendor/.composer-lock.sha256 \
+ && apt-get update && apt-get upgrade -y \
+ && apt-get install -y --no-install-recommends php8.4-swoole \
  && rm -rf /var/lib/apt/lists/*
-RUN npm run build && composer dump-autoload --optimize
+RUN npm run build \
+ && rm -rf node_modules /root/.npm \
+ && apt-get purge -y nodejs \
+ && apt-get autoremove -y --purge \
+ && rm -rf /var/lib/apt/lists/*
 RUN printf '#!/bin/sh\nexec php-fpm8.4 -t\n' > /usr/local/bin/php-fpm-healthcheck && chmod +x /usr/local/bin/php-fpm-healthcheck
 CMD ["php-fpm8.4", "-F"]
 
 FROM node:22-bookworm-slim AS node
 WORKDIR /app
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends procps \
+ && rm -rf /var/lib/apt/lists/*
 COPY src/package*.json /app/
-RUN npm ci \
+RUN PUPPETEER_SKIP_DOWNLOAD=1 PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm ci \
  && cp -a node_modules /opt/pfarrplaner-node-modules
 RUN printf '%s\n' \
   '#!/bin/sh' \

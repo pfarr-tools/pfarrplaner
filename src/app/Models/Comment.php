@@ -102,6 +102,14 @@ class Comment extends AbstractModel
         return $this->belongsTo(User::class);
     }
 
+    /**
+     * Liefert den Kommentartext als Anzeigebezeichnung.
+     *
+     * Nicht-textuelle Werte werden verworfen, damit die Bezeichnung immer eine
+     * Zeichenkette ist.
+     *
+     * @return string Kommentartext oder leere Zeichenkette.
+     */
     public function getLabelAttribute(): string
     {
         $body = $this->body ?? '';

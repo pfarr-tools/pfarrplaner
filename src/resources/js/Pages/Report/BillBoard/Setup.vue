@@ -28,8 +28,8 @@
 
 <template>
     <admin-layout title="Kirchliche Nachrichten erstellen">
-        <template v-slot:navbar-left>
-            <save-button
+        <template #navbar-left>
+            <SaveButton
                 label="Erstellen"
                 title="Kirchliche Nachrichten erstellen"
                 @click="renderReport"
@@ -40,45 +40,45 @@
             :action="route('reports.render', { report: 'billBoard' })"
             @submit.prevent="renderReport"
         >
-            <form-csrf-token />
-            <form-selectize
+            <FormCsrfToken />
+            <FormSelectize
+                v-model="myCities"
                 name="cities[]"
                 label="Kirchliche Nachrichten für folgende Kirchengemeinden erstellen"
-                v-model="myCities"
-                @input="setParishes"
                 multiple
                 :options="cities"
+                @input="setParishes"
             />
-            <form-check
+            <FormCheck
+                v-model="printHeaders"
                 name="printHeaders"
                 label="Kopfzeilen drucken"
-                v-model="printHeaders"
             />
-            <form-input
+            <FormInput
+                v-model="altCity"
                 name="altCity"
                 label="Alternative Ortsbezeichnung"
-                v-model="altCity"
             />
-            <form-date-picker
+            <FormDatePicker
+                v-model="myStart"
                 name="start"
                 label="Gottesdienste ab"
-                v-model="myStart"
                 iso-date
             />
-            <form-selectize
+            <FormSelectize
+                :key="'parish_' + cityUpdated"
+                v-model="myParishes"
                 name="parishes[]"
                 label="Folgende Pfarrämter mit einbeziehen"
-                v-model="myParishes"
-                :key="'parish_' + cityUpdated"
-                @input="setPastors"
                 :options="availableParishes"
                 multiple
+                @input="setPastors"
             />
-            <people-select
+            <PeopleSelect
+                :key="'pastors_' + parishUpdated"
+                v-model="myPastors"
                 name="pastors[]"
                 label="Urlaub für folgende Pfarrer:innen mit einbeziehen"
-                v-model="myPastors"
-                :key="'pastors_' + parishUpdated"
                 :allow-create="false"
                 :people="availablePastors"
                 multiple
@@ -88,17 +88,28 @@
 </template>
 
 <script>
-import SaveButton from '../../../components/Ui/buttons/SaveButton'
-import FormSelectize from '../../../components/Ui/forms/FormSelectize'
-import FormCsrfToken from '../../../components/Ui/forms/FormCsrfToken'
-import FormInput from '../../../components/Ui/forms/FormInput'
-import FormDatePicker from '../../../components/Ui/forms/FormDatePicker'
-import FormCheck from '../../../components/Ui/forms/FormCheck'
+import SaveButton from '../../../components/Ui/buttons/SaveButton.vue'
+import FormSelectize from '../../../components/Ui/forms/FormSelectize.vue'
+import FormCsrfToken from '../../../components/Ui/forms/FormCsrfToken.vue'
+import FormInput from '../../../components/Ui/forms/FormInput.vue'
+import FormDatePicker from '../../../components/Ui/forms/FormDatePicker.vue'
+import FormCheck from '../../../components/Ui/forms/FormCheck.vue'
 import PeopleSelect from '../../../components/Ui/elements/PeopleSelect.vue'
 import { submitReportForm } from '../../../helpers/submitReportForm'
+/**
+ * Gespeicherte Voreinstellungen des Pfarrhausbretts.
+ *
+ * @typedef {{
+ *   cities: number[],
+ *   parishes: number[],
+ *   pastors: number[],
+ *   altCity: string,
+ *   printHeaders: boolean
+ * }} BillBoardPreset
+ */
+
 export default {
     name: 'Setup',
-    props: ['cities', 'parishes'],
     components: {
         PeopleSelect,
         FormCheck,
@@ -108,22 +119,27 @@ export default {
         FormSelectize,
         SaveButton,
     },
-    computed: {
-        availableParishes() {
-            let p = []
-            this.myCities.forEach((city) => (p = p.concat(this.parishes[city])))
-            return p
+    props: {
+        cities: {
+            /** @type {import('vue').PropType<Array<{ id: number }>>} */
+            type: Array,
+            required: true,
         },
-        availablePastors() {
-            let p = []
-            this.availableParishes.forEach((parish) => p.push(...parish.users))
-            return p
+        parishes: {
+            /** @type {import('vue').PropType<Record<number, Array<{ id: number; users: Array<{ id: number }> }>>>} */
+            type: Object,
+            required: true,
         },
     },
     data() {
-        let myStart = moment().startOf('isoWeek').add(6, 'days')
+        const myStart = moment().startOf('isoWeek').add(6, 'days').toISOString()
 
-        let presets = this.$page.props.settings['reports_billboard_presets'] || {}
+        const pageProps = /** @type {import('../../Inputs/Types/PageTypes').PageProps} */ (
+            /** @type {unknown} */ (this.$page.props)
+        )
+        const presets = /** @type {BillBoardPreset} */ (
+            pageProps.settings['reports_billboard_presets'] || {}
+        )
         console.log('presets from setting', presets)
         presets.cities = presets.cities || []
         presets.parishes = presets.parishes || []
@@ -143,9 +159,33 @@ export default {
             altCity: presets.altCity,
         }
     },
+    computed: {
+        /**
+         * Liefert alle Pfarrämter der ausgewählten Gemeinden.
+         *
+         * @returns {Array<{ id: number; users: Array<{ id: number }> }>} Verfügbare Pfarrämter.
+         */
+        availableParishes() {
+            /** @type {Array<{ id: number; users: Array<{ id: number }> }>} */
+            let p = []
+            this.myCities.forEach((city) => (p = p.concat(this.parishes[city] ?? [])))
+            return p
+        },
+        /**
+         * Liefert alle Pfarrer:innen der verfügbaren Pfarrämter.
+         *
+         * @returns {Array<{ id: number }>} Verfügbare Pfarrer:innen.
+         */
+        availablePastors() {
+            /** @type {Array<{ id: number }>} */
+            const p = []
+            this.availableParishes.forEach((parish) => p.push(...parish.users))
+            return p
+        },
+    },
     mounted() {
         this.$forceUpdate()
-        this.setParishes(this.myCity)
+        this.setParishes()
     },
     methods: {
         renderReport() {
@@ -158,12 +198,22 @@ export default {
                 printHeaders: this.printHeaders,
             })
         },
-        setParishes(e) {
+        /**
+         * Aktualisiert die Pfarrämter nach einer Änderung der Gemeinden.
+         *
+         * @returns {void}
+         */
+        setParishes() {
             this.myParishes = this.availableParishes.map(({ id }) => id)
             this.cityUpdated++
-            this.setPastors(this.myParishes)
+            this.setPastors()
         },
-        setPastors(e) {
+        /**
+         * Aktualisiert die Pfarrer:innen nach einer Änderung der Pfarrämter.
+         *
+         * @returns {void}
+         */
+        setPastors() {
             this.myPastors = this.availablePastors.map(({ id }) => id)
             this.parishUpdated++
         },

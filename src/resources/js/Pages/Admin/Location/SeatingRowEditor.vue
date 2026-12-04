@@ -29,95 +29,138 @@
 <template>
     <admin-layout :title="'Reihe' + (myRow.title ? ' ' + myRow.title : '') + ' bearbeiten'">
         <template #navbar-left>
-            <save-button @click="saveRow" />
-            <nav-button
-                @click="deleteRow"
+            <SaveButton @click="saveRow" />
+            <NavButton
                 title="Reihe löschen"
                 class="ms-1"
                 type="danger"
                 icon="mdi mdi-delete"
-                >Löschen</nav-button
+                @click="deleteRow"
             >
+                Löschen
+            </NavButton>
         </template>
-        <section-select
+        <SectionSelect
+            v-model="myRow.seating_section_id"
             label="Bereich"
             value-key="id"
-            :location="location"
-            v-model="seatingRow.seating_section_id"
+            :location="locationRecord"
         />
-        <form-input
+        <FormInput
+            :model-value="myRow.title ?? null"
             name="title"
             label="Bezeichnung"
-            v-model="myRow.title"
+            @update:model-value="myRow.title = $event"
         />
-        <form-input
+        <FormInput
+            :model-value="myRow.seats ?? null"
             name="seats"
             label="Max. Anzahl Sitzplätze"
-            v-model="myRow.seats"
+            @update:model-value="myRow.seats = $event"
         />
-        <form-input
+        <FormInput
+            :model-value="myRow.split ?? null"
             name="split"
             label="Teilmöglichkeit"
-            v-model="myRow.split"
+            @update:model-value="myRow.split = $event"
         />
         <SeatingSplit
             v-if="myRow.split"
             v-model="myRow"
         />
-        <form-group
+        <FormGroup
             name="color"
             label="Farbe"
         >
             <input
-                type="color"
                 v-model="myRow.color"
+                type="color"
                 class="form-control form-control-color"
             />
-        </form-group>
+        </FormGroup>
     </admin-layout>
 </template>
 
 <script>
-import FormInput from '../../../components/Ui/forms/FormInput'
+import FormInput from '../../../components/Ui/forms/FormInput.vue'
 import { fromString } from 'css-color-converter'
-import FormGroup from '../../../components/Ui/forms/FormGroup'
-import NavButton from '../../../components/Ui/buttons/NavButton'
-import SaveButton from '../../../components/Ui/buttons/SaveButton'
-import SeatingLabel from '../../../components/LocationEditor/SeatingLabel'
-import SeatingSplit from '../../../components/LocationEditor/SeatingSplit'
-import SectionSelect from '../../../components/Ui/elements/SectionSelect'
+import FormGroup from '../../../components/Ui/forms/FormGroup.vue'
+import NavButton from '../../../components/Ui/buttons/NavButton.vue'
+import SaveButton from '../../../components/Ui/buttons/SaveButton.vue'
+import SeatingSplit from '../../../components/LocationEditor/SeatingSplit.vue'
+import SectionSelect from '../../../components/Ui/elements/SectionSelect.vue'
+
+/**
+ * Bearbeitbare Sitzreihe mit den vom Formular verwendeten Feldern.
+ *
+ * @typedef {Object} EditableSeatingRow
+ * @property {number|string} [id] Datenbankkennung der Reihe.
+ * @property {string} [title] Bezeichnung der Reihe.
+ * @property {number|string} [seating_section_id] Zugehöriger Sitzbereich.
+ * @property {number|string} [seats] Maximale Anzahl der Sitzplätze.
+ * @property {string} [split] Kennzeichen für teilbare Reihen.
+ * @property {string} [color] Farbe der Reihe.
+ */
 
 export default {
     name: 'SeatingRowEditor',
     components: {
         SectionSelect,
         SeatingSplit,
-        SeatingLabel,
         SaveButton,
         NavButton,
         FormGroup,
         FormInput,
     },
-    props: ['seatingRow', 'location'],
+    props: {
+        seatingRow: {
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
+            type: Object,
+            default: null,
+        },
+        location: {
+            type: String,
+            default: '',
+        },
+    },
     data() {
-        let myRow = this.seatingRow
+        const myRow = /** @type {EditableSeatingRow} */ (/** @type {unknown} */ (this.seatingRow))
         myRow.color = myRow.color ? fromString(myRow.color).toHexString() : '#000000'
 
         return {
             myRow,
+            locationRecord: /** @type {Record<string, unknown>} */ (
+                /** @type {unknown} */ (this.location)
+            ),
         }
     },
     methods: {
         saveRow() {
+            const payload = /** @type {import('@inertiajs/core').RequestPayload} */ (
+                /** @type {unknown} */ (this.myRow)
+            )
             if (this.myRow.id) {
-                this.$inertia.patch(route('seatingRow.update', this.myRow.id), this.myRow)
+                this.$inertia.patch(
+                    route(
+                        'seatingRow.update',
+                        /** @type {Record<string, unknown>} */ (
+                            /** @type {unknown} */ (this.myRow.id)
+                        ),
+                    ),
+                    payload,
+                )
             } else {
-                this.$inertia.post(route('seatingRow.store'), this.myRow)
+                this.$inertia.post(route('seatingRow.store'), payload)
             }
         },
         deleteRow() {
             if (!confirm('Willst du diese Reihe wirklich aus dem Sitzplan löschen?')) return
-            this.$inertia.delete(route('seatingRow.destroy', this.myRow.id))
+            this.$inertia.delete(
+                route(
+                    'seatingRow.destroy',
+                    /** @type {Record<string, unknown>} */ (/** @type {unknown} */ (this.myRow.id)),
+                ),
+            )
         },
     },
 }

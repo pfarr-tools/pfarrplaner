@@ -41,6 +41,13 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 
+/**
+ * Ändert ein Pfarramt und importiert optional Straßendatensätze.
+ *
+ * Die Änderungsberechtigung und die zugehörige Kirchengemeinde werden geprüft,
+ * die Eingaben gespeichert und ein UpdatedParish-Ereignis ausgelöst. Wurde CSV
+ * übermittelt, werden die Straßenbereiche des Pfarramts neu importiert.
+ */
 class UpdateParish extends AbstractUpdateAction implements UpdatesParishes
 {
     protected City $city;
@@ -75,8 +82,8 @@ class UpdateParish extends AbstractUpdateAction implements UpdatesParishes
 
         // import street ranges from csv
         /** @var string $csv */
-        $csv = request()->get('csv', '');
-        if ($csv) {
+        $csv = request()->input('csv', '');
+        if ($csv !== '') {
             $ctr = $parish->importStreetsFromCSV($user, $csv);
         }
 

@@ -32,6 +32,11 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
+/**
+ * Ergänzt Gottesdienste um Reservierungsoptionen.
+ *
+ * Erfasst werden die Pflicht zur Sitzplatzreservierung und eine Liste ausgeschlossener Sitzbereiche.
+ */
 class AddReservationOptionsToServices extends Migration
 {
     /**
@@ -55,7 +60,7 @@ class AddReservationOptionsToServices extends Migration
     public function down()
     {
         Schema::table('services', function (Blueprint $table) {
-            //
+            $table->dropColumn(['needs_reservations', 'exclude_sections']);
         });
     }
 }

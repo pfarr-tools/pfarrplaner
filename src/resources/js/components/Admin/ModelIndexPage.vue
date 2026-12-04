@@ -33,6 +33,8 @@ import DatasetInfo from '../Ui/dataset/DatasetInfo.vue'
 import DatasetPager from '../Ui/dataset/DatasetPager.vue'
 import DatasetShow from '../Ui/dataset/DatasetShow.vue'
 
+/** @typedef {{ canDelete?: boolean, canEdit?: boolean, deleteRoute?: string, editRoute?: string, [key: string]: unknown }} ModelIndexPageRow */
+
 export default {
     name: 'ModelIndexPage',
     components: {
@@ -44,8 +46,43 @@ export default {
         DatasetSearch,
         DatasetShow,
     },
-    props: ['title', 'records', 'canCreate', 'createLabel', 'createRouteName', 'modelLabel'],
+    props: {
+        title: {
+            /** @type { import('vue').PropType<string | null> } */
+            type: String,
+            default: '',
+        },
+        records: {
+            type: Array,
+            /**
+             * Liefert als Standardwert eine leere Liste.
+             */
+            default: () => [],
+        },
+        canCreate: {
+            type: Boolean,
+            default: false,
+        },
+        createLabel: {
+            type: String,
+            default: '',
+        },
+        createRouteName: {
+            type: String,
+            default: '',
+        },
+        modelLabel: {
+            type: String,
+            default: '',
+        },
+    },
     methods: {
+        /**
+         * Löscht einen Eintrag nach Rückfrage, sofern eine Löschroute vorliegt.
+         *
+         * @param {ModelIndexPageRow} row Zu löschender Eintrag.
+         * @returns {void}
+         */
         deleteRecord(row) {
             if (!row.canDelete) return
             if (!row.deleteRoute) return
@@ -58,17 +95,18 @@ export default {
 
 <template>
     <admin-layout :title="title">
-        <template v-slot:navbar-left>
-            <nav-button
+        <template #navbar-left>
+            <NavButton
                 v-if="canCreate"
                 type="success"
                 icon="mdi mdi-plus"
                 :title="createLabel + ' hinzufügen'"
                 :href="route(createRouteName)"
-                >{{ createLabel }}</nav-button
             >
+                {{ createLabel }}
+            </NavButton>
         </template>
-        <dataset
+        <Dataset
             v-slot="{ ds }"
             :ds-data="records"
             ds-sort-by="name"
@@ -79,14 +117,14 @@ export default {
                 :data-page-count="ds.dsPagecount"
             >
                 <div class="col-md-6 mb-2 mb-md-0">
-                    <dataset-search
-                        ds-search-placeholder="Suchen..."
+                    <DatasetSearch
                         ref="search"
+                        ds-search-placeholder="Suchen..."
                         autofocus
                     />
                 </div>
                 <div class="col-md-5 text-end">
-                    <dataset-show class="float-right" />
+                    <DatasetShow class="float-right" />
                 </div>
             </div>
             <div class="row">
@@ -99,21 +137,21 @@ export default {
                                         <th>{{ modelLabel }}</th>
                                     </slot>
                                     <slot name="table-header-additional-columns" />
-                                    <th></th>
+                                    <th />
                                 </tr>
                             </thead>
-                            <dataset-item tag="tbody">
+                            <DatasetItem tag="tbody">
                                 <template #default="{ row, rowIndex }">
-                                    <tr>
+                                    <tr :key="rowIndex">
                                         <slot
                                             name="table-row-label-column"
-                                            v-bind:row="row"
+                                            :row="row"
                                         >
                                             <td>{{ row.label }}</td>
                                         </slot>
                                         <slot
                                             name="table-row-additional-columns"
-                                            v-bind:row="row"
+                                            :row="row"
                                         />
                                         <td class="text-end">
                                             <inertia-link
@@ -122,11 +160,11 @@ export default {
                                                 title="Eintrag bearbeiten"
                                                 :href="row.editRoute"
                                             >
-                                                <span class="mdi mdi-pencil"></span>
+                                                <span class="mdi mdi-pencil" />
                                             </inertia-link>
                                             <slot
                                                 name="table-row-action-buttons"
-                                                v-bind:row="row"
+                                                :row="row"
                                             />
                                             <button
                                                 v-if="row.deleteRoute && row.canDelete"
@@ -134,12 +172,12 @@ export default {
                                                 title="Eintrag löschen"
                                                 @click="deleteRecord(row)"
                                             >
-                                                <span class="mdi mdi-delete"></span>
+                                                <span class="mdi mdi-delete" />
                                             </button>
                                         </td>
                                     </tr>
                                 </template>
-                            </dataset-item>
+                            </DatasetItem>
                         </table>
                     </div>
                 </div>
@@ -147,10 +185,10 @@ export default {
             <div
                 class="d-flex flex-md-row flex-column justify-content-between align-items-center border-top pt-2"
             >
-                <dataset-info class="mb-2 mb-md-0" />
-                <dataset-pager />
+                <DatasetInfo class="mb-2 mb-md-0" />
+                <DatasetPager />
             </div>
-        </dataset>
+        </Dataset>
     </admin-layout>
 </template>
 

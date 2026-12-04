@@ -71,7 +71,7 @@ class AdminController extends Controller
         abort_unless($user instanceof User, 401);
         /** @var Collection<int|string, Collection<int, non-empty-array<string, mixed>>> $modules */
         $modules = collect(AdminModule::modules())->sortBy(['group', 'text'])
-            ->reject(fn ($module) => empty($module['group']))
+            ->reject(fn (array $module) => empty($module['group']))
             ->groupBy('group');
 
         if ($user->hasRole(RoleService::ROLE_SUPER_ADMIN)) {

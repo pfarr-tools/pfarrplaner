@@ -36,6 +36,7 @@ use App\Models\Seating\Booking;
 use App\Models\Service;
 use App\Rules\SeatableFixed;
 use App\Services\FileNameService;
+use App\Support\Seating\BookingSeatAllocator;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -59,23 +60,45 @@ class BookingController extends AbstractCRUDController
         $this->middleware('auth');
     }
 
+    /**
+     * Ermittelt den Gottesdienst, zu dem das Bearbeitungsformular gehört.
+     *
+     * Ist kein Buchungsmodell vorhanden, wird der Gottesdienst aus dem Parameter
+     * service_id geladen; vorhandene Buchungen liefern ihren eigenen
+     * Gottesdienst. Dessen Appends werden geleert, damit die Editor-Antwort
+     * nicht unnötig wächst.
+     *
+     * @param  Request  $request  Anfrage mit dem optionalen Parameter service_id.
+     * @param  Booking|null  $model  Zu bearbeitende Buchung oder null.
+     * @return array<string, mixed> Daten mit dem Schlüssel service.
+     */
     protected function getResourcesForEditor(Request $request, $model = null): array
     {
         /** @var Booking|null $model */
         $service = $model?->service;
-        if (! $service && $request->has('service_id')) {
+        if ($service === null && $request->has('service_id')) {
             $service = Service::findOrFail($request->integer('service_id'));
         }
-        if ($service) {
+        if ($service !== null) {
             $service->setAppends([]);
         }
 
         return ['service' => $service];
     }
 
+    /**
+     * Liefert alle Buchungen eines Gottesdienstes als JSON.
+     *
+     * Der Zugriff setzt die Update-Berechtigung für den Gottesdienst
+     * voraus; ohne Gottesdienst bricht die Anfrage mit HTTP 404 ab.
+     *
+     * @param  Request  $request  Aktuelle Anfrage.
+     * @param  Service|null  $service  Gottesdienst, dessen Buchungen geladen werden.
+     * @return JsonResponse Liste der Buchungen.
+     */
     public function index(Request $request, ?Service $service = null)
     {
-        abort_if(! $service, 404);
+        abort_if($service === null, 404);
         Gate::authorize('update', $service);
 
         return response()->json($service->bookings()->get());
@@ -111,7 +134,7 @@ class BookingController extends AbstractCRUDController
 
         $participants = [];
         foreach ($service->participants as $participant) {
-            $participants[] = $participant->first_name ? $participant->last_name.', '.$participant->first_name : $participant->fullName(
+            $participants[] = ($participant->first_name ?? '') !== '' ? ($participant->last_name ?? '').', '.($participant->first_name ?? '') : $participant->fullName(
             );
         }
         $participants = array_unique($participants);
@@ -123,20 +146,43 @@ class BookingController extends AbstractCRUDController
     }
 
     /**
-     * Pin a booking to a fixed seatde
+     * Pinning einer Buchung an einen festen Platz unter der Gottesdienstsperre.
      *
-     * @return JsonResponse
+     * Die Platzprüfung und die Änderung der Buchung laufen in einer Transaktion,
+     * damit ein anderer Vorgang den Platz nicht inzwischen vergeben kann.
+     *
+     * @param  Request  $request  Anfrage mit dem gewünschten festen Platz.
+     * @param  Booking  $booking  Zu ändernde Buchung.
+     * @return JsonResponse Aktualisierte Buchung.
      */
     protected function pin(Request $request, Booking $booking)
     {
         Gate::authorize('update', $booking);
-        /** @var array<string, mixed> $data */
-        $data = $request->validate(['fixed_seat' => ['required', 'string', new SeatableFixed('booking_id')]]);
-        $booking->update($data);
+        /** @var BookingSeatAllocator $allocator Sperrt den Gottesdienst für Prüfung und Änderung. */
+        $allocator = app(BookingSeatAllocator::class);
+        $updated = $allocator->forService($booking->service_id, function (Service $service) use ($request, $booking): Booking {
+            /** @var array<string, mixed> $data Daten des Formulars unter der Sperre geprüft. */
+            $data = $request->validate(['fixed_seat' => ['required', 'string', new SeatableFixed('booking_id')]]);
+            /** @var Booking $freshBooking Aktueller Stand der Buchung unter der Sperre. */
+            $freshBooking = $service->bookings()->whereKey($booking->getKey())->firstOrFail();
+            $freshBooking->update($data);
 
-        return response()->json($booking);
+            return $freshBooking;
+        });
+
+        return response()->json($updated);
     }
 
+    /**
+     * Löscht eine Buchung über die vertraglich zugehörige Delete-Action.
+     *
+     * Die Buchung wird aus Anfrage und Modell-ID ermittelt. Stellt die Action
+     * keine delete-Methode bereit, endet die Anfrage mit HTTP 500.
+     *
+     * @param  Request  $request  Anfrage mit dem angemeldeten Benutzer.
+     * @param  mixed  $modelId  ID der zu löschenden Buchung.
+     * @return JsonResponse Leere JSON-Antwort.
+     */
     public function destroy(Request $request, $modelId)
     {
         $model = $this->getSingleModel($request, $modelId);

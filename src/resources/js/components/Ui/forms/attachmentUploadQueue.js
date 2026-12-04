@@ -25,8 +25,8 @@ function defaultTitle(name) {
  * Create a local upload queue item.
  *
  * @param {File} file The local file.
- * @param {Object} metadata Optional queue metadata.
- * @returns {Object} A ready upload item.
+ * @param {import('./uploadTypes').UploadItemMetadata} metadata Optional queue metadata.
+ * @returns {import('./uploadTypes').UploadItem} A ready upload item.
  */
 export function createUploadItem(file, metadata = {}) {
     const sourceId = metadata.sourceId || nextId()
@@ -50,15 +50,15 @@ export function createUploadItem(file, metadata = {}) {
 /**
  * Duplicate a queue item as an independent variant of the same source.
  *
- * @param {Object} item The source queue item.
- * @param {Object} metadata Variant overrides.
- * @returns {Object} A new ready queue item.
+ * @param {import('./uploadTypes').UploadItem} item The source queue item.
+ * @param {import('./uploadTypes').UploadItemMetadata} metadata Variant overrides.
+ * @returns {import('./uploadTypes').UploadItem} A new ready queue item.
  */
 export function duplicateUploadItem(item, metadata = {}) {
     return createUploadItem(item.sourceFile || item.file, {
         ...item,
         ...metadata,
-        id: undefined,
+        id: nextId(),
         sourceId: item.sourceId,
         sourceFile: item.sourceFile || item.file,
         file: metadata.file || item.sourceFile || item.file,
@@ -71,9 +71,9 @@ export function duplicateUploadItem(item, metadata = {}) {
 /**
  * Append files to a queue without mutating the existing queue.
  *
- * @param {Object[]} queue Existing queue items.
+ * @param {import('./uploadTypes').UploadItem[]} queue Existing queue items.
  * @param {File[]|FileList} files Files selected or dropped by the user.
- * @returns {Object[]} The updated queue.
+ * @returns {import('./uploadTypes').UploadItem[]} The updated queue.
  */
 export function appendFiles(queue, files) {
     return [...queue, ...Array.from(files || [], (file) => createUploadItem(file))]

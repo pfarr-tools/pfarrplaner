@@ -28,36 +28,57 @@
 
 <template>
     <div class="cases-tab-config">
-        <form-selectize
+        <FormSelectize
+            v-model="myConfig.ministries"
             label="Zeige mir alle Gottesdienste mit leeren Feldern für folgende Dienste"
             multiple
             :options="myMinistries"
             :settings="{ searchField: ['name'] }"
-            v-model="tab.config.ministries"
         />
-        <form-selectize
+        <FormSelectize
+            v-model="myConfig.locations"
             label="Auf folgende Orte beschränken"
             multiple
             :options="locations"
             :settings="{ searchField: ['name'] }"
-            v-model="tab.config.locations"
         />
     </div>
 </template>
 
 <script>
-import FormSelectize from '../../Ui/forms/FormSelectize'
+import FormSelectize from '../../Ui/forms/FormSelectize.vue'
+
+/** @typedef {{ ministries?: Array<string | number>, locations?: Array<string | number> }} MissingEntriesConfig */
+
 export default {
     name: 'MissingEntriesTabConfig',
     components: { FormSelectize },
-    props: ['tab', 'ministries', 'locations'],
+    props: {
+        tab: {
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
+            type: Object,
+            required: true,
+        },
+        ministries: {
+            /** @type {import('vue').PropType<Record<string, string>>} */
+            type: Object,
+            /** Ohne übergebene Dienste bleibt die Auswahl leer. */
+            default: () => ({}),
+        },
+        locations: {
+            type: Array,
+            /** Ohne übergebene Orte bleibt die Auswahl leer. */
+            default: () => [],
+        },
+    },
     data() {
-        var myMinistries = []
+        const myMinistries = /** @type {Array<{ id: string, name: string }>} */ ([])
         Object.entries(this.ministries).forEach((ministry) => {
             myMinistries.push({ id: ministry[1], name: ministry[1] })
         })
         return {
             myMinistries: myMinistries,
+            myConfig: /** @type {MissingEntriesConfig} */ (this.tab['config'] || {}),
         }
     },
 }

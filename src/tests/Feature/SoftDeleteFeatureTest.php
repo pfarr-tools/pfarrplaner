@@ -50,10 +50,12 @@ class SoftDeleteFeatureTest extends TestCase
             'attachable_type' => Service::class,
         ]);
 
+        $serviceDate = $service->date;
+        self::assertNotNull($serviceDate);
         Occurence::create([
             'service_id' => $service->id,
-            'start' => $service->date,
-            'end' => $service->date->copy()->addHour(),
+            'start' => $serviceDate,
+            'end' => $serviceDate->copy()->addHour(),
         ]);
 
         $this->actingAs($user);

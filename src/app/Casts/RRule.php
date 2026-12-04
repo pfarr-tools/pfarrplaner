@@ -32,7 +32,7 @@ class RRule implements CastsAttributes
      */
     public function set(Model $model, string $key, mixed $value, array $attributes): mixed
     {
-        if (! $value) {
+        if ($value === null || $value === '') {
             return '';
         }
         if (! is_object($value) || ! is_a($value, Rule::class)) {

@@ -28,8 +28,8 @@
 
 <template>
     <admin-layout title="Dienstreiseantrag erstellen">
-        <template v-slot:navbar-left>
-            <save-button
+        <template #navbar-left>
+            <SaveButton
                 label="Erstellen"
                 title="Dienstreiseantrag erstellen"
                 @click="renderReport"
@@ -40,40 +40,56 @@
             :action="route('reports.render', { report: 'travelRequestForm' })"
             @submit.prevent="renderReport"
         >
-            <form-csrf-token />
-            <form-selectize
+            <FormCsrfToken />
+            <FormSelectize
+                v-model="myAbsence"
                 name="absence"
                 label="Abwesenheitseintrag"
-                v-model="myAbsence"
                 :options="myAbsences"
             />
             <input
+                v-model="myAbsence"
                 type="hidden"
                 name="absence"
-                v-model="myAbsence"
             />
         </form>
     </admin-layout>
 </template>
 
 <script>
-import SaveButton from '../../../components/Ui/buttons/SaveButton'
-import FormSelectize from '../../../components/Ui/forms/FormSelectize'
-import FormCsrfToken from '../../../components/Ui/forms/FormCsrfToken'
+import SaveButton from '../../../components/Ui/buttons/SaveButton.vue'
+import FormSelectize from '../../../components/Ui/forms/FormSelectize.vue'
+import FormCsrfToken from '../../../components/Ui/forms/FormCsrfToken.vue'
 import { submitReportForm } from '../../../helpers/submitReportForm'
 export default {
     name: 'Setup',
-    props: ['absences'],
     components: { FormCsrfToken, FormSelectize, SaveButton },
+    props: {
+        absences: {
+            /** @type { import('vue').PropType<unknown[]> } */
+            type: Array,
+            required: true,
+        },
+    },
     data() {
-        let myAbsences = this.absences
+        /** @type {Record<string, unknown>[]} */
+        const myAbsences = []
+        this.absences.forEach((absence) => {
+            if (absence && typeof absence === 'object' && !Array.isArray(absence)) {
+                myAbsences.push(
+                    /** @type {Record<string, unknown>} */ (/** @type {unknown} */ (absence)),
+                )
+            }
+        })
 
-        for (let key in myAbsences) {
-            myAbsences[key].name = myAbsences[key].durationText + ' ' + myAbsences[key].reason
-        }
+        myAbsences.forEach((absence) => {
+            absence['name'] =
+                String(absence['durationText'] ?? '') + ' ' + String(absence['reason'] ?? '')
+        })
 
+        const firstAbsence = myAbsences[0]
         return {
-            myAbsence: myAbsences.length ? myAbsences[0].id : null,
+            myAbsence: firstAbsence ? (firstAbsence['id'] ?? null) : null,
             myAbsences,
         }
     },

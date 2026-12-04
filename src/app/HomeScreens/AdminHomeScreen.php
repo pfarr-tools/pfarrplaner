@@ -50,7 +50,7 @@ use Illuminate\View\View;
 class AdminHomeScreen extends AbstractHomeScreen
 {
     /**
-     * @return Factory|View|mixed
+     * @return Factory|View
      */
     public function render()
     {

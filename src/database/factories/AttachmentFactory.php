@@ -43,6 +43,13 @@ class AttachmentFactory extends Factory
 {
     protected $model = Attachment::class;
 
+    /**
+     * Erzeugt einen Anhang an einem Gottesdienst samt zugehöriger Gemeinde und Ort.
+     *
+     * Seiteneffekt: Es wird eine Textdatei unter attachments/ im Storage abgelegt, deren Pfad im Attribut file zurückgegeben wird.
+     *
+     * @return array<string, mixed> Attribute für einen Anhang
+     */
     public function definition()
     {
         $city = City::factory()->create();

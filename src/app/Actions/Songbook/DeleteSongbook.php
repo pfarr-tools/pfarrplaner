@@ -37,13 +37,29 @@ use App\Models\Liturgy\Songbook;
 use App\Models\People\User;
 use Illuminate\Support\Facades\Gate;
 
+/**
+ * Löscht ein Liederbuch nach erfolgreicher Autorisierung.
+ *
+ * Das Entfernen aus der Datenbank wird von einem DeletedSongbook-Ereignis
+ * begleitet und über eine Erfolgsmeldung für die Anzeige quittiert.
+ */
 class DeleteSongbook extends AbstractDeleteAction implements DeletesSongbooks
 {
+    /**
+     * Gibt die Verwaltungsübersicht der Liederbücher zurück.
+     */
     public function redirectTo(): string
     {
         return route('admin.songbooks.index');
     }
 
+    /**
+     * Löscht das übergebene Liederbuch.
+     *
+     * @param  User  $user  Benutzer, dessen Löschberechtigung geprüft wird.
+     * @param  Songbook  $songbook  Zu löschendes Liederbuch.
+     * @return bool|null Ergebnis des Datenbanklöschvorgangs.
+     */
     public function delete(User $user, Songbook $songbook): ?bool
     {
         Gate::forUser($user)->authorize('delete', $songbook);

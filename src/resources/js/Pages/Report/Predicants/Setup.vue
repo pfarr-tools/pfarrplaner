@@ -27,11 +27,11 @@
   -->
 
 <template>
-    <admin-layout :title="$page.props.labels.predicant + 'nenanforderung erstellen'">
-        <template v-slot:navbar-left>
-            <save-button
+    <admin-layout :title="labels.predicant + 'nenanforderung erstellen'">
+        <template #navbar-left>
+            <SaveButton
                 label="Erstellen"
-                :title="$page.props.labels.predicant + 'nenanforderung erstellen'"
+                :title="labels.predicant + 'nenanforderung erstellen'"
                 @click="renderReport"
             />
         </template>
@@ -40,20 +40,18 @@
             :action="route('reports.render', { report: 'predicants' })"
             @submit.prevent="renderReport"
         >
-            <form-csrf-token />
-            <form-selectize
-                name="cities[]"
-                :label="
-                    $page.props.labels.predicant + 'nen für folgende Kirchengemeinden anfordern'
-                "
+            <FormCsrfToken />
+            <FormSelectize
                 v-model="myCities"
+                name="cities[]"
+                :label="labels.predicant + 'nen für folgende Kirchengemeinden anfordern'"
                 :options="cities"
                 multiple
             />
-            <form-date-range-picker
-                label="Gottesdienste von"
+            <FormDateRangePicker
                 v-model:from="from"
                 v-model:to="to"
+                label="Gottesdienste von"
                 iso-date
             />
         </form>
@@ -61,30 +59,55 @@
 </template>
 
 <script>
-import SaveButton from '../../../components/Ui/buttons/SaveButton'
-import FormSelectize from '../../../components/Ui/forms/FormSelectize'
-import FormCsrfToken from '../../../components/Ui/forms/FormCsrfToken'
-import FormInput from '../../../components/Ui/forms/FormInput'
-import FormDateRangePicker from '../../../components/Ui/forms/FormDateRangePicker'
+import SaveButton from '../../../components/Ui/buttons/SaveButton.vue'
+import FormSelectize from '../../../components/Ui/forms/FormSelectize.vue'
+import FormCsrfToken from '../../../components/Ui/forms/FormCsrfToken.vue'
+import FormDateRangePicker from '../../../components/Ui/forms/FormDateRangePicker.vue'
 import { submitReportForm } from '../../../helpers/submitReportForm'
 export default {
     name: 'Setup',
-    props: ['cities'],
-    components: { FormDateRangePicker, FormInput, FormCsrfToken, FormSelectize, SaveButton },
+    components: { FormDateRangePicker, FormCsrfToken, FormSelectize, SaveButton },
+    props: {
+        cities: {
+            /** @type { import('vue').PropType<unknown[]> } */
+            type: Array,
+            /**
+             * Liefert als Standardwert eine leere Liste.
+             */
+            default: () => [],
+        },
+    },
     data() {
         let from = moment().date(1).month(7)
         if (parseInt(moment().format('MMDD')) <= 1101)
             from = moment().date(1).month(2).add(1, 'years')
         if (parseInt(moment().format('MMDD')) <= 701) from = moment().date(1).month(10)
         if (parseInt(moment().format('MMDD')) <= 301) from = moment().date(1).month(6)
-        let to = moment(from)
+        const to = moment(from)
         to.add(4, 'months').subtract(1, 'day')
 
+        const firstCity = this.cities[0]
         return {
-            myCities: this.cities.length ? [this.cities[0].id] : [],
+            myCities:
+                firstCity && typeof firstCity === 'object' && 'id' in firstCity
+                    ? [firstCity['id']]
+                    : [],
             from,
             to,
         }
+    },
+    computed: {
+        /**
+         * Liefert die Beschriftungen aus den Inertia-Seiten-Props.
+         *
+         * @returns {import('../../Inputs/Types/PageTypes').PageLabels} Beschriftungen.
+         */
+        labels() {
+            const pageProps = /** @type {import('../../Inputs/Types/PageTypes').PageProps} */ (
+                /** @type {unknown} */ (this.$page.props)
+            )
+            return pageProps.labels
+        },
     },
     methods: {
         renderReport() {

@@ -32,15 +32,15 @@
         class="dropdown"
     >
         <button
-            type="button"
             id="liturgyMaterialsMenuButton"
+            type="button"
             data-bs-toggle="dropdown"
             aria-haspopup="true"
             aria-expanded="false"
             title="Links zu Predigthilfen"
             class="btn btn-outline-secondary dropdown-toggle"
         >
-            <span class="mdi mdi-text-box-search-outline me-lg-1"></span>
+            <span class="mdi mdi-text-box-search-outline me-lg-1" />
             <span class="d-none d-lg-inline">Materialsammlung</span>
         </button>
         <div
@@ -48,16 +48,16 @@
             class="dropdown-menu dropdown-menu-end"
         >
             <a
-                v-if="service.liturgicalInfo.DKJ"
+                v-if="info.DKJ"
                 target="_blank"
-                :href="service.liturgicalInfo.DKJ.URL"
+                :href="info.DKJ.URL"
                 class="dropdown-item"
             >
                 <div class="fw-bold">Das Kirchenjahr</div>
-                <div>{{ service.liturgicalInfo.Bezeichnung }}</div>
+                <div>{{ info.Bezeichnung }}</div>
             </a>
             <a
-                v-for="(link, linkTitle) in service.liturgicalInfo.Links"
+                v-for="(link, linkTitle) in info.Links"
                 :key="linkTitle"
                 target="_blank"
                 :href="link"
@@ -80,27 +80,64 @@
 export default {
     name: 'LiturgyMaterialsButton',
     props: {
-        service: Object,
+        service: {
+            /** @type {import('vue').PropType<import('../Types/LiturgyEditorTypes').Service>} */
+            type: Object,
+            required: true,
+        },
     },
     computed: {
+        /**
+         * Gibt die liturgischen Zusatzinformationen zurück.
+         *
+         * @returns {{ DKJ?: { URL?: string }, Bezeichnung?: string, Links?: Record<string, string> }} Die Zusatzinformationen.
+         */
+        info() {
+            return /** @type {{ DKJ?: { URL?: string }, Bezeichnung?: string, Links?: Record<string, string> }} */ (
+                /** @type {unknown} */ (this.service.liturgicalInfo)
+            )
+        },
+        /**
+         * Gibt an, ob Materiallinks vorhanden sind.
+         *
+         * @returns {boolean} Ob Materiallinks angezeigt werden können.
+         */
         showMaterials() {
-            return Object.keys(this.service.liturgicalInfo?.Links || {}).length > 0
+            return Object.keys(this.info.Links || {}).length > 0
         },
     },
     methods: {
+        /**
+         * Ermittelt die Bezeichnung eines Materialslinks.
+         *
+         * @param {string} link Linkbezeichnung.
+         * @returns {string} Anzeigebezeichnung.
+         */
         getLinkLabel(link) {
             if (!link.includes(']')) return this.getLinkTitle(link)
             return link.substring(1, link.indexOf(']'))
         },
+        /**
+         * Entfernt Autor und Kategorie aus der Linkbezeichnung.
+         *
+         * @param {string} link Linkbezeichnung.
+         * @returns {string} Bereinigter Titel.
+         */
         getLinkTitle(link) {
             if (link.includes(']')) link = link.substring(link.indexOf(']') + 1).trim()
             if (link.includes('(')) link = link.substring(0, link.indexOf('(')).trim()
             return link
         },
+        /**
+         * Ermittelt den Autor aus der Linkbezeichnung.
+         *
+         * @param {string} link Linkbezeichnung.
+         * @returns {string} Autor des Materials.
+         */
         getLinkAuthor(link) {
             if (!link.includes('(')) return ''
             link = link.substring(link.indexOf('(') + 1, link.indexOf(')'))
-            if (isNaN(link.substring(0, 1))) return link
+            if (Number.isNaN(Number(link.substring(0, 1)))) return link
             return ''
         },
     },

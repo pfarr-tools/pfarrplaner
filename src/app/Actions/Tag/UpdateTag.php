@@ -41,6 +41,13 @@ use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
+/**
+ * Ändert die Angaben einer Kennzeichnung.
+ *
+ * Die Änderungsberechtigung wird geprüft, die Eingaben validiert und ein
+ * leerer Code aus dem Namen erzeugt. Nach dem Speichern wird ein
+ * UpdatedTag-Ereignis ausgelöst.
+ */
 class UpdateTag extends AbstractUpdateAction implements UpdatesTags
 {
     /**

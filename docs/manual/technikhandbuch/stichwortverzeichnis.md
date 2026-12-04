@@ -21,6 +21,7 @@ Dieses Stichwortverzeichnis bündelt technische Begriffe, damit Architektur, Bet
 ## C
 
 - **Chromium**: [Laufzeit, Build und Hintergrundprozesse](laufzeit-und-build.md)
+- **Content Security Policy**: [Sicherheitsaudit und Härtung](sicherheitsaudit.md#content-security-policy)
 - **Controller**: [Dateien und Verzeichnisse](dateien-und-verzeichnisse.md), [API-Endpunkte](api-endpunkte.md)
 
 ## D
@@ -71,6 +72,7 @@ Dieses Stichwortverzeichnis bündelt technische Begriffe, damit Architektur, Bet
 ## O
 
 - **Office-Ausgaben**: [Architektur und Domänen](architektur.md)
+- **OWASP ASVS**: [Level-2-Prüfliste](asvs-5.0.0-l2-audit.md), [Sicherheitsaudit und Härtung](sicherheitsaudit.md)
 - **OpenAPI**: [API-Endpunkte](api-endpunkte.md), [OpenAPI und Schnittstellenpflege](openapi.md)
 
 ## P
@@ -91,7 +93,12 @@ Dieses Stichwortverzeichnis bündelt technische Begriffe, damit Architektur, Bet
 
 - **Sanctum**: [API-Authentifizierung](api-authentifizierung.md)
 - **Scheduler**: [Laufzeit, Build und Hintergrundprozesse](laufzeit-und-build.md)
+- **Schlüsselverwaltung**: [Sicherheitsrichtlinien](sicherheitsrichtlinien.md#kryptografische-schlüsselverwaltung-und-lebenszyklus-285)
 - **Scripts**: [Dateien und Verzeichnisse](dateien-und-verzeichnisse.md)
+- **Security-Audit**: [Sicherheitsaudit und Härtung](sicherheitsaudit.md)
+- **Sicherheitsrichtlinien**: [Sicherheitsrichtlinien](sicherheitsrichtlinien.md)
+- **Sitzungen**: [Sicherheitsrichtlinien](sicherheitsrichtlinien.md#sitzungs--und-reauthentifizierungsrichtlinie-291)
+- **Speicherlimits**: [Sicherheitsrichtlinien](sicherheitsrichtlinien.md#business-logic-limits-pro-benutzer-und-global-257)
 - **Storage**: [Dateien und Verzeichnisse](dateien-und-verzeichnisse.md)
 
 ## T

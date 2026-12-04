@@ -29,80 +29,81 @@
 <template>
     <admin-layout title="Mehrere Gottesdienste anlegen">
         <template #navbar-left>
-            <nav-button
+            <NavButton
                 type="primary"
                 title="Gottesdienste anlegen"
                 icon="mdi mdi-table"
                 @click="createServices"
-                >Anlegen
-            </nav-button>
+            >
+                Anlegen
+            </NavButton>
         </template>
         <div class="row">
             <div class="col-md-3">
-                <location-select
+                <LocationSelect
+                    v-model="setup.location"
                     label="Gottesdienste an folgendem Ort anlegen"
                     :locations="locations"
-                    v-model="setup.location"
-                    @input="serviceList"
                     use-input
+                    @input="serviceList"
                 />
             </div>
             <div class="col-md-3">
-                <div v-if="eventTypes[location.city_id]">
-                    <form-selectize
-                        label="KonfiApp"
-                        :options="eventTypes[location.city_id].types"
+                <div v-if="location && eventTypes[location.city_id]">
+                    <FormSelectize
                         v-model="setup.eventType"
+                        label="KonfiApp"
+                        :options="location ? (eventTypes[location.city_id]?.types ?? []) : []"
                     />
                 </div>
             </div>
             <div class="col-md-6">
-                <form-input
-                    label="Abweichender Titel"
+                <FormInput
                     v-model="setup.title"
+                    label="Abweichender Titel"
                     @input="serviceList"
                 />
             </div>
         </div>
         <div class="row">
             <div class="col-md-3">
-                <date-range-input
+                <DateRangeInput
                     label="Zeitraum"
                     :model-value="dateRange"
-                    @update:modelValue="onDateRangeChange"
+                    @update:model-value="onDateRangeChange"
                 />
             </div>
             <div class="col-md-3">
-                <form-input
+                <FormInput
+                    v-model="setup.time"
                     label="Uhrzeit"
                     type="time"
-                    v-model="setup.time"
                 />
             </div>
             <div class="col-md-3">
-                <form-selectize
+                <FormSelectize
+                    v-model="setup.weekDay"
                     label="Wochentag"
                     :options="weekDays"
-                    v-model="setup.weekDay"
                     @input="serviceList"
                 />
             </div>
             <div class="col-md-3">
-                <form-group label="Rhythmus (jede ... Woche)">
+                <FormGroup label="Rhythmus (jede ... Woche)">
                     <input
+                        v-model="setup.rhythm"
                         class="mx-1 form-control"
                         type="number"
-                        v-model="setup.rhythm"
                         size="4"
                         @input="serviceList"
                     />
-                </form-group>
+                </FormGroup>
             </div>
         </div>
         <div v-if="!computing">
             <hr />
-            <dataset
-                v-slot="{ ds }"
+            <Dataset
+                v-slot="{}"
                 ref="ds"
                 :ds-data="services"
                 ds-sort-by="date"
@@ -116,10 +117,10 @@
                                         <th>Datum</th>
                                         <th>Uhrzeit</th>
                                         <th>Kirche</th>
-                                        <th></th>
+                                        <th />
                                     </tr>
                                 </thead>
-                                <dataset-item tag="tbody">
+                                <DatasetItem tag="tbody">
                                     <template #default="{ row, rowIndex }">
                                         <tr>
                                             <td>
@@ -127,17 +128,17 @@
                                                 {{ String(row.date.isoWeek()).padStart(2, '0') }})
                                             </td>
                                             <td>
-                                                <form-input
-                                                    type="time"
-                                                    v-model="row.time"
+                                                <FormInput
                                                     :key="computeCounter"
+                                                    v-model="row.time"
+                                                    type="time"
                                                 />
                                             </td>
                                             <td>
                                                 {{ row.locationText }}
                                             </td>
                                             <td>
-                                                <nav-button
+                                                <NavButton
                                                     class="btn-sm"
                                                     type="danger"
                                                     icon="mdi mdi-delete"
@@ -145,7 +146,7 @@
                                                     force-icon
                                                     title="Reihe löschen"
                                                     @click="deleteRow(rowIndex)"
-                                                ></nav-button>
+                                                />
                                             </td>
                                         </tr>
                                     </template>
@@ -154,7 +155,7 @@
                                             <p class="text-center">No results found</p>
                                         </div>
                                     </template>
-                                </dataset-item>
+                                </DatasetItem>
                             </table>
                         </div>
                     </div>
@@ -162,36 +163,34 @@
                 <div
                     class="d-flex flex-md-row flex-column justify-content-between align-items-center border-top pt-2"
                 >
-                    <dataset-info class="mb-2 mb-md-0" />
-                    <dataset-show
+                    <DatasetInfo class="mb-2 mb-md-0" />
+                    <DatasetShow
                         class="mb-2 mb-md-0"
                         :ds-show-entries="showEntries"
                     />
-                    <dataset-pager />
+                    <DatasetPager />
                 </div>
-            </dataset>
+            </Dataset>
         </div>
     </admin-layout>
 </template>
 
 <script>
-import FormGroup from '../../../components/Ui/forms/FormGroup'
-import FormSelectize from '../../../components/Ui/forms/FormSelectize'
-import NavButton from '../../../components/Ui/buttons/NavButton'
-import LocationSelect from '../../../components/Ui/elements/LocationSelect'
-import FormInput from '../../../components/Ui/forms/FormInput'
-import { Dataset, DatasetItem, DatasetSearch } from 'vue-dataset'
-import DatasetInfo from '../../../components/Ui/dataset/DatasetInfo'
-import DatasetPager from '../../../components/Ui/dataset/DatasetPager'
-import DatasetShow from '../../../components/Ui/dataset/DatasetShow'
-import FormBibleReferenceInput from '../../../components/Ui/forms/FormBibleReferenceInput'
-import DateRangeInput from '../../../components/Ui/elements/DateRangeInput'
+import FormGroup from '../../../components/Ui/forms/FormGroup.vue'
+import FormSelectize from '../../../components/Ui/forms/FormSelectize.vue'
+import NavButton from '../../../components/Ui/buttons/NavButton.vue'
+import LocationSelect from '../../../components/Ui/elements/LocationSelect.vue'
+import FormInput from '../../../components/Ui/forms/FormInput.vue'
+import { Dataset, DatasetItem } from 'vue-dataset'
+import DatasetInfo from '../../../components/Ui/dataset/DatasetInfo.vue'
+import DatasetPager from '../../../components/Ui/dataset/DatasetPager.vue'
+import DatasetShow from '../../../components/Ui/dataset/DatasetShow.vue'
+import DateRangeInput from '../../../components/Ui/elements/DateRangeInput.vue'
 
 export default {
     name: 'Setup',
     components: {
         DateRangeInput,
-        FormBibleReferenceInput,
         FormInput,
         LocationSelect,
         NavButton,
@@ -201,33 +200,28 @@ export default {
         DatasetItem,
         DatasetInfo,
         DatasetPager,
-        DatasetSearch,
         DatasetShow,
     },
-    props: ['cities', 'locations', 'eventTypes'],
-    mounted() {
-        this.serviceList()
-    },
-    computed: {
-        location() {
-            return this.locations.filter((item) => {
-                return item.id == this.setup.location
-            })[0]
+    props: {
+        cities: {
+            /** @type { import('vue').PropType<unknown[]> } */
+            type: Array,
+            /** Liefert eine leere Liste als Standardwert. */
+            default: () => [],
         },
-        startDate() {
-            return moment(this.setup.from)
+        locations: {
+            /** @type {import('vue').PropType<import('../Types/PageTypes').LocationRecord[]>} */
+            type: Array,
+            required: true,
         },
-        endDate() {
-            return typeof this.setup.to == 'Object' ? this.setup.to : moment(this.setup.to)
-        },
-        dateRange() {
-            return [
-                this.setup.from ? moment(this.setup.from).toDate() : null,
-                this.setup.to ? moment(this.setup.to).toDate() : null,
-            ]
+        eventTypes: {
+            /** @type {import('vue').PropType<Record<string, { types: string[] }>>} */
+            type: Object,
+            required: true,
         },
     },
     data() {
+        const firstLocation = this.locations[0]
         return {
             myDatePickerConfig: {
                 locale: 'de',
@@ -240,15 +234,12 @@ export default {
             setup: {
                 from: moment().startOf('year').toISOString(),
                 to: moment().endOf('year').toISOString(),
-                location: this.locations.length ? this.locations[0].id : null,
-                time:
-                    this.locations.length && this.locations[0].default_time
-                        ? this.locations[0].default_time.substr(0, 5)
-                        : '',
+                location: firstLocation ? firstLocation.id : null,
+                time: firstLocation?.default_time ? firstLocation.default_time.substr(0, 5) : '',
                 title: '',
                 rhythm: 1,
                 weekDay: 0,
-                eventType: this.locations[0].city.konfiapp_default_type || null,
+                eventType: firstLocation?.city.konfiapp_default_type || null,
             },
             weekDays: [
                 { id: 0, name: 'Sonntag' },
@@ -259,8 +250,27 @@ export default {
                 { id: 5, name: 'Freitag' },
                 { id: 6, name: 'Samstag' },
             ],
-            services: [],
+            services: /** @type {import('../Types/PageTypes').GeneratedService[]} */ ([]),
         }
+    },
+    computed: {
+        location() {
+            return this.locations.filter((item) => {
+                return String(item.id) === String(this.setup.location)
+            })[0]
+        },
+        startDate() {
+            return moment(this.setup.from)
+        },
+        endDate() {
+            return moment(this.setup.to)
+        },
+        dateRange() {
+            return [
+                this.setup.from ? moment(this.setup.from).toDate() : null,
+                this.setup.to ? moment(this.setup.to).toDate() : null,
+            ]
+        },
     },
     watch: {
         'setup.location': function (newLocation) {
@@ -271,16 +281,16 @@ export default {
             this.serviceList()
         },
         setup: {
-            handler(newVal, oldVal) {
-                let newCity = this.locations.filter((item) => {
-                    return item.id == newVal.location
+            handler(newVal) {
+                const newCity = this.locations.filter((item) => {
+                    return String(item.id) === String(newVal.location)
                 })[0]
-                let oldCity = this.locations.filter((item) => {
-                    return item.id == newVal.location
+                const oldCity = this.locations.filter((item) => {
+                    return String(item.id) === String(newVal.location)
                 })[0]
-                if (undefined != this.eventTypes[newVal]) {
-                    if (newCity != oldCity) {
-                        this.setup.eventType = newCity.konfiapp_default_type || null
+                if (this.eventTypes[newVal] !== undefined && this.eventTypes[newVal] !== null) {
+                    if (newCity !== oldCity) {
+                        this.setup.eventType = newCity?.konfiapp_default_type || null
                     }
                 } else {
                     this.setup.eventType = null
@@ -288,12 +298,28 @@ export default {
             },
         },
     },
+    mounted() {
+        this.serviceList()
+    },
     methods: {
-        defaultTimeForLocation(locationId = this.setup.location) {
-            const location = this.locations.find((item) => item.id == locationId)
+        /**
+         * Ermittelt die Standard-Uhrzeit eines Ortes.
+         *
+         * @param {number | null} [locationId] Orts-ID, sonst die aktuell gewählte.
+         * @returns {string} Uhrzeit im Format HH:mm.
+         */
+        defaultTimeForLocation(locationId) {
+            const id = locationId === undefined ? this.setup.location : locationId
+            const location = this.locations.find((item) => String(item.id) === String(id))
 
             return location && location.default_time ? location.default_time.substr(0, 5) : ''
         },
+        /**
+         * Übernimmt den gewählten Zeitraum und berechnet die Gottesdienste neu.
+         *
+         * @param {Array<import('dayjs').Dayjs | null> | null} val Gewählter Zeitraum.
+         * @returns {void}
+         */
         onDateRangeChange(val) {
             if (val && val.length === 2 && val[1]) {
                 this.setup.from = moment(val[0]).toISOString()
@@ -313,31 +339,48 @@ export default {
             this.services = []
             // find first instance
             let current = moment(this.startDate)
-            while (current.format('d') != this.setup.weekDay) current = current.add(1, 'day')
+            while (Number(current.format('d')) !== Number(this.setup.weekDay)) {
+                current = current.add(1, 'day')
+            }
 
             while (current <= this.endDate) {
                 this.services.push({
                     date: moment(current),
                     time: this.setup.time || '',
-                    locationText: this.location.name,
-                    location: this.location.id,
+                    locationText: this.location?.name ?? '',
+                    location: this.location?.id ?? null,
                 })
                 current = current.add(7 * this.setup.rhythm, 'days')
             }
             this.computing = false
             this.computeCounter++
             this.$forceUpdate()
-            this.$nextTick(function () {
-                if (this.$refs.ds) this.$refs.ds.setActive(1)
+            this.$nextTick(() => {
+                const ds = /** @type {{ setActive: (page: number) => void } | undefined} */ (
+                    /** @type {unknown} */ (this.$refs['ds'])
+                )
+                if (ds) ds.setActive(1)
             })
         },
         createServices() {
-            this.$inertia.post(route('inputs.save', 'multipleServices'), {
+            const payload = {
                 services: this.services,
                 title: this.setup.title,
                 eventType: this.setup.eventType,
-            })
+            }
+            this.$inertia.post(
+                route('inputs.save', { input: 'multipleServices' }),
+                /** @type {import('@inertiajs/core').RequestPayload} */ (
+                    /** @type {unknown} */ (payload)
+                ),
+            )
         },
+        /**
+         * Entfernt einen berechneten Gottesdienst aus der Tabelle.
+         *
+         * @param {number} index Index des Gottesdienstes.
+         * @returns {void}
+         */
         deleteRow(index) {
             this.services.splice(index, 1)
         },

@@ -28,8 +28,8 @@
 
 <template>
     <admin-layout title="Terminliste erstellen">
-        <template v-slot:navbar-left>
-            <save-button
+        <template #navbar-left>
+            <SaveButton
                 label="Erstellen"
                 title="Terminliste erstellen"
                 @click="renderReport"
@@ -40,58 +40,66 @@
             :action="route('reports.render', { report: 'eventList' })"
             @submit.prevent="renderReport"
         >
-            <form-csrf-token />
-            <form-selectize
+            <FormCsrfToken />
+            <FormSelectize
+                v-model="myCity"
                 name="city"
                 label="Liste für folgende Kirchengemeinde erstellen"
-                v-model="myCity"
                 :options="cities"
             />
-            <form-date-range-picker
-                label="Von"
+            <FormDateRangePicker
                 v-model:from="myStart"
                 v-model:to="myEnd"
+                label="Von"
                 iso-date
             />
-            <form-check
+            <FormCheck
+                v-model="mixOutlook"
                 name="mixOutlook"
                 label="Veranstaltungen aus dem Outlook-Kalender mit aufnehmen."
-                v-model="mixOutlook"
             />
-            <form-check
+            <FormCheck
+                v-model="mixOP"
                 name="mixOP"
                 label="Veranstaltungen aus dem Online Planer mit aufnehmen."
-                v-model="mixOP"
             />
         </form>
     </admin-layout>
 </template>
 
 <script>
-import SaveButton from '../../../components/Ui/buttons/SaveButton'
-import FormSelectize from '../../../components/Ui/forms/FormSelectize'
-import FormCsrfToken from '../../../components/Ui/forms/FormCsrfToken'
-import FormInput from '../../../components/Ui/forms/FormInput'
-import FormDateRangePicker from '../../../components/Ui/forms/FormDateRangePicker'
-import FormCheck from '../../../components/Ui/forms/FormCheck'
+import SaveButton from '../../../components/Ui/buttons/SaveButton.vue'
+import FormSelectize from '../../../components/Ui/forms/FormSelectize.vue'
+import FormCsrfToken from '../../../components/Ui/forms/FormCsrfToken.vue'
+import FormDateRangePicker from '../../../components/Ui/forms/FormDateRangePicker.vue'
+import FormCheck from '../../../components/Ui/forms/FormCheck.vue'
 import { submitReportForm } from '../../../helpers/submitReportForm'
+
+/** @typedef {{ id: string | number, name?: string, [key: string]: unknown }} CityOption */
+
 export default {
     name: 'Setup',
-    props: ['cities'],
     components: {
         FormCheck,
         FormDateRangePicker,
-        FormInput,
         FormCsrfToken,
         FormSelectize,
         SaveButton,
     },
+    props: {
+        cities: {
+            /** @type { import('vue').PropType<unknown[]> } */
+            type: Array,
+            required: true,
+        },
+    },
     data() {
-        let myStart = moment().startOf('month').add(1, 'month')
-        let myEnd = moment().startOf('month').add(2, 'months').subtract(1, 'day')
+        const myStart = moment().startOf('month').add(1, 'month')
+        const myEnd = moment().startOf('month').add(2, 'months').subtract(1, 'day')
+        const cities = /** @type {CityOption[]} */ (/** @type {unknown} */ (this.cities))
 
         return {
-            myCity: this.cities.length ? this.cities[0].id : null,
+            myCity: cities[0]?.id ?? null,
             myStart,
             myEnd,
             mixOutlook: false,

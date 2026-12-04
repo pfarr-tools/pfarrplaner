@@ -30,6 +30,7 @@
 
 use App\Http\Middleware\Authenticate;
 use App\Http\Middleware\BlockDevHelperRoutes;
+use App\Http\Middleware\ContentSecurityPolicyReportOnly;
 use App\Http\Middleware\Cors;
 use App\Http\Middleware\ForceDomain;
 use App\Http\Middleware\HandleInertiaRequests;
@@ -44,6 +45,7 @@ use Illuminate\Auth\Middleware\EnsureEmailIsVerified;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\AuthenticateSession;
 use Illuminate\Session\Middleware\StartSession;
@@ -65,17 +67,27 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withCommands(array_merge([
         __DIR__.'/../app/Console/Commands',
     ], $integrationCommandPaths))
+    ->withBindings([
+        // Laravel 13 löst die CSRF-Middleware der Web-Gruppe über den
+        // Framework-Klassennamen auf. Die Bindung sorgt dafür, dass dabei die
+        // projektspezifische Klasse mit dem konfigurierten XSRF-Cookie-Namen
+        // verwendet wird, ohne Routenausschlüsse oder withoutMiddleware zu
+        // verändern.
+        PreventRequestForgery::class => VerifyCsrfToken::class,
+    ])
     ->withMiddleware(function (Middleware $middleware) {
         // Global middleware appended to every request
         $middleware->append([
             BlockDevHelperRoutes::class,
             ForceDomain::class,
             TrustProxies::class,
+            ContentSecurityPolicyReportOnly::class,
         ]);
 
-        // CSRF exceptions (replaces App\Http\Middleware\VerifyCsrfToken::$except)
+        // Zusätzliche CSRF-Ausnahmen zur $except-Liste der projektspezifischen Klasse.
         $middleware->validateCsrfTokens(except: [
             '/livechat/message/*',
+            '/csp-report',
         ]);
 
         // Add Inertia to the web group

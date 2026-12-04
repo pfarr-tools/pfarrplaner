@@ -28,31 +28,32 @@
 
 <template>
     <div class="liturgy-item-freetext-editor">
-        <form-input
+        <FormInput
             id="freetextEditorTitle"
-            v-model="editedElement.title"
+            :model-value="editedElement.title ?? null"
             label="Titel im Ablaufplan"
+            @update:model-value="editedElement.title = $event"
         />
 
-        <liturgy-text-editor
+        <LiturgyTextEditor
             v-model="editedElement.data.description"
-            settings="myEditorSettings"
+            :settings="myEditorSettings"
             label="Notizen"
             :service="service"
         />
-        <text-stats :text="editedElement.data.description" />
+        <TextStats :text="editedElement.data.description" />
 
-        <rich-text-editor
+        <RichTextEditor
             v-model="editedElement.data.handoutText"
             label="Text für Liedblätter ,usw."
             :settings="myEditorSettings"
         />
-        <form-check
-            label="Titel in Liedblättern, usw. unterdrücken"
+        <FormCheck
             v-model="editedElement.data.handoutSuppressTitle"
+            label="Titel in Liedblättern, usw. unterdrücken"
             class="mb-1"
         />
-        <form-textarea
+        <FormTextarea
             v-model="editedElement.data.slideText"
             label="Text für Folien"
             class="mb-1"
@@ -62,20 +63,27 @@
 </template>
 
 <script>
-import TextStats from '../Elements/TextStats'
-import FormInput from '../../Ui/forms/FormInput'
-import FormSelectize from '../../Ui/forms/FormSelectize'
-import NavButton from '../../Ui/buttons/NavButton'
-import FormFileUpload from '../../Ui/forms/FormFileUpload'
-import { romanize } from '@pfarr.tools/romanize'
-import FormBibleReferenceInput from '../../Ui/forms/FormBibleReferenceInput'
-import ReplacementMenu from './Elements/ReplacementMenu'
-import ReplacementMenuButton from './Elements/ReplacementMenuButton'
+import TextStats from '../Elements/TextStats.vue'
+import FormInput from '../../Ui/forms/FormInput.vue'
 import RelativeDate from '@pfarr.tools/relative-date'
 import LiturgyTextEditor from './Elements/LiturgyTextEditor.vue'
 import FormTextarea from '../../Ui/forms/FormTextarea.vue'
 import RichTextEditor from './Elements/RichTextEditor.vue'
 import FormCheck from '../../Ui/forms/FormCheck.vue'
+
+/**
+ * @typedef {import('../Types/LiturgyEditorTypes').LiturgyItemData & {
+ *     description: string,
+ *     handoutText: string,
+ *     handoutSuppressTitle: boolean,
+ *     slideText: string
+ * }} NormalizedFreetextData
+ */
+/**
+ * @typedef {import('../Types/LiturgyEditorTypes').LiturgyItem & {
+ *     data: NormalizedFreetextData
+ * }} NormalizedFreetextItem
+ */
 
 export default {
     name: 'FreetextEditor',
@@ -84,19 +92,21 @@ export default {
         RichTextEditor,
         FormTextarea,
         LiturgyTextEditor,
-        ReplacementMenuButton,
-        ReplacementMenu,
-        FormBibleReferenceInput,
-        FormFileUpload,
-        NavButton,
-        FormSelectize,
         FormInput,
         TextStats,
     },
     inject: ['lists'],
     props: {
-        element: Object,
-        service: Object,
+        element: {
+            /** @type {import('vue').PropType<import('../Types/LiturgyEditorTypes').LiturgyItem>} */
+            type: Object,
+            required: true,
+        },
+        service: {
+            /** @type {import('vue').PropType<import('../Types/LiturgyEditorTypes').Service>} */
+            type: Object,
+            required: true,
+        },
         agendaMode: {
             type: Boolean,
             default: false,
@@ -107,23 +117,24 @@ export default {
         },
     },
     data() {
-        var e = this.element
+        const e = this.element
 
-        e.data = {
-            description: '',
-            handoutText: '',
-            handoutSuppressTitle: false,
-            slideText: '',
+        /** @type {NormalizedFreetextData} */
+        const data = {
             ...e.data,
+            description: e.data.description ?? '',
+            handoutText: e.data.handoutText ?? '',
+            handoutSuppressTitle: e.data.handoutSuppressTitle ?? false,
+            slideText: e.data.slideText ?? '',
         }
+        e.data = data
 
-        let replacementMenus = []
+        /** @type {import('../Types/LiturgyEditorTypes').ReplacementMenu[]} */
+        const replacementMenus = []
 
-        this.service.baptisms.forEach((baptism) => {})
         this.service.funerals.forEach((funeral) => {
-            let items = {}
-            replacementMenus.push({
-                title: funeral.buried_name,
+            /** @type {import('../Types/LiturgyEditorTypes').ReplacementMenu} */
+            const menu = {
                 icon: 'mdi mdi-grave-stone',
                 show: false,
                 items: {
@@ -142,13 +153,16 @@ export default {
                     Geburtsname: funeral.birth_name,
                     Rufname: funeral.spoken_name,
                 },
-            })
+            }
+            if (funeral.buried_name !== undefined) menu.title = funeral.buried_name
+            replacementMenus.push(menu)
         })
-        this.service.weddings.forEach((wedding) => {})
 
         return {
-            apiToken: this.$page.props.currentUser.data.api_token,
-            editedElement: e,
+            apiToken: /** @type {import('../Types/LiturgyEditorTypes').LiturgyPageProps} */ (
+                /** @type {unknown} */ (this.$page.props)
+            ).currentUser.data.api_token,
+            editedElement: /** @type {NormalizedFreetextItem} */ (e),
             selectedText: '',
             showTextDropdown: false,
             showBibleImportDropdown: false,
@@ -159,12 +173,29 @@ export default {
         }
     },
     methods: {
+        /**
+         * Gibt das Textfeld des Editors zurück.
+         *
+         * @returns {HTMLTextAreaElement | undefined} Das Textfeld, sofern es gemountet ist.
+         */
+        textEditor() {
+            return /** @type {HTMLTextAreaElement | undefined} */ (
+                /** @type {unknown} */ (this.$refs['textEditor'])
+            )
+        },
+        /**
+         * Fügt Text an der aktuellen Cursorposition in das Textfeld ein.
+         *
+         * @param {string} text Einzufügender Text.
+         * @returns {void}
+         */
         insertText(text) {
-            var myField = this.$refs['textEditor']
+            const myField = this.textEditor()
+            if (!myField) return
 
-            if (myField.selectionStart || myField.selectionStart == '0') {
-                var startPos = myField.selectionStart
-                var endPos = myField.selectionEnd
+            if (myField.selectionStart || myField.selectionStart === 0) {
+                const startPos = myField.selectionStart
+                const endPos = myField.selectionEnd
                 this.editedElement.data.description =
                     myField.value.substring(0, startPos) +
                     text +
@@ -176,23 +207,43 @@ export default {
                 myField.focus()
             }
         },
+        /**
+         * Schaltet das Text-Dropdown um.
+         *
+         * @returns {void}
+         */
         toggleTextDropdown() {
             this.showTextDropdown = !this.showTextDropdown
-            if (!this.showTextDropdown) this.$refs['textEditor'].focus()
+            if (!this.showTextDropdown) this.textEditor()?.focus()
         },
+        /**
+         * Schaltet das Bibeltext-Dropdown um.
+         *
+         * @returns {void}
+         */
         toggleBibleImportDropdown() {
             this.showBibleImportDropdown = !this.showBibleImportDropdown
-            if (!this.showBibleImportDropdown) this.$refs['textEditor'].focus()
+            if (!this.showBibleImportDropdown) this.textEditor()?.focus()
         },
+        /**
+         * Schaltet das Word-Dokument-Dropdown um.
+         *
+         * @returns {void}
+         */
         toggleWordImportDropdown() {
             this.showWordImportDropdown = !this.showWordImportDropdown
-            if (!this.showWordImportDropdown) this.$refs['textEditor'].focus()
+            if (!this.showWordImportDropdown) this.textEditor()?.focus()
         },
+        /**
+         * Übernimmt die ausgewählte Bibelstelle in den Text.
+         *
+         * @returns {void}
+         */
         insertBibleText() {
             this.insertText(this.insertBibleReference)
             this.showBibleImportDropdown = false
             this.insertBibleReference = ''
-            this.$refs['textEditor'].focus()
+            this.textEditor()?.focus()
         },
     },
 }

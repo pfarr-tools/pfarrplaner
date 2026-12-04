@@ -21,6 +21,16 @@ Pfarrplaner verarbeitet personenbezogene Daten. Darum gehören Sicherheit und Wi
 
 ## Pfarrplaner-spezifische Härtung
 
+Die Anwendung sendet für HTML-Antworten eine Content Security Policy zunächst
+im Report-Only-Modus. Dadurch werden noch nicht freigegebene Ressourcen im
+Browser gemeldet, aber nicht blockiert. Berichte werden begrenzt und ohne
+vollständige URLs oder Queryparameter in den Anwendungsprotokollen erfasst.
+Die Policy ist damit noch keine durchgesetzte CSP. Änderungen an externen
+Einbettungen oder Integrationen sollten vor dem späteren Erzwingen geprüft
+werden. Der technische Stand ist im
+[Sicherheitsaudit](../technikhandbuch/sicherheitsaudit.md#content-security-policy)
+dokumentiert.
+
 Für Pfarrplaner selbst sollten Sie besonders darauf achten:
 
 - `APP_DEBUG` in Produktion auf `false`

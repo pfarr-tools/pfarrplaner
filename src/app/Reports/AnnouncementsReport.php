@@ -240,7 +240,7 @@ class AnnouncementsReport extends AbstractWordDocumentReport
         if (! $request->has('service')) {
             abort(404);
         }
-        $serviceId = $request->get('service');
+        $serviceId = $request->input('service');
         if (! is_numeric($serviceId)) {
             abort(404);
         }
@@ -273,7 +273,7 @@ class AnnouncementsReport extends AbstractWordDocumentReport
 
         // is this part of an org?
         $localCity = $city;
-        if ($city->parent_id) {
+        if ($city->parent_id !== null) {
             $city = $city->parent;
         }
         abort_unless($city instanceof City, 404);
@@ -296,7 +296,7 @@ class AnnouncementsReport extends AbstractWordDocumentReport
         $textRun = $this->doc->getSection()?->addTextRun('Bekanntgaben');
         $textRun?->addText(
             $service->trueDate()?->isoFormat('DD. MMMM YYYY')
-            .(is_string($liturgicalTitle) && $liturgicalTitle ? ' - '.$liturgicalTitle : ''),
+            .(is_string($liturgicalTitle) && $liturgicalTitle !== '' ? ' - '.$liturgicalTitle : ''),
             ['bold' => true]
         );
 
@@ -318,7 +318,7 @@ class AnnouncementsReport extends AbstractWordDocumentReport
             $this->renderMinistryLine($ministry, $people);
         }
 
-        if ($service->offeringGoal()) {
+        if ($service->offeringGoal() !== '') {
             $this->doc->renderParagraph(self::INDENT, [
                 ["Opfer:\t{$service->offeringGoal()}", []],
             ]);
@@ -337,7 +337,7 @@ class AnnouncementsReport extends AbstractWordDocumentReport
 
         $announcements->setUseTabs(true);
         // dd($announcements->render($lastService, $offerings, null, "\n", ['last_offerings', 'final_song']));
-        $announcements->render($lastService, $offerings, function ($key, $items) {
+        $announcements->render($lastService, $offerings, function (mixed $key, mixed $items) {
             /** @var list<string> $items */
             if ($key == 'events') {
                 foreach ($items as $item) {
@@ -448,7 +448,7 @@ class AnnouncementsReport extends AbstractWordDocumentReport
      */
     protected function renderLiturgy(Service $service)
     {
-        if (! count($service->liturgyBlocks)) {
+        if (count($service->liturgyBlocks) === 0) {
             return;
         }
         $this->doc->getSection()?->addTextBreak(1);
@@ -463,7 +463,7 @@ class AnnouncementsReport extends AbstractWordDocumentReport
                 if ($item->data_type == 'song') {
                     $helper = new SongItemHelper($item);
                     $title = ': '.$helper->getTitleText(
-                    ).(is_string($verses) && $verses ? ', '.$verses : '');
+                    ).(is_string($verses) && $verses !== '' ? ', '.$verses : '');
                 }
                 if ($item->data_type == 'psalm') {
                     $helper = new PsalmItemHelper($item);
@@ -489,7 +489,7 @@ class AnnouncementsReport extends AbstractWordDocumentReport
             foreach ($block->items as $item) {
                 if ($item->data_type == 'reading') {
                     $reference = $item->data['reference'] ?? null;
-                    if (is_string($reference) && $reference) {
+                    if (is_string($reference) && $reference !== '') {
                         $title = 'Schriftlesung aus '.$reference;
 
                         /** @var ReadingItemHelper $helper */
@@ -535,11 +535,13 @@ class AnnouncementsReport extends AbstractWordDocumentReport
         }
         $types = KonfiAppIntegration::get($city)->listEventTypes();
         $text = '';
+        $eventType = $service->konfiapp_event_type;
         foreach ($types as $type) {
             if (! is_object($type)) {
                 continue;
             }
-            if (($type->id ?? null) == $service->konfiapp_event_type) {
+            $typeId = $type->id ?? null;
+            if (is_scalar($typeId) && (string) $typeId === (string) ($eventType ?? '')) {
                 $points = $type->punktzahl ?? '';
                 $name = $type->name ?? '';
                 $text = (is_scalar($points) ? (string) $points : '').' '

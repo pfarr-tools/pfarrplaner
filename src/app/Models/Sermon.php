@@ -39,6 +39,13 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
 
+/**
+ * Verwaltet eine Predigt mit Referenz, Text und Bild.
+ *
+ * Das Modell verknüpft die Predigt mit den Gottesdiensten, in denen sie
+ * gehalten wurde, und überträgt die Referenz auf zugehörige Beerdigungen,
+ * sofern dort noch kein Text hinterlegt ist.
+ */
 class Sermon extends Model
 {
     use HasAttachedImage;
@@ -116,23 +123,26 @@ class Sermon extends Model
      */
     public static function getList(City $city)
     {
-        $sermons = self::all()->filter(function ($value, $key) use ($city) {
+        $user = Auth::user();
+        $sermons = self::all()->filter(function (Sermon $value) use ($city, $user): bool {
             foreach ($value->services as $service) {
-                $user = Auth::user();
-                if ($service->city?->id == $city->id) {
+                $serviceCityId = $service->city?->id;
+                if ($serviceCityId !== null && $serviceCityId === $city->id) {
                     return true;
                 }
                 if (collect($service->pastors->pluck('id'))->contains($user?->id)) {
                     return true;
                 }
             }
+
+            return false;
         });
         $list = [];
         foreach ($sermons as $sermon) {
             foreach ($sermon->services as $service) {
-                $sermon->setAttribute('name', $service->oneLiner().' "'.$sermon->title
-                    .($sermon->subtitle ? ': '.$sermon->subtitle : '')
-                    .'" ('.$sermon->reference.')');
+                $sermon->setAttribute('name', $service->oneLiner().' "'.($sermon->title ?? '')
+                    .($sermon->subtitle !== null && $sermon->subtitle !== '' ? ': '.$sermon->subtitle : '')
+                    .'" ('.($sermon->reference ?? '').')');
                 $list[$service->dateTime()->format('YmdHi')] = $sermon;
             }
 
@@ -149,7 +159,7 @@ class Sermon extends Model
      */
     public function getFullTitleAttribute(): string
     {
-        return $this->title.($this->subtitle ? ': '.$this->subtitle : '');
+        return ($this->title ?? '').($this->subtitle !== null && $this->subtitle !== '' ? ': '.$this->subtitle : '');
     }
 
     /**
@@ -159,14 +169,20 @@ class Sermon extends Model
      */
     public function latestService(): ?string
     {
-        /** @var Collection<int, Carbon|string|null> $dates Termine der zugehörigen Gottesdienste. */
-        $dates = $this->services->pluck('dateTime');
-        $dates = $dates->reject(function ($item) {
-            return (new Carbon($item)) > Carbon::now();
-        })->all();
-        usort($dates, function ($a, $b) {
-            return ((new Carbon($a)) < (new Carbon($b))) ? 1 : -1;
-        });
+        /** @var Collection<int, Carbon|string|null> $rawDates Termine der zugehörigen Gottesdienste. */
+        $rawDates = $this->services->pluck('dateTime');
+        $now = Carbon::now();
+        $dates = [];
+        foreach ($rawDates as $item) {
+            if ($item === null || $item === '') {
+                continue;
+            }
+            $date = new Carbon($item);
+            if ($date <= $now) {
+                $dates[] = $date;
+            }
+        }
+        usort($dates, static fn (Carbon $a, Carbon $b): int => $a < $b ? 1 : -1);
         if (! isset($dates[0])) {
             return null;
         }

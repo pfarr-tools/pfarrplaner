@@ -29,7 +29,7 @@
 <template>
     <form @submit.prevent.stop="save">
         <div class="liturgy-item-block-editor">
-            <default-fields
+            <DefaultFields
                 :service="service"
                 :element="editedElement"
                 :agenda-mode="agendaMode"
@@ -39,30 +39,58 @@
 </template>
 
 <script>
-import DefaultFields from './Elements/DefaultFields'
-import TimeFields from './Elements/TimeFields'
+import DefaultFields from './Elements/DefaultFields.vue'
 import __ from 'lodash'
 
 export default {
     name: 'BlockEditor',
     components: {
-        TimeFields,
         DefaultFields,
     },
     props: {
-        element: Object,
-        service: Object,
+        element: {
+            /** @type {import('vue').PropType<import('../Types/LiturgyEditorTypes').LiturgyBlock>} */
+            type: Object,
+            required: true,
+        },
+        service: {
+            /** @type {import('vue').PropType<import('../Types/LiturgyEditorTypes').Service>} */
+            type: Object,
+            required: true,
+        },
         agendaMode: {
             type: Boolean,
             default: false,
         },
     },
     data() {
+        const pageProps = /** @type {import('../Types/LiturgyEditorTypes').LiturgyPageProps} */ (
+            /** @type {unknown} */ (this.$page.props)
+        )
         return {
-            apiToken: this.$page.props.currentUser.data.api_token,
+            apiToken: pageProps.currentUser.data.api_token,
             savedState: __.clone(this.element),
             editedElement: this.element,
         }
+    },
+    methods: {
+        /**
+         * Speichert die Änderungen am Abschnitt.
+         *
+         * @returns {void}
+         */
+        save() {
+            this.$inertia.patch(
+                route('liturgy.block.update', {
+                    service: this.service.id,
+                    block: this.element.id,
+                }),
+                /** @type {import('@inertiajs/core').RequestPayload} */ (
+                    /** @type {unknown} */ (this.editedElement)
+                ),
+                { preserveState: false },
+            )
+        },
     },
 }
 </script>

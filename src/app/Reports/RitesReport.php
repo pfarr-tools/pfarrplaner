@@ -35,6 +35,7 @@ use App\Models\Service;
 use App\Services\FileNameService;
 use App\Services\NameService;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -142,7 +143,7 @@ class RitesReport extends AbstractWordDocumentReport
         $this->renderFunerals(
             $section,
             Service::with('funerals')
-                ->whereHas('funerals', function ($q) {
+                ->whereHas('funerals', function (Builder $q) {
                     $q->where('funerals.type', '!=', 'Urnenbeisetzung');
                 })
                 ->inCities($data['includeCities'])
@@ -193,6 +194,16 @@ class RitesReport extends AbstractWordDocumentReport
         $run->addText($title, ['name' => 'Yanone Kaffeesatz', 'size' => 20, 'bold' => true]);
     }
 
+    /**
+     * Erzeugt einen Textabsatz mit Tabstopps für die Liste der Kasualien.
+     *
+     * Der Absatz erhält rechtsbündige und zwei weitere Tabstopps, damit Datum,
+     * Name und Kopplung an den Gottesdienst im Word-Dokument sauber
+     * ausgerichtet werden.
+     *
+     * @param  Section  $section  Abschnitt, in den der Textlauf eingefügt wird.
+     * @return TextRun Neuer Textlauf mit den konfigurierten Tabstopps.
+     */
     public function getListRun(Section $section): TextRun
     {
         return $section->addTextRun([
@@ -221,7 +232,7 @@ class RitesReport extends AbstractWordDocumentReport
         /** @var array{includeCities: array<int, int>} $data */
         $data = $this->data;
         if (count($data['includeCities']) > 1 && $service->city !== null) {
-            $run->addText('('.substr(utf8_decode($service->city->name), 0, 1).')');
+            $run->addText('('.mb_substr($service->city->name, 0, 1).')');
         }
         $run->addText("\t");
     }
@@ -231,7 +242,7 @@ class RitesReport extends AbstractWordDocumentReport
      */
     public function renderBaptisms(Section $section, Collection $baptisms): void
     {
-        if (! count($baptisms)) {
+        if (count($baptisms) === 0) {
             return;
         }
         $this->heading($section, 'Getauft wurden:');
@@ -254,7 +265,7 @@ class RitesReport extends AbstractWordDocumentReport
      */
     public function renderWeddings(Section $section, Collection $weddings): void
     {
-        if (! count($weddings)) {
+        if (count($weddings) === 0) {
             return;
         }
         $this->heading($section, 'Kirchlich getraut wurden:');
@@ -275,7 +286,7 @@ class RitesReport extends AbstractWordDocumentReport
                     /** @var string|null $birthName */
                     $birthName = $wedding->$nameField;
 
-                    $partners[] = $name->format(NameService::FIRST_LAST).($birthName ? ', geb. '.$birthName : '');
+                    $partners[] = $name->format(NameService::FIRST_LAST).($birthName !== null && $birthName !== '' ? ', geb. '.$birthName : '');
                 }
                 $run->addText(implode(' und ', $partners));
                 $run->addTextBreak();
@@ -288,11 +299,11 @@ class RitesReport extends AbstractWordDocumentReport
      */
     public function renderBaptismDates(Section $section, Collection $baptismalServices): void
     {
-        if (! count($baptismalServices)) {
+        if (count($baptismalServices) === 0) {
             return;
         }
         $this->heading($section, 'Nächste Tauftermine:');
-        $baptismalServices = $baptismalServices->groupBy('city_id');
+        $servicesByCity = $baptismalServices->groupBy('city_id');
         $run = $this->getListRun($section);
         /** @var array{includeCities: array<int, int>} $data */
         $data = $this->data;
@@ -302,7 +313,7 @@ class RitesReport extends AbstractWordDocumentReport
             $run->addText($city->name."\t\t");
 
             $dates = [];
-            foreach ($baptismalServices->get($cityId, collect()) as $baptismalService) {
+            foreach ($servicesByCity->get($cityId, collect()) as $baptismalService) {
                 /** @var Service $baptismalService */
                 $dates[] = $baptismalService->trueDate()->isoFormat('D. MMMM');
             }
@@ -316,7 +327,7 @@ class RitesReport extends AbstractWordDocumentReport
      */
     public function renderFunerals(Section $section, Collection $funerals): void
     {
-        if (! count($funerals)) {
+        if (count($funerals) === 0) {
             return;
         }
         $this->heading($section, 'Bestattet wurden:');
@@ -331,7 +342,7 @@ class RitesReport extends AbstractWordDocumentReport
                 $name = NameService::fromName($buriedName);
                 $run->addText(
                     $name->format(NameService::FIRST_LAST)
-                    .($funeral->birthName ? ', geb. '.$funeral->birthName : '')
+                    .($funeral->birthName !== null && $funeral->birthName !== '' ? ', geb. '.$funeral->birthName : '')
                     .', '.$funeral->age.' Jahre'
                 );
                 $run->addTextBreak();

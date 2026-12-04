@@ -32,6 +32,11 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
+/**
+ * Erweitert Kalenderverbindungen um mehrere Zugangsdatensätze und Verbindungsparameter.
+ *
+ * Neu sind Filter für verborgene und abweichende Termine sowie eine Pivot-Tabelle, die Verbindungen Gemeinden zuordnet.
+ */
 class AlterCalendarConnections extends Migration
 {
     /**

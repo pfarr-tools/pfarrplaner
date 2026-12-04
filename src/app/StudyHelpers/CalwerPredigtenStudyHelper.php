@@ -32,6 +32,12 @@ namespace App\StudyHelpers;
 
 use Illuminate\Support\Str;
 
+/**
+ * Liest Predigtlinks von den Calwer Predigten online.
+ *
+ * Durchsucht die Ergebnisseiten in mehreren Schritten, bereinigt Titel und Datum der
+ * Einträge und ergänzt die gefundenen Links im Kalender unter dem jeweiligen Datum.
+ */
 class CalwerPredigtenStudyHelper extends AbstractStudyHelper
 {
     /** @var string */
@@ -65,7 +71,11 @@ class CalwerPredigtenStudyHelper extends AbstractStudyHelper
         if ('' == ($content = $this->getContent($url))) {
             return [];
         }
-        $content = utf8_decode(Str::replace('–', '-', Str::betweenFirst($content, '<ul id="ajax_list_li" class="sermonlist resultlist">', '</ul>')));
+        $content = mb_convert_encoding(
+            Str::replace('–', '-', Str::betweenFirst($content, '<ul id="ajax_list_li" class="sermonlist resultlist">', '</ul>')),
+            'ISO-8859-1',
+            'UTF-8'
+        );
         $doc = new \DOMDocument;
         $doc->loadHTML($content);
 

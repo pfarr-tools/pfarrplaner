@@ -6,6 +6,9 @@ const calendarApi = {
     get: vi.fn(() => Promise.resolve({ data: {} })),
 }
 
+/**
+ * Mountet die Kalenderseite mit übergebenen Properties.
+ */
 function mountCalendarPage(props = {}) {
     return mount(CalendarPage, {
         props: {
@@ -44,6 +47,9 @@ function mountCalendarPage(props = {}) {
                         },
                     },
                 },
+                /**
+                 * Stellt den Kalender-API-Mock für den Test bereit.
+                 */
                 $api: () => calendarApi,
             },
         },

@@ -40,12 +40,25 @@ use App\Models\Service;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
 
+/**
+ * Aktualisiert die Daten einer Taufe und die zugehörige Zielroute.
+ *
+ * Die Eingaben werden normalisiert, validiert und gespeichert. Ist ein
+ * Gottesdienst zugeordnet, wird ein ServiceUpdated-Ereignis ausgelöst und die
+ * Zielroute auf dessen Bearbeitungsseite gesetzt.
+ */
 class UpdateBaptism extends AbstractUpdateAction implements UpdatesBaptisms
 {
     use NormalizesBaptismData;
 
     protected string $redirectUrl = '';
 
+    /**
+     * Gibt die gemerkte Zielroute oder die Startseite zurück.
+     *
+     * Bei einem zugeordneten Gottesdienst verweist die Route auf dessen
+     * Bearbeitungsseite mit dem Reiter für Riten.
+     */
     public function redirectTo(): string
     {
         return $this->redirectUrl ?: route('home');
@@ -66,7 +79,7 @@ class UpdateBaptism extends AbstractUpdateAction implements UpdatesBaptisms
         $validated = Validator::make($input, Baptism::$validationRules)->validateWithBag('updateBaptism');
 
         $baptism->update($this->normalizeValidatedInput($validated));
-        if ($baptism->service) {
+        if ($baptism->service !== null) {
             ServiceUpdated::dispatch($baptism->service, $baptism->service->participants);
             $this->redirectUrl = route('service.edit', ['service' => $this->getServiceSlug($baptism->service), 'tab' => 'rites']);
         } else {
@@ -80,7 +93,13 @@ class UpdateBaptism extends AbstractUpdateAction implements UpdatesBaptisms
     }
 
     /**
-     * @param  Service  $service  Service to derive the slug from.\n     * @return string
+     * Ermittelt den URL-Schlüssel des Gottesdienstes für die Zielroute.
+     *
+     * Fehlt ein vorhandener Schlüssel, wird er am Gottesdienst erzeugt und
+     * damit dauerhaft gespeichert.
+     *
+     * @param  Service  $service  Gottesdienst, dessen Schlüssel benötigt wird.
+     * @return string URL-Schlüssel des Gottesdienstes.
      */
     protected function getServiceSlug(Service $service): string
     {

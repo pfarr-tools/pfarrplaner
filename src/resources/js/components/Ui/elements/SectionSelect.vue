@@ -28,34 +28,63 @@
 
 <template>
     <div class="section-select">
-        <form-selectize
+        <FormSelectize
             :value="myValue"
             :label="label"
             :help="help"
             :name="name"
-            @input="handleInput"
             :options="myItems"
             :settings="mySelectizeSettings"
             title-key="title"
             :id-key="myValueKey"
             :multiple="multiple"
+            @input="handleInput"
         />
     </div>
 </template>
 
 <script>
-import FormSelectize from '../forms/FormSelectize'
+import FormSelectize from '../forms/FormSelectize.vue'
 export default {
     name: 'SectionSelect',
-    emits: ['update:modelValue', 'input'],
-    props: ['location', 'modelValue', 'label', 'help', 'name', 'multiple', 'valueKey'],
     components: { FormSelectize },
-    computed: {
-        myItems() {
-            if (!this.myLocation.seating_sections) this.myLocation.seating_sections = []
-            return this.myLocation.seating_sections
+    props: {
+        location: {
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
+            type: Object,
+            required: true,
+        },
+        modelValue: {
+            type: null,
+            default: null,
+        },
+        label: {
+            /** @type { import('vue').PropType<string | null> } */
+            type: String,
+            default: '',
+        },
+        help: {
+            /** @type { import('vue').PropType<string | null> } */
+            type: String,
+            default: '',
+        },
+        name: {
+            /** @type { import('vue').PropType<string | null> } */
+            type: String,
+            default: '',
+        },
+        multiple: {
+            /** @type { import('vue').PropType<boolean> } */
+            type: Boolean,
+            default: false,
+        },
+        valueKey: {
+            /** @type { import('vue').PropType<string | null> } */
+            type: String,
+            default: '',
         },
     },
+    emits: ['update:modelValue', 'input'],
     data() {
         return {
             myLocation: this.location,
@@ -65,16 +94,33 @@ export default {
                 searchField: ['title'],
             },
             myValue: this.multiple
-                ? this.modelValue
+                ? typeof this.modelValue === 'string'
                     ? this.modelValue.split(',')
                     : []
                 : this.modelValue,
             myValueKey: this.valueKey || 'title',
         }
     },
+    computed: {
+        /**
+         * Liefert die Sitzbereiche des Ortes als Liste.
+         *
+         * @returns {unknown[]} Sitzbereiche des Ortes.
+         */
+        myItems() {
+            const sections = this.myLocation['seating_sections']
+            return Array.isArray(sections) ? sections : []
+        },
+    },
     methods: {
+        /**
+         * Emit the selected section identifiers.
+         *
+         * @param {string|string[]} e Selected value from selectize.
+         * @returns {void}
+         */
         handleInput(e) {
-            const val = this.multiple ? e.join(',') : e
+            const val = Array.isArray(e) ? e.join(',') : e
             this.$emit('update:modelValue', val)
             this.$emit('input', val)
         },

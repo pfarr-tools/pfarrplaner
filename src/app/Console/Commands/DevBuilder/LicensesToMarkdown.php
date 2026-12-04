@@ -32,6 +32,12 @@ namespace App\Console\Commands\DevBuilder;
 
 use Illuminate\Console\Command;
 
+/**
+ * Erzeugt die Datei CREDITS.md aus den Lizenzausgaben von Composer und npm.
+ *
+ * Die Lizenzinformationen werden aus .composer-licenses und .npm-licenses
+ * gelesen; fehlende Dateien führen zu einer Warnung, aber nicht zum Abbruch.
+ */
 class LicensesToMarkdown extends Command
 {
     /**

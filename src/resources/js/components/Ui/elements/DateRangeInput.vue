@@ -27,7 +27,7 @@
   -->
 
 <template>
-    <form-group
+    <FormGroup
         :label="label"
         :help="help"
         :is-checked-item="isCheckedItem"
@@ -48,12 +48,12 @@
             :disabled="disabled"
             @update:model-value="onRangeChange"
         />
-    </form-group>
+    </FormGroup>
 </template>
 
 <script>
 import { VueDatePicker } from '@vuepic/vue-datepicker'
-import FormGroup from '../forms/FormGroup'
+import FormGroup from '../forms/FormGroup.vue'
 import * as dateFnsLocales from 'date-fns/locale'
 import {
     formatPlannerDateForDisplay,
@@ -65,15 +65,38 @@ export default {
     components: { FormGroup, VueDatePicker },
 
     props: {
-        modelValue: { type: Array, default: null },
-        from: { type: null, default: null },
-        to: { type: null, default: null },
-        label: String,
-        preLabel: String,
-        help: String,
+        modelValue: {
+            /** @type { import('vue').PropType<unknown[]> } */
+            type: Array,
+            default: null,
+        },
+        from: {
+            type: null,
+            default: null,
+        },
+        to: {
+            type: null,
+            default: null,
+        },
+        label: {
+            /** @type { import('vue').PropType<string | null> } */
+            type: String,
+            default: '',
+        },
+        preLabel: {
+            /** @type { import('vue').PropType<string | null> } */
+            type: String,
+            default: '',
+        },
+        help: {
+            /** @type { import('vue').PropType<string | null> } */
+            type: String,
+            default: '',
+        },
         isCheckedItem: Boolean,
         disabled: Boolean,
         inline: {
+            /** @type { import('vue').PropType<boolean> } */
             type: Boolean,
             default: false,
         },
@@ -86,22 +109,43 @@ export default {
             return dateFnsLocales.de
         },
 
+        /**
+         * Range prepared for the date picker component.
+         *
+         * @returns {Date[]|null}
+         */
         internalRange() {
-            if (this.modelValue && this.modelValue.length === 2) {
-                return [this.toDate(this.modelValue[0]), this.toDate(this.modelValue[1])]
-            }
-            if (this.from && this.to) {
-                return [this.toDate(this.from), this.toDate(this.to)]
-            }
-            return null
+            const values =
+                this.modelValue && this.modelValue.length === 2
+                    ? this.modelValue
+                    : this.from && this.to
+                      ? [this.from, this.to]
+                      : null
+            if (!values) return null
+            const start = this.toDate(values[0])
+            const end = this.toDate(values[1])
+            if (!start || !end) return null
+            return [start, end]
         },
     },
 
     methods: {
+        /**
+         * Convert a planner value into a picker date.
+         *
+         * @param {unknown} val Planner date value.
+         * @returns {Date|null} Picker date.
+         */
         toDate(val) {
             return plannerValueToPickerDate(val)
         },
 
+        /**
+         * Format a date range for display.
+         *
+         * @param {Array<Date|null>|null} dates Selected range.
+         * @returns {string} Formatted range.
+         */
         formatDisplay(dates) {
             if (!dates || !dates[0]) return ''
             const from = formatPlannerDateForDisplay(dates[0])
@@ -109,10 +153,17 @@ export default {
             return `${from} – ${formatPlannerDateForDisplay(dates[1])}`
         },
 
+        /**
+         * Emit a date range selected in the picker.
+         *
+         * @param {unknown} range Range emitted by the date picker.
+         * @returns {void}
+         */
         onRangeChange(range) {
-            if (!range || range.length < 2 || !range[1]) return
-            const start = plannerValueToPickerDate(range[0])
-            const end = plannerValueToPickerDate(range[1])
+            const values = /** @type {Array<Date|string|null>} */ (range)
+            if (!Array.isArray(values) || values.length < 2 || !values[1]) return
+            const start = plannerValueToPickerDate(values[0])
+            const end = plannerValueToPickerDate(values[1])
             this.$emit('update:modelValue', [start, end])
             this.$emit('input', [start, end])
         },

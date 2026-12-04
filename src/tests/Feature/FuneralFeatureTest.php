@@ -92,7 +92,9 @@ class FuneralFeatureTest extends TestCase
             ->patch(route('funerals.update', ['modelId' => $funeral->id]), $raw)
             ->assertStatus(302);
 
-        $this->assertSame('Karl Otto', Funeral::first()->buried_name);
+        $updatedFuneral = Funeral::first();
+        $this->assertNotNull($updatedFuneral);
+        $this->assertSame('Karl Otto', $updatedFuneral->buried_name);
     }
 
     /**
@@ -111,6 +113,8 @@ class FuneralFeatureTest extends TestCase
             ->assertOk()
             ->assertExactJson(['saved' => true]);
 
-        $this->assertSame('Auto Gespeichert', $funeral->fresh()->buried_name);
+        $refreshedFuneral = $funeral->fresh();
+        $this->assertNotNull($refreshedFuneral);
+        $this->assertSame('Auto Gespeichert', $refreshedFuneral->buried_name);
     }
 }

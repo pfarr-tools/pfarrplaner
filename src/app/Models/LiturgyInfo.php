@@ -32,6 +32,13 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 
+/**
+ * Hält die liturgischen Angaben zu einem Kalendertag.
+ *
+ * Das Modell speichert die von einem externen Dienst geladenen Angaben wie
+ * Tagesbezeichnung, Farbe, Lesung und Wochenspruch, damit Auswertungen und
+ * Druckausgaben darauf zugreifen können, ohne den Dienst erneut abzufragen.
+ */
 class LiturgyInfo extends Model
 {
     protected $table = 'liturgy_info';

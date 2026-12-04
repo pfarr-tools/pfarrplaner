@@ -36,6 +36,7 @@ use App\Tools\StringTool;
 use App\Traits\TracksDeletedByTrait;
 use Carbon\Carbon;
 use Database\Factories\Leave\ReplacementFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -135,16 +136,16 @@ class Replacement extends AbstractModel
         foreach ($this->users as $user) {
             $u[] = $user->lastName();
         }
-        if (! $this->pool_id) {
+        if ($this->pool_id === null || $this->pool_id === 0) {
             return implode(' | ', $u).' ('.StringTool::durationText($this->from, $this->to).')';
         } else {
             $texts = [];
-            if (count($this->users)) {
+            if (count($this->users) > 0) {
                 $texts = [implode(' | ', $u).' ('.StringTool::durationText($this->from, $this->to).')'];
             }
             $pool = $this->pool;
-            if ($pool !== null && $pool->contact) {
-                $texts[] = $pool->contact.($pool->office ? ', '.$pool->office : '').' [Kontakt für Pool "'.$pool->name.'"]';
+            if ($pool !== null && $pool->contact !== null && $pool->contact !== '') {
+                $texts[] = $pool->contact.($pool->office !== null && $pool->office !== '' ? ', '.$pool->office : '').' [Kontakt für Pool "'.$pool->name.'"]';
             } else {
                 $poolmasters = $this->relevantPoolmasters();
                 foreach ($poolmasters as $poolmaster) {
@@ -175,7 +176,7 @@ class Replacement extends AbstractModel
     {
         $users = [];
         foreach ($this->users as $user) {
-            $users[$this->from->format('Ymd').$this->to->format('Ymd').$user->last_name.$user->id] = [
+            $users[$this->from->format('Ymd').$this->to->format('Ymd').($user->last_name ?? '').$user->id] = [
                 'from' => $this->from,
                 'to' => $this->to,
                 'period' => StringTool::durationText($this->from, $this->to),
@@ -185,7 +186,7 @@ class Replacement extends AbstractModel
         }
 
         $pool = $this->pool;
-        if ($pool !== null && $pool->contact) {
+        if ($pool !== null && $pool->contact !== null && $pool->contact !== '') {
             $users[$this->from->format('Ymd').$this->to->format('Ymd').$pool->name] = [
                 'from' => $this->from,
                 'to' => $this->to,
@@ -212,7 +213,7 @@ class Replacement extends AbstractModel
                 $user = $poolmaster->getAttribute('user');
                 $users[$from->format('Ymd').$to->format(
                     'Ymd'
-                ).$user->last_name.$user->id] = [
+                ).($user->last_name ?? '').$user->id] = [
                     'from' => $from,
                     'to' => $to,
                     'period' => StringTool::durationText($from, $to),
@@ -258,8 +259,9 @@ class Replacement extends AbstractModel
         if ($this->relationLoaded('absence')) {
             $absence = $this->getRelation('absence');
             $absentUserId = $absence instanceof Absence ? $absence->user_id : null;
-        } elseif ($this->absence_id) {
+        } elseif ($this->absence_id !== 0) {
             $absentUserId = Absence::query()
+                ->without(['user', 'replacements', 'attachments'])
                 ->whereKey($this->absence_id)
                 ->value('user_id');
         }
@@ -268,7 +270,7 @@ class Replacement extends AbstractModel
             ->where('pool_id', $this->pool_id)
             ->where('start', '<=', $this->to)
             ->where('end', '>=', $this->from)
-            ->when($absentUserId, function ($query) use ($absentUserId) {
+            ->when($absentUserId, function (Builder $query) use ($absentUserId) {
                 $query->where('user_id', '!=', $absentUserId);
             })
             ->get();
@@ -279,7 +281,7 @@ class Replacement extends AbstractModel
      */
     protected function normalizeDateAttribute($value, bool $endOfDay = false): ?string
     {
-        if (! $value) {
+        if (! (bool) $value) {
             return null;
         }
         if (! is_string($value) && ! is_int($value) && ! is_float($value) && ! $value instanceof \DateTimeInterface) {

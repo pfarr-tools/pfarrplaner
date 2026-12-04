@@ -39,10 +39,22 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * Class ReportsController
+ * Stellt die registrierten Berichte und Ausgabeformate bereit.
+ *
+ * Liefert die Berichtsübersicht, Konfigurationsseiten und eingebettete
+ * Berichte als Inertia- bzw. Blade-Antworten. Nur der eingebettete Bericht
+ * ist ohne Anmeldung erreichbar.
  */
 class ReportsController extends Controller
 {
+    /**
+     * Schützt alle Endpunkte außer embed mit der Auth-Middleware.
+     *
+     * Eingebettete Berichte bleiben öffentlich erreichbar, damit sie in
+     * externen Seiten angezeigt werden können.
+     *
+     * @return void
+     */
     public function __construct()
     {
         $this->middleware('auth', ['except' => ['embed']]);
@@ -89,8 +101,14 @@ class ReportsController extends Controller
     }
 
     /**
+     * Führt den gewählten Bericht aus und gibt dessen Antwort zurück.
+     *
+     * Je nach Bericht ist das Ergebnis eine Zeichenkette oder ein Response-Objekt,
+     * zum Beispiel ein Datei-Download oder eine Weiterleitung.
+     *
+     * @param  Request  $request  Aktuelle Anfrage mit den Berichtsparametern.
      * @param  string  $report  Report key used to resolve the report class.
-     * @return RedirectResponse|string
+     * @return mixed Antwort des Berichts.
      */
     public function render(Request $request, $report)
     {
@@ -104,16 +122,16 @@ class ReportsController extends Controller
      */
     public function step(Request $request, $report, $step)
     {
-        $report = $this->resolveReport($report);
+        $reportInstance = $this->resolveReport($report);
         abort_unless(
-            preg_match('/^[A-Za-z][A-Za-z0-9_]*$/', $step)
+            preg_match('/^[A-Za-z][A-Za-z0-9_]*$/', $step) === 1
             && ! in_array($step, ['setup', 'render', 'embed', 'isActive', 'renderView', 'renderSetupView'], true)
-            && method_exists($report, $step),
+            && method_exists($reportInstance, $step),
             404
         );
 
         /** @var RedirectResponse $response */
-        $response = $report->$step($request);
+        $response = $reportInstance->$step($request);
 
         return $response;
     }
@@ -127,10 +145,10 @@ class ReportsController extends Controller
      */
     public function embed(Request $request, $report)
     {
-        $report = $this->resolveReport($report, true);
-        abort_unless(method_exists($report, 'embed'), 404);
+        $reportInstance = $this->resolveReport($report, true);
+        abort_unless(method_exists($reportInstance, 'embed'), 404);
 
-        return $report->embed($request);
+        return $reportInstance->embed($request);
     }
 
     /**

@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
     <meta charset="utf-8" />
-    <style>
+    <style nonce="{{ $cspNonce ?? '' }}">
         body {
             color: #111;
             font-family: Arial, sans-serif;

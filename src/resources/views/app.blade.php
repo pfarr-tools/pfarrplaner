@@ -8,10 +8,12 @@
 
     <!-- CSRF Token -->
     <meta name="csrf-token" content="{{ csrf_token() }}">
+    {{-- Vite übernimmt diese Nonce für im Entwicklungsmodus injizierte Styles. --}}
+    <meta property="csp-nonce" nonce="{{ $cspNonce ?? '' }}">
 
     <title>@yield('title', '') :: {{ config('app.name', 'Pfarrplaner') }}</title>
 
-    @routes()
+    {!! app(\Tightenco\Ziggy\BladeRouteGenerator::class)->generate(null, $cspNonce ?? '') !!}
     @vite('resources/js/inertia-app.js')
     @inertiaHead
     <!-- favicons -->
@@ -34,57 +36,36 @@
     <!-- REQUIRED SCRIPTS -->
 
     <!-- jQuery -->
-    <script>
+    <script nonce="{{ $cspNonce ?? '' }}">
         @auth
-        window.Laravel = {!! json_encode([
+        window.Laravel = {{ Illuminate\Support\Js::from([
             'csrfToken' => csrf_token(),
-        ]) !!};
+        ]) }};
         @endauth
         @guest
         window.Laravel = {};
         @endguest
 
-        window.Laravel.loggedIn = {{ json_encode(!Auth::guest()) }};
+        window.Laravel.loggedIn = {{ Illuminate\Support\Js::from(!Auth::guest()) }};
         window.Laravel.timeout = {{ config('session.lifetime') * 60000 - 30000 }};
         window.Laravel.expires = new Date('{!! \Carbon\Carbon::now()->addMinutes((int) config('session.lifetime'))->toIso8601String() !!}');
         @auth
-        window.Laravel.permissions = {!! json_encode(Auth::user()->getAllPermissions()->pluck('name')) !!};
+        window.Laravel.permissions = {{ Illuminate\Support\Js::from(Auth::user()->getAllPermissions()->pluck('name')) }};
         @endauth
         @guest
         window.Laravel.permissions = [];
         @endguest
 
         window.Laravel.assetUrl = '{{ asset('') }}';
-        window.Laravel.realtime = {!! json_encode([
+        window.Laravel.realtime = {{ Illuminate\Support\Js::from([
             'key' => config('broadcasting.connections.pusher.key'),
             'cluster' => config('broadcasting.connections.pusher.options.cluster') ?: 'mt1',
             'host' => request()->getHost(),
-            'port' => (int) env('SOKETI_PORT', config('broadcasting.connections.pusher.port')),
+            'port' => (int) config('broadcasting.connections.pusher.options.client_port'),
             'scheme' => config('broadcasting.connections.pusher.scheme'),
-        ]) !!};
+        ]) }};
     </script>
     <!-- other libraries -->
     @yield('scripts')
-    @if (env('MATOMO_SITE') > 0)
-        <script>
-            var _paq = window._paq || [];
-            /* tracker methods like "setCustomDimension" should be called before "trackPageView" */
-            _paq.push(['trackPageView']);
-            _paq.push(['enableLinkTracking']);
-            (function() {
-                var u = "//matomo.pfarrplaner.de/";
-                _paq.push(['setTrackerUrl', u + 'matomo.php']);
-                _paq.push(['setSiteId', '{{ env('MATOMO_SITE') }}']);
-                var d = document,
-                    g = d.createElement('script'),
-                    s = d.getElementsByTagName('script')[0];
-                g.type = 'text/javascript';
-                g.async = true;
-                g.defer = true;
-                g.src = u + 'matomo.js';
-                s.parentNode.insertBefore(g, s);
-            })();
-        </script>
-    @endif
 </body>
 </html>

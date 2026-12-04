@@ -28,7 +28,7 @@
 
 <template>
     <div class="liturgy-item-sermon-editor">
-        <form-input
+        <FormInput
             id="sermonEditorTitle"
             v-model="editedElement.title"
             label="Titel im Ablaufplan"
@@ -38,20 +38,20 @@
                 Für diesen Gottesdienst ist noch keine Predigt angelegt. Hier kannst du eine
                 bestehende Predigt auswählen oder eine neue anlegen.
             </p>
-            <form-selectize
-                v-if="lists.sermons.length > 0"
-                :options="lists.sermons"
+            <FormSelectize
+                v-if="injectedLists.sermons.length > 0"
+                :options="injectedLists.sermons"
                 id-key="id"
                 title-key="title"
                 label="Bestehende Predigt auswählen"
                 :settings="sermonSelectizeSettings"
-                @input="setSermon($event, item)"
+                @input="setSermon($event)"
             />
             <inertia-link
                 :href="route('service.sermon.editor', { service: myService.slug })"
-                @click.stop=""
                 class="btn btn-success"
                 title="Hier klicken, um die Predigt jetzt anzulegen"
+                @click.stop=""
             >
                 Neue Predigt anlegen
             </inertia-link>
@@ -61,8 +61,8 @@
             <div class="p-2">
                 <inertia-link
                     :href="route('sermon.editor', { sermon: myService.sermon.id })"
-                    @click.stop=""
                     title="Hier klicken, um die Predigt zu bearbeiten"
+                    @click.stop=""
                 >
                     {{ myService.sermon.title
                     }}<span v-if="myService.sermon.subtitle"
@@ -71,10 +71,10 @@
                 </inertia-link>
                 <button
                     class="btn btn-sm btn-light ms-1"
-                    @click="setSermon(null, item)"
                     title="Verknüpfung mit dieser Predigt aufheben"
+                    @click="setSermon(null)"
                 >
-                    <span class="mdi mdi-link-off"></span>
+                    <span class="mdi mdi-link-off" />
                 </button>
                 <div
                     v-if="myService.sermon.reference"
@@ -88,32 +88,48 @@
 </template>
 
 <script>
-import TimeFields from './Elements/TimeFields'
 import FormInput from '../../Ui/forms/FormInput.vue'
 import FormSelectize from '../../Ui/forms/FormSelectize.vue'
 
+/**
+ * Ablaufelement mit garantiert gesetztem Titel für die Formularbindung.
+ *
+ * @typedef {import('../Types/LiturgyEditorTypes').LiturgyItem & { title: string | null }} EditableLiturgyItem
+ */
+
 export default {
     name: 'SermonEditor',
-    components: { FormInput, FormSelectize, TimeFields },
+    components: { FormInput, FormSelectize },
+    inject: ['lists'],
     props: {
-        element: Object,
-        service: Object,
+        element: {
+            /** @type {import('vue').PropType<import('../Types/LiturgyEditorTypes').LiturgyItem>} */
+            type: Object,
+            required: true,
+        },
+        service: {
+            /** @type {import('vue').PropType<import('../Types/LiturgyEditorTypes').Service>} */
+            type: Object,
+            required: true,
+        },
         agendaMode: {
             type: Boolean,
             default: false,
         },
     },
-    inject: ['lists'],
     data() {
-        var e = this.element
+        const e = /** @type {EditableLiturgyItem} */ (/** @type {unknown} */ (this.element))
         return {
             editedElement: e,
             myService: this.service,
             sermonSelectizeSettings: {
                 searchField: ['title'],
                 render: {
-                    option: function (item, escape) {
-                        var t =
+                    option: function (
+                        /** @type {import('../Types/LiturgyEditorTypes').Sermon} */ item,
+                        /** @type {(value: string | number | undefined) => string} */ escape,
+                    ) {
+                        let t =
                             '<div>' +
                             escape(item.title) +
                             (item.subtitle ? ': ' + escape(item.subtitle) : '')
@@ -129,7 +145,26 @@ export default {
             },
         }
     },
+    computed: {
+        /**
+         * Gibt die vom übergeordneten Editor bereitgestellten Auswahllisten zurück.
+         *
+         * @returns {import('../Types/LiturgyEditorTypes').InjectedLists} Die Auswahllisten.
+         */
+        injectedLists() {
+            const ctx =
+                /** @type {{ lists: import('../Types/LiturgyEditorTypes').InjectedLists }} */ (
+                    /** @type {unknown} */ (this)
+                )
+            return ctx.lists
+        },
+    },
     methods: {
+        /**
+         * Speichert die Änderungen am Ablaufelement.
+         *
+         * @returns {void}
+         */
         save: function () {
             this.$inertia.patch(
                 route('liturgy.item.update', {
@@ -137,16 +172,30 @@ export default {
                     block: this.element.liturgy_block_id,
                     item: this.element.id,
                 }),
-                this.element,
+                /** @type {import('@inertiajs/core').RequestPayload} */ (
+                    /** @type {unknown} */ (this.element)
+                ),
                 { preserveState: false },
             )
         },
+        /**
+         * Verknüpft eine Predigt mit dem Gottesdienst oder löst die Verknüpfung.
+         *
+         * @param {number | null} e ID der Predigt oder null zum Lösen der Verknüpfung.
+         * @returns {void}
+         */
         setSermon(e) {
-            this.myService.sermon_id = e
-            axios.patch(route('service.setsermon', this.myService.slug), { sermon_id: e ?? null })
+            if (e === null || e === undefined) {
+                delete this.myService.sermon_id
+            } else {
+                this.myService.sermon_id = e
+            }
+            window.axios.patch(route('service.setsermon', [this.myService.slug]), {
+                sermon_id: e ?? null,
+            })
             if (e) {
-                this.lists.sermons.forEach((sermon) => {
-                    if (sermon.id == e) this.myService.sermon = sermon
+                this.injectedLists.sermons.forEach((sermon) => {
+                    if (sermon.id === e) this.myService.sermon = sermon
                 })
             } else {
                 this.myService.sermon = null

@@ -28,11 +28,11 @@
 
 <template>
     <form
-        :id="'frm' + sheet.key"
+        :id="'frm' + sheet['key']"
         method="post"
-        :action="route('liturgy.download', { service: service.slug, key: sheet.key })"
+        :action="route('liturgy.download', { service: service['slug'], key: sheet['key'] })"
     >
-        <form-csrf-token />
+        <FormCsrfToken />
         <slot />
     </form>
 </template>
@@ -43,7 +43,19 @@ import FormCsrfToken from '../../Ui/forms/FormCsrfToken.vue'
 export default {
     name: 'LiturgySheetConfigurationForm',
     components: { FormCsrfToken },
-    props: ['service', 'sheet'],
+    props: {
+        service: {
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
+            type: Object,
+            /** Liefert ein leeres Objekt als Standardwert. */
+            default: () => ({}),
+        },
+        sheet: {
+            type: Object,
+            /** Liefert ein leeres Objekt als Standardwert. */
+            default: () => ({}),
+        },
+    },
 }
 </script>
 

@@ -28,8 +28,8 @@
 
 <template>
     <admin-layout title="Quartalsprogramm erstellen">
-        <template v-slot:navbar-left>
-            <save-button
+        <template #navbar-left>
+            <SaveButton
                 label="Erstellen"
                 title="Quartalsprogramm erstellen"
                 @click="renderReport"
@@ -40,34 +40,34 @@
             :action="route('reports.render', { report: 'quarterlyEvents' })"
             @submit.prevent="renderReport"
         >
-            <form-csrf-token />
-            <form-input
+            <FormCsrfToken />
+            <FormInput
+                v-model="myTitle"
                 name="title"
                 label="Titel"
-                v-model="myTitle"
             />
-            <form-selectize
+            <FormSelectize
+                v-model="myLocation"
                 name="location"
                 label="Liste für folgenden Veranstaltungsort"
                 :options="locations"
-                v-model="myLocation"
             />
-            <form-selectize
+            <FormSelectize
+                v-model="myQuarter"
                 name="quarter"
                 label="Quartal"
                 :options="quarters"
-                v-model="myQuarter"
             />
             <div class="form-group">
                 <!-- Radio group !-->
                 <label class="control-label">Folgende Informationen mit einbeziehen:</label>
                 <div class="form-check">
                     <input
+                        v-model="includePastor"
                         class="form-check-input"
                         type="checkbox"
                         name="includePastor"
                         value="1"
-                        v-model="includePastor"
                     />
                     <label
                         class="form-check-label"
@@ -77,11 +77,11 @@
                 </div>
                 <div class="form-check">
                     <input
+                        v-model="includeOrganist"
                         class="form-check-input"
                         type="checkbox"
                         name="includeOrganist"
                         value="1"
-                        v-model="includeOrganist"
                     />
                     <label
                         class="form-check-label"
@@ -91,11 +91,11 @@
                 </div>
                 <div class="form-check">
                     <input
+                        v-model="includeSacristan"
                         class="form-check-input"
                         type="checkbox"
                         name="includeSacristan"
                         value="1"
-                        v-model="includeSacristan"
                     />
                     <label
                         class="form-check-label"
@@ -105,11 +105,11 @@
                 </div>
                 <div class="form-check">
                     <input
+                        v-model="includeDescription"
                         class="form-check-input"
                         type="checkbox"
                         name="includeDescription"
                         value="1"
-                        v-model="includeDescription"
                     />
                     <label
                         class="form-check-label"
@@ -118,19 +118,19 @@
                     >
                 </div>
             </div>
-            <form-textarea
+            <FormTextarea
+                v-model="myNotes1"
                 name="notes1"
                 label="Hinweise vor der Übersicht der Gottesdienste"
-                v-model="myNotes1"
             />
-            <form-textarea
+            <FormTextarea
+                v-model="myNotes2"
                 name="notes2"
                 label="Hinweise nach der Übersicht der Gottesdienste"
-                v-model="myNotes2"
             />
-            <form-check
-                name="includeContact"
+            <FormCheck
                 v-model="myIncludeContact"
+                name="includeContact"
                 label="Meine Kontaktdaten für weitere Informationen mit aufnehmen"
             />
         </form>
@@ -138,31 +138,36 @@
 </template>
 
 <script>
-import SaveButton from '../../../components/Ui/buttons/SaveButton'
-import FormSelectize from '../../../components/Ui/forms/FormSelectize'
-import FormCsrfToken from '../../../components/Ui/forms/FormCsrfToken'
-import FormInput from '../../../components/Ui/forms/FormInput'
-import FormDatePicker from '../../../components/Ui/forms/FormDatePicker'
-import FormTextarea from '../../../components/Ui/forms/FormTextarea'
-import FormCheck from '../../../components/Ui/forms/FormCheck'
+import SaveButton from '../../../components/Ui/buttons/SaveButton.vue'
+import FormSelectize from '../../../components/Ui/forms/FormSelectize.vue'
+import FormCsrfToken from '../../../components/Ui/forms/FormCsrfToken.vue'
+import FormInput from '../../../components/Ui/forms/FormInput.vue'
+import FormTextarea from '../../../components/Ui/forms/FormTextarea.vue'
+import FormCheck from '../../../components/Ui/forms/FormCheck.vue'
 import { submitReportForm } from '../../../helpers/submitReportForm'
 export default {
     name: 'Setup',
-    props: ['locations'],
     components: {
         FormCheck,
         FormTextarea,
-        FormDatePicker,
         FormInput,
         FormCsrfToken,
         FormSelectize,
         SaveButton,
     },
+    props: {
+        locations: {
+            /** @type { import('vue').PropType<unknown[]> } */
+            type: Array,
+            /** Liefert eine leere Liste als Standardwert. */
+            default: () => [],
+        },
+    },
     data() {
-        let quarters = []
+        const quarters = []
         for (let year = moment().year(); year <= moment().year() + 4; year++) {
             for (let q = 1; q <= 4; q++) {
-                let qStart = String(year) + '-' + String((q - 1) * 3 + 1).padStart(2, '0') + '-01'
+                const qStart = String(year) + '-' + String((q - 1) * 3 + 1).padStart(2, '0') + '-01'
                 if (moment(qStart) >= moment())
                     quarters.push({
                         id: qStart,
@@ -171,22 +176,36 @@ export default {
             }
         }
 
+        const pageProps = /** @type {import('../../Inputs/Types/PageTypes').PageProps} */ (
+            /** @type {unknown} */ (this.$page.props)
+        )
+        /** @type {{ id: number | string } | undefined} */
+        const firstLocation = /** @type {{ id: number | string } | undefined} */ (
+            /** @type {unknown} */ (this.locations[0])
+        )
+
         return {
-            myTitle: this.$page.props.settings.quarterly_events_report_title || '',
-            myLocation: this.locations.length ? this.locations[0].id : null,
-            myUser: this.$page.props.currentUser.data.id,
+            myTitle: /** @type {string} */ (
+                pageProps.settings['quarterly_events_report_title'] ?? ''
+            ),
+            myLocation: firstLocation ? firstLocation.id : null,
+            myUser: pageProps.currentUser.data.id,
             myStart: moment(),
             myEnd: moment().endOf('year'),
             quarters,
-            myQuarter: quarters[0].id,
-            myNotes1: this.$page.props.settings.quarterly_events_report_notes1 || '',
-            myNotes2: this.$page.props.settings.quarterly_events_report_notes2 || '',
+            myQuarter: quarters[0]?.id ?? '',
+            myNotes1: /** @type {string} */ (
+                pageProps.settings['quarterly_events_report_notes1'] ?? ''
+            ),
+            myNotes2: /** @type {string} */ (
+                pageProps.settings['quarterly_events_report_notes2'] ?? ''
+            ),
             myIncludeContact: true,
             includePastor: true,
             includeOrganist: true,
             includeSacristan: true,
             includeDescription: true,
-            globalLabels: this.$page.props.labels,
+            globalLabels: pageProps.labels,
         }
     },
     methods: {

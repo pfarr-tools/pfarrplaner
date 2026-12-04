@@ -37,13 +37,29 @@ use App\Models\Liturgy\Song;
 use App\Models\People\User;
 use Illuminate\Support\Facades\Gate;
 
+/**
+ * Löscht ein Lied nach erfolgreicher Autorisierung.
+ *
+ * Das Entfernen aus der Datenbank wird von einem DeletedSong-Ereignis
+ * begleitet und über eine Erfolgsmeldung für die Anzeige quittiert.
+ */
 class DeleteSong extends AbstractDeleteAction implements DeletesSongs
 {
+    /**
+     * Gibt die Verwaltungsübersicht der Lieder zurück.
+     */
     public function redirectTo(): string
     {
         return route('admin.songs.index');
     }
 
+    /**
+     * Löscht das übergebene Lied.
+     *
+     * @param  User  $user  Benutzer, dessen Löschberechtigung geprüft wird.
+     * @param  Song  $song  Zu löschendes Lied.
+     * @return bool|null Ergebnis des Datenbanklöschvorgangs.
+     */
     public function delete(User $user, Song $song): ?bool
     {
         Gate::forUser($user)->authorize('delete', $song);

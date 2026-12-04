@@ -22,10 +22,12 @@ class RequireFreshPasskeyChallenge
             abort(Response::HTTP_INTERNAL_SERVER_ERROR);
         }
         $challenge = $request->session()->get($challengeKey);
+        $expiresAt = is_array($challenge) ? ($challenge['expires_at'] ?? null) : null;
 
         if (! is_array($challenge)
             || ($challenge['purpose'] ?? null) !== $purpose
-            || ($challenge['expires_at'] ?? 0) <= now()->timestamp) {
+            || ! is_numeric($expiresAt)
+            || (float) $expiresAt <= (float) now()->timestamp) {
             $this->forgetChallenge($request, $challengeKey, $optionsKey);
 
             abort(Response::HTTP_UNPROCESSABLE_ENTITY, 'Passkey-Anfrage abgelaufen. Bitte erneut versuchen.');

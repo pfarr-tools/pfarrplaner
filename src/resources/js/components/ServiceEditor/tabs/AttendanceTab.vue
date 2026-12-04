@@ -30,56 +30,63 @@
     <div class="people-tab">
         <div class="row">
             <div class="col-md-6">
-                <people-select
+                <PeopleSelect
+                    v-model="myService.ministriesByCategory['Vorsitz']"
                     label="Vorsitz"
                     :people="people"
                     :teams="teams"
-                    v-model="myService.ministriesByCategory['Vorsitz']"
-                    :include-teams-from-city="myService.city"
-                    :city="myService.city"
+                    :include-teams-from-city="serviceCity"
+                    :city="serviceCity"
                     @count="updatePeopleCounter"
                 />
             </div>
             <div class="col-md-6">
-                <people-select
+                <PeopleSelect
+                    v-model="myService.ministriesByCategory['Protokoll']"
                     label="Schriftführung"
                     :people="people"
                     :teams="teams"
-                    v-model="myService.ministriesByCategory['Protokoll']"
-                    :include-teams-from-city="myService.city"
-                    :city="myService.city"
+                    :include-teams-from-city="serviceCity"
+                    :city="serviceCity"
                     @count="updatePeopleCounter"
                 />
             </div>
         </div>
         <div>
-            <label><span class="mdi mdi-account-multiple"></span> Weitere Rollen</label>
+            <label><span class="mdi mdi-account-multiple" /> Weitere Rollen</label>
         </div>
         <div class="row">
-            <div class="col-md-6"><label>Rolle</label></div>
-            <div class="col-md-6"><label>Eingeteilte Personen</label></div>
+            <div class="col-md-6">
+                <label>Rolle</label>
+            </div>
+            <div class="col-md-6">
+                <label>Eingeteilte Personen</label>
+            </div>
         </div>
-        <ministry-row
+        <template
             v-for="(members, title, index) in myService.ministriesByCategory"
-            v-if="!['Protokoll', 'Vorsitz'].includes(title)"
-            :title="title"
-            :members="members"
-            :index="index"
-            :people="people"
-            :teams="teams"
             :key="
                 'ministry_rows' +
                 Object.entries(myService.ministriesByCategory).length +
                 '_' +
                 index
             "
-            :ministries="ministries"
-            v-model="myService.ministriesByCategory"
-            @delete="deleteRow"
-            :include-teams-from-city="myService.city"
-            :city="myService.city"
-            @count="updatePeopleCounter"
-        />
+        >
+            <MinistryRow
+                v-if="!['Protokoll', 'Vorsitz'].includes(String(title))"
+                v-model="myService.ministriesByCategory"
+                :title="String(title)"
+                :members="members"
+                :index="Number(index)"
+                :people="people"
+                :teams="teams"
+                :ministries="ministries"
+                :include-teams-from-city="serviceCity"
+                :city="serviceCity"
+                @delete="deleteRow"
+                @count="updatePeopleCounter"
+            />
+        </template>
         <button
             class="btn btn-light btn-sm"
             @click.prevent.stop="addRow"
@@ -90,52 +97,102 @@
 </template>
 
 <script>
-import FormInput from '../../Ui/forms/FormInput'
-import LocationSelect from '../../Ui/elements/LocationSelect'
-import DaySelect from '../../Ui/elements/DaySelect'
-import PeopleSelect from '../../Ui/elements/PeopleSelect'
-import FormCheck from '../../Ui/forms/FormCheck'
-import MinistryRow from '../../Ui/elements/MinistryRow'
-import FormRadioGroup from '../../Ui/forms/FormRadioGroup'
+import PeopleSelect from '../../Ui/elements/PeopleSelect.vue'
+import MinistryRow from '../../Ui/elements/MinistryRow.vue'
 
 export default {
     name: 'AttendanceTab',
     components: {
-        FormRadioGroup,
         MinistryRow,
         PeopleSelect,
-        DaySelect,
-        LocationSelect,
-        FormInput,
-        FormCheck,
     },
     props: {
-        service: Object,
-        locations: Array,
-        days: Array,
-        people: Array,
-        ministries: Array,
-        teams: Array,
+        service: {
+            /** @type { import('vue').PropType<Record<string, unknown>> } */
+            type: Object,
+            required: true,
+        },
+        locations: {
+            /** @type { import('vue').PropType<unknown[]> } */
+            type: Array,
+            /** Ohne übergebene Orte bleibt die Auswahl leer. */
+            default: () => [],
+        },
+        days: {
+            type: Array,
+            /** Ohne übergebene Tage werden keine zusätzlichen Termine angeboten. */
+            default: () => [],
+        },
+        people: {
+            type: Array,
+            /** Ohne übergebene Personen bleibt die Auswahl leer. */
+            default: () => [],
+        },
+        ministries: {
+            type: Array,
+            /** Ohne übergebene Dienste bleibt die Auswahl leer. */
+            default: () => [],
+        },
+        teams: {
+            type: Array,
+            /** Ohne übergebene Teams bleibt die Auswahl leer. */
+            default: () => [],
+        },
     },
+    emits: ['count'],
     data() {
-        if (!this.service.ministriesByCategory) this.service.ministriesByCategory = {}
-        if (this.service.ministriesByCategory.length == 0) this.service.ministriesByCategory = {}
-        if (undefined === this.service.ministriesByCategory['Vorsitz'])
-            this.service.ministriesByCategory['Vorsitz'] = []
-        if (undefined === this.service.ministriesByCategory['Protokoll'])
-            this.service.ministriesByCategory['Protokoll'] = []
-
-        let myService = this.service
+        /** @type {{ [key: string]: unknown, ministriesByCategory: Record<string, unknown[]> }} */
+        const myService = {
+            ...this.service,
+            ministriesByCategory: /** @type {Record<string, unknown[]>} */ (
+                /** @type {unknown} */ ({
+                    .../** @type {Record<string, unknown>} */ (
+                        /** @type {unknown} */ (this.service['ministriesByCategory'] || {})
+                    ),
+                })
+            ),
+        }
+        // Legacy-Daten können die Kategorien als Array liefern; dann neu aufbauen.
+        if (Array.isArray(myService.ministriesByCategory)) {
+            myService.ministriesByCategory = {}
+        }
+        if (undefined === myService.ministriesByCategory['Vorsitz'])
+            myService.ministriesByCategory['Vorsitz'] = []
+        if (undefined === myService.ministriesByCategory['Protokoll'])
+            myService.ministriesByCategory['Protokoll'] = []
 
         return {
             myService,
         }
+    },
+    computed: {
+        /**
+         * Liefert die Gemeinde des Gottesdienstes für die Personenauswahl.
+         *
+         * @returns {Record<string, unknown>} Gemeinde des Gottesdienstes (zur Laufzeit auch null).
+         */
+        serviceCity() {
+            const city = this.myService['city']
+            // Die Produktivdaten enthalten bei Bedarf null; die Vue-Props sind
+            // dennoch als Objekt typisiert, daher wird der Wert hier dokumentiert übernommen.
+            const legacyCity = /** @type {Record<string, unknown>} */ (
+                /** @type {unknown} */ (
+                    city && typeof city === 'object' && !Array.isArray(city) ? city : null
+                )
+            )
+            return legacyCity
+        },
     },
     methods: {
         addRow() {
             this.myService.ministriesByCategory['Neuer Dienst'] = []
             this.$forceUpdate()
         },
+        /**
+         * Remove a ministry category from the service.
+         *
+         * @param {string} category Name of the ministry category.
+         */
         deleteRow(category) {
             delete this.myService.ministriesByCategory[category]
             this.updatePeopleCounter()
