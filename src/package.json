@@ -100,7 +100,7 @@
         "@pfarr.tools/romanize": "^1.0.0",
         "@pfarr.tools/slug": "^1.0.0",
         "@popperjs/core": "^2.11.8",
-        "@simplewebauthn/browser": "^13.3.0",
+        "@simplewebauthn/browser": "^14.0.0",
         "@tiptap/core": "^3.35.1",
         "@tiptap/extension-placeholder": "^3.35.1",
         "@tiptap/extension-underline": "^3.35.1",
