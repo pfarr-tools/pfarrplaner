@@ -39,6 +39,7 @@
                 >
             </button>
             <button
+                v-if="myConnection.id"
                 class="btn btn-danger ms-1"
                 @click="deleteConnection"
             >
@@ -184,12 +185,18 @@ export default {
         },
         saveConnection() {
             this.myConnection.cities = this.myCitiesSync
-            this.$inertia.patch(
-                route('calendarConnection.update', [this.myConnection.id]),
+            const data =
                 /** @type {Record<string, import('@inertiajs/core').FormDataConvertible>} */ (
                     /** @type {unknown} */ (this.myConnection)
-                ),
-            )
+                )
+            if (this.myConnection.id) {
+                this.$inertia.patch(
+                    route('calendarConnection.update', [this.myConnection.id]),
+                    data,
+                )
+            } else {
+                this.$inertia.post(route('calendarConnection.store'), data)
+            }
         },
         deleteConnection() {
             if (!confirm('Willst du diese Verbindung wirklich löschen?')) return
