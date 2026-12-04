@@ -423,7 +423,6 @@ import FormSelectize from '../../Ui/forms/FormSelectize.vue'
 import ItemTextStats from '../Elements/ItemTextStats.vue'
 import ItemStartingTime from '../Elements/ItemStartingTime.vue'
 import LiturgyInsertMenu from '../Elements/LiturgyInsertMenu.vue'
-const axios = window.axios
 import { typedApi } from '../Types/ApiClient.js'
 
 /** @typedef {import('../Types/LiturgyEditorTypes').LiturgyBlock} LiturgyBlock */
@@ -608,7 +607,7 @@ export default {
                 }
             })
 
-        axios
+        window.axios
             .get(route('liturgy.sermons', [this.myService.slug]))
             .then((response) => (this.sermons = response.data))
         typedApi(this.$api)()

@@ -176,8 +176,6 @@
 import FormInput from '../../Ui/forms/FormInput.vue'
 import FormTextarea from '../../Ui/forms/FormTextarea.vue'
 import FormGroup from '../../Ui/forms/FormGroup.vue'
-/** The axios instance provided by the application bootstrap. */
-const axios = window.axios
 
 /**
  * City information required for livestream creation.
@@ -253,7 +251,7 @@ export default {
     methods: {
         createLivestream() {
             this.creatingStream = true
-            axios
+            window.axios
                 .get(route('broadcast.create', { service: this.myService.id, json: 1 }))
                 .then((response) => {
                     return response.data

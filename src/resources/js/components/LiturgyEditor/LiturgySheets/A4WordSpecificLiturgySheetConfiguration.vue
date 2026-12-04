@@ -99,7 +99,6 @@
 import LiturgySheetConfigurationForm from './LiturgySheetConfigurationForm.vue'
 import FormCheck from '../../Ui/forms/FormCheck.vue'
 import FormSelectize from '../../Ui/forms/FormSelectize.vue'
-const axios = window.axios
 export default {
     name: 'A4WordSpecificLiturgySheetConfiguration',
     components: { FormSelectize, FormCheck, LiturgySheetConfigurationForm },
@@ -131,7 +130,7 @@ export default {
      */
     async created() {
         this.recipients = (
-            await axios.get(route('liturgy.recipients', [this.service.slug]))
+            await window.axios.get(route('liturgy.recipients', [this.service.slug]))
         ).data.recipients
     },
 }

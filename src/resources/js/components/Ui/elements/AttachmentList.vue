@@ -110,7 +110,6 @@
 /** @typedef {import('./attachmentTypes').AttachmentRecord} AttachmentRecord */
 /** @typedef {import('./attachmentTypes').AutoAttachmentRecord} AutoAttachmentRecord */
 
-const axios = window.axios
 import Attachment from './Attachment.vue'
 import AttachmentLightbox from './AttachmentLightbox.vue'
 import FormFileUploader from '../forms/FormFileUploader.vue'
@@ -221,7 +220,7 @@ export default {
             const config = /** @type {Record<string, unknown>} */ ({ attachment: attachment.id })
             const parent = /** @type {Record<string, unknown>} */ (this.parentObject || {})
             config[this.parentType] = parent[this.parentRouteKey || 'id']
-            axios.delete(route(this.deleteRouteName, config)).then((response) => {
+            window.axios.delete(route(this.deleteRouteName, config)).then((response) => {
                 this.attachments = /** @type {AttachmentRecord[]} */ (response.data)
                 this.$emit('update:modelValue', this.attachments)
             })

@@ -342,7 +342,6 @@ import TabHeader from '../../Ui/tabs/tabHeader.vue'
 import Tabs from '../../Ui/tabs/tabs.vue'
 import Tab from '../../Ui/tabs/tab.vue'
 import { createAdsImagePresets } from '../adsImagePresets.js'
-const axios = window.axios
 
 /**
  * Ziggy akzeptiert für Routen mit einem einzigen Parameter auch einen
@@ -610,7 +609,7 @@ export default {
         deleteAttachment(attachment) {
             if (!attachment) return
             if (!confirm('Willst du diese Datei wirklich löschen?')) return
-            axios
+            window.axios
                 .delete(
                     route('service.detach', {
                         service: this.myService.slug,

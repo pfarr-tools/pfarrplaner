@@ -48,8 +48,6 @@
 </template>
 
 <script>
-const axios = window.axios
-
 export default {
     name: 'FileDragReceiver',
     props: {
@@ -128,7 +126,7 @@ export default {
             fd.append('attachments[0]', file)
 
             this.uploading = true
-            axios
+            window.axios
                 .post(this.uploadRoute ?? '', fd, {
                     headers: {
                         'Content-Type': 'multipart/form-data',

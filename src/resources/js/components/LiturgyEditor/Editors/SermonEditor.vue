@@ -90,7 +90,6 @@
 <script>
 import FormInput from '../../Ui/forms/FormInput.vue'
 import FormSelectize from '../../Ui/forms/FormSelectize.vue'
-const axios = window.axios
 
 /**
  * Ablaufelement mit garantiert gesetztem Titel für die Formularbindung.
@@ -191,7 +190,7 @@ export default {
             } else {
                 this.myService.sermon_id = e
             }
-            axios.patch(route('service.setsermon', [this.myService.slug]), {
+            window.axios.patch(route('service.setsermon', [this.myService.slug]), {
                 sermon_id: e ?? null,
             })
             if (e) {

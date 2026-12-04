@@ -27,7 +27,6 @@
   -->
 
 <script>
-const axios = window.axios
 import draggable from 'vuedraggable'
 import EventBus from '../../../plugins/EventBus'
 import { CalendarNewSortOrderEvent } from '../../../events/CalendarNewSortOrderEvent'
@@ -108,7 +107,7 @@ export default {
 
             /** @type {import('../calendarTypes').CalendarId[]} */
             const ids = visibleCities.map((city) => city.id)
-            axios.post(route('setting.set', { user: this.user.id, key: 'sorted_cities' }), {
+            window.axios.post(route('setting.set', { user: this.user.id, key: 'sorted_cities' }), {
                 value: ids.join(','),
             })
         },
@@ -120,9 +119,12 @@ export default {
         toggleChildChurchDetails() {
             const nextValue = !this.settings.show_cc_details
             this.settings.show_cc_details = nextValue
-            axios.post(route('setting.set', { user: this.user.id, key: 'show_cc_details' }), {
-                value: nextValue,
-            })
+            window.axios.post(
+                route('setting.set', { user: this.user.id, key: 'show_cc_details' }),
+                {
+                    value: nextValue,
+                },
+            )
         },
     },
 }

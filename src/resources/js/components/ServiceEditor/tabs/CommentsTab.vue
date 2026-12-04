@@ -85,7 +85,6 @@
 <script>
 import FormCheck from '../../Ui/forms/FormCheck.vue'
 import FormTextarea from '../../Ui/forms/FormTextarea.vue'
-const axios = window.axios
 
 /**
  * @typedef {{
@@ -126,7 +125,7 @@ export default {
     methods: {
         saveComment() {
             if (!this.newComment.body.trim()) return
-            axios
+            window.axios
                 .post(route('comment.store'), this.newComment, {
                     headers: { Accept: 'application/json' },
                 })
@@ -147,7 +146,7 @@ export default {
          */
         deleteComment(id, key) {
             if (!confirm('Willst du diesen Kommentar wirklich löschen?')) return
-            axios.delete(route('comment.destroy', [id])).then(() => {
+            window.axios.delete(route('comment.destroy', [id])).then(() => {
                 this.myService.comments.splice(Number(key), 1)
             })
         },

@@ -61,7 +61,6 @@
 
 <script>
 import FormTextarea from '../../Ui/forms/FormTextarea.vue'
-const axios = window.axios
 
 export default {
     name: 'AIPromptLiturgySheetDialog',
@@ -102,7 +101,7 @@ export default {
         loadData() {
             this.loading = true
             this.error = null
-            axios
+            window.axios
                 .get(route('liturgy.dialog', { service: this.service.slug, key: this.sheet.key }))
                 .then((response) => {
                     this.prompt = response.data.prompt || ''

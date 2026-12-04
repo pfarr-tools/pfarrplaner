@@ -143,7 +143,6 @@ import { Dataset, DatasetItem } from 'vue-dataset'
 import DatasetInfo from '../../../components/Ui/dataset/DatasetInfo.vue'
 import DatasetPager from '../../../components/Ui/dataset/DatasetPager.vue'
 import DatasetShow from '../../../components/Ui/dataset/DatasetShow.vue'
-const axios = window.axios
 import PeopleSelect from '../../../components/Ui/elements/PeopleSelect.vue'
 
 /**
@@ -293,7 +292,7 @@ export default {
          * @returns {void}
          */
         updateService(service, /** @type {string} */ _category) {
-            axios.post(route('inputs.save', { input: 'planning' }), service).then(() => {
+            window.axios.post(route('inputs.save', { input: 'planning' }), service).then(() => {
                 this.saving = false
                 this.saved = true
                 this.$forceUpdate()

@@ -219,7 +219,6 @@
 </template>
 
 <script>
-const axios = window.axios
 import { safeUrl as sanitizeLinkUrl } from '@/libraries/safeUrl'
 import FakeTable from '../Ui/FakeTable.vue'
 import DetailsInfo from '../Service/DetailsInfo.vue'
@@ -330,7 +329,7 @@ export default {
             if (!service) return
             service.creatingStream = true
             this.$forceUpdate()
-            axios
+            window.axios
                 .get(route('broadcast.create', { service: service.id, json: 1 }))
                 .then((response) => response.data)
                 .then(

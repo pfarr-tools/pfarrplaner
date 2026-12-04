@@ -159,7 +159,6 @@
 </template>
 
 <script>
-const axios = window.axios
 import NavButton from '../../../components/Ui/buttons/NavButton.vue'
 import { Dataset, DatasetItem } from 'vue-dataset'
 import DatasetInfo from '../../../components/Ui/dataset/DatasetInfo.vue'
@@ -216,7 +215,7 @@ export default {
     created() {
         this.serviceSlugs.forEach((slug) => {
             if (slug) {
-                axios.get(route('service.data', { service: slug })).then((response) => {
+                window.axios.get(route('service.data', { service: slug })).then((response) => {
                     this.services.push(response.data)
                     this.services = __.orderBy(this.services, ['date'], ['asc'])
                     this.serviceLoaded++
@@ -242,11 +241,13 @@ export default {
             this.saving = true
             this.$forceUpdate()
 
-            axios.post(route('inputs.save', { input: 'childrensChurch' }), service).then(() => {
-                this.saving = false
-                this.saved = true
-                this.$forceUpdate()
-            })
+            window.axios
+                .post(route('inputs.save', { input: 'childrensChurch' }), service)
+                .then(() => {
+                    this.saving = false
+                    this.saved = true
+                    this.$forceUpdate()
+                })
         },
         /**
          * Öffnet den Gottesdienst im Editor.

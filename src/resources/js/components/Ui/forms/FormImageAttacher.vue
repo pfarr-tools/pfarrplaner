@@ -108,7 +108,6 @@
 </template>
 
 <script>
-const axios = window.axios
 import FormFileUpload from './FormFileUpload.vue'
 import FormGroup from './FormGroup.vue'
 import Modal from '../modals/Modal.vue'
@@ -223,7 +222,7 @@ export default {
             fd.append('attachments[0]', file)
 
             this.uploading = true
-            axios
+            window.axios
                 .post(this.attachRoute ?? '', fd, {
                     headers: {
                         'Content-Type': 'multipart/form-data',
@@ -245,7 +244,7 @@ export default {
         uploadUrl(data) {
             this.uploading = true
             this.info = data.info || null
-            axios
+            window.axios
                 .post(this.attachRoute ?? '', {
                     uploadFromUrl: data.url,
                     attachment_text: data.description,
@@ -285,7 +284,7 @@ export default {
          */
         detachImage() {
             if (!confirm('Willst du dieses Bild wirklich löschen?')) return
-            axios.delete(this.detachRoute ?? '').then(() => {
+            window.axios.delete(this.detachRoute ?? '').then(() => {
                 this.myValue = ''
                 this.$emit('update:modelValue', '')
             })
@@ -342,7 +341,7 @@ export default {
                     if (!blob) return
                     form.append('attachments[0]', blob)
                     form.append('legalInfo', JSON.stringify(this.info))
-                    axios.post(this.attachRoute ?? '', form).then((response) => {
+                    window.axios.post(this.attachRoute ?? '', form).then((response) => {
                         this.myValue = response.data.image
                         this.$emit('input', response.data.image.toString())
                         this.$emit('update:modelValue', response.data.image.toString())

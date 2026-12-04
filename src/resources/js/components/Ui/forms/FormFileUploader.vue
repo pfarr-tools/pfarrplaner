@@ -254,7 +254,6 @@
 /** @typedef {import('./uploadTypes').ImageTransform} ImageTransform */
 /** @typedef {import('./uploadTypes').UploadPreset} UploadPreset */
 
-const axios = window.axios
 import FormFileUpload from './FormFileUpload.vue'
 import Modal from '../modals/Modal.vue'
 import AttachmentImageEditor from './AttachmentImageEditor.vue'
@@ -676,7 +675,7 @@ export default {
             form.append('attachment_text[0]', item.title)
             form.append('attachments[0]', item.file)
             if (item.cut || this.cut) form.append('cut', item.cut || this.cut)
-            const response = await axios.post(this.uploadRoute, form, {
+            const response = await window.axios.post(this.uploadRoute, form, {
                 headers: { 'Content-Type': 'multipart/form-data' },
                 /**
                  * Meldet den Fortschritt des Datei-Uploads.
@@ -707,7 +706,7 @@ export default {
                  * Startet den Chunk-Upload mit den übergebenen Metadaten.
                  */
                 start: (metadata) =>
-                    axios
+                    window.axios
                         .post(this.chunkUploadRoute, {
                             ...metadata,
                             ...target,
@@ -719,7 +718,7 @@ export default {
                  * Fragt den Status einer Upload-Sitzung ab.
                  */
                 status: (session) =>
-                    axios
+                    window.axios
                         .get(route('api.attachment-uploads.status', { session }))
                         .then((response) => response.data),
                 /**
@@ -748,7 +747,7 @@ export default {
                  * Sendet einen einzelnen Chunk an die Upload-API.
                  */
                 sendChunk: (session, index, blob, checksum) =>
-                    axios
+                    window.axios
                         .put(route('api.attachment-uploads.chunk', { session, index }), blob, {
                             headers: {
                                 'Content-Type': 'application/octet-stream',
@@ -760,7 +759,7 @@ export default {
                  * Schließt den Chunk-Upload ab.
                  */
                 complete: (session) =>
-                    axios
+                    window.axios
                         .post(route('api.attachment-uploads.complete', { session }))
                         .then((response) => response.data),
                 /**
@@ -812,7 +811,7 @@ export default {
          * @returns {void}
          */
         uploadInbox(inboxFile) {
-            axios
+            window.axios
                 .get(route('api.inbox.download', { filename: inboxFile.name }), {
                     responseType: 'blob',
                 })

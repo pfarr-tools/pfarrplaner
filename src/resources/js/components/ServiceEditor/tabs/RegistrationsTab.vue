@@ -223,7 +223,6 @@ import Seat from '../../Ui/elements/seating/Seat.vue'
 import SectionSelect from '../../Ui/elements/SectionSelect.vue'
 import FormDatePicker from '../../Ui/forms/FormDatePicker.vue'
 import NavButton from '../../Ui/buttons/NavButton.vue'
-const axios = window.axios
 
 /**
  * @typedef {Object} RegistrationBooking
@@ -312,7 +311,7 @@ export default {
          * @returns {void}
          */
         pinToSeat(booking) {
-            axios
+            window.axios
                 .post(route('booking.pin', [booking.id]), {
                     service_id: this.myService.id,
                     booking_id: booking.id,
@@ -335,7 +334,7 @@ export default {
          */
         deleteBooking(booking, bookingKey) {
             if (confirm('Soll diese Anmeldung wirklich gelöscht werden?')) {
-                axios.delete(route('booking.destroy', [booking.id])).then(() => {
+                window.axios.delete(route('booking.destroy', [booking.id])).then(() => {
                     this.myService.bookings.splice(bookingKey, 1)
                 })
             }

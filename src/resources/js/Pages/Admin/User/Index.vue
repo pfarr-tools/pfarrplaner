@@ -208,7 +208,6 @@
 <script>
 import NavButton from '../../../components/Ui/buttons/NavButton.vue'
 import { Dataset, DatasetItem, DatasetSearch } from 'vue-dataset'
-const axios = window.axios
 
 /**
  * Prüft eine Berechtigung über das global registrierte LaravelPermission-Plugin.
@@ -300,7 +299,7 @@ export default {
             handler(checkboxes) {
                 const cb = checkboxes.find((c) => c.name === 'isOfficialUser')
                 if (cb) {
-                    axios.post(
+                    window.axios.post(
                         route('setting.set', {
                             user: this.currentUser.id,
                             key: 'userIndexFilterOfficialOnly',

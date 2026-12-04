@@ -76,7 +76,6 @@ import FormTextarea from '../../Ui/forms/FormTextarea.vue'
 import FormCheck from '../../Ui/forms/FormCheck.vue'
 import FormInput from '../../Ui/forms/FormInput.vue'
 import { getTextSources } from '../../../libraries/TextSources'
-const axios = window.axios
 
 export default {
     name: 'ReadingEditor',
@@ -150,7 +149,7 @@ export default {
             const parts = ref.split('[')
             const myReference = parts[0]?.trim() ?? ''
             const myVersion = parts.length > 1 ? (parts[1]?.replace(']', '').trim() ?? '') : ''
-            axios
+            window.axios
                 .get(route('bible.text', { reference: myReference, version: myVersion }))
                 .then((result) => {
                     this.editedElement.data.fullText = result.data.text

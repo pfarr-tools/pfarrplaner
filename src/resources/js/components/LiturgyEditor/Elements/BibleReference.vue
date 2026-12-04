@@ -61,8 +61,6 @@
 </template>
 
 <script>
-const axios = window.axios
-
 export default {
     name: 'BibleReference',
     props: {
@@ -103,7 +101,7 @@ export default {
      */
     mounted() {
         if (this.myPerikope.Bibelstelle) {
-            axios
+            window.axios
                 .get(route('bible.text', { reference: this.myPerikope.Bibelstelle }))
                 .then((result) => {
                     this.text = result.data.text

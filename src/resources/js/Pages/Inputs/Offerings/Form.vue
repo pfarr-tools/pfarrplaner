@@ -166,7 +166,6 @@
 </template>
 
 <script>
-const axios = window.axios
 import NavButton from '../../../components/Ui/buttons/NavButton.vue'
 import FormInput from '../../../components/Ui/forms/FormInput.vue'
 import __ from 'lodash'
@@ -275,7 +274,7 @@ export default {
             this.saving = true
             this.$forceUpdate()
 
-            axios.post(route('inputs.save', { input: 'offerings' }), data).then(() => {
+            window.axios.post(route('inputs.save', { input: 'offerings' }), data).then(() => {
                 this.saving = false
                 this.saved = true
                 this.$forceUpdate()

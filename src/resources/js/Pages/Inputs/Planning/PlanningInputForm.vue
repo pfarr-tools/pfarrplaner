@@ -147,7 +147,6 @@
 </template>
 
 <script>
-const axios = window.axios
 import PeopleSelect from '../../../components/Ui/elements/PeopleSelect.vue'
 import NavButton from '../../../components/Ui/buttons/NavButton.vue'
 import { Dataset, DatasetItem } from 'vue-dataset'
@@ -222,7 +221,7 @@ export default {
         })
         this.serviceSlugs.forEach((slug) => {
             if (slug) {
-                axios.get(route('service.data', { service: slug })).then((response) => {
+                window.axios.get(route('service.data', { service: slug })).then((response) => {
                     const record = {
                         ministries:
                             /** @type {Record<string, Array<{ id: number | string }>>} */ ({}),

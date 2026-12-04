@@ -211,7 +211,6 @@
 import BibleReference from '../Elements/BibleReference.vue'
 import FuneralInfoPane from './FuneralInfoPane.vue'
 import PropriumSelect from '../../ServiceEditor/PropriumSelect.vue'
-const axios = window.axios
 
 export default {
     name: 'InfoPane',
@@ -341,7 +340,7 @@ export default {
                     /** @type {unknown} */ (this.myService)
                 )
             delete record.participants
-            axios
+            window.axios
                 .patch(
                     route('service.update', { service: this.myService.slug, format: 'json' }),
                     record,

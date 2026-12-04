@@ -272,7 +272,6 @@
 </template>
 
 <script>
-const axios = window.axios
 import FormGroup from '../forms/FormGroup.vue'
 import Multiselect from '@vueform/multiselect'
 import '@vueform/multiselect/themes/default.css'
@@ -580,7 +579,7 @@ export default {
         createNewPerson() {
             const component = this
             this.showNewPersonModal = false
-            axios
+            window.axios
                 .post(route('users.add'), { ...this.newPerson, city_id: this.city?.['id'] })
                 .then((response) => response.data)
                 .then((data) => {

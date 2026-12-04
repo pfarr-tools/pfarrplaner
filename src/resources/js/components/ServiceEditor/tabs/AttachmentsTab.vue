@@ -78,7 +78,6 @@ import SBLiturgySheetConfiguration from '../../LiturgyEditor/LiturgySheets/SBLit
 import A4WordSpecificLiturgySheetConfiguration from '../../LiturgyEditor/LiturgySheets/A4WordSpecificLiturgySheetConfiguration.vue'
 import SongMailLiturgySheetDialog from '../../LiturgyEditor/LiturgySheets/SongMailLiturgySheetDialog.vue'
 import AIPromptLiturgySheetDialog from '../../LiturgyEditor/LiturgySheets/AIPromptLiturgySheetDialog.vue'
-const axios = window.axios
 
 /**
  * Gottesdienst mit den vom Anhang-Reiter verwendeten Feldern.
@@ -374,7 +373,7 @@ export default {
          */
         deleteAttachment(attachment, _key) {
             if (!confirm('Willst du diese Datei wirklich löschen?')) return
-            axios
+            window.axios
                 .delete(
                     route('service.detach', {
                         service: this.myService.slug,
@@ -406,7 +405,7 @@ export default {
             fd.append('attachments[0]', file)
 
             this.uploading = true
-            axios
+            window.axios
                 .post(route('service.attach', { service: this.myService.slug }), fd, {
                     headers: {
                         'Content-Type': 'multipart/form-data',

@@ -131,7 +131,6 @@ import RichText from '@/components/Ui/elements/RichText.vue'
 import SongEditPane from './Elements/SongEditPane.vue'
 import FormSelectize from '../../Ui/forms/FormSelectize.vue'
 import FormInput from '../../Ui/forms/FormInput.vue'
-const axios = window.axios
 import { typedApi } from '../Types/ApiClient.js'
 
 export default {
@@ -270,7 +269,7 @@ export default {
      * @returns {Promise<void>}
      */
     async created() {
-        const response = await axios.get(route('liturgy.song.songbooks'))
+        const response = await window.axios.get(route('liturgy.song.songbooks'))
         /** @type {Record<string, { title: string, abbreviation: string }>} */
         const songbooks = response.data
         if (songbooks) {

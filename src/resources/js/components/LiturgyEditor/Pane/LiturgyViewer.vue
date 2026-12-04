@@ -190,7 +190,6 @@
 <script>
 import ItemTextStats from '../Elements/ItemTextStats.vue'
 import ItemStartingTime from '../Elements/ItemStartingTime.vue'
-const axios = window.axios
 import { typedApi } from '../Types/ApiClient.js'
 import RichText from '@/components/Ui/elements/RichText.vue'
 
@@ -339,7 +338,7 @@ export default {
                 }
             })
 
-        axios
+        window.axios
             .get(route('liturgy.sermons', [this.myService.slug]))
             .then((response) => (this.sermons = response.data))
         typedApi(this.$api)()

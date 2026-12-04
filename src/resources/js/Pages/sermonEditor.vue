@@ -345,7 +345,6 @@
 
 <script>
 import { markRaw } from 'vue'
-const axios = window.axios
 import { Editor, EditorContent } from '@tiptap/vue-3'
 import StarterKit from '@tiptap/starter-kit'
 import Underline from '@tiptap/extension-underline'
@@ -627,7 +626,7 @@ export default {
          */
         insertBible() {
             const reference = window.prompt('Welche Bibelstelle möchtest du einfügen?')
-            axios
+            window.axios
                 .get(
                     route('bible.text', {
                         reference: reference,

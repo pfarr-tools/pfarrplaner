@@ -70,7 +70,6 @@
 </template>
 
 <script>
-const axios = window.axios
 import CalendarControlCitySort from '../Control/CitySort.vue'
 
 export default {
@@ -120,7 +119,7 @@ export default {
          */
         setSetting(key, value) {
             this.$emit('setSetting', { key, value })
-            axios.post(route('setting.set', { user: this.user.id, key: key }), {
+            window.axios.post(route('setting.set', { user: this.user.id, key: key }), {
                 value: value,
             })
         },
