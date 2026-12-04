@@ -44,6 +44,12 @@ class AbsenceWebFeatureTest extends TestCase
 
     public function test_index_loads(): void
     {
+        Absence::factory()->create([
+            'user_id' => $this->user->id,
+            'from' => Carbon::now()->startOfMonth(),
+            'to' => Carbon::now()->startOfMonth(),
+        ]);
+
         $this->actingAs($this->user)
             ->get(route('absences.index', ['year' => date('Y'), 'month' => date('m')]))
             ->assertStatus(200)

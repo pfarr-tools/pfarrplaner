@@ -93,7 +93,12 @@ class AbsenceController extends Controller
         $yearExpression = DB::connection()->getDriverName() == 'sqlite'
             ? "strftime('%Y', \"absences\".\"from\")"
             : 'YEAR(absences.from)';
-        $years = Absence::select(DB::raw($yearExpression.' as year'))->distinct()->get()->pluck('year')->sort();
+        $years = Absence::setEagerLoads([])
+            ->select(DB::raw($yearExpression.' as year'))
+            ->distinct()
+            ->get()
+            ->pluck('year')
+            ->sort();
         $pinList = $authUser->getSetting('planner_pinned_users', []);
         $pastorPinList = $authUser->getSetting('planner_pinned_pastors', null);
         $sectionConfig = $authUser->getSetting('planner_open_sections', null);
