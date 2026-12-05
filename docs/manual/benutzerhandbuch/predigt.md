@@ -48,7 +48,7 @@ Diese Felder stehen im oberen Formularbereich:
 - **Titel**: Haupttitel der Predigt. Der Titel wird in Listen, in der Leseansicht und bei der Zuordnung im Liturgie-Editor angezeigt.
 - **Untertitel**: Ergänzung zum Titel, zum Beispiel eine Predigtreihe, ein Thema oder ein Anlass.
 - **Predigttext**: Bibelstelle der Predigt. Das Feld kann Bibelstellen erkennen und bietet je nach Gottesdienst passende Textquellen an, zum Beispiel Perikopen, Taufsprüche, Trausprüche, Beerdigungstexte oder Denksprüche.
-- **Reihe**: Name einer Predigtreihe. Das Feld ist hilfreich, wenn mehrere Predigten zusammengehören.
+- **Reihe**: Name einer Predigtreihe. Das Feld ist hilfreich, wenn mehrere Predigten zusammengehören. Bei einer neuen Predigt schlägt Pfarrplaner die Zeit im Kirchenjahr mit Jahreszahl vor, zum Beispiel „Advent 2026" oder „Weihnachtszeit 2026-27". Sie können den Vorschlag überschreiben.
 - **Zusammenfassung**: Kurzer Überblick über Inhalt oder Ziel der Predigt.
 
 Beim Feld **Predigttext** können Sie Bibelstellen eintragen. Wenn Pfarrplaner Quellen aus dem Gottesdienst kennt, können diese als Vorschläge erscheinen.
