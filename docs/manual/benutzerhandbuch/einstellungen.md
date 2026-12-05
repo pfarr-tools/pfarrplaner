@@ -17,7 +17,7 @@ Diese Seite betrifft nur Ihr eigenes Konto. Änderungen hier können beeinflusse
 
 ---
 
-Die Seite heißt **Mein Profil** und ist in Reiter gegliedert: **Profil**, **Sicherheit**, **E-Mailbenachrichtigungen**, **Startseite**, **Verbundene Kalender** und **Externe Inhalte**. Der Reiter **Verbundene Kalender** ist nur für ELKW-Konten verfügbar.
+Die Seite heißt **Mein Profil** und ist in Reiter gegliedert: **Profil**, **Sicherheit**, **E-Mailbenachrichtigungen**, **Startseite**, **Verbundene Kalender**, **Externe Inhalte** und **Bibelübersetzung**. Der Reiter **Verbundene Kalender** ist nur für ELKW-Konten verfügbar.
 
 ## Reiter: Profil
 
@@ -155,6 +155,14 @@ Eine Kalenderverbindung ist meist nur zum Anzeigen gedacht. Bearbeiten Sie Gotte
 In diesem Reiter pflegen Sie externe Links, die zu Ihrem Profil gehören. Das können zum Beispiel Links zu einer persönlichen Website, zu Veröffentlichungen oder zu anderen öffentlich erreichbaren Seiten sein, wenn Ihre Installation solche Angaben verwendet.
 
 Tragen Sie nur Links ein, die auch von anderen Personen gesehen werden dürfen. Wenn Sie unsicher sind, fragen Sie Ihre Administratorin oder Ihren Administrator.
+
+---
+
+## Reiter: Bibelübersetzung
+
+Im Reiter **Bibelübersetzung** legen Sie fest, welche Übersetzung für neue Bibelstellenangaben und Bibeltexte vorgeschlagen wird. Zur Auswahl stehen die Übersetzungen, die in Ihrer Pfarrplaner-Installation vorhanden sind.
+
+Wenn Sie keine Auswahl treffen, wird die erste verfügbare Übersetzung verwendet. Eine bereits eingegebene Bibelstelle behält die Übersetzung, die Sie dort ausgewählt haben; die Einstellung wirkt nur auf neue Eingaben und Texte, die Pfarrplaner für Sie erzeugt.
 
 ---
 
