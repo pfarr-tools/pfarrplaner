@@ -14,6 +14,14 @@ RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates
  && echo 'de_DE.UTF-8 UTF-8' > /etc/locale.gen && locale-gen \
  && curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin --filename=composer \
  && rm -rf /var/lib/apt/lists/*
+# Upload-Grenzen an die dokumentierte maximale Anhanggröße anpassen; die
+# Standardwerte der Distribution (2 MiB/8 MiB) brechen direkte Uploads ab.
+RUN printf '%s\n' \
+  'upload_max_filesize = 100M' \
+  'post_max_size = 110M' \
+  'memory_limit = 256M' \
+  > /etc/php/8.4/fpm/conf.d/99-pfarrplaner-uploads.ini \
+  && cp /etc/php/8.4/fpm/conf.d/99-pfarrplaner-uploads.ini /etc/php/8.4/cli/conf.d/99-pfarrplaner-uploads.ini
 ENV LANG=de_DE.UTF-8 LANGUAGE=de_DE:de LC_ALL=de_DE.UTF-8 TZ=Europe/Berlin
 WORKDIR /var/www/html
 COPY src/ /var/www/html/
