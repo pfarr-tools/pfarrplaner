@@ -26,6 +26,7 @@ Dieses Stichwortverzeichnis hilft, einzelne Funktionen schnell zu finden. Die Be
 - **Benutzer schnell zuordnen**: [Kalender](kalender.md)
 - **Berichte**: [Berichte und Ausgaben](berichte.md)
 - **Bestattung**: [Kasualien](kasualien.md)
+- **Bibelübersetzung**: [Persönliche Einstellungen](einstellungen.md)
 
 ## D
 

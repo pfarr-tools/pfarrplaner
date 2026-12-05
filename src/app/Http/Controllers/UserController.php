@@ -69,6 +69,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Session;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Laravel\Passkeys\Passkey;
@@ -656,6 +657,15 @@ class UserController extends Controller
         abort_unless($user instanceof User, 403);
         Gate::authorize('update', $user);
         $data = $this->validateRequest($request, $user);
+        /** @var array<array-key, mixed> $bibleVersions */
+        $bibleVersions = config('bible.versions', []);
+        $request->validate([
+            'settings.bibleTranslation' => [
+                'sometimes',
+                'nullable',
+                Rule::in(array_keys($bibleVersions)),
+            ],
+        ]);
 
         $user->update($data);
 

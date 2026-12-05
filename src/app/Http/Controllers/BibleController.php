@@ -31,9 +31,12 @@
 namespace App\Http\Controllers;
 
 use App\Liturgy\Bible\BibleText;
+use App\Liturgy\Bible\BibleVersionResolver;
 use App\Liturgy\Bible\ReferenceParser;
+use App\Models\People\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 
 /**
  * Controller für die Auflösung von Bibelstellen.
@@ -47,12 +50,16 @@ class BibleController extends Controller
     /**
      * Get a bible text from a reference
      *
+     * @param  Request  $request  Aktuelle Anfrage mit optionalen Anzeigeoptionen.
      * @param  string  $reference  Reference
-     * @param  string  $version  Optional: Translation to be used
+     * @param  string|null  $version  Optional: Translation to be used
      * @return JsonResponse
      */
-    public function text(Request $request, string $reference, $version = 'LUT17')
+    public function text(Request $request, string $reference, $version = null)
     {
+        /** @var User|null $user */
+        $user = Auth::user();
+        $version = $version ?: BibleVersionResolver::forUser($user);
         $reference = str_replace('–', '-', $reference);
         /** @var array{originalReference: string, correctedReference: string, version: string, versionCopyrights: string, parsed: array<int, array<string, mixed>>} $ref */
         $ref = ReferenceParser::getInstance()->parse($reference);

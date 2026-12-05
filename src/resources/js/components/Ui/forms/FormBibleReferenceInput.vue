@@ -238,23 +238,34 @@ export default {
     emits: ['input', 'update:modelValue'],
     data() {
         const sources = /** @type {Record<string, string>} */ (this.sources || {})
-        const pageProps = /** @type {Record<string, {versions: string[]}>} */ (this.$page.props)
+        const pageProps =
+            /** @type {{bible?: {versions?: string[]}, settings?: Record<string, unknown>}} */ (
+                this.$page.props
+            )
 
         const myOptions = []
         for (const sourceKey in sources) {
             myOptions.push({ id: sources[sourceKey], name: sourceKey + ': ' + sources[sourceKey] })
         }
 
-        const availableVersions = [...(pageProps['bible']?.versions ?? [])]
+        const configuredVersions = pageProps.bible?.versions ?? []
+        const availableVersions = [...configuredVersions]
         if (this.allowOwnVersion) {
             availableVersions.push('Eigener Text')
         }
 
+        /** @type {unknown} Benutzereinstellung für die Standardübersetzung. */
+        const preferredVersion = pageProps.settings?.['bibleTranslation']
+        /** @type {string} Standardübersetzung der aktuellen Person. */
+        const defaultVersion =
+            typeof preferredVersion === 'string' && configuredVersions.includes(preferredVersion)
+                ? preferredVersion
+                : (configuredVersions[0] ?? '')
+
         /** The current Bible reference including its selected translation version. */
         const rawValue = this.modelValue !== undefined ? this.modelValue : this.value
         let myValue = String(rawValue || '')
-        if (!myValue.includes('['))
-            myValue += ' [' + (this.version || pageProps['bible']?.versions[0] || '') + ']'
+        if (!myValue.includes('[')) myValue += ' [' + (this.version || defaultVersion) + ']'
         /** @type {string[]} Bestandteile von Referenz und Übersetzung. */
         const parts = myValue.split('[')
         /** @type {string} Gewählte Bibelübersetzung. */

@@ -73,6 +73,11 @@
                     title="Externe Inhalte"
                     :active-tab="activeTab"
                 />
+                <TabHeader
+                    id="bibleTranslation"
+                    title="Bibelübersetzung"
+                    :active-tab="activeTab"
+                />
             </TabHeaders>
         </template>
         <Tabs>
@@ -130,6 +135,16 @@
             >
                 <ExternalContentTab :user="editedUser" />
             </Tab>
+            <Tab
+                id="bibleTranslation"
+                :active-tab="activeTab"
+            >
+                <BibleTranslationTab
+                    :available-versions="bibleVersions"
+                    :model-value="myBibleTranslation"
+                    @update:model-value="myBibleTranslation = $event"
+                />
+            </Tab>
         </Tabs>
     </admin-layout>
 </template>
@@ -145,6 +160,7 @@ import CalendarConnectionsTab from '../../components/Profile/Tabs/CalendarConnec
 import SubscriptionsTab from '../../components/Profile/Tabs/SubscriptionsTab.vue'
 import HomeScreenConfigurationTab from '../../components/Profile/Tabs/HomeScreenConfigurationTab.vue'
 import ExternalContentTab from '../../components/Profile/Tabs/ExternalContentTab.vue'
+import BibleTranslationTab from '../../components/Profile/Tabs/BibleTranslationTab.vue'
 
 /**
  * Vollständige Tab-Konfiguration des Startbildschirms.
@@ -194,6 +210,7 @@ const emptyObjectDefault = () => ({})
 export default {
     name: 'ProfileEditor',
     components: {
+        BibleTranslationTab,
         ExternalContentTab,
         HomeScreenConfigurationTab,
         SubscriptionsTab,
@@ -273,13 +290,31 @@ export default {
         },
     },
     data() {
+        const pageProps = /** @type {{bible?: {versions?: string[]}}} */ (this.$page.props)
+        const versions = pageProps.bible?.versions ?? []
+        const configured = this.settings['bibleTranslation']
+
         return {
             activeTab: this.tab || 'profile',
             editedUser: this.user,
             myHomeScreenTabsConfig: normalizeHomeScreenTabsConfig(this.homeScreenTabsConfig),
+            myBibleTranslation:
+                typeof configured === 'string' && versions.includes(configured)
+                    ? configured
+                    : (versions[0] ?? ''),
         }
     },
     computed: {
+        /**
+         * Liefert die konfigurierten Bibelübersetzungen aus den Inertia-Props.
+         *
+         * @returns {string[]} Schlüssel der verfügbaren Übersetzungen.
+         */
+        bibleVersions() {
+            const pageProps = /** @type {{bible?: {versions?: string[]}}} */ (this.$page.props)
+
+            return pageProps.bible?.versions ?? []
+        },
         /**
          * Liefert die verfügbaren Startseitenreiter mit konkretem Reitertyp.
          *
@@ -318,6 +353,10 @@ export default {
     },
     methods: {
         saveProfile() {
+            const settings = { ...this.settings }
+            if (this.bibleVersions.length > 0)
+                settings['bibleTranslation'] = this.myBibleTranslation
+
             const result = {
                 email: this.user['email'],
                 first_name: this.user['first_name'],
@@ -327,7 +366,7 @@ export default {
                 phone: this.user['phone'],
                 subscriptions: this.subscriptions,
                 homeScreenTabsConfig: this.myHomeScreenTabsConfig,
-                settings: this.settings,
+                settings,
                 own_website: this.user['own_website'],
                 own_podcast_title: this.user['own_podcast_title'],
                 own_podcast_url: this.user['own_podcast_url'],
