@@ -31,6 +31,7 @@
 namespace App\Models\Liturgy;
 
 use App\Liturgy\Bible\BibleText;
+use App\Liturgy\Bible\BibleVersionResolver;
 use App\Liturgy\Bible\ReferenceParser;
 use App\Liturgy\ItemHelpers\AbstractItemHelper;
 use App\Liturgy\ItemHelpers\ItemHelperNotFoundException;
@@ -39,6 +40,7 @@ use App\Models\Service;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
 
 /**
@@ -189,7 +191,10 @@ class Item extends Model
     }
 
     /**
-     * Add bible text to 'reading' items
+     * Ergänzt Leseeinträge um den Bibeltext in der Standardübersetzung.
+     *
+     * Die Übersetzung wird aus der Benutzereinstellung aufgelöst; ohne
+     * angemeldete Person gilt die erste konfigurierte Übersetzung.
      */
     public function addBibleText(): void
     {
@@ -201,7 +206,9 @@ class Item extends Model
         if (! is_string($reference)) {
             $reference = '';
         }
-        $bible = new BibleText;
+        /** @var User|null $user */
+        $user = Auth::user();
+        $bible = new BibleText(BibleVersionResolver::forUser($user));
         $bibleText = [];
         if ($reference !== '') {
             /** @var array{parsed: array<int, array<string, mixed>>} $parsedReference */
