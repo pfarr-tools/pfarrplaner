@@ -359,6 +359,8 @@ class KonfiAppIntegration extends AbstractIntegration
     }
 
     /**
+     * Delete a QR code by looking up its numeric id in the event's code list.
+     *
      * @param  string|null  $code  QR code value.
      * @param  mixed  $type  Event type.
      *
@@ -366,35 +368,25 @@ class KonfiAppIntegration extends AbstractIntegration
      */
     public function deleteQRCodeByCode(?string $code, $type): void
     {
-        if ($code === null || $code === '') {
+        if ($code === null || $code === '' || ! is_numeric($type)) {
             return;
         }
 
-        $response = $this->requestData(
-            'verwaltung/veranstaltungen/qr/',
-            [
-                'veranstaltungID' => $type,
-            ]
-        );
-        $codes = $response instanceof stdClass ? ($response->detail ?? []) : [];
-        if (! is_array($codes)) {
-            return;
-        }
-
-        foreach ($codes as $qrcode) {
+        foreach ($this->listQRCodes((int) $type) as $qrcode) {
             if (! is_object($qrcode) || ! isset($qrcode->code, $qrcode->id)) {
                 continue;
             }
-            if ($qrcode->code == $code && is_string($qrcode->id)) {
+            if (is_scalar($qrcode->code) && (string) $qrcode->code === $code
+                && (is_int($qrcode->id) || is_string($qrcode->id))) {
                 $this->deleteQRCode($qrcode->id);
             }
         }
     }
 
     /**
-     * Delete a qr associated with a service
+     * Delete a QR code by its id.
      *
-     * @param  string  $id  Code id
+     * @param  int|string  $id  Numeric code id returned by the KonfiApp code list.
      *
      * @throws Exception
      */
@@ -403,8 +395,9 @@ class KonfiAppIntegration extends AbstractIntegration
         $this->requestData(
             'verwaltung/veranstaltungen/qr/delete/',
             [
-                'id' => $id,
-            ]
+                'id' => (string) $id,
+            ],
+            'POST'
         );
     }
 
@@ -417,7 +410,7 @@ class KonfiAppIntegration extends AbstractIntegration
     {
         $qrCode = $service->konfiapp_event_qr ?? '';
         if ($qrCode !== '') {
-            $this->deleteQRCode($qrCode);
+            $this->deleteQRCodeByCode($qrCode, $service->konfiapp_event_type);
         }
         $service->update(['konfiapp_event_qr' => '']);
 

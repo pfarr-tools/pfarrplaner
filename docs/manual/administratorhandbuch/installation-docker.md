@@ -25,7 +25,7 @@ Auch im Containerbetrieb brauchen Sie weiterhin:
 - lokale Laufzeitdaten unter `src/storage/` und den konfigurierten Backup-Pfaden
 - Mail-Konfiguration
 - Chromium-Laufzeit für Puppeteer und Browsershot
-- `qrencode` für die Erzeugung der QR-Codes in Berichten und öffentlichen Ausgaben
+- Node.js und das npm-Paket `qrcode` für die Erzeugung der QR-Codes in Berichten und öffentlichen Ausgaben; die Ausgabe erfolgt standardmäßig als SVG, für Word-Dokumente als PNG
 
 ## Compose-Dienste
 

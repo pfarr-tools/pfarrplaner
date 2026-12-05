@@ -51,7 +51,7 @@
             />
             <FormCheck
                 v-if="typedService.city?.hasKonfiAppKey && typedService.konfiapp_event_qr"
-                v-model="myConfig.includeFullReadings"
+                v-model="myConfig.includeQR"
                 label="QR-Code für KonfiApp"
                 name="config[includeQR]"
             />
@@ -102,6 +102,7 @@ const emptyObjectDefault = () => ({})
  *   includeSongTexts?: boolean,
  *   includeFullReadings?: boolean,
  *   includeRecipients?: boolean,
+ *   includeQR?: boolean,
  *   pageNumbers?: boolean,
  *   [key: string]: unknown,
  * }} FullTextSheetConfig
