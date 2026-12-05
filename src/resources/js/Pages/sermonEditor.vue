@@ -355,6 +355,7 @@ import Card from '../components/Ui/cards/card.vue'
 import CardBody from '../components/Ui/cards/cardBody.vue'
 import FormBibleReferenceInput from '../components/Ui/forms/FormBibleReferenceInput.vue'
 import { getTextSources } from '../libraries/TextSources'
+import { suggestSermonSeries } from '../libraries/sermonSeries'
 import FormTextarea from '../components/Ui/forms/FormTextarea.vue'
 import FormInput from '../components/Ui/forms/FormInput.vue'
 
@@ -367,6 +368,7 @@ import FormInput from '../components/Ui/forms/FormInput.vue'
  * @property {number} [id] Nummer des Gottesdienstes.
  * @property {string} slug URL-Slug des Gottesdienstes.
  * @property {string} date Datum des Gottesdienstes.
+ * @property {Record<string, unknown>} [liturgicalInfo] Liturgische Angaben des Gottesdienstes.
  * @property {string} [titleText] Titel des Gottesdienstes.
  * @property {string} [locationText] Ort des Gottesdienstes.
  * @property {boolean} [isEditable] Bearbeitungsrechte des Benutzers.
@@ -445,10 +447,17 @@ export default {
             cc_license: false,
             permit_handouts: false,
         })
+        const currentService = this.service || this.services?.[0] || null
+        if (!this.sermon) {
+            emptySermon.series = suggestSermonSeries(
+                currentService?.liturgicalInfo,
+                currentService?.date,
+            )
+        }
+
         const editedSermon = /** @type {EditedSermon} */ (this.sermon || emptySermon)
         if (null === editedSermon.text) editedSermon.text = ''
 
-        const currentService = this.service || this.services?.[0] || null
         const allServices = /** @type {SermonService[]} */ (
             this.services?.length ? this.services : [currentService].filter(Boolean)
         )
