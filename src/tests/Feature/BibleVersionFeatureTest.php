@@ -47,8 +47,11 @@ class BibleVersionFeatureTest extends TestCase
     /** @var User Angemeldete Testperson. */
     private User $user;
 
+    /** @var string Verzeichnis mit temporären Bibeltextdateien. */
+    private string $bibleDirectory;
+
     /**
-     * Bereitet die Datenbank und eine berechtigte Testperson vor.
+     * Bereitet Datenbank, Bibeltexte und eine berechtigte Testperson vor.
      */
     protected function setUp(): void
     {
@@ -56,6 +59,39 @@ class BibleVersionFeatureTest extends TestCase
         $this->withoutMiddleware(ForceDomain::class);
         $this->user = User::factory()->create();
         $this->user->assignRole(RoleService::ROLE_SUPER_ADMIN);
+
+        // Die echten Bibeltexte sind Betriebsdaten und in CI nicht vorhanden.
+        $this->bibleDirectory = sys_get_temp_dir().'/pfarrplaner-bible-test-'.bin2hex(random_bytes(8));
+        mkdir($this->bibleDirectory, 0700, true);
+        file_put_contents(
+            $this->bibleDirectory.'/lut17.txt',
+            "Gen 1:1 Am Anfang schuf Gott Himmel und Erde.\n",
+        );
+        file_put_contents(
+            $this->bibleDirectory.'/bb.txt',
+            "Gen 1:1 Am Anfang erschuf Gott Himmel und Erde.\n",
+        );
+        config()->set('bible.versions', [
+            'LUT17' => $this->bibleDirectory.'/lut17.txt',
+            'BB' => $this->bibleDirectory.'/bb.txt',
+        ]);
+    }
+
+    /**
+     * Entfernt die temporären Bibeltextdateien nach dem Test.
+     */
+    protected function tearDown(): void
+    {
+        foreach (['lut17.txt', 'bb.txt'] as $filename) {
+            $path = $this->bibleDirectory.'/'.$filename;
+            if (file_exists($path)) {
+                unlink($path);
+            }
+        }
+        if (is_dir($this->bibleDirectory)) {
+            rmdir($this->bibleDirectory);
+        }
+        parent::tearDown();
     }
 
     /**
