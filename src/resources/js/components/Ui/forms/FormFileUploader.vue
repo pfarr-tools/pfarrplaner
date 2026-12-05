@@ -260,6 +260,7 @@ import AttachmentImageEditor from './AttachmentImageEditor.vue'
 import { appendFiles, duplicateUploadItem } from './attachmentUploadQueue.js'
 import { uploadFileInChunks } from './resumableUpload.js'
 import { resolveApiClient } from '../apiClient.js'
+import { describeUploadError } from '../../../libraries/uploadErrors'
 
 export default {
     name: 'FormFileUploader',
@@ -641,15 +642,8 @@ export default {
                 this.queue = this.queue.filter((queueItem) => queueItem.id !== item.id)
                 this.$emit('queue-change', this.queue.length)
             } catch (error) {
-                const uploadError =
-                    /** @type {{response?: {data?: {message?: string}}, message?: string}} */ (
-                        error
-                    )
                 item.status = 'error'
-                item.error =
-                    uploadError.response?.data?.message ||
-                    uploadError.message ||
-                    'Die Datei konnte nicht hochgeladen werden.'
+                item.error = describeUploadError(error)
             }
         },
         /**
