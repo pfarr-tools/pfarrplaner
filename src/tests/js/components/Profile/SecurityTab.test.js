@@ -285,6 +285,24 @@ describe('SecurityTab', () => {
         expect(wrapper.find('#passkey-label-7').element.value).toBe('Arbeitslaptop')
     })
 
+    it('rejects a duplicate passkey name before starting WebAuthn registration', async () => {
+        const register = vi.spyOn(PasskeyRegistration, 'register')
+        const wrapper = mountSecurityTab({
+            passkeys: [{ id: 7, name: 'Arbeitslaptop', authenticator: 'Passkey' }],
+        })
+
+        await wrapper.find('[data-testid="register-passkey"]').trigger('click')
+        await wrapper.find('[data-testid="passkey-name"]').setValue('  ARBEITSLAPTOP ')
+        await wrapper.find('[data-testid="confirm-passkey-setup"]').trigger('click')
+        await flushPromises()
+
+        expect(register).not.toHaveBeenCalled()
+        expect(wrapper.find('[role="dialog"] [role="alert"]').text()).toContain(
+            'bereits für einen Passkey',
+        )
+        expect(wrapper.find('[role="dialog"]').exists()).toBe(true)
+    })
+
     it('shows the phase-specific registration error and keeps the email fallback visible', async () => {
         vi.spyOn(PasskeyRegistration, 'register').mockRejectedValue(
             new Error(
@@ -303,6 +321,24 @@ describe('SecurityTab', () => {
         expect(alert.text()).toContain('weiterhin per E-Mail-Link anmelden')
         expect(alert.text()).toContain('Diagnose-ID: 1234')
         expect(wrapper.vm.passkeyBusy).toBe(false)
+    })
+
+    it('rejects renaming a passkey to an existing name and restores the original', async () => {
+        const patch = vi.spyOn(axios, 'patch')
+        const wrapper = mountSecurityTab({
+            passkeys: [
+                { id: 7, name: 'Office key', authenticator: 'Passkey' },
+                { id: 8, name: 'Private key', authenticator: 'Passkey' },
+            ],
+        })
+
+        await wrapper.find('#passkey-label-8').setValue('OFFICE KEY')
+        await wrapper.findAll('[data-testid="rename-passkey"]')[1].trigger('click')
+        await flushPromises()
+
+        expect(patch).not.toHaveBeenCalled()
+        expect(wrapper.find('#passkey-label-8').element.value).toBe('Private key')
+        expect(wrapper.find('.alert-danger').text()).toContain('bereits für einen Passkey')
     })
 
     it('manages passkeys through the authenticated account routes without password dialogs', async () => {
