@@ -40,7 +40,7 @@
         "spiral/roadrunner-cli": "*",
         "spiral/roadrunner-http": "*",
         "staudenmeir/belongs-to-through": "^2.3",
-        "symfony/html-sanitizer": "^7.4",
+        "symfony/html-sanitizer": "^8.2",
         "tightenco/ziggy": "^1.0",
         "zircote/swagger-php": "^6.1"
     },
