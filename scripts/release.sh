@@ -5,37 +5,124 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
 die() { echo "Fehler: $*" >&2; exit 2; }
 
-[[ -f "$ROOT/.env.example" ]] || die '.env.example fehlt.'
-command -v npm >/dev/null || die 'npm wird für den Release benötigt.'
+ensure_clean_worktree() {
+  if ! git -C "$ROOT" diff --quiet || ! git -C "$ROOT" diff --cached --quiet; then
+    die 'Der Arbeitsbaum oder Index ist nicht sauber. Release erst nach Committen der Änderungen starten.'
+  fi
 
-if ! git -C "$ROOT" diff --quiet || ! git -C "$ROOT" diff --cached --quiet; then
-  die 'Der Arbeitsbaum oder Index ist nicht sauber. Release erst nach Committen der Änderungen starten.'
+  untracked=$(git -C "$ROOT" ls-files --others --exclude-standard)
+  [[ -z "$untracked" ]] || die "Nicht versionierte Dateien vorhanden:\n$untracked"
+}
+
+check_origin_main() {
+  [[ "$(git -C "$ROOT" branch --show-current)" == main ]] || die 'Dieser Schritt muss auf dem Branch main ausgeführt werden.'
+  git -C "$ROOT" fetch origin main
+  [[ "$(git -C "$ROOT" rev-parse HEAD)" == "$(git -C "$ROOT" rev-parse origin/main)" ]] \
+    || die 'Der lokale main stimmt nicht mit origin/main überein. Bitte main aktualisieren und erneut versuchen.'
+}
+
+release_publish() {
+  [[ $# -eq 1 ]] || die 'Verwendung: ./planer release publish'
+  ensure_clean_worktree
+  check_origin_main
+
+  version=$(node -p "require('$ROOT/src/package.json').version")
+  tag="v$version"
+  release_message="chore(release): $version"
+  head_sha=$(git -C "$ROOT" rev-parse HEAD)
+  subject=$(git -C "$ROOT" show -s --format=%s HEAD)
+  [[ "$subject" == "$release_message" || "$subject" == "$release_message ("* ]] \
+    || die "HEAD ist kein Release-Commit für $version."
+
+  repository=$(gh repo view --json nameWithOwner --jq .nameWithOwner)
+  branch="release/$version"
+  pr_count=$(gh pr list --state merged --base main --head "$branch" --json number --jq 'length')
+  [[ "$pr_count" == 1 ]] || die "Für $version wurde kein eindeutiger gemergter Release-PR gefunden."
+
+  pr_number=$(gh pr list --state merged --base main --head "$branch" --json number --jq '.[0].number')
+  pr_head_sha=$(gh pr view "$pr_number" --json headRefOid --jq .headRefOid)
+  pr_merge_sha=$(gh pr view "$pr_number" --json mergeCommit --jq .mergeCommit.oid)
+  [[ "$pr_merge_sha" == "$head_sha" ]] \
+    || die 'origin/main enthält nicht exakt den Merge-Commit des Release-PRs.'
+
+  check_conclusion=$(gh api "repos/$repository/commits/$pr_head_sha/check-runs" \
+    --jq '[.check_runs[] | select(.name == "Docker-Qualitätsprüfung")] | sort_by(.completed_at // .started_at) | last | .conclusion // "missing"')
+  [[ "$check_conclusion" == success ]] \
+    || die "Docker-Qualitätsprüfung für Release-PR #$pr_number ist nicht erfolgreich ($check_conclusion)."
+
+  local_tag_commit=$(git -C "$ROOT" rev-parse --verify "$tag^{commit}" 2>/dev/null || true)
+  if [[ -n "$local_tag_commit" && "$local_tag_commit" != "$head_sha" ]]; then
+    die "Der lokale Tag $tag zeigt auf einen anderen Commit."
+  fi
+
+  remote_tag_commit=$(git -C "$ROOT" ls-remote --tags origin "refs/tags/$tag^{}" | cut -f1)
+  if [[ -n "$remote_tag_commit" ]]; then
+    [[ "$remote_tag_commit" == "$head_sha" ]] || die "Der Tag $tag zeigt auf origin auf einen anderen Commit."
+    echo "Release-Tag $tag ist bereits auf dem geprüften main veröffentlicht."
+    return 0
+  fi
+
+  [[ -n "$local_tag_commit" ]] || git -C "$ROOT" tag -a "$tag" -m "$release_message" "$head_sha"
+  git -C "$ROOT" push origin "$tag"
+
+  echo "Release-Tag $tag auf geprüftem main veröffentlicht."
+  echo "Nächste Schritte:"
+  echo "  ./planer prod backup create"
+  echo "  ./planer prod update --ref $tag --backup-confirmed"
+}
+
+[[ -f "$ROOT/.env.example" ]] || die '.env.example fehlt.'
+command -v git >/dev/null || die 'git wird für den Release benötigt.'
+command -v gh >/dev/null || die 'gh ist für die geschützte Release-Veröffentlichung erforderlich.'
+
+if [[ "${1:-}" == publish ]]; then
+  release_publish "$@"
+  exit 0
 fi
 
-untracked=$(git -C "$ROOT" ls-files --others --exclude-standard)
-[[ -z "$untracked" ]] || die "Nicht versionierte Dateien vorhanden:\n$untracked"
+command -v npm >/dev/null || die 'npm wird für den Release benötigt.'
+ensure_clean_worktree
+check_origin_main
 
 release_type='automatisch'
 if [[ $# -gt 0 ]]; then
   case "$1" in
     major|minor|patch) release_type="$1" ;;
-    *) die 'Verwendung: ./planer release [major|minor|patch]' ;;
+    *) die 'Verwendung: ./planer release [major|minor|patch|publish]' ;;
   esac
 fi
 
-echo "Pfarrplaner-Release starten (Typ: $release_type)."
+echo "Pfarrplaner-Release vorbereiten (Typ: $release_type)."
+prepare_branch="release/prepare-$(date -u +%Y%m%d%H%M%S)"
+git -C "$ROOT" switch -c "$prepare_branch"
 (
   cd "$ROOT/src"
   PFARRPLANER_MANUAL_ROOT="$ROOT/docs/manual" npm run release -- "$@"
 )
 
-tag=$(git -C "$ROOT" describe --tags --exact-match HEAD 2>/dev/null || true)
-[[ -n "$tag" ]] || die 'Das Release-Skript hat keinen Git-Tag am neuen Release-Commit erzeugt.'
+version=$(node -p "require('$ROOT/src/package.json').version")
+release_message="chore(release): $version"
+[[ "$(git -C "$ROOT" show -s --format=%s HEAD)" == "$release_message" ]] \
+  || die "Der Release-Commit $release_message wurde nicht erstellt."
+branch="release/$version"
+git -C "$ROOT" branch -m "$branch"
 
-git -C "$ROOT" push origin main "$tag"
+if git -C "$ROOT" show-ref --verify --quiet "refs/tags/v$version"; then
+  die "Der Release-Tag v$version existiert bereits lokal."
+fi
+remote_tag=$(git -C "$ROOT" ls-remote --tags origin "refs/tags/v$version" "refs/tags/v$version^{}")
+[[ -z "$remote_tag" ]] || die "Der Release-Tag v$version existiert bereits auf origin."
 
-echo
-echo "Release $tag erstellt."
-echo "Nächste Schritte:"
-echo "  ./planer prod backup create"
-echo "  ./planer prod update --ref $tag --backup-confirmed"
+git -C "$ROOT" push -u origin "$branch"
+
+pr_body=$(mktemp)
+trap 'rm -f "$pr_body"' EXIT
+cat > "$pr_body" <<EOF
+Release-Vorbereitung für Version $version.
+
+Nach erfolgreichem Merge dieses PRs nach main den Release-Tag mit ./planer release publish erstellen. Der Tag wird erst nach erfolgreicher Docker-Qualitätsprüfung veröffentlicht.
+EOF
+gh pr create --base main --head "$branch" --title "$release_message" --body-file "$pr_body"
+
+echo "Release-Commit für $version gepusht; PR erstellt."
+echo "Nach erfolgreichem Merge auf main ausführen: ./planer release publish"
