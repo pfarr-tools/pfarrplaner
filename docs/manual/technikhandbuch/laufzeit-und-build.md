@@ -48,9 +48,18 @@ aufgerufen werden, zum Beispiel `./planer dev manual:build` oder
 `./planer dev manual build` bleibt weiterhin gültig.
 
 Der Site- und PDF-Build läuft im Dev-Compose-Workflow im dedizierten
-`manual`-Container. Dadurch sind MkDocs, Material for MkDocs und WeasyPrint
-unabhängig von der Python-Installation des Hostsystems. `./planer dev manual
-site` verwendet diesen Container automatisch.
+`manual`-Container. Dadurch sind Zensical, mkdocs-exporter und der für den
+PDF-Druck benötigte Chromium-Headless-Browser unabhängig von der
+Python-Installation des Hostsystems. `./planer dev manual site` verwendet
+diesen Container automatisch.
+
+Die Website wird mit `zensical build` aus einer kompatiblen `mkdocs.yml`
+gebaut. Die Theme-Variante `classic` bewahrt das bisherige Erscheinungsbild von
+Material for MkDocs, einschließlich der zusätzlichen CSS- und JavaScript-
+Anpassungen. Für jedes Handbuch erzeugt Zensical anschließend eine separate
+Site; `mkdocs-exporter build` druckt daraus ein PDF-Book mit Deckblatt und
+Inhaltsverzeichnis. MkDocs bleibt nur als transitive Abhängigkeit des Exporters
+installiert und wird nicht mehr direkt aufgerufen.
 
 Die zugrunde liegenden Laravel-, Node- und JavaScript-Befehle können weiterhin
 direkt verwendet werden. Der Dev-Einstieg `./planer dev manual` setzt jedoch
