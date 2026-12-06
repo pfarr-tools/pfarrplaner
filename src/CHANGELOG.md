@@ -2,6 +2,48 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [2026.23.1](https://github.com/pfarr-tools/pfarrplaner/compare/v2026.22.4...v2026.23.1) (2026-12-06)
+
+
+### Features
+
+* **bibel:** Benutzereinstellung für Standard-Bibelübersetzung ([#372](https://github.com/pfarr-tools/pfarrplaner/issues/372)) ([21de1f6](https://github.com/pfarr-tools/pfarrplaner/commit/21de1f63b697567cb9516d223dbe14fd69c619fd)), closes [#301](https://github.com/pfarr-tools/pfarrplaner/issues/301)
+* **opfer:** Elektronische Unterschriften revisionssicher archivieren ([836f454](https://github.com/pfarr-tools/pfarrplaner/commit/836f454342d7bb18800bf0f300baf70ec56d666e)), closes [#154](https://github.com/pfarr-tools/pfarrplaner/issues/154)
+* **phpstan:** Collection- und Template-Typen vollständig ergänzen ([f1bca32](https://github.com/pfarr-tools/pfarrplaner/commit/f1bca320eaebcff2b4e585efee97708f0600041c)), closes [#149](https://github.com/pfarr-tools/pfarrplaner/issues/149)
+* **phpstan:** Eloquent-Typverträge für Level 6 präzisieren ([1de0a30](https://github.com/pfarr-tools/pfarrplaner/commit/1de0a305efa38eff877a17e58017d3b96ec24ab5)), closes [#149](https://github.com/pfarr-tools/pfarrplaner/issues/149)
+* **predigt:** Predigtreihe aus Kirchenjahr vorausfüllen ([#373](https://github.com/pfarr-tools/pfarrplaner/issues/373)) ([9c6e22e](https://github.com/pfarr-tools/pfarrplaner/commit/9c6e22eb0f49f471e3415b3eab3d5074ad65ee20)), closes [#367](https://github.com/pfarr-tools/pfarrplaner/issues/367)
+* **quality:** PHPStan-Level-10-Baseline vollstaendig abbauen ([bd17ee9](https://github.com/pfarr-tools/pfarrplaner/commit/bd17ee958b7127f096af22123a693858481b75f5)), closes [#149](https://github.com/pfarr-tools/pfarrplaner/issues/149)
+* **quality:** PHPStan-Level-8-Baseline abbauen und Level-10-Gate einführen ([1f6ef54](https://github.com/pfarr-tools/pfarrplaner/commit/1f6ef548f8b2d8dbdc308c5e83b28bfe1be67729)), closes [#149](https://github.com/pfarr-tools/pfarrplaner/issues/149)
+* **quality:** Psalm-Taint-Pruefung ergaenzen ([9e7bdd5](https://github.com/pfarr-tools/pfarrplaner/commit/9e7bdd590cc3bb7ba7141fc45af0367aacff1078)), closes [#161](https://github.com/pfarr-tools/pfarrplaner/issues/161) [#161](https://github.com/pfarr-tools/pfarrplaner/issues/161)
+
+
+### Bug Fixes
+
+* **absences:** Deaktivierte Pfarrer:innen nicht doppelt anzeigen. ([2eb199c](https://github.com/pfarr-tools/pfarrplaner/commit/2eb199ca6e97254fe90d28ee9c3028475617a74c))
+* **absences:** Fremdschlüssel und Berechtigungsnamen korrigieren. ([f463429](https://github.com/pfarr-tools/pfarrplaner/commit/f46342929d9da42c82d21b69089a8e666fb5afbf))
+* **absences:** Pfarrer:innen für Sekretariate auswählbar machen. ([f0c76b2](https://github.com/pfarr-tools/pfarrplaner/commit/f0c76b219acbc017497a906ae496fb463068db07))
+* **absences:** Poolbezogene Sichtbarkeit für Pfarrer:innen ergänzen. ([f18314b](https://github.com/pfarr-tools/pfarrplaner/commit/f18314ba1732ef00e87ad3a02d9b11fe38902201))
+* Admin kann Prädikant:innen-Tab zuweisen. ([70c9e2e](https://github.com/pfarr-tools/pfarrplaner/commit/70c9e2e107bb31013726a00ea5246d0d9dec0312)), closes [#155](https://github.com/pfarr-tools/pfarrplaner/issues/155)
+* **auth:** Doppelte Passkey-Namen verhindern. ([#377](https://github.com/pfarr-tools/pfarrplaner/issues/377)) ([82be1c3](https://github.com/pfarr-tools/pfarrplaner/commit/82be1c35471e0037ca6ccf6f87310592019a27ba))
+* **auth:** Login-Fehler nach Redirect sichtbar anzeigen. Fixes [#166](https://github.com/pfarr-tools/pfarrplaner/issues/166) ([36041e4](https://github.com/pfarr-tools/pfarrplaner/commit/36041e4f8baf9a7af46fac50f20c7de1b1798559))
+* **ci:** Automatisierte Dusk-Tests im PR-Workflow ausführen. ([a58bc3c](https://github.com/pfarr-tools/pfarrplaner/commit/a58bc3c76f3d785f2b7d3336cbddc94ba81e9905)), closes [#165](https://github.com/pfarr-tools/pfarrplaner/issues/165)
+* **deploy:** Leere Image-Tags beim Cleanup überspringen. ([24df89f](https://github.com/pfarr-tools/pfarrplaner/commit/24df89fc152ea1b099a23d7dc10f2f04b3e7526f)), closes [#150](https://github.com/pfarr-tools/pfarrplaner/issues/150)
+* **deploy:** Sed-Endmarke bei Imagebereinigung maskieren. ([7857b91](https://github.com/pfarr-tools/pfarrplaner/commit/7857b9199fdb9f5862934d7179967d2f3c59b0bd)), closes [#150](https://github.com/pfarr-tools/pfarrplaner/issues/150)
+* **deps:** Minimatch-Advisory beheben. ([0e2e3d5](https://github.com/pfarr-tools/pfarrplaner/commit/0e2e3d53dd3d590ed3484a024b2831401b5924b2)), closes [#368](https://github.com/pfarr-tools/pfarrplaner/issues/368)
+* **export:** PowerPoint-Export ohne Reparaturbedarf erzeugen. ([#378](https://github.com/pfarr-tools/pfarrplaner/issues/378)) ([905700e](https://github.com/pfarr-tools/pfarrplaner/commit/905700e2c26ef0275eee67f9f8a2d30712487aec))
+* Gemeindefilter im Prädikant:innen-Home-Screen verbreitern. ([df56bd5](https://github.com/pfarr-tools/pfarrplaner/commit/df56bd5d9e30ffe8edff97b4f053dfee4a951537)), closes [#157](https://github.com/pfarr-tools/pfarrplaner/issues/157)
+* **konfiapp:** QR-Codes kompatibel erzeugen und Volltext-Option korrigieren. ([b953b05](https://github.com/pfarr-tools/pfarrplaner/commit/b953b05d7230b46214b22d9188986362301d8f35)), closes [#368](https://github.com/pfarr-tools/pfarrplaner/issues/368)
+* **passkeys:** Registrierungsfehler mit Diagnose versehen. ([ce94db0](https://github.com/pfarr-tools/pfarrplaner/commit/ce94db030049fdf05fc53083508c8934c34e1d57)), closes [#152](https://github.com/pfarr-tools/pfarrplaner/issues/152)
+* Pfarrer:innen im Urlaubsplaner nach Pools gruppieren. ([e7d460d](https://github.com/pfarr-tools/pfarrplaner/commit/e7d460d62cb847008bb5e0ae35f1ffca38b2475d)), closes [#163](https://github.com/pfarr-tools/pfarrplaner/issues/163)
+* Pool-Abschnitte bei Sichtbarkeitsänderung aktualisieren. ([1193500](https://github.com/pfarr-tools/pfarrplaner/commit/1193500db070eab289a098f7b368814d8d1848ba)), closes [#163](https://github.com/pfarr-tools/pfarrplaner/issues/163)
+* Pool-Editor ohne Legacy-Spalte laden. ([f67c4a1](https://github.com/pfarr-tools/pfarrplaner/commit/f67c4a1f67a176a73b0c352eb6cfb130c4d6560b)), closes [#167](https://github.com/pfarr-tools/pfarrplaner/issues/167)
+* Pool-Gruppierung im Urlaubsplaner korrigieren. ([c078f95](https://github.com/pfarr-tools/pfarrplaner/commit/c078f952c25495651ad53624f1f8f2d87807011c)), closes [#163](https://github.com/pfarr-tools/pfarrplaner/issues/163)
+* PowerPoint-Bilder nach ihrem Inhalt benennen. ([6311b1b](https://github.com/pfarr-tools/pfarrplaner/commit/6311b1b21471885a7b8de6cd7b48e7ecbf44a48a)), closes [#153](https://github.com/pfarr-tools/pfarrplaner/issues/153)
+* **quality:** Level-5-Gate wiederherstellen und Anzeigefehler beheben. ([ebc759f](https://github.com/pfarr-tools/pfarrplaner/commit/ebc759f920924e95c13e2060a7a1209b9cff7564)), closes [#149](https://github.com/pfarr-tools/pfarrplaner/issues/149)
+* **quality:** PHPStan-Fehler der Opfer-Unterschriften beheben ([7131be3](https://github.com/pfarr-tools/pfarrplaner/commit/7131be3ad9ac79cb25b3af41fc24dc519d98b560)), closes [#149](https://github.com/pfarr-tools/pfarrplaner/issues/149)
+* Sichtbarkeit im Urlaubsplaner vollständig aktualisieren. ([c97f131](https://github.com/pfarr-tools/pfarrplaner/commit/c97f1314c4d883343ff4b4e7608dcb1e2a68266a)), closes [#163](https://github.com/pfarr-tools/pfarrplaner/issues/163)
+* **upload:** Upload-Fehler verständlich anzeigen und PHP-Grenzen anheben. ([#374](https://github.com/pfarr-tools/pfarrplaner/issues/374)) ([d25d02e](https://github.com/pfarr-tools/pfarrplaner/commit/d25d02efde01fd6c4a02033ed91970998340804d)), closes [#369](https://github.com/pfarr-tools/pfarrplaner/issues/369)
+
 ## [2026.23.0](https://github.com/pfarr-tools/pfarrplaner/compare/v2026.22.4...v2026.23.0) (2026-12-06)
 
 
