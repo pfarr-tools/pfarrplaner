@@ -78,6 +78,7 @@ class OpenXmlConformanceValidator
             $entries = $this->entries($archive);
             $type = $packageType ?? $this->detectType($archive, $entries);
             $errors = [];
+            $this->validateContentTypesOrder($entries, $errors);
             $this->validateRequiredParts($entries, $type, $errors);
             $contentTypes = $this->validateContentTypes($archive, $entries, $errors);
             $this->validateXmlParts($archive, $entries, $errors);
@@ -138,6 +139,25 @@ class OpenXmlConformanceValidator
         }
 
         return null;
+    }
+
+    /**
+     * Prüft, dass der Content-Types-Stream der erste Part des Pakets ist.
+     *
+     * OPC verlangt, dass [Content_Types].xml vor allen anderen Parts steht;
+     * PowerPoint meldet bei abweichender Reihenfolge Reparaturbedarf.
+     *
+     * @param  list<string>  $entries  Dateieinträge des Archivs.
+     * @param  list<string>  $errors  Befundliste, in die neue Befunde geschrieben werden.
+     */
+    private function validateContentTypesOrder(array $entries, array &$errors): void
+    {
+        if ($entries === []) {
+            return;
+        }
+        if ($entries[0] !== '[Content_Types].xml') {
+            $errors[] = '[Content_Types].xml ist nicht der erste Part des Office-Pakets';
+        }
     }
 
     /**

@@ -49,7 +49,8 @@ Geprüft wird:
 1. Das Archiv ist als ZIP lesbar und enthält Pflichtbestandteile:
    `[Content_Types].xml`, `_rels/.rels`, je nach Typ `word/document.xml`,
    `xl/workbook.xml` plus mindestens ein Arbeitsblatt oder
-   `ppt/presentation.xml`.
+   `ppt/presentation.xml`. `[Content_Types].xml` muss der erste Part im Archiv
+   sein; PowerPoint meldet bei abweichender Reihenfolge Reparaturbedarf.
 2. **Alle** XML-Parts einschließlich `.rels` werden mit `DOMDocument` und
    `libxml_use_internal_errors()` geparst; LibXML-Meldungen werden mit
    Partname und Zeilennummer übernommen. `LIBXML_NONET` verhindert das Laden
@@ -89,8 +90,12 @@ Folgende Auslöser sind automatisch abgedeckt: fehlende oder falsche
 Bildendungen (Erkennung der Bytes und Abgleich mit Endung und Content-Type),
 fehlende Relationship-Ziele und doppelte Ids, unvollständige Content-Types
 und leere `Extension`-Attribute, nicht wohlgeformtes XML sowie fehlende oder
-unvollständige Makro-Parts. `test_image_type_fix_produces_conform_presentation`
-zeigt den Fehler vor dem Fix und den bestandenen Prüfer danach.
+unvollständige Makro-Parts. Ergänzend wird die OPC-Reihenfolge geprüft: Das
+Neuschreiben von XML-Parts mit `ZipArchive` hängt `[Content_Types].xml` sonst
+ans Archivende, wodurch PowerPoint Bilder nicht mehr auflösen kann. Die
+Paket-Fixes schreiben den Content-Types-Stream deshalb wieder an die erste
+Position. `test_image_type_fix_produces_conform_presentation` zeigt den Fehler
+vor dem Fix und den bestandenen Prüfer danach.
 
 Ein **manueller Öffnungstest in Microsoft PowerPoint ist nicht automatisierbar**:
 PowerPoint ist nicht Teil der PHP-/Docker-Umgebung, die Reparaturlogik ist
