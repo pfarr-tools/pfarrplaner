@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [2026.24.0](https://github.com/pfarr-tools/pfarrplaner/compare/v2026.23.1...v2026.24.0) (2026-12-06)
+
+
+### Bug Fixes
+
+* **release:** Tag erst nach geprüfter Main-Integration veröffentlichen. ([#385](https://github.com/pfarr-tools/pfarrplaner/issues/385)) ([cf87e5c](https://github.com/pfarr-tools/pfarrplaner/commit/cf87e5c43bccabf67966287d3143d39b6f58b407)), closes [#384](https://github.com/pfarr-tools/pfarrplaner/issues/384)
+
 ### [2026.23.1](https://github.com/pfarr-tools/pfarrplaner/compare/v2026.22.4...v2026.23.1) (2026-12-06)
 
 
