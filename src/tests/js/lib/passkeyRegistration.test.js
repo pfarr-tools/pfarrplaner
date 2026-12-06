@@ -80,6 +80,30 @@ describe('passkey registration', () => {
         )
     })
 
+    it('surfaces a structured duplicate-name error from the server', async () => {
+        browser()
+        vi.spyOn(axios, 'get').mockResolvedValue({ data: { options: {} } })
+        vi.mocked(startRegistration).mockResolvedValue({ id: 'credential' })
+        vi.spyOn(axios, 'post').mockImplementation(async (url) => {
+            if (url === '/store') {
+                throw {
+                    response: {
+                        status: 422,
+                        data: {
+                            code: 'passkey_name_taken',
+                            message: 'Dieser Gerätename wird bereits für einen Passkey verwendet.',
+                        },
+                    },
+                }
+            }
+            return {}
+        })
+
+        await expect(PasskeyRegistration.register({ name: 'Laptop', routes })).rejects.toThrow(
+            'Dieser Gerätename wird bereits für einen Passkey verwendet.',
+        )
+    })
+
     it('reports HTTPS requirements even when diagnostic delivery fails', async () => {
         vi.stubGlobal('isSecureContext', false)
         vi.spyOn(window.crypto, 'randomUUID').mockImplementation(() => {
