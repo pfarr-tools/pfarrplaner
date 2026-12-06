@@ -120,6 +120,27 @@ describe('Public offerings page', () => {
         )
     })
 
+    it('does not send empty signatures when electronic signatures are disabled', async () => {
+        const wrapper = mountPage({
+            services: [
+                {
+                    ...service,
+                    offerings_counter1: 'Anna Beispiel',
+                    offerings_counter2: 'Bernd Beispiel',
+                },
+            ],
+        })
+
+        await wrapper.get('[data-testid="service-selector"]').trigger('click')
+        await wrapper.get('form').trigger('submit.prevent')
+
+        expect(wrapper.vm.$inertia.post).toHaveBeenCalledWith(
+            expect.any(String),
+            expect.objectContaining({ signatures: [] }),
+            expect.objectContaining({ onError: expect.any(Function) }),
+        )
+    })
+
     it('requires and submits one signature for each named counter', async () => {
         const wrapper = mountPage({
             electronicSignatures: true,

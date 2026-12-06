@@ -27,6 +27,9 @@ dass eine Kontrolle in der Produktion vorhanden oder wirksam ist.
 | V6.3.3 | [#295](https://github.com/pfarr-tools/pfarrplaner/issues/295) | Ausnahme bewusst gewollt | Anwendung |
 | V12.1.1, V12.1.2, V12.2.1, V12.2.2 | [#299](https://github.com/pfarr-tools/pfarrplaner/issues/299) | Ausnahme außerhalb des Repo-Umfangs | Externer Reverse Proxy |
 | V5.4.3 | [#253](https://github.com/pfarr-tools/pfarrplaner/issues/253) | Ausnahme außerhalb des Repo-Umfangs | Infrastruktur des Betreibers |
+| V13.2.4, V13.2.5 | [#264](https://github.com/pfarr-tools/pfarrplaner/issues/264) | Ausnahme bewusst gewollt | Anwendung und Betreiberumfeld |
+| V13.3.1 | [#287](https://github.com/pfarr-tools/pfarrplaner/issues/287) | Ausnahme außerhalb des Repo-Umfangs | Infrastruktur des Betreibers |
+| V12.3.1, V12.3.3 | [#293](https://github.com/pfarr-tools/pfarrplaner/issues/293) | Ausnahme außerhalb des Repo-Umfangs | Interne Netze und Mail-Relay des Betreibers |
 
 ## V6.5.5 — Gültigkeit des manuellen Anmeldelinks
 
@@ -140,6 +143,116 @@ dass eine Kontrolle in der Produktion vorhanden oder wirksam ist.
 - **Umgang:** Der Betreiber dokumentiert, ob und wo ein Antivirenscan
   durchgeführt wird. Bleibt er aus, gilt das Restrisiko als mit dieser Ausnahme
   akzeptiert. Die Inventur wird im Rahmen der Nachführung zu #225 aktualisiert.
+
+## V13.2.4, V13.2.5 — Egress-Allowlist für ausgehende Verbindungen
+
+- **Issue:** [#264 — Egress-Allowlist für ausgehende Verbindungen
+  definieren](https://github.com/pfarr-tools/pfarrplaner/issues/264)
+- **Entscheidung des Auftraggebers:** Eine feste Allowlist für ausgehende
+  Verbindungen wird weder in der Anwendung noch als Repository-Vorgabe für das
+  Betreiberumfeld eingeführt. Das Issue ist mit `wontfix` markiert. Der
+  kommentierte Wortlaut ist
+  [„This is intentional. Document as ASVS exception."](https://github.com/pfarr-tools/pfarrplaner/issues/264#issuecomment-7456517826)
+- **Technische Begründung:** Die Bewertung in
+  [`V13-V15-config-data-architecture.md`](asvs-evaluations/V13-V15-config-data-architecture.md)
+  weist V13.2.4 und V13.2.5 als Lücken aus. `SafeRemoteFileFetcher` prüft in
+  `src/app/Tools/SafeRemoteFileFetcher.php:71-88` Schema, Zugangsdaten und
+  Adressbereich, erlaubt aber jeden öffentlichen Host; sequentielle
+  Weiterleitungen sind ausgeschlossen, TLS wird verifiziert und die Antwort ist
+  auf 10 MiB begrenzt. Die Datei wird von
+  `src/app/Traits/HandlesAttachmentsTrait.php:85` und
+  `src/app/Traits/HandlesAttachedImageTrait.php:85` für nutzerkontrollierte
+  Import-URLs verwendet. `compose.production.yaml:24,34,199-209` trennt interne
+  Netze, beschränkt `sentry-egress` und `mail-egress` aber nicht auf konkrete
+  Hosts; `docker/caddy/Caddyfile.production:26-31` leitet ohne
+  Outbound-Allowlist an Octane weiter. Proxy-, Firewall- und Docker-Netzwerkregeln
+  liegen außerhalb der Anwendungsrepository-Konfiguration.
+- **Fachliche Begründung und Restrisiko:** Anhänge und Bilder können aus
+  beliebigen öffentlichen Quellen nach Pfarrplaner importiert werden. Eine
+  feste Host-, Port- und Pfadliste würde diesen dokumentierten Importweg
+  verhindern oder bei neuen Quellen fortlaufend Pflege erfordern. Die
+  vorhandenen Prüfungen begrenzen SSRF auf öffentliche Ziele, ersetzen aber
+  keine Allowlist. Auf Betreiberseite bleibt der Egress-Pfad breit: Ein
+  kompromittierter Dienst kann interne oder externe Ziele kontaktieren, soweit
+  die Infrastruktur keine eigenen Einschränkungen setzt. Die Ausnahme ist keine
+  Aussage darüber, dass eine Allowlist in der Produktion vorhanden ist.
+- **Umgang:** Keine Code-Änderung in diesem Schritt. Die betrieblichen Schritte
+  bleiben als optionaler Hinweis in
+  [`asvs-operator-todos.md`](asvs-operator-todos.md) dokumentiert, sind aber
+  nicht Voraussetzung für den Abschluss dieses Issues. Die Inventur wird im
+  Rahmen der Nachführung zu #225 aktualisiert.
+
+## V13.3.1 — Secret-Management für Backend-Geheimnisse
+
+- **Issue:** [#287 — Secret-Management für Backend-Geheimnisse
+  einführen](https://github.com/pfarr-tools/pfarrplaner/issues/287)
+- **Entscheidung des Auftraggebers:** Ein verwalteter Secret-Store wird nicht
+  eingeführt; die Geheimnisverwaltung bleibt Sache des Betreiberumfelds. Das
+  Issue ist mit `wontfix` markiert. Der kommentierte Wortlaut ist
+  [„This is intentional. Document as ASVS exception."](https://github.com/pfarr-tools/pfarrplaner/issues/287#issuecomment-7456542429)
+- **Technische Begründung:** Die Bewertung in
+  [`V13-V15-config-data-architecture.md`](asvs-evaluations/V13-V15-config-data-architecture.md)
+  weist V13.3.1 als Lücke aus. Backend-Werte liegen in `.env`
+  (`.env.example:110-125,133-134,170-171,193-196`) und in den read-only
+  `secrets/`-Mounts (`compose.production.yaml:136,170,175`). Das Repository
+  sichert diese Ablage durch Modus 600
+  (`scripts/bootstrap.sh:256`), den Ausschluss aus dem Docker-Build
+  (`.dockerignore:2-6`) und die Historienprüfung mit
+  `./planer dev secrets:check`
+  (`docs/manual/technikhandbuch/codequalitaet-und-workflow.md:102-113`). Ein
+  Secret-Store mit zentraler Erstellung, Zugriffskontrolle, Audit, Rotation und
+  Zerstörung existiert nicht. [#197](https://github.com/pfarr-tools/pfarrplaner/issues/197)
+  und [#300](https://github.com/pfarr-tools/pfarrplaner/issues/300) betreffen
+  ausschließlich CI-Secrets in GitHub-Environments.
+- **Fachliche Begründung und Restrisiko:** Pfarrplaner wird als selbst
+  betriebenes Docker-Projekt ausgeliefert; die Wahl eines Stores, die
+  Zugriffsidentitäten und die Rotationsverantwortung hängen von der
+  Betreiberinfrastruktur ab und lassen sich nicht im Anwendungsrepository
+  festlegen. Ohne verwalteten Store gibt es keine zentrale Auditspur und keine
+  erzwungene Rotation; wer Zugriff auf `.env` oder die `secrets/`-Mounts des
+  Hosts erhält, kann alle Backend-Geheimnisse lesen. Die genannten
+  Teilmaßnahmen verhindern versehentliche Veröffentlichung, ersetzen aber
+  keine Geheimnisverwaltung. Die Ausnahme behauptet nicht, dass ein Store in
+  der Produktion vorhanden ist.
+- **Umgang:** Keine Code-Änderung in diesem Schritt. Die betrieblichen Schritte
+  bleiben als optionaler Hinweis in
+  [`asvs-operator-todos.md`](asvs-operator-todos.md) dokumentiert. Die Inventur
+  wird im Rahmen der Nachführung zu #225 aktualisiert.
+
+## V12.3.1, V12.3.3 — Transportverschlüsselung intern und Mail-Relay
+
+- **Issue:** [#293 — Transportverschlüsselung für interne Dienste und das
+  Mail-Relay erzwingen](https://github.com/pfarr-tools/pfarrplaner/issues/293)
+- **Entscheidung des Auftraggebers:** Die Transportverschlüsselung innerhalb
+  des Docker-Netzes und zum Mail-Relay wird nicht vom Anwendungsrepository
+  erzwungen. Das Issue ist mit `wontfix` markiert. Der kommentierte Wortlaut
+  ist
+  [„This is intentional. Document as ASVS exception."](https://github.com/pfarr-tools/pfarrplaner/issues/293#issuecomment-7456542572)
+- **Technische Begründung:** Die Bewertung in
+  [`V10-V12-oauth-crypto-transport.md`](asvs-evaluations/V10-V12-oauth-crypto-transport.md)
+  weist V12.3.1 und V12.3.3 als Lücken aus. MariaDB, Redis und MinIO laufen
+  ohne TLS (`compose.production.yaml:79-108`), der MinIO-Client nutzt HTTP
+  (`:118-120`), Soketi ist ohne TLS konfiguriert (`:138-145`), und die
+  MySQL-Verbindung hat keine SSL-Optionen
+  (`src/config/database.php:76-94`). Caddy leitet per HTTP an Octane weiter
+  (`docker/caddy/Caddyfile.production:27-31`,
+  `compose.production.yaml:31-35,43`), der Healthcheck nutzt HTTP, und
+  `MAIL_RELAY_TLS_LEVEL` steht auf `may` (`.env.example:101,130,177,200,316`).
+  `docs/admin/installation-und-migration.md:188-192,202-206` beschreibt die
+  TLS-Terminierung außerhalb von Pfarrplaner.
+- **Fachliche Begründung und Restrisiko:** Das interne Docker-Netz gilt als
+  Vertrauensbereich der Betreiberumgebung; Zertifikate, TLS-Versionen und die
+  Zustellungsrichtlinie des Mail-Relays werden dort festgelegt. Die Anwendung
+  bietet Konfigurationsmöglichkeiten, kann aber eine Infrastrukturentscheidung
+  nicht ersetzen. Ohne interne TLS-Absicherung können Datenbank-, Cache-,
+  Objektstore-, Push- und Mail-Verkehr innerhalb des Netzes im Klartext
+  laufen; bei `may` kann die SMTP-Zustellung unverschlüsselt erfolgen. Die
+  Ausnahme ist keine Aussage darüber, dass die Produktion unverschlüsselt
+  betrieben wird oder dass die Kontrollen erfüllt sind.
+- **Umgang:** Keine Code-Änderung in diesem Schritt. Die betrieblichen Schritte
+  bleiben als optionaler Hinweis in
+  [`asvs-operator-todos.md`](asvs-operator-todos.md) dokumentiert. Die Inventur
+  wird im Rahmen der Nachführung zu #225 aktualisiert.
 
 ## Nachweise und Grenzen
 

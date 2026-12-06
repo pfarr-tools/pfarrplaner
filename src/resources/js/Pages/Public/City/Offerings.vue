@@ -551,10 +551,12 @@ export default {
                     offering_denominations: denominations,
                     offerings_counter1: this.form.offerings_counter1,
                     offerings_counter2: this.form.offerings_counter2,
-                    signatures: this.signatureEntries.map(({ index, name }) => ({
-                        name,
-                        image: this.form.signatures[index],
-                    })),
+                    signatures: this.electronicSignatures
+                        ? this.signatureEntries.map(({ index, name }) => ({
+                              name,
+                              image: this.form.signatures[index],
+                          }))
+                        : [],
                 },
                 {
                     // Der Server-Flash geht beim Inertia-Redirect gelegentlich verloren;
