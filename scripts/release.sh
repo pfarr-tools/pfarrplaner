@@ -30,9 +30,6 @@ release_publish() {
   tag="v$version"
   release_message="chore(release): $version"
   head_sha=$(git -C "$ROOT" rev-parse HEAD)
-  subject=$(git -C "$ROOT" show -s --format=%s HEAD)
-  [[ "$subject" == "$release_message" || "$subject" == "$release_message ("* ]] \
-    || die "HEAD ist kein Release-Commit für $version."
 
   repository=$(gh repo view --json nameWithOwner --jq .nameWithOwner)
   branch="release/$version"
@@ -42,8 +39,11 @@ release_publish() {
   pr_number=$(gh pr list --state merged --base main --head "$branch" --json number --jq '.[0].number')
   pr_head_sha=$(gh pr view "$pr_number" --json headRefOid --jq .headRefOid)
   pr_merge_sha=$(gh pr view "$pr_number" --json mergeCommit --jq .mergeCommit.oid)
-  [[ "$pr_merge_sha" == "$head_sha" ]] \
-    || die 'origin/main enthält nicht exakt den Merge-Commit des Release-PRs.'
+  pr_head_subject=$(git -C "$ROOT" show -s --format=%s "$pr_head_sha")
+  [[ "$pr_head_subject" == "$release_message" || "$pr_head_subject" == "$release_message ("* ]] \
+    || die "Der Release-PR #$pr_number enthält keinen Release-Commit für $version."
+  git -C "$ROOT" merge-base --is-ancestor "$pr_merge_sha" "$head_sha" \
+    || die 'Der gemergte Release-PR ist nicht in origin/main enthalten.'
 
   check_conclusion=$(gh api "repos/$repository/commits/$pr_head_sha/check-runs" \
     --jq '[.check_runs[] | select(.name == "Docker-Qualitätsprüfung")] | sort_by(.completed_at // .started_at) | last | .conclusion // "missing"')
