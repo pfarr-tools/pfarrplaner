@@ -288,4 +288,25 @@ class OpenXmlConformanceValidatorTest extends TestCase
             }
         }
     }
+
+    /** Ein Paket mit nicht führendem Content-Types-Stream wird als Reparaturauslöser gemeldet. */
+    public function test_content_types_stream_must_be_first_part(): void
+    {
+        $path = $this->temporaryPath('pptx');
+        try {
+            $archive = new ZipArchive;
+            self::assertTrue($archive->open($path, ZipArchive::CREATE | ZipArchive::OVERWRITE));
+            self::assertTrue($archive->addFromString('docProps/app.xml', '<?xml version="1.0"?><Properties/>'));
+            self::assertTrue($archive->addFromString('[Content_Types].xml', '<?xml version="1.0"?><Types/>'));
+            $archive->close();
+
+            $errors = (new OpenXmlConformanceValidator)->validate($path, OpenXmlConformanceValidator::TYPE_PPTX);
+
+            self::assertContains('[Content_Types].xml ist nicht der erste Part des Office-Pakets', $errors);
+        } finally {
+            if (is_file($path)) {
+                unlink($path);
+            }
+        }
+    }
 }

@@ -147,6 +147,60 @@ class SongPPTLiturgySheetFeatureTest extends TestCase
         }
     }
 
+    /**
+     * Macro-enabled exports keep the content types stream first so PowerPoint can resolve images.
+     */
+    public function test_exported_pptm_keeps_content_types_stream_first(): void
+    {
+        $sourcePath = tempnam(sys_get_temp_dir(), 'pptm-image-source-');
+        $outputPath = tempnam(sys_get_temp_dir(), 'pptm-image-export-').'.pptm';
+        self::assertIsString($sourcePath);
+        file_put_contents(
+            $sourcePath,
+            base64_decode('/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////2wBDAf//////////////////////////////////////////////////////////////////////////////////////wAARCAABAAEDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAb/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/9oADAMBAAIQAxAAAAF//8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABBQJ//8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAgBAwEBPwF//8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAgBAgEBPwF//8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQAGPwJ//8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPyF//9oADAMBAAIAAwAAABAf/8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAgBAwEBPxB//8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAgBAgEBPxB//8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxB//9oACAEBAAE/EB//2Q==', true)
+        );
+        $sheet = new class extends SongPPTLiturgySheet
+        {
+            /**
+             * Erzeugt eine PPTM-Präsentation mit einem Bild ohne Dateiendung.
+             *
+             * @param  string  $sourcePath  Pfad des Bildes ohne Endung.
+             * @param  string  $outputPath  Zielpfad der PPTM-Datei.
+             */
+            public function exportPptmForTest(string $sourcePath, string $outputPath): void
+            {
+                $this->ppt = new PhpPresentation;
+                $this->ppt->getActiveSlide()->createDrawingShape()
+                    ->setPath($sourcePath)->setWidth(1)->setHeight(1);
+                $this->extension = 'pptm';
+                $this->createPPTFile($outputPath);
+            }
+        };
+
+        try {
+            $sheet->exportPptmForTest($sourcePath, $outputPath);
+
+            $errors = (new OpenXmlConformanceValidator)->validate($outputPath);
+            $this->assertSame([], $errors, implode("\n", $errors));
+
+            $zip = new ZipArchive;
+            $this->assertTrue($zip->open($outputPath));
+            try {
+                $this->assertSame('[Content_Types].xml', $zip->getNameIndex(0));
+                $this->assertNotFalse($zip->locateName('ppt/vbaProject.bin'));
+            } finally {
+                $zip->close();
+            }
+        } finally {
+            if (is_file($sourcePath)) {
+                unlink($sourcePath);
+            }
+            if (is_file($outputPath)) {
+                unlink($outputPath);
+            }
+        }
+    }
+
     /** ODP content keeps indentation from Psalm verse tabs. */
     public function test_odp_file_preserves_indented_verse_lines(): void
     {

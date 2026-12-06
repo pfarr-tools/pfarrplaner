@@ -68,10 +68,87 @@ class AbstractZIPBasedFileFormat
         $doc->preserveWhiteSpace = false;
         $doc->formatOutput = true;
         $callback($doc);
+        $patchedXml = (string) $doc->saveXML();
+
+        if ($path === '[Content_Types].xml') {
+            $this->repackWithContentTypesFirst($patchedXml);
+
+            return;
+        }
+
         if ($this->zip->locateName($path) !== false) {
             $this->zip->deleteName($path);
         }
-        $this->zip->addFromString($path, (string) $doc->saveXML());
+        $this->zip->addFromString($path, $patchedXml);
+    }
+
+    /**
+     * Rebuild the archive with the content types stream as its first entry.
+     *
+     * OPC requires [Content_Types].xml to be the first part of a package. Replacing a
+     * ZIP entry deletes and re-adds it at the end, so all parts are copied into a
+     * fresh archive with the content types first and their original order preserved.
+     *
+     * @param  string  $contentTypesXml  Patched content types XML.
+     *
+     * @throws \RuntimeException When the archive cannot be rebuilt or reopened.
+     */
+    private function repackWithContentTypesFirst(string $contentTypesXml): void
+    {
+        // Pending delete/add operations leave ZipArchive's index table stale.
+        // Closing and reopening flushes them so every part can be read reliably.
+        $this->zip->close();
+        if ($this->zip->open($this->documentFilePath) !== true) {
+            throw new \RuntimeException('Office-Paket konnte nicht gelesen werden.');
+        }
+
+        /** @var list<array{name: string, contents: string}> $entries */
+        $entries = [];
+        for ($index = 0; $index < $this->zip->numFiles; $index++) {
+            $name = $this->zip->getNameIndex($index);
+            if (! is_string($name) || $name === '') {
+                continue;
+            }
+            $contents = $this->zip->getFromName($name);
+            if (is_string($contents)) {
+                $entries[] = ['name' => $name, 'contents' => $contents];
+            }
+        }
+        $this->zip->close();
+
+        $temporaryPath = tempnam(dirname($this->documentFilePath), 'office-repack-');
+        if ($temporaryPath === false) {
+            throw new \RuntimeException('Office-Paket konnte nicht neu gepackt werden.');
+        }
+
+        try {
+            $repacked = new ZipArchive;
+            if ($repacked->open($temporaryPath, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
+                throw new \RuntimeException('Office-Paket konnte nicht neu gepackt werden.');
+            }
+            $repacked->addFromString('[Content_Types].xml', $contentTypesXml);
+            foreach ($entries as $entry) {
+                if ($entry['name'] === '[Content_Types].xml') {
+                    continue;
+                }
+                $repacked->addFromString($entry['name'], $entry['contents']);
+            }
+            $repacked->close();
+
+            if (! rename($temporaryPath, $this->documentFilePath)) {
+                throw new \RuntimeException('Office-Paket konnte nicht ersetzt werden.');
+            }
+        } finally {
+            if (is_file($temporaryPath)) {
+                unlink($temporaryPath);
+            }
+        }
+
+        /** @var bool $reopened */
+        $reopened = $this->zip->open($this->documentFilePath);
+        if (! $reopened) {
+            throw new \RuntimeException('Office-Paket konnte nicht wieder geöffnet werden.');
+        }
     }
 
     /** @var string Path to the document file */
