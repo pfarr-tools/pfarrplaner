@@ -20,8 +20,6 @@ const path = require('path')
 const packagePath = path.resolve(__dirname, '..', 'package.json')
 const repositoryRoot = execSync('git rev-parse --show-toplevel', { encoding: 'utf8' }).trim()
 const pkg = JSON.parse(fs.readFileSync(packagePath, 'utf8'))
-const standardVersionConfig = pkg['standard-version'] || {}
-const tagPrefix = standardVersionConfig.tagPrefix || 'v'
 
 // Parse CLI args: positional "major|minor|patch" or --release-as <type>
 const args = process.argv.slice(2)
@@ -107,9 +105,6 @@ try {
         'src/npm-shrinkwrap.json',
     ])
     execSync(`git commit -m "${releaseMessage}"`, { stdio: 'inherit' })
-    execSync(`git tag -a ${tagPrefix}${newPkg.version} -m "${releaseMessage}"`, {
-        stdio: 'inherit',
-    })
 } catch (err) {
     process.exit(err.status ?? 1)
 }
