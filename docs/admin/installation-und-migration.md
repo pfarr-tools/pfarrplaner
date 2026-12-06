@@ -1065,28 +1065,37 @@ umgangen werden.
 
 ### Release erstellen und ausrollen
 
-Die Versionierung folgt dem bestehenden Pfarrplaner-Schema. Im sauberen
-Arbeitsbaum wird der Release über den zentralen Einstiegspunkt erstellt:
+Die Versionierung folgt dem bestehenden Pfarrplaner-Schema. Auf einem sauberen,
+aktuellen `main` wird der Release über den zentralen Einstiegspunkt vorbereitet:
 
 ```sh
 ./planer release
 ./planer release minor
 ```
 
-Die automatische Wahl ist ein Major-Release beim Jahreswechsel,
-ein Minor-Release bei neuen Features und sonst ein Patch-Release.
+Die automatische Wahl ist ein Major-Release beim Jahreswechsel, ein
+Minor-Release bei neuen Features und sonst ein Patch-Release. Der Befehl
+erstellt einen Branch `release/VERSION`, aktualisiert Version und Changelog,
+committet `chore(release): VERSION`, pusht den Branch und öffnet einen PR nach
+`main`. Er erstellt und pusht dabei keinen Tag.
 
-Der Release aktualisiert `src/package.json`, `src/package-lock.json` und
-`src/CHANGELOG.md`, erstellt `chore(release): VERSION`, setzt den Tag
-`vVERSION` und pusht Branch und Tag. Der Push startet den GitHub-Actions-
-Workflow `Release`. Dieser baut und veröffentlicht das Produktionsimage als
+Nach erfolgreicher Qualitätsprüfung und Merge des PRs wird `main` lokal
+aktualisiert und der Release-Tag veröffentlicht:
+
+```sh
+git switch main
+git pull --ff-only origin main
+./planer release publish
+```
+
+`publish` prüft den Merge-PR, dessen erfolgreiche
+`Docker-Qualitätsprüfung`, die aktuelle Übereinstimmung mit `origin/main` und
+das Fehlen eines gleichnamigen Tags. Danach erstellt und pusht es ausschließlich
+den Tag `vVERSION`. Erst dieser Tag-Push startet den GitHub-Actions-Workflow
+`Release`. Der Workflow baut und veröffentlicht das Produktionsimage als
 `pfarrtools/pfarrplaner:vVERSION` und baut das vollständige Manual einschließlich
 Dusk-Screenshot-Tests, statischer Website und PDFs. Anschließend wird die
 Website über Rsync veröffentlicht.
-
-```sh
-./planer release
-```
 
 Für den Release-Workflow müssen im GitHub-Repository folgende Werte hinterlegt
 sein:

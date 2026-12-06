@@ -150,18 +150,28 @@ docker compose -f compose.production.yaml --profile mail up -d postfix
 
 ## Releases und Updates
 
-Ein Release wird aus einem sauberen Arbeitsbaum erstellt. Der bestehende
-Pfarrplaner-Release-Mechanismus aktualisiert Version und Changelog in `src/`,
-erstellt den semantischen Release-Commit und setzt den Tag:
+Ein Release wird aus dem aktuellen `main` vorbereitet. Der Befehl aktualisiert
+Version und Changelog in `src/`, erstellt einen Release-Branch und öffnet einen
+PR. Er pusht noch keinen Release-Tag:
 
 ```sh
 ./planer release
 ./planer release minor
 ```
 
-Nach dem Push des Tags baut und veröffentlicht GitHub Actions das versionierte
-Produktionsimage unter `pfarrtools/pfarrplaner` und veröffentlicht das
-Handbuch. Das Produktionsupdate zieht dieses veröffentlichte Image:
+Nach erfolgreicher Qualitätsprüfung und Merge des PRs wird der Tag auf dem
+geprüften `main` veröffentlicht:
+
+```sh
+git switch main
+git pull --ff-only origin main
+./planer release publish
+```
+
+Erst der Tag-Push startet GitHub Actions. Der Workflow baut und veröffentlicht
+das versionierte Produktionsimage unter `pfarrtools/pfarrplaner` und
+veröffentlicht das Handbuch. Das Produktionsupdate zieht dieses veröffentlichte
+Image:
 
 ```sh
 ./planer backup create

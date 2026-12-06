@@ -11,16 +11,29 @@ Root-Repository aktualisiert werden.
 
 ## Vorgesehener Produktionsweg
 
-Ein Release und seine Auslieferung laufen über:
+Ein Release wird zuerst als Release-Branch mit PR vorbereitet und nach
+erfolgreicher Prüfung nach `main` übernommen:
 
 ```sh
-./planer release
+./planer release minor
+```
+
+Nach dem Merge wird der lokale `main` aktualisiert und der Release-Tag
+veröffentlicht:
+
+```sh
+git switch main
+git pull --ff-only origin main
+./planer release publish
 ./planer backup create
 ./planer update --ref v2026.15.0 --backup-confirmed
 ```
 
-`release` aktualisiert lokal Version, Changelog, Commit und Tag und pusht den
-Tag. GitHub Actions baut daraufhin das versionierte Image
+`release` aktualisiert Version und Changelog, erstellt den Release-Commit,
+pusht den Branch und öffnet einen PR; es pusht keinen Tag. `release publish`
+prüft, dass der Release-PR samt erforderlicher Qualitätsprüfung auf `main`
+gemergt ist, und veröffentlicht erst dann den Tag. Der Tag-Push startet
+GitHub Actions. Der Workflow baut daraufhin das versionierte Image
 `pfarrtools/pfarrplaner:vVERSION` und veröffentlicht das Handbuch. `update`
 zieht dieses Image, führt Migrationen aus, aktualisiert die öffentlichen Assets
 und startet App, Horizon und Scheduler mit Health-Check neu. Nach erfolgreichem
