@@ -24,7 +24,7 @@ const errors = [
 
 /**
  * Error fields that may safely be read from a registration failure.
- * @typedef {{ name?: string, response?: { status?: number } }} RegistrationErrorDetails
+ * @typedef {{ name?: string, response?: { status?: number, data?: { code?: string, message?: string } } }} RegistrationErrorDetails
  */
 
 /** Reduce browser identification to families; never transmit the raw user agent. */
@@ -120,6 +120,11 @@ async function register({ name, routes }) {
                 ? details.name
                 : 'Other'
         const status = typeof details.response?.status === 'number' ? details.response.status : null
+        const data = details.response?.data
+        const serverMessage =
+            data?.code === 'passkey_name_taken' && typeof data.message === 'string'
+                ? data.message
+                : ''
         const diagnosis = {
             correlation_id: correlationId,
             phase,
@@ -128,6 +133,7 @@ async function register({ name, routes }) {
             ...environment(),
         }
         void axios.post(routes.diagnostics, diagnosis, { timeout: 5000 }).catch(() => {})
+        if (serverMessage) throw new Error(serverMessage)
         const label = {
             options: 'Vorbereitung',
             authenticator: 'Gerät/Browser',

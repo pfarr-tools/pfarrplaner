@@ -522,6 +522,10 @@ import { PasskeyRegistration } from '@/lib/passkeyRegistration'
  * @typedef {{ provisioning_uri: string, recovery_codes?: string[], [key: string]: unknown }} TwoFactorSetup
  */
 
+/** Hinweis bei einem Namen, den bereits ein anderer Passkey des Kontos trägt. */
+const DUPLICATE_PASSKEY_NAME_MESSAGE =
+    'Dieser Gerätename wird bereits für einen Passkey verwendet. Bitte wähle einen anderen Namen.'
+
 export default {
     name: 'SecurityTab',
     components: { Dataset, DatasetItem, OneTimeCodeInput },
@@ -626,19 +630,40 @@ export default {
             }
         },
         /**
+         * Prüfen, ob ein anderer Passkey des Kontos den vorgeschlagenen Namen trägt.
+         *
+         * @param {string} name Vorgeschlagener Gerätename.
+         * @param {number|string|null} exceptId Id eines Passkeys, der seinen Namen behalten darf.
+         * @returns {boolean} True, wenn der Name bereits vergeben ist.
+         */
+        hasDuplicatePasskeyName(name, exceptId = null) {
+            const normalized = name.trim().toLocaleLowerCase('de-DE')
+            return this.managedPasskeys.some(
+                (passkey) =>
+                    passkey.id !== exceptId &&
+                    passkey.name.trim().toLocaleLowerCase('de-DE') === normalized,
+            )
+        },
+        /**
          * Register a discoverable passkey in the authenticated session.
          *
          * @returns {Promise<void>}
          */
         async registerPasskey() {
-            if (this.passkeyBusy || !this.newPasskeyName.trim()) return
+            const name = this.newPasskeyName.trim()
+            if (this.passkeyBusy || !name) return
+            if (this.hasDuplicatePasskeyName(name)) {
+                this.passkeyError = DUPLICATE_PASSKEY_NAME_MESSAGE
+
+                return
+            }
 
             this.passkeyBusy = true
             this.passkeyError = ''
             try {
                 const result = /** @type {Passkey} */ (
                     await PasskeyRegistration.register({
-                        name: this.newPasskeyName.trim(),
+                        name,
                         routes: {
                             options: window.route('user.passkeys.options'),
                             submit: window.route('user.passkeys.store'),
@@ -691,14 +716,30 @@ export default {
          * @returns {Promise<void>}
          */
         async renamePasskey(passkey) {
+            const original = /** @type {Passkey[]} */ (this.passkeys).find(
+                (item) => item.id === passkey.id,
+            )
+            const originalName = original?.name ?? passkey.name
+            const name = passkey.name.trim()
+
+            if (this.hasDuplicatePasskeyName(name, passkey.id)) {
+                passkey.name = originalName
+                this.passkeyError = DUPLICATE_PASSKEY_NAME_MESSAGE
+
+                return
+            }
+
             await this.runPasskeyManagement(async () => {
-                const response = await axios.patch(
-                    window.route('user.passkeys.rename', [passkey.id]),
-                    {
-                        name: passkey.name,
-                    },
-                )
-                passkey.name = response.data.name
+                try {
+                    const response = await axios.patch(
+                        window.route('user.passkeys.rename', [passkey.id]),
+                        { name },
+                    )
+                    passkey.name = response.data.name
+                } catch (error) {
+                    passkey.name = originalName
+                    throw error
+                }
             })
         },
         /**
@@ -726,8 +767,16 @@ export default {
             this.passkeyError = ''
             try {
                 await action()
-            } catch {
-                this.passkeyError = 'Passkey-Verwaltung nicht möglich. Bitte erneut versuchen.'
+            } catch (error) {
+                const details =
+                    /** @type {{ response?: { data?: { code?: string, message?: string } } }} */ (
+                        /** @type {unknown} */ (error)
+                    )
+                const data = details.response?.data
+                this.passkeyError =
+                    data?.code === 'passkey_name_taken' && typeof data.message === 'string'
+                        ? data.message
+                        : 'Passkey-Verwaltung nicht möglich. Bitte erneut versuchen.'
             } finally {
                 this.passkeyBusy = false
             }
