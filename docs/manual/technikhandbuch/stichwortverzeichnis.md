@@ -62,7 +62,6 @@ Dieses Stichwortverzeichnis bündelt technische Begriffe, damit Architektur, Bet
 ## M
 
 - **Middleware**: [API-Authentifizierung](api-authentifizierung.md)
-- **MkDocs**: [Laufzeit, Build und Hintergrundprozesse](laufzeit-und-build.md)
 
 ## N
 
@@ -109,3 +108,7 @@ Dieses Stichwortverzeichnis bündelt technische Begriffe, damit Architektur, Bet
 
 - **Vite**: [Überblick](ueberblick.md), [Laufzeit, Build und Hintergrundprozesse](laufzeit-und-build.md)
 - **Vue**: [Überblick](ueberblick.md), [Architektur und Domänen](architektur.md)
+
+## Z
+
+- **Zensical**: [Laufzeit, Build und Hintergrundprozesse](laufzeit-und-build.md)

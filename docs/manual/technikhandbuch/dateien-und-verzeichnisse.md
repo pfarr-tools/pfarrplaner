@@ -33,7 +33,7 @@ Der empfohlene Einstieg für eine neue Umgebung ist [Installation und Erstbetrie
 ## Dokumentationsrelevante Dateien
 
 - `../docs/manual/`: gemeinsame Manual-Quelle aus Sicht von `src/`
-- `scripts/build-manual-site.js`: baut alle drei Manuals als statische Site und PDF
+- `scripts/build-manual-site.js`: baut alle drei Manuals als statische Zensical-Site und druckt die PDFs mit mkdocs-exporter
 - `scripts/deploy-manual-site.js`: deployt die gebaute Handbook-Site
 - `app/Console/Commands/DevBuilder/BuildManualPages.php`: erzeugt Benutzerhandbuch-Seiten wie Versionsangaben und Lizenzen
 - `../scripts/manual.sh`: Root-Dispatcher für Manual-Build, Dusk, Site und Veröffentlichung

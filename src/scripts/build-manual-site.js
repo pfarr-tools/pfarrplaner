@@ -1,9 +1,10 @@
 /**
- * Build the static handbook website with MkDocs Material.
+ * Build the static handbook website with Zensical.
  *
- * The public result is one MkDocs site with three handbook sections in the
- * sidebar. Separate PDF builds are generated for each handbook and copied
- * into the matching section so the site can expose three PDF links.
+ * The public result is one Zensical site with three handbook sections in the
+ * sidebar. Each handbook is additionally built as a separate Zensical site so
+ * mkdocs-exporter can print a complete PDF book. The books are copied into the
+ * matching section of the public site.
  */
 
 const { spawn } = require('child_process')
@@ -21,15 +22,19 @@ const BUILD_DIR = path.join(ROOT, 'build')
 const UNIFIED_BUILD_DIR = path.join(BUILD_DIR, 'manual-site')
 const DOCS_SOURCE_DIR = path.join(UNIFIED_BUILD_DIR, 'source')
 const PDF_TEMPLATE_DIR = path.join(UNIFIED_BUILD_DIR, 'pdf-templates')
-const CONFIG_FILE = path.join(UNIFIED_BUILD_DIR, 'mkdocs.handbook.yml')
+const CONFIG_FILE = path.join(BUILD_DIR, 'mkdocs.handbook.yml')
 const SITE_DIR = path.resolve(ROOT, process.env.MANUAL_SITE_DIR || 'build/handbuch-site')
 const FONTS_SRC_DIR = path.join(ROOT, 'resources', 'fonts')
 const SHARED_SITE_ASSETS_DIR = path.join(MANUAL_ROOT, 'media', 'site')
 const SHARED_LICENSE_ASSETS_DIR = path.join(MANUAL_ROOT, 'media', 'licenses')
 const OPENAPI_FILE = path.join(ROOT, 'public', 'openapi.json')
-const MKDOCS_PYTHON = process.env.MKDOCS_PYTHON
-    ? path.resolve(process.env.MKDOCS_PYTHON)
-    : path.join(process.env.HOME, '.local/share/pipx/venvs/mkdocs/bin/python')
+const LOCAL_BIN_DIR = path.join(process.env.HOME, '.local/bin')
+const ZENSICAL_BIN = process.env.ZENSICAL_BIN
+    ? path.resolve(process.env.ZENSICAL_BIN)
+    : path.join(LOCAL_BIN_DIR, 'zensical')
+const MKDOCS_EXPORTER_BIN = process.env.MKDOCS_EXPORTER_BIN
+    ? path.resolve(process.env.MKDOCS_EXPORTER_BIN)
+    : path.join(LOCAL_BIN_DIR, 'mkdocs-exporter')
 
 const MANUALS = [
     {
@@ -41,7 +46,6 @@ const MANUALS = [
         coverTitle: 'Pfarrplaner\\nBenutzerhandbuch',
         coverSubtitle: 'Hilfe für die tägliche Arbeit im Pfarramt und Gemeindebüro',
         pdfFile: 'benutzerhandbuch.pdf',
-        htmlFile: 'benutzerhandbuch.html',
     },
     {
         id: 'administratorhandbuch',
@@ -53,7 +57,6 @@ const MANUALS = [
         coverTitle: 'Pfarrplaner\\nAdministratorhandbuch',
         coverSubtitle: 'Installation, Betrieb, Updates und Wartung',
         pdfFile: 'administratorhandbuch.pdf',
-        htmlFile: 'administratorhandbuch.html',
     },
     {
         id: 'technikhandbuch',
@@ -64,7 +67,6 @@ const MANUALS = [
         coverTitle: 'Pfarrplaner\\nTechnisches Handbuch',
         coverSubtitle: 'Architektur, Entwicklung, Deployment und API-Dokumentation',
         pdfFile: 'technikhandbuch.pdf',
-        htmlFile: 'technikhandbuch.html',
     },
 ]
 
@@ -179,6 +181,20 @@ function yamlString(value) {
 }
 
 /**
+ * Wandelt einen absoluten Pfad in einen Pfad relativ zur Konfigurationsdatei um.
+ *
+ * Zensical löst `docs_dir`, `site_dir` und Dateipfade von Plugins relativ zum
+ * Konfigurationsverzeichnis auf und akzeptiert keine absoluten Pfade.
+ *
+ * @param {string} configFile Pfad zur Konfigurationsdatei
+ * @param {string} target Pfad, der relativ zur Konfigurationsdatei angegeben werden soll
+ * @returns {string} Pfad mit Vorwärtsstrichen relativ zum Konfigurationsverzeichnis
+ */
+function relativeToConfig(configFile, target) {
+    return path.relative(path.dirname(configFile), target).split(path.sep).join('/')
+}
+
+/**
  * Erstellt ein Verzeichnis einschließlich aller übergeordneten Verzeichnisse, falls es fehlt.
  */
 function ensureDirectory(directory) {
@@ -264,26 +280,45 @@ function applyManualChapterHeading(content) {
 }
 
 /**
- * Kopiert die Handbuchquellen und passt Markdown-Kapitelüberschriften an.
+ * Ergänzt eine Markdown-Seite um das Front-Matter-Opt-in für den PDF-Export.
+ *
+ * mkdocs-exporter erzeugt nur für Seiten mit diesem Opt-in ein eigenes PDF;
+ * diese Seiten gehen anschließend als Kapitel in das PDF-Book ein.
+ *
+ * @param {string} content Markdown-Quelltext der Seite
+ * @returns {string} Quelltext mit vorangestelltem Front Matter
  */
-function copyManualSource(source, target) {
+function prependPdfFrontMatter(content) {
+    return ['---', 'exporter:', '  pdf:', '    enabled: true', '---', '', content].join('\n')
+}
+
+/**
+ * Kopiert die Handbuchquellen und passt Markdown-Kapitelüberschriften an.
+ *
+ * @param {string} source Quellverzeichnis des Handbuchs
+ * @param {string} target Zielverzeichnis im Build
+ * @param {{ withPdfFrontMatter?: boolean }} options Optionales PDF-Opt-in für alle Seiten
+ */
+function copyManualSource(source, target, options = {}) {
     ensureDirectory(target)
+    const { withPdfFrontMatter = false } = options
 
     for (const entry of fs.readdirSync(source, { withFileTypes: true })) {
         const sourcePath = path.join(source, entry.name)
         const targetPath = path.join(target, entry.name)
 
         if (entry.isDirectory()) {
-            copyManualSource(sourcePath, targetPath)
+            copyManualSource(sourcePath, targetPath, options)
             continue
         }
 
         if (!entry.isFile()) continue
 
         if (entry.name.endsWith('.md')) {
+            const content = applyManualChapterHeading(fs.readFileSync(sourcePath, 'utf8'))
             fs.writeFileSync(
                 targetPath,
-                applyManualChapterHeading(fs.readFileSync(sourcePath, 'utf8')),
+                withPdfFrontMatter ? prependPdfFrontMatter(content) : content,
             )
             continue
         }
@@ -380,24 +415,26 @@ function makeHomepageContent() {
 }
 
 /**
- * Kopiert die gemeinsam genutzten Medien und Lizenzdateien in die MkDocs-Quellen.
+ * Kopiert die gemeinsam genutzten Medien und Lizenzdateien in ein Quellverzeichnis.
+ *
+ * @param {string} docsDir Zielverzeichnis der Zensical-Quellen
  */
-function copySharedRootAssets() {
-    const mediaRoot = path.join(DOCS_SOURCE_DIR, 'media')
+function copySharedAssets(docsDir) {
+    const mediaRoot = path.join(docsDir, 'media')
     ensureDirectory(mediaRoot)
     copyDirectory(SHARED_SITE_ASSETS_DIR, path.join(mediaRoot, 'site'))
     copyDirectory(SHARED_LICENSE_ASSETS_DIR, path.join(mediaRoot, 'licenses'))
 }
 
 /**
- * Bereitet die vereinheitlichte MkDocs-Quellstruktur für alle Handbücher vor.
+ * Bereitet die vereinheitlichte Zensical-Quellstruktur für alle Handbücher vor.
  */
 function prepareUnifiedSource() {
     removeDirectory(UNIFIED_BUILD_DIR)
     ensureDirectory(DOCS_SOURCE_DIR)
 
     fs.writeFileSync(path.join(DOCS_SOURCE_DIR, 'index.md'), makeHomepageContent())
-    copySharedRootAssets()
+    copySharedAssets(DOCS_SOURCE_DIR)
 
     for (const manual of MANUALS) {
         const targetDir = path.join(DOCS_SOURCE_DIR, manual.id)
@@ -474,29 +511,35 @@ function makePdfLinkScript() {
 }
 
 /**
- * Schreibt die Styles und die Titelvorlage für die PDF-Erzeugung.
+ * Schreibt das PDF-Stylesheet und die Deckblattvorlage für mkdocs-exporter.
+ *
+ * Die Schriften werden als Data-URL eingebettet, damit Chromium sie auch beim
+ * Drucken lokaler Seiten ohne zusätzliche Dateizugriffsrechte lädt.
  */
 function writePdfTemplates() {
     ensureDirectory(PDF_TEMPLATE_DIR)
 
     /**
-     * Erzeugt eine file-URL für eine Schriftdatei.
+     * Erzeugt eine Data-URL für eine eingebettete Schriftdatei.
      */
-    const fontUrl = (filename) =>
-        `file://${path.join(FONTS_SRC_DIR, filename).replaceAll('\\', '/')}`
+    const fontDataUrl = (filename) =>
+        `data:font/ttf;base64,${fs
+            .readFileSync(path.join(FONTS_SRC_DIR, filename))
+            .toString('base64')}`
+
     const pdfStyles = [
         `@font-face {`,
         `    font-family: 'Sarabun';`,
         `    font-weight: 300;`,
         `    font-style: normal;`,
-        `    src: url('${fontUrl('Sarabun-Light.ttf')}') format('truetype');`,
+        `    src: url('${fontDataUrl('Sarabun-Light.ttf')}') format('truetype');`,
         `}`,
         ``,
         `@font-face {`,
         `    font-family: 'Sarabun';`,
         `    font-weight: 600;`,
         `    font-style: normal;`,
-        `    src: url('${fontUrl('Sarabun-SemiBold.ttf')}') format('truetype');`,
+        `    src: url('${fontDataUrl('Sarabun-SemiBold.ttf')}') format('truetype');`,
         `}`,
         ``,
         `:root {`,
@@ -519,36 +562,42 @@ function writePdfTemplates() {
         ``,
         `a, a:link, a:visited { color: #591855 !important; }`,
         ``,
-        `/* WeasyPrint truncates the document after this screenshot. Keep the PDF complete. */`,
+        `/* Der Screenshot darf im PDF nicht abgeschnitten werden. */`,
         `img[alt="Gottesdiensteditor: Kasualien"] { display: none !important; }`,
+        ``,
+        `.manual-cover {`,
+        `    padding: 18mm 0 0;`,
+        `    text-align: center;`,
+        `}`,
+        ``,
+        `.manual-cover__logo img {`,
+        `    width: 45mm;`,
+        `    height: auto;`,
+        `}`,
+        ``,
+        `.manual-cover h1 {`,
+        `    margin-top: 24mm;`,
+        `    font-size: 30pt;`,
+        `}`,
+        ``,
+        `.manual-cover h2 {`,
+        `    font-size: 16pt;`,
+        `}`,
+        ``,
+        `.manual-cover__meta {`,
+        `    margin-top: 30mm;`,
+        `}`,
     ].join('\n')
 
-    fs.writeFileSync(path.join(PDF_TEMPLATE_DIR, 'styles.scss'), pdfStyles)
+    fs.writeFileSync(path.join(PDF_TEMPLATE_DIR, 'pdf.css'), pdfStyles)
     fs.writeFileSync(
         path.join(PDF_TEMPLATE_DIR, 'cover.html.j2'),
         [
-            '<article id="doc-cover">',
-            '    {% if cover_logo is defined %}',
-            '        <div class="wrapper upper">',
-            '            <div class="logo" style="background-image: url({{ cover_logo | to_url }});"></div>',
-            '        </div>',
-            '    {% else %}',
-            '        <div class="wrapper"></div>',
-            '    {% endif %}',
-            '    <div class="wrapper">',
-            "        <h1>{{ cover_title | e | replace('\\\\n', '<br>') | safe }}</h1>",
-            '        <h2>{{ cover_subtitle | e }}</h2>',
-            '    </div>',
-            '    <div class="properties">',
-            '        <address>',
-            '            {% if author is defined %}',
-            '                <p id="author">{{ author | e }}</p>',
-            '            {% endif %}',
-            '            {% if copyright is defined %}',
-            '                <p id="copyright">{{ copyright | e }}</p>',
-            '            {% endif %}',
-            '        </address>',
-            '    </div>',
+            '<article class="manual-cover">',
+            '    <div class="manual-cover__logo"><img src="/media/site/pfarrplaner.svg" alt="Pfarrplaner"></div>',
+            '    <h1>{{ extra.pdf_cover_title | safe }}</h1>',
+            '    <h2>{{ extra.pdf_cover_subtitle }}</h2>',
+            '    <p class="manual-cover__meta">{{ extra.pdf_copyright }}</p>',
             '</article>',
             '',
         ].join('\n'),
@@ -556,7 +605,7 @@ function writePdfTemplates() {
 }
 
 /**
- * Baut den Navigationsabschnitt eines Handbuchs für die MkDocs-Konfiguration.
+ * Baut den Navigationsabschnitt eines Handbuchs für die Zensical-Konfiguration.
  */
 function sectionNav(manual, chapters) {
     const lines = [`  - ${yamlString(manual.shortTitle)}:`]
@@ -569,12 +618,14 @@ function sectionNav(manual, chapters) {
 }
 
 /**
- * Schreibt die MkDocs-Konfiguration für die vereinheitlichte Handbuch-Site.
+ * Schreibt die Zensical-Konfiguration für die vereinheitlichte Handbuch-Site.
  */
 function writeUnifiedConfig(manualChapters) {
     const navSections = MANUALS.map((manual) => sectionNav(manual, manualChapters[manual.id])).join(
         '\n',
     )
+    const docsDir = relativeToConfig(CONFIG_FILE, DOCS_SOURCE_DIR)
+    const siteDir = relativeToConfig(CONFIG_FILE, SITE_DIR)
 
     const config = [
         `site_name: ${yamlString('Pfarrplaner-Handbücher')}`,
@@ -582,13 +633,14 @@ function writeUnifiedConfig(manualChapters) {
         `site_description: ${yamlString('Benutzerhandbuch, Administratorhandbuch und technisches Handbuch für Pfarrplaner.')}`,
         'site_author: Christoph Fischer',
         'copyright: Copyright (c) Christoph Fischer. Pfarrplaner steht unter der GNU General Public License Version 3 oder später.',
-        `docs_dir: ${yamlString(DOCS_SOURCE_DIR)}`,
-        `site_dir: ${yamlString(SITE_DIR)}`,
+        `docs_dir: ${yamlString(docsDir)}`,
+        `site_dir: ${yamlString(siteDir)}`,
         'use_directory_urls: true',
         'theme:',
         '  name: material',
         '  language: de',
         '  font: false',
+        '  variant: classic',
         '  palette:',
         '    - primary: custom',
         '      accent: custom',
@@ -618,8 +670,8 @@ function writeUnifiedConfig(manualChapters) {
         '  - toc:',
         '      permalink: true',
         '  - pymdownx.emoji:',
-        '      emoji_index: !!python/name:material.extensions.emoji.twemoji',
-        '      emoji_generator: !!python/name:material.extensions.emoji.to_svg',
+        '      emoji_index: !!python/name:zensical.extensions.emoji.twemoji',
+        '      emoji_generator: !!python/name:zensical.extensions.emoji.to_svg',
         'extra:',
         '  alternate_domains:',
         '    - https://handbuch.planer.pfarr.tools/',
@@ -632,7 +684,7 @@ function writeUnifiedConfig(manualChapters) {
 }
 
 /**
- * Liefert die Build-Pfade für die PDF-Erzeugung eines Handbuchs.
+ * Liefert die Build-Pfade für den PDF-Build eines Handbuchs.
  */
 function pdfBuildPaths(manual) {
     const buildDir = path.join(UNIFIED_BUILD_DIR, `pdf-${manual.id}`)
@@ -645,14 +697,43 @@ function pdfBuildPaths(manual) {
 }
 
 /**
- * Bereitet die MkDocs-Quellen für den PDF-Build eines Handbuchs vor.
+ * Erzeugt die Startseite des PDF-Builds, die mkdocs-exporter als Einstieg benötigt.
+ *
+ * @param {object} manual Handbuchdefinition
+ * @param {string} manual.shortTitle Kurztitel des Handbuchs
+ * @returns {string} Markdown-Quelltext der Startseite
+ */
+function makePdfHomepageContent(manual) {
+    return [`# ${manual.shortTitle}`, '', `PDF-Quelle für das ${manual.shortTitle}.`, ''].join('\n')
+}
+
+/**
+ * Bereitet die Zensical-Quellen für den PDF-Build eines Handbuchs vor.
+ *
+ * Jede Kapitelseite erhält ein Front-Matter-Opt-in, damit mkdocs-exporter sie
+ * in das PDF-Book aufnimmt.
+ *
+ * @param {object} manual Handbuchdefinition
+ * @param {object} paths Build-Pfade des Handbuchs
+ * @param {string} paths.docsDir Quellverzeichnis des PDF-Builds
  */
 function preparePdfSource(manual, paths) {
     ensureDirectory(paths.docsDir)
-    copyManualSource(manual.sourceDir, paths.docsDir)
+    copyManualSource(manual.sourceDir, paths.docsDir, { withPdfFrontMatter: true })
+    fs.writeFileSync(path.join(paths.docsDir, 'index.md'), makePdfHomepageContent(manual))
     fs.writeFileSync(path.join(paths.docsDir, manual.pdfFile), '')
 
     copyDirectory(path.join(MANUAL_ROOT, 'media'), path.join(paths.docsDir, 'media'))
+
+    const stylesheetsDir = path.join(paths.docsDir, 'stylesheets')
+    ensureDirectory(stylesheetsDir)
+    fs.writeFileSync(path.join(stylesheetsDir, 'custom.css'), CUSTOM_CSS)
+
+    const fontsDir = path.join(stylesheetsDir, 'fonts')
+    ensureDirectory(fontsDir)
+    for (const font of MANUAL_FONTS) {
+        fs.copyFileSync(path.join(FONTS_SRC_DIR, font.filename), path.join(fontsDir, font.filename))
+    }
 
     if (manual.id === 'technikhandbuch' && fs.existsSync(OPENAPI_FILE)) {
         fs.copyFileSync(OPENAPI_FILE, path.join(paths.docsDir, 'openapi.json'))
@@ -660,7 +741,15 @@ function preparePdfSource(manual, paths) {
 }
 
 /**
- * Schreibt die MkDocs-Konfiguration für den PDF-Build eines Handbuchs.
+ * Schreibt die Zensical-Konfiguration für den PDF-Build eines Handbuchs.
+ *
+ * Zensical ignoriert die `exporter`-Plugin-Konfiguration beim Site-Build;
+ * mkdocs-exporter liest sie anschließend, um das PDF-Book zu drucken.
+ *
+ * @param {object} manual Handbuchdefinition
+ * @param {object[]} chapters Kapitel des Handbuchs
+ * @param {object} paths Build-Pfade des Handbuchs
+ * @param {string} paths.configFile Pfad zur Zensical-Konfiguration
  */
 function writePdfConfig(manual, chapters, paths) {
     ensureDirectory(paths.buildDir)
@@ -671,6 +760,10 @@ function writePdfConfig(manual, chapters, paths) {
     const nav = chapters
         .map((chapter) => `  - ${yamlString(chapter.title)}: ${chapter.file}`)
         .join('\n')
+    const docsDir = relativeToConfig(paths.configFile, paths.docsDir)
+    const siteDir = relativeToConfig(paths.configFile, paths.siteDir)
+    const stylesheet = relativeToConfig(paths.configFile, path.join(PDF_TEMPLATE_DIR, 'pdf.css'))
+    const cover = relativeToConfig(paths.configFile, path.join(PDF_TEMPLATE_DIR, 'cover.html.j2'))
 
     const config = [
         `site_name: ${yamlString(manual.title)}`,
@@ -678,27 +771,37 @@ function writePdfConfig(manual, chapters, paths) {
         `site_description: ${yamlString(manual.description)}`,
         'site_author: Christoph Fischer',
         'copyright: Copyright (c) Christoph Fischer. Pfarrplaner steht unter der GNU General Public License Version 3 oder später.',
-        `docs_dir: ${yamlString(paths.docsDir)}`,
-        `site_dir: ${yamlString(paths.siteDir)}`,
+        `docs_dir: ${yamlString(docsDir)}`,
+        `site_dir: ${yamlString(siteDir)}`,
         'use_directory_urls: true',
         'theme:',
         '  name: material',
         '  language: de',
         '  font: false',
+        '  variant: classic',
         'plugins:',
         '  - search',
-        `  - to-pdf:`,
-        '      author: Christoph Fischer',
-        `      copyright: ${yamlString(pdfCopyright)}`,
-        `      cover_title: ${yamlString(manual.coverTitle)}`,
-        `      cover_subtitle: ${yamlString(manual.coverSubtitle)}`,
-        '      cover_logo: media/site/pfarrplaner.svg',
-        '      toc_title: Inhaltsverzeichnis',
-        '      toc_level: 1',
-        `      output_path: ${yamlString(manual.pdfFile)}`,
-        `      html_path: ${yamlString(manual.htmlFile)}`,
-        '      ordered_chapter_level: 0',
-        `      custom_template_path: ${yamlString(PDF_TEMPLATE_DIR)}`,
+        '  - exporter:',
+        '      formats:',
+        '        pdf:',
+        '          explicit: true',
+        '          stylesheets:',
+        `            - ${yamlString(stylesheet)}`,
+        '          covers:',
+        `            front: ${yamlString(cover)}`,
+        '          footer:',
+        "            right: 'Seite {page} von {pages}'",
+        '          books:',
+        `            - output: ${yamlString(manual.pdfFile)}`,
+        '              metadata:',
+        `                title: ${yamlString(manual.title)}`,
+        '                author: Christoph Fischer',
+        `                subject: ${yamlString(manual.description)}`,
+        '              covers: limits',
+        '              toc:',
+        '                enabled: true',
+        '                title: Inhaltsverzeichnis',
+        '                depth: 1',
         'markdown_extensions:',
         '  - admonition',
         '  - attr_list',
@@ -707,6 +810,15 @@ function writePdfConfig(manual, chapters, paths) {
         '  - tables',
         '  - toc:',
         '      permalink: true',
+        '  - pymdownx.emoji:',
+        '      emoji_index: !!python/name:zensical.extensions.emoji.twemoji',
+        '      emoji_generator: !!python/name:zensical.extensions.emoji.to_svg',
+        'extra:',
+        `  pdf_version: ${yamlString(version)}`,
+        `  pdf_date: ${yamlString(buildDate)}`,
+        `  pdf_copyright: ${yamlString(pdfCopyright)}`,
+        `  pdf_cover_title: ${yamlString(manual.coverTitle.replace('\\n', '<br>'))}`,
+        `  pdf_cover_subtitle: ${yamlString(manual.coverSubtitle)}`,
         'nav:',
         nav,
         '',
@@ -740,7 +852,9 @@ async function run(command, args, options = {}) {
 }
 
 /**
- * Baut die vereinheitlichte Handbuch-Site mit MkDocs.
+ * Baut die vereinheitlichte Handbuch-Site mit Zensical.
+ *
+ * @returns {Promise<object>} Kapitel aller Handbücher, nach Handbuch-ID gruppiert
  */
 async function buildUnifiedSite() {
     const manualChapters = Object.fromEntries(
@@ -748,44 +862,48 @@ async function buildUnifiedSite() {
     )
 
     prepareUnifiedSource()
-    writePdfTemplates()
     writeUnifiedConfig(manualChapters)
 
     removeDirectory(SITE_DIR)
     ensureDirectory(SITE_DIR)
 
     console.log(`Building unified handbook site into ${SITE_DIR}...`)
-    console.log(`Using MkDocs Python: ${MKDOCS_PYTHON}`)
-    await run(MKDOCS_PYTHON, ['-m', 'mkdocs', 'build', '-f', CONFIG_FILE], {
-        cwd: UNIFIED_BUILD_DIR,
+    console.log(`Using Zensical: ${ZENSICAL_BIN}`)
+    await run(ZENSICAL_BIN, ['build', '-f', CONFIG_FILE], {
+        cwd: BUILD_DIR,
     })
 
     return manualChapters
 }
 
 /**
- * Erzeugt das PDF eines Handbuchs und kopiert es in die fertige Site.
+ * Baut die Zensical-Site eines Handbuchs und druckt daraus das PDF-Book.
+ *
+ * @param {object} manual Handbuchdefinition
+ * @param {object[]} chapters Kapitel des Handbuchs
+ * @returns {Promise<void>} Abschluss des PDF-Builds
  */
 async function buildPdf(manual, chapters) {
     const paths = pdfBuildPaths(manual)
     removeDirectory(paths.buildDir)
     ensureDirectory(paths.buildDir)
     preparePdfSource(manual, paths)
+    writePdfTemplates()
     writePdfConfig(manual, chapters, paths)
 
-    console.log(`Building PDF for ${manual.title}...`)
-    await run(MKDOCS_PYTHON, ['-m', 'mkdocs', 'build', '-f', paths.configFile], {
-        cwd: UNIFIED_BUILD_DIR,
+    console.log(`Building Zensical site for ${manual.title}...`)
+    await run(ZENSICAL_BIN, ['build', '-f', paths.configFile], {
+        cwd: paths.buildDir,
+    })
+
+    console.log(`Printing PDF for ${manual.title}...`)
+    await run(MKDOCS_EXPORTER_BIN, ['build', '-f', paths.configFile], {
+        cwd: paths.buildDir,
     })
 
     const targetDir = path.join(SITE_DIR, manual.id)
     ensureDirectory(targetDir)
     fs.copyFileSync(path.join(paths.siteDir, manual.pdfFile), path.join(targetDir, manual.pdfFile))
-
-    const htmlPath = path.join(paths.siteDir, manual.htmlFile)
-    if (fs.existsSync(htmlPath)) {
-        fs.copyFileSync(htmlPath, path.join(targetDir, manual.htmlFile))
-    }
 }
 
 ;(async () => {
@@ -796,8 +914,11 @@ async function buildPdf(manual, chapters) {
     }
 })().catch((error) => {
     if (error.code === 'ENOENT' || error.message.includes('ENOENT')) {
-        console.error('MkDocs was not found. Install the manual build dependencies with:')
+        console.error(
+            'Zensical or mkdocs-exporter was not found. Install the manual build dependencies with:',
+        )
         console.error('  python3 -m pip install -r requirements-manual.txt')
+        console.error('  playwright install --with-deps --only-shell chromium')
     }
 
     console.error(error.message)
