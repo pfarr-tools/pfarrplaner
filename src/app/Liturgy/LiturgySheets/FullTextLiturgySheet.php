@@ -42,6 +42,7 @@ use App\Models\Liturgy\Item;
 use App\Models\People\User;
 use App\Models\Places\City;
 use App\Models\Service;
+use App\Services\QRService;
 use Illuminate\Support\Facades\Auth;
 use PhpOffice\PhpWord\Element\Footer;
 use PhpOffice\PhpWord\Element\Section;
@@ -91,6 +92,7 @@ class FullTextLiturgySheet extends AbstractLiturgySheet
     public function render(Service $service)
     {
         $this->service = $service;
+        $qrFile = null;
 
         $doc = new DefaultA5WordDocument([
             'styles' => [
@@ -198,13 +200,21 @@ class FullTextLiturgySheet extends AbstractLiturgySheet
                 .' von '.($service->date?->setTimezone('Europe/Berlin')?->format('H:i') ?? '')
                 .' bis '.($service->date?->setTimezone('Europe/Berlin')?->copy()?->addHours(3)?->format('H:i') ?? '').' Uhr.'
             );
+            // PhpWord unterstützt keine SVG-Bilder; für DOCX daher die
+            // Rastervariante direkt aus dem QR-Dienst verwenden.
+            $qrFile = QRService::generate($this->service->konfiapp_event_qr, QRService::FORMAT_PNG);
             $doc->getSection()->addImage(
-                route('qrcode', $this->service->konfiapp_event_qr),
+                $qrFile,
                 ['width' => Converter::cmToPoint(11.5)]
             );
         }
 
-        return $doc->sendToBrowser($this->getFileName($service));
+        $response = $doc->sendToBrowser($this->getFileName($service));
+        if ($qrFile !== null) {
+            @unlink($qrFile);
+        }
+
+        return $response;
     }
 
     /**

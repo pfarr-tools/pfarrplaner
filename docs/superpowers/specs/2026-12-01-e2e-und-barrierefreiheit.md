@@ -122,7 +122,7 @@ fehlgeschlagenen Pull-Requests verfügbar bleibt:
 ```yaml
       - name: Playwright-Bericht archivieren
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: playwright-report-${{ github.run_id }}-${{ github.run_attempt }}
           path: src/build/playwright-report/

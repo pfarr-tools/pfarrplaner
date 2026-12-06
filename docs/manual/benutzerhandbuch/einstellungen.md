@@ -17,7 +17,7 @@ Diese Seite betrifft nur Ihr eigenes Konto. Änderungen hier können beeinflusse
 
 ---
 
-Die Seite heißt **Mein Profil** und ist in Reiter gegliedert: **Profil**, **Sicherheit**, **E-Mailbenachrichtigungen**, **Startseite**, **Verbundene Kalender** und **Externe Inhalte**. Der Reiter **Verbundene Kalender** ist nur für ELKW-Konten verfügbar.
+Die Seite heißt **Mein Profil** und ist in Reiter gegliedert: **Profil**, **Sicherheit**, **E-Mailbenachrichtigungen**, **Startseite**, **Verbundene Kalender**, **Externe Inhalte** und **Bibelübersetzung**. Der Reiter **Verbundene Kalender** ist nur für ELKW-Konten verfügbar.
 
 ## Reiter: Profil
 
@@ -73,7 +73,7 @@ Wenn Sie Ihr Gerät und alle Recovery-Codes verloren haben, wenden Sie sich übe
 
 Geben Sie im Bereich **Passkeys** einen wiedererkennbaren Gerätenamen ein und wählen Sie **Passkey einrichten**. Der Browser bittet Sie, die Geräte-PIN, Biometrie oder eine andere lokale Geräteverifikation zu verwenden. Das Gerät muss Passkeys unterstützen.
 
-Sie können mehrere Passkeys für Ihre Geräte einrichten, vorhandene umbenennen und widerrufen. Ein widerrufener Passkey kann sich nicht mehr anmelden. Die Login-Seite bietet Passkey und E-Mail-Link an.
+Sie können mehrere Passkeys für Ihre Geräte einrichten, vorhandene umbenennen und widerrufen. Geben Sie jedem Passkey einen eigenen Gerätenamen: Derselbe Name ist nur einmal je Konto möglich, damit Sie die Geräte unterscheiden können. Ist ein Name bereits vergeben, wählen Sie bitte einen anderen. Ein widerrufener Passkey kann sich nicht mehr anmelden. Die Login-Seite bietet Passkey und E-Mail-Link an.
 
 ### Aktive Sitzungen
 
@@ -155,6 +155,14 @@ Eine Kalenderverbindung ist meist nur zum Anzeigen gedacht. Bearbeiten Sie Gotte
 In diesem Reiter pflegen Sie externe Links, die zu Ihrem Profil gehören. Das können zum Beispiel Links zu einer persönlichen Website, zu Veröffentlichungen oder zu anderen öffentlich erreichbaren Seiten sein, wenn Ihre Installation solche Angaben verwendet.
 
 Tragen Sie nur Links ein, die auch von anderen Personen gesehen werden dürfen. Wenn Sie unsicher sind, fragen Sie Ihre Administratorin oder Ihren Administrator.
+
+---
+
+## Reiter: Bibelübersetzung
+
+Im Reiter **Bibelübersetzung** legen Sie fest, welche Übersetzung für neue Bibelstellenangaben und Bibeltexte vorgeschlagen wird. Zur Auswahl stehen die Übersetzungen, die in Ihrer Pfarrplaner-Installation vorhanden sind.
+
+Wenn Sie keine Auswahl treffen, wird die erste verfügbare Übersetzung verwendet. Eine bereits eingegebene Bibelstelle behält die Übersetzung, die Sie dort ausgewählt haben; die Einstellung wirkt nur auf neue Eingaben und Texte, die Pfarrplaner für Sie erzeugt.
 
 ---
 
