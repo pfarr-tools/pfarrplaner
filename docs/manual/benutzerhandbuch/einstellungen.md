@@ -73,7 +73,7 @@ Wenn Sie Ihr Gerät und alle Recovery-Codes verloren haben, wenden Sie sich übe
 
 Geben Sie im Bereich **Passkeys** einen wiedererkennbaren Gerätenamen ein und wählen Sie **Passkey einrichten**. Der Browser bittet Sie, die Geräte-PIN, Biometrie oder eine andere lokale Geräteverifikation zu verwenden. Das Gerät muss Passkeys unterstützen.
 
-Sie können mehrere Passkeys für Ihre Geräte einrichten, vorhandene umbenennen und widerrufen. Ein widerrufener Passkey kann sich nicht mehr anmelden. Die Login-Seite bietet Passkey und E-Mail-Link an.
+Sie können mehrere Passkeys für Ihre Geräte einrichten, vorhandene umbenennen und widerrufen. Geben Sie jedem Passkey einen eigenen Gerätenamen: Derselbe Name ist nur einmal je Konto möglich, damit Sie die Geräte unterscheiden können. Ist ein Name bereits vergeben, wählen Sie bitte einen anderen. Ein widerrufener Passkey kann sich nicht mehr anmelden. Die Login-Seite bietet Passkey und E-Mail-Link an.
 
 ### Aktive Sitzungen
 

@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\People\User;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Support\Facades\Log;
@@ -207,6 +208,78 @@ final class PasskeyManagementFeatureTest extends TestCase
         self::assertSame('New name', $refreshed->name);
     }
 
+    /** An account cannot register a second passkey using an existing display name. */
+    public function test_user_cannot_register_passkey_with_duplicate_name(): void
+    {
+        /** @var User $user */
+        $user = User::factory()->create();
+        $this->createPasskey($user, 'Arbeitslaptop');
+        $this->actingAs($user)->getJson(route('user.passkeys.options'))->assertOk();
+
+        $this->postJson(route('user.passkeys.store'), [
+            'name' => '  arbeitslaptop  ',
+            'credential' => $this->registrationCredential(),
+        ])
+            ->assertUnprocessable()
+            ->assertJsonPath('code', 'passkey_name_taken')
+            ->assertJsonPath(
+                'errors.name.0',
+                'Dieser Gerätename wird bereits für einen Passkey verwendet. Bitte wähle einen anderen Namen.',
+            );
+
+        self::assertSame(1, $user->passkeys()->count());
+    }
+
+    /** Renaming to a name already used by another credential is rejected and keeps the old name. */
+    public function test_user_cannot_rename_passkey_to_duplicate_name(): void
+    {
+        /** @var User $user */
+        $user = User::factory()->create();
+        $first = $this->createPasskey($user, 'Office key');
+        $second = $this->createPasskey($user, 'Private key');
+
+        $this->actingAs($user)
+            ->patchJson(route('user.passkeys.rename', $second), ['name' => '  OFFICE KEY '])
+            ->assertUnprocessable()
+            ->assertJsonPath('code', 'passkey_name_taken');
+
+        self::assertSame('Private key', $second->fresh()?->name);
+        self::assertSame('Office key', $first->fresh()?->name);
+    }
+
+    /** A passkey may keep its own name, and names are independent between accounts. */
+    public function test_passkey_names_are_unique_per_account_only(): void
+    {
+        /** @var User $user */
+        $user = User::factory()->create();
+        /** @var User $other */
+        $other = User::factory()->create();
+        $own = $this->createPasskey($user, 'Laptop');
+        $foreign = $this->createPasskey($other, 'Laptop');
+
+        $this->actingAs($user)
+            ->patchJson(route('user.passkeys.rename', $own), ['name' => 'Laptop'])
+            ->assertOk()
+            ->assertJsonPath('name', 'Laptop');
+
+        $this->actingAs($other)
+            ->patchJson(route('user.passkeys.rename', $foreign), ['name' => 'Laptop'])
+            ->assertOk()
+            ->assertJsonPath('name', 'Laptop');
+    }
+
+    /** The database itself rejects duplicate names even without application validation. */
+    public function test_database_enforces_unique_names_per_account(): void
+    {
+        /** @var User $user */
+        $user = User::factory()->create();
+        $this->createPasskey($user, 'Tablet');
+
+        $this->expectException(QueryException::class);
+
+        $this->createPasskey($user, 'Tablet');
+    }
+
     /** A user cannot rename or revoke credentials belonging to another account. */
     public function test_user_cannot_manage_another_accounts_passkey(): void
     {
@@ -240,12 +313,31 @@ final class PasskeyManagementFeatureTest extends TestCase
         self::assertDatabaseMissing('passkeys', ['id' => $passkey->getKey()]);
     }
 
+    /**
+     * Build a syntactically valid authenticator response for registration tests.
+     *
+     * @return array<string, mixed> Browser-shaped credential without key material.
+     */
+    private function registrationCredential(): array
+    {
+        return [
+            'id' => 'Y3JlZGVudGlhbC1ieXRlcw',
+            'rawId' => 'Y3JlZGVudGlhbC1ieXRlcw==',
+            'type' => 'public-key',
+            'response' => [
+                'clientDataJSON' => 'eyJ0eXBlIjoid2ViYXV0aG4uY3JlYXRlIiwiY2hhbGxlbmdlIjoiQUFBQSIsIm9yaWdpbiI6Imh0dHBzOlwvXC9leGFtcGxlLnRlc3QiLCJjcm9zc09yaWdpbiI6ZmFsc2V9',
+                'attestationObject' => 'o2NmbXRkbm9uZWdhdHRTdG10gGhhdXRoRGF0YVglAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAFAAAAAA==',
+                'transports' => [],
+            ],
+        ];
+    }
+
     /** Create a credential fixture without storing real authenticator secrets. */
     private function createPasskey(User $user, string $name): Passkey
     {
         return $user->passkeys()->create([
             'name' => $name,
-            'credential_id' => 'opaque-credential-'.uniqid(),
+            'credential_id' => rtrim(strtr(base64_encode(random_bytes(16)), '+/', '-_'), '='),
             'credential' => ['publicKey' => 'fixture-only'],
         ]);
     }
