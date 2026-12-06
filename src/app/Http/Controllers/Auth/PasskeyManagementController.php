@@ -65,17 +65,24 @@ class PasskeyManagementController extends Controller
         StorePasskey $store,
         SessionRegistryService $sessions,
     ): JsonResponse {
+        $user = $this->authenticatedUser($request);
+        /** @var string $validatedName */
+        $validatedName = $request->validated('name');
+        $name = trim($validatedName);
+
+        $conflict = $this->nameConflict($user, $name);
+        if ($conflict !== null) {
+            return $conflict;
+        }
+
         $challenge = $request->session()->pull('passkey.registration.challenge');
         if (! is_array($challenge) || ($challenge['purpose'] ?? null) !== 'registration') {
             abort(Response::HTTP_UNPROCESSABLE_ENTITY, 'Passkey-Einrichtung abgelaufen. Bitte erneut versuchen.');
         }
 
-        /** @var string $name */
-        $name = $request->validated('name');
-
         try {
             $passkey = $store(
-                $this->authenticatedUser($request),
+                $user,
                 $name,
                 $request->credential(),
                 $request->registrationOptions(),
@@ -84,7 +91,7 @@ class PasskeyManagementController extends Controller
             return response()->json(['message' => 'Passkey konnte nicht eingerichtet werden. Bitte erneut versuchen.'], 422);
         }
 
-        $sessions->terminateOtherSessions($request, $this->authenticatedUser($request));
+        $sessions->terminateOtherSessions($request, $user);
 
         return response()->json([
             'id' => $passkey->getKey(),
@@ -105,13 +112,26 @@ class PasskeyManagementController extends Controller
         return response()->noContent();
     }
 
-    /** Rename an owned passkey without exposing its credential material. */
+    /**
+     * Rename an owned passkey without exposing its credential material.
+     *
+     * @param  Request  $request  Aktuelle Anfrage mit dem neuen Anzeigenamen.
+     * @param  Passkey  $passkey  Umzubenennender Passkey.
+     * @return JsonResponse Umbenannter Passkey oder Namenskonflikt.
+     */
     public function rename(Request $request, Passkey $passkey): JsonResponse
     {
         $this->authorizeOwnedPasskey($request, $passkey);
         /** @var array{name: string} $validated */
         $validated = $request->validate(['name' => ['required', 'string', 'max:255']]);
-        $passkey->update(['name' => $validated['name']]);
+        $name = trim($validated['name']);
+
+        $conflict = $this->nameConflict($this->authenticatedUser($request), $name, $passkey);
+        if ($conflict !== null) {
+            return $conflict;
+        }
+
+        $passkey->update(['name' => $name]);
 
         return response()->json(['id' => $passkey->getKey(), 'name' => $passkey->name]);
     }
@@ -132,6 +152,46 @@ class PasskeyManagementController extends Controller
         $sessions->terminateOtherSessions($request, $user);
 
         return response()->noContent();
+    }
+
+    /**
+     * Find a name conflict with another credential of the same account.
+     *
+     * Names are compared after trimming and case folding so that visually
+     * indistinguishable labels cannot be registered twice. Ownership must be
+     * checked by the caller before this method is used for a rename.
+     *
+     * @param  User  $user  Konto, dem die Passkeys gehören.
+     * @param  string  $name  Vorgeschlagener, bereits getrimmter Anzeigename.
+     * @param  Passkey|null  $except  Passkey, der seinen eigenen Namen behalten darf.
+     * @return JsonResponse|null Fehlerantwort bei einem Konflikt, sonst null.
+     */
+    private function nameConflict(User $user, string $name, ?Passkey $except = null): ?JsonResponse
+    {
+        $query = $user->passkeys()
+            ->whereRaw('LOWER(TRIM(name)) = ?', [mb_strtolower($name)]);
+
+        if ($except !== null) {
+            $query->whereKeyNot($except->getKey());
+        }
+
+        return $query->exists() ? $this->duplicateNameResponse() : null;
+    }
+
+    /**
+     * Build the structured validation error for an already used display name.
+     *
+     * @return JsonResponse Fehlerantwort mit maschinenlesbarem Konfliktcode.
+     */
+    private function duplicateNameResponse(): JsonResponse
+    {
+        $message = 'Dieser Gerätename wird bereits für einen Passkey verwendet. Bitte wähle einen anderen Namen.';
+
+        return response()->json([
+            'message' => $message,
+            'code' => 'passkey_name_taken',
+            'errors' => ['name' => [$message]],
+        ], Response::HTTP_UNPROCESSABLE_ENTITY);
     }
 
     /** Resolve the authenticated application user. */
