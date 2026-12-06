@@ -39,8 +39,13 @@ release_publish() {
   pr_number=$(gh pr list --state merged --base main --head "$branch" --json number --jq '.[0].number')
   pr_head_sha=$(gh pr view "$pr_number" --json headRefOid --jq .headRefOid)
   pr_merge_sha=$(gh pr view "$pr_number" --json mergeCommit --jq .mergeCommit.oid)
-  pr_head_subject=$(git -C "$ROOT" show -s --format=%s "$pr_head_sha")
-  [[ "$pr_head_subject" == "$release_message" || "$pr_head_subject" == "$release_message ("* ]] \
+  git -C "$ROOT" fetch --no-tags origin "refs/pull/$pr_number/head"
+  fetched_pr_head=$(git -C "$ROOT" rev-parse FETCH_HEAD)
+  [[ "$fetched_pr_head" == "$pr_head_sha" ]] \
+    || die "Der Head von Release-PR #$pr_number konnte nicht eindeutig geladen werden."
+  pr_release_sha=$(git -C "$ROOT" log --format='%H%x09%s' "$pr_head_sha" |
+    awk -F '\t' -v message="$release_message" '($2 == message || index($2, message " (") == 1) && !found {commit = $1; found = 1} END {if (found) print commit}')
+  [[ -n "$pr_release_sha" ]] \
     || die "Der Release-PR #$pr_number enthält keinen Release-Commit für $version."
   git -C "$ROOT" merge-base --is-ancestor "$pr_merge_sha" "$head_sha" \
     || die 'Der gemergte Release-PR ist nicht in origin/main enthalten.'
