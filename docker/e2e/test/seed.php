@@ -145,6 +145,19 @@ function e2eCreateFixtures(): array
         ]);
     }
 
+    $nextServiceTitle = 'E2E-Folgegottesdienst';
+    if (! Service::query()->where('title', $nextServiceTitle)->exists()) {
+        Service::factory()->create([
+            'city_id' => $city->id,
+            'location_id' => $location->id,
+            'title' => $nextServiceTitle,
+            'date' => now('Europe/Berlin')->addDays(2)->setTime(10, 0)->utc(),
+            'time' => '10:00',
+            'offering_amount' => '',
+            'offering_type' => '',
+        ]);
+    }
+
     // Der Slug wird beim Anlegen vor dem Setzen der ID berechnet und bei jedem
     // Update neu erzeugt. Er wird hier einmal mit bekannter ID stabilisiert,
     // damit der Fixture-Slug auch nach Opfer- und Echtzeit-Tests gültig bleibt.
