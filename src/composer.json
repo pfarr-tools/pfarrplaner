@@ -27,7 +27,7 @@
         "phpoffice/phppresentation": "^1.2.0",
         "phpoffice/phpspreadsheet": "^2.0",
         "phpoffice/phpword": "^1.2.0",
-        "predis/predis": "^2.0",
+        "predis/predis": "^3.8",
         "psr/log": "^3",
         "pusher/pusher-php-server": "^7.2",
         "roundly-consulting/two-factor-for-laravel": "^2.0",
