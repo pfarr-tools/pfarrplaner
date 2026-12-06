@@ -123,6 +123,43 @@ class KonfiAppIntegrationUnitTest extends TestCase
         );
     }
 
+    public function test_qr_code_is_deleted_by_its_numeric_id_from_the_code_list(): void
+    {
+        $history = [];
+        $handler = new MockHandler([
+            new Response(200, [], (string) json_encode([
+                'status' => 'ok',
+                'detail' => [
+                    ['id' => 42, 'code' => 'other-code'],
+                    ['id' => 99, 'code' => 'target-code'],
+                ],
+            ])),
+            new Response(200, [], (string) json_encode([
+                'status' => 'ok',
+                'data' => 'qr_code_deleted',
+            ])),
+        ]);
+        $stack = HandlerStack::create($handler);
+        $stack->push(Middleware::history($history));
+        $integration = new KonfiAppIntegration('delete-token');
+        $integration->setClient(new Client(['handler' => $stack]));
+
+        $integration->deleteQRCodeByCode('target-code', 37578);
+
+        /** @var list<array{request: RequestInterface}> $recordedHistory Recorded HTTP transactions. */
+        $recordedHistory = $history;
+        $this->assertCount(2, $recordedHistory);
+        $listUri = (string) $recordedHistory[0]['request']->getUri();
+        $this->assertStringContainsString('verwaltung/veranstaltungen/qr/list/', $listUri);
+        $this->assertStringContainsString('veranstaltungID=37578', $listUri);
+        $deleteUri = (string) $recordedHistory[1]['request']->getUri();
+        $this->assertStringContainsString('verwaltung/veranstaltungen/qr/delete/', $deleteUri);
+        $this->assertSame('POST', $recordedHistory[1]['request']->getMethod());
+        /** @var array{id: string} $deletePayload JSON payload sent to the delete endpoint. */
+        $deletePayload = json_decode((string) $recordedHistory[1]['request']->getBody(), true);
+        $this->assertSame('99', $deletePayload['id']);
+    }
+
     /**
      * Build an integration with a deterministic HTTP handler.
      */

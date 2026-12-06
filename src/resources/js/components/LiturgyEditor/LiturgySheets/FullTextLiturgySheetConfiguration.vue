@@ -50,7 +50,7 @@
             />
             <FormCheck
                 v-if="sheetService.city?.hasKonfiAppKey"
-                v-model="myConfig.includeFullReadings"
+                v-model="myConfig.includeQR"
                 label="QR-Code für KonfiApp"
                 name="config[includeQR]"
             />

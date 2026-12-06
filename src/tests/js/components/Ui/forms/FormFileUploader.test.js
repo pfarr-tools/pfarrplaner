@@ -45,6 +45,21 @@ describe('FormFileUploader', () => {
         expect(wrapper.emitted('input')).toEqual([[[{ id: 1, title: 'Foto' }]]])
     })
 
+    it('shows a German message when the upload connection breaks', async () => {
+        window.axios.post.mockRejectedValueOnce(
+            Object.assign(new Error('Network Error'), { code: 'ERR_NETWORK' }),
+        )
+        const wrapper = mountUploader()
+
+        wrapper.vm.addFile(makeFile())
+        wrapper.vm.applyFileDetails()
+        await wrapper.vm.uploadAll()
+
+        expect(wrapper.vm.queue).toHaveLength(1)
+        expect(wrapper.vm.queue[0].status).toBe('error')
+        expect(wrapper.text()).toContain('Die Verbindung zum Server wurde unterbrochen')
+    })
+
     it('starts a single-file upload as soon as its details are applied', async () => {
         const wrapper = mount(FormFileUploader, {
             props: { uploadRoute: '/attachments', single: true },

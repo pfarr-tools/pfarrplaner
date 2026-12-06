@@ -31,53 +31,63 @@
 namespace App\Services;
 
 /**
- * Erzeugt QR-Codes über das externe Werkzeug qrencode.
+ * Erzeugt QR-Codes über node-qrcode mit denselben Einstellungen wie die KonfiApp.
  *
  * Der Dienst baut den Aufruf mit maskierten Dateipfaden und schreibt das
- * PNG in eine temporäre Datei. Der Aufruf setzt ein funktionierendes qrencode
- * auf dem Server voraus.
+ * Ergebnis in eine temporäre Datei. Standardmäßig entsteht eine skalierbare
+ * SVG-Datei; für Word-Dokumente kann eine PNG-Datei erzeugt werden. Der Aufruf
+ * setzt ein installiertes Node.js und das npm-Paket qrcode voraus.
  */
 class QRService
 {
+    /** @var string Skalierbare Standardausgabe. */
+    public const FORMAT_SVG = 'svg';
+
+    /** @var string Rasterausgabe für Formate ohne SVG-Unterstützung. */
+    public const FORMAT_PNG = 'png';
+
     /**
-     * Build the qrencode command for a payload file.
+     * Build the node-qrcode command for a payload file.
      *
-     * @param  string  $file  Output PNG path
-     * @param  string  $payloadFile  Input payload path
-     * @return string qrencode command
+     * Der Payload bleibt in einer Datei, damit Sonderzeichen nicht über die
+     * Shell übergeben werden müssen. Das Skript entfernt abschließende
+     * Zeilenumbrüche selbst.
+     *
+     * @param  string  $file  Output path including the target extension.
+     * @param  string  $payloadFile  Input payload path.
+     * @param  string  $format  Output format, either svg or png.
+     * @return string node-qrcode command.
      */
-    public static function buildCommand(string $file, string $payloadFile): string
+    public static function buildCommand(string $file, string $payloadFile, string $format = self::FORMAT_SVG): string
     {
-        return 'qrencode -8 -l M -v 2 -m 1 -o '
-            .escapeshellarg($file)
-            .' -r '
-            .escapeshellarg($payloadFile);
+        return 'node '.escapeshellarg(base_path('scripts/generate-qr.mjs'))
+            .' '.escapeshellarg($format)
+            .' '.escapeshellarg($file)
+            .' '.escapeshellarg($payloadFile);
     }
 
     /**
-     * Generate a QR code PNG for a value.
+     * Generate a QR code file for a value.
      *
-     * @param  string  $value  QR code payload
-     * @return string Temporary PNG path
+     * @param  string  $value  QR code payload.
+     * @param  string  $format  Output format, either svg or png.
+     * @return string Temporary file path.
      */
-    public static function generate($value)
+    public static function generate($value, string $format = self::FORMAT_SVG): string
     {
-        $file = tempnam('/tmp', 'pfp-qr').'.png';
+        $extension = $format === self::FORMAT_PNG ? self::FORMAT_PNG : self::FORMAT_SVG;
+        $file = sys_get_temp_dir().'/pfp-qr-'.bin2hex(random_bytes(8)).'.'.$extension;
 
-        // Wichtig: kein Leerraum am Ende, keine extra Leerzeile
-        $value = rtrim($value, "\r\n");
+        $tmp = tempnam(sys_get_temp_dir(), 'pfp-qr-payload-');
+        file_put_contents($tmp, rtrim((string) $value, "\r\n"));
 
-        // temp file für payload
-        $tmp = tempnam(sys_get_temp_dir(), 'epc_');
-        file_put_contents($tmp, $value);
-
-        $command = self::buildCommand($file, $tmp);
+        $command = self::buildCommand($file, $tmp, $extension);
 
         exec($command, $out, $code);
         @unlink($tmp);
 
         if ($code !== 0) {
-            throw new \RuntimeException("qrencode failed with exit code $code");
+            throw new \RuntimeException("QR generation failed with exit code $code");
         }
 
         return $file;

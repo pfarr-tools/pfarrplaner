@@ -3,34 +3,40 @@
 ## Ziel
 
 QR-Codes für die KonfiApp sollen mit dem von der KonfiApp erwarteten Format
-erzeugt werden. Der aktuelle Generator verwendet `qrencode`, das im Docker-
-Image bislang fehlt, und überlässt Version, Maske und Fehlerkorrektur der
-automatischen Auswahl.
+erzeugt werden. Die KonfiApp nutzt `node-qrcode`; Pfarrplaner verwendet
+denselben Generator, damit die erzeugten Codes exakt übereinstimmen.
 
 ## Umfang
 
-- `qrencode` wird als Laufzeitpaket in das gemeinsame Debian-Image aufgenommen.
-- Der bestehende Generator verwendet QR-Version 2, Maske 4 und
-  Fehlerkorrektur M.
-- Der Payload bleibt unverändert und wird weiterhin ohne abschließenden
-  Zeilenumbruch kodiert.
-- Andere QR-Endpunkte verwenden denselben Generator und erhalten dadurch
-  ebenfalls das festgelegte, kompatible Format.
+- `qrcode` ist bereits als npm-Abhängigkeit vorhanden und wird über ein
+  kleines Node-Skript aus dem PHP-Backend aufgerufen.
+- Die Einstellungen entsprechen der KonfiApp: SVG, Breite und Höhe 380,
+  Ruhezone ein Modul, Fehlerkorrektur M. Für den Beispielcode
+  `88c627a6590574182576d6f` entsteht dadurch dieselbe Pfaddarstellung wie im
+  Handbuch der KonfiApp.
+- Die Standardausgabe ist SVG. Für Word-Dokumente, die keine SVG-Bilder
+  einbetten können, bleibt eine PNG-Variante erhalten.
+- Der Payload wird weiterhin ohne abschließenden Zeilenumbruch kodiert und
+  über eine Datei an das Skript übergeben, damit Sonderzeichen die Shell nicht
+  beeinflussen.
+- `qrencode` wird als Laufzeitabhängigkeit nicht mehr benötigt.
+- Alle QR-Ausgaben (Berichte, öffentliche Ansichten, Downloads) verwenden
+  denselben Generator.
 
 ## Ansätze
 
-1. `qrencode` im bestehenden Image ergänzen und dessen Optionen festlegen.
-   Das nutzt den vorhandenen Pfad mit kleinstem Änderungsumfang.
-2. Eine PHP-QR-Bibliothek als Ersatz einführen. Das wäre eine größere,
-   unnötige Infrastrukturänderung.
-3. Einen separaten KonfiApp-Generator einführen. Das würde doppelte QR-Logik
-   schaffen, obwohl die Formatvorgabe für den bestehenden Generator genügt.
+1. `node-qrcode` über ein Skript aus PHP aufrufen. Das ist dieselbe
+   Implementierung wie in der KonfiApp und damit die kompatibelste Lösung.
+2. `qrencode` mit passenden Parametern nutzen. Die Kodierung weicht zwar nur
+   in der Maske ab, die Ausgabe ist aber nicht identisch mit der KonfiApp.
+3. Einen eigenen QR-Encoder in PHP schreiben. Das ist unnötiger Aufwand und
+   erzeugt weitere Abweichungen.
 
-Gewählt ist Ansatz 1, weil er die fehlende Laufzeitabhängigkeit behebt und die
-bekannten KonfiApp-Parameter direkt im etablierten Generator festlegt.
+Gewählt ist Ansatz 1, weil er die Bitmap-Darstellung der KonfiApp exakt
+reproduziert.
 
 ## Prüfung
 
-Ein Unit-Test prüft die vollständige `qrencode`-Befehlszeile einschließlich
-Version, Maske, Fehlerkorrektur und Byte-Modus. Der Docker-Build wird zusätzlich
-darauf geprüft, dass `qrencode --version` im App-Image erfolgreich läuft.
+Ein Unit-Test prüft die Befehlszeile und vergleicht die Pfaddefinitionen des
+erzeugten SVG mit einer Fixture der KonfiApp-Darstellung. Ein Feature-Test
+prüft, dass der Download SVG bzw. auf Anfrage PNG liefert.

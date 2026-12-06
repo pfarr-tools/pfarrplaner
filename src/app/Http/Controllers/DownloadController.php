@@ -160,20 +160,31 @@ class DownloadController extends Controller
     }
 
     /**
-     * Erzeugt einen QR-Code für den übergebenen Wert und gibt ihn als PNG aus.
+     * Erzeugt einen QR-Code für den übergebenen Wert und gibt ihn als SVG aus.
      *
+     * Für Formate ohne SVG-Unterstützung (z. B. Word-Dokumente) kann über den
+     * Query-Parameter format=png eine Rasterausgabe angefordert werden.
+     *
+     * @param  Request  $request  Aktuelle Anfrage mit dem gewünschten Ausgabeformat.
      * @param  string  $value  Inhalt des QR-Codes.
      * @param  string  $prettyName  Dateiname für den Download.
-     * @return \Illuminate\Http\Response Antwort mit dem PNG-Bild.
+     * @return \Illuminate\Http\Response Antwort mit dem QR-Code-Bild.
      */
-    public function qr($value, $prettyName = '')
+    public function qr(Request $request, $value, $prettyName = '')
     {
-        $file = QRService::generate($value);
-        $png = file_get_contents($file);
-        unlink($file);
-        abort_if($png === false, 500, 'Der QR-Code konnte nicht gelesen werden.');
+        $format = $request->query('format', QRService::FORMAT_SVG);
+        $format = in_array($format, [QRService::FORMAT_SVG, QRService::FORMAT_PNG], true)
+            ? (string) $format
+            : QRService::FORMAT_SVG;
 
-        return response($png)->header('Content-Type', 'image/png');
+        $file = QRService::generate($value, $format);
+        $image = file_get_contents($file);
+        unlink($file);
+        abort_if($image === false, 500, 'Der QR-Code konnte nicht gelesen werden.');
+
+        $contentType = $format === QRService::FORMAT_PNG ? 'image/png' : 'image/svg+xml';
+
+        return response($image)->header('Content-Type', $contentType);
     }
 
     /**

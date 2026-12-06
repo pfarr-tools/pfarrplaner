@@ -570,6 +570,17 @@ dass sonst gültige Uploads oder Pakete abgelehnt werden; eine Erhöhung über
 die genannten Standards hinaus sollte nur nach Prüfung des verfügbaren
 Speichers und der Laufzeitbudgets erfolgen.
 
+Das mitgelieferte Container-Image setzt `upload_max_filesize=100M`,
+`post_max_size=110M` und `memory_limit=256M` für PHP-FPM und PHP-CLI. Damit
+decken die PHP-Grenzen die dokumentierte maximale Anhanggröße ab; ohne diese
+Einstellung bricht ein direkter Multipart-Upload bereits oberhalb der
+PHP-Standardgrenze von 2 MiB ab und in der Warteschlange erscheint eine
+Verbindungsfehlermeldung. Bei einem eigenen PHP-Betrieb müssen diese Werte
+entsprechend gesetzt werden. Ebenfalls zu prüfen sind Zeitlimits und
+Body-Größenlimits eines vorgeschalteten Reverse Proxys: Bricht dieser die
+Verbindung ab, zeigt der Uploader „Die Verbindung zum Server wurde
+unterbrochen" und bietet einen erneuten Versuch an.
+
 #### Erlaubte Dateitypen
 
 Für die resumierbaren Uploads des gemeinsamen Uploaders gilt: Die Endung eines

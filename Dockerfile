@@ -1,6 +1,6 @@
 FROM debian:bookworm-slim AS base
 ENV DEBIAN_FRONTEND=noninteractive
-RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl gnupg lsb-release git unzip mariadb-client qrencode \
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl gnupg lsb-release git unzip mariadb-client \
  && curl -sSLo /etc/apt/trusted.gpg.d/php.gpg https://packages.sury.org/php/apt.gpg \
  && echo "deb https://packages.sury.org/php/ $(lsb_release -sc) main" > /etc/apt/sources.list.d/php.list \
  && apt-get update && apt-get install -y --no-install-recommends php8.4-cli php8.4-fpm php8.4-mbstring php8.4-gd php8.4-intl php8.4-zip php8.4-xml php8.4-curl php8.4-mysql php8.4-sqlite3 php8.4-yaml php8.4-posix locales tzdata chromium chromium-driver \
@@ -14,6 +14,14 @@ RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates
  && echo 'de_DE.UTF-8 UTF-8' > /etc/locale.gen && locale-gen \
  && curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin --filename=composer \
  && rm -rf /var/lib/apt/lists/*
+# Upload-Grenzen an die dokumentierte maximale Anhanggröße anpassen; die
+# Standardwerte der Distribution (2 MiB/8 MiB) brechen direkte Uploads ab.
+RUN printf '%s\n' \
+  'upload_max_filesize = 100M' \
+  'post_max_size = 110M' \
+  'memory_limit = 256M' \
+  > /etc/php/8.4/fpm/conf.d/99-pfarrplaner-uploads.ini \
+  && cp /etc/php/8.4/fpm/conf.d/99-pfarrplaner-uploads.ini /etc/php/8.4/cli/conf.d/99-pfarrplaner-uploads.ini
 ENV LANG=de_DE.UTF-8 LANGUAGE=de_DE:de LC_ALL=de_DE.UTF-8 TZ=Europe/Berlin
 WORKDIR /var/www/html
 COPY src/ /var/www/html/
