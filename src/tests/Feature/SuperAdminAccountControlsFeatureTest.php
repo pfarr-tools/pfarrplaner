@@ -20,6 +20,7 @@ use App\Services\RoleService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
+use Inertia\Testing\AssertableInertia as Assert;
 use ReflectionMethod;
 use RoundlyConsulting\TwoFactor\Contracts\TwoFactorService;
 use Tests\TestCase;
@@ -221,6 +222,81 @@ final class SuperAdminAccountControlsFeatureTest extends TestCase
             ->assertRedirect(route('user.edit', $target));
 
         self::assertDatabaseCount('passkeys', 0);
+    }
+
+    /** A Super-Admin sees safe passkey metadata in the account editor. */
+    public function test_super_admin_can_view_target_passkeys_in_user_editor(): void
+    {
+        $admin = User::factory()->create();
+        $admin->assignRole(RoleService::ROLE_SUPER_ADMIN);
+        $target = User::factory()->create(['is_official_user' => true]);
+        $passkey = $target->passkeys()->create([
+            'name' => 'Arbeitslaptop',
+            'credential_id' => 'credential-view-target',
+            'credential' => ['publicKey' => 'must-not-be-returned'],
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('user.edit', $target))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Admin/User/UserEditor')
+                ->has('passkeys', 1)
+                ->where('passkeys.0.id', $passkey->getKey())
+                ->where('passkeys.0.name', 'Arbeitslaptop')
+                ->missing('passkeys.0.credential')
+                ->missing('passkeys.0.credential_id'));
+    }
+
+    /** A Super-Admin may rename or revoke one passkey on a target account. */
+    public function test_super_admin_can_rename_and_revoke_one_target_passkey(): void
+    {
+        $admin = User::factory()->create();
+        $admin->assignRole(RoleService::ROLE_SUPER_ADMIN);
+        $target = User::factory()->create(['is_official_user' => true]);
+        $passkey = $target->passkeys()->create([
+            'name' => 'Alter Name',
+            'credential_id' => 'credential-manage-target',
+            'credential' => ['publicKey' => 'fixture-only'],
+        ]);
+
+        $this->actingAs($admin)
+            ->patch(route('user.passkeys.rename-target', [$target, $passkey]), ['name' => 'Neuer Name'])
+            ->assertRedirect(route('user.edit', $target));
+
+        self::assertDatabaseHas('passkeys', ['id' => $passkey->getKey(), 'name' => 'Neuer Name']);
+
+        $this->actingAs($admin)
+            ->delete(route('user.passkeys.destroy-target', [$target, $passkey]))
+            ->assertRedirect(route('user.edit', $target));
+
+        self::assertDatabaseMissing('passkeys', ['id' => $passkey->getKey()]);
+    }
+
+    /** Ordinary admins and mismatched passkey targets cannot manage target passkeys. */
+    public function test_only_authorized_super_admin_can_manage_target_passkeys(): void
+    {
+        $admin = User::factory()->create();
+        $admin->assignRole(RoleService::ROLE_ADMIN);
+        $target = User::factory()->create(['is_official_user' => true]);
+        $other = User::factory()->create(['is_official_user' => true]);
+        $passkey = $target->passkeys()->create([
+            'name' => 'Arbeitslaptop',
+            'credential_id' => 'credential-denied-target',
+            'credential' => ['publicKey' => 'fixture-only'],
+        ]);
+
+        $this->actingAs($admin)
+            ->patch(route('user.passkeys.rename-target', [$target, $passkey]), ['name' => 'Fremd'])
+            ->assertForbidden();
+
+        $superAdmin = User::factory()->create();
+        $superAdmin->assignRole(RoleService::ROLE_SUPER_ADMIN);
+        $this->actingAs($superAdmin)
+            ->delete(route('user.passkeys.destroy-target', [$other, $passkey]))
+            ->assertNotFound();
+
+        self::assertDatabaseHas('passkeys', ['id' => $passkey->getKey(), 'name' => 'Arbeitslaptop']);
     }
 
     /** A target locked during the TOTP step cannot finish its pending web login. */

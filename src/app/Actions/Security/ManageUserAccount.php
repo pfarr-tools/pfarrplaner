@@ -14,9 +14,12 @@
 namespace App\Actions\Security;
 
 use App\Models\People\User;
+use Closure;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+use Laravel\Passkeys\Passkey;
 
 /** Apply Super-Admin-only account security changes to another user. */
 class ManageUserAccount
@@ -41,6 +44,57 @@ class ManageUserAccount
             $lockedTarget = $this->findLockedTarget($target->getKey());
             $lockedTarget->passkeys()->delete();
         });
+    }
+
+    /** Rename one passkey belonging to a managed account. */
+    public function renamePasskey(User $actor, User $target, Passkey $passkey, string $name): void
+    {
+        Gate::forUser($actor)->authorize('manageAccount', $target);
+
+        $this->transaction(function () use ($target, $passkey, $name): void {
+            $lockedTarget = $this->findLockedTarget($target->getKey());
+            /** @var Passkey $lockedPasskey */
+            $lockedPasskey = $lockedTarget->passkeys()->lockForUpdate()->findOrFail($passkey->getKey());
+            $duplicate = $lockedTarget->passkeys()
+                ->whereRaw('LOWER(TRIM(name)) = ?', [mb_strtolower($name)])
+                ->whereKeyNot($lockedPasskey->getKey())
+                ->exists();
+
+            if ($duplicate) {
+                throw ValidationException::withMessages([
+                    'name' => 'Dieser Gerätename wird bereits für einen Passkey verwendet. Bitte wähle einen anderen Namen.',
+                ]);
+            }
+
+            $lockedPasskey->update(['name' => $name]);
+        });
+    }
+
+    /** Revoke one passkey belonging to a managed account. */
+    public function revokePasskey(User $actor, User $target, Passkey $passkey): void
+    {
+        Gate::forUser($actor)->authorize('manageAccount', $target);
+
+        $this->transaction(function () use ($target, $passkey): void {
+            $lockedTarget = $this->findLockedTarget($target->getKey());
+            /** @var Passkey $lockedPasskey */
+            $lockedPasskey = $lockedTarget->passkeys()->lockForUpdate()->findOrFail($passkey->getKey());
+            $lockedPasskey->delete();
+        });
+    }
+
+    /** Run a transaction callback immediately so checked failures roll it back.
+     *
+     * @template TResult
+     *
+     * @param  Closure(): TResult  $callback  Operation to run inside the transaction.
+     * @return TResult Result returned by the callback.
+     *
+     * @param-immediately-invoked-callable $callback
+     */
+    private function transaction(Closure $callback): mixed
+    {
+        return DB::transaction($callback);
     }
 
     /** Remove sign-in credentials while retaining the person's record and relationships. */

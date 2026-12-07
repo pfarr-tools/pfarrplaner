@@ -271,6 +271,43 @@
                         Anmeldefaktoren, API-Zugangsdaten und offenen Anmeldungen. Auch der
                         DAV-Zugriff wird entfernt.
                     </p>
+                    <div class="mt-3">
+                        <h4>Registrierte Passkeys</h4>
+                        <p
+                            v-if="passkeys.length === 0"
+                            class="form-text"
+                        >
+                            Für dieses Konto sind keine Passkeys registriert.
+                        </p>
+                        <ul
+                            v-else
+                            class="list-group"
+                        >
+                            <li
+                                v-for="passkey in passkeys"
+                                :key="passkey.id"
+                                class="list-group-item d-flex flex-wrap align-items-center justify-content-between gap-2"
+                            >
+                                <span>{{ passkey.name }}</span>
+                                <span class="d-flex gap-2">
+                                    <button
+                                        type="button"
+                                        class="btn btn-sm btn-outline-secondary"
+                                        @click="renamePasskey(passkey)"
+                                    >
+                                        Umbenennen
+                                    </button>
+                                    <button
+                                        type="button"
+                                        class="btn btn-sm btn-outline-danger"
+                                        @click="revokePasskey(passkey)"
+                                    >
+                                        Widerrufen
+                                    </button>
+                                </span>
+                            </li>
+                        </ul>
+                    </div>
                 </section>
             </Tab>
             <Tab
@@ -678,6 +715,11 @@ export default {
             type: Object,
             default: emptyObjectDefault,
         },
+        passkeys: {
+            /** @type { import('vue').PropType<Array<{ id: number | string, name: string }>> } */
+            type: Array,
+            default: emptyArrayDefault,
+        },
     },
     /**
      * Lokale Arbeitsdaten des Benutzer editors.
@@ -931,6 +973,28 @@ export default {
             router.delete(window.route('user.passkeys.revoke-all', [this.myUser.id]), {
                 onSuccess: this.reloadAccountEditor,
             })
+        },
+        /** Prompt for a new label and rename one target-account passkey.
+         * @param {{ id: number | string, name: string }} passkey Passkey to rename.
+         */
+        renamePasskey(passkey) {
+            const name = window.prompt('Name des Passkeys', passkey.name)?.trim()
+            if (!name || name === passkey.name) return
+
+            router.patch(
+                window.route('user.passkeys.rename-target', [this.myUser.id, passkey.id]),
+                { name },
+            )
+        },
+        /** Confirm and revoke one passkey from the target account.
+         * @param {{ id: number | string, name: string }} passkey Passkey to revoke.
+         */
+        revokePasskey(passkey) {
+            if (!window.confirm(`Passkey „${passkey.name}“ widerrufen?`)) return
+
+            router.delete(
+                window.route('user.passkeys.destroy-target', [this.myUser.id, passkey.id]),
+            )
         },
         /** Remove account access while retaining the person's data. */
         resetAccount() {

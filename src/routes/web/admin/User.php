@@ -61,6 +61,8 @@ Route::post('/benutzer/{user}/login-link', [UserController::class, 'createManual
     ->name('user.account.login-link');
 Route::delete('/benutzer/{user}/konto', [UserController::class, 'resetAccount'])->name('user.account.reset');
 Route::delete('/benutzer/{user}/passkeys', [UserController::class, 'revokePasskeys'])->name('user.passkeys.revoke-all');
+Route::patch('/benutzer/{user}/passkeys/{passkey}', [UserController::class, 'renamePasskey'])->name('user.passkeys.rename-target');
+Route::delete('/benutzer/{user}/passkeys/{passkey}', [UserController::class, 'revokePasskey'])->name('user.passkeys.destroy-target');
 Route::get('/benutzer/{user}', [UserController::class, 'edit'])->name('user.edit');
 Route::patch('/benutzer/{user}', [UserController::class, 'update'])->name('user.update');
 Route::delete('/benutzer/{user}', [UserController::class, 'destroy'])->name('user.destroy');

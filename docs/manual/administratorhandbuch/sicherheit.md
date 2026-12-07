@@ -78,6 +78,11 @@ Zugriff über bestehende Web-Sitzungen. Sie ändert den separaten DAV-Zugang
 nicht. Für eine vollständige Entziehung des DAV-Zugangs muss das Konto entfernt
 werden.
 
+Im Abschnitt **Kontosicherheit** werden registrierte Passkeys mit ihrem Namen
+angezeigt. Super-Administratoren können einzelne Passkeys dort umbenennen oder
+widerrufen. Diese Verwaltung ist nur für fremde Konten ohne Super-Admin-Rolle
+verfügbar; Passkey-Schlüsseldaten werden dabei nicht offengelegt.
+
 **Konto entfernen** wandelt das Konto in eine Person ohne Benutzerkonto um.
 Personenstammdaten und Zuordnungen bleiben erhalten. Anmeldeinformationen,
 Passkeys, Zwei-Faktor-Faktoren, persönliche API-Tokens, DAV-Zugangsdaten,

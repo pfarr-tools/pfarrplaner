@@ -310,6 +310,16 @@ class UserController extends Controller
         $activeTab = $request->input('tab', 'home');
         $canViewRecoveryHistory = $actor->hasRole(AuthServiceProvider::SUPER)
             && Auth::id() !== $compactUser['id'];
+        $canManageAccount = Gate::forUser($actor)->allows('manageAccount', $user);
+        $passkeys = $canManageAccount && $user->isOfficialUser
+            ? $user->passkeys()->latest()->get()->map(static fn (Passkey $passkey): array => [
+                'id' => $passkey->getKey(),
+                'name' => $passkey->name,
+                'authenticator' => $passkey->authenticator,
+                'createdAt' => $passkey->created_at?->toIso8601String(),
+                'lastUsedAt' => $passkey->last_used_at?->toIso8601String(),
+            ])->all()
+            : [];
         $sessionConnection = config('session.connection');
         $sessionRevocationSupported = config('session.driver') === 'database'
             && (! (bool) $sessionConnection || $sessionConnection === config('database.default'));
@@ -363,6 +373,7 @@ class UserController extends Controller
             'ministries' => $ministries,
             'modules' => $modules,
             'twoFactorRecovery' => $twoFactorRecovery,
+            'passkeys' => $passkeys,
             'pools' => $pools,
         ]);
     }
@@ -874,6 +885,37 @@ class UserController extends Controller
 
         return redirect()->route('user.edit', $user->getKey())
             ->with('message', 'Alle Passkeys des Benutzerkontos wurden widerrufen.')
+            ->with('type', 'success');
+    }
+
+    /** Rename one passkey registered on another account. */
+    public function renamePasskey(Request $request, User $user, Passkey $passkey, ManageUserAccount $accounts): RedirectResponse
+    {
+        /** @var User $actor */
+        $actor = $request->user();
+        /** @var array{name: string} $validated */
+        $validated = $request->validate(['name' => ['required', 'string', 'max:255']]);
+        $name = trim($validated['name']);
+        if ($name === '') {
+            throw ValidationException::withMessages(['name' => 'Bitte gib einen Gerätenamen ein.']);
+        }
+
+        $accounts->renamePasskey($actor, $user, $passkey, $name);
+
+        return redirect()->route('user.edit', $user->getKey())
+            ->with('message', 'Der Passkey wurde umbenannt.')
+            ->with('type', 'success');
+    }
+
+    /** Revoke one passkey registered on another account. */
+    public function revokePasskey(Request $request, User $user, Passkey $passkey, ManageUserAccount $accounts): RedirectResponse
+    {
+        /** @var User $actor */
+        $actor = $request->user();
+        $accounts->revokePasskey($actor, $user, $passkey);
+
+        return redirect()->route('user.edit', $user->getKey())
+            ->with('message', 'Der Passkey wurde widerrufen.')
             ->with('type', 'success');
     }
 
