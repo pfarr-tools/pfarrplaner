@@ -55,13 +55,19 @@
                     >
                         <FormCsrfToken />
                         <div v-if="!demo">
-                            <p class="mb-2">Melde dich einfach und sicher mit einem Passkey an.</p>
+                            <p class="mb-2">
+                                Melde dich einfach und sicher mit einem Passkey an. Dafür muss
+                                zuerst ein Passkey eingerichtet sein.
+                            </p>
                             <div class="d-grid gap-2 mt-3">
                                 <button
                                     type="button"
-                                    class="btn btn-primary btn-lg"
+                                    :class="[
+                                        'btn btn-lg',
+                                        form.email ? 'btn-outline-primary' : 'btn-primary',
+                                    ]"
                                     data-testid="passkey-login"
-                                    :disabled="passkeyLoading"
+                                    :disabled="passkeyLoading || Boolean(form.email)"
                                     @click="loginWithPasskey"
                                 >
                                     <i
@@ -74,7 +80,12 @@
                                             : 'Mit Passkey anmelden'
                                     }}
                                 </button>
-                                <div class="text-center text-muted my-2">oder</div>
+                                <div
+                                    class="text-center text-muted my-2 fs-4"
+                                    data-testid="login-options-separator"
+                                >
+                                    oder
+                                </div>
                                 <FormInput
                                     v-if="!emailLinkRequested"
                                     v-model="form.email"
@@ -88,7 +99,10 @@
                                 <button
                                     v-if="!emailLinkRequested"
                                     type="button"
-                                    class="btn btn-outline-primary btn-lg"
+                                    :class="[
+                                        'btn btn-lg',
+                                        form.email ? 'btn-primary' : 'btn-outline-primary',
+                                    ]"
                                     data-testid="email-login-link"
                                     :disabled="emailLinkLoading || !form.email"
                                     @click="requestEmailLink"
