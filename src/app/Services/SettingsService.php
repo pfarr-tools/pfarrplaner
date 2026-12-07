@@ -138,6 +138,8 @@ class SettingsService
             );
         }
 
+        $this->settings[$user->id]->put($key, $setting);
+
         return $setting;
     }
 

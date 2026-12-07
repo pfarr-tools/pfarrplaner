@@ -321,11 +321,11 @@ export default {
         )
 
         const mySettings =
-            /** @type {{ homeScreen?: string, homeScreenConfig: Record<string, any> }} */ ({
-                ...this.settings,
-                homeScreenConfig: { ...(this.settings['homeScreenConfig'] || {}) },
-            })
+            /** @type {{ homeScreen?: string, homeScreenConfig: Record<string, any> }} */ (
+                this.settings
+            )
         if (mySettings.homeScreen === undefined) mySettings.homeScreen = 'homescreen:configurable'
+        mySettings.homeScreenConfig = mySettings.homeScreenConfig || {}
         if (mySettings.homeScreenConfig['wizardButtons'] === undefined)
             mySettings.homeScreenConfig['wizardButtons'] = false
         if (mySettings.homeScreenConfig['showReplacements'] === undefined)

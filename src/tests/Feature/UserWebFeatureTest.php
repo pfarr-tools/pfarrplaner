@@ -172,6 +172,34 @@ class UserWebFeatureTest extends TestCase
             );
     }
 
+    /** A start page added in the editor is returned when that user is opened again. */
+    public function test_editor_reloads_a_newly_saved_home_screen_setting(): void
+    {
+        $this->withoutMiddleware(PreventRequestForgery::class);
+        $target = User::factory()->create(['is_official_user' => true]);
+        $target->setSetting('existingPreference', 'value');
+
+        $this->actingAs($this->user)
+            ->get(route('user.edit', $target->id))
+            ->assertOk();
+
+        $this->patch(route('user.update', $target), [
+            'id' => $target->id,
+            'first_name' => $target->first_name,
+            'last_name' => $target->last_name,
+            'email' => $target->email,
+            'isOfficialUser' => true,
+            'settings' => ['homeScreen' => 'route:calendar'],
+        ])->assertRedirect(route('users.index'));
+
+        $this->get(route('user.edit', $target->id))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Admin/User/UserEditor')
+                ->where('settings.homeScreen', 'route:calendar')
+            );
+    }
+
     /** The editor loads all role permissions in one batch instead of once per role. */
     public function test_editor_does_not_load_permissions_once_per_role(): void
     {
