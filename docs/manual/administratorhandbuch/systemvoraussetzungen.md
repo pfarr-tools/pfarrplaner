@@ -56,8 +56,11 @@ Pfarrplaner nutzt Vite und ein modernes npm-Ökosystem. Für produktive Builds b
 - `npm`
 - ausreichend Arbeitsspeicher für `npm install` und `npm run build`
 
-Node wird im Docker-Build verwendet. Auf dem Host wird Node nur benötigt, wenn
-Sie lokale Frontend- oder Manual-Builds außerhalb von Docker ausführen.
+Node.js und npm werden im Docker-Build für das Frontend verwendet. Das App-Image
+enthält Node.js außerdem als Laufzeit für Puppeteer/Browsershot; npm und
+Build-Abhängigkeiten werden nach dem Frontend-Build entfernt. Auf dem Host wird
+Node.js nur benötigt, wenn Sie lokale Frontend- oder Manual-Builds außerhalb von
+Docker ausführen.
 
 ## Chromium, Puppeteer und Browsershot
 
@@ -65,6 +68,7 @@ Pfarrplaner verwendet unter anderem:
 
 - `puppeteer`
 - `spatie/browsershot`
+- Node.js und das Puppeteer-Paket im App-Container, damit Browsershot den Browserprozess starten kann.
 
 Darum muss auf dem Zielsystem ein lauffähiger Chromium- beziehungsweise Chrome-Stack vorhanden sein. Prüfen Sie besonders:
 

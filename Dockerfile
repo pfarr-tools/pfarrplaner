@@ -79,8 +79,11 @@ RUN apt-get update && apt-get install -y --no-install-recommends php8.4-pcov qpd
  && chmod +x /usr/local/bin/php-fpm-healthcheck
 CMD ["php-fpm8.4", "-F"]
 
+FROM node:22-bookworm-slim AS node-runtime
+
 FROM base AS production
 ENV PFARRPLANER_VENDOR_SOURCE=/opt/pfarrplaner-vendor-production PFARRPLANER_COMPOSER_NO_DEV=1
+COPY --from=node-runtime /usr/local/bin/node /usr/local/bin/node
 RUN composer install --no-interaction --prefer-dist --no-scripts --no-dev \
  && composer dump-autoload --optimize --no-dev \
  && composer_lock_hash="$(sha256sum composer.lock | awk '{print $1}')" \
@@ -89,9 +92,10 @@ RUN composer install --no-interaction --prefer-dist --no-scripts --no-dev \
  && apt-get install -y --no-install-recommends php8.4-swoole \
  && rm -rf /var/lib/apt/lists/*
 RUN npm run build \
- && rm -rf node_modules /root/.npm \
+ && PUPPETEER_SKIP_DOWNLOAD=1 PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm prune --omit=dev \
  && apt-get purge -y nodejs \
  && apt-get autoremove -y --purge \
+ && rm -rf /root/.npm \
  && rm -rf /var/lib/apt/lists/*
 RUN printf '#!/bin/sh\nexec php-fpm8.4 -t\n' > /usr/local/bin/php-fpm-healthcheck && chmod +x /usr/local/bin/php-fpm-healthcheck
 CMD ["php-fpm8.4", "-F"]

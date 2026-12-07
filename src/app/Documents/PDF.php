@@ -47,7 +47,7 @@ use Symfony\Component\Process\Process;
 class PDF extends Browsershot
 {
     /**
-     * Configure the PDF renderer with the container's Chromium executable.
+     * Configure the PDF renderer with the container's Chromium and Node modules.
      *
      * @param  string  $url  Optional source URL for the browser.
      */
@@ -55,6 +55,7 @@ class PDF extends Browsershot
     {
         parent::__construct($url);
         $this->noSandbox();
+        $this->setNodeModulePath(base_path('node_modules'));
         $chromePath = config('services.browsershot.chrome_path');
         if (is_string($chromePath)) {
             $this->setChromePath($chromePath);

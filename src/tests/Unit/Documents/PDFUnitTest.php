@@ -25,4 +25,15 @@ class PDFUnitTest extends TestCase
 
         $this->assertTrue($noSandbox);
     }
+
+    /**
+     * Ensure Browsershot resolves Puppeteer from the application dependencies without npm.
+     */
+    public function test_pdf_browser_uses_application_node_modules_path(): void
+    {
+        $pdf = PDF::html('<html><body>Test</body></html>');
+        $nodeModulePath = (new ReflectionProperty(PDF::class, 'nodeModulePath'))->getValue($pdf);
+
+        $this->assertSame(base_path('node_modules'), $nodeModulePath);
+    }
 }

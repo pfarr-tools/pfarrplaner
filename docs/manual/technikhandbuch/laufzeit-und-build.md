@@ -147,4 +147,13 @@ Technisch gehören diese Prozesse fest zur Laufzeit:
 
 ## Browser-Laufzeit
 
-Da Pfarrplaner Puppeteer und Browsershot nutzt, ist ein funktionierender Chromium-Stack Teil der Laufzeit. Das Docker-Image installiert Chromium unter `/usr/bin/chromium`; PDF-Ausgaben verwenden diesen Pfad standardmäßig. Für eine abweichende Installation kann der Pfad über `BROWSERSHOT_CHROME_PATH` in der Umgebung gesetzt werden. Fehler in diesem Bereich zeigen sich häufig erst bei PDF-, Screenshot- oder Exportfunktionen.
+Da Pfarrplaner Puppeteer und Browsershot nutzt, gehören Chromium und Node.js
+zur Laufzeit des App-Containers. Das Docker-Image installiert Chromium
+unter `/usr/bin/chromium`; PDF-Ausgaben verwenden diesen Pfad standardmäßig.
+Puppeteer bleibt als Produktionsabhängigkeit installiert; npm und die
+Entwicklungsabhängigkeiten werden nach dem Frontend-Build entfernt. Browsershot
+verwendet den lokalen Pfad `node_modules` direkt und benötigt npm zur Laufzeit
+nicht. Für eine
+abweichende Chromium-Installation kann der Pfad über
+`BROWSERSHOT_CHROME_PATH` in der Umgebung gesetzt werden. Fehlt eine dieser
+Laufzeitabhängigkeiten, schlagen PDF-, Screenshot- oder Exportfunktionen fehl.
