@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [2026.24.2](https://github.com/pfarr-tools/pfarrplaner/compare/v2026.24.1...v2026.24.2) (2026-12-07)
+
+
+### Features
+
+* **release:** Owner-Direktrelease per Option ermöglichen Fixes [#401](https://github.com/pfarr-tools/pfarrplaner/issues/401) ([879b81b](https://github.com/pfarr-tools/pfarrplaner/commit/879b81b19417b64f0add6c746d4f306a6ae7d8d2))
+
+
+### Bug Fixes
+
+* **docker:** PDF-Exporte mit Node-Laufzeit wiederherstellen. ([956846f](https://github.com/pfarr-tools/pfarrplaner/commit/956846ff427576eb6dc2470e649ed73c12d0b5a3)), closes [#402](https://github.com/pfarr-tools/pfarrplaner/issues/402)
+
 ### [2026.24.1](https://github.com/pfarr-tools/pfarrplaner/compare/v2026.24.0...v2026.24.1) (2026-12-07)
 
 
