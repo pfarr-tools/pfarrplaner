@@ -16,8 +16,9 @@ Vor jedem Update brauchen Sie:
 ## Updatepfad 1: Docker Compose (vorgesehen)
 
 Der Root-Befehl prüft die Produktionsumgebung, verlangt ein bestätigtes Backup,
-baut das neue Image vor dem Umschalten, führt die Migration aus, aktualisiert
-öffentliche Assets und startet App, Horizon und Scheduler neu:
+baut das neue Image vor dem Umschalten, führt die Migrationen aus, gleicht
+anschließend die Rollen und Berechtigungen mit der Anwendungskonfiguration ab,
+aktualisiert öffentliche Assets und startet App, Horizon und Scheduler neu:
 
 ```bash
 ./planer backup create
@@ -58,14 +59,16 @@ Datenbank vorher ausdrücklich geprüft wurden:
 2. Neues Image bauen oder ziehen.
 3. Container mit der neuen Version bereitstellen.
 4. Migrationen im App-Container ausführen.
-5. Queue-Worker und Scheduler auf die neue Version umstellen.
-6. Funktionstest durchführen.
+5. Rollen und Berechtigungen mit `roles:sync` abgleichen.
+6. Queue-Worker und Scheduler auf die neue Version umstellen.
+7. Funktionstest durchführen.
 
 Typische Befehle sehen zum Beispiel so aus:
 
 ```bash
 docker compose -f compose.production.yaml build --pull app
 docker compose -f compose.production.yaml run --rm --no-deps app php artisan migrate --force
+docker compose -f compose.production.yaml run --rm --no-deps app php artisan roles:sync
 docker compose -f compose.production.yaml up -d --wait web
 ```
 

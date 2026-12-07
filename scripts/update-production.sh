@@ -41,7 +41,7 @@ if [[ -n "$ref" ]]; then
   git -C "$ROOT" show-ref --verify --quiet "refs/tags/$ref" || die "Release-Tag nicht gefunden: $ref"
 elif (( build_local )); then
   command -v git >/dev/null || die 'Für das Update wird git benötigt.'
-  echo '0/6 Aktuellen Git-Stand holen.'
+  echo '0/7 Aktuellen Git-Stand holen.'
   git -C "$ROOT" pull --ff-only
 else
   command -v git >/dev/null || die 'Für das Update wird git benötigt.'
@@ -62,23 +62,25 @@ if (( build_local )); then
   image_ref="pfarrplaner-app:$local_tag"
 else
   image_ref="$image_repository:$ref"
-  echo "1/7 Produktionsimage holen: $image_ref"
+  echo "1/8 Produktionsimage holen: $image_ref"
   PFARRPLANER_IMAGE="$image_ref" "${COMPOSE[@]}" pull app
 fi
 
-echo '2/7 Migrationen mit dem neuen Image ausführen.'
+echo '2/8 Migrationen mit dem neuen Image ausführen.'
 PFARRPLANER_IMAGE="$image_ref" "${COMPOSE[@]}" run --rm app php artisan migrate --force
-echo '3/7 Öffentliche Assets aktualisieren.'
+echo '3/8 Rollen und Berechtigungen abgleichen.'
+PFARRPLANER_IMAGE="$image_ref" "${COMPOSE[@]}" run --rm --no-deps app php artisan roles:sync
+echo '4/8 Öffentliche Assets aktualisieren.'
 PFARRPLANER_IMAGE="$image_ref" "${COMPOSE[@]}" up -d --no-deps public-assets
-echo '4/7 Soketi starten und Erreichbarkeit abwarten.'
+echo '5/8 Soketi starten und Erreichbarkeit abwarten.'
 PFARRPLANER_IMAGE="$image_ref" "${COMPOSE[@]}" up -d --wait soketi
-echo '5/7 App, Worker und Scheduler mit dem neuen Image starten.'
+echo '6/8 App, Worker und Scheduler mit dem neuen Image starten.'
 PFARRPLANER_IMAGE="$image_ref" "${COMPOSE[@]}" up -d --no-deps app horizon scheduler "${postfix_services[@]}"
-echo '6/7 Gesundheitsstatus prüfen.'
+echo '7/8 Gesundheitsstatus prüfen.'
 PFARRPLANER_IMAGE="$image_ref" "${COMPOSE[@]}" up -d --wait web
 PFARRPLANER_IMAGE="$image_ref" "${COMPOSE[@]}" ps
 
-echo '7/7 Alte lokale Images und Build-Cache bereinigen.'
+echo '8/8 Alte lokale Images und Build-Cache bereinigen.'
 if ! "$ROOT/scripts/cleanup-build-artifacts.sh" --tag "$ref" --repository "$image_repository"; then
   echo 'Fehler: Das Produktionsupdate ist aktiv, aber die Bereinigung lokaler Docker-Artefakte ist fehlgeschlagen.' >&2
   exit 1

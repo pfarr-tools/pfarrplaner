@@ -798,10 +798,11 @@ Backup-Image. Die CLI übernimmt die Sperre, daher darf Cron keine zweite
 
 Das Update verhindert parallele Ausrollungen, prüft `APP_ENV=production`, holt
 das veröffentlichte Produktionsimage vor dem Umschalten, startet für die
-Migrationen die abhängigen Dienste und führt sie mit diesem Image aus,
-aktualisiert öffentliche Assets, ersetzt App/Worker/Scheduler und wartet auf
-Gesundheitschecks. `--ref <tag>` verwendet den passenden veröffentlichten
-Image-Tag.
+Migrationen die abhängigen Dienste und führt sie mit diesem Image aus. Danach
+gleicht es Rollen und Berechtigungen mit `src/config/roles.php` ab, bevor es
+öffentliche Assets aktualisiert, App/Worker/Scheduler ersetzt und auf
+Gesundheitschecks wartet. `--ref <tag>` verwendet den passenden
+veröffentlichten Image-Tag.
 Ohne `--ref` holt `update` den aktuellen Branch zuvor mit
 `git pull --ff-only`; lokale nicht-committete Änderungen oder nicht
 automatisch vorwärts auflösbare Branches brechen das Update sicher ab.
