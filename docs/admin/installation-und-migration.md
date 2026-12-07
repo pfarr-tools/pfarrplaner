@@ -1098,6 +1098,21 @@ den Tag `vVERSION`. Erst dieser Tag-Push startet den GitHub-Actions-Workflow
 Dusk-Screenshot-Tests, statischer Website und PDFs. Anschließend wird die
 Website über Rsync veröffentlicht.
 
+Repository-Admins können den Release-Commit und den Tag alternativ mit einem
+ausdrücklichen Direktbefehl veröffentlichen:
+
+```sh
+./planer release patch --direct
+```
+
+Der Direktweg verlangt, dass der mit `gh` angemeldete Benutzer Admin-Rechte für
+das Repository hat. Er pusht den Release-Commit ohne Force-Push per
+Fast-Forward nach `main` und danach den annotierten Versionstag. Der Tag startet
+denselben `Release`-Workflow mit denselben Qualitätsgates. Der PR-Weg bleibt
+der Standard. Wenn der `main`-Push erfolgreich war, der Tag-Push aber
+fehlschlug, veröffentlicht der im Fehler ausgegebene Befehl den bereits lokal
+erstellten Tag erneut, zum Beispiel `git push origin v2026.24.1`.
+
 Für den Release-Workflow müssen im GitHub-Repository folgende Werte hinterlegt
 sein:
 

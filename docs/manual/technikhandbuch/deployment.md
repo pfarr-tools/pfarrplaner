@@ -44,6 +44,20 @@ aktiviert der Updatepfad automatisch das Compose-Profil `mail` und startet
 Postfix gemeinsam mit App, Horizon und Scheduler. Dadurch bleibt der interne
 Hostname `postfix` auch nach einem Containerwechsel erreichbar.
 
+Repository-Admins können stattdessen einen Release ausdrücklich direkt
+veröffentlichen:
+
+```sh
+./planer release patch --direct
+```
+
+Das Skript prüft die Admin-Rechte des angemeldeten `gh`-Benutzers, pusht den
+Release-Commit per Fast-Forward nach `main` und danach den annotierten Tag. Der
+Tag startet denselben Release-Workflow mit vorgeschalteten Qualitätsgates. Der
+PR-Ablauf bleibt ohne `--direct` der Standard. Falls der Commit bereits auf
+`main` liegt, der Tag-Push aber scheitert, nennt das Skript den konkreten
+Wiederholungsbefehl, zum Beispiel `git push origin v2026.24.1`.
+
 ## Docker-Deployment
 
 Im Containerbetrieb läuft das Deployment reproduzierbar über das veröffentlichte

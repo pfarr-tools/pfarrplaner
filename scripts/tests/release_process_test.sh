@@ -9,9 +9,34 @@ grep -q 'npm run release' "$ROOT/scripts/release.sh"
 ! grep -q 'build-production.sh.*--push' "$ROOT/scripts/release.sh"
 grep -q 'cleanup-build-artifacts.sh' "$ROOT/scripts/build-production.sh"
 grep -q 'release_publish' "$ROOT/scripts/release.sh"
+grep -q -- '--direct' "$ROOT/scripts/release.sh"
+grep -q 'check_direct_release_permission' "$ROOT/scripts/release.sh"
+grep -Fq 'gh api "repos/$repository/collaborators/$login/permission"' "$ROOT/scripts/release.sh"
+grep -Fq '[[ "$permission" == admin ]]' "$ROOT/scripts/release.sh"
 grep -q 'git -C "$ROOT" push -u origin "$branch"' "$ROOT/scripts/release.sh"
 grep -q 'gh pr create' "$ROOT/scripts/release.sh"
 ! grep -q 'push origin main' "$ROOT/scripts/release.sh"
+grep -Fq 'git -C "$ROOT" push origin "$release_sha:refs/heads/main"' "$ROOT/scripts/release.sh"
+grep -Fq 'Der vorbereitete Release-Commit ist $release_sha.' "$ROOT/scripts/release.sh"
+grep -Fq 'git fetch origin main && git rebase origin/main' "$ROOT/scripts/release.sh"
+grep -Fq 'git push origin HEAD:refs/heads/main' "$ROOT/scripts/release.sh"
+grep -Fq 'git tag -a "$tag" -m "$release_message" HEAD && git push origin "$tag"' "$ROOT/scripts/release.sh"
+grep -Fq 'Tag-Push fehlgeschlagen. Erneut veröffentlichen mit: git push origin \"$tag\"' "$ROOT/scripts/release.sh"
+grep -Fq 'Der Release-Typ darf nur einmal angegeben werden.' "$ROOT/scripts/release.sh"
+grep -Fq -- '--direct darf nur einmal angegeben werden.' "$ROOT/scripts/release.sh"
+direct_permission_line=$(grep -n 'check_direct_release_permission$' "$ROOT/scripts/release.sh" | tail -n 1 | cut -d: -f1)
+release_mutation_line=$(grep -n 'PFARRPLANER_MANUAL_ROOT=.*npm run release' "$ROOT/scripts/release.sh" | cut -d: -f1)
+direct_local_tag_check_line=$(grep -Fn 'local_tag_commit=$(git -C "$ROOT" rev-parse --verify "$tag^{commit}"' "$ROOT/scripts/release.sh" | tail -n 1 | cut -d: -f1)
+direct_remote_tag_check_line=$(grep -Fn 'remote_tag=$(git -C "$ROOT" ls-remote --tags origin "refs/tags/$tag"' "$ROOT/scripts/release.sh" | tail -n 1 | cut -d: -f1)
+main_push_line=$(grep -n 'git -C "$ROOT" push origin "$release_sha:refs/heads/main"' "$ROOT/scripts/release.sh" | cut -d: -f1)
+tag_create_line=$(grep -n 'git -C "$ROOT" tag -a "$tag"' "$ROOT/scripts/release.sh" | tail -n 1 | cut -d: -f1)
+tag_push_line=$(grep -n 'git -C "$ROOT" push origin "$tag"' "$ROOT/scripts/release.sh" | tail -n 1 | cut -d: -f1)
+test "$direct_permission_line" -lt "$release_mutation_line"
+test "$direct_local_tag_check_line" -lt "$main_push_line"
+test "$direct_remote_tag_check_line" -lt "$main_push_line"
+test "$main_push_line" -lt "$tag_create_line"
+test "$tag_create_line" -lt "$tag_push_line"
+! grep -Fq 'git -C "$ROOT" push --force' "$ROOT/scripts/release.sh"
 grep -q 'Docker-Qualitätsprüfung' "$ROOT/scripts/release.sh"
 grep -q 'git -C "$ROOT" push origin "$tag"' "$ROOT/scripts/release.sh"
 grep -q 'gh pr list --state merged --base main --head' "$ROOT/scripts/release.sh"
@@ -22,7 +47,7 @@ grep -Fq 'END {if (found) print commit}' "$ROOT/scripts/release.sh"
 grep -q 'git -C "$ROOT" merge-base --is-ancestor "$pr_merge_sha" "$head_sha"' "$ROOT/scripts/release.sh"
 grep -q 'origin/main' "$ROOT/scripts/release.sh"
 test "$(grep -n 'check_conclusion=$(gh api' "$ROOT/scripts/release.sh" | cut -d: -f1)" -lt \
-  "$(grep -n 'git -C "\$ROOT" tag -a' "$ROOT/scripts/release.sh" | cut -d: -f1)"
+  "$(grep -n 'git -C "\$ROOT" tag -a' "$ROOT/scripts/release.sh" | head -n 1 | cut -d: -f1)"
 ! grep -q "\['dev', 'manual', 'all'\]" "$ROOT/src/scripts/release.js"
 grep -q -- '--skip.tag' "$ROOT/src/scripts/release.js"
 grep -q "'src/CHANGELOG.md'" "$ROOT/src/scripts/release.js"

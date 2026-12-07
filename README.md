@@ -168,6 +168,18 @@ git pull --ff-only origin main
 ./planer release publish
 ```
 
+Repository-Admins können einen Patch-Release alternativ ausdrücklich direkt
+veröffentlichen:
+
+```sh
+./planer release patch --direct
+```
+
+Der Befehl prüft die GitHub-Admin-Rechte, pusht den Release-Commit per
+Fast-Forward nach `main` und veröffentlicht anschließend den passenden Tag.
+Der PR-Ablauf bleibt der Standard. Falls nur der Tag-Push fehlschlägt, zeigt
+der Befehl den konkreten `git push origin vVERSION`-Wiederholungsbefehl an.
+
 Erst der Tag-Push startet GitHub Actions. Der Workflow baut und veröffentlicht
 das versionierte Produktionsimage unter `pfarrtools/pfarrplaner` und
 veröffentlicht das Handbuch. Das Produktionsupdate zieht dieses veröffentlichte

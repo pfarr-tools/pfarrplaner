@@ -21,6 +21,13 @@ check_origin_main() {
     || die 'Der lokale main stimmt nicht mit origin/main überein. Bitte main aktualisieren und erneut versuchen.'
 }
 
+check_direct_release_permission() {
+  repository=$(gh repo view --json nameWithOwner --jq .nameWithOwner)
+  login=$(gh api user --jq .login)
+  permission=$(gh api "repos/$repository/collaborators/$login/permission" --jq .permission)
+  [[ "$permission" == admin ]] || die 'Der direkte Release erfordert Admin-Rechte für dieses GitHub-Repository.'
+}
+
 release_publish() {
   [[ $# -eq 1 ]] || die 'Verwendung: ./planer release publish'
   ensure_clean_worktree
@@ -90,25 +97,77 @@ ensure_clean_worktree
 check_origin_main
 
 release_type='automatisch'
-if [[ $# -gt 0 ]]; then
-  case "$1" in
-    major|minor|patch) release_type="$1" ;;
-    *) die 'Verwendung: ./planer release [major|minor|patch|publish]' ;;
+direct_release=false
+release_type_explicit=false
+release_type_args=()
+for argument in "$@"; do
+  case "$argument" in
+    major|minor|patch)
+      [[ "$release_type_explicit" == false ]] || die 'Der Release-Typ darf nur einmal angegeben werden.'
+      release_type="$argument"
+      release_type_explicit=true
+      release_type_args+=("$argument")
+      ;;
+    --direct)
+      [[ "$direct_release" == false ]] || die '--direct darf nur einmal angegeben werden.'
+      direct_release=true
+      ;;
+    *) die 'Verwendung: ./planer release [major|minor|patch] [--direct|publish]' ;;
   esac
+done
+
+if [[ "$direct_release" == true ]]; then
+  check_direct_release_permission
 fi
 
 echo "Pfarrplaner-Release vorbereiten (Typ: $release_type)."
-prepare_branch="release/prepare-$(date -u +%Y%m%d%H%M%S)"
-git -C "$ROOT" switch -c "$prepare_branch"
+if [[ "$direct_release" == false ]]; then
+  prepare_branch="release/prepare-$(date -u +%Y%m%d%H%M%S)"
+  git -C "$ROOT" switch -c "$prepare_branch"
+fi
 (
   cd "$ROOT/src"
-  PFARRPLANER_MANUAL_ROOT="$ROOT/docs/manual" npm run release -- "$@"
+  PFARRPLANER_MANUAL_ROOT="$ROOT/docs/manual" npm run release -- "${release_type_args[@]}"
 )
 
 version=$(node -p "require('$ROOT/src/package.json').version")
 release_message="chore(release): $version"
 [[ "$(git -C "$ROOT" show -s --format=%s HEAD)" == "$release_message" ]] \
   || die "Der Release-Commit $release_message wurde nicht erstellt."
+
+if [[ "$direct_release" == true ]]; then
+  tag="v$version"
+  release_sha=$(git -C "$ROOT" rev-parse HEAD)
+
+  local_tag_commit=$(git -C "$ROOT" rev-parse --verify "$tag^{commit}" 2>/dev/null || true)
+  [[ -z "$local_tag_commit" ]] || die "Der lokale Tag $tag existiert bereits."
+  remote_tag=$(git -C "$ROOT" ls-remote --tags origin "refs/tags/$tag" "refs/tags/$tag^{}")
+  [[ -z "$remote_tag" ]] || die "Der Release-Tag $tag existiert bereits auf origin."
+
+  if ! git -C "$ROOT" push origin "$release_sha:refs/heads/main"; then
+    recovery_instructions=$(cat <<EOF
+Der vorbereitete Release-Commit ist $release_sha. Der Tag wurde noch nicht erstellt.
+Nach Prüfung des Remote-Updates kannst du den Release-Commit mit diesen Schritten
+auf den aktuellen main setzen und veröffentlichen (Rebase-Konflikte vorher lösen):
+  git fetch origin main && git rebase origin/main
+  git push origin HEAD:refs/heads/main
+  git tag -a "$tag" -m "$release_message" HEAD && git push origin "$tag"
+EOF
+)
+    die "$recovery_instructions"
+  fi
+
+  git -C "$ROOT" tag -a "$tag" -m "$release_message" "$release_sha"
+  if ! git -C "$ROOT" push origin "$tag"; then
+    die "Tag-Push fehlgeschlagen. Erneut veröffentlichen mit: git push origin \"$tag\""
+  fi
+
+  echo "Release-Commit $release_sha nach origin/main gepusht."
+  echo "Release-Tag $tag auf origin veröffentlicht; GitHub Actions startet den Release-Workflow."
+  echo "Nächste Schritte: ./planer prod backup create && ./planer prod update --ref $tag --backup-confirmed"
+  exit 0
+fi
+
 branch="release/$version"
 git -C "$ROOT" branch -m "$branch"
 
