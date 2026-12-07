@@ -6,6 +6,7 @@ use App\Models\Leave\Absence;
 use App\Models\Leave\Pool;
 use App\Models\People\ListedPerson;
 use App\Models\People\User;
+use App\Models\Places\City;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -31,10 +32,18 @@ class PoolController extends AbstractCRUDController
     {
         $user = Auth::user();
         abort_unless($user instanceof User, 401);
-        $cities = $user->cities;
-        $people = ListedPerson::select(['id', 'first_name', 'last_name', 'title'])
-            ->visibleFor($user)
-            ->get();
+        if ($user->isSuperAdmin) {
+            $cities = City::query()->get();
+            $people = ListedPerson::query()
+                ->select(['id', 'first_name', 'last_name', 'title'])
+                ->get();
+        } else {
+            $cities = $user->cities;
+            $people = ListedPerson::query()
+                ->select(['id', 'first_name', 'last_name', 'title'])
+                ->visibleFor($user)
+                ->get();
+        }
 
         return compact('cities', 'people');
     }

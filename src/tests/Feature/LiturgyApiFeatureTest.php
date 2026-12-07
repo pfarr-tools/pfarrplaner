@@ -19,6 +19,7 @@ use App\Models\People\User;
 use App\Models\Service;
 use App\Services\RoleService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Spatie\Permission\Models\Permission;
 use Tests\TestCase;
 
 class LiturgyApiFeatureTest extends TestCase
@@ -295,6 +296,65 @@ class LiturgyApiFeatureTest extends TestCase
             'liturgy_block_id' => $targetBlock->id,
             'sortable' => 0,
         ]);
+    }
+
+    /**
+     * Allow a user with service editing permission to import template blocks.
+     */
+    public function test_user_with_service_edit_permission_can_import_template_blocks(): void
+    {
+        Permission::findOrCreate('gd-bearbeiten', 'web');
+        $user = User::factory()->create();
+        $user->givePermissionTo('gd-bearbeiten');
+
+        $service = Service::factory()->create();
+        $service->pastors()->attach($user->id, ['category' => 'P']);
+        $template = Service::factory()->create(['date' => '1978-03-05 00:00:00']);
+        $sourceBlock = Block::create([
+            'title' => 'Vorlagenblock',
+            'service_id' => $template->id,
+            'sortable' => 1,
+        ]);
+        Item::create([
+            'title' => 'Vorlagenelement',
+            'liturgy_block_id' => $sourceBlock->id,
+            'sortable' => 1,
+            'data_type' => 'song',
+        ]);
+
+        $response = $this->actingAs($user, 'api')
+            ->postJson(route('api.liturgy.tree.import', [$service, $template]));
+
+        $response->assertOk();
+        $this->assertDatabaseHas('liturgy_blocks', [
+            'title' => 'Vorlagenblock',
+            'service_id' => $service->id,
+        ]);
+        $importedBlock = Block::query()
+            ->where('service_id', $service->id)
+            ->where('title', 'Vorlagenblock')
+            ->firstOrFail();
+        $this->assertDatabaseHas('liturgy_items', [
+            'title' => 'Vorlagenelement',
+            'liturgy_block_id' => $importedBlock->id,
+        ]);
+    }
+
+    /**
+     * Keep template imports restricted to users with service editing permission.
+     */
+    public function test_user_without_service_edit_permission_cannot_import_template_blocks(): void
+    {
+        $user = User::factory()->create();
+        $service = Service::factory()->create();
+        $service->pastors()->attach($user->id, ['category' => 'P']);
+        $template = Service::factory()->create(['date' => '1978-03-05 00:00:00']);
+
+        $response = $this->actingAs($user, 'api')
+            ->postJson(route('api.liturgy.tree.import', [$service, $template]));
+
+        $response->assertForbidden();
+        $this->assertDatabaseCount('liturgy_blocks', 0);
     }
 
     /**

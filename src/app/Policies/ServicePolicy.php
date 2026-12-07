@@ -35,7 +35,6 @@ use App\Models\Service;
 use App\Providers\AuthServiceProvider;
 use App\Services\RoleService;
 use Illuminate\Auth\Access\HandlesAuthorization;
-use Illuminate\Database\Eloquent\Builder;
 
 /**
  * Class ServicePolicy
@@ -93,7 +92,7 @@ class ServicePolicy
      */
     public function update(User $user, Service $service)
     {
-        if ($service->isTemplate() instanceof Builder) {
+        if ($service->is_template) {
             return $user->hasPermissionTo('gd-bearbeiten');
         }
         $service->load('pastors');
