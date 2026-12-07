@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [2026.24.1](https://github.com/pfarr-tools/pfarrplaner/compare/v2026.24.0...v2026.24.1) (2026-12-07)
+
+
+### Bug Fixes
+
+* **passkeys:** Passkey-Verwaltung im Benutzereditor ergänzen. Fixes [#395](https://github.com/pfarr-tools/pfarrplaner/issues/395) ([6bebe8c](https://github.com/pfarr-tools/pfarrplaner/commit/6bebe8cc27f6606856109b01ec60524fb8685610))
+* PoolEditor und Vorlagenimport korrekt berechtigen. ([2f5de13](https://github.com/pfarr-tools/pfarrplaner/commit/2f5de135192728763b4ab8e7b8ebbb2c65e21ce1)), closes [#398](https://github.com/pfarr-tools/pfarrplaner/issues/398) [#399](https://github.com/pfarr-tools/pfarrplaner/issues/399)
+* **updater:** Rollen und Berechtigungen nach Migrationen abgleichen. ([3f04b7e](https://github.com/pfarr-tools/pfarrplaner/commit/3f04b7e6b651b9e01ee0f7210cc382e39b0614e8)), closes [#392](https://github.com/pfarr-tools/pfarrplaner/issues/392)
+* **user:** Startseite im UserEditor korrekt laden und speichern. ([1569bcf](https://github.com/pfarr-tools/pfarrplaner/commit/1569bcfdaf3f3931847c31535a1cb16259390bb0)), closes [#393](https://github.com/pfarr-tools/pfarrplaner/issues/393)
+
 ## [2026.24.0](https://github.com/pfarr-tools/pfarrplaner/compare/v2026.23.1...v2026.24.0) (2026-12-06)
 
 
