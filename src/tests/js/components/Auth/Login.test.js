@@ -47,12 +47,17 @@ describe('Login', () => {
         const emailLink = wrapper.find('[data-testid="email-login-link"]')
 
         expect(email.exists()).toBe(true)
-        expect(wrapper.text()).toContain('Melde dich einfach und sicher mit einem Passkey an.')
+        expect(wrapper.text()).toContain(
+            'Melde dich einfach und sicher mit einem Passkey an. Dafür muss zuerst ein Passkey eingerichtet sein.',
+        )
         expect(passkey.text()).toContain('Mit Passkey anmelden')
         expect(passkey.find('.fa-fingerprint').exists()).toBe(true)
         expect(emailLink.text()).toContain('Anmeldelink per E-Mail erhalten')
         expect(emailLink.find('.fa-envelope').exists()).toBe(true)
         expect(wrapper.text()).toContain('oder')
+        expect(wrapper.find('[data-testid="login-options-separator"]').classes()).toContain(
+            'fs-4',
+        )
         expect(
             passkey.element.compareDocumentPosition(email.element) &
                 Node.DOCUMENT_POSITION_FOLLOWING,
@@ -65,7 +70,21 @@ describe('Login', () => {
         expect(wrapper.find('[name="password"]').exists()).toBe(false)
         expect(wrapper.find('[data-testid="forgot-password"]').exists()).toBe(false)
         expect(passkey.attributes('disabled')).toBeUndefined()
+        expect(passkey.classes()).toContain('btn-primary')
+        expect(emailLink.classes()).toContain('btn-outline-primary')
         wrapper.unmount()
+    })
+
+    it('prioritizes email and disables passkey login when an email address is entered', async () => {
+        const wrapper = mountLogin()
+        await wrapper.find('[name="email"]').setValue('person@example.org')
+
+        const passkey = wrapper.find('[data-testid="passkey-login"]')
+        const emailLink = wrapper.find('[data-testid="email-login-link"]')
+
+        expect(passkey.attributes('disabled')).toBeDefined()
+        expect(passkey.classes()).toContain('btn-outline-primary')
+        expect(emailLink.classes()).toContain('btn-primary')
     })
 
     it('shows server flash status and validation errors after returning to login', () => {
@@ -107,7 +126,6 @@ describe('Login', () => {
     it('starts passkey login without exposing a password flow', async () => {
         const verify = vi.spyOn(Passkeys, 'verify').mockResolvedValue({})
         const wrapper = mountLogin()
-        await wrapper.find('[name="email"]').setValue('person@example.org')
         await wrapper.find('[data-testid="passkey-login"]').trigger('click')
 
         expect(verify).toHaveBeenCalledOnce()
