@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [2026.24.3](https://github.com/pfarr-tools/pfarrplaner/compare/v2026.24.2...v2026.24.3) (2026-12-08)
+
+
+### Features
+
+* **backup:** Backup-Übersicht im Admin-Reiter ergänzen ([b1bcf10](https://github.com/pfarr-tools/pfarrplaner/commit/b1bcf10b21ec73dcb7a67277b77829c70b61fddc)), closes [#396](https://github.com/pfarr-tools/pfarrplaner/issues/396)
+
 ### [2026.24.2](https://github.com/pfarr-tools/pfarrplaner/compare/v2026.24.1...v2026.24.2) (2026-12-07)
 
 
