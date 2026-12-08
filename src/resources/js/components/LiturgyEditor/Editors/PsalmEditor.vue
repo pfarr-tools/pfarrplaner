@@ -39,7 +39,7 @@
             <FormSelectize
                 name="psalm"
                 label="Psalm"
-                :value="selectedPsalm"
+                :model-value="selectedPsalm"
                 :options="psalms"
                 :settings="{ searchField: ['name'] }"
                 @input="handlePsalmSelection"
@@ -189,10 +189,7 @@ export default {
             reference: '',
         }
 
-        const editedElement = {
-            ...this.element,
-            data: { ...this.element.data },
-        }
+        const editedElement = this.element
         if (editedElement.data.psalm === undefined || editedElement.data.psalm === null) {
             editedElement.data.psalm = emptyPsalm
         }

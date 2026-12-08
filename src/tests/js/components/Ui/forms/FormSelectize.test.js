@@ -26,6 +26,24 @@ const MultiselectStub = {
 const stubs = { Multiselect: MultiselectStub }
 
 describe('FormSelectize', () => {
+    it('uses the legacy value prop when modelValue is omitted', () => {
+        const w = mount(FormSelectize, {
+            props: { name: 'test', value: 7 },
+            global: { stubs },
+        })
+
+        expect(w.vm.myValue).toBe(7)
+    })
+
+    it('prefers modelValue when both value props are provided', () => {
+        const w = mount(FormSelectize, {
+            props: { name: 'test', value: 7, modelValue: 9 },
+            global: { stubs },
+        })
+
+        expect(w.vm.myValue).toBe(9)
+    })
+
     it('resolvedOptions uses options prop when non-empty', () => {
         const w = mount(FormSelectize, {
             props: { name: 'test', options: [{ id: 1, name: 'A' }] },

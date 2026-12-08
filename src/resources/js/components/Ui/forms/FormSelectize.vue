@@ -153,7 +153,7 @@ export default {
         },
         modelValue: {
             type: null,
-            default: null,
+            default: undefined,
         },
         items: {
             /** @type { import('vue').PropType<unknown[]> } */
