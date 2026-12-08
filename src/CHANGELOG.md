@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [2026.24.5](https://github.com/pfarr-tools/pfarrplaner/compare/v2026.24.4...v2026.24.5) (2026-12-08)
+
+
+### Bug Fixes
+
+* **attachments:** Datei-Uploads ohne Zuschnitt unterstützen. ([7335144](https://github.com/pfarr-tools/pfarrplaner/commit/73351447c3d49c75950fea33acb93379b4d703f0)), closes [#406](https://github.com/pfarr-tools/pfarrplaner/issues/406)
+
 ### [2026.24.4](https://github.com/pfarr-tools/pfarrplaner/compare/v2026.24.3...v2026.24.4) (2026-12-08)
 
 
