@@ -106,6 +106,35 @@ class AttachmentFeatureTest extends TestCase
         );
     }
 
+    /** Ein einzelner Upload ohne Zuschnittfeld wird ohne Ersetzung gespeichert. */
+    public function test_single_upload_without_cut_is_stored_without_replacing_existing_attachments(): void
+    {
+        $city = City::factory()->create();
+        $service = Service::factory()->create(['city_id' => $city->id]);
+        $existing = Attachment::factory()->create([
+            'attachable_id' => $service->id,
+            'attachable_type' => Service::class,
+            'title' => 'Bestehende Datei',
+            'cut' => null,
+            'file' => 'attachments/existing.pdf',
+        ]);
+        Storage::put($existing->file, 'existing');
+
+        $response = $this->actingAs($this->user)
+            ->post(route('service.attach', $service->slug), [
+                'attachments' => [UploadedFile::fake()->create('new.pdf', 10, 'application/pdf')],
+                'attachment_text' => ['Neue Datei'],
+            ]);
+
+        $response->assertOk();
+        $attachments = $service->fresh()?->attachments;
+        $this->assertNotNull($attachments);
+        $this->assertCount(2, $attachments);
+        $this->assertSame(['Bestehende Datei', 'Neue Datei'], $attachments->pluck('title')->sort()->values()->all());
+        $this->assertSame([null, null], $attachments->pluck('cut')->all());
+        $this->assertTrue(Storage::exists('attachments/existing.pdf'));
+    }
+
     public function test_single_upload_to_an_existing_cut_replaces_that_cut(): void
     {
         $city = City::factory()->create();

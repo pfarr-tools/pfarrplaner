@@ -59,9 +59,9 @@ trait HandlesAttachmentsTrait
             if (! is_array($descriptions)) {
                 $descriptions = is_scalar($descriptions) ? [$descriptions] : [];
             }
-            /** @var string $cut */
+            /** @var string|null $cut Zuschnittkennung, sofern der Upload einem Zuschnitt zugeordnet ist. */
             $cut = $request->input('cut');
-            if (count($files) === 1 && $cut !== '') {
+            if (count($files) === 1 && is_string($cut) && $cut !== '') {
                 $this->replaceAttachmentCut($object, $cut);
             }
             foreach ($files as $key => $file) {
