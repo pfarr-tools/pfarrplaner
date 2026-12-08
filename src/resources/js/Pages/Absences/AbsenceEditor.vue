@@ -196,6 +196,13 @@
                     @tab="switchTab"
                 />
                 <TabHeader
+                    id="funerals"
+                    :active-tab="myActiveTab"
+                    title="Beerdigungen"
+                    :switch-handler="true"
+                    @tab="switchTab"
+                />
+                <TabHeader
                     id="attachments"
                     :active-tab="myActiveTab"
                     title="Dateien"
@@ -342,6 +349,26 @@
             </Tab>
 
             <Tab
+                id="funerals"
+                :active-tab="myActiveTab"
+            >
+                <p>
+                    Während Ihrer Abwesenheit können Poolmaster:innen bereits Beerdigungsanfragen
+                    für die Zeit nach Ihrer Rückkehr erhalten. Geben Sie hier an, wann Sie in den
+                    ersten 14 Tagen nach Ihrer Abwesenheit Beerdigungen übernehmen können.
+                </p>
+                <p class="text-muted small">
+                    Automatisch erkannte Abwesenheiten und Gottesdienste werden gesondert angezeigt
+                    und ändern diese manuelle Einstellung nicht.
+                </p>
+                <FuneralAvailabilityCalendar
+                    v-model="typedForm().funeral_availability"
+                    :restrictions="typedForm().funeral_restrictions ?? {}"
+                    :editable="mayEdit"
+                />
+            </Tab>
+
+            <Tab
                 id="attachments"
                 :active-tab="myActiveTab"
             >
@@ -383,7 +410,11 @@ import PeopleSelect from '../../components/Ui/elements/PeopleSelect.vue'
 import FormSelectize from '../../components/Ui/forms/FormSelectize.vue'
 import AttachmentList from '../../components/Ui/elements/AttachmentList.vue'
 import SaveButton from '../../components/Ui/buttons/SaveButton.vue'
-import { serializePlannerDateToUtc } from '../../helpers/plannerDates'
+import {
+    serializePlannerDateToBerlinDateString,
+    serializePlannerDateToUtc,
+} from '../../helpers/plannerDates'
+import FuneralAvailabilityCalendar from '../../components/FuneralAvailabilityCalendar.vue'
 
 /** @typedef {{ name: string }} AbsenceUserName */
 
@@ -412,12 +443,40 @@ import { serializePlannerDateToUtc } from '../../helpers/plannerDates'
  *   sick_days?: boolean,
  *   internal_notes?: string | null,
  *   replacement_notes?: string | null,
+ *   funeral_availability: Array<{date: string, morning: boolean, local_standard: boolean, afternoon: boolean}>,
+ *   funeral_restrictions?: Record<string, Array<'absence'|'existing_service'>>,
  *   from?: string | Date | null,
  *   to?: string | Date | null,
  *   replacements: AbsenceReplacement[],
  *   attachments: import('../../components/Ui/elements/attachmentTypes').AttachmentRecord[]
  * }} AbsenceFormRecord
  */
+
+/**
+ * Erzeugt Standardwerte für die 14 Kalendertage nach dem Abwesenheitsende.
+ *
+ * @param {unknown} endDate Letzter Abwesenheitstag.
+ * @returns {AbsenceFormRecord['funeral_availability']} Tage ohne Sonntage.
+ */
+function buildDefaultFuneralAvailability(endDate) {
+    const end = serializePlannerDateToBerlinDateString(endDate)
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(end)) return []
+
+    const date = new Date(`${end}T00:00:00Z`)
+    const days = []
+    for (let offset = 1; offset <= 14; offset++) {
+        const next = new Date(date)
+        next.setUTCDate(next.getUTCDate() + offset)
+        if (next.getUTCDay() === 0) continue
+        days.push({
+            date: next.toISOString().slice(0, 10),
+            morning: true,
+            local_standard: true,
+            afternoon: true,
+        })
+    }
+    return days
+}
 
 export default {
     name: 'AbsenceEditor',
@@ -439,6 +498,7 @@ export default {
         FormTextarea,
         DateRangeInput,
         SaveButton,
+        FuneralAvailabilityCalendar,
     },
 
     props: {
@@ -481,6 +541,11 @@ export default {
                 /** @type {import('@inertiajs/core').FormDataType<AbsenceReplacement>[] & AbsenceReplacement[]} */ (
                     absence.replacements ?? []
                 ),
+            funeral_availability: /** @type {AbsenceFormRecord['funeral_availability']} */ (
+                Array.isArray(absence.funeral_availability)
+                    ? absence.funeral_availability
+                    : buildDefaultFuneralAvailability(absence.to)
+            ),
             attachments:
                 /** @type {import('../../components/Ui/elements/attachmentTypes').AttachmentRecord[]} */ (
                     absence.attachments ?? []
@@ -565,6 +630,7 @@ export default {
             set([from, to]) {
                 this.typedForm().from = from ? this.serializePlannerDate(from) : null
                 this.typedForm().to = to ? this.serializePlannerDate(to, true) : null
+                this.synchronizeFuneralAvailabilityRange?.()
             },
         },
 
@@ -601,6 +667,29 @@ export default {
          */
         serializePlannerDate(value, endOfDay = false) {
             return serializePlannerDateToUtc(value, { endOfDay })
+        },
+        /**
+         * Erzeugt die Standardverfügbarkeit der 14 Kalendertage nach dem Abwesenheitsende.
+         *
+         * @param {unknown} endDate Letzter Abwesenheitstag.
+         * @returns {AbsenceFormRecord['funeral_availability']} Standardwerte ohne Sonntage.
+         */
+        defaultFuneralAvailability(endDate) {
+            return buildDefaultFuneralAvailability(endDate)
+        },
+        /**
+         * Erhält manuelle Werte für enthaltene Tage und ergänzt den neuen Zeitraum.
+         *
+         * @returns {void}
+         */
+        synchronizeFuneralAvailabilityRange() {
+            const dates = this.defaultFuneralAvailability(this.typedForm().to)
+            const existing = new Map(
+                this.typedForm().funeral_availability.map((entry) => [entry.date, entry]),
+            )
+            this.typedForm().funeral_availability = dates.map(
+                (entry) => existing.get(entry.date) ?? entry,
+            )
         },
         /**
          * Erzeugt den Hinweistext für noch ausstehende Prüfungen.

@@ -91,6 +91,11 @@ class AbsenceRequest extends FormRequest
             'workflow_status' => 'int|in:'.Absence::STATUS_NEW,
             'sick_days' => 'nullable|bool',
             'internal_notes' => 'nullable|string',
+            'funeral_availability' => 'sometimes|array',
+            'funeral_availability.*.date' => 'required_with:funeral_availability|date_format:Y-m-d',
+            'funeral_availability.*.morning' => 'required_with:funeral_availability|boolean',
+            'funeral_availability.*.local_standard' => 'required_with:funeral_availability|boolean',
+            'funeral_availability.*.afternoon' => 'required_with:funeral_availability|boolean',
         ];
         if ($this->route()?->getName() === 'absence.store') {
             $rules['user_id'] = 'required|exists:users,id';

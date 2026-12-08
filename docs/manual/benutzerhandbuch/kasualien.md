@@ -436,6 +436,10 @@ Wenn Sie Poolmaster:in sind, erscheint nach Auswahl eines Datums zusätzlich ein
 - **Abwesenheiten**: Urlaub oder andere Abwesenheiten aus dem [Urlaubsplan](urlaubsplan.md).
 - **Übernehmen**: Trägt diese Person in das Feld **Pfarrer:in** ein.
 
+Der Assistent zeigt nur aktive Poolmaster-Dienste, die zur ausgewählten Gemeinde gehören. Nicht verfügbare Personen bleiben sichtbar und werden mit dem Konfliktgrund markiert; eine bewusste manuelle Einteilung ist weiterhin möglich. Nach dem Ende des Poolmaster-Dienstes zeigt der Kalender nur Tage, die sowohl im 14-Tage-Planungshorizont als auch im Verfügbarkeitszeitraum nach einer Abwesenheit liegen. Dabei wird keine Uhrzeit vorgeschlagen. Wenn kein passender Zeitraum vorliegt oder der Planungshorizont überschritten ist, wenden Sie sich für die Terminabsprache direkt an die zuständige Pfarrer:in.
+
+Die gleiche Verfügbarkeitsprüfung steht im Reiter **Beteiligte** des Gottesdiensteditors für bestehende Beerdigungen zur Verfügung. Die ausgewählte Person wird erst mit dem Gottesdienst gespeichert und erhält bei einer neuen Einteilung eine E-Mail.
+
 Nach **Erstellen** öffnet sich der Beerdigungseditor.
 
 ### Beerdigungseditor

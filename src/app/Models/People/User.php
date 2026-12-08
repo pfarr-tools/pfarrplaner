@@ -72,6 +72,7 @@ use Spatie\Permission\Traits\HasRoles;
  * Class User
  *
  * @property string|null $canEditFields Comma-separated editable field names.
+ * @property int<0, max> $id
  * @property bool $canEdit Whether the viewing user may edit this user.
  * @property Collection<int, User> $duplicates Potential duplicate accounts.
  * @property string $fullNameText Display name for duplicate lists.

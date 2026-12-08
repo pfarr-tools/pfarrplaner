@@ -42,9 +42,11 @@ use App\Models\Leave\Replacement;
 use App\Models\People\User;
 use App\Models\Service;
 use App\Services\CalendarService;
+use App\Services\FuneralAvailabilityService;
 use App\Support\SafeRedirectDestination;
 use App\Traits\HandlesAttachmentsTrait;
 use Carbon\Carbon;
+use Closure;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -158,12 +160,23 @@ class AbsenceController extends Controller
      */
     public function store(AbsenceRequest $request)
     {
-        $absence = Absence::create($request->validated());
         $user = $request->user();
         abort_unless($user instanceof User, 403);
+        $validated = $request->validated();
+        /** @var list<array{date: string, morning: bool, local_standard: bool, afternoon: bool}>|null $configuration */
+        $configuration = $validated['funeral_availability'] ?? null;
+        unset($validated['funeral_availability']);
         /** @var array<int|string, mixed> $replacements */
         $replacements = $request->input('replacements') ?: [];
-        $absence->setupReplacements($user, $replacements);
+        $absence = $this->absenceTransaction(function () use ($validated, $configuration, $user, $replacements): Absence {
+            $absence = Absence::create($validated);
+            $absence->setupReplacements($user, $replacements);
+            if (is_array($configuration)) {
+                app(FuneralAvailabilityService::class)->synchronizeForAbsence($absence, $configuration);
+            }
+
+            return $absence;
+        });
 
         event(new AbsenceUpdated($absence));
 
@@ -403,6 +416,14 @@ class AbsenceController extends Controller
         abort_unless($authUser instanceof User, 403);
 
         $absence->load(['replacements', 'checkedBy', 'approvedBy']);
+        $absence->setAttribute(
+            'funeral_availability',
+            app(FuneralAvailabilityService::class)->configurationForAbsence($absence)
+        );
+        $absence->setAttribute(
+            'funeral_restrictions',
+            app(FuneralAvailabilityService::class)->automaticRestrictionsForAbsence($absence)
+        );
         $absenceUser = $absence->user ?: User::findOrFail($absence->user_id);
         $absence->setRelation('user', $absenceUser);
         $absenceUser->load(['vacationAdmins', 'vacationApprovers', 'cities', 'pools']);
@@ -471,12 +492,21 @@ class AbsenceController extends Controller
      */
     public function update(AbsenceRequest $request, Absence $absence)
     {
-        $absence->update($request->validated());
         $user = $request->user();
         abort_unless($user instanceof User, 403);
+        $validated = $request->validated();
+        /** @var list<array{date: string, morning: bool, local_standard: bool, afternoon: bool}>|null $configuration */
+        $configuration = $validated['funeral_availability'] ?? null;
+        unset($validated['funeral_availability']);
         /** @var array<int|string, mixed> $replacements */
         $replacements = $request->input('replacements') ?: [];
-        $absence->setupReplacements($user, $replacements);
+        $this->absenceTransaction(function () use ($absence, $validated, $configuration, $user, $replacements): void {
+            $absence->update($validated);
+            $absence->setupReplacements($user, $replacements);
+            if (is_array($configuration)) {
+                app(FuneralAvailabilityService::class)->synchronizeForAbsence($absence, $configuration);
+            }
+        });
 
         event(new AbsenceUpdated($absence));
 
@@ -497,6 +527,22 @@ class AbsenceController extends Controller
             'absences.index',
             ['month' => $absence->from->format('m'), 'year' => $absence->from->format('Y')]
         );
+    }
+
+    /**
+     * Führt Änderungen an einer Abwesenheit atomar aus.
+     *
+     * @template TResult
+     *
+     * @param  Closure(): TResult  $callback  Transaktionsschritte.
+     *
+     * @param-immediately-invoked-callable $callback
+     *
+     * @return TResult Ergebnis der Transaktion.
+     */
+    private function absenceTransaction(Closure $callback): mixed
+    {
+        return DB::transaction($callback);
     }
 
     /**

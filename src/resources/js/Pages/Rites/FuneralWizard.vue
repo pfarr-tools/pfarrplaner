@@ -42,7 +42,7 @@
                 v-model="funeral.date"
                 :config="myDatePickerConfig"
                 iso-date
-                @input="checkPools"
+                @input="loadAvailabilityMembers"
             />
         </FormGroup>
         <FormSelectize
@@ -74,99 +74,117 @@
                 v-model="funeral.pastor"
                 :people="people"
                 :city="{ id: funeral.city }"
+                @update:model-value="loadAvailabilityMembers"
             />
         </FormGroup>
-        <div v-if="mastered.length">
+        <div v-if="selectedPastor">
+            <FuneralContactDetails :person="selectedPastor" />
+        </div>
+        <div
+            v-if="manualOverrideWarning"
+            class="alert alert-warning mt-3"
+            role="status"
+        >
+            {{ manualOverrideWarning }}
+        </div>
+        <div
+            v-if="pastorContext && !pastorContext.absent"
+            class="alert alert-info mt-3"
+            role="status"
+        >
+            Die zuständige Pfarrer:in ist derzeit nicht abwesend. Bitte verweisen Sie die
+            Bestatter:in zur Terminvereinbarung direkt an diese Person.
+        </div>
+        <div v-if="availabilityPools.length">
             <hr />
-            <div
-                v-for="masteredPool in mastered"
-                :key="masteredPool.pool.name"
+            <h3><span class="mdi mdi-pool" /> Poolmaster:innen-Verfügbarkeit</h3>
+            <p
+                v-if="availabilityPools.length === 1"
+                class="text-muted"
             >
-                <h3><span class="mdi mdi-pool" /> Pool "{{ masteredPool.pool.name }}"</h3>
-                <div class="text-sm text-muted">
-                    (Du bist Poolmaster:in von
-                    {{ moment(masteredPool.start).format('DD.MM.YYYY') }}
-                    bis {{ moment(masteredPool.end).format('DD.MM.YYYY') }})
-                </div>
-
-                <FakeTable
-                    v-if="Object.keys(poolUsers).length > 0"
-                    :key="'pools_' + poolsUpdated"
-                    :columns="[3, 4, 4, 1]"
-                    :headers="['Name', 'Vorhandene Dienste', 'Abwesenheiten', '']"
-                    collapsed-header="Anwesende Kolleg:innen"
+                Pool „{{ availabilityPool?.pool.name }}“, Dienst bis
+                {{ moment(availabilityPool?.end).format('DD.MM.YYYY') }}.
+            </p>
+            <FormGroup
+                v-else
+                label="Vertretungspool"
+            >
+                <select
+                    v-model="selectedPoolmasterId"
+                    class="form-select"
                 >
-                    <div
-                        v-for="(poolUser, userIndex) in masteredPool.pool.users"
-                        :key="'pool_user_' + userIndex"
+                    <option :value="null">Bitte Pool auswählen</option>
+                    <option
+                        v-for="pool in availabilityPools"
+                        :key="pool.id"
+                        :value="pool.id"
                     >
-                        <div
-                            v-if="!poolUsers[poolUser.id]?.absent"
-                            class="row mb-3 p-1"
-                            :class="{ 'stripe-odd': userIndex % 2 == 0 }"
-                        >
-                            <div class="col-md-3 font-bold">
-                                {{ poolUser.name }}
-                                <div
-                                    v-if="poolUser.phone"
-                                    class="text-sm"
-                                >
-                                    {{ poolUser.phone }}
-                                </div>
-                                <div
-                                    v-if="poolUser.email"
-                                    class="text-sm"
-                                >
-                                    <a :href="'mailto:' + poolUser.email">{{ poolUser.email }}</a>
-                                </div>
-                            </div>
-                            <div class="col-md-4">
-                                <div v-if="poolUsers[poolUser.id]?.services.length == 0">keine</div>
-                                <ul
-                                    v-else
-                                    class="text-sm"
-                                >
-                                    <li
-                                        v-for="service in poolUsers[poolUser.id]?.services"
-                                        :key="
-                                            service.date + service.titleText + service.locationText
-                                        "
-                                    >
-                                        {{ moment(service.date).format('DD.MM.YYYY, HH:mm') }} Uhr,
-                                        {{ service.locationText }}<br />
-                                        <b>{{ service.titleText }}</b>
-                                    </li>
-                                </ul>
-                            </div>
-                            <div class="col-md-4">
-                                <div v-if="poolUsers[poolUser.id]?.absences.length == 0">keine</div>
-                                <ul
-                                    v-else
-                                    class="text-sm"
-                                >
-                                    <li
-                                        v-for="absence in poolUsers[poolUser.id]?.absences"
-                                        :key="absence.from + absence.to + absence.reason"
-                                    >
-                                        {{ moment(absence.from).format('DD.MM.YYYY') }}-{{
-                                            moment(absence.to).format('DD.MM.YYYY')
-                                        }}<br />
-                                        <b>{{ absence.reason }}</b>
-                                    </li>
-                                </ul>
-                            </div>
-                            <div class="col-md-1">
-                                <button
-                                    class="btn btn-primary me-2"
-                                    @click="setPastor(poolUser)"
-                                >
-                                    Übernehmen
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-                </FakeTable>
+                        {{ pool.pool.name }}
+                    </option>
+                </select>
+            </FormGroup>
+            <p
+                v-if="!funeral.date"
+                class="alert alert-info"
+            >
+                Vorläufige Orientierung: Wählen Sie ein Datum, um die Verfügbarkeit für diesen Tag
+                zu prüfen.
+            </p>
+            <div
+                v-if="availabilityLoading"
+                class="text-muted"
+                role="status"
+            >
+                Verfügbarkeit wird geladen …
             </div>
+            <div
+                v-if="availabilityError"
+                class="alert alert-warning"
+                role="alert"
+            >
+                {{ availabilityError }} Die Beerdigung kann weiterhin manuell angelegt werden.
+            </div>
+            <div
+                v-if="pastorContext?.absent && afterDutyDirectContact"
+                class="alert alert-info"
+            >
+                Für die Zeit nach dem Poolmaster:innen-Dienst liegt keine passende
+                Beerdigungsverfügbarkeit vor. Bitte verweisen Sie die Bestatter:in zur
+                Terminvereinbarung direkt an die zuständige Pfarrer:in.
+            </div>
+            <div
+                v-if="outsideAfterDutyHorizon"
+                class="alert alert-info"
+            >
+                Dieser Termin liegt mehr als 14 Kalendertage nach dem Ende Ihres Dienstes. Bitte
+                verweisen Sie die Bestatter:in zur Terminvereinbarung direkt an die zuständige
+                Pfarrer:in.
+            </div>
+            <div
+                v-if="pastorContext?.absent && afterDutyDays.length"
+                class="mb-3"
+            >
+                <h4>Beerdigungsverfügbarkeit nach der Abwesenheit</h4>
+                <p class="text-muted">
+                    Ende der Abwesenheit:
+                    {{ moment(pastorContext.absence_end).format('DD.MM.YYYY') }}. Wählen Sie ein
+                    verfügbares Datum; eine Uhrzeit wird nicht festgelegt.
+                </p>
+                <FuneralAvailabilityCalendar
+                    :model-value="afterDutyDays"
+                    :restrictions="afterDutyRestrictions"
+                    @select-date="selectAvailabilityDate"
+                />
+            </div>
+            <FuneralAvailabilityOverview
+                v-if="
+                    availabilityMembers.length &&
+                    (!selectedPastor || pastorContext?.absent) &&
+                    !afterDutyDate
+                "
+                :members="availabilityMembers"
+                @select="setPastor"
+            />
         </div>
     </admin-layout>
 </template>
@@ -177,11 +195,31 @@ import FormGroup from '../../components/Ui/forms/FormGroup.vue'
 import LocationSelect from '../../components/Ui/elements/LocationSelect.vue'
 import FormInput from '../../components/Ui/forms/FormInput.vue'
 import PeopleSelect from '../../components/Ui/elements/PeopleSelect.vue'
-import FakeTable from '../../components/Ui/FakeTable.vue'
+import FuneralContactDetails from '../../components/FuneralContactDetails.vue'
+import FuneralAvailabilityCalendar from '../../components/FuneralAvailabilityCalendar.vue'
+import FuneralAvailabilityOverview from '../../components/FuneralAvailabilityOverview.vue'
+import { resolveApiClient } from '../../components/Ui/apiClient'
+
+/** @typedef {{id: number|string, name: string, phone?: string|null, email?: string|null, data?: FuneralPerson, available?: boolean}} FuneralPerson */
+/** @typedef {{id: number, start: string, end: string, pool: {id: number, name: string}}} AvailabilityPoolmaster */
+/** @typedef {{id: number, name: string, phone: string|null, email: string|null, status: string, available: boolean, reasons: Array<'absence'|'existing_service'|'manual_unavailability'>, time_windows: {morning: boolean, local_standard: boolean, afternoon: boolean}}} AvailabilityMember */
+/** @typedef {{date: string, morning: boolean, local_standard: boolean, afternoon: boolean, reasons?: Array<'absence'|'existing_service'|'manual_unavailability'>}} AvailabilityDay */
+/** @typedef {'absence'|'existing_service'|'manual_unavailability'} AvailabilityRestriction */
+/** @typedef {{absent: boolean, absence_end: string|null, pastor: FuneralPerson}} PastorAvailabilityContext */
+/** @typedef {{date: string|null, city: number|string|null, location: number|null, name: string|null, pastor: FuneralPerson[], _poolmaster_assignment?: {poolmaster_id: number|null, assigned_user_id: number}|null}} FuneralWizardForm */
 
 export default {
     name: 'FuneralWizard',
-    components: { FakeTable, PeopleSelect, FormInput, LocationSelect, FormGroup, FormSelectize },
+    components: {
+        PeopleSelect,
+        FormInput,
+        LocationSelect,
+        FormGroup,
+        FormSelectize,
+        FuneralContactDetails,
+        FuneralAvailabilityCalendar,
+        FuneralAvailabilityOverview,
+    },
     props: {
         cities: {
             /** @type {import('vue').PropType<Array<Record<string, unknown>>>} */
@@ -194,17 +232,7 @@ export default {
             required: true,
         },
         people: {
-            /** @type {import('vue').PropType<Array<Record<string, unknown>>>} */
-            type: Array,
-            required: true,
-        },
-        user: {
-            /** @type {import('vue').PropType<{ id: number }>} */
-            type: Object,
-            required: true,
-        },
-        mastered: {
-            /** @type {import('vue').PropType<import('./Types/RiteTypes').MasteredPool[]>} */
+            /** @type {import('vue').PropType<FuneralPerson[]>} */
             type: Array,
             required: true,
         },
@@ -214,25 +242,39 @@ export default {
             /** @type {unknown} */ (this.$page.props)
         )
 
+        const funeral = /** @type {FuneralWizardForm} */ ({
+            date: null,
+            city: null,
+            location: null,
+            name: null,
+            pastor: [
+                /** @type {FuneralPerson} */ (/** @type {unknown} */ (pageProps.currentUser.data)),
+            ],
+            _poolmaster_assignment: null,
+        })
+
         return {
             myDatePickerConfig: {
                 format: 'DD.MM.YYYY HH:mm',
                 locale: 'de',
             },
-            funeral: {
-                date: null,
-                city: null,
-                location: /** @type {number | null} */ (null),
-                name: null,
-                pastor: /** @type {Array<Record<string, unknown>>} */ ([
-                    pageProps.currentUser.data,
-                ]),
-            },
+            funeral,
             poolsUpdated: 0,
             pastorUpdated: 0,
-            poolUsers: /** @type {import('./Types/RiteTypes').PoolUserInfo[]} */ ([]),
-            myCities: this.cities,
-            originalCities: [...this.cities],
+            availabilityPools: /** @type {AvailabilityPoolmaster[]} */ ([]),
+            selectedPoolmasterId: /** @type {number|null} */ (null),
+            availabilityMembers: /** @type {AvailabilityMember[]} */ ([]),
+            availabilityLoading: false,
+            pastorContextLoading: false,
+            pastorContext: /** @type {PastorAvailabilityContext|null} */ (null),
+            afterDutyDays: /** @type {AvailabilityDay[]} */ ([]),
+            afterDutyDirectContact: false,
+            manualOverrideWarning: '',
+            availabilityError: '',
+            poolRequestVersion: 0,
+            availabilityRequestVersion: 0,
+            pastorContextRequestVersion: 0,
+            afterDutyRequestVersion: 0,
         }
     },
     computed: {
@@ -246,6 +288,77 @@ export default {
                 /** @type {unknown} */ (this.$page.props)
             )
             return pageProps.labels
+        },
+        /**
+         * Liefert die regulär zuständige Pfarrer:in aus dem Auswahlfeld.
+         *
+         * @returns {FuneralPerson|null} Ausgewählte Person.
+         */
+        selectedPastor() {
+            const person = this.funeral.pastor?.[0]
+            if (!person) return null
+            return person.data ?? person
+        },
+        /**
+         * Liefert den für die ausgewählte Gemeinde gewählten aktiven Dienst.
+         *
+         * @returns {AvailabilityPoolmaster|null} Ausgewählter Poolmaster-Dienst.
+         */
+        availabilityPool() {
+            return (
+                this.availabilityPools.find(
+                    (pool) => Number(pool.id) === Number(this.selectedPoolmasterId),
+                ) ?? null
+            )
+        },
+        /**
+         * Prüft, ob der gewählte Termin nach dem aktiven Dienstende liegt.
+         *
+         * @returns {boolean} Termin nach Dienstende.
+         */
+        afterDutyDate() {
+            if (!this.funeral.date || !this.availabilityPool) return false
+            return String(this.funeral.date).slice(0, 10) > this.availabilityPool.end
+        },
+        /**
+         * Prüft, ob der gewählte Termin außerhalb des 14-Tage-Planungshorizonts liegt.
+         *
+         * @returns {boolean} Termin jenseits des Planungshorizonts.
+         */
+        outsideAfterDutyHorizon() {
+            if (!this.afterDutyDate || !this.availabilityPool) return false
+            const end = new Date(`${this.availabilityPool.end}T00:00:00Z`)
+            end.setUTCDate(end.getUTCDate() + 14)
+            return String(this.funeral.date).slice(0, 10) > end.toISOString().slice(0, 10)
+        },
+        /**
+         * Liefert automatische Gründe für die schreibgeschützte Verfügbarkeitsansicht.
+         *
+         * @returns {Record<string, AvailabilityRestriction[]>} Einschränkungen nach Datum.
+         */
+        afterDutyRestrictions() {
+            return /** @type {Record<string, AvailabilityRestriction[]>} */ (
+                Object.fromEntries(
+                    this.afterDutyDays
+                        .filter((day) => day.reasons?.length)
+                        .map((day) => [day.date, day.reasons]),
+                )
+            )
+        },
+    },
+    watch: {
+        'funeral.city'() {
+            this.loadAvailabilityPools()
+        },
+        'funeral.date'() {
+            this.loadAvailabilityMembers()
+        },
+        selectedPoolmasterId() {
+            this.loadAvailabilityMembers()
+            this.loadPastorContext()
+        },
+        selectedPastor() {
+            this.loadPastorContext()
         },
     },
     methods: {
@@ -272,35 +385,192 @@ export default {
             )
         },
         /**
-         * Lädt die Poolinformationen für den gewählten Termin.
+         * Lädt nur die für Gemeinde und aktuellen Dienst passenden Pools.
          *
-         * @param {string} date Datum im ISO-Format.
+         * @returns {Promise<void>} Abschluss der Poolabfrage.
+         */
+        async loadAvailabilityPools() {
+            const requestVersion = ++this.poolRequestVersion
+            this.availabilityRequestVersion++
+            this.pastorContextRequestVersion++
+            this.afterDutyRequestVersion++
+            this.availabilityPools = []
+            this.availabilityMembers = []
+            this.availabilityLoading = false
+            this.pastorContext = null
+            this.afterDutyDays = []
+            this.afterDutyDirectContact = false
+            this.selectedPoolmasterId = null
+            this.availabilityError = ''
+            if (!this.funeral.city) return
+
+            const api = resolveApiClient(this.$api)
+            try {
+                const response = await api.get(
+                    route('api.funeral-availability.pools', { city: this.funeral.city }),
+                )
+                if (requestVersion !== this.poolRequestVersion) return
+                this.availabilityPools = response.data.pools
+                if (this.availabilityPools.length === 1) {
+                    const solePool = this.availabilityPools[0]
+                    if (solePool) {
+                        this.selectedPoolmasterId = solePool.id
+                        this.loadPastorContext()
+                    }
+                }
+                this.poolsUpdated++
+            } catch {
+                if (requestVersion === this.poolRequestVersion) {
+                    this.availabilityError =
+                        'Die Poolmaster:innen-Verfügbarkeit konnte nicht geladen werden.'
+                }
+            }
+        },
+        /**
+         * Lädt tagesaktuelle Verfügbarkeit für den ausgewählten Pool.
+         *
+         * Ohne Datum wird der heutige Status als vorläufige Orientierung gezeigt.
+         *
+         * @returns {Promise<void>} Abschluss der Verfügbarkeitsabfrage.
+         */
+        async loadAvailabilityMembers() {
+            const requestVersion = ++this.availabilityRequestVersion
+            this.availabilityMembers = []
+            this.availabilityError = ''
+            this.availabilityLoading = false
+            if (!this.availabilityPool || !this.funeral.city) return
+
+            const selectedDate = this.funeral.date
+                ? String(this.funeral.date).substring(0, 10)
+                : this.todayBerlinDate()
+            this.availabilityLoading = true
+            const api = resolveApiClient(this.$api)
+            try {
+                const response = await api.get(
+                    route('api.funeral-availability.members', {
+                        poolmaster: this.selectedPoolmasterId,
+                        city: this.funeral.city,
+                        date: selectedDate,
+                    }),
+                )
+                if (requestVersion !== this.availabilityRequestVersion) return
+                this.availabilityMembers = response.data.users
+                this.poolsUpdated++
+            } catch {
+                if (requestVersion === this.availabilityRequestVersion) {
+                    this.availabilityError = 'Die Verfügbarkeitsabfrage ist fehlgeschlagen.'
+                }
+            } finally {
+                if (requestVersion === this.availabilityRequestVersion) {
+                    this.availabilityLoading = false
+                }
+            }
+        },
+        /**
+         * Prüft serverseitig, ob die regulär zuständige Pfarrer:in abwesend ist.
+         *
+         * @returns {Promise<void>} Abschluss der Kontextabfrage.
+         */
+        async loadPastorContext() {
+            const requestVersion = ++this.pastorContextRequestVersion
+            this.afterDutyRequestVersion++
+            this.pastorContext = null
+            this.afterDutyDays = []
+            this.afterDutyDirectContact = false
+            if (!this.availabilityPool || !this.funeral.city || !this.selectedPastor?.id) return
+
+            this.pastorContextLoading = true
+            const api = resolveApiClient(this.$api)
+            try {
+                const response = await api.get(
+                    route('api.funeral-availability.pastor-context', {
+                        poolmaster: this.selectedPoolmasterId,
+                        city: this.funeral.city,
+                        pastor: this.selectedPastor.id,
+                    }),
+                )
+                if (requestVersion !== this.pastorContextRequestVersion) return
+                this.pastorContext = response.data
+                if (response.data.absent) await this.loadAfterDutyAvailability()
+            } catch {
+                if (requestVersion === this.pastorContextRequestVersion) {
+                    this.availabilityError =
+                        'Der Abwesenheitsstatus der zuständigen Pfarrer:in konnte nicht geprüft werden.'
+                }
+            } finally {
+                if (requestVersion === this.pastorContextRequestVersion) {
+                    this.pastorContextLoading = false
+                }
+            }
+        },
+        /**
+         * Lädt die Schnittmenge aus Diensthorizont und Verfügbarkeit nach Abwesenheit.
+         *
+         * @returns {Promise<void>} Abschluss der Kalenderabfrage.
+         */
+        async loadAfterDutyAvailability() {
+            const requestVersion = ++this.afterDutyRequestVersion
+            this.afterDutyDays = []
+            this.afterDutyDirectContact = false
+            const api = resolveApiClient(this.$api)
+            const pastor = this.selectedPastor
+            if (!pastor || !this.availabilityPool || !this.funeral.city) return
+            try {
+                const response = await api.get(
+                    route('api.funeral-availability.after-duty', {
+                        poolmaster: this.selectedPoolmasterId,
+                        city: this.funeral.city,
+                        pastor: pastor.id,
+                    }),
+                )
+                if (requestVersion !== this.afterDutyRequestVersion) return
+                this.afterDutyDays = response.data.days
+                this.afterDutyDirectContact = response.data.direct_contact_required
+            } catch {
+                if (requestVersion === this.afterDutyRequestVersion) {
+                    this.availabilityError =
+                        'Die Beerdigungsverfügbarkeit nach der Abwesenheit konnte nicht geladen werden.'
+                }
+            }
+        },
+        /**
+         * Übernimmt ein verfügbares Datum ohne eine Uhrzeit vorzugeben.
+         *
+         * @param {string} date ISO-Kalendertag.
          * @returns {void}
          */
-        checkPools(date) {
-            console.log('checkPools', date)
-            const api = /** @type {import('../Inputs/Types/PageTypes').ApiComponent} */ (
-                /** @type {unknown} */ (this)
-            ).$api()
-
-            api.get(
-                route('api.pools.mastered', {
-                    user: this.user.id,
-                    date: date.substring(0, 10),
-                }),
-            ).then((response) => {
-                this.poolUsers = response.data.users
-                this.poolsUpdated++
-            })
+        selectAvailabilityDate(date) {
+            this.funeral.date = date
+        },
+        /**
+         * Liefert das heutige Datum in der für Pfarrplaner maßgeblichen Zeitzone.
+         *
+         * @returns {string} Berliner ISO-Datum.
+         */
+        todayBerlinDate() {
+            return new Intl.DateTimeFormat('sv-SE', {
+                timeZone: 'Europe/Berlin',
+                year: 'numeric',
+                month: '2-digit',
+                day: '2-digit',
+            }).format(new Date())
         },
         /**
          * Übernimmt eine Person als Pfarrer:in.
          *
-         * @param {Record<string, unknown>} user Ausgewählte Person.
+         * @param {FuneralPerson} user Ausgewählte Person.
          * @returns {void}
          */
         setPastor(user) {
             this.funeral.pastor = [user]
+            this.funeral._poolmaster_assignment = {
+                poolmaster_id: this.selectedPoolmasterId,
+                assigned_user_id: Number(user.id),
+            }
+            this.manualOverrideWarning =
+                user.available === false
+                    ? 'Die ausgewählte Pfarrer:in ist für diesen Termin als nicht verfügbar markiert. Die manuelle Einteilung bleibt möglich.'
+                    : ''
             this.pastorUpdated++
         },
     },

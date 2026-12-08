@@ -33,6 +33,7 @@ namespace App\Http\Controllers;
 use App\Contracts\Funeral\CreatesFunerals;
 use App\Documents\PDF;
 use App\Liturgy\PronounSets\PronounSets;
+use App\Mail\FuneralPoolmasterAssignment;
 use App\Models\Attachment;
 use App\Models\Leave\Poolmaster;
 use App\Models\Location;
@@ -40,6 +41,7 @@ use App\Models\People\User;
 use App\Models\Places\City;
 use App\Models\Rites\Funeral;
 use App\Models\Service;
+use App\Services\FuneralAvailabilityService;
 use App\Traits\HandlesAttachmentsTrait;
 use Carbon\Carbon;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -52,6 +54,7 @@ use Illuminate\Http\Response;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\View;
 use Inertia\Inertia;
@@ -130,16 +133,10 @@ class FuneralController extends AbstractCRUDController
         $user = Auth::user();
         abort_unless($user instanceof User, 401);
         $cities = $this->getWritableFuneralCities($user);
-        $mastered = Poolmaster::with(['pool', 'pool.users', 'pool.cities'])
-            ->where('user_id', $user->id)
-            ->where('start', '<=', now()->startOfDay())
-            ->where('end', '>=', now()->endOfDay())
-            ->get();
-
         $locations = Location::inCities($cities->pluck('id'))->get();
         $people = User::visibleFor($user)->get();
 
-        return Inertia::render('Rites/FuneralWizard', compact('cities', 'locations', 'people', 'user', 'mastered'));
+        return Inertia::render('Rites/FuneralWizard', compact('cities', 'locations', 'people'));
     }
 
     /**
@@ -184,6 +181,48 @@ class FuneralController extends AbstractCRUDController
 
         $city = City::query()->whereKey($data['city'])->firstOrFail();
         abort_unless($this->getWritableFuneralCities($user)->pluck('id')->contains($city->id), 403);
+        $poolmasterAssignment = $request->input('_poolmaster_assignment');
+        $assignedPastor = null;
+        $assignmentConflict = false;
+        if (is_array($poolmasterAssignment)) {
+            $assignment = validator($poolmasterAssignment, [
+                'poolmaster_id' => 'required|integer|exists:poolmasters,id',
+                'assigned_user_id' => 'required|integer|exists:users,id',
+            ])->validate();
+            $poolmaster = Poolmaster::query()->with('pool.cities')->whereKey($assignment['poolmaster_id'])->firstOrFail();
+            $assignedPastor = User::query()->whereKey($assignment['assigned_user_id'])->firstOrFail();
+            /** @var list<int|string|array{id: int|string}|null>|int|string|null $pastorInput */
+            $pastorInput = $data['pastor'];
+            $pastors = is_array($pastorInput) ? $pastorInput : [$pastorInput];
+            $pastorIds = [];
+            foreach ($pastors as $pastor) {
+                $id = is_array($pastor) ? ($pastor['id'] ?? null) : $pastor;
+                if ((is_int($id) || is_string($id)) && is_numeric($id)) {
+                    $pastorIds[] = (int) $id;
+                }
+            }
+            $today = now('Europe/Berlin')->toDateString();
+            $serviceDate = $date->copy()->setTimezone('Europe/Berlin')->toDateString();
+            $poolmasterDateRange = $poolmaster->start->toDateString() <= $serviceDate
+                && ($poolmaster->end->toDateString() >= $serviceDate
+                    || in_array($serviceDate, app(FuneralAvailabilityService::class)->selectableDatesAfter($poolmaster->end), true));
+            abort_unless(
+                $poolmaster->user_id === $user->id
+                && $poolmaster->start->toDateString() <= $today
+                && $poolmaster->end->toDateString() >= $today
+                && $poolmaster->pool !== null
+                && $poolmaster->pool->cities->contains('id', $city->id)
+                && $poolmaster->pool->poolmasters()->whereKey($assignedPastor->id)->exists()
+                && $poolmasterDateRange
+                && in_array($assignedPastor->id, $pastorIds, true),
+                422,
+            );
+            $availability = app(FuneralAvailabilityService::class)->availabilityForUsers(
+                new Collection([$assignedPastor]),
+                $serviceDate,
+            )[0] ?? null;
+            $assignmentConflict = ! ($availability['available'] ?? false);
+        }
 
         $location = $specialLocation = null;
         if ((! is_numeric($data['location'])) || (Location::find($data['location']) === null)) {
@@ -251,8 +290,20 @@ class FuneralController extends AbstractCRUDController
                 'buried_name' => $data['name'],
             ]
         );
+        if ($assignedPastor !== null) {
+            Mail::to($assignedPastor)->queue(new FuneralPoolmasterAssignment(
+                $service,
+                $assignedPastor,
+                $user->fullName(),
+            ));
+        }
 
-        return redirect()->route('funerals.edit', $funeral->id);
+        $redirect = redirect()->route('funerals.edit', $funeral->id);
+
+        return $assignmentConflict
+            ? $redirect->with('message', 'Die Verfügbarkeit hat sich geändert. Die manuelle Einteilung wurde gespeichert.')
+                ->with('type', 'warning')
+            : $redirect;
     }
 
     /**

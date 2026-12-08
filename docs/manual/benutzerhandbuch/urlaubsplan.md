@@ -180,6 +180,12 @@ Der Reiter **Abwesenheit** enthält die Grunddaten.
 
 Wenn Sie den Zeitraum speichern, behandelt Pfarrplaner beide Angaben immer als ganze Kalendertage. Der erste und letzte Tag bleiben dadurch auch bei unterschiedlichen Geräteeinstellungen unverändert.
 
+### Reiter Beerdigungen
+
+Der Reiter **Beerdigungen** ist bei allen Abwesenheitsarten verfügbar und muss nicht ausgefüllt werden. Er zeigt die 14 Kalendertage nach dem Ende der Abwesenheit; Sonntage werden ausgelassen. Für jeden Tag können Sie Vormittag, örtlich übliche Zeit und Nachmittag unabhängig als verfügbar oder nicht verfügbar markieren. Neue Tage gelten standardmäßig als verfügbar. Schnellaktionen setzen einzelne Tage, Zeitfenster oder den gesamten Kalender.
+
+Wenn Sie den Abwesenheitszeitraum verschieben, bleiben Einstellungen für weiterhin enthaltene Tage erhalten. Automatische Konflikte durch weitere Abwesenheiten oder bereits eingetragene Gottesdienste erscheinen gesondert und verändern Ihre manuelle Konfiguration nicht.
+
 Die Reiter **Vertretung** und **Dateien** erscheinen erst, nachdem der Eintrag bereits angelegt wurde. Wenn Sie den Editor über den Dialog oder per Klick auf einen freien Tag geöffnet haben, ist das bereits erfüllt.
 
 Bei Selbstverwaltung können zusätzlich erscheinen:

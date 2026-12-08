@@ -37,8 +37,10 @@ use App\Events\ServiceUpdated;
 use App\Http\Requests\ServiceRequest;
 use App\Integrations\KonfiApp\KonfiAppIntegration;
 use App\Liturgy\LiturgySheets\LiturgySheets;
+use App\Mail\FuneralPoolmasterAssignment;
 use App\Models\Attachment;
 use App\Models\Calendar\Day;
+use App\Models\Leave\Poolmaster;
 use App\Models\LiturgyInfo;
 use App\Models\Location;
 use App\Models\OfferingSettlement;
@@ -47,6 +49,7 @@ use App\Models\Places\City;
 use App\Models\Service;
 use App\Models\ServiceGroup;
 use App\Models\Tag;
+use App\Services\FuneralAvailabilityService;
 use App\Services\GiroCodeService;
 use App\Services\OfferingSettlementFinalizer;
 use App\Services\RedirectorService;
@@ -55,8 +58,10 @@ use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\View;
 use Inertia\Inertia;
@@ -296,11 +301,13 @@ class ServiceController extends Controller
         $originalParticipants = $service->participants;
 
         $validatedData = $request->validated();
+        $poolmasterAssignment = null;
 
         // emit event, so that integrations can react to the intended update
         event(new ServiceBeforeUpdate($service, $validatedData));
 
         $service->fill($validatedData);
+        $poolmasterAssignment = $this->validatedPoolmasterAssignment($request, $service);
         $service->slug = $service->createSlug();
         $service->setDefaultOfferingValues();
         $this->updateFromRequest($request, $service);
@@ -311,11 +318,31 @@ class ServiceController extends Controller
         $this->handleIndividualAttachment($request, $service, 'sermon_image');
 
         $success = '';
+        $newAssignment = false;
         if ($service->isChanged()) {
             $service->storeDiff();
-            event(new ServiceUpdated($service, $originalParticipants));
+            $newAssignment = $poolmasterAssignment !== null
+                && ! $originalParticipants->contains('id', $poolmasterAssignment['user']->id);
+            event(new ServiceUpdated(
+                $service,
+                $originalParticipants,
+                $newAssignment ? [$poolmasterAssignment['user']->id] : [],
+            ));
+            if ($newAssignment) {
+                $actor = Auth::user();
+                Mail::to($poolmasterAssignment['user'])->queue(
+                    new FuneralPoolmasterAssignment(
+                        $service,
+                        $poolmasterAssignment['user'],
+                        $actor instanceof User ? $actor->fullName() : 'Pfarrplaner',
+                    )
+                );
+            }
             $success = 'Der Gottesdienst wurde mit geänderten Angaben gespeichert.';
         }
+        $assignmentConflict = $newAssignment
+            && $poolmasterAssignment !== null
+            && ! $poolmasterAssignment['available'];
 
         $service->refresh();
 
@@ -328,17 +355,89 @@ class ServiceController extends Controller
             /** @var string $route */
             $route = $request->input('routeBack') ?: '';
             if ($route !== '') {
-                return redirect($route)->with('success', $success);
+                $redirect = redirect($route)->with('success', $success);
+
+                return $assignmentConflict
+                    ? $redirect->with('message', 'Die Verfügbarkeit hat sich geändert. Die manuelle Einteilung wurde gespeichert.')
+                        ->with('type', 'warning')
+                    : $redirect;
             } else {
                 if (RedirectorService::backRoute() == route('calendar')) {
                     RedirectorService::setReturnRoute(route('calendar', ['date' => $service->date?->format('Y-m')]));
                 }
 
-                return RedirectorService::back();
+                $redirect = RedirectorService::back();
+
+                return $assignmentConflict
+                    ? $redirect->with('message', 'Die Verfügbarkeit hat sich geändert. Die manuelle Einteilung wurde gespeichert.')
+                        ->with('type', 'warning')
+                    : $redirect;
             }
         } else {
-            return redirect()->route('service.edit', $service->slug);
+            $redirect = redirect()->route('service.edit', $service->slug);
+
+            return $assignmentConflict
+                ? $redirect->with('message', 'Die Verfügbarkeit hat sich geändert. Die manuelle Einteilung wurde gespeichert.')
+                    ->with('type', 'warning')
+                : $redirect;
         }
+    }
+
+    /**
+     * Validiert eine optionale, im People-Tab vorgemerkte Poolmaster-Zuordnung.
+     *
+     * @return array{user: User, poolmaster: Poolmaster, available: bool}|null
+     */
+    private function validatedPoolmasterAssignment(Request $request, Service $service): ?array
+    {
+        $assignment = $request->input('_poolmaster_assignment');
+        if (! is_array($assignment)) {
+            return null;
+        }
+
+        $data = validator($assignment, [
+            'poolmaster_id' => 'required|integer|exists:poolmasters,id',
+            'assigned_user_id' => 'required|integer|exists:users,id',
+        ])->validate();
+        $poolmaster = Poolmaster::query()->with('pool.cities')->whereKey($data['poolmaster_id'])->firstOrFail();
+        $user = User::query()->whereKey($data['assigned_user_id'])->firstOrFail();
+        $actor = Auth::user();
+        $serviceDate = $service->date?->copy()->setTimezone('Europe/Berlin')->toDateString();
+        $poolmasterDateRange = $serviceDate !== null
+            && $poolmaster->start->toDateString() <= $serviceDate
+            && ($poolmaster->end->toDateString() >= $serviceDate
+                || in_array($serviceDate, app(FuneralAvailabilityService::class)->selectableDatesAfter($poolmaster->end), true));
+        $submittedPastors = [];
+        $pastorParticipants = $request->input('participants.P', []);
+        if (is_array($pastorParticipants)) {
+            foreach ($pastorParticipants as $pastor) {
+                $pastorId = is_array($pastor) ? ($pastor['id'] ?? null) : $pastor;
+                if ((is_int($pastorId) || is_string($pastorId)) && is_numeric($pastorId)) {
+                    $submittedPastors[] = (int) $pastorId;
+                }
+            }
+        }
+        abort_unless(
+            $actor instanceof User
+            && $poolmaster->user_id === $actor->id
+            && $poolmaster->start->toDateString() <= now('Europe/Berlin')->toDateString()
+            && $poolmaster->end->toDateString() >= now('Europe/Berlin')->toDateString()
+            && $service->funerals()->exists()
+            && $poolmaster->pool !== null
+            && $poolmaster->pool->cities->contains('id', $service->city_id)
+            && $poolmasterDateRange
+            && $poolmaster->pool->poolmasters()->whereKey($user->id)->exists()
+            && in_array((int) $user->id, $submittedPastors, true),
+            422,
+        );
+
+        $availability = app(FuneralAvailabilityService::class)->availabilityForUsers(
+            new Collection([$user]),
+            (string) $serviceDate,
+            (int) $service->id,
+        )[0] ?? null;
+
+        return ['user' => $user, 'poolmaster' => $poolmaster, 'available' => $availability['available'] ?? false];
     }
 
     /**

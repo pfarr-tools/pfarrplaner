@@ -94,6 +94,10 @@ Dieses Kapitel beschreibt die aktuell sichtbaren API-Routen aus `routes/api/*.ph
 | `DELETE` | `/api/absence/{absence}` | `auth:sanctum,api` | Abwesenheit löschen |
 | `GET` | `/api/pools/{pool}/poolmasters/{date}` | `auth:sanctum,api` | zuständige Poolmaster für Datum |
 | `GET` | `/api/pools/mastered/{user}/{date}` | `auth:sanctum,api` | von Person betreute Pools |
+| `GET` | `/api/funeral-availability/cities/{city}/pools` | `auth:sanctum,api` | aktive eigene Poolmaster-Dienste für die Gemeinde |
+| `GET` | `/api/funeral-availability/pools/{poolmaster}/cities/{city}/{date}` | `auth:sanctum,api` | Verfügbarkeit der Poolmitglieder für einen Tag |
+| `GET` | `/api/funeral-availability/pools/{poolmaster}/cities/{city}/pastors/{pastor}/context` | `auth:sanctum,api` | Anwesenheitsstatus und Kontaktdaten der zuständigen Person |
+| `GET` | `/api/funeral-availability/pools/{poolmaster}/cities/{city}/pastors/{pastor}/after-duty` | `auth:sanctum,api` | Verfügbarkeitskalender nach Dienstende |
 
 ## Berichte, Tabs und Hilfsdienste
 

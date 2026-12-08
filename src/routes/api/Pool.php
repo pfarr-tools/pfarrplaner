@@ -28,7 +28,16 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+use App\Http\Controllers\Api\FuneralAvailabilityController;
 use App\Http\Controllers\Api\PoolController;
 
 Route::get('pools/{pool}/poolmasters/{date}', [PoolController::class, 'poolmasters'])->name('pool.poolmasters');
 Route::get('pools/mastered/{user}/{date}', [PoolController::class, 'mastered'])->name('pools.mastered');
+Route::get('funeral-availability/cities/{city}/pools', [FuneralAvailabilityController::class, 'pools'])
+    ->name('funeral-availability.pools');
+Route::get('funeral-availability/pools/{poolmaster}/cities/{city}/{date}', [FuneralAvailabilityController::class, 'members'])
+    ->name('funeral-availability.members');
+Route::get('funeral-availability/pools/{poolmaster}/cities/{city}/pastors/{pastor}/context', [FuneralAvailabilityController::class, 'pastorContext'])
+    ->name('funeral-availability.pastor-context');
+Route::get('funeral-availability/pools/{poolmaster}/cities/{city}/pastors/{pastor}/after-duty', [FuneralAvailabilityController::class, 'afterDuty'])
+    ->name('funeral-availability.after-duty');

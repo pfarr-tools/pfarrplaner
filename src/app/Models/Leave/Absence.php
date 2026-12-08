@@ -66,6 +66,8 @@ use Illuminate\Support\Facades\Auth;
  * @property-read string $durationText Human readable duration.
  * @property-read string $replacementText Human readable replacement summary.
  * @property-read Collection<int, Attachment> $attachments Attached files.
+ * @property Carbon $from
+ * @property Carbon $to
  *
  * @method string durationText() Human readable duration.
  * @method string replacementText(string $prefix = '') Human readable replacement summary.
@@ -541,6 +543,16 @@ class Absence extends Model implements HasDAVCalendarItems
     public function user()
     {
         return $this->belongsTo(User::class);
+    }
+
+    /**
+     * Liefert die manuell hinterlegten Beerdigungsverfügbarkeiten.
+     *
+     * @return HasMany<FuneralAvailability, $this> Tagesverfügbarkeiten.
+     */
+    public function funeralAvailabilities(): HasMany
+    {
+        return $this->hasMany(FuneralAvailability::class);
     }
 
     /**

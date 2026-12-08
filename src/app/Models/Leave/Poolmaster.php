@@ -41,6 +41,13 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  *
  * Der Datensatz verknüpft eine Person mit einem Pool und einem Gültigkeits-
  * zeitraum und gehört zur Fachdomäne der Abwesenheitsverwaltung.
+ *
+ * @property int $id
+ * @property int $pool_id
+ * @property int $user_id
+ * @property Carbon $start
+ * @property Carbon $end
+ * @property-read Pool|null $pool
  */
 class Poolmaster extends AbstractModel
 {

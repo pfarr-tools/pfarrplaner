@@ -74,8 +74,9 @@ class Subscription extends Model
      * @param  array<string, mixed>  $data  Additional data passed to the mailable.
      * @param  Collection<array-key, mixed>|null  $additionalSubscribers  Extra subscribers to notify.
      * @param  bool  $isNew  True, if this is a newly created service
+     * @param  list<int>  $excludedUserIds  Users notified through a separate message.
      */
-    public static function send(Service $service, $mailClass, $data = [], $additionalSubscribers = null, $isNew = false): void
+    public static function send(Service $service, $mailClass, $data = [], $additionalSubscribers = null, $isNew = false, array $excludedUserIds = []): void
     {
         // do not send mail when nothing has changed.
         if (count($service->changed) == 0) {
@@ -83,6 +84,9 @@ class Subscription extends Model
         }
 
         $subscribers = User::subscribedTo($service, $isNew)->get();
+        if ($excludedUserIds !== []) {
+            $subscribers = $subscribers->reject(fn (User $subscriber): bool => in_array((int) $subscriber->id, $excludedUserIds, true))->values();
+        }
 
         // add additional subscribers
         if (! is_null($additionalSubscribers)) {

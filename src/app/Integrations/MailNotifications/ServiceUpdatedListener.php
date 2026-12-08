@@ -63,7 +63,7 @@ class ServiceUpdatedListener
                 $removed->push($participant);
             }
         }
-        Subscription::send($event->service, \App\Mail\ServiceUpdated::class, [], $removed);
+        Subscription::send($event->service, \App\Mail\ServiceUpdated::class, [], $removed, false, $event->suppressedNotificationUserIds);
 
     }
 }

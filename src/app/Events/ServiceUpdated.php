@@ -33,10 +33,10 @@ namespace App\Events;
 use App\Models\People\User;
 use App\Models\Service;
 use Illuminate\Broadcasting\InteractsWithSockets;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Relations\Pivot;
 use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Log;
 
 /**
@@ -49,19 +49,25 @@ class ServiceUpdated
     /** @var Service */
     public $service;
 
-    /** @var \Illuminate\Database\Eloquent\Collection<int, User&object{pivot: Pivot&object{category: string}}> */
+    /** @var Collection<int, User&object{pivot: Pivot&object{category: string}}> */
     public $originalParticipants;
+
+    /** @var list<int> Users receiving a separate assignment email. */
+    public readonly array $suppressedNotificationUserIds;
 
     /**
      * Create a new event instance.
      *
-     * @param  \Illuminate\Database\Eloquent\Collection<int, User&object{pivot: Pivot&object{category: string}}>  $originalParticipants  Participants before the change.
+     * @param  Service  $service  Updated service.
+     * @param  Collection<int, User&object{pivot: Pivot&object{category: string}}>  $originalParticipants  Participants before the change.
+     * @param  list<int>  $suppressedNotificationUserIds  Users notified separately.
      */
-    public function __construct(Service $service, Collection $originalParticipants)
+    public function __construct(Service $service, Collection $originalParticipants, array $suppressedNotificationUserIds = [])
     {
         Log::debug('ServiceUpdated called on service #'.$service->id);
         $this->service = $service;
         $this->originalParticipants = $originalParticipants;
+        $this->suppressedNotificationUserIds = $suppressedNotificationUserIds;
 
     }
 }
