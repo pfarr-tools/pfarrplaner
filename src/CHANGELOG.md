@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [2026.24.4](https://github.com/pfarr-tools/pfarrplaner/compare/v2026.24.3...v2026.24.4) (2026-12-08)
+
+
+### Features
+
+* Poolmaster-Verfügbarkeit für Beerdigungen ergänzen ([19de570](https://github.com/pfarr-tools/pfarrplaner/commit/19de5700abaef8a210ed970433d7e78735c4d3a1)), closes [#169](https://github.com/pfarr-tools/pfarrplaner/issues/169)
+
+
+### Bug Fixes
+
+* **liturgy:** Psalm-Auswahl und Speicherung korrigieren. ([b1f50ea](https://github.com/pfarr-tools/pfarrplaner/commit/b1f50eae6947c91a8aded1a127bd6e259c2568e5)), closes [#404](https://github.com/pfarr-tools/pfarrplaner/issues/404)
+
 ### [2026.24.3](https://github.com/pfarr-tools/pfarrplaner/compare/v2026.24.2...v2026.24.3) (2026-12-08)
 
 
