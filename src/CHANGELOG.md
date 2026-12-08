@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [2026.24.6](https://github.com/pfarr-tools/pfarrplaner/compare/v2026.24.5...v2026.24.6) (2026-12-08)
+
+
+### Bug Fixes
+
+* **auth:** Login-Optionen klarer hervorheben. Fixes [#394](https://github.com/pfarr-tools/pfarrplaner/issues/394) ([133299a](https://github.com/pfarr-tools/pfarrplaner/commit/133299a6306d16accabb2daf5d53bd5a4ad5ec3c))
+
 ### [2026.24.5](https://github.com/pfarr-tools/pfarrplaner/compare/v2026.24.4...v2026.24.5) (2026-12-08)
 
 
