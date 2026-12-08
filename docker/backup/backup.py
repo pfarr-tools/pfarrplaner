@@ -38,6 +38,7 @@ BACKUPS = Path("/backups")
 LOCK_PATH = BACKUPS / ".backup.lock"
 READY_PATH = BACKUPS / ".backup-ready"
 RELEASE_PATH = BACKUPS / ".backup-release"
+STATUS_NAME = "status.json"
 ID_RE = re.compile(r"^[0-9]{8}T[0-9]{6}Z$")
 ACTIVE: list[Path] = []
 
@@ -171,6 +172,19 @@ def repo_path(repo: dict) -> str:
             return str(path)
         fail("Lokale Restic-Repositories müssen unter /backups liegen.")
     return repo["url"]
+
+
+def redacted_destination(repo: dict) -> str:
+    """Gibt das Ziel eines Repositories ohne Zugangsdaten für Statusausgaben zurück.
+
+    Lokale Pfade sind unkritisch. Bei SFTP wird alles vor dem letzten '@' durch
+    '***' ersetzt, damit weder Benutzername noch Passwort oder SSH-Angaben in
+    die Statusdatei gelangen.
+    """
+    if repo.get("type") == "local":
+        return str(repo.get("path", ""))
+    url = str(repo.get("url", ""))
+    return re.sub(r"^(sftp:/*).*@", r"\1***@", url)
 
 
 def sftp_target(url: str) -> tuple[str, str, int | None]:
@@ -563,6 +577,69 @@ def list_snapshots(config: dict, target: str | None) -> None:
             print(f"{name}: unavailable ({exc})", file=sys.stderr)
 
 
+def write_status(config: dict) -> Path:
+    """Schreibt eine bereinigte Backup-Übersicht in das geteilte Backup-Volume.
+
+    Die Datei enthält nur Konfigurationsangaben ohne Geheimnisse sowie die von
+    Restic gelesenen Snapshots. Nicht erreichbare Ziele werden als solche
+    markiert; ein fehlgeschlagener Zielabruf lässt den eigentlichen
+    Backupvorgang nicht scheitern. Der Schreibvorgang ist atomar, damit die
+    App nie eine halbe Datei liest.
+    """
+    generated = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
+    targets: list[dict] = []
+    for name, repo in config["repositories"].items():
+        entry: dict = {
+            "name": name,
+            "type": repo.get("type"),
+            "enabled": bool(repo.get("enabled")),
+            "required": bool(repo.get("required")),
+            "destination": redacted_destination(repo),
+            "reachable": False,
+            "healthy": False,
+            "snapshots": [],
+        }
+        if entry["enabled"]:
+            try:
+                output = restic(repo, ["snapshots", "--json", "--no-lock",
+                                       "--tag", "application:pfarrplaner"])
+                snapshots = json.loads(output) if output.strip() else []
+                if not isinstance(snapshots, list):
+                    fail("Ungültige Snapshot-Antwort von restic.")
+                entries: list[dict] = []
+                for snapshot in snapshots:
+                    if not isinstance(snapshot, dict):
+                        fail("Ungültiger Snapshot-Eintrag von restic.")
+                    tags = snapshot.get("tags", [])
+                    backup_tags = [tag for tag in tags
+                                   if isinstance(tag, str) and tag.startswith("backup-id:")]
+                    entries.append({
+                        "snapshot_id": str(snapshot.get("id", "")),
+                        "time": str(snapshot.get("time", "")),
+                        "backup_id": backup_tags[0][10:] if backup_tags else None,
+                    })
+                entries.sort(key=lambda item: item["time"], reverse=True)
+                entry["snapshots"] = entries
+                entry["reachable"] = True
+                entry["healthy"] = bool(entries)
+            except (BackupError, TypeError, ValueError) as exc:
+                print(f"{name}: Status nicht lesbar: {exc}", file=sys.stderr)
+        targets.append(entry)
+    document = {"version": 1, "generated_at": generated, "targets": targets}
+    destination = BACKUPS / STATUS_NAME
+    BACKUPS.mkdir(parents=True, exist_ok=True)
+    fd, temporary = tempfile.mkstemp(prefix="status-", suffix=".json", dir=BACKUPS)
+    try:
+        os.fchmod(fd, 0o644)
+        with os.fdopen(fd, "w", encoding="utf-8") as handle:
+            json.dump(document, handle, ensure_ascii=False, indent=2)
+            handle.write("\n")
+        os.replace(temporary, destination)
+    finally:
+        Path(temporary).unlink(missing_ok=True)
+    return destination
+
+
 def verify(config: dict, backup: str | None, target: str | None) -> None:
     for name, repo in selected(config, target):
         args = ["check"]
@@ -699,14 +776,14 @@ def create(config: dict) -> None:
 
 def main() -> int:
     parser = argparse.ArgumentParser(prog="pfarrplaner-backup")
-    parser.add_argument("command", choices=["create", "init", "targets", "list", "verify", "restore", "prune", "check"])
+    parser.add_argument("command", choices=["create", "init", "targets", "list", "status", "verify", "restore", "prune", "check"])
     parser.add_argument("backup_id", nargs="?")
     parser.add_argument("--target")
     parser.add_argument("--apply", action="store_true")
     parser.add_argument("--yes", action="store_true")
     args = parser.parse_args()
     config = load_config()
-    handle = lock() if args.command in {"create", "init", "restore", "prune"} else None
+    handle = lock() if args.command in {"create", "init", "restore", "prune", "status"} else None
     try:
         if args.command == "create":
             create(config)
@@ -714,10 +791,13 @@ def main() -> int:
             init_repositories(config, args.target)
         elif args.command == "targets":
             for name, repo in config["repositories"].items():
-                destination = repo.get("path") or re.sub(r"//.*@", "//***@", repo.get("url", ""))
+                destination = redacted_destination(repo)
                 print(f"{name}\ttype={repo.get('type')}\tenabled={repo.get('enabled')}\trequired={repo.get('required')}\tdestination={destination}")
         elif args.command == "list":
             list_snapshots(config, args.target)
+        elif args.command == "status":
+            status_path = write_status(config)
+            print(f"Status geschrieben: {status_path}")
         elif args.command in {"verify", "check"}:
             verify(config, args.backup_id, args.target)
         elif args.command == "restore":
@@ -727,6 +807,8 @@ def main() -> int:
             restore(config, args.backup_id, args.target, args.apply)
         elif args.command == "prune":
             prune(config, args.target)
+        if args.command in {"create", "init", "verify", "check", "prune"}:
+            write_status(config)
         return 0
     finally:
         cleanup()

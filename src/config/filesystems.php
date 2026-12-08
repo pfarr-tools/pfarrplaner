@@ -76,6 +76,11 @@ return [
             'root' => storage_path('app'),
         ],
 
+        'backups' => [
+            'driver' => 'local',
+            'root' => env('BACKUP_STATUS_DIRECTORY', '/var/backups/pfarrplaner'),
+        ],
+
         'public' => [
             'driver' => 'local',
             'root' => storage_path('app/public'),

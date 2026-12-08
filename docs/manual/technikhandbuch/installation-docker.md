@@ -237,6 +237,15 @@ Vor produktivem Betrieb werden `backup.yaml` und die geschützten Dateien unter 
 
 Backups benötigen einen Host-Timer oder eine andere verlässliche regelmäßige Ausführung. Ein Restore wird zunächst in ein separates Ziel geschrieben. Das Überschreiben einer produktiven Umgebung erfordert ausdrücklich `--apply --yes`, ein geprüftes Backup und einen dokumentierten Rückfallweg.
 
+Für die Anzeige im Admin-Reiter schreibt `./planer backup status` eine
+bereinigte Zeit- und Snapshot-Übersicht nach `backups/status.json`. Das gleiche
+Verzeichnis ist im App-Container unter `/var/backups/pfarrplaner` eingehängt;
+dort liest der Laravel-Disk `backups` die Datei ausschließlich. Die Anwendung
+erhält weder `backup.yaml` noch Restic-Passwörter, SSH-Schlüssel oder Zugriff auf
+den Docker-Socket. Die exportierte Datei enthält nur maskierte Zielangaben,
+Erreichbarkeit und Snapshot-Metadaten. `BACKUP_STATUS_DIRECTORY` und
+`BACKUP_STATUS_FILE` erlauben abweichende Pfade in der App-Umgebung.
+
 Der Ende-zu-Ende-Test `./planer dev backup:restore:test` prüft den Restore mit
 synthetischen Daten in einem eigenständigen Compose-Projekt. Er startet eine
 temporäre MariaDB und MinIO-Instanz, erstellt und verifiziert ein lokales

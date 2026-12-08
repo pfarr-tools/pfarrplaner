@@ -101,6 +101,10 @@ grep -q 'remote_count' "$ROOT/scripts/bootstrap-backup.sh"
 grep -q "ui_choice 'Typ wählen' 1 local sftp" "$ROOT/scripts/bootstrap-backup.sh"
 grep -q "ui_choice 'SSH-Authentifizierung wählen' 1 key password" "$ROOT/scripts/bootstrap-backup.sh"
 grep -q "ui_confirm 'Backups einrichten?' yes" "$ROOT/scripts/bootstrap-backup.sh"
+grep -q './planer backup status' "$ROOT/scripts/backup.sh"
+grep -q '"status"' "$ROOT/docker/backup/backup.py"
+grep -q 'STATUS_NAME = "status.json"' "$ROOT/docker/backup/backup.py"
+grep -q '0o644' "$ROOT/docker/backup/backup.py"
 bash -n "$ROOT/scripts/backup.sh"
 python3 -m py_compile "$ROOT/docker/backup/backup.py"
 git -C "$ROOT" diff --check
@@ -113,5 +117,54 @@ test "$(stat -c '%a' "$TEST_ROOT/backup.yaml")" = 600
 grep -q '^  local:$' "$TEST_ROOT/backup.yaml"
 grep -q '^  secondary:$' "$TEST_ROOT/backup.yaml"
 ! grep -q 'REPLACE_WITH\|REPLACE_THIS' "$TEST_ROOT/backup.yaml"
+
+python3 - "$ROOT/docker/backup/backup.py" "$TEST_ROOT/backup-status-volume" <<'PY'
+import importlib.util
+import json
+import stat
+import sys
+from pathlib import Path
+
+spec = importlib.util.spec_from_file_location("pfarrplaner_backup", sys.argv[1])
+module = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(module)
+module.BACKUPS = Path(sys.argv[2])
+
+
+def fake_restic(repo, args, cwd=None):
+    if repo["type"] == "sftp":
+        raise module.BackupError("Ziel nicht erreichbar")
+    return json.dumps([{
+        "id": "snapshot-1",
+        "time": "2026-01-01T10:00:00Z",
+        "tags": ["application:pfarrplaner", "backup-id:20260101T100000Z"],
+    }])
+
+
+module.restic = fake_restic
+config = {"repositories": {
+    "local": {"type": "local", "enabled": True, "required": True,
+              "path": "./backups/restic", "password": "local-secret"},
+    "offsite": {"type": "sftp", "enabled": True, "required": True,
+                "url": "sftp:backup-user:geheim@backup.example.net:/backups",
+                "password": "remote-secret"},
+}}
+path = module.write_status(config)
+contents = path.read_text(encoding="utf-8")
+document = json.loads(contents)
+assert document["version"] == 1
+assert document["generated_at"].endswith("Z")
+assert stat.S_IMODE(path.stat().st_mode) == 0o644
+local, offsite = document["targets"]
+assert local["destination"] == "./backups/restic"
+assert local["reachable"] is True and local["healthy"] is True
+assert local["snapshots"][0]["backup_id"] == "20260101T100000Z"
+assert offsite["destination"] == "sftp:***@backup.example.net:/backups"
+assert offsite["reachable"] is False and offsite["healthy"] is False
+assert "geheim" not in contents and "secret" not in contents
+assert module.redacted_destination(
+    {"type": "sftp", "url": "sftp://user:pass@host:/tmp"}
+) == "sftp://***@host:/tmp"
+PY
 
 echo 'backup strategy tests passed'

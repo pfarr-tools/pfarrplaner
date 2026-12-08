@@ -51,6 +51,17 @@ Wartungsmodus sowie zuvor gestoppte Dienste werden nicht ungefragt verändert.
 Backup-Erstellung, Aufbewahrung und Prüfung müssen weiterhin über den
 dokumentierten Root-Workflow und einen passenden Host-Timer ausgelöst werden.
 
+Im Startbildschirm-Reiter „Backups“ sehen Administrator:innen eine Übersicht
+der konfigurierten Ziele und der vorhandenen Snapshots. Sie zeigt Name, Typ und
+Ziel, ob ein Ziel erreichbar ist, die Anzahl der Backups, das neueste Backup und
+dessen Backup-ID. Die Angaben stammen aus `backups/status.json`, das
+`./planer backup status` schreibt. Der Befehl wird außerdem nach `create`,
+`init`, `prune` und `verify` automatisch ausgeführt. Fehlt die Datei, erscheint
+im Reiter nur der Hinweis auf die Kommandozeile. Die Anzeige „Gesund“ bedeutet,
+dass ein Ziel erreichbar ist und mindestens einen Snapshot enthält; für die
+vollständige Integritätsprüfung ist `./planer backup verify` zuständig. Die
+Statusdatei enthält keine Passwörter oder SSH-Schlüssel.
+
 ### Dateispeicher
 
 Anhänge, Bilder und andere Dateien liegen im Produktionsbetrieb im MinIO-Bucket.

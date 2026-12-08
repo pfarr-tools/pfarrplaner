@@ -17,6 +17,7 @@ Verwendung:
   ./planer backup targets
   ./planer backup create
   ./planer backup list [--target NAME]
+  ./planer backup status
   ./planer backup verify [BACKUP_ID] [--target NAME]
   ./planer backup restore BACKUP_ID --target NAME
   ./planer backup prune [--target NAME]

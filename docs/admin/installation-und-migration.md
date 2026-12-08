@@ -752,6 +752,7 @@ monatliche Snapshots sind der Standard. `create` löscht niemals alte Backups.
 ./planer backup targets
 ./planer backup create
 ./planer backup list
+./planer backup status
 ./planer backup verify
 ./planer backup prune
 ./planer backup check
@@ -759,6 +760,20 @@ monatliche Snapshots sind der Standard. `create` löscht niemals alte Backups.
 ./planer backup restore 20261012T030000Z --target offsite
 ./planer backup create
 ```
+
+`./planer backup status` schreibt `backups/status.json` in das bereits mit dem
+App-Container geteilte Backup-Volume. Die Datei enthält je Ziel Name, Typ,
+Aktivierung, Pflichtstatus, ein maskiertes Ziel, die Erreichbarkeit sowie die
+vorhandenen Snapshots mit Zeit und Backup-ID. Zugangsdaten, Restic-Passwörter
+und SSH-Schlüssel werden nicht exportiert. Die Datei wird zusätzlich nach
+`create`, `init`, `prune` und `verify` automatisch aktualisiert. Administrator:innen
+sehen die Übersicht im Startbildschirm-Reiter „Backups“; ohne Statusdatei bleibt
+dort der Hinweis auf die Kommandozeile sichtbar. „Gesund“ bedeutet in dieser
+Übersicht nur, dass das Ziel erreichbar ist und mindestens einen Snapshot
+enthält; eine vollständige Integritätsprüfung führt `./planer backup verify`
+durch. Der Pfad der Statusdatei lässt sich über `BACKUP_STATUS_DIRECTORY` und
+`BACKUP_STATUS_FILE` in der App-Umgebung abweichen; im Regelbetrieb sind die
+Voreinstellungen ausreichend.
 
 `./planer backup init` prüft vor der Initialisierung jedes aktivierten Ziels,
 ob dort bereits ein Restic-Repository liegt. In diesem Fall wird das Ziel nur

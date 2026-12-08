@@ -28,62 +28,76 @@
 
 <template>
     <div class="admin-backup-tab">
-        <h3>Backup Status</h3>
-        <p v-if="!backups.length">
-            Backups werden über <code>./planer backup</code> verwaltet. Verwende
-            <code>targets</code>, <code>list</code> und <code>verify</code> für Status und
-            Prüfungen.
+        <h3>Backup-Übersicht</h3>
+        <p>
+            Backups werden über <code>./planer backup</code> verwaltet. Mit
+            <code>./planer backup status</code> wird die Übersicht aktualisiert.
         </p>
-        <FakeTable
-            v-else
-            :headers="[
-                'Ziel',
-                'Erreichbar',
-                'Gesund',
-                'Anzahl Backups',
-                'Neuestes Backup',
-                'Benötigter Speicherplatz',
-            ]"
-            :columns="[2, 2, 2, 2, 2, 2]"
-            collapsed-header="Backups"
-        >
-            <div
-                v-for="backup in backupStatuses"
-                :key="backup.disk"
-                class="row"
+        <p v-if="!backups.length">
+            Es liegt noch keine Backup-Übersicht vor. Führe
+            <code>./planer backup status</code> aus, nachdem Backup-Ziele eingerichtet sind.
+        </p>
+        <template v-else>
+            <p>
+                Stand der Übersicht: {{ backupOverview.generatedAt ?? 'unbekannt' }}
+                (Europe/Berlin)
+            </p>
+            <FakeTable
+                :headers="[
+                    'Ziel',
+                    'Erreichbar',
+                    'Gesund',
+                    'Anzahl Backups',
+                    'Neuestes Backup',
+                    'Neueste Backup-ID',
+                ]"
+                :columns="[2, 2, 2, 2, 2, 2]"
+                collapsed-header="Backups"
             >
-                <div class="col-md-2">
-                    <CheckedProcessItem
-                        :check="backup.diskCheck"
-                        :positive="backup.disk"
-                        :negative="backup.disk"
-                    />
+                <div
+                    v-for="backup in backupRows"
+                    :key="backup.name"
+                    class="row"
+                >
+                    <div class="col-md-2">
+                        <strong>{{ backup.name }}</strong>
+                        <br />
+                        <small>
+                            {{ backup.type || 'unbekannt' }} ·
+                            {{ backup.destination || 'kein Ziel hinterlegt' }}
+                        </small>
+                    </div>
+                    <div class="col-md-2">
+                        <CheckedProcessItem
+                            :check="backup.reachable"
+                            positive="online"
+                            negative="offline"
+                        />
+                    </div>
+                    <div class="col-md-2">
+                        <CheckedProcessItem
+                            :check="backup.healthy"
+                            positive="gesund"
+                            negative="ungesund"
+                        />
+                    </div>
+                    <div class="col-md-2">
+                        {{ backup.amount }}
+                    </div>
+                    <div class="col-md-2">
+                        {{ backup.newest || 'Keine Backups vorhanden' }}
+                    </div>
+                    <div class="col-md-2">
+                        {{ backup.newestBackupId || '–' }}
+                    </div>
                 </div>
-                <div class="col-md-2">
-                    <CheckedProcessItem
-                        :check="backup.reachable"
-                        positive="online"
-                        negative="offline"
-                    />
-                </div>
-                <div class="col-md-2">
-                    <CheckedProcessItem
-                        :check="backup.healthy"
-                        positive="gesund"
-                        negative="ungesund"
-                    />
-                </div>
-                <div class="col-md-2">
-                    {{ backup.amount }}
-                </div>
-                <div class="col-md-2">
-                    {{ backup.newest }}
-                </div>
-                <div class="col-md-2">
-                    {{ backup.usedStorage }}
-                </div>
-            </div>
-        </FakeTable>
+            </FakeTable>
+            <p class="small text-muted">
+                „Gesund“ bedeutet: Ziel erreichbar und mindestens ein Snapshot vorhanden. Die
+                vollständige Integritätsprüfung läuft mit
+                <code>./planer backup verify</code>.
+            </p>
+        </template>
     </div>
 </template>
 
@@ -95,14 +109,23 @@ import CheckedProcessItem from '../Ui/elements/CheckedProcessItem.vue'
  * Status eines Backup-Ziels, wie er vom HomeScreen-Tab geliefert wird.
  *
  * @typedef {{
- *     disk: string,
- *     diskCheck: boolean,
+ *     name: string,
+ *     type: string | null,
+ *     enabled: boolean,
+ *     required: boolean,
+ *     destination: string | null,
  *     reachable: boolean,
  *     healthy: boolean,
- *     amount: number | string,
+ *     amount: number,
  *     newest: string | null,
- *     usedStorage: string | null
+ *     newestBackupId: string | null
  * }} BackupStatus
+ */
+
+/**
+ * Metadata zur exportierten Backup-Übersicht.
+ *
+ * @typedef {{ generatedAt: string | null, hasStatus: boolean }} BackupOverview
  */
 
 export default {
@@ -117,6 +140,14 @@ export default {
              */
             default: () => [],
         },
+        backupOverview: {
+            /** @type { import('vue').PropType<unknown> } */
+            type: Object,
+            /**
+             * Liefert eine Übersicht ohne Statusdatei als Standardwert.
+             */
+            default: () => ({ generatedAt: null, hasStatus: false }),
+        },
     },
     data() {
         return {}
@@ -127,7 +158,7 @@ export default {
          *
          * @returns {BackupStatus[]} Typisierte Backup-Statuseinträge.
          */
-        backupStatuses() {
+        backupRows() {
             return /** @type {BackupStatus[]} */ (/** @type {unknown} */ (this.backups))
         },
     },

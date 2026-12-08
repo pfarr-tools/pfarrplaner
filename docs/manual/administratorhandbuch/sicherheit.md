@@ -145,6 +145,11 @@ Sicherung; `./planer backup restore` schreibt zunächst in ein separates
 Verzeichnis. Ein produktiver Restore benötigt zusätzlich `--apply --yes` und
 eine vorherige Sicherheitskopie.
 
+Die Admin-Übersicht im Reiter „Backups“ liest `backups/status.json`. Diese Datei
+enthält ausschließlich maskierte Zielangaben und Snapshot-Metadaten; Restic-
+Passwörter, SSH-Schlüssel und Zugangsdaten aus `backup.yaml` werden nicht
+exportiert und bleiben weiterhin nur im geschützten Backup-Container lesbar.
+
 Wichtig ist nicht nur das Erstellen, sondern auch das Wiederherstellen. Testen Sie regelmäßig, ob sich aus den Sicherungen wirklich eine lauffähige Instanz herstellen lässt.
 
 ## Datenschutz

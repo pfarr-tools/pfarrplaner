@@ -31,13 +31,15 @@
 namespace App\HomeScreen\Tabs;
 
 use App\Models\People\User;
+use App\Services\BackupStatusService;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
- * Startbildschirm-Reiter mit dem Status der Backups.
+ * Startbildschirm-Reiter mit einer Übersicht der Backups.
  *
- * Der Reiter ist nur für Administrator:innen verfügbar und ergänzt die
- * Reiterdaten um die Informationen aus getBackups().
+ * Der Reiter ist nur für Administrator:innen verfügbar und zeigt Ziele und
+ * Snapshot-Informationen aus der von der Backup-CLI exportierten Statusdatei.
+ * Ohne Statusdatei bleibt der Hinweis auf die Kommandozeile sichtbar.
  */
 class AdminBackupHomeScreenTab extends AbstractHomeScreenTab
 {
@@ -59,25 +61,21 @@ class AdminBackupHomeScreenTab extends AbstractHomeScreenTab
     }
 
     /**
-     * Ergänzt die Reiterdaten um den Backup-Status.
+     * Ergänzt die Reiterdaten um die Backup-Übersicht.
      *
      * @param  array<string, mixed>  $data  Zusätzliche Reiterdaten.
-     * @return array<string, mixed>|JsonResource Reiterdaten mit dem Schlüssel backups.
+     * @return array<string, mixed>|JsonResource Reiterdaten mit den Schlüsseln backups und backupOverview.
      */
     public function toArray($data = [])
     {
-        $data['backups'] = $this->getBackups();
+        $overview = app(BackupStatusService::class)->overview();
+
+        $data['backups'] = $overview['targets'];
+        $data['backupOverview'] = [
+            'hasStatus' => $overview['available'],
+            'generatedAt' => $overview['generatedAt'],
+        ];
 
         return parent::toArray($data);
-    }
-
-    /**
-     * Collect the backup status information for the admin home screen.
-     *
-     * @return array<string, mixed>
-     */
-    protected function getBackups(): array
-    {
-        return [];
     }
 }
