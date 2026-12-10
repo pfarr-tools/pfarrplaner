@@ -210,9 +210,9 @@
                         :key="masteredPool.pool.id"
                     >
                         <b>{{ masteredPool.pool.name }}</b> ({{
-                            moment(masteredPool.start + ' 0:00:00').format('DD.MM.YYYY')
+                            moment(masteredPool.start).format('DD.MM.YYYY')
                         }}
-                        - {{ moment(masteredPool.end + ' 23:59:59').format('DD.MM.YYYY') }})<br />
+                        - {{ moment(masteredPool.end).format('DD.MM.YYYY') }})<br />
                         <template
                             v-if="
                                 masteredPool.current_replacements &&

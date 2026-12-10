@@ -188,8 +188,8 @@
                         :class="{ 'stripe-odd': poolIndex % 2 == 0 }"
                     >
                         <div class="col-md-4">
-                            {{ moment(pool.start + ' 0:00:00').format('DD.MM.YYY') }} -
-                            {{ moment(pool.end + ' 23:59:59').format('DD.MM.YYY') }}
+                            {{ moment(pool.start).format('DD.MM.YYYY') }} -
+                            {{ moment(pool.end).format('DD.MM.YYYY') }}
                         </div>
                         <div class="col-md-8">
                             {{ pool.pool.name }}
