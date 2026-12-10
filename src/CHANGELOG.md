@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [2026.24.8](https://github.com/pfarr-tools/pfarrplaner/compare/v2026.24.7...v2026.24.8) (2026-12-10)
+
+
+### Bug Fixes
+
+* **deps:** Sicherheitslücken in laravel/mcp beheben. ([6419c0d](https://github.com/pfarr-tools/pfarrplaner/commit/6419c0d4684c9ee0f205b4e4fea7f9aba1fde5c6)), closes [#419](https://github.com/pfarr-tools/pfarrplaner/issues/419)
+* **homescreen:** Poolmaster-Zeiträume korrekt anzeigen. Fixes [#416](https://github.com/pfarr-tools/pfarrplaner/issues/416) ([c6e5afc](https://github.com/pfarr-tools/pfarrplaner/commit/c6e5afc5e594d915709f7f933687961152cd7cbf))
+* **youtube:** Scheduler bei API-Fehlern fortsetzen. ([affd8b3](https://github.com/pfarr-tools/pfarrplaner/commit/affd8b3ab925bbae841681fb16aa8a8b032a2091)), closes [#418](https://github.com/pfarr-tools/pfarrplaner/issues/418)
+
 ### [2026.24.7](https://github.com/pfarr-tools/pfarrplaner/compare/v2026.24.6...v2026.24.7) (2026-12-10)
 
 
