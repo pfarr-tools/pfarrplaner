@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [2026.24.7](https://github.com/pfarr-tools/pfarrplaner/compare/v2026.24.6...v2026.24.7) (2026-12-10)
+
+
+### Bug Fixes
+
+* **ppt:** Lied ohne Versangabe exportieren. Fixes [#411](https://github.com/pfarr-tools/pfarrplaner/issues/411) ([33eb27a](https://github.com/pfarr-tools/pfarrplaner/commit/33eb27a6feb8f8a7ec94c1f99df25a5e2c9bcccd))
+* **report:** QR-Code im Bekanntgabenbericht als PNG laden. Fixes [#410](https://github.com/pfarr-tools/pfarrplaner/issues/410) ([0c9bdb8](https://github.com/pfarr-tools/pfarrplaner/commit/0c9bdb8c230e10b7801b57322d8b89682d318a4a))
+* **wizard:** Ungültiges Datum beim Anlegen abfangen. Fixes [#409](https://github.com/pfarr-tools/pfarrplaner/issues/409) ([cff3075](https://github.com/pfarr-tools/pfarrplaner/commit/cff3075aa9a1fdf9c0ef7e798a01fba51e4d0184))
+
 ### [2026.24.6](https://github.com/pfarr-tools/pfarrplaner/compare/v2026.24.5...v2026.24.6) (2026-12-08)
 
 
