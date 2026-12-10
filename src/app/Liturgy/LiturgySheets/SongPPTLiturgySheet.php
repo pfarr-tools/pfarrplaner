@@ -553,7 +553,7 @@ class SongPPTLiturgySheet extends AbstractLiturgySheet
                     }
                     $listItems[] = [
                         'ref' => $song['reference'] ?? '',
-                        'verses' => $item->data['verses'],
+                        'verses' => $item->data['verses'] ?? '',
                         'image' => isset($song['songbook']) ? ($song['songbook']['image'] ?? '') : '',
                         'code' => isset($song['songbook']) ? ($song['songbook']['code'] ?? '') : '',
                         'color' => $refColor,

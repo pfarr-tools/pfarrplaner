@@ -16,6 +16,8 @@ namespace Tests\Feature;
 use App\Helpers\StoragePath;
 use App\Liturgy\LiturgySheets\SongPPTLiturgySheet;
 use App\Models\Attachment;
+use App\Models\Liturgy\Block;
+use App\Models\Liturgy\Item;
 use App\Models\People\User;
 use App\Models\Sermon;
 use App\Models\Service;
@@ -31,6 +33,49 @@ use ZipArchive;
  */
 class SongPPTLiturgySheetFeatureTest extends TestCase
 {
+    /**
+     * Songs without an explicit verse selection still render on the song list slide.
+     */
+    public function test_song_list_exports_song_without_verse_selection(): void
+    {
+        $sheet = new class extends SongPPTLiturgySheet
+        {
+            /**
+             * Render the song list using an in-memory presentation.
+             *
+             * @param  Service  $service  Service containing the test song.
+             */
+            public function renderSongListForTest(Service $service): void
+            {
+                $this->ppt = new PhpPresentation;
+                $this->renderSongListSlide($this->ppt->getActiveSlide(), $service);
+            }
+
+            /**
+             * Count the slides in the in-memory presentation.
+             *
+             * @return int Number of rendered slides.
+             */
+            public function presentationSlideCountForTest(): int
+            {
+                return count($this->ppt->getAllSlides());
+            }
+        };
+
+        $service = Service::factory()->make();
+        $item = new Item([
+            'data_type' => 'song',
+            'data' => ['song' => ['reference' => 'EG 1']],
+        ]);
+        $block = new Block;
+        $block->setRelation('items', collect([$item]));
+        $service->setRelation('liturgyBlocks', collect([$block]));
+
+        $sheet->renderSongListForTest($service);
+
+        $this->assertSame(1, $sheet->presentationSlideCountForTest());
+    }
+
     /**
      * Exported PowerPoint packages use the image format detected from a source file without an extension.
      */
