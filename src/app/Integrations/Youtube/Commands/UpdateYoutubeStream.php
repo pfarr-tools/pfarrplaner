@@ -141,23 +141,39 @@ class UpdateYoutubeStream extends Command
 
                         if ($last !== null) {
                             // check status
-                            /** @var string $videoId */
-                            $videoId = YoutubeHelper::getCode($last->youtube_url ?? '');
-                            /** @var \Google_Service_YouTube_Video|null $lastVideo */
-                            $lastVideo = $youtube->getVideo($videoId);
-                            if ($lastVideo !== null) {
-                                if ($this->videoHasEnded($lastVideo)) {
-                                    $this->output('Last service #'.$last->id.' ('.$last->formatTime('YYYY-MM-DD HH:mm').') has ended.');
-                                }
+                            try {
+                                /** @var string $videoId */
+                                $videoId = YoutubeHelper::getCode($last->youtube_url ?? '');
+                                /** @var \Google_Service_YouTube_Video|null $lastVideo */
+                                $lastVideo = $youtube->getVideo($videoId);
+                                if ($lastVideo !== null) {
+                                    if ($this->videoHasEnded($lastVideo)) {
+                                        $this->output('Last service #'.$last->id.' ('.$last->formatTime('YYYY-MM-DD HH:mm').') has ended.');
+                                    }
 
-                                $this->output('Next Service #'.$service->id.' ('.$service->formatTime('YYYY-MM-DD HH:mm').')...');
-                                $this->setBroadcastOptions($service, $youtube, true);
+                                    $this->output('Next Service #'.$service->id.' ('.$service->formatTime('YYYY-MM-DD HH:mm').')...');
+                                    $this->setBroadcastOptions($service, $youtube, true);
+                                }
+                            } catch (\Throwable $exception) {
+                                Log::warning(
+                                    'YouTube stream update skipped for service ID '.$service->id
+                                    .' in city ID '.$city->id.' after API failure ('
+                                    .$exception::class.', code '.$exception->getCode().').'
+                                );
                             }
                         }
 
                     } else {
                         $this->output('Future Service #'.$service->id.' ('.$service->formatTime('YYYY-MM-DD HH:mm').')...');
-                        $this->setBroadcastOptions($service, $youtube, false);
+                        try {
+                            $this->setBroadcastOptions($service, $youtube, false);
+                        } catch (\Throwable $exception) {
+                            Log::warning(
+                                'YouTube stream update skipped for service ID '.$service->id
+                                .' in city ID '.$city->id.' after API failure ('
+                                .$exception::class.', code '.$exception->getCode().').'
+                            );
+                        }
                     }
                 }
 

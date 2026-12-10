@@ -129,37 +129,36 @@ class UnpublishYoutubeBroadcasts extends Command
                 $this->output('Checking broadcast for service #'.$service->id);
                 try {
                     $broadcastRecord = Broadcast::get($service);
+                    if ($broadcastRecord !== null) {
+                        $broadcast = $broadcastRecord->getLiveBroadcast();
+                        $pubDate = (new Carbon($broadcast->getSnippet()->getScheduledStartTime()))
+                            ->shiftTimezone('UTC')->setTimezone('Europe/Berlin');
+                        if ($broadcast->getStatus()->getPrivacyStatus() == 'public') {
+                            $this->output('Unpublishing broadcast id '.$broadcast->getId()
+                                          .' ('.$pubDate->format('Y-m-d H:i:s').')'
+                            );
+
+                            $status = $broadcast->getStatus();
+                            $status->setPrivacyStatus('private');
+                            $broadcast->setStatus($status);
+
+                            /** @var LiveBroadcasts $liveBroadcasts */
+                            $liveBroadcasts = $youtube->getYoutube()->liveBroadcasts;
+                            $liveBroadcasts->update('snippet,status,contentDetails', $broadcast);
+                        } else {
+                            $this->output('Broadcast id '.$broadcast->getId()
+                                          .' ('.$pubDate->format('Y-m-d H:i:s').') is already unpublished.'
+                            );
+                        }
+                    } else {
+                        $this->output('No corresponding broadcast found.');
+                    }
                 } catch (\Throwable $exception) {
                     Log::warning(
                         'YouTube unpublish skipped for service ID '.$service->id
-                        .' after authentication failure ('.$exception::class.').'
+                        .' in city ID '.$city->id.' after API failure ('
+                        .$exception::class.', code '.$exception->getCode().').'
                     );
-
-                    continue;
-                }
-                if ($broadcastRecord !== null) {
-                    $broadcast = $broadcastRecord->getLiveBroadcast();
-                    $pubDate = (new Carbon($broadcast->getSnippet()->getScheduledStartTime()))
-                        ->shiftTimezone('UTC')->setTimezone('Europe/Berlin');
-                    if ($broadcast->getStatus()->getPrivacyStatus() == 'public') {
-                        $this->output('Unpublishing broadcast id '.$broadcast->getId()
-                                      .' ('.$pubDate->format('Y-m-d H:i:s').')'
-                        );
-
-                        $status = $broadcast->getStatus();
-                        $status->setPrivacyStatus('private');
-                        $broadcast->setStatus($status);
-
-                        /** @var LiveBroadcasts $liveBroadcasts */
-                        $liveBroadcasts = $youtube->getYoutube()->liveBroadcasts;
-                        $liveBroadcasts->update('snippet,status,contentDetails', $broadcast);
-                    } else {
-                        $this->output('Broadcast id '.$broadcast->getId()
-                                      .' ('.$pubDate->format('Y-m-d H:i:s').') is already unpublished.'
-                        );
-                    }
-                } else {
-                    $this->output('No corresponding broadcast found.');
                 }
             }
 
