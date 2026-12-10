@@ -40,6 +40,7 @@ use App\Models\Places\City;
 use App\Models\Service;
 use App\Services\FileNameService;
 use App\Services\NameService;
+use App\Services\QRService;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -557,7 +558,10 @@ class AnnouncementsReport extends AbstractWordDocumentReport
             true
         );
         $this->doc->getSection()?->addImage(
-            route('qrcode', $service->konfiapp_event_qr),
+            route('qrcode', [
+                'value' => $service->konfiapp_event_qr,
+                'format' => QRService::FORMAT_PNG,
+            ]),
             ['width' => Converter::cmToPoint(4)]
         );
     }
