@@ -66,7 +66,17 @@
     "config": {
         "optimize-autoloader": true,
         "preferred-install": "dist",
-        "sort-packages": true
+        "sort-packages": true,
+        "policy": {
+            "advisories": {
+                "ignore": {
+                    "laravel/mcp": {
+                        "constraint": "=1.2.1",
+                        "reason": "Upstream-GHSA ab v1.1.0 behoben; Packagist-PKSA meldet fälschlich alle >=1.0.0 als betroffen. Auf v1.2.1 begrenzt; nach Korrektur des Feeds entfernen."
+                    }
+                }
+            }
+        }
     },
     "extra": {
         "laravel": {
