@@ -69,10 +69,17 @@ export default {
             default: null,
         },
     },
+    /**
+     * Initialisiert Button-Darstellung und ein optionales, gültiges Datum.
+     *
+     * @returns {{ myClass: string, myDate: string | null, myTitle: string }}
+     */
     data() {
+        const parsedDate = this.date ? moment(this.date) : null
+
         return {
             myClass: this.type ? 'btn-' + this.type : 'btn-light',
-            myDate: moment(this.date).format('YYYY-MM-DD'),
+            myDate: parsedDate?.isValid() ? parsedDate.format('YYYY-MM-DD') : null,
             myTitle: this.title || (this.events ? 'Veranstaltung anlegen' : 'Gottesdienst anlegen'),
         }
     },
@@ -100,7 +107,7 @@ export default {
                 this.$inertia.get(
                     route('event.create', {
                         filter: 'city:' + city.id,
-                        date: moment(this.date).format('YYYY-MM'),
+                        date: this.myDate ? moment(this.myDate).format('YYYY-MM') : null,
                     }),
                 )
             }

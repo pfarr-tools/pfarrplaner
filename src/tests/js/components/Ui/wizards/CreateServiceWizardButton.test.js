@@ -2,7 +2,10 @@ import { mount } from '@vue/test-utils'
 import CreateServiceWizardButton from '@/components/Ui/wizards/CreateServiceWizardButton.vue'
 
 const singleCity = [{ id: 1, name: 'Albstadt' }]
-const multiCities = [{ id: 1, name: 'Albstadt' }, { id: 2, name: 'Balingen' }]
+const multiCities = [
+    { id: 1, name: 'Albstadt' },
+    { id: 2, name: 'Balingen' },
+]
 
 describe('CreateServiceWizardButton', () => {
     it('renders an inertia-link (stubbed as <a>) for a single city', () => {
@@ -57,7 +60,9 @@ describe('CreateServiceWizardButton', () => {
         const inertiaGet = vi.fn()
         const w = mount(CreateServiceWizardButton, {
             props: { cities: multiCities, date: '2024-06-09' },
-            global: { mocks: { $inertia: { get: inertiaGet }, route: vi.fn((name) => `/${name}`) } },
+            global: {
+                mocks: { $inertia: { get: inertiaGet }, route: vi.fn((name) => `/${name}`) },
+            },
         })
         w.vm.createNewEntry(multiCities[0])
         expect(inertiaGet).toHaveBeenCalled()
@@ -66,7 +71,9 @@ describe('CreateServiceWizardButton', () => {
         const inertiaGet = vi.fn()
         const w = mount(CreateServiceWizardButton, {
             props: { cities: multiCities, date: '2024-06-09', events: true },
-            global: { mocks: { $inertia: { get: inertiaGet }, route: vi.fn((name) => `/${name}`) } },
+            global: {
+                mocks: { $inertia: { get: inertiaGet }, route: vi.fn((name) => `/${name}`) },
+            },
         })
         w.vm.createNewEntry(multiCities[0])
         expect(inertiaGet).toHaveBeenCalled()
@@ -76,5 +83,29 @@ describe('CreateServiceWizardButton', () => {
             props: { cities: singleCity, date: '2024-06-09' },
         })
         expect(w.vm.myDate).toBe('2024-06-09')
+    })
+    it.each([null, 'Invalid Date'])('does not format an invalid date prop (%s)', (date) => {
+        const w = mount(CreateServiceWizardButton, {
+            props: { cities: singleCity, date },
+        })
+
+        expect(w.vm.myDate).toBeNull()
+        expect(w.find('a').attributes('href')).not.toContain('Invalid Date')
+    })
+    it('does not pass an invalid date to the event route', () => {
+        const inertiaGet = vi.fn()
+        const route = vi.fn((name) => `/${name}`)
+        vi.stubGlobal('route', route)
+        const w = mount(CreateServiceWizardButton, {
+            props: { cities: multiCities, date: null, events: true },
+            global: { mocks: { $inertia: { get: inertiaGet }, route } },
+        })
+
+        w.vm.createNewEntry(multiCities[0])
+
+        expect(route).toHaveBeenCalledWith('event.create', {
+            filter: 'city:1',
+            date: null,
+        })
     })
 })
