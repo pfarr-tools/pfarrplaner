@@ -360,7 +360,7 @@ import dayjs from 'dayjs'
 /**
  * Allgemeine Anzeigeeinstellungen des Startbildschirms.
  *
- * @typedef {{ wizardButtons: boolean|string, showReplacements: boolean, [key: string]: unknown }} HomeScreenConfig
+ * @typedef {{ wizardButtons: boolean|string|number, showReplacements: boolean, [key: string]: unknown }} HomeScreenConfig
  */
 
 /**
@@ -440,7 +440,9 @@ function normalizeHomeScreenConfig(config) {
 
     const source = /** @type {Record<string, unknown>} */ (config)
     const wizardButtons =
-        typeof source['wizardButtons'] === 'string' || typeof source['wizardButtons'] === 'boolean'
+        typeof source['wizardButtons'] === 'string' ||
+        typeof source['wizardButtons'] === 'boolean' ||
+        typeof source['wizardButtons'] === 'number'
             ? source['wizardButtons']
             : false
     const showReplacements =
