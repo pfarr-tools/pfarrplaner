@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [2026.24.9](https://github.com/pfarr-tools/pfarrplaner/compare/v2026.24.8...v2026.24.9) (2026-12-14)
+
+
+### Bug Fixes
+
+* CORS-Header für signierte Embed-Origins setzen. ([045b705](https://github.com/pfarr-tools/pfarrplaner/commit/045b7052fa78754d24276a3e2f8352a8a52b871d)), closes [#420](https://github.com/pfarr-tools/pfarrplaner/issues/420)
+* **homescreen:** Numerische Wizard-Einstellungen korrekt verarbeiten. ([b7fb5ce](https://github.com/pfarr-tools/pfarrplaner/commit/b7fb5ceae7ba7c95836e4b992e39727d38478283)), closes [#422](https://github.com/pfarr-tools/pfarrplaner/issues/422)
+
 ### [2026.24.8](https://github.com/pfarr-tools/pfarrplaner/compare/v2026.24.7...v2026.24.8) (2026-12-10)
 
 
