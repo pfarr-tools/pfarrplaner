@@ -69,12 +69,14 @@ denselben HSTS-Header nur, wenn der vorgeschaltete Proxy
 `X-Forwarded-Proto: https` meldet. HTTP-TRACE weist der Caddy mit HTTP 405 ab;
 die Anwendung prüft die Methode zusätzlich (`BLOCK_TRACE_METHODS=true`).
 
-CORS-Antworten dürfen nur Origins aus `CORS_ALLOWED_ORIGINS` freigeben. Die
-Variable nimmt eine kommaseparierte Liste exakter Origins im Format
-`https://host[:port]` auf. Ist sie leer, gilt die Origin aus `APP_URL`. Ein
-`*` wird nicht akzeptiert; Request-Parameter wie `cors-origin` erteilen keine
-Freigabe mehr. Für Einbettungen auf fremden Seiten muss deren Origin
-ausdrücklich in die Liste aufgenommen werden.
+CORS-Antworten verwenden grundsätzlich die Origins aus `CORS_ALLOWED_ORIGINS`.
+Die Variable nimmt eine kommaseparierte Liste exakter Origins im Format
+`https://host[:port]` auf. Ist sie leer, gilt die Origin aus `APP_URL`.
+Öffentliche Embed-Routen geben die im Embed-Link angegebene Origin frei, wenn
+sie mit dem `Origin`-Header des Browsers übereinstimmt. Für diese Einbettung
+ist keine zusätzliche Eintragung der Website in `CORS_ALLOWED_ORIGINS`
+erforderlich. Authentifizierte Routen bleiben auf die konfigurierte Allowlist
+beschränkt.
 
 Session-Cookies erhalten bei HTTPS und ohne `SESSION_DOMAIN` den Präfix
 `__Host-`, das JavaScript-lesbare XSRF-Cookie bei HTTPS den Präfix

@@ -160,11 +160,14 @@ gesetzt, sodass lokale HTTP-Entwicklung nicht blockiert wird. HTTP-TRACE wird
 vor der Anwendung mit HTTP 405 abgewiesen; der produktive Caddy stoppt die
 Methode ebenfalls.
 
-CORS folgt einer festen Allowlist aus `CORS_ALLOWED_ORIGINS`, standardmäßig der
-Origin aus `APP_URL`. Anfragen mit `cors-origin` oder `corsOrigin` erhalten
-dadurch keine Freigabe mehr; ein `Access-Control-Allow-Origin: *` wird global
-auf eine erlaubte Origin reduziert oder entfernt. Eine Antwort mit CORS-Freigabe
-enthält `Vary: Origin`.
+CORS verwendet für reguläre Antworten die feste Allowlist aus
+`CORS_ALLOWED_ORIGINS`, standardmäßig die Origin aus `APP_URL`. Öffentliche
+Embed-Routen mit der `cors`-Middleware geben die im Embed-Link angegebene
+Origin frei, wenn sie mit dem `Origin`-Header des Browsers übereinstimmt. Für
+diese Einbettung ist keine zusätzliche Betreiber-Konfiguration nötig;
+authentifizierte Routen bleiben auf die Allowlist beschränkt. `ForceDomain`
+erhält den Embed-Header nur bei passender Link- und Browser-Origin. Antworten
+mit CORS-Freigabe enthalten `Vary: Origin`.
 
 Der Session-Cookie trägt bei HTTPS und ohne `SESSION_DOMAIN` den Präfix
 `__Host-`; der JavaScript-lesbare XSRF-Cookie trägt dort `__Secure-`. Für

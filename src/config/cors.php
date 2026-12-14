@@ -17,8 +17,9 @@ use App\Http\CORS;
  * Erlaubte Browser-Origins für CORS.
  *
  * Die Liste kommt ausschließlich aus der Umgebung. Ohne explizite Angabe gilt
- * die Origin aus APP_URL. Ein Wildcard wird bewusst nicht akzeptiert, damit
- * keine fremde Seite Antworten der Anwendung lesen kann.
+ * die Origin aus APP_URL. Ein Wildcard wird in dieser Konfiguration nicht
+ * akzeptiert; öffentliche Embed-Routen erlauben gezielt die im Link angegebene
+ * Origin, wenn sie mit dem Browser-Origin-Header übereinstimmt.
  */
 
 $configuredOrigins = env('CORS_ALLOWED_ORIGINS', '');

@@ -15,11 +15,12 @@ namespace Tests\Feature;
 
 use App\Http\Middleware\Cors;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Route;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\TestCase;
 
 /**
- * Prüft, dass CORS-Header nur aus der konfigurierten Allowlist stammen.
+ * Prüft CORS-Header öffentlicher Embeds und allowlist-geschützter Routen.
  */
 final class CorsHeadersFeatureTest extends TestCase
 {
@@ -50,6 +51,58 @@ final class CorsHeadersFeatureTest extends TestCase
         self::assertNull($response->headers->get('Access-Control-Allow-Origin'));
         self::assertNull($response->headers->get('Access-Control-Allow-Credentials'));
         self::assertNull($response->headers->get('Vary'));
+    }
+
+    /**
+     * Öffentliche Embed-Routen geben die im Embed-Link angegebene Origin frei.
+     */
+    public function test_public_embed_allows_its_configured_link_origin(): void
+    {
+        config()->set('cors.allowed_origins', ['https://trusted.example.org']);
+        Route::get('/_test/public-embed', static fn () => response('ok'))
+            ->middleware(Cors::class)
+            ->name('cors.test.public-embed');
+
+        $response = $this->withHeader('Origin', 'https://external.example.org')
+            ->get('/_test/public-embed?cors-origin=https://external.example.org');
+
+        $response->assertOk();
+        $response->assertHeader('Access-Control-Allow-Origin', 'https://external.example.org');
+        self::assertNull($response->headers->get('Access-Control-Allow-Credentials'));
+        self::assertStringContainsString('Origin', (string) $response->headers->get('Vary'));
+    }
+
+    /**
+     * Eine Embed-Origin gibt keine Antwort für eine andere Browser-Origin frei.
+     */
+    public function test_public_embed_does_not_allow_a_different_origin_from_its_link(): void
+    {
+        config()->set('cors.allowed_origins', ['https://trusted.example.org']);
+        Route::get('/_test/mismatched-public-embed', static fn () => response('ok'))
+            ->middleware(Cors::class)
+            ->name('cors.test.mismatched-public-embed');
+
+        $response = $this->withHeader('Origin', 'https://external.example.org')
+            ->get('/_test/mismatched-public-embed?corsOrigin=https://trusted.example.org');
+
+        $response->assertOk();
+        self::assertNull($response->headers->get('Access-Control-Allow-Origin'));
+    }
+
+    /**
+     * Authentifizierte Routen erhalten keine öffentliche Wildcard-Freigabe.
+     */
+    public function test_authenticated_cors_route_does_not_get_a_wildcard(): void
+    {
+        config()->set('cors.allowed_origins', []);
+        Route::get('/_test/private-embed', static fn () => response('private'))
+            ->middleware([Cors::class, 'auth'])
+            ->name('cors.test.private-embed');
+
+        $response = $this->withHeader('Origin', 'https://external.example.org')
+            ->get('/_test/private-embed');
+
+        self::assertNull($response->headers->get('Access-Control-Allow-Origin'));
     }
 
     /**

@@ -30,16 +30,109 @@
 
 namespace App\Http;
 
+use App\Http\Middleware\Authenticate as AppAuthenticate;
+use App\Http\Middleware\Cors as CorsMiddleware;
+use Illuminate\Auth\Middleware\Authenticate;
+use Illuminate\Http\Request;
+use Illuminate\Routing\Route;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Hilfsmethoden für CORS-konfigurierte Origins.
+ * Hilfsmethoden für konfigurierte Origins und öffentliche Embed-Routen.
  *
- * Die Normalisierung stellt sicher, dass nur vollständige HTTP(S)-Origins
- * verglichen werden. Request-Parameter werden nicht als Origin übernommen.
+ * Origins werden auf Schema, Host und Port normalisiert. Eine im Embed-Link
+ * angegebene Origin gilt nur, wenn sie dem Browser-Origin-Header entspricht.
  */
 class CORS
 {
+    /**
+     * Prüft, ob die Anfrage eine öffentliche Route mit CORS-Middleware bedient.
+     *
+     * Authentifizierte CORS-Routen bleiben von der öffentlichen Embed-Freigabe
+     * ausgeschlossen und verwenden weiterhin die konfigurierte Origin-Allowlist.
+     *
+     * @param  Request  $request  Eingehende HTTP-Anfrage.
+     * @return bool True für explizit mit CORS geschützte, nicht authentifizierte Routen.
+     */
+    public static function isPublicEmbedRequest(Request $request): bool
+    {
+        $route = $request->route();
+        if (! $route instanceof Route) {
+            return false;
+        }
+
+        $middleware = $route->gatherMiddleware();
+        $hasCorsMiddleware = in_array(CorsMiddleware::class, $middleware, true)
+            || in_array('cors', $middleware, true);
+        if (! $hasCorsMiddleware) {
+            return false;
+        }
+
+        foreach ($middleware as $middlewareName) {
+            if (! is_string($middlewareName)) {
+                continue;
+            }
+
+            if (
+                in_array($middlewareName, [Authenticate::class, AppAuthenticate::class, 'auth'], true)
+                || str_starts_with($middlewareName, 'auth:')
+            ) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * Prüft, ob der Embed-Link eine explizite Origin-Angabe enthält.
+     *
+     * @param  Request  $request  Eingehende HTTP-Anfrage.
+     * @return bool True, wenn einer der unterstützten Origin-Parameter vorhanden ist.
+     */
+    public static function hasEmbedOriginParameter(Request $request): bool
+    {
+        return $request->query->has('cors-origin') || $request->query->has('corsOrigin');
+    }
+
+    /**
+     * Liefert die normalisierte Origin aus einem Embed-Link.
+     *
+     * @param  Request  $request  Eingehende HTTP-Anfrage.
+     * @return string|null Normalisierte Link-Origin oder null bei fehlendem bzw. ungültigem Wert.
+     */
+    public static function embedOrigin(Request $request): ?string
+    {
+        foreach (['cors-origin', 'corsOrigin'] as $parameter) {
+            $origin = $request->query($parameter);
+            if (! is_string($origin)) {
+                continue;
+            }
+
+            $normalized = self::normalizeOrigin($origin);
+            if ($normalized !== null) {
+                return $normalized;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Prüft, ob der Browser-Request von der im Embed-Link angegebenen Origin kommt.
+     *
+     * @param  Request  $request  Anfrage mit Origin-Header und Embed-Link-Parameter.
+     * @return bool True, wenn beide Origins übereinstimmen.
+     */
+    public static function requestMatchesEmbedOrigin(Request $request): bool
+    {
+        $origin = $request->headers->get('Origin');
+        $normalizedRequestOrigin = is_string($origin) ? self::normalizeOrigin($origin) : null;
+        $embedOrigin = self::embedOrigin($request);
+
+        return $normalizedRequestOrigin !== null && $normalizedRequestOrigin === $embedOrigin;
+    }
+
     /**
      * Entfernt einen abschließenden Schrägstrich aus einer konfigurierten URL.
      *

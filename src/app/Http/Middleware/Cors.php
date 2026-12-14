@@ -36,27 +36,52 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Setzt CORS-Header ausschließlich für konfiguriert erlaubte Origins.
+ * Setzt CORS-Header für öffentliche Einbettungen und konfigurierte Origins.
  *
- * Der Request-Parameter `cors-origin` wird nicht mehr ausgewertet; er durfte
- * zuvor beliebige Origins in den Antwortheader reflektieren.
+ * Öffentliche Embed-Routen erlauben die im Link angegebene Origin, wenn sie
+ * mit dem Browser-Origin-Header übereinstimmt. Alle übrigen Routen verwenden
+ * die konfigurierte Allowlist.
  */
 class Cors
 {
     /**
-     * Ergänzt Antworten für erlaubte Browser-Origins um CORS-Header.
+     * Ergänzt öffentliche Embed-Antworten oder Antworten erlaubter Origins um CORS-Header.
      *
      * @param  Request  $request  Eingehende HTTP-Anfrage mit dem Origin-Header.
      * @param  Closure(Request): Response  $next  Nächste Middleware.
      *
      * @param-immediately-invoked-callable $next Middleware wird in dieser Methode direkt aufgerufen
      *
-     * @return Response Antwort mit CORS-Header nur bei erlaubter Origin.
+     * @return Response Antwort mit passenden CORS-Headern.
      */
     public function handle(Request $request, Closure $next): Response
     {
         /** @var Response $response */
         $response = $next($request);
+
+        if (
+            CorsHelper::isPublicEmbedRequest($request)
+            && CorsHelper::hasEmbedOriginParameter($request)
+        ) {
+            $response->headers->remove('Access-Control-Allow-Credentials');
+
+            if ($request->headers->has('Origin') && CorsHelper::requestMatchesEmbedOrigin($request)) {
+                $embedOrigin = CorsHelper::embedOrigin($request);
+                if ($embedOrigin !== null) {
+                    $response->headers->set('Access-Control-Allow-Origin', $embedOrigin);
+                    CorsHelper::addVaryOrigin($response);
+                }
+            } else {
+                $response->headers->remove('Access-Control-Allow-Origin');
+            }
+
+            $methods = config('cors.allowed_methods');
+            $headers = config('cors.allowed_headers');
+            $response->headers->set('Access-Control-Allow-Methods', $this->headerList($methods, 'GET, OPTIONS'));
+            $response->headers->set('Access-Control-Allow-Headers', $this->headerList($headers, 'Content-Type'));
+
+            return $response;
+        }
 
         $origin = $request->headers->get('Origin');
         $allowedOrigin = CorsHelper::allowedOrigin(is_string($origin) ? $origin : null);

@@ -61,7 +61,7 @@ trait EnforcesBrowserSecurityHeaders
     }
 
     /**
-     * Ergänzt eine Antwort um Referrer-Policy, HSTS und die CORS-Allowliste.
+     * Ergänzt eine Antwort um Referrer-Policy, HSTS und die passende CORS-Policy.
      *
      * @param  Request  $request  Eingehende Anfrage zur Bestimmung von HTTPS und Origin.
      * @param  Response  $response  Antwort, deren Header ergänzt werden.
@@ -112,15 +112,33 @@ trait EnforcesBrowserSecurityHeaders
     }
 
     /**
-     * Entfernt reflektierte oder wildcard CORS-Header ohne Allowlist-Treffer.
+     * Entfernt nicht erlaubte CORS-Header; Embed-Routen behalten ihre Link-Origin.
      *
      * @param  Request  $request  Anfrage mit dem Origin-Header.
      * @param  Response  $response  Antwort mit möglicherweise gesetzten CORS-Headern.
-     * @return Response Antwort mit CORS-Header nur für erlaubte Origins.
+     * @return Response Antwort mit CORS-Header nach Embed-Ausnahme oder Allowlist.
      */
     private function enforceCorsAllowlist(Request $request, Response $response): Response
     {
-        if ($response->headers->get('Access-Control-Allow-Origin') === null) {
+        $allowOrigin = $response->headers->get('Access-Control-Allow-Origin');
+        if ($allowOrigin === null) {
+            return $response;
+        }
+
+        if (CORS::isPublicEmbedRequest($request) && CORS::hasEmbedOriginParameter($request)) {
+            if (
+                $allowOrigin === CORS::embedOrigin($request)
+                && CORS::requestMatchesEmbedOrigin($request)
+            ) {
+                $response->headers->remove('Access-Control-Allow-Credentials');
+                CORS::addVaryOrigin($response);
+
+                return $response;
+            }
+
+            $response->headers->remove('Access-Control-Allow-Origin');
+            $response->headers->remove('Access-Control-Allow-Credentials');
+
             return $response;
         }
 
