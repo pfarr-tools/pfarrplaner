@@ -150,7 +150,7 @@ class AbsenceController extends Controller
             'approver_notes' => '',
         ]);
 
-        return redirect()->route('absence.edit', $absence->id);
+        return redirect()->route('absence.edit', $absence->id)->with('newAbsence', true);
     }
 
     /**
@@ -200,7 +200,7 @@ class AbsenceController extends Controller
             return Inertia::location($redirectTo);
         }
 
-        return redirect()->route('absence.edit', $absence->id);
+        return redirect()->route('absence.edit', $absence->id)->with('newAbsence', true);
     }
 
     /**
@@ -445,10 +445,11 @@ class AbsenceController extends Controller
             $year = date('m');
         }
         $users = User::visibleFor($authUser)->get();
+        $isNewAbsence = (bool) $request->session()->pull('newAbsence', false);
 
         return Inertia::render(
             'Absences/AbsenceEditor',
-            compact('absence', 'month', 'year', 'users', 'mayCheck', 'mayApprove', 'maySelfAdminister')
+            compact('absence', 'month', 'year', 'users', 'mayCheck', 'mayApprove', 'maySelfAdminister', 'isNewAbsence')
         );
     }
 

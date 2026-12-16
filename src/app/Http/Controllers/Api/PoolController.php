@@ -37,6 +37,8 @@ use App\Models\People\User;
 use App\Models\Service;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 
 /**
  * Handles CRUD requests for Pool records.
@@ -46,6 +48,46 @@ use Illuminate\Http\JsonResponse;
 class PoolController extends AbstractApiCRUDController
 {
     protected string $modelClass = Pool::class;
+
+    /**
+     * Return poolmaster assignments overlapping the requested pool period.
+     *
+     * @param  Request  $request  Authenticated period query.
+     * @param  Absence  $absence  Absence whose owner determines the relevant pools.
+     * @return JsonResponse Matching assignments with pool and user identifiers.
+     */
+    public function poolmastersForAbsencePeriod(Request $request, Absence $absence): JsonResponse
+    {
+        Gate::authorize('update', $absence);
+
+        /** @var array{from: string, to: string} $validated */
+        $validated = $request->validate([
+            'from' => 'required|date_format:Y-m-d',
+            'to' => 'required|date_format:Y-m-d|after_or_equal:from',
+        ]);
+
+        $absence->loadMissing('user.pools');
+        $user = $absence->user;
+        abort_unless($user instanceof User, 404);
+        $poolIds = $user->pools->pluck('id');
+        $poolmasters = Poolmaster::query()
+            ->with(['user:id,first_name,last_name,title'])
+            ->whereIn('pool_id', $poolIds)
+            ->whereDate('start', '<=', $validated['to'])
+            ->whereDate('end', '>=', $validated['from'])
+            ->orderBy('start')
+            ->get()
+            ->map(static fn (Poolmaster $poolmaster): array => [
+                'id' => $poolmaster->id,
+                'pool_id' => $poolmaster->pool_id,
+                'user_id' => $poolmaster->user_id,
+                'name' => $poolmaster->user?->name,
+                'start' => $poolmaster->start->toDateString(),
+                'end' => $poolmaster->end->toDateString(),
+            ]);
+
+        return response()->json(['poolmasters' => $poolmasters]);
+    }
 
     /**
      * Return the planner payload for the pool masters of a given month.

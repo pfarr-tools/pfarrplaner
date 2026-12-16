@@ -94,10 +94,37 @@ Dieses Kapitel beschreibt die aktuell sichtbaren API-Routen aus `routes/api/*.ph
 | `DELETE` | `/api/absence/{absence}` | `auth:sanctum,api` | Abwesenheit löschen |
 | `GET` | `/api/pools/{pool}/poolmasters/{date}` | `auth:sanctum,api` | zuständige Poolmaster für Datum |
 | `GET` | `/api/pools/mastered/{user}/{date}` | `auth:sanctum,api` | von Person betreute Pools |
+| `GET` | `/api/absences/{absence}/poolmasters/period` | `auth:sanctum,api` und `update`-Berechtigung für die Abwesenheit | Poolmaster-Einsätze der betroffenen Person im Zeitraum |
 | `GET` | `/api/funeral-availability/cities/{city}/pools` | `auth:sanctum,api` | aktive eigene Poolmaster-Dienste für die Gemeinde |
 | `GET` | `/api/funeral-availability/pools/{poolmaster}/cities/{city}/{date}` | `auth:sanctum,api` | Verfügbarkeit der Poolmitglieder für einen Tag |
 | `GET` | `/api/funeral-availability/pools/{poolmaster}/cities/{city}/pastors/{pastor}/context` | `auth:sanctum,api` | Anwesenheitsstatus und Kontaktdaten der zuständigen Person |
 | `GET` | `/api/funeral-availability/pools/{poolmaster}/cities/{city}/pastors/{pastor}/after-duty` | `auth:sanctum,api` | Verfügbarkeitskalender nach Dienstende |
+
+### Poolmaster-Einsätze im Abwesenheitszeitraum
+
+`GET /api/absences/{absence}/poolmasters/period` erwartet die Abwesenheitskennung im Pfad sowie die inklusive Kalenderperiode als Query-Parameter:
+
+| Parameter | Typ | Bedeutung |
+|---|---|---|
+| `from` | `YYYY-MM-DD` | Erster angezeigter Kalendertag in `Europe/Berlin` |
+| `to` | `YYYY-MM-DD` | Letzter angezeigter Kalendertag in `Europe/Berlin`; muss gleich oder nach `from` liegen |
+
+Der aufrufende Benutzer muss die zugehörige Abwesenheit bearbeiten dürfen. Die Antwort enthält nur Poolmaster-Einsätze für Pools, denen die betroffene Person angehört. Es werden Einsätze zurückgegeben, die den Abfragezeitraum ganz oder teilweise überschneiden; `start` und `end` enthalten jeweils den vollständigen gespeicherten Einsatzzeitraum.
+
+```json
+{
+  "poolmasters": [
+    {
+      "id": 42,
+      "pool_id": 7,
+      "user_id": 12,
+      "name": "Mara Beispiel",
+      "start": "2026-06-10",
+      "end": "2026-06-15"
+    }
+  ]
+}
+```
 
 ## Berichte, Tabs und Hilfsdienste
 

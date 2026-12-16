@@ -178,47 +178,11 @@
             </div>
         </template>
 
-        <template #tab-headers>
-            <TabHeaders>
-                <TabHeader
-                    id="home"
-                    :active-tab="myActiveTab"
-                    title="Abwesenheit"
-                    :switch-handler="true"
-                    @tab="switchTab"
-                />
-                <TabHeader
-                    v-if="typedForm().user.needs_replacement"
-                    id="replacement"
-                    :active-tab="myActiveTab"
-                    title="Vertretung"
-                    :switch-handler="true"
-                    @tab="switchTab"
-                />
-                <TabHeader
-                    id="funerals"
-                    :active-tab="myActiveTab"
-                    title="Beerdigungen"
-                    :switch-handler="true"
-                    @tab="switchTab"
-                />
-                <TabHeader
-                    id="attachments"
-                    :active-tab="myActiveTab"
-                    title="Dateien"
-                    :count="fileCount"
-                    :switch-handler="true"
-                    @tab="switchTab"
-                />
-            </TabHeaders>
-        </template>
-
-        <Tabs>
-            <Tab
-                id="home"
-                :active-tab="myActiveTab"
-            >
-                <!-- ✅ NEW: v-model DateRangeInput -->
+        <section class="card mb-3">
+            <div class="card-header">
+                <h2 class="h5 mb-0">Abwesenheit</h2>
+            </div>
+            <div class="card-body">
                 <DateRangeInput
                     v-model="dateRange"
                     label="Zeitraum"
@@ -241,8 +205,6 @@
                     name="sick_days"
                     :disabled="!mayEdit"
                 />
-
-                <hr />
 
                 <FormTextarea
                     v-model="typedForm().internal_notes"
@@ -275,82 +237,172 @@
                         />
                     </div>
                 </div>
-            </Tab>
+            </div>
+        </section>
 
-            <Tab
-                v-if="typedForm().user.needs_replacement"
-                id="replacement"
-                :active-tab="myActiveTab"
-            >
-                <FakeTable
-                    :key="typedForm().replacements.length"
-                    :columns="[3, 2, 4, 1]"
-                    :headers="['Vertreter:in', 'oder: Pool', 'Zeitraum', '']"
-                    collapsed-header="Vertreten durch"
-                    class="mt-3"
+        <section
+            v-if="typedForm().user.needs_replacement"
+            class="card border-primary mb-3"
+        >
+            <div class="card-header bg-primary-subtle">
+                <h2 class="h5 mb-1">Vertretung planen</h2>
+                <p class="mb-0">
+                    Wähle einen Vertretungspool oder eine einzelne Person. Die Auswahl gilt für den
+                    jeweiligen Zeitraum.
+                </p>
+            </div>
+            <div class="card-body">
+                <div
+                    v-for="(replacement, index) in typedForm().replacements"
+                    :key="index"
+                    class="border rounded p-3 mb-3"
                 >
-                    <div
-                        v-for="(replacement, index) in typedForm().replacements"
-                        :key="index"
-                        class="row py-1 fake-table-row"
-                    >
-                        <div class="col-md-3">
-                            <PeopleSelect
-                                v-model="replacement.users"
-                                :people="users"
-                                :city="typedForm().user.cities?.[0] ?? null"
-                                :disabled="!mayEdit"
-                            />
-                        </div>
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h3 class="h6 mb-0">Vertretung {{ index + 1 }}</h3>
+                        <button
+                            type="button"
+                            class="btn btn-outline-danger btn-sm"
+                            :disabled="!mayEdit"
+                            :aria-label="`Vertretung ${index + 1} entfernen`"
+                            @click.prevent="deleteReplacement(index)"
+                        >
+                            <span class="mdi mdi-delete" />
+                            Entfernen
+                        </button>
+                    </div>
 
-                        <div class="col-md-2">
-                            <FormSelectize
-                                v-model="replacement.pool_id"
-                                :options="typedForm().user.pools ?? []"
-                            />
-                        </div>
-
-                        <div class="col-md-4">
-                            <!-- ✅ NEW: replacement uses v-model too -->
-                            <DateRangeInput
-                                v-model="replacement.range"
-                                :disabled="!mayEdit"
-                            />
-                        </div>
-
-                        <div class="col-md-1 text-end">
-                            <button
-                                class="btn btn-danger"
-                                :disabled="!mayEdit"
-                                @click.prevent="deleteReplacement(index)"
+                    <div class="row g-2">
+                        <div
+                            v-for="pool in orderedPools"
+                            :key="pool.id"
+                            class="col-xl-6"
+                        >
+                            <label
+                                class="card h-100 p-3 replacement-choice"
+                                :class="{
+                                    'border-primary bg-primary-subtle':
+                                        Number(replacement.pool_id) === Number(pool.id),
+                                    'opacity-75': !mayEdit,
+                                }"
                             >
-                                <span class="mdi mdi-delete" />
-                            </button>
+                                <span class="d-flex align-items-start gap-2">
+                                    <input
+                                        type="radio"
+                                        class="form-check-input mt-1"
+                                        :name="`replacement-choice-${index}`"
+                                        :value="pool.id"
+                                        :checked="Number(replacement.pool_id) === Number(pool.id)"
+                                        :disabled="!mayEdit"
+                                        @change="selectReplacementPool(replacement, pool.id)"
+                                    />
+                                    <span class="flex-grow-1">
+                                        <span class="fw-semibold">{{ pool.name }}</span>
+                                        <span
+                                            v-if="Number(pool.id) === Number(primaryPoolId)"
+                                            class="badge text-bg-primary ms-2"
+                                        >
+                                            Primärpool
+                                        </span>
+                                        <span class="d-block small mt-1">
+                                            {{ poolmasterCoverageSummary(pool.id) }}
+                                        </span>
+                                        <span
+                                            v-for="entry in poolmasterEntries(pool.id)"
+                                            :key="entry.id"
+                                            class="d-block text-muted small"
+                                        >
+                                            {{ entry.name }}:
+                                            {{ formatCoverageRange(entry.start, entry.end) }}
+                                        </span>
+                                    </span>
+                                </span>
+                            </label>
+                        </div>
+
+                        <div class="col-xl-6">
+                            <div
+                                class="card h-100 p-3 replacement-choice"
+                                :class="{
+                                    'border-primary bg-primary-subtle': !replacement.pool_id,
+                                    'opacity-75': !mayEdit,
+                                }"
+                            >
+                                <label class="d-flex align-items-start gap-2 mb-0">
+                                    <input
+                                        type="radio"
+                                        class="form-check-input mt-1"
+                                        :name="`replacement-choice-${index}`"
+                                        value="individual"
+                                        :checked="!replacement.pool_id"
+                                        :disabled="!mayEdit"
+                                        @change="selectIndividualReplacement(replacement)"
+                                    />
+                                    <span class="fw-semibold">Einzelne Person</span>
+                                </label>
+                                <PeopleSelect
+                                    v-if="!replacement.pool_id"
+                                    v-model="replacement.users"
+                                    class="mt-2"
+                                    label="Vertreter:innen"
+                                    :name="`replacement-users-${index}`"
+                                    :people="users"
+                                    :city="typedForm().user.cities?.[0] ?? null"
+                                    :disabled="!mayEdit"
+                                />
+                            </div>
                         </div>
                     </div>
-                </FakeTable>
+
+                    <div
+                        v-if="replacement.pool_id && replacement.users?.length"
+                        class="alert alert-info py-2 mt-3 mb-0"
+                    >
+                        Diese bestehende Vertretung verbindet einen Pool und einzelne Personen. Sie
+                        bleibt erhalten, solange du keine neue Auswahl triffst.
+                        <PeopleSelect
+                            v-model="replacement.users"
+                            class="mt-2"
+                            label="Bereits zugeordnete Personen"
+                            :name="`replacement-users-${index}`"
+                            :people="users"
+                            :city="typedForm().user.cities?.[0] ?? null"
+                            :disabled="!mayEdit"
+                        />
+                    </div>
+
+                    <DateRangeInput
+                        v-model="replacement.range"
+                        class="mt-3"
+                        label="Zeitraum dieser Vertretung"
+                        :disabled="!mayEdit"
+                        @update:model-value="markReplacementRangeManual(replacement)"
+                    />
+                </div>
 
                 <button
-                    class="btn btn-light"
+                    type="button"
+                    class="btn btn-outline-primary"
                     :disabled="!mayEdit"
                     @click.prevent="addReplacement"
                 >
-                    Vertretung hinzufügen
+                    <span class="mdi mdi-plus" />
+                    Weitere Vertretung ergänzen
                 </button>
-
-                <hr />
 
                 <FormTextarea
                     v-model="typedForm().replacement_notes"
+                    class="mt-3"
                     label="Notizen für die Vertretung"
                     name="replacement_notes"
                     :disabled="!mayEdit"
                 />
-            </Tab>
+            </div>
+        </section>
 
-            <Tab
-                id="funerals"
-                :active-tab="myActiveTab"
+        <Accordion id="absence-editor-secondary-sections">
+            <AccordionElement
+                title="Beerdigungsverfügbarkeit nach der Rückkehr"
+                icon="mdi mdi-calendar"
             >
                 <p>
                     Während Ihrer Abwesenheit können Poolmaster:innen bereits Beerdigungsanfragen
@@ -366,14 +418,12 @@
                     :restrictions="typedForm().funeral_restrictions ?? {}"
                     :editable="mayEdit"
                 />
-            </Tab>
+            </AccordionElement>
 
-            <Tab
-                id="attachments"
-                :active-tab="myActiveTab"
+            <AccordionElement
+                :title="`Angehängte Dateien (${fileCount})`"
+                icon="mdi mdi-paperclip"
             >
-                <h3>Angehängte Dateien</h3>
-
                 <AttachmentList
                     :key="typedForm().attachments.length"
                     v-model="typedForm().attachments"
@@ -387,8 +437,8 @@
                         target_id: typedForm().id,
                     }"
                 />
-            </Tab>
-        </Tabs>
+            </AccordionElement>
+        </Accordion>
     </admin-layout>
 </template>
 
@@ -398,29 +448,28 @@ import { clone } from 'lodash'
 import FormTextarea from '../../components/Ui/forms/FormTextarea.vue'
 import CheckedProcessItem from '../../components/Ui/elements/CheckedProcessItem.vue'
 import NavButton from '../../components/Ui/buttons/NavButton.vue'
-import TabHeaders from '../../components/Ui/tabHeaders.vue'
-import TabHeader from '../../components/Ui/tabs/tabHeader.vue'
-import Tabs from '../../components/Ui/tabs/tabs.vue'
-import Tab from '../../components/Ui/tabs/tab.vue'
 import FormInput from '../../components/Ui/forms/FormInput.vue'
 import FormCheck from '../../components/Ui/forms/FormCheck.vue'
 import FormDatePicker from '../../components/Ui/forms/FormDatePicker.vue'
-import FakeTable from '../../components/Ui/FakeTable.vue'
 import PeopleSelect from '../../components/Ui/elements/PeopleSelect.vue'
-import FormSelectize from '../../components/Ui/forms/FormSelectize.vue'
 import AttachmentList from '../../components/Ui/elements/AttachmentList.vue'
+import Accordion from '../../components/Ui/accordion/Accordion.vue'
+import AccordionElement from '../../components/Ui/accordion/AccordionElement.vue'
 import SaveButton from '../../components/Ui/buttons/SaveButton.vue'
 import {
     serializePlannerDateToBerlinDateString,
     serializePlannerDateToUtc,
 } from '../../helpers/plannerDates'
 import FuneralAvailabilityCalendar from '../../components/FuneralAvailabilityCalendar.vue'
+import { resolveApiClient } from '../../components/Ui/apiClient'
 
 /** @typedef {{ name: string }} AbsenceUserName */
 
 /** @typedef {Array<AbsenceUserName> | null | undefined} AbsenceReviewers */
 
-/** @typedef {{ users: unknown[], pool_id: number | string | null, range: [string | Date | null, string | Date | null] }} AbsenceReplacement */
+/** @typedef {{ users: unknown[], pool_id: number | string | null, from?: string | Date | null, to?: string | Date | null, range: [string | Date | null, string | Date | null], _autoGenerated?: boolean }} AbsenceReplacement */
+
+/** @typedef {{ id: number, pool_id: number, user_id: number, name: string, start: string, end: string }} PoolmasterPeriod */
 
 /**
  * @typedef {{
@@ -431,7 +480,7 @@ import FuneralAvailabilityCalendar from '../../components/FuneralAvailabilityCal
  *     vacation_admins?: AbsenceReviewers,
  *     vacation_approvers?: AbsenceReviewers,
  *     cities?: Array<{ id: number | string }>,
- *     pools?: Array<{ id: number | string }>
+ *     pools?: Array<{ id: number | string, name: string, groupable?: boolean }>
  *   },
  *   checked_at?: string | null,
  *   checked_by?: AbsenceUserName | null,
@@ -482,17 +531,13 @@ export default {
     name: 'AbsenceEditor',
 
     components: {
+        Accordion,
+        AccordionElement,
         AttachmentList,
-        FormSelectize,
         PeopleSelect,
-        FakeTable,
         FormDatePicker,
         FormCheck,
         FormInput,
-        Tab,
-        Tabs,
-        TabHeader,
-        TabHeaders,
         NavButton,
         CheckedProcessItem,
         FormTextarea,
@@ -527,9 +572,9 @@ export default {
             type: Boolean,
             default: false,
         },
-        activeTab: {
-            type: String,
-            default: '',
+        isNewAbsence: {
+            type: Boolean,
+            default: false,
         },
     },
 
@@ -539,7 +584,12 @@ export default {
             ...absence,
             replacements:
                 /** @type {import('@inertiajs/core').FormDataType<AbsenceReplacement>[] & AbsenceReplacement[]} */ (
-                    absence.replacements ?? []
+                    (absence.replacements ?? []).map((replacement) => ({
+                        ...replacement,
+                        range: Array.isArray(replacement.range)
+                            ? replacement.range
+                            : [replacement.from ?? null, replacement.to ?? null],
+                    }))
                 ),
             funeral_availability: /** @type {AbsenceFormRecord['funeral_availability']} */ (
                 Array.isArray(absence.funeral_availability)
@@ -555,7 +605,10 @@ export default {
         return {
             form,
             setApproved: [2, 11].includes(Number(absence.workflow_status)),
-            myActiveTab: this.activeTab ?? 'home',
+            poolmasters: /** @type {PoolmasterPeriod[]} */ ([]),
+            poolmastersLoading: false,
+            poolmastersError: '',
+            poolmastersRequestVersion: 0,
         }
     },
 
@@ -617,6 +670,27 @@ export default {
                 this.typedForm().user?.vacation_approvers?.length,
             )
         },
+        /**
+         * Return the first groupable pool as the preferred replacement pool.
+         *
+         * @returns {number|string|null} Primary pool id.
+         */
+        primaryPoolId() {
+            return this.typedForm().user?.pools?.find((pool) => pool.groupable)?.id ?? null
+        },
+        /**
+         * Place the primary pool first, followed by other groupable pools and then remaining pools.
+         *
+         * @returns {Array<{id: number|string, name: string, groupable?: boolean}>} Ordered pools.
+         */
+        orderedPools() {
+            return [...(this.typedForm().user?.pools ?? [])].sort((left, right) => {
+                if (Number(left.id) === Number(this.primaryPoolId)) return -1
+                if (Number(right.id) === Number(this.primaryPoolId)) return 1
+                if (left.groupable === right.groupable) return left.name.localeCompare(right.name)
+                return left.groupable ? -1 : 1
+            })
+        },
         // ✅ bridge for new DateRangeInput
         dateRange: {
             get() {
@@ -628,9 +702,13 @@ export default {
              * @param {[string | Date | null, string | Date | null]} value Gewählter Zeitraum.
              */
             set([from, to]) {
+                const previousFrom = this.typedForm().from
+                const previousTo = this.typedForm().to
                 this.typedForm().from = from ? this.serializePlannerDate(from) : null
                 this.typedForm().to = to ? this.serializePlannerDate(to, true) : null
                 this.synchronizeFuneralAvailabilityRange?.()
+                this.synchronizeDefaultReplacementRange(previousFrom, previousTo)
+                this.loadPoolmasterCoverage()
             },
         },
 
@@ -639,14 +717,16 @@ export default {
         },
     },
     watch: {
-        activeTab(value) {
-            this.myActiveTab = value ?? 'home'
-        },
         setApproved(value) {
             if (!this.maySelfAdminister) return
 
             this.typedForm().workflow_status = value ? 11 : 10
         },
+    },
+
+    mounted() {
+        this.ensureDefaultReplacement()
+        this.loadPoolmasterCoverage()
     },
 
     methods: {
@@ -706,11 +786,206 @@ export default {
             return `Dieser Antrag muss noch von ${users.map((user) => user.name).join(', ')} ${action} werden.`
         },
 
+        /**
+         * Add the initial full-period replacement only during the one-time create redirect.
+         *
+         * @returns {void}
+         */
+        ensureDefaultReplacement() {
+            if (!this.isNewAbsence || !this.typedForm().user?.needs_replacement) return
+            if (this.typedForm().replacements.length > 0) return
+
+            this.typedForm().replacements.push({
+                users: [],
+                pool_id: this.primaryPoolId,
+                range: [this.typedForm().from ?? null, this.typedForm().to ?? null],
+                _autoGenerated: true,
+            })
+        },
+
+        /**
+         * Keep an automatically created row full-period while it still follows the prior period.
+         *
+         * @param {string | Date | null | undefined} previousFrom Previous absence start.
+         * @param {string | Date | null | undefined} previousTo Previous absence end.
+         * @returns {void}
+         */
+        synchronizeDefaultReplacementRange(previousFrom, previousTo) {
+            const replacement = this.typedForm().replacements.find((item) => item._autoGenerated)
+            if (!replacement) return
+
+            const followsAbsence =
+                String(replacement.range?.[0] ?? '') === String(previousFrom ?? '') &&
+                String(replacement.range?.[1] ?? '') === String(previousTo ?? '')
+            if (!followsAbsence) {
+                replacement._autoGenerated = false
+                return
+            }
+
+            replacement.range = [this.typedForm().from ?? null, this.typedForm().to ?? null]
+        },
+
+        /**
+         * Select a pool and clear any individual-person selection in this replacement row.
+         *
+         * @param {AbsenceReplacement} replacement Replacement row.
+         * @param {number|string} poolId Selected pool identifier.
+         * @returns {void}
+         */
+        selectReplacementPool(replacement, poolId) {
+            replacement.pool_id = poolId
+            replacement.users = []
+        },
+
+        /**
+         * Select an individual replacement and clear the pool assignment.
+         *
+         * @param {AbsenceReplacement} replacement Replacement row.
+         * @returns {void}
+         */
+        selectIndividualReplacement(replacement) {
+            replacement.pool_id = null
+        },
+
+        /**
+         * Mark a replacement period as explicitly edited by the user.
+         *
+         * @param {AbsenceReplacement} replacement Changed replacement row.
+         * @returns {void}
+         */
+        markReplacementRangeManual(replacement) {
+            replacement._autoGenerated = false
+        },
+
+        /**
+         * Load poolmaster assignments overlapping the currently selected absence period.
+         *
+         * @returns {Promise<void>} Completion of the API request.
+         */
+        async loadPoolmasterCoverage() {
+            const requestVersion = ++this.poolmastersRequestVersion
+            const from = serializePlannerDateToBerlinDateString(this.typedForm().from)
+            const to = serializePlannerDateToBerlinDateString(this.typedForm().to)
+            if (
+                !this.orderedPools.length ||
+                !/^\d{4}-\d{2}-\d{2}$/.test(from) ||
+                !/^\d{4}-\d{2}-\d{2}$/.test(to)
+            ) {
+                this.poolmasters = []
+                this.poolmastersLoading = false
+                this.poolmastersError = ''
+                return
+            }
+
+            this.poolmastersLoading = true
+            this.poolmastersError = ''
+            try {
+                const response = await resolveApiClient(this.$api).get(
+                    route('api.absences.poolmasters.period', { absence: this.typedForm().id }),
+                    { params: { from, to } },
+                )
+                if (requestVersion === this.poolmastersRequestVersion) {
+                    this.poolmasters = response.data.poolmasters
+                }
+            } catch {
+                if (requestVersion === this.poolmastersRequestVersion) {
+                    this.poolmasters = []
+                    this.poolmastersError =
+                        'Die Poolmaster:innen-Belegung konnte nicht geladen werden.'
+                }
+            } finally {
+                if (requestVersion === this.poolmastersRequestVersion) {
+                    this.poolmastersLoading = false
+                }
+            }
+        },
+
+        /**
+         * Return poolmaster assignments that overlap a pool and the selected period.
+         *
+         * @param {number|string} poolId Pool identifier.
+         * @returns {PoolmasterPeriod[]} Matching assignments.
+         */
+        poolmasterEntries(poolId) {
+            return this.poolmasters.filter((entry) => Number(entry.pool_id) === Number(poolId))
+        },
+
+        /**
+         * Summarize whether a pool has poolmaster assignments for the selected period.
+         *
+         * @param {number|string} poolId Pool identifier.
+         * @returns {string} Coverage summary.
+         */
+        poolmasterCoverageSummary(poolId) {
+            if (this.poolmastersLoading) return 'Poolmaster:innen-Belegung wird geladen …'
+            if (this.poolmastersError) return this.poolmastersError
+
+            const [from, to] = this.selectedBerlinDateRange()
+            if (!from || !to) return 'Zeitraum auswählen, um die Belegung zu sehen'
+
+            const days = new Set()
+            for (const entry of this.poolmasterEntries(poolId)) {
+                const start = entry.start > from ? entry.start : from
+                const end = entry.end < to ? entry.end : to
+                for (
+                    const day = new Date(`${start}T00:00:00Z`);
+                    day <= new Date(`${end}T00:00:00Z`);
+                    day.setUTCDate(day.getUTCDate() + 1)
+                ) {
+                    days.add(day.toISOString().slice(0, 10))
+                }
+            }
+
+            if (!days.size) return 'Keine Poolmaster:innen eingetragen'
+            const totalDays =
+                Math.round(
+                    (Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86400000,
+                ) + 1
+            return days.size >= totalDays
+                ? `Für den gesamten Zeitraum eingeteilt (${days.size} Tage)`
+                : `Teilweise eingeteilt (${days.size} von ${totalDays} Tagen)`
+        },
+
+        /**
+         * Clip a poolmaster assignment to the selected absence period and format it for display.
+         *
+         * @param {string} start Assignment start.
+         * @param {string} end Assignment end.
+         * @returns {string} Localized inclusive period.
+         */
+        formatCoverageRange(start, end) {
+            const [from, to] = this.selectedBerlinDateRange()
+            if (!from || !to) return ''
+
+            const clippedStart = start > from ? start : from
+            const clippedEnd = end < to ? end : to
+            const formattedStart = moment(clippedStart).locale('de').format('DD.MM.YYYY')
+            const formattedEnd = moment(clippedEnd).locale('de').format('DD.MM.YYYY')
+            return clippedStart === clippedEnd
+                ? formattedStart
+                : `${formattedStart}–${formattedEnd}`
+        },
+
+        /**
+         * Return the selected period as Berlin calendar-date strings.
+         *
+         * @returns {[string|null, string|null]} Inclusive date range.
+         */
+        selectedBerlinDateRange() {
+            const from = serializePlannerDateToBerlinDateString(this.typedForm().from)
+            const to = serializePlannerDateToBerlinDateString(this.typedForm().to)
+            return [
+                /^\d{4}-\d{2}-\d{2}$/.test(from) ? from : null,
+                /^\d{4}-\d{2}-\d{2}$/.test(to) ? to : null,
+            ]
+        },
+
         addReplacement() {
             this.typedForm().replacements.push({
                 users: [],
                 pool_id: null,
                 range: [this.typedForm().from ?? null, this.typedForm().to ?? null],
+                _autoGenerated: false,
             })
         },
 
@@ -733,7 +1008,7 @@ export default {
             record.from = this.serializePlannerDate(source.from ?? null)
             record.to = this.serializePlannerDate(source.to ?? null, true)
 
-            record.replacements = source.replacements.map((replacement) => ({
+            record.replacements = source.replacements.map(({ _autoGenerated, ...replacement }) => ({
                 ...replacement,
                 from: replacement.range?.[0]
                     ? this.serializePlannerDate(replacement.range[0])
@@ -756,15 +1031,6 @@ export default {
             return record
         },
 
-        /**
-         * Wechselt den aktiven Reiter.
-         *
-         * @param {string} tab Kennung des Reiters.
-         * @returns {void}
-         */
-        switchTab(tab) {
-            this.myActiveTab = tab
-        },
         saveAbsence() {
             const routeName = this.isPersisted ? 'absence.update' : 'absence.store'
             const parameters = this.isPersisted ? { absence: this.typedForm().id } : {}
@@ -818,3 +1084,13 @@ export default {
     },
 }
 </script>
+
+<style scoped>
+.replacement-choice {
+    cursor: pointer;
+}
+
+.replacement-choice:hover {
+    border-color: var(--bs-primary);
+}
+</style>

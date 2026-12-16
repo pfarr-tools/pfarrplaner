@@ -167,11 +167,9 @@ Mögliche Schaltflächen oben:
 
 ---
 
-## Reiter Abwesenheit
+## Angaben zur Abwesenheit
 
-![Abwesenheitseditor: Abwesenheit](media/images/urlaubsplan-editor-abwesenheit.png)
-
-Der Reiter **Abwesenheit** enthält die Grunddaten.
+Im Abschnitt **Abwesenheit** tragen Sie die Grunddaten ein.
 
 - **Zeitraum**: Zwei Datumsfelder. Links steht der erste Tag, rechts der letzte Tag der Abwesenheit.
 - **Beschreibung**: Grund der Abwesenheit, zum Beispiel **Urlaub**, **Fortbildung** oder **Krank**.
@@ -180,13 +178,13 @@ Der Reiter **Abwesenheit** enthält die Grunddaten.
 
 Wenn Sie den Zeitraum speichern, behandelt Pfarrplaner beide Angaben immer als ganze Kalendertage. Der erste und letzte Tag bleiben dadurch auch bei unterschiedlichen Geräteeinstellungen unverändert.
 
-### Reiter Beerdigungen
+Weitere Angaben finden Sie in den einklappbaren Abschnitten weiter unten.
 
-Der Reiter **Beerdigungen** ist bei allen Abwesenheitsarten verfügbar und muss nicht ausgefüllt werden. Er zeigt die 14 Kalendertage nach dem Ende der Abwesenheit; Sonntage werden ausgelassen. Für jeden Tag können Sie Vormittag, örtlich übliche Zeit und Nachmittag unabhängig als verfügbar oder nicht verfügbar markieren. Neue Tage gelten standardmäßig als verfügbar. Schnellaktionen setzen einzelne Tage, Zeitfenster oder den gesamten Kalender.
+### Beerdigungsverfügbarkeit nach der Rückkehr
+
+Dieser Abschnitt ist bei allen Abwesenheitsarten verfügbar und muss nicht ausgefüllt werden. Er zeigt die 14 Kalendertage nach dem Ende der Abwesenheit; Sonntage werden ausgelassen. Für jeden Tag können Sie Vormittag, örtlich übliche Zeit und Nachmittag unabhängig als verfügbar oder nicht verfügbar markieren. Neue Tage gelten standardmäßig als verfügbar. Schnellaktionen setzen einzelne Tage, Zeitfenster oder den gesamten Kalender.
 
 Wenn Sie den Abwesenheitszeitraum verschieben, bleiben Einstellungen für weiterhin enthaltene Tage erhalten. Automatische Konflikte durch weitere Abwesenheiten oder bereits eingetragene Gottesdienste erscheinen gesondert und verändern Ihre manuelle Konfiguration nicht.
-
-Die Reiter **Vertretung** und **Dateien** erscheinen erst, nachdem der Eintrag bereits angelegt wurde. Wenn Sie den Editor über den Dialog oder per Klick auf einen freien Tag geöffnet haben, ist das bereits erfüllt.
 
 Bei Selbstverwaltung können zusätzlich erscheinen:
 
@@ -203,35 +201,30 @@ Wenn Sie als genehmigende Person arbeiten, kann im Statusbereich erscheinen:
 
 ---
 
-## Reiter Vertretung
+## Vertretung
 
-![Abwesenheitseditor: Vertretung](media/images/urlaubsplan-editor-vertretung.png)
+Der hervorgehobene Abschnitt **Vertretung planen** erscheint nur, wenn für die betroffene Person in der Administration **Urlaubsvertretung benötigt** aktiviert ist.
 
-Der Reiter **Vertretung** erscheint nur, wenn für die betroffene Person in der Administration **Urlaubsvertretung benötigt** aktiviert ist.
+Bei einer neu angelegten Abwesenheit wird zunächst eine Vertretung für den ganzen Zeitraum vorbereitet. Wenn die Person einem gruppierbaren Pool angehört, ist der erste dieser Pools bereits ausgewählt und als **Primärpool** gekennzeichnet. Ohne gruppierbaren Pool ist **Einzelne Person** vorausgewählt.
 
-In diesem Reiter planen Sie, wer den Dienst während der Abwesenheit übernimmt. Eine Abwesenheit kann mehrere Vertretungszeilen haben. Das ist nützlich, wenn verschiedene Zeitabschnitte unterschiedlich vertreten werden.
+Für jede Vertretung wählen Sie eine der angezeigten Möglichkeiten:
 
-Die Tabelle **Vertreten durch** enthält:
+- **Vertretungspool**: Die zuständige Pool-Struktur übernimmt die Vertretung. Unter jedem Pool sehen Sie, ob Poolmaster:innen für den Abwesenheitszeitraum eingeteilt sind. Namen und abgedeckte Tage zeigen auch eine teilweise Besetzung. Ohne Einteilung erscheint ein entsprechender Hinweis.
+- **Einzelne Person**: Auswahl einer oder mehrerer Personen.
+- **Zeitraum dieser Vertretung**: Zeitraum der Vertretungszeile. Beim Speichern wird er auf den Abwesenheitszeitraum begrenzt.
+- **Entfernen**: Entfernt die betreffende Vertretungszeile.
 
-- **Vertreter:in**: Auswahl einer oder mehrerer Personen.
-- **oder: Pool**: Auswahl eines Pools. Damit wird nicht eine einzelne Person, sondern die zuständige Pool-Struktur verwendet.
-- **Zeitraum**: Zeitraum dieser Vertretungszeile. Der Zeitraum soll innerhalb der Abwesenheit liegen; beim Speichern wird er auf den Abwesenheitszeitraum begrenzt.
-- **Papierkorb**: Entfernt diese Vertretungszeile.
+Mit **Weitere Vertretung ergänzen** fügen Sie eine Zeile hinzu, zum Beispiel wenn verschiedene Zeitabschnitte unterschiedlich vertreten werden. Ändern Sie den Abwesenheitszeitraum, wird die automatisch vorbereitete Vertretungszeile mit angepasst, solange Sie deren Zeitraum nicht selbst geändert haben.
 
-Unter der Tabelle steht:
-
-- **Vertretung hinzufügen**: Fügt eine weitere Vertretungszeile hinzu.
-- **Notizen für die Vertretung**: Hinweise, die bei der Vertretung angezeigt werden, zum Beispiel Schlüssel, Absprachen oder besondere Erreichbarkeit.
+**Notizen für die Vertretung** enthalten Hinweise, die bei der Vertretung angezeigt werden, zum Beispiel Schlüssel, Absprachen oder besondere Erreichbarkeit.
 
 Wenn in einer Vertretungszeile ein Pool gewählt ist, wertet Pfarrplaner später die Poolmaster:innen oder die festen Kontaktangaben des Pools aus.
 
 ---
 
-## Reiter Dateien
+## Dateien
 
-![Abwesenheitseditor: Dateien](media/images/urlaubsplan-editor-dateien.png)
-
-Der Reiter **Dateien** enthält:
+Der einklappbare Abschnitt **Angehängte Dateien** enthält:
 
 - **Angehängte Dateien**: Liste bereits gespeicherter Dateien.
 - **Dateien hinzufügen**: Uploadfeld für weitere Dateien.

@@ -32,6 +32,8 @@ use App\Http\Controllers\Api\FuneralAvailabilityController;
 use App\Http\Controllers\Api\PoolController;
 
 Route::get('pools/{pool}/poolmasters/{date}', [PoolController::class, 'poolmasters'])->name('pool.poolmasters');
+Route::get('absences/{absence}/poolmasters/period', [PoolController::class, 'poolmastersForAbsencePeriod'])
+    ->name('absences.poolmasters.period');
 Route::get('pools/mastered/{user}/{date}', [PoolController::class, 'mastered'])->name('pools.mastered');
 Route::get('funeral-availability/cities/{city}/pools', [FuneralAvailabilityController::class, 'pools'])
     ->name('funeral-availability.pools');

@@ -178,6 +178,69 @@ class AbsenceWebFeatureTest extends TestCase
         $this->assertSame(route('absence.edit', $absence->id), $response->getTargetUrl());
     }
 
+    public function test_create_marks_the_editor_as_a_new_absence_once(): void
+    {
+        $this->user->update(['needs_replacement' => true]);
+
+        $this->actingAs($this->user)
+            ->followingRedirects()
+            ->get(route('absence.create', [2026, 8, $this->user->id, 2]))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Absences/AbsenceEditor')
+                ->where('isNewAbsence', true));
+
+        $this->actingAs($this->user)
+            ->get(route('absence.edit', Absence::query()->withoutEagerLoads()->latest('id')->firstOrFail()->id))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->where('isNewAbsence', false));
+    }
+
+    public function test_store_marks_the_editor_as_a_new_absence_once(): void
+    {
+        $this->user->update(['needs_replacement' => true]);
+
+        $this->actingAs($this->user)
+            ->followingRedirects()
+            ->post(route('absence.store'), [
+                'user_id' => $this->user->id,
+                'from' => '2026-08-01T22:00:00.000Z',
+                'to' => '2026-08-03T21:59:59.000Z',
+                'reason' => 'Urlaub',
+            ])
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Absences/AbsenceEditor')
+                ->where('isNewAbsence', true));
+
+        $absence = Absence::query()->withoutEagerLoads()->latest('id')->firstOrFail();
+        $replacementUser = User::factory()->create();
+        $this->actingAs($this->user)
+            ->patch(route('absence.update', $absence->id), [
+                'id' => $absence->id,
+                'from' => '2026-08-01T22:00:00.000Z',
+                'to' => '2026-08-03T21:59:59.000Z',
+                'reason' => 'Urlaub',
+                'replacements' => [[
+                    'from' => '2026-08-01T22:00:00.000Z',
+                    'to' => '2026-08-03T21:59:59.000Z',
+                    'pool_id' => null,
+                    'users' => [$replacementUser->id],
+                    'range' => ['2026-08-01T22:00:00.000Z', '2026-08-03T21:59:59.000Z'],
+                ]],
+            ])
+            ->assertRedirect();
+
+        $replacement = $absence->replacements()->firstOrFail();
+        $this->assertSame('2026-08-02', $replacement->getRawOriginal('from'));
+        $this->assertSame('2026-08-03', $replacement->getRawOriginal('to'));
+
+        $this->actingAs($this->user)
+            ->get(route('absence.edit', $absence->id))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->where('isNewAbsence', false));
+    }
+
     public function test_planner_days_limits_multi_month_absence_to_visible_month(): void
     {
         $city = City::factory()->create();
