@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [2026.25.0](https://github.com/pfarr-tools/pfarrplaner/compare/v2026.24.9...v2026.25.0) (2026-12-16)
+
+
+### Features
+
+* **absences:** AbsenceEditor vereinfachen und Poolvertretungen sichtbar machen Fixes [#423](https://github.com/pfarr-tools/pfarrplaner/issues/423) ([29124a4](https://github.com/pfarr-tools/pfarrplaner/commit/29124a4bd0c16feaa67e812aa08d68e07c24b59b))
+
+
+### Bug Fixes
+
+* **deps:** Sicherheits-Advisories in Symfony und semver beheben. Fixes [#424](https://github.com/pfarr-tools/pfarrplaner/issues/424) ([a9d13ca](https://github.com/pfarr-tools/pfarrplaner/commit/a9d13ca677342644b52f61ff35bba9ff35ddfa73))
+
 ### [2026.24.9](https://github.com/pfarr-tools/pfarrplaner/compare/v2026.24.8...v2026.24.9) (2026-12-14)
 
 
