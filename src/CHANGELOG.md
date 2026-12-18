@@ -2,6 +2,23 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [2026.25.1](https://github.com/pfarr-tools/pfarrplaner/compare/v2026.25.0...v2026.25.1) (2026-12-18)
+
+
+### Features
+
+* **absences:** Bestatterübersicht als PDF exportieren ([6287588](https://github.com/pfarr-tools/pfarrplaner/commit/62875880b1ebb32c0cb5a13426ea8d1625a9d382)), closes [#429](https://github.com/pfarr-tools/pfarrplaner/issues/429)
+
+
+### Bug Fixes
+
+* **calendar:** Bearbeitungsaktionen an Schreibrechte binden. Fixes [#427](https://github.com/pfarr-tools/pfarrplaner/issues/427) ([978b927](https://github.com/pfarr-tools/pfarrplaner/commit/978b9276d0bda62ce06d27d4d89b0807ec137de9))
+* **calendar:** Kalenderauswahl aus Nutzereinstellungen laden. Fixes [#426](https://github.com/pfarr-tools/pfarrplaner/issues/426) ([de54f27](https://github.com/pfarr-tools/pfarrplaner/commit/de54f2753f6c10662909e2074a84739a688b4a36))
+* **deps:** Guzzle-Sicherheitslücke schließen. ([64533e6](https://github.com/pfarr-tools/pfarrplaner/commit/64533e6cf727115b947d6624a7ecf7b45a8d4925)), closes [#432](https://github.com/pfarr-tools/pfarrplaner/issues/432)
+* **pool:** Öffentliche Poolseite absichern. ([ba7ad2f](https://github.com/pfarr-tools/pfarrplaner/commit/ba7ad2f22d37fa083460e54bbc4e5dea25dac1cf)), closes [#428](https://github.com/pfarr-tools/pfarrplaner/issues/428)
+* **public:** Öffentliche Freigabelinks reparieren und regressionssicher prüfen. ([8ffdb02](https://github.com/pfarr-tools/pfarrplaner/commit/8ffdb02f150b2e2819b35647e9dff667a3821e06)), closes [#430](https://github.com/pfarr-tools/pfarrplaner/issues/430)
+* **ui:** Startseite und Mitwirkenden-Reiter fehlertolerant laden. ([a007372](https://github.com/pfarr-tools/pfarrplaner/commit/a0073726df7ed02e366465bea7ed3cb2a8464330)), closes [#431](https://github.com/pfarr-tools/pfarrplaner/issues/431)
+
 ## [2026.25.0](https://github.com/pfarr-tools/pfarrplaner/compare/v2026.24.9...v2026.25.0) (2026-12-16)
 
 
