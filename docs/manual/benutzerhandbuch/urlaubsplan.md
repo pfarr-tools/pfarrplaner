@@ -79,6 +79,19 @@ Oben links befindet sich die Monatsnavigation:
 
 Beim Öffnen lädt Pfarrplaner zuerst die Benutzer:innen und danach die Einträge je Person. Währenddessen erscheinen Hinweise wie **Lade anzuzeigende Benutzer...** oder **Lade Einträge für ... Benutzer...**.
 
+### Bestatterübersicht als PDF
+
+Über **Bestatter-PDF** können Sie für einen Pool oder eine Gemeinde und einen
+frei wählbaren Zeitraum eine druckbare Vertretungsübersicht öffnen. Angeboten
+werden nur Pools und Gemeinden, für die Ihr Konto im Urlaubsplan sichtbare
+Pfarrpersonen hat. Der Zeitraum darf höchstens 366 Tage umfassen.
+
+Die Übersicht enthält bestätigte oder direkt selbst verwaltete Abwesenheiten,
+die Vertretungszeiträume sowie dienstliche Kontaktangaben der zuständigen
+Vertretung. Noch nicht genehmigte Anträge sowie interne Gründe und Anmerkungen
+werden nicht ausgegeben. Fehlt eine Vertretung, ist das in der Übersicht
+gekennzeichnet.
+
 ---
 
 ## Aufbau des Urlaubsplans

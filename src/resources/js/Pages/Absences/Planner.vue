@@ -42,10 +42,80 @@
         </template>
         <template #navbar-right>
             <div
-                v-if="plannerVisibilityUsers.length"
+                v-if="plannerVisibilityUsers.length || exportScopeOptions.length"
                 class="planner-topbar-actions"
             >
+                <details
+                    v-if="exportScopeOptions.length"
+                    class="dropdown d-inline-block me-2"
+                >
+                    <summary
+                        class="btn btn-outline-secondary"
+                        role="button"
+                    >
+                        <span class="mdi mdi-file-pdf-box" /> Bestatter-PDF
+                    </summary>
+                    <form
+                        class="dropdown-menu dropdown-menu-end p-3 planner-export-form"
+                        method="get"
+                        :action="route('absences.export')"
+                        target="_blank"
+                    >
+                        <label
+                            class="form-label"
+                            for="bestatter-export-scope"
+                            >Pool oder Gemeinde</label
+                        >
+                        <select
+                            id="bestatter-export-scope"
+                            name="scope"
+                            class="form-select mb-2"
+                            required
+                        >
+                            <option
+                                v-for="option in exportScopeOptions"
+                                :key="option.value"
+                                :value="option.value"
+                            >
+                                {{ option.label }}
+                            </option>
+                        </select>
+                        <label
+                            class="form-label"
+                            for="bestatter-export-from"
+                            >Von</label
+                        >
+                        <input
+                            id="bestatter-export-from"
+                            class="form-control mb-2"
+                            type="date"
+                            name="from"
+                            :value="exportDefaults['from']"
+                            required
+                        />
+                        <label
+                            class="form-label"
+                            for="bestatter-export-to"
+                            >Bis</label
+                        >
+                        <input
+                            id="bestatter-export-to"
+                            class="form-control mb-3"
+                            type="date"
+                            name="to"
+                            :value="exportDefaults['to']"
+                            required
+                        />
+                        <button
+                            class="btn btn-primary w-100"
+                            type="submit"
+                        >
+                            PDF herunterladen
+                        </button>
+                    </form>
+                </details>
                 <div
+                    v-if="plannerVisibilityUsers.length"
                     class="btn-group"
                     role="group"
                 >
@@ -484,6 +554,27 @@ export default {
              */
             default: () => [],
         },
+        /** Pools, für die das aktuelle Konto einen Bestatterexport anfordern darf. */
+        exportPools: {
+            /** @type {import('vue').PropType<Array<{ id: number, name: string }>>} */
+            type: Array,
+            /** Liefert standardmäßig keine auswählbaren Pools. */
+            default: () => [],
+        },
+        /** Gemeinden mit sichtbaren Pfarrpersonen für den Bestatterexport. */
+        exportCities: {
+            /** @type {import('vue').PropType<Array<{ id: number, name: string }>>} */
+            type: Array,
+            /** Liefert standardmäßig keine auswählbaren Gemeinden. */
+            default: () => [],
+        },
+        /** Voreingestellter Zeitraum des Bestatterexports. */
+        exportDefaults: {
+            /** @type {import('vue').PropType<{ from: string, to: string }>} */
+            type: Object,
+            /** Liefert einen leeren Zeitraum, wenn keine Exportvorgabe gesetzt ist. */
+            default: () => ({ from: '', to: '' }),
+        },
     },
     data() {
         const self = /** @type {PlannerDataMethods} */ (/** @type {unknown} */ (this))
@@ -529,6 +620,18 @@ export default {
         }
     },
     computed: {
+        exportScopeOptions() {
+            return [
+                ...this.exportPools.map((pool) => ({
+                    value: `pool:${pool.id}`,
+                    label: `Pool: ${pool.name}`,
+                })),
+                ...this.exportCities.map((city) => ({
+                    value: `city:${city.id}`,
+                    label: `Gemeinde: ${city.name}`,
+                })),
+            ]
+        },
         pageTitle() {
             return 'Urlaubsplaner ' + this.formatPlannerDate(this.start, 'LLLL yyyy')
         },

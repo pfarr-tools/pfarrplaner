@@ -30,6 +30,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Documents\PDF;
 use App\Events\AbsenceBeforeDelete;
 use App\Events\AbsenceUpdated;
 use App\Http\Requests\AbsenceRequest;
@@ -40,13 +41,18 @@ use App\Models\Leave\Pool;
 use App\Models\Leave\Poolmaster;
 use App\Models\Leave\Replacement;
 use App\Models\People\User;
+use App\Models\Places\City;
 use App\Models\Service;
+use App\Services\BestatterAbsenceExportService;
 use App\Services\CalendarService;
 use App\Services\FuneralAvailabilityService;
+use App\Services\RoleService;
 use App\Support\SafeRedirectDestination;
 use App\Traits\HandlesAttachmentsTrait;
 use Carbon\Carbon;
 use Closure;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -56,8 +62,10 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 /**
  * Class AbsenceController
@@ -106,9 +114,124 @@ class AbsenceController extends Controller
         $sectionConfig = $authUser->getSetting('planner_open_sections', null);
 
         $pools = $authUser->pools;
+        $exportPastorIds = $authUser->getViewableAbsenceUsers()
+            ->filter(fn (User $user): bool => $user->hasRole(RoleService::ROLE_PASTOR))
+            ->map(static fn (User $user): int => (int) $user->id)
+            ->all();
+        /** @var list<int> $exportPastorIds */
+        $exportPastors = User::query()->with('homeCities')->whereIn('id', $exportPastorIds)->get();
+        $exportCityIds = $exportPastors->flatMap(fn (User $user) => $user->homeCities->pluck('id'))->unique();
+        $exportCities = City::query()->whereIn('id', $exportCityIds)->orderBy('name')->get(['id', 'name']);
+        $exportPoolIds = $authUser->pools()->pluck('pools.id')
+            ->merge($authUser->visiblePools()->pluck('pools.id'))
+            ->unique();
+        $exportPools = Pool::query()
+            ->whereIn('id', $exportPoolIds)
+            ->whereHas('cities.pastors', fn (Builder $query) => $query->whereIn('users.id', $exportPastorIds))
+            ->orderBy('name')
+            ->get(['id', 'name']);
+        $exportDefaults = [
+            'from' => today()->toDateString(),
+            'to' => today()->addWeeks(4)->toDateString(),
+        ];
 
         return Inertia::render('Absences/Planner',
-            compact('start', 'days', 'year', 'month', 'years', 'pinList', 'pastorPinList', 'sectionConfig', 'pools'));
+            compact(
+                'start',
+                'days',
+                'year',
+                'month',
+                'years',
+                'pinList',
+                'pastorPinList',
+                'sectionConfig',
+                'pools',
+                'exportPools',
+                'exportCities',
+                'exportDefaults'
+            ));
+    }
+
+    /**
+     * Download a privacy-limited PDF of released absences for an authorized pool or city.
+     *
+     * @param  Request  $request  Export scope and requested date range.
+     * @param  BestatterAbsenceExportService  $exportService  Builds public-purpose rows.
+     * @return BinaryFileResponse Rendered PDF download.
+     */
+    public function export(Request $request, BestatterAbsenceExportService $exportService): BinaryFileResponse
+    {
+        $validated = $request->validate([
+            'scope' => ['required', 'string', 'regex:/^(pool|city):[1-9][0-9]*$/'],
+            'from' => ['required', 'date_format:Y-m-d'],
+            'to' => ['required', 'date_format:Y-m-d', 'after_or_equal:from'],
+        ]);
+        /** @var array{scope: string, from: string, to: string} $validated */
+        $authUser = Auth::user();
+        abort_unless($authUser instanceof User, 403);
+
+        [$scopeType, $scopeId] = explode(':', $validated['scope'], 2);
+        $rangeStart = Carbon::parse($validated['from'])->startOfDay();
+        $rangeEnd = Carbon::parse($validated['to'])->endOfDay();
+        abort_if($rangeStart->diffInDays($rangeEnd) > 366, 422, 'Der Exportzeitraum darf höchstens ein Jahr umfassen.');
+
+        $viewablePastorIds = $authUser->getViewableAbsenceUsers()
+            ->filter(fn (User $user): bool => $user->hasRole(RoleService::ROLE_PASTOR))
+            ->map(static fn (User $user): int => (int) $user->id)
+            ->all();
+        /** @var list<int> $viewablePastorIds */
+        $viewablePastors = User::query()->with('homeCities')->whereIn('id', $viewablePastorIds)->get();
+        $viewableCityIds = $viewablePastors->flatMap(fn (User $user) => $user->homeCities->pluck('id'))->unique();
+
+        if ($scopeType === 'pool') {
+            $pool = Pool::query()->with('cities.pastors')->findOrFail((int) $scopeId);
+            $allowedPool = $authUser->pools()->whereKey($pool->id)->exists()
+                || $authUser->visiblePools()->whereKey($pool->id)->exists();
+            abort_unless($allowedPool, 403);
+            $scopeCities = City::query()->whereIn('id', $pool->cities->pluck('id')->intersect($viewableCityIds))->get();
+            $scopeName = $pool->name;
+        } else {
+            $city = City::query()->with('pastors')->findOrFail((int) $scopeId);
+            abort_unless($viewableCityIds->contains($city->id), 403);
+            $scopeCities = new EloquentCollection([$city]);
+            $scopeName = $city->name;
+        }
+
+        $scopePastorIds = $scopeCities->flatMap(fn (City $city) => $city->pastors->pluck('id'))
+            ->intersect($viewablePastorIds)
+            ->unique()
+            ->values();
+        $absences = Absence::query()
+            ->without(['user', 'attachments'])
+            ->with(['replacements.users', 'replacements.pool', 'replacements.absence'])
+            ->whereIn('user_id', $scopePastorIds)
+            ->whereIn('workflow_status', [
+                Absence::STATUS_APPROVED,
+                Absence::STATUS_SELF_ADMINISTERED,
+                Absence::STATUS_SELF_ADMINISTERED_AND_APPROVED,
+            ])
+            ->where('from', '<=', $rangeEnd)
+            ->where('to', '>=', $rangeStart)
+            ->orderBy('from')
+            ->get();
+        $sections = $exportService->build(
+            $scopeCities,
+            $absences,
+            $viewablePastorIds,
+            $rangeStart,
+            $rangeEnd,
+        );
+        $filename = 'urlaubsuebersicht-'.Str::slug($scopeName).'-'.$rangeStart->format('Y-m-d')
+            .'-'.$rangeEnd->format('Y-m-d').'-'.Str::uuid().'.pdf';
+
+        return PDF::fromView('reports.absences.bestatter', [
+            'title' => 'Urlaubs- und Vertretungsübersicht für Bestatter',
+            'scopeName' => $scopeName,
+            'rangeStart' => $rangeStart,
+            'rangeEnd' => $rangeEnd,
+            'generatedAt' => now(),
+            'sections' => $sections,
+        ])->download($filename);
     }
 
     /**

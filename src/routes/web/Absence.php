@@ -31,6 +31,8 @@
 use App\Http\Controllers\AbsenceController;
 use App\Models\Leave\Absence;
 
+Route::get('urlaubsplan/export', [AbsenceController::class, 'export'])
+    ->name('absences.export');
 Route::get('urlaubsplan/{year?}/{month?}', [AbsenceController::class, 'index'])
     ->name('absences.index');
 Route::get('urlaubsplan/neu/{year}/{month}/{user}/{day?}', [AbsenceController::class, 'create'])

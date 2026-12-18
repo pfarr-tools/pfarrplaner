@@ -1,6 +1,18 @@
 import Planner from '@/Pages/Absences/Planner.vue'
 
 describe('Absences Planner timezone handling', () => {
+    it('combines authorized pool and city export scopes', () => {
+        const options = Planner.computed.exportScopeOptions.call({
+            exportPools: [{ id: 12, name: 'Nord' }],
+            exportCities: [{ id: 34, name: 'Beispielstadt' }],
+        })
+
+        expect(options).toEqual([
+            { value: 'pool:12', label: 'Pool: Nord' },
+            { value: 'city:34', label: 'Gemeinde: Beispielstadt' },
+        ])
+    })
+
     /**
      * Erzeugt einen Testkontext mit den vom Planner verwendeten Hilfsmethoden.
      */
