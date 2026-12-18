@@ -45,6 +45,7 @@ use App\Support\SafeRedirectDestination;
 use Carbon\Carbon;
 use GuzzleHttp\Client;
 use Illuminate\Contracts\View\Factory;
+use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\RedirectResponse;
@@ -71,7 +72,7 @@ class PublicController extends Controller
      */
     /**
      * @param  string  $city  City name.
-     * @return \Illuminate\Contracts\View\View|RedirectResponse|BinaryFileResponse
+     * @return View|RedirectResponse|BinaryFileResponse
      */
     public function childrensChurch(Request $request, $city)
     {
