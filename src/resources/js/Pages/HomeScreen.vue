@@ -77,7 +77,25 @@
                         <span class="mdi mdi-spin mdi-loading" />
                     </div>
                     <div
-                        v-if="!myQuickPickerLoading && myQuickPickerServices.length > 0"
+                        v-if="!myQuickPickerLoading && myQuickPickerError"
+                        class="alert alert-warning text-sm mb-2 px-2 py-1"
+                        role="alert"
+                    >
+                        {{ myQuickPickerError }}
+                        <button
+                            type="button"
+                            class="btn btn-sm btn-outline-secondary ms-1"
+                            @click.prevent="retryQuickPick"
+                        >
+                            Erneut laden
+                        </button>
+                    </div>
+                    <div
+                        v-if="
+                            !myQuickPickerLoading &&
+                            !myQuickPickerError &&
+                            myQuickPickerServices.length > 0
+                        "
                         :key="myQuickPickerChanges"
                         class="px-2"
                     >
@@ -119,7 +137,11 @@
                         </div>
                     </div>
                     <div
-                        v-if="!myQuickPickerLoading && myQuickPickerServices.length == 0"
+                        v-if="
+                            !myQuickPickerLoading &&
+                            !myQuickPickerError &&
+                            myQuickPickerServices.length == 0
+                        "
                         :key="myQuickPickerChanges"
                         class="text-sm text-muted px-2 mb-2"
                     >
@@ -300,9 +322,23 @@
                 :key="screenTab.key"
                 :active-tab="myActiveTab"
             >
+                <div
+                    v-if="screenTab.error"
+                    class="alert alert-warning"
+                    role="alert"
+                >
+                    {{ screenTab.error }}
+                    <button
+                        type="button"
+                        class="btn btn-sm btn-outline-secondary ms-2"
+                        @click="retryTab(screenTab.key)"
+                    >
+                        Erneut laden
+                    </button>
+                </div>
                 <component
                     :is="tabComponent(screenTab)"
-                    v-if="screenTab.loaded"
+                    v-else-if="screenTab.loaded"
                     v-bind="screenTab"
                     :user="user"
                     :settings="mySettings"
@@ -345,6 +381,9 @@ import { SERVICE_REALTIME_CHANGED_EVENT } from '../services/ServiceRealtime.js'
 import { resolveApiClient } from '../components/Ui/apiClient.js'
 import dayjs from 'dayjs'
 
+/** Maximale Wartezeit für einen einzelnen Startseiten-API-Aufruf in Millisekunden. */
+const API_REQUEST_TIMEOUT_MS = 15000
+
 /**
  * Konfiguration eines einzelnen Startbildschirm-Tabs.
  *
@@ -374,6 +413,7 @@ import dayjs from 'dayjs'
  * @property {string} description Beschreibung des Tabs.
  * @property {number} count Anzahl der Einträge.
  * @property {boolean} loaded Ob die Tab-Daten bereits geladen wurden.
+ * @property {string} [error] Verständliche Fehlermeldung bei fehlgeschlagenem Laden.
  * @property {HomeScreenTabDefinition} [tabObject] Ursprüngliche Tab-Konfiguration.
  * @property {string} [badgeType] Farbe des Zähler-Badges.
  * @property {unknown} [extra] Weitere, von Tab-Komponenten genutzte Werte.
@@ -542,7 +582,11 @@ export default {
      *   myQuickPickViewDate: import('dayjs').Dayjs,
      *   myQuickPickerServices: QuickPickService[],
      *   myQuickPickerChanges: number,
-     *   myQuickPickerLoading: boolean
+     *   myQuickPickerLoading: boolean,
+     *   myQuickPickerError: string,
+     *   tabRequestVersions: Record<string, number>,
+     *   tabCountRequestVersions: Record<string, number>,
+     *   quickPickerRequestVersion: number
      * }}
      */
     data() {
@@ -574,6 +618,10 @@ export default {
             myQuickPickerServices: [],
             myQuickPickerChanges: 0,
             myQuickPickerLoading: true,
+            myQuickPickerError: '',
+            tabRequestVersions: {},
+            tabCountRequestVersions: {},
+            quickPickerRequestVersion: 0,
         }
     },
     computed: {
@@ -633,94 +681,172 @@ export default {
             }
         })
     },
-    async mounted() {
+    mounted() {
         window.addEventListener(SERVICE_REALTIME_CHANGED_EVENT, this.serviceRealtimeHandler)
 
-        const activeTab = this.myActiveTab
-        if (activeTab) {
-            await resolveApiClient(this.$api)
-                .get(
-                    route('api.tab', {
-                        tab: activeTab,
-                    }),
-                )
-                .then((response) => {
-                    const data = /** @type {{ data: Partial<HomeTabView> }} */ (response.data)
-                    const tab = this.myTabs[activeTab]
-                    if (!tab) return
-
-                    this.myTabs[activeTab] = { ...tab, ...data.data, loaded: true }
-                    this.$forceUpdate()
-                })
-
-            Object.keys(this.myTabs).forEach((tabKey) => {
-                resolveApiClient(this.$api)
-                    .get(
-                        route('api.tab.count', {
-                            tab: tabKey,
-                        }),
-                    )
-                    .then((response) => {
-                        const data = /** @type {{ key: string, count: number }} */ (response.data)
-                        const tab = this.myTabs[data.key]
-                        if (!tab) return
-
-                        tab.count = data.count
-                        this.$forceUpdate()
-                    })
-            })
-
-            Object.keys(this.myTabs).forEach((tabKey) => {
-                const tab = this.myTabs[tabKey]
-                if (tab?.loaded) return
-
-                resolveApiClient(this.$api)
-                    .get(
-                        route('api.tab', {
-                            tab: tabKey,
-                        }),
-                    )
-                    .then((response) => {
-                        const data = /** @type {{ data: Partial<HomeTabView> }} */ (response.data)
-                        const currentTab = this.myTabs[tabKey]
-                        if (!currentTab) return
-
-                        this.myTabs[tabKey] = {
-                            ...currentTab,
-                            ...data.data,
-                            loaded: true,
-                        }
-                        this.$forceUpdate()
-                    })
-            })
-        }
-
-        this.quickPickDate(this.myQuickPickerDate)
+        Object.keys(this.myTabs).forEach((tabKey) => {
+            void this.loadTabData(tabKey)
+            void this.loadTabCount(tabKey)
+        })
+        void this.quickPickDate(this.myQuickPickerDate)
     },
     beforeUnmount() {
         window.removeEventListener(SERVICE_REALTIME_CHANGED_EVENT, this.serviceRealtimeHandler)
     },
     methods: {
+        /**
+         * Lädt die Inhalte eines Tabs unabhängig von anderen Tabs.
+         *
+         * @param {string} tabKey Schlüssel des zu ladenden Tabs.
+         * @returns {Promise<void>} Abschluss des Ladevorgangs.
+         */
+        async loadTabData(tabKey) {
+            const tab = this.myTabs[tabKey]
+            if (!tab) return
+            const requestVersion = Number(this.tabRequestVersions[tabKey] ?? 0) + 1
+            this.tabRequestVersions[tabKey] = requestVersion
+            this.myTabs[tabKey] = { ...tab, error: '' }
+            this.$forceUpdate()
+
+            try {
+                const response = await resolveApiClient(this.$api).get(
+                    route('api.tab', { tab: tabKey }),
+                    { timeout: API_REQUEST_TIMEOUT_MS },
+                )
+                if (this.tabRequestVersions[tabKey] !== requestVersion) return
+                const currentTab = this.myTabs[tabKey]
+                if (!currentTab) return
+                const data = /** @type {{ data?: unknown }} */ (response?.data ?? {})
+                const tabData = data.data
+                if (!tabData || typeof tabData !== 'object' || Array.isArray(tabData)) {
+                    this.myTabs[tabKey] = {
+                        ...currentTab,
+                        loaded: false,
+                        error: 'Die Inhalte dieses Reiters konnten nicht geladen werden.',
+                    }
+                    this.$forceUpdate()
+                    return
+                }
+
+                this.myTabs[tabKey] = {
+                    ...currentTab,
+                    .../** @type {Partial<HomeTabView>} */ (tabData),
+                    loaded: true,
+                    error: '',
+                }
+                this.$forceUpdate()
+            } catch (error) {
+                if (this.tabRequestVersions[tabKey] !== requestVersion) return
+                const currentTab = this.myTabs[tabKey]
+                if (!currentTab) return
+                console.error('[Pfarrplaner] Home screen tab load failed', {
+                    tab: tabKey,
+                    error,
+                })
+                this.myTabs[tabKey] = {
+                    ...currentTab,
+                    loaded: false,
+                    error: 'Die Inhalte dieses Reiters konnten nicht geladen werden.',
+                }
+                this.$forceUpdate()
+            }
+        },
+        /**
+         * Lädt die Einträgezahl eines Tabs, ohne Inhaltsfehler zu beeinflussen.
+         *
+         * @param {string} tabKey Schlüssel des Tabs.
+         * @returns {Promise<void>} Abschluss des Ladevorgangs.
+         */
+        async loadTabCount(tabKey) {
+            const tab = this.myTabs[tabKey]
+            if (!tab) return
+            const requestVersion = Number(this.tabCountRequestVersions[tabKey] ?? 0) + 1
+            this.tabCountRequestVersions[tabKey] = requestVersion
+
+            try {
+                const response = await resolveApiClient(this.$api).get(
+                    route('api.tab.count', { tab: tabKey }),
+                    { timeout: API_REQUEST_TIMEOUT_MS },
+                )
+                if (this.tabCountRequestVersions[tabKey] !== requestVersion) return
+                const currentTab = this.myTabs[tabKey]
+                if (!currentTab) return
+                const data = /** @type {{ key?: unknown, count?: unknown }} */ (
+                    response?.data ?? {}
+                )
+                if (
+                    (typeof data.key === 'string' && data.key !== tabKey) ||
+                    typeof data.count !== 'number' ||
+                    !Number.isFinite(data.count)
+                ) {
+                    return
+                }
+                this.myTabs[tabKey] = { ...currentTab, count: data.count }
+                this.$forceUpdate()
+            } catch (error) {
+                console.error('[Pfarrplaner] Home screen tab count load failed', {
+                    tab: tabKey,
+                    error,
+                })
+            }
+        },
+        /**
+         * Wiederholt das Laden eines fehlgeschlagenen Tabs.
+         *
+         * @param {string} tabKey Schlüssel des Tabs.
+         * @returns {void}
+         */
+        retryTab(tabKey) {
+            void this.loadTabData(tabKey)
+            void this.loadTabCount(tabKey)
+        },
+        /**
+         * Lädt die Inhalte eines bereits geladenen Tabs im Hintergrund neu.
+         *
+         * @param {string} tabKey Schlüssel des Tabs.
+         * @returns {Promise<void>} Abschluss des Aktualisierungsvorgangs.
+         */
+        async refreshTabData(tabKey) {
+            const tab = this.myTabs[tabKey]
+            if (!tab?.loaded) return
+            const requestVersion = Number(this.tabRequestVersions[tabKey] ?? 0) + 1
+            this.tabRequestVersions[tabKey] = requestVersion
+
+            try {
+                const response = await resolveApiClient(this.$api).get(
+                    route('api.tab', { tab: tabKey }),
+                    { timeout: API_REQUEST_TIMEOUT_MS },
+                )
+                if (this.tabRequestVersions[tabKey] !== requestVersion) return
+                const currentTab = this.myTabs[tabKey]
+                if (!currentTab) return
+                const data = /** @type {{ data?: unknown }} */ (response?.data ?? {})
+                const tabData = data.data
+                if (!tabData || typeof tabData !== 'object' || Array.isArray(tabData)) return
+                this.myTabs[tabKey] = {
+                    ...currentTab,
+                    .../** @type {Partial<HomeTabView>} */ (tabData),
+                    loaded: true,
+                    error: '',
+                }
+                this.$forceUpdate()
+            } catch (error) {
+                this.logTabRefreshError(tabKey, error)
+            }
+        },
+        /**
+         * Lädt alle geladenen Tabs nach einer Echtzeitänderung erneut.
+         *
+         * @returns {void}
+         */
         serviceRealtimeHandler() {
             Object.keys(this.myTabs)
                 .filter((tabKey) => this.myTabs[tabKey]?.loaded)
                 .forEach((tabKey) => {
-                    resolveApiClient(this.$api)
-                        .get(route('api.tab', { tab: tabKey }))
-                        .then((response) => {
-                            const data = /** @type {{ data: Partial<HomeTabView> }} */ (
-                                response.data
-                            )
-                            const tab = this.myTabs[tabKey]
-                            if (!tab) return
-
-                            this.myTabs[tabKey] = { ...tab, ...data.data, loaded: true }
-                            this.$forceUpdate()
-                        })
-                        .catch((error) => this.logTabRefreshError(tabKey, error))
+                    void this.refreshTabData(tabKey)
                 })
 
-            this.quickPickDate(this.myQuickPickerDate)
+            void this.quickPickDate(this.myQuickPickerDate)
         },
         /**
          * Protokolliert einen fehlgeschlagenen Realtime-Refresh eines Tabs.
@@ -768,9 +894,9 @@ export default {
          * Lädt die Gottesdienste für das gewählte Schnellauswahl-Datum.
          *
          * @param {unknown} d Neuer Datumswert des Pickers.
-         * @returns {void}
+         * @returns {Promise<void>} Abschluss des Ladevorgangs.
          */
-        quickPickDate(d) {
+        async quickPickDate(d) {
             const input =
                 typeof d === 'string' ||
                 typeof d === 'number' ||
@@ -780,23 +906,51 @@ export default {
                     : undefined
             const quickPickerDate = moment(input)
             if (!quickPickerDate.isValid()) {
+                this.myQuickPickerLoading = false
+                this.myQuickPickerError = 'Das gewählte Datum ist ungültig.'
                 return
             }
 
             this.myQuickPickerDate = quickPickerDate
+            const requestVersion = ++this.quickPickerRequestVersion
             this.myQuickPickerLoading = true
-            resolveApiClient(this.$api)
-                .get(
+            this.myQuickPickerError = ''
+            try {
+                const response = await resolveApiClient(this.$api).get(
                     route('api.calendar.quick-pick', {
                         date: this.myQuickPickerDate.format('DD.MM.YYYY'),
                     }),
+                    { timeout: API_REQUEST_TIMEOUT_MS },
                 )
-                .then((response) => {
-                    this.myQuickPickerServices = /** @type {QuickPickService[]} */ (response.data)
+                if (requestVersion !== this.quickPickerRequestVersion) return
+                const services = response?.data
+                if (!Array.isArray(services)) {
                     this.myQuickPickerLoading = false
-                    this.myQuickPickerChanges++
+                    this.myQuickPickerError =
+                        'Die Gottesdienste für das gewählte Datum konnten nicht geladen werden.'
                     this.$forceUpdate()
-                })
+                    return
+                }
+                this.myQuickPickerServices = /** @type {QuickPickService[]} */ (services)
+                this.myQuickPickerLoading = false
+                this.myQuickPickerChanges++
+                this.$forceUpdate()
+            } catch (error) {
+                if (requestVersion !== this.quickPickerRequestVersion) return
+                console.error('[Pfarrplaner] Home screen quick pick load failed', { error })
+                this.myQuickPickerLoading = false
+                this.myQuickPickerError =
+                    'Die Gottesdienste für das gewählte Datum konnten nicht geladen werden.'
+                this.$forceUpdate()
+            }
+        },
+        /**
+         * Wiederholt das Laden der Schnellauswahl für das aktuelle Datum.
+         *
+         * @returns {Promise<void>} Abschluss des Ladevorgangs.
+         */
+        retryQuickPick() {
+            return this.quickPickDate(this.myQuickPickerDate)
         },
         /**
          * Übernimmt das sichtbare Datum aus einem Date-Picker-Event.

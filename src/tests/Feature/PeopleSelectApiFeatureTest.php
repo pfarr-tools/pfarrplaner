@@ -13,6 +13,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\People\Team;
 use App\Models\People\User;
 use App\Models\Places\City;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -100,6 +101,42 @@ class PeopleSelectApiFeatureTest extends TestCase
         $ids = collect($users)->pluck('id');
         $this->assertTrue($ids->contains($visible->id));
         $this->assertFalse($ids->contains($hidden->id));
+    }
+
+    /**
+     * Die Auswahlantwort enthält Personen und Teams mit Namen für den Editor.
+     *
+     * @return void
+     */
+    public function test_select_returns_users_and_teams_for_the_participants_editor()
+    {
+        $city = City::factory()->create();
+        $requester = User::factory()->create();
+        $requester->cities()->attach($city->id);
+        $member = User::factory()->create(['first_name' => 'Anna', 'last_name' => 'Müller']);
+        $member->cityScopes()->attach($city->id);
+        $team = Team::factory()->create(['name' => 'Team Muster', 'city_id' => $city->id]);
+        $team->users()->attach($member->id);
+
+        $response = $this->actingAs($requester, 'api')
+            ->getJson(route('api.people.select'));
+
+        $response->assertOk()
+            ->assertJsonStructure([
+                'users' => [['id', 'name']],
+                'teams' => [['id', 'name', 'users' => [['id', 'name']]]],
+            ]);
+        $this->assertSame('Team Muster', $response->json('teams.0.name'));
+    }
+
+    /**
+     * Die Auswahlantwort erfordert eine Anmeldung.
+     *
+     * @return void
+     */
+    public function test_select_requires_authentication()
+    {
+        $this->getJson(route('api.people.select'))->assertUnauthorized();
     }
 
     /**

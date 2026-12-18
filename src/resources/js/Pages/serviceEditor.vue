@@ -265,6 +265,20 @@
                             @count="updatePeopleCounter"
                         />
                         <div
+                            v-else-if="peopleError"
+                            class="alert alert-warning"
+                            role="alert"
+                        >
+                            {{ peopleError }}
+                            <button
+                                type="button"
+                                class="btn btn-sm btn-outline-secondary ms-2"
+                                @click="loadPeopleLists"
+                            >
+                                Mitwirkende erneut laden
+                            </button>
+                        </div>
+                        <div
                             v-else
                             class="tab-loader"
                         >
@@ -345,6 +359,9 @@ import RegistrationsTab from '../components/ServiceEditor/tabs/RegistrationsTab.
 import RecurrenceTab from '../components/ServiceEditor/tabs/RecurrenceTab.vue'
 import { Link as InertiaLink } from '@inertiajs/vue3'
 import { resolveApiClient } from '../components/Ui/apiClient.js'
+
+/** Maximale Wartezeit für die Stammdatenabfragen des Editors in Millisekunden. */
+const API_REQUEST_TIMEOUT_MS = 15000
 
 /** @typedef {import('../components/ServiceEditor/types.d.ts').ServicePerson} ServicePerson */
 /** @typedef {import('../components/ServiceEditor/types.d.ts').ServiceAttachment} ServiceAttachment */
@@ -544,6 +561,8 @@ export default {
      *   peopleCount: number,
      *   peopleLoaded: boolean,
      *   ministriesLoaded: boolean,
+     *   peopleError: string,
+     *   peopleListsRequestVersion: number,
      *   lists: { users: ServicePerson[], teams: ServicePerson[], ministries: MinistryOption[] }
      * }}
      */
@@ -573,6 +592,8 @@ export default {
             peopleCount: 0,
             peopleLoaded: false,
             ministriesLoaded: false,
+            peopleError: '',
+            peopleListsRequestVersion: 0,
             lists: {
                 users: [],
                 teams: [],
@@ -604,23 +625,73 @@ export default {
         this.normalizeServiceArrays(/** @type {ServiceEditorRecord} */ (this.service))
     },
     mounted() {
-        resolveApiClient(this.$api)
-            .get(route('api.people.select'))
-            .then((response) => {
-                const data = /** @type {PeopleSelectResponse} */ (response.data)
-                this.lists.users = data.users
-                this.lists.teams = data.teams
-                this.peopleLoaded = true
-            })
-        resolveApiClient(this.$api)
-            .get(route('api.ministries.list'))
-            .then((response) => {
-                this.lists.ministries = /** @type {MinistryOption[]} */ (response.data)
-                this.ministriesLoaded = true
-            })
+        void this.loadPeopleLists()
         this.updatePeopleCounter()
     },
     methods: {
+        /**
+         * Lädt Personen, Teams und Dienste parallel und unabhängig voneinander.
+         *
+         * Bereits geladene Listen bleiben bei einem Fehler erhalten; ungültige oder
+         * verspätete Antworten überschreiben keine vorhandenen Daten.
+         *
+         * @returns {Promise<void>} Abschluss des Ladevorgangs.
+         */
+        async loadPeopleLists() {
+            const requestVersion = ++this.peopleListsRequestVersion
+            this.peopleError = ''
+            this.$forceUpdate()
+            const api = resolveApiClient(this.$api)
+            const requestConfig = { timeout: API_REQUEST_TIMEOUT_MS }
+            let peopleFailed = false
+            let ministriesFailed = false
+
+            const peopleRequest = api
+                .get(route('api.people.select'), requestConfig)
+                .then((response) => {
+                    if (requestVersion !== this.peopleListsRequestVersion) return
+                    const data = /** @type {Partial<PeopleSelectResponse> | null} */ (
+                        response?.data ?? null
+                    )
+                    if (!data || !Array.isArray(data.users) || !Array.isArray(data.teams)) {
+                        peopleFailed = true
+                        return
+                    }
+                    this.lists.users = data.users
+                    this.lists.teams = data.teams
+                    this.peopleLoaded = true
+                })
+                .catch((error) => {
+                    if (requestVersion !== this.peopleListsRequestVersion) return
+                    peopleFailed = true
+                    console.error('[Pfarrplaner] People select load failed', { error })
+                })
+            const ministriesRequest = api
+                .get(route('api.ministries.list'), requestConfig)
+                .then((response) => {
+                    if (requestVersion !== this.peopleListsRequestVersion) return
+                    const ministries = response?.data
+                    if (!Array.isArray(ministries)) {
+                        ministriesFailed = true
+                        return
+                    }
+                    this.lists.ministries = /** @type {MinistryOption[]} */ (ministries)
+                    this.ministriesLoaded = true
+                })
+                .catch((error) => {
+                    if (requestVersion !== this.peopleListsRequestVersion) return
+                    ministriesFailed = true
+                    console.error('[Pfarrplaner] Ministries list load failed', { error })
+                })
+
+            await Promise.allSettled([peopleRequest, ministriesRequest])
+            if (requestVersion !== this.peopleListsRequestVersion) return
+            this.peopleError =
+                peopleFailed || ministriesFailed
+                    ? 'Die Mitwirkenden konnten nicht vollständig geladen werden. Bitte versuchen Sie es erneut.'
+                    : ''
+            this.$forceUpdate()
+        },
         /**
          * Stellt sicher, dass allerelationierten Arrays des Gottesdienstes Arrays sind.
          *

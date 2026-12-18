@@ -153,6 +153,14 @@ Adresse wird die neue Person wie gewohnt angelegt.
 
 Wenn eine Person fehlt, wenden Sie sich an eine Administratorin oder einen Administrator. Wie Benutzer verwaltet werden, steht im Kapitel [Administration](administration.md).
 
+> **Hinweis:** Wenn die Personen- oder Dienstliste nicht geladen werden kann,
+> zeigt der Reiter **Mitwirkende** nach kurzer Wartezeit eine Warnung mit
+> **Mitwirkende erneut laden**. Die übrigen Reiter und das Speichern bleiben
+> nutzbar. Bereits eingetragene Personen bleiben erhalten und werden nicht
+> durch eine leere oder verspätete Antwort überschrieben. Bei einer weiterhin
+> angezeigten Fehlermeldung laden Sie die Seite neu oder wenden Sie sich an
+> Ihre Administration.
+
 ---
 
 ## Reiter: Opfer

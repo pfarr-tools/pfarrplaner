@@ -28,6 +28,23 @@ Wenn die Startseite leer ist, wurde noch kein Reiter ausgewählt. Öffnen Sie **
 
 ---
 
+## Fehler beim Laden auf der Startseite
+
+Die einzelnen Reiter und die Schnellauswahl werden unabhängig voneinander
+geladen. Wenn ein Reiter oder die Schnellauswahl nicht rechtzeitig antwortet,
+zeigt Pfarrplaner nach kurzer Wartezeit eine verständliche Warnung mit
+**Erneut laden** an, statt dauerhaft einen Ladeindikator stehen zu lassen.
+
+- Andere Reiter und die Schnellauswahl bleiben in dieser Zeit weiter nutzbar.
+- Ein erneuter Ladeversuch ersetzt vorhandene Inhalte erst nach einer gültigen
+  Antwort; eine leere oder verspätete Antwort überschreibt keine bestehenden
+  Einträge.
+- Wenn die Meldung nach mehreren Versuchen bleibt oder **Sitzung abgelaufen**
+  erscheint, laden Sie die Seite neu oder melden Sie sich erneut an. Bei
+  anhaltenden Störungen hilft Ihre Administration weiter.
+
+---
+
 ## Schnell zum Kalender
 
 Die Schaltfläche **Zum Kalender** öffnet direkt den [Kalender](kalender.md).

@@ -16,6 +16,7 @@ namespace Tests\Browser\Stage2;
 use App\Liturgy\LiturgySheets\LiturgySheets;
 use App\Models\Liturgy\Block;
 use App\Models\Location;
+use App\Models\People\User;
 use App\Models\Places\City;
 use App\Models\Sermon;
 use App\Models\Service;
@@ -114,6 +115,28 @@ class ServiceEditorFeatureTest extends AbstractPageLoadTest
                 ->waitFor('[name="description"]', 10)
                 ->type('[name="description"]', 'Neue Testbeschreibung')
                 ->assertInputValue('[name="description"]', 'Neue Testbeschreibung');
+        });
+    }
+
+    /**
+     * Der Reiter Mitwirkende lädt Personen und zeigt eingetragene Personen an.
+     */
+    public function test_people_tab_loads_and_shows_selected_participants(): void
+    {
+        $participant = User::factory()->create([
+            'first_name' => 'Clara',
+            'last_name' => 'Muster',
+        ]);
+        $participant->cityScopes()->attach($this->city->id);
+        $this->service->participants()->attach($participant->id, ['category' => 'P']);
+
+        $this->browseImmediately(function (Browser $browser): void {
+            $browser->loginAs($this->superAdminUser, 'web')
+                ->visit(new ServiceEditorPage((string) $this->service->slug))
+                ->waitFor('#peopleTab a', 10)
+                ->click('#peopleTab a')
+                ->waitFor('#people .peopleselect', 10)
+                ->assertSee('Clara Muster');
         });
     }
 

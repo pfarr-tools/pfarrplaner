@@ -32,6 +32,35 @@ Prüfen Sie:
 - PHP-Fehler
 - fehlende Schreibrechte
 
+### Startseite oder Mitwirkenden-Reiter bleibt im Ladezustand
+
+Die Startseite lädt ihre Reiter und die Schnellauswahl ebenso wie den Reiter
+**Mitwirkende** im Gottesdiensteditor über getrennte API-Aufrufe. Seit der
+Härtung brechen fehlgeschlagene oder zu langsame Aufrufe nach höchstens 15
+Sekunden mit einer sichtbaren Fehlermeldung und einer Schaltfläche **Erneut
+laden** ab, statt einen dauerhaften Ladeindikator zu hinterlassen. Andere
+Reiter und die übrigen Editorfunktionen bleiben dabei nutzbar.
+
+Prüfen Sie bei einer Meldung im Browser-Netzwerkprotokoll ausschließlich
+Zeitpunkt, Pfad, HTTP-Status und Antwortzeit der Aufrufe:
+
+- Startseite: `/api/tab/{tab}`, `/api/tab/{tab}/count` und
+  `/api/calendar/quick-pick/{datum}`
+- Mitwirkende: `/api/people/select` und `/api/ministries/list`
+
+Häufige Ursachen sind eine abgelaufene Sitzung (HTTP 401), ein fehlendes oder
+ungültiges CSRF-Cookie (HTTP 419), ein erreichtes Ratenlimit (HTTP 429),
+langsame Datenbankabfragen oder überlastete Octane-Worker (Timeouts) sowie
+Serverfehler (HTTP 5xx). Ordnen Sie die beobachtete Uhrzeit (Europe/Berlin)
+anonymisiert den Container-Logs (`./planer logs app`, `horizon`, Webserver und
+Proxy) sowie bei Bedarf dem GlitchTip-Projekt `pfarrplaner` zu. Notieren Sie
+dabei keine Namen, E-Mail-Adressen, Sitzungscookies oder Zugangsdaten in
+Fehlerberichten. Prüfen Sie anschließend, ob der betroffene Endpunkt mit einem
+frischen Ladeversuch wieder antwortet, und suchen Sie bei wiederkehrenden
+Fehlern im Anwendungslog nach der passenden Fehlerreferenz.
+
+---
+
 ### Debug- oder Entwicklerseiten sind erreichbar
 
 Prüfen Sie:

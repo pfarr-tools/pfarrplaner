@@ -137,6 +137,19 @@ Entwickler-Hilfsrouten werden in Pfarrplaner bewusst restriktiv behandelt:
 - Telescope bleibt standardmäßig deaktiviert und wird nur über `TELESCOPE_ENABLED=true` bewusst freigeschaltet.
 - Dusk-Hilfsrouten verlangen gleichzeitig `APP_ENV=dusk` und `DUSK_ENABLED=true`. Der isolierte `dusk:run`-Testlauf setzt beide Werte standardmäßig. Normale Entwicklungs-, Test- und Produktionsumgebungen erhalten für `/_dusk` und `/_dusk/*` HTTP 404; eigene Dusk-Konfigurationen und Server für `--without-server` müssen ebenfalls die dedizierte Umgebung verwenden.
 
+## Fehlerbehandlung der Startseite und des Mitwirkenden-Reiters
+
+Die Startseite lädt ihre Reiter und die Schnellauswahl parallel und getrennt
+von der aktiven Ansicht. Der Gottesdiensteditor lädt Personen, Teams und
+Dienste unabhängig voneinander. Jeder dieser API-Aufrufe besitzt ein
+Zeitlimit von 15 Sekunden und einen eigenen Fehlerzustand mit erneutem
+Ladeversuch. Verspätete oder fehlende Antworten werden über
+Anfrageversionen verworfen, sodass sie keine neueren Inhalte oder bereits
+ausgewählte Mitwirkende überschreiben. Die Regressionstests liegen in
+`tests/js/Pages/HomeScreen.test.js`, `tests/js/Pages/ServiceEditor.test.js`,
+`tests/Feature/PeopleSelectApiFeatureTest.php` und
+`tests/Browser/Stage2/ServiceEditorFeatureTest.php`.
+
 ## Scheduler und Queue
 
 Technisch gehören diese Prozesse fest zur Laufzeit:
