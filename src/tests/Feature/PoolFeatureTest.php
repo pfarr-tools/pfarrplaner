@@ -15,7 +15,9 @@ namespace Tests\Feature;
 
 use App\Actions\Pool\CreatePool;
 use App\Actions\Pool\UpdatePool;
+use App\Models\Leave\Absence;
 use App\Models\Leave\Pool;
+use App\Models\Leave\Replacement;
 use App\Models\People\User;
 use App\Models\Places\City;
 use App\Services\RoleService;
@@ -51,6 +53,103 @@ class PoolFeatureTest extends AbstractModelFeatureTest
                 ->has('people')
                 ->etc()
             );
+    }
+
+    /** The generated public pool link is available to guests and renders assigned pastors. */
+    public function test_public_pool_link_renders_for_a_guest(): void
+    {
+        $pool = Pool::factory()->create(['name' => 'Bestattungspool']);
+        $city = City::factory()->create(['name' => 'Beispielstadt']);
+        $pool->cities()->attach($city);
+        $pastor = User::factory()->create([
+            'first_name' => 'Mara',
+            'last_name' => 'Beispiel',
+            'office' => 'Pfarramt Beispielstadt',
+            'phone' => '07123 12345',
+            'email' => 'mara@example.test',
+        ]);
+        $pastor->assignRole(RoleService::ROLE_PASTOR);
+        $pastor->homeCities()->attach($city);
+
+        $this->get(route('pool.public', $pool->slug))
+            ->assertOk()
+            ->assertSee('Ansprechpartner für: Bestattungspool')
+            ->assertSee('Beispielstadt')
+            ->assertSee('Mara Beispiel');
+    }
+
+    /** The public page includes released absences without disclosing their internal reasons. */
+    public function test_public_pool_link_shows_only_released_absences(): void
+    {
+        $pool = Pool::factory()->create(['name' => 'Bestattungspool']);
+        $city = City::factory()->create(['name' => 'Beispielstadt']);
+        $pool->cities()->attach($city);
+        $pastor = User::factory()->create([
+            'first_name' => 'Mara',
+            'last_name' => 'Beispiel',
+        ]);
+        $pastor->assignRole(RoleService::ROLE_PASTOR);
+        $pastor->homeCities()->attach($city);
+        $foreignCity = City::factory()->create(['name' => 'Fremdstadt']);
+        $foreignPastor = User::factory()->create([
+            'first_name' => 'Fremde',
+            'last_name' => 'Person',
+        ]);
+        $foreignPastor->assignRole(RoleService::ROLE_PASTOR);
+        $foreignPastor->homeCities()->attach($foreignCity);
+
+        $approvedFrom = now()->addDays(2);
+        $approvedTo = now()->addDays(3);
+        $approvedAbsence = Absence::factory()->create([
+            'user_id' => $pastor->id,
+            'from' => $approvedFrom->toDateString(),
+            'to' => $approvedTo->toDateString(),
+            'reason' => 'INTERNAL_APPROVED_REASON',
+            'workflow_status' => Absence::STATUS_APPROVED,
+        ]);
+        $replacementPool = Pool::factory()->create([
+            'name' => 'Zentrale Stelle',
+            'contact' => 'Rufbereitschaft',
+            'office' => 'Dekanatamt',
+            'phone' => '07123 98765',
+            'email' => 'rufbereitschaft@example.test',
+        ]);
+        Replacement::factory()->create([
+            'absence_id' => $approvedAbsence->id,
+            'from' => $approvedFrom->toDateString(),
+            'to' => $approvedTo->toDateString(),
+            'pool_id' => $replacementPool->id,
+        ]);
+        $pendingFrom = now()->addDays(4);
+        Absence::factory()->create([
+            'user_id' => $pastor->id,
+            'from' => $pendingFrom->toDateString(),
+            'to' => now()->addDays(5)->toDateString(),
+            'reason' => 'INTERNAL_PENDING_REASON',
+            'workflow_status' => Absence::STATUS_NEW,
+        ]);
+
+        $this->get(route('pool.public', $pool->slug))
+            ->assertOk()
+            ->assertSee($approvedFrom->format('d.m.').' - '.$approvedTo->format('d.m.Y'))
+            ->assertSee('Rufbereitschaft')
+            ->assertSee('rufbereitschaft@example.test')
+            ->assertDontSee($pendingFrom->format('d.m.'))
+            ->assertDontSee('Fremde Person')
+            ->assertDontSee('INTERNAL_APPROVED_REASON')
+            ->assertDontSee('INTERNAL_PENDING_REASON');
+    }
+
+    /** An empty pool is a valid public page and unknown pool slugs return 404. */
+    public function test_public_pool_link_handles_empty_and_unknown_pools(): void
+    {
+        $pool = Pool::factory()->create(['name' => 'Leerer Pool']);
+
+        $this->get(route('pool.public', $pool->slug))
+            ->assertOk()
+            ->assertSee('Leerer Pool');
+
+        $this->get('/pool/unbekannter-pool')->assertNotFound();
     }
 
     /** A superadmin can choose every city and person when editing a pool. */

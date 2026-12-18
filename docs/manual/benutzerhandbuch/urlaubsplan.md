@@ -415,7 +415,8 @@ Pro Pfarrperson sehen Sie:
 - **E-Mail**: Erscheint, wenn eine E-Mailadresse eingetragen ist.
 - **Abwesenheiten im Zeitraum**: Wenn die Person abwesend ist, erscheinen Zeitraum und Vertretung.
 
-Bei einer Abwesenheit zeigt die rechte Spalte:
+Bei einer genehmigten oder selbst verwalteten Abwesenheit zeigt die rechte Spalte
+Zeitraum und Vertretung. Offene und nur geprüfte Anträge erscheinen dort nicht:
 
 - **Zeitraum**: Zeitraum der Abwesenheit oder des Vertretungsabschnitts.
 - **Vertretung**: Name und Kontaktdaten der Vertretung.

@@ -192,7 +192,7 @@ class Replacement extends AbstractModel
                 'to' => $this->to,
                 'period' => StringTool::durationText($this->from, $this->to),
                 'user' => new User([
-                    'name' => $pool->contact,
+                    'first_name' => $pool->contact,
                     'office' => $pool->office,
                     'phone' => $pool->phone,
                     'email' => $pool->email,

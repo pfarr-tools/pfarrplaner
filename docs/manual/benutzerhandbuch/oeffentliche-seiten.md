@@ -39,7 +39,7 @@ Die Ansicht enthält:
 - **Zeitraum**: Heute bis etwa einen Monat in die Zukunft.
 - **Kirchengemeinden**: Jede Gemeinde des Pools bekommt einen eigenen Abschnitt.
 - **Pfarrpersonen**: Name und, falls gepflegt, Amt, Telefon und E-Mailadresse.
-- **Abwesenheiten**: Zeitraum und Vertretung.
+- **Genehmigte oder selbst verwaltete Abwesenheiten**: Zeitraum und Vertretung. Offene und nur geprüfte Anträge werden nicht veröffentlicht.
 - **Poolmaster:in "...“**: Hinweis, wenn die Vertretung über eine Poolmaster-Zuständigkeit kommt.
 - **Abwesend; eine Vertretung wurde bisher nicht angegeben.**: Hinweis, wenn noch keine Vertretung eingetragen ist.
 

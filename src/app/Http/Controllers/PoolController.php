@@ -9,6 +9,7 @@ use App\Models\People\User;
 use App\Models\Places\City;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 
 /**
@@ -53,26 +54,28 @@ class PoolController extends AbstractCRUDController
      */
     public function public(Pool $pool): View
     {
-        $pool->load('users', 'cities', 'poolmasters');
+        $pool->load('cities.pastors');
 
         $startOfRelevantPeriod = now()->startOfDay();
         $endOfRelevantPeriod = now()->addMonth()->endOfDay();
 
-        $absences = [];
-        foreach ($pool->cities as $city) {
-            foreach ($city->pastors as $user) {
-                if (! isset($absences[$user->id])) {
-                    $absences[$user->id] = Absence::where('user_id', $user->id)
-                        ->where('from', '<=', $endOfRelevantPeriod)
-                        ->where('to', '>=', $startOfRelevantPeriod)
-                        ->orderBy('from')
-                        ->get()
-                        ->map(function (Absence $absence) {
-                            return $absence->fullReplacementArray;
-                        });
-                }
-            }
-        }
+        $pastorIds = $pool->cities->flatMap(fn (City $city) => $city->pastors->modelKeys())->unique();
+        $absences = Absence::query()
+            ->with(['replacements.users', 'replacements.pool', 'replacements.absence'])
+            ->whereIn('user_id', $pastorIds)
+            ->whereIn('workflow_status', [
+                Absence::STATUS_APPROVED,
+                Absence::STATUS_SELF_ADMINISTERED,
+                Absence::STATUS_SELF_ADMINISTERED_AND_APPROVED,
+            ])
+            ->where('from', '<=', $endOfRelevantPeriod)
+            ->where('to', '>=', $startOfRelevantPeriod)
+            ->orderBy('from')
+            ->get()
+            ->groupBy('user_id')
+            ->map(fn (Collection $userAbsences) => $userAbsences->map(
+                fn (Absence $absence) => $absence->fullReplacementArray
+            ));
 
         return view(
             'public.pool',
