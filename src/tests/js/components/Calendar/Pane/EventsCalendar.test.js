@@ -60,6 +60,22 @@ function mountEventsCalendar(events = []) {
 }
 
 describe('EventsCalendar', () => {
+    it('does not render edit or delete actions for read-only events', async () => {
+        const wrapper = mountEventsCalendar([
+            makeEvent({
+                isReadOnly: true,
+                start: '2024-05-22 19:30:00',
+                end: '2024-05-22 21:00:00',
+                isAllday: false,
+            }),
+        ])
+
+        await flushPromises()
+
+        expect(wrapper.find('[title="Veranstaltung bearbeiten"]').exists()).toBe(false)
+        expect(wrapper.find('[title="Veranstaltung löschen"]').exists()).toBe(false)
+    })
+
     it('renders one spanning week entry for all-day multi-day events', async () => {
         const wrapper = mountEventsCalendar([makeEvent()])
 

@@ -82,4 +82,18 @@ class ServiceRequestFeatureTest extends TestCase
             ])
             ->assertStatus(302);
     }
+
+    public function test_city_writer_can_update_a_service_in_their_city(): void
+    {
+        $cityWriter = User::factory()->create();
+        $cityWriter->givePermissionTo('gd-bearbeiten');
+        $service = Service::factory()->create();
+        $cityWriter->writableCities()->attach($service->city_id, ['permission' => 'w']);
+
+        $this->actingAs($cityWriter)
+            ->patch(route('service.update', $service->slug), [
+                'description' => 'Geänderter Gottesdienst',
+            ])
+            ->assertRedirect();
+    }
 }

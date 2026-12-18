@@ -143,7 +143,10 @@
                                         <div class="event-overlay">
                                             <div class="event-overlay-buttons">
                                                 <button
-                                                    v-if="!event.raw?.isRecurring"
+                                                    v-if="
+                                                        event.isReadOnly !== true &&
+                                                        !event.raw?.isRecurring
+                                                    "
                                                     type="button"
                                                     class="btn btn-primary btn-sm"
                                                     title="Veranstaltung bearbeiten"
@@ -152,7 +155,10 @@
                                                     <span class="mdi mdi-pencil" />
                                                 </button>
                                                 <button
-                                                    v-if="event.raw?.['event_class'] == 'service'"
+                                                    v-if="
+                                                        event.isReadOnly !== true &&
+                                                        event.raw?.['event_class'] == 'service'
+                                                    "
                                                     type="button"
                                                     class="btn btn-light btn-sm"
                                                     title="Liturgie bearbeiten"
@@ -170,7 +176,10 @@
                                                     <span class="mdi mdi-view-list" />
                                                 </button>
                                                 <button
-                                                    v-if="event.raw?.['event_class'] == 'service'"
+                                                    v-if="
+                                                        event.isReadOnly !== true &&
+                                                        event.raw?.['event_class'] == 'service'
+                                                    "
                                                     type="button"
                                                     class="btn btn-light btn-sm"
                                                     title="Predigt bearbeiten"
@@ -188,7 +197,10 @@
                                                     <span class="mdi mdi-microphone" />
                                                 </button>
                                                 <button
-                                                    v-if="event.raw?.isRecurring"
+                                                    v-if="
+                                                        event.isReadOnly !== true &&
+                                                        event.raw?.isRecurring
+                                                    "
                                                     type="button"
                                                     class="btn btn-primary btn-sm"
                                                     title="Serie bearbeiten"
@@ -197,7 +209,10 @@
                                                     <span class="mdi mdi-pencil" />
                                                 </button>
                                                 <button
-                                                    v-if="event.raw?.isRecurring"
+                                                    v-if="
+                                                        event.isReadOnly !== true &&
+                                                        event.raw?.isRecurring
+                                                    "
                                                     type="button"
                                                     class="btn btn-light btn-sm"
                                                     title="Einzeltermin bearbeiten"
@@ -206,7 +221,10 @@
                                                     <span class="mdi mdi-calendar-edit" />
                                                 </button>
                                                 <button
-                                                    v-if="event.raw?.isRecurring"
+                                                    v-if="
+                                                        event.isReadOnly !== true &&
+                                                        event.raw?.isRecurring
+                                                    "
                                                     type="button"
                                                     class="btn btn-danger btn-sm"
                                                     title="Einzeltermin löschen"
@@ -215,7 +233,10 @@
                                                     <span class="mdi mdi-delete" />
                                                 </button>
                                                 <button
-                                                    v-if="!event.raw?.isRecurring"
+                                                    v-if="
+                                                        event.isReadOnly !== true &&
+                                                        !event.raw?.isRecurring
+                                                    "
                                                     type="button"
                                                     class="btn btn-danger btn-sm"
                                                     title="Veranstaltung löschen"
@@ -263,7 +284,10 @@
                                                 <div class="event-overlay">
                                                     <div class="event-overlay-buttons">
                                                         <button
-                                                            v-if="!event.raw?.isRecurring"
+                                                            v-if="
+                                                                event.isReadOnly !== true &&
+                                                                !event.raw?.isRecurring
+                                                            "
                                                             type="button"
                                                             class="btn btn-primary btn-sm"
                                                             title="Veranstaltung bearbeiten"
@@ -314,7 +338,10 @@
                                                             <span class="mdi mdi-microphone" />
                                                         </button>
                                                         <button
-                                                            v-if="event.raw?.isRecurring"
+                                                            v-if="
+                                                                event.isReadOnly !== true &&
+                                                                event.raw?.isRecurring
+                                                            "
                                                             type="button"
                                                             class="btn btn-primary btn-sm"
                                                             title="Serie bearbeiten"
@@ -323,7 +350,10 @@
                                                             <span class="mdi mdi-pencil" />
                                                         </button>
                                                         <button
-                                                            v-if="event.raw?.isRecurring"
+                                                            v-if="
+                                                                event.isReadOnly !== true &&
+                                                                event.raw?.isRecurring
+                                                            "
                                                             type="button"
                                                             class="btn btn-light btn-sm"
                                                             title="Einzeltermin bearbeiten"
@@ -332,7 +362,10 @@
                                                             <span class="mdi mdi-calendar-edit" />
                                                         </button>
                                                         <button
-                                                            v-if="event.raw?.isRecurring"
+                                                            v-if="
+                                                                event.isReadOnly !== true &&
+                                                                event.raw?.isRecurring
+                                                            "
                                                             type="button"
                                                             class="btn btn-danger btn-sm"
                                                             title="Einzeltermin löschen"
@@ -341,7 +374,10 @@
                                                             <span class="mdi mdi-delete" />
                                                         </button>
                                                         <button
-                                                            v-if="!event.raw?.isRecurring"
+                                                            v-if="
+                                                                event.isReadOnly !== true &&
+                                                                !event.raw?.isRecurring
+                                                            "
                                                             type="button"
                                                             class="btn btn-danger btn-sm"
                                                             title="Veranstaltung löschen"
@@ -976,7 +1012,7 @@ export default {
          * @returns {void}
          */
         editEvent(event) {
-            if (!event.raw?.event_slug) return
+            if (event.isReadOnly === true || !event.raw?.event_slug) return
             this.$inertia.get(route('service.edit', { service: event.raw.event_slug }))
         },
         /**
@@ -986,6 +1022,7 @@ export default {
          * @returns {void}
          */
         editOccurence(event) {
+            if (event.isReadOnly === true) return
             this.$inertia.get(route('occurence.edit', { occurence: event.raw?.occurence_id }))
         },
         /**
@@ -995,6 +1032,7 @@ export default {
          * @returns {void}
          */
         deleteOccurence(event) {
+            if (event.isReadOnly === true) return
             if (!confirm('Willst du diesen Einzeltermin wirklich löschen?')) return
 
             this.apiClient()
@@ -1012,6 +1050,7 @@ export default {
          * @returns {void}
          */
         deleteEvent(event) {
+            if (event.isReadOnly === true) return
             if (event.raw?.isRecurring) {
                 this.deleteOccurence(event)
                 return

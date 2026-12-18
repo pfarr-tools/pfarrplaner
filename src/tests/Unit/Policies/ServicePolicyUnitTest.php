@@ -69,6 +69,17 @@ class ServicePolicyUnitTest extends TestCase
         $this->assertFalse($this->policy->create($user));
     }
 
+    /** A user with the service edit permission and write access to its city can edit it. */
+    public function test_city_writer_with_service_permission_can_update_service(): void
+    {
+        $user = User::factory()->create();
+        $user->givePermissionTo('gd-bearbeiten');
+        $service = Service::factory()->create();
+        $user->writableCities()->attach($service->city_id, ['permission' => 'w']);
+
+        $this->assertTrue($this->policy->update($user, $service));
+    }
+
     public function test_user_with_permission_can_index(): void
     {
         $user = User::factory()->create();
