@@ -39,6 +39,7 @@
             <div v-if="!activator && activeBroadcasts.length == 1">
                 <ActiveBroadcast
                     :broadcast="firstActiveBroadcast"
+                    :action-urls="actionUrls"
                     @wrong="showActivator = true"
                 />
             </div>
@@ -58,6 +59,7 @@
                 </ol>
                 <ServiceActivator
                     :services="nextServicesWithStream"
+                    :action-urls="actionUrls"
                     title="Verfügbare Streams"
                     @close="showActivator = false"
                 />
@@ -70,6 +72,7 @@
                 <ServiceActivator
                     v-if="showServicesWithoutStream"
                     :services="nextServicesWithoutStream"
+                    :action-urls="actionUrls"
                     title="Gottesdienste ohne bereits angelegten Stream"
                     @close="showActivator = false"
                 />
@@ -82,7 +85,7 @@
                 <StreamActivator
                     v-if="showOtherStreams"
                     :broadcasts="inactiveStreams"
-                    :city="city"
+                    :action-urls="actionUrls"
                     title="Livestreams ohne Gottesdienst"
                     @close="showActivator = false"
                 />
@@ -139,6 +142,12 @@ export default {
             /** @type { import('vue').PropType<Record<string, unknown>> } */
             type: Object,
             default: null,
+        },
+        actionUrls: {
+            /** @type { import('vue').PropType<Record<string, Record<string, string>>> } */
+            type: Object,
+            /** Liefert leere URL-Karten als Standardwert. */
+            default: () => ({ activateService: {}, resetService: {}, activateBroadcast: {} }),
         },
     },
     data() {

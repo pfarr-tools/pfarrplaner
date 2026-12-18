@@ -4,7 +4,7 @@
 
 @section('content')
     <form method="post"
-        action="{{ route('ministry.request.fill', ['ministry' => $ministry, 'user' => $user, 'services' => $services->pluck('id')->join(','), 'sender' => $sender] + request()->query()) }}">
+        action="{{ route('ministry.request.fill', ['ministry' => $ministry, 'user' => $user, 'services' => $serviceIds, 'sender' => $sender] + request()->query()) }}">
         @csrf
         @component('components.ui.card')
             @slot('cardHeader')

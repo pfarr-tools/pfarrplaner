@@ -39,6 +39,7 @@ use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\URL;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -55,13 +56,10 @@ class StreamingTroubleshooterController extends Controller
      */
     public function index(Request $request, string $city): Response
     {
+        $this->ensureValidSignature($request);
         $selectedCity = City::where('name', $city)->first();
         if ($selectedCity === null) {
             abort(404);
-        }
-
-        if (! (bool) $request->hasValidSignature()) {
-            abort(401);
         }
 
         $activeBroadcasts = Broadcast::getActive($selectedCity);
@@ -89,7 +87,81 @@ class StreamingTroubleshooterController extends Controller
             'inactiveBroadcasts' => $inactiveBroadcasts,
             'nextServicesWithStream' => $nextServicesWithStream,
             'nextServicesWithoutStream' => $nextServicesWithoutStream,
+            'actionUrls' => $this->actionUrls(
+                $selectedCity,
+                $activeBroadcasts,
+                $inactiveBroadcasts,
+                $nextServicesWithStream,
+                $nextServicesWithoutStream,
+            ),
         ]);
+    }
+
+    /**
+     * Erzeugt signierte Aktions-URLs für die Schaltflächen des Troubleshooters.
+     *
+     * @param  City  $city  Ausgewählte Kirchengemeinde.
+     * @param  list<object>  $activeBroadcasts  Aktive YouTube-Streams.
+     * @param  list<object>  $inactiveBroadcasts  Inaktive YouTube-Streams.
+     * @param  Collection<int, Service>  $nextServicesWithStream  Gottesdienste mit Stream.
+     * @param  Collection<int, Service>  $nextServicesWithoutStream  Gottesdienste ohne Stream.
+     * @return array{activateService: array<string, string>, resetService: array<string, string>, activateBroadcast: array<string, string>} Signierte URL-Karten.
+     */
+    private function actionUrls(
+        City $city,
+        array $activeBroadcasts,
+        array $inactiveBroadcasts,
+        $nextServicesWithStream,
+        $nextServicesWithoutStream,
+    ): array {
+        $urls = [
+            'activateService' => [],
+            'resetService' => [],
+            'activateBroadcast' => [],
+        ];
+
+        $services = $nextServicesWithStream->concat($nextServicesWithoutStream)->unique('id');
+        foreach ($services as $service) {
+            $serviceId = $service->getKey();
+            if (! is_string($serviceId) && ! is_int($serviceId)) {
+                continue;
+            }
+            $serviceId = (string) $serviceId;
+            $urls['activateService'][$serviceId] = URL::signedRoute(
+                'streaming.troubleshooter.activateService',
+                ['service' => $serviceId]
+            );
+            $urls['resetService'][$serviceId] = URL::signedRoute(
+                'streaming.troubleshooter.resetService',
+                ['service' => $serviceId]
+            );
+        }
+
+        foreach (array_merge($activeBroadcasts, $inactiveBroadcasts) as $broadcast) {
+            $broadcastId = method_exists($broadcast, 'getId')
+                ? $broadcast->getId()
+                : ($broadcast->id ?? null);
+            if (! is_string($broadcastId) && ! is_int($broadcastId)) {
+                continue;
+            }
+            $broadcastKey = (string) $broadcastId;
+            $urls['activateBroadcast'][$broadcastKey] = URL::signedRoute(
+                'streaming.troubleshooter.activateBroadcast',
+                ['city' => $city->name, 'broadcast' => $broadcastKey]
+            );
+        }
+
+        return $urls;
+    }
+
+    /**
+     * Prüft die signierte URL der Troubleshooter-Aktion.
+     *
+     * @param  Request  $request  Aktuelle Anfrage.
+     */
+    private function ensureValidSignature(Request $request): void
+    {
+        abort_unless((bool) $request->hasValidSignature(), 401);
     }
 
     /**
@@ -98,18 +170,20 @@ class StreamingTroubleshooterController extends Controller
      * @param  Service  $service  Service whose YouTube broadcast should be activated.
      * @return RedirectResponse Redirect to the signed troubleshooting page of the service's city.
      */
-    public function activateService(Service $service): RedirectResponse
+    public function activateService(Request $request, Service $service): RedirectResponse
     {
+        $this->ensureValidSignature($request);
         $broadcast = Broadcast::get($service);
         if ($broadcast === null) {
             $broadcast = Broadcast::create($service);
             $service->update(['youtube_url' => $broadcast->getSharerUrl()]);
         }
         abort_unless($broadcast !== null, 404);
-        abort_unless($service->city !== null, 404);
+        $city = $service->city;
+        abort_unless($city !== null, 404);
         $broadcast->activate();
 
-        return redirect(URL::signedRoute('streaming.troubleshooter', strtolower($service->city->name)));
+        return redirect(URL::signedRoute('streaming.troubleshooter', $city->name));
     }
 
     /**
@@ -119,8 +193,9 @@ class StreamingTroubleshooterController extends Controller
      * @param  string  $broadcast  YouTube broadcast ID to activate.
      * @return RedirectResponse Redirect to the signed troubleshooting page of the city.
      */
-    public function activateBroadcast(string $city, string $broadcast): RedirectResponse
+    public function activateBroadcast(Request $request, string $city, string $broadcast): RedirectResponse
     {
+        $this->ensureValidSignature($request);
         $selectedCity = City::where('name', $city)->first();
         if ($selectedCity === null) {
             abort(404);
@@ -130,7 +205,7 @@ class StreamingTroubleshooterController extends Controller
         abort_unless($selectedBroadcast !== null, 404);
         $selectedBroadcast->activate();
 
-        return redirect(URL::signedRoute('streaming.troubleshooter', strtolower($selectedCity->name)));
+        return redirect(URL::signedRoute('streaming.troubleshooter', $selectedCity->name));
     }
 
     /**
@@ -139,8 +214,9 @@ class StreamingTroubleshooterController extends Controller
      * @param  Service  $service  Service whose YouTube broadcast should be reset.
      * @return RedirectResponse Redirect to the signed troubleshooting page of the service's city.
      */
-    public function resetService(Service $service): RedirectResponse
+    public function resetService(Request $request, Service $service): RedirectResponse
     {
+        $this->ensureValidSignature($request);
         $city = $service->city;
         abort_unless($city !== null, 404);
         $youtubeUrl = $service->youtube_url;
@@ -154,6 +230,6 @@ class StreamingTroubleshooterController extends Controller
         $broadcast = Broadcast::create($service);
         $service->update(['youtube_url' => $broadcast->getSharerUrl()]);
 
-        return redirect(URL::signedRoute('streaming.troubleshooter', strtolower($city->name)));
+        return redirect(URL::signedRoute('streaming.troubleshooter', $city->name));
     }
 }

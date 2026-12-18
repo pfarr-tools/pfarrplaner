@@ -495,6 +495,42 @@ Diese Endpunkte bleiben öffentlich, weil sie Produktfunktion sind:
 - QR-Code-Ausgabe
 - signierte öffentliche Workflows wie Ministry-Request, Dimissoriale und signierte Liedblatt-Downloads
 
+### Inventar öffentlicher Links und Freigaben
+
+Das Inventar umfasst alle öffentlich nutzbaren Linktypen einschließlich der
+ohne Anmeldung erreichbaren Freigabe-, Token-, Embed- und Feed-Pfade. Für jeden
+Typ sind die beabsichtigte Zugangsart, der fachliche Umfang und die
+Regressionstests benannt:
+
+| Linktyp / Route | Zugangsart | Umfang und Grenzen | Testnachweis |
+| --- | --- | --- | --- |
+| Öffentliche Info- und Kontaktseite `was-ist-der-pfarrplaner`, `POST kontaktformular` | offen; Kontakt mit Pflichtfeldern und reCAPTCHA | keine Objektänderung; Kontaktvalidierung und Versand nur nach Captcha-Prüfung | `PublicLinksInventoryFeatureTest` |
+| Öffentliche Pool-Übersicht `pool/{pool:slug}` | offen, Slug als Freigabe | nur Gemeinden und Pfarrpersonen des Pools, freigegebene Abwesenheiten und Vertretungen; keine internen Gründe oder fremden Pools | `PoolFeatureTest` |
+| Kinderkirche `kinderkirche/{city}` und `/pdf` | offen, Gemeindename | nur nicht ausgeblendete Kinderkirche-Termine der Gemeinde; HTML und PDF nutzen dieselben Daten | `PublicLinksInventoryFeatureTest` |
+| Dimissoriale `GET/POST dimissoriale/{type}/{id}` | signiert, GET und POST mit derselben Signatur | Taufe, Beerdigung sowie Trauung je Eheperson mit `spouse=1/2`; nur bei Bedarf; ohne verknüpften Gottesdienst bleibt die Dankeseite funktionsfähig; wiederholte Erteilung ändert den Zeitpunkt nicht | `PublicDimissorialFeatureTest`, `SecurityDimissorialSignatureFeatureTest` |
+| Dienstanfrage `GET/POST anfrage/{ministry}/{user}/{services}/{sender?}` | signiert | Formular übernimmt die signierte Dienstliste unverändert; nur Dienste aus der Signaturliste; wiederholte Zusage erzeugt keinen Doppeleintrag; Absenderbenachrichtigung | `PublicMinistryRequestFeatureTest` |
+| Öffentlicher Dienstplan `dienste/{cityName}/{ministry}` | offen, Gemeinde- und Dienstname | nur kommende, nicht ausgeblendete Gottesdienste mit eingetragenen Personen der gewählten Dienste | `PublicLinksInventoryFeatureTest` |
+| Öffentliche Opfererfassung `GET/POST opfer/{city}` | signiert; QR-Bild `opfer/{city}/qr` bleibt angemeldet | Erfassung nur innerhalb des zulässigen Zeitraums und nur einmal je Gottesdienst; Stückelung, Zähler und elektronische Unterschriften serverseitig geprüft; QR-Bild nur für berechtigte Verwaltung | `PublicOfferingsFeatureTest`, `CityFeatureTest`, `PublicLinksInventoryFeatureTest` |
+| Nächster Stream `services/{city}/streaming/next` | offen | leitet nur auf HTTPS-URLs von `youtube.com`, `www.youtube.com` oder `youtu.be` weiter; sonst 404 | `PublicLinksInventoryFeatureTest` |
+| Streaming-Troubleshooter `GET /streaming/{city}` und `POST /streaming/...` | signiert; auch die Aktions-URLs werden serverseitig signiert | Gastseite und Schaltflächen nur über signierte URLs; unbekannte Stadt und unsignierte Aktionen werden abgelehnt | `StreamingTroubleshooterSignedFeatureTest`, `PublicPageLoadTest` |
+| Öffentliche Liturgie `mitfeiern/{service:slug}` | offen, Slug als Freigabe | nur die öffentliche Liturgieansicht des Gottesdienstes, keine Bearbeitung | `PublicLinksInventoryFeatureTest` |
+| Podcast-Feed `podcasts/{cityName}.xml` | offen, Token-freie XML-Ausgabe | nur Predigten der Gemeinde; Bilder innerhalb des Feeds werden signiert ausgegeben | `PublicLinksInventoryFeatureTest` |
+| QR-Seite `qr/{city}` und QR-Code-Ausgabe `qrcode/{value}` | offen | Tages-QR-Codes der Gemeinde; QR-Erzeugung ist reine Bildausgabe | `PublicLinksInventoryFeatureTest`, `QrCodeDownloadFeatureTest` |
+| Öffentliche Embeds `services/embed/locations/{ids}`, `services/embed/cities/{ids}`, `services/embed/cc/cities/{ids}`, `services/embed/baptismalServices/{ids}`, `report/{report}/embed` | offen, lesend; CORS nur für die passende Link-Origin | nicht ausgeblendete, öffentlich darstellbare Termine; die Auswahl bleibt auf den Einbettungslink begrenzt | `PublicLinksInventoryFeatureTest`, `CorsHeadersFeatureTest` |
+| Web-Builder-Embed `services/embed/{report}` | signiert; `cors-origin` wird von der Signatur ausgenommen und separat gegen die Browser-Origin geprüft | signierte Berichtsparameter; unsignierte Aufrufe werden abgelehnt | `PublicLinksInventoryFeatureTest`, `CorsHeadersFeatureTest` |
+| Urlaubs-Embed `user/embed/vacations/{user}` | angemeldet und objektberechtigt | kein öffentlicher Freigabelink; Gast erhält Login-Weiterleitung | `SecurityPublicAssetAccessFeatureTest` |
+| iCalendar-Feeds `ical/private/{name}/{token}`, `ical/gemeinden/{ids}/{token}`, `ical/urlaub/{user}/{token}`, `ical/export/{user}/{token}/{key}` | Token eines Kontos, Legacy-Rotation wird beachtet | Daten nur für das Token-Konto; Export-PRODID enthält die tatsächlich verwendete Feed-URL; ungültige oder widerrufene Legacy-Tokens werden abgelehnt | `PublicLinksInventoryFeatureTest`, `LegacyApiTokenRotationCalendarFeatureTest`, `ICalFeatureTest` |
+| Datei- und Bildpfade `files/{path}`, `image/{path}` | `files` nur signiert oder angemeldet mit Elternprüfung; `image` pfadgebunden lesend | Attachments sind nicht über bloße Verzeichnismanipulation geschützt; öffentliche Bilder werden nur mit ihrem bekannten Pfad ausgeliefert | `SecurityPublicAssetAccessFeatureTest` |
+| Technische öffentliche Schreibpfade `POST csrf-cookie`, `POST csp-report`, `POST error-feedback` | offen, fachlich begrenzt | Bootstrap, CSP-Meldungen und Fehlerfeedback ohne Objektänderung; Ratenbegrenzung wo vorgesehen | `RateLimitEndpointsFeatureTest`, `PublicLinksInventoryFeatureTest` |
+
+Bei der Prüfung wurden die Funktionsfehler in der Dimissoriale-Ansicht ohne
+Gottesdienst, die nicht signierte Dienstliste der Dienstanfrage, die fehlende
+Signaturprüfung der Troubleshooter-Aktionen, die unvollständige iCalendar-
+Export-URL sowie die fehlende Tabellen-ID im Orts-Embed behoben. Die
+produktionsnahe HTTPS-/Proxy-Prüfung für signierte Links ist Bestandteil von
+`PublicDimissorialFeatureTest`; die vorhandenen Trusted-Proxy-Tests bleiben
+unverändert aktiv.
+
 ### Öffentlich, aber technisch eingeschränkt
 
 - Laravel-Dusk-Routen (`/_dusk` und `/_dusk/*`) sind ausschließlich bei `APP_ENV=dusk` und `DUSK_ENABLED=true` zugänglich. In allen anderen Umgebungen antwortet die globale Middleware `BlockDevHelperRoutes` mit HTTP 404, auch wenn das Flag versehentlich aktiviert ist.

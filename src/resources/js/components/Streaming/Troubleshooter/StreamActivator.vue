@@ -96,24 +96,14 @@ export default {
             type: String,
             default: '',
         },
-        city: {
-            /** @type { import('vue').PropType<Record<string, unknown>> } */
+        actionUrls: {
+            /** @type { import('vue').PropType<Record<string, Record<string, string>>> } */
             type: Object,
-            default: null,
+            /** Liefert leere URL-Karten als Standardwert. */
+            default: () => ({ activateBroadcast: {} }),
         },
     },
     emits: ['close'],
-    computed: {
-        /**
-         * Liefert den kleingeschriebenen Gemeindenamen für die Aktivierungsroute.
-         *
-         * @returns {string} Gemeindename in Kleinbuchstaben.
-         */
-        cityName() {
-            const city = /** @type {{ name: string }} */ (/** @type {unknown} */ (this.city))
-            return city.name.toLowerCase()
-        },
-    },
     methods: {
         /**
          * Aktiviert einen ausgewählten Livestream.
@@ -122,14 +112,13 @@ export default {
          * @returns {void}
          */
         activateBroadcast(broadcast) {
-            this.$emit('close')
-            this.$inertia.post(
-                route('streaming.troubleshooter.activateBroadcast', {
-                    city: this.cityName,
-                    broadcast: broadcast.id,
-                }),
-                { preserveState: false },
+            const urls = /** @type {Record<string, string>} */ (
+                this.actionUrls['activateBroadcast'] ?? {}
             )
+            const url = urls[String(broadcast.id)]
+            if (!url) return
+            this.$emit('close')
+            this.$inertia.post(url, { preserveState: false })
         },
     },
 }

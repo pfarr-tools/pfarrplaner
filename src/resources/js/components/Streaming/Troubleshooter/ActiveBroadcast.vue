@@ -315,6 +315,12 @@ export default {
             type: Object,
             required: true,
         },
+        actionUrls: {
+            /** @type { import('vue').PropType<Record<string, Record<string, string>>> } */
+            type: Object,
+            /** Liefert leere URL-Karten als Standardwert. */
+            default: () => ({ activateService: {}, resetService: {}, activateBroadcast: {} }),
+        },
     },
     emits: ['wrong'],
     computed: {
@@ -364,28 +370,30 @@ export default {
             if (this.service) this.reactivateService()
         },
         reactivateService() {
-            this.$inertia.post(
-                route('streaming.troubleshooter.activateService', {
-                    service: /** @type {BroadcastService} */ (this.service).id,
-                }),
-                { preserveState: false },
+            const serviceId = /** @type {BroadcastService} */ (this.service).id
+            const urls = /** @type {Record<string, string>} */ (
+                this.actionUrls['activateService'] ?? {}
             )
+            const url = urls[String(serviceId)]
+            if (!url) return
+            this.$inertia.post(url, { preserveState: false })
         },
         reactivateBroadcast() {
-            this.$inertia.post(
-                route('streaming.troubleshooter.activateBroadcast', {
-                    broadcast: this.broadcastId,
-                }),
-                { preserveState: false },
+            const urls = /** @type {Record<string, string>} */ (
+                this.actionUrls['activateBroadcast'] ?? {}
             )
+            const url = urls[String(this.broadcastId)]
+            if (!url) return
+            this.$inertia.post(url, { preserveState: false })
         },
         reset() {
-            this.$inertia.post(
-                route('streaming.troubleshooter.resetService', {
-                    service: /** @type {BroadcastService} */ (this.service).id,
-                }),
-                { preserveState: false },
+            const serviceId = /** @type {BroadcastService} */ (this.service).id
+            const urls = /** @type {Record<string, string>} */ (
+                this.actionUrls['resetService'] ?? {}
             )
+            const url = urls[String(serviceId)]
+            if (!url) return
+            this.$inertia.post(url, { preserveState: false })
         },
         /**
          * Erzeugt einen Link zum YouTube-Live-Studio.

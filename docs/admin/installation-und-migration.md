@@ -374,6 +374,13 @@ Reverse Proxies ein und entfernen Sie alle nicht benötigten Bereiche, damit
 ein Client `X-Forwarded-For` nicht für IP-basierte Limits missbrauchen kann.
 Ein vom Client gesetzter RFC-7239-Header `Forwarded` wird verworfen; der
 produktive Caddy entfernt ihn zusätzlich vor der Weitergabe an die Anwendung.
+Signierte öffentliche Links (zum Beispiel Dimissoriale, Dienstanfrage,
+Opfererfassung und Streaming-Troubleshooter) werden aus Schema, Host und Pfad
+der jeweiligen Anfrage gebildet. Achten Sie deshalb darauf, dass der
+vorgeschaltete Proxy `X-Forwarded-Proto`, `X-Forwarded-Host` und
+`X-Forwarded-Port` passend weiterreicht und seine Adresse in
+`TRUSTED_PROXIES` enthalten ist; sonst können Links hinter dem Proxy mit
+falschem Schema oder Host erzeugt werden und bei der Prüfung abgelehnt werden.
 
 Der Horizon-Zugang wird über `HORIZON_ALLOWED_EMAILS` gesteuert. Die Variable
 enthält eine komma-separierte Liste gültiger Benutzer-E-Mail-Adressen:

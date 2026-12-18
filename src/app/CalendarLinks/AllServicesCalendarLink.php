@@ -80,11 +80,19 @@ class AllServicesCalendarLink extends AbstractCalendarLink
      */
     public function setDataFromRequest(Request $request)
     {
-        $cities = $request->input('includeCities');
-        $this->data['cities'] = implode('-', array_map(
-            static fn (mixed $city): string => is_scalar($city) ? (string) $city : '',
-            is_array($cities) ? $cities : [],
-        ));
+        $cities = $request->input('cities', $request->input('includeCities', []));
+        if (is_string($cities)) {
+            $cityItems = explode(str_contains($cities, ',') ? ',' : '-', $cities);
+        } elseif (is_array($cities)) {
+            $cityItems = $cities;
+        } else {
+            $cityItems = [];
+        }
+        $normalized = array_values(array_filter(array_map(
+            static fn (mixed $city): string => is_scalar($city) ? trim((string) $city) : '',
+            $cityItems,
+        ), static fn (string $city): bool => $city !== ''));
+        $this->data['cities'] = implode(',', $normalized);
     }
 
     /**
@@ -92,8 +100,10 @@ class AllServicesCalendarLink extends AbstractCalendarLink
      */
     public function getRenderData(Request $request, User $user)
     {
-        $cities = $request->input('cities', '');
-        $cityIds = explode('-', is_string($cities) ? $cities : '');
+        $cities = $this->data['cities'] ?? $request->input('cities', '');
+        $cityIds = is_string($cities)
+            ? array_values(array_filter(explode(',', $cities), static fn (string $city): bool => $city !== ''))
+            : (is_array($cities) ? $cities : []);
         $serviceQuery = Service::with(['location'])
             ->inCities($cityIds)->startingFrom(Carbon::now()->subYears(1)->startOfYear());
         if (! (bool) $request->input('includeHidden', 0)) {

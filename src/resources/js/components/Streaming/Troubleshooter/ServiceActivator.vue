@@ -78,6 +78,12 @@ export default {
             type: String,
             default: '',
         },
+        actionUrls: {
+            /** @type { import('vue').PropType<Record<string, Record<string, string>>> } */
+            type: Object,
+            /** Liefert leere URL-Karten als Standardwert. */
+            default: () => ({ activateService: {} }),
+        },
     },
     emits: ['close'],
     computed: {
@@ -100,10 +106,13 @@ export default {
          * @returns {void}
          */
         activateServiceStream(service) {
-            this.$emit('close')
-            this.$inertia.post(
-                route('streaming.troubleshooter.activateService', { service: service.id }),
+            const urls = /** @type {Record<string, string>} */ (
+                this.actionUrls['activateService'] ?? {}
             )
+            const url = urls[String(service.id)]
+            if (!url) return
+            this.$emit('close')
+            this.$inertia.post(url)
         },
     },
 }

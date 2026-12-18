@@ -62,7 +62,7 @@ class ICalController extends Controller
      *
      * @param  string  $name  Person name to search.
      * @param  string  $token  API token.
-     * @return never Sends the calendar response and exits.
+     * @return \Illuminate\Http\Response Calendar response.
      */
     public function private($name, $token)
     {
@@ -75,9 +75,6 @@ class ICalController extends Controller
                         ->orWhere('sacristan', 'like', '%'.$name.'%');
                 }
             )->get();
-        header('Cache-Control: must-revalidate, post-check=0, pre-check=0');
-        header('Expires: 0');
-        header('Content-Type: text/calendar');
         $raw = View::make(
             'ical.ical',
             ['services' => $services, 'action' => 'private', 'token' => $token, 'key' => $name]
@@ -88,7 +85,11 @@ class ICalController extends Controller
             "\r\n",
             str_replace('@@@@', "\r\n", str_replace("\n", "\r\n", str_replace("\r\n", '@@@@', $raw)))
         );
-        exit($raw);
+
+        return response($raw)
+            ->header('Cache-Control', 'must-revalidate, post-check=0, pre-check=0')
+            ->header('Expires', '0')
+            ->header('Content-Type', 'text/calendar');
     }
 
     /**
@@ -118,7 +119,7 @@ class ICalController extends Controller
      *
      * @param  string  $locationIds  Comma-separated location IDs.
      * @param  string  $token  API token.
-     * @return never Sends the calendar response and exits.
+     * @return \Illuminate\Http\Response Calendar response.
      */
     public function byLocation($locationIds, $token)
     {
@@ -126,9 +127,6 @@ class ICalController extends Controller
         $services = Service::with(['location'])
             ->inCities(explode(',', $locationIds))
             ->get();
-        header('Cache-Control: must-revalidate, post-check=0, pre-check=0');
-        header('Expires: 0');
-        header('Content-Type: text/calendar');
         $raw = View::make(
             'ical.ical',
             ['services' => $services, 'action' => 'gemeinden', 'token' => $token, 'key' => $locationIds]
@@ -139,7 +137,11 @@ class ICalController extends Controller
             "\r\n",
             str_replace('@@@@', "\r\n", str_replace("\n", "\r\n", str_replace("\r\n", '@@@@', $raw)))
         );
-        exit($raw);
+
+        return response($raw)
+            ->header('Cache-Control', 'must-revalidate, post-check=0, pre-check=0')
+            ->header('Expires', '0')
+            ->header('Content-Type', 'text/calendar');
     }
 
     /*
@@ -151,7 +153,7 @@ class ICalController extends Controller
      *
      * @param  User  $user  User whose visible absences are exported.
      * @param  string  $token  API token.
-     * @return never Sends the calendar response and exits.
+     * @return \Illuminate\Http\Response Calendar response.
      */
     public function absences(User $user, $token)
     {
@@ -172,15 +174,16 @@ class ICalController extends Controller
             )->get();
 
         $raw = View::make('ical.absences', compact('user', 'absences', 'token'))->render();
-        header('Cache-Control: must-revalidate, post-check=0, pre-check=0');
-        header('Expires: 0');
-        header('Content-Type: text/calendar');
         $raw = str_replace(
             "\r\n\r\n",
             "\r\n",
             str_replace('@@@@', "\r\n", str_replace("\n", "\r\n", str_replace("\r\n", '@@@@', $raw)))
         );
-        exit($raw);
+
+        return response($raw)
+            ->header('Cache-Control', 'must-revalidate, post-check=0, pre-check=0')
+            ->header('Expires', '0')
+            ->header('Content-Type', 'text/calendar');
     }
 
     /**
@@ -252,6 +255,11 @@ class ICalController extends Controller
         /** @var AbstractCalendarLink $calendarLink */
         $calendarLink = CalendarLinks::findKey($key);
         abort_unless($calendarLink !== null, 404);
+        $calendarLink->setData(array_merge($calendarLink->getData(), [
+            'user' => $user->getKey(),
+            'token' => $token,
+            'key' => $key,
+        ]));
 
         $expires = 0;
         $data = $calendarLink->export($request, $user);

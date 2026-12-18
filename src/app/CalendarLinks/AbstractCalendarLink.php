@@ -233,8 +233,10 @@ class AbstractCalendarLink
     public function setUser(User $user): void
     {
         $this->user = $user;
-        $this->data['user'] = $this->user;
-        $this->data['token'] = $this->user->getToken();
+        $this->data['user'] = $this->user->getKey();
+        if (! is_string($this->data['token'] ?? null) || $this->data['token'] === '') {
+            $this->data['token'] = $this->user->getToken();
+        }
     }
 
     /**

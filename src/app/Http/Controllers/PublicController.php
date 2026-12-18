@@ -44,14 +44,12 @@ use App\Services\MinistryService;
 use App\Support\SafeRedirectDestination;
 use Carbon\Carbon;
 use GuzzleHttp\Client;
-use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
-use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 /**
@@ -84,6 +82,7 @@ class PublicController extends Controller
 
         $minDate = $maxDate = Carbon::now()->subDays(8);
         $latest = Service::inCity($resolvedCity)
+            ->notHidden()
             ->ordered('DESC')
             ->limit(1)
             ->first();
@@ -93,6 +92,7 @@ class PublicController extends Controller
 
         $serviceList = Service::with(['location', 'day'])
             ->between($minDate, $maxDate)
+            ->notHidden()
             ->where('cc', 1)
             ->inCity($resolvedCity)
             ->ordered()
@@ -166,6 +166,7 @@ class PublicController extends Controller
         }
 
         $service = Service::inCities($cityIds)
+            ->notHidden()
             ->startingFrom(Carbon::now()->setTime(0, 0, 0))
             ->where('youtube_url', '!=', '')
             ->ordered()
@@ -173,6 +174,7 @@ class PublicController extends Controller
         if ($service === null) {
             // get the last available service with a stream
             $service = Service::inCities($cityIds)
+                ->notHidden()
                 ->where('youtube_url', '!=', '')
                 ->ordered('DESC')
                 ->first();
@@ -203,20 +205,22 @@ class PublicController extends Controller
      */
     public function ministryRequest(Request $request, $ministry, User $user, $services, $sender = null)
     {
-        if (! (bool) $request->hasValidSignature()) {
-            abort(401);
-        }
-        $serviceModels = Service::whereIn('services.id', explode(',', $services))
+        abort_unless((bool) $request->hasValidSignature(), 401);
+        $ministryTitles = MinistryService::all(true);
+        abort_unless(array_key_exists($ministry, $ministryTitles), 404);
+        $serviceIds = (string) $services;
+        $serviceModels = Service::whereIn('services.id', explode(',', $serviceIds))
             ->ordered()
             ->get();
         $report = 'ministryRequest';
-        $ministryTitle = MinistryService::all(true)[$ministry];
+        $ministryTitle = $ministryTitles[$ministry];
 
         return view('reports.ministryrequest.request', [
             'ministry' => $ministry,
             'ministryTitle' => $ministryTitle,
             'user' => $user,
             'services' => $serviceModels,
+            'serviceIds' => $serviceIds,
             'report' => $report,
             'sender' => $sender,
         ]);
@@ -230,34 +234,42 @@ class PublicController extends Controller
      */
     public function ministryRequestFilled(Request $request, $ministry, User $user, $services, $sender = null)
     {
-        if (! (bool) $request->hasValidSignature()) {
-            abort(401);
-        }
-        $allowedServiceIds = collect(explode(',', $services))
+        abort_unless((bool) $request->hasValidSignature(), 401);
+        $ministryTitles = MinistryService::all(true);
+        abort_unless(array_key_exists($ministry, $ministryTitles), 404);
+        $allowedServiceIds = collect(explode(',', (string) $services))
             ->filter()
             ->map(fn (string $serviceId): int => (int) $serviceId);
         $selectedServiceIds = [];
-        /** @var array<array-key, mixed> $requestedServices */
         $requestedServices = $request->input('services', []);
-        foreach ($requestedServices as $key => $service) {
-            if ((bool) $service && $allowedServiceIds->contains((int) $key)) {
-                $selectedServiceIds[] = (int) $key;
+        if (is_array($requestedServices)) {
+            /** @var array<array-key, mixed> $requestedServices */
+            foreach ($requestedServices as $key => $service) {
+                if ((bool) $service && $allowedServiceIds->contains((int) $key)) {
+                    $selectedServiceIds[] = (int) $key;
+                }
             }
         }
         $selectedServices = Service::whereIn('id', $selectedServiceIds)->get();
         foreach ($selectedServices as $service) {
-            $service->participants()->attach([$user->id => ['category' => $ministry]]);
-        }
-
-        if ($sender !== null) {
-            $sender = User::query()->whereKey($sender)->first();
-            if ($sender !== null) {
-                Mail::to($sender->email)
-                    ->queue(new MinistryRequestFilled($user, $sender, $ministry, $selectedServices));
+            $alreadyAssigned = $service->participants()
+                ->whereKey($user->getKey())
+                ->wherePivot('category', $ministry)
+                ->exists();
+            if (! $alreadyAssigned) {
+                $service->participants()->attach([$user->id => ['category' => $ministry]]);
             }
         }
 
-        $ministryTitle = MinistryService::all(true)[$ministry];
+        if ($sender !== null) {
+            $senderUser = User::query()->whereKey($sender)->first();
+            if ($senderUser !== null) {
+                Mail::to($senderUser->email)
+                    ->queue(new MinistryRequestFilled($user, $senderUser, $ministry, $selectedServices));
+            }
+        }
+
+        $ministryTitle = $ministryTitles[$ministry];
 
         return view('reports.ministryrequest.thanks', compact('user', 'ministry', 'ministryTitle'));
     }
@@ -286,6 +298,7 @@ class PublicController extends Controller
         );
 
         $services = Service::where('city_id', $city->id)
+            ->notHidden()
             ->whereHas(
                 'participants',
                 function (Builder $q) use ($ministries) {
@@ -299,9 +312,6 @@ class PublicController extends Controller
         return view('public.ministries.plan', compact('city', 'ministries', 'services'));
     }
 
-    /**
-     * @return Baptism|Funeral|Wedding|null
-     */
     /**
      * @param  int|string  $id  Rite identifier.
      * @param  string  $type  Rite type.
@@ -322,78 +332,69 @@ class PublicController extends Controller
     }
 
     /**
-     * @return Application|Factory|View
+     * Ermittelt den Empfängerdatensatz und die zugehörige Empfangs-Spalte.
+     *
+     * @param  Baptism|Funeral|Wedding  $rite  Geladene Kasualie.
+     * @param  string  $type  Kasualientyp der Route.
+     * @param  Request  $request  Signierte Anfrage.
+     * @return array{spouse: string|null, receivedField: string} Eheperson und Spaltenname.
      */
+    private function resolveDimissorialTarget(Baptism|Funeral|Wedding $rite, string $type, Request $request): array
+    {
+        if ($type === 'trauung') {
+            $spouse = $request->input('spouse');
+            abort_unless(is_string($spouse) || is_int($spouse), 404);
+            $spouse = (string) $spouse;
+            abort_unless(in_array($spouse, ['1', '2'], true), 404);
+            abort_unless((bool) $rite->getAttribute('spouse'.$spouse.'_needs_dimissorial'), 403);
+
+            return [
+                'spouse' => $spouse,
+                'receivedField' => 'spouse'.$spouse.'_dimissorial_received',
+            ];
+        }
+
+        abort_unless((bool) $rite->getAttribute('needs_dimissorial'), 403);
+
+        return ['spouse' => null, 'receivedField' => 'dimissorial_received'];
+    }
+
     /**
-     * @param  int|string  $id  Service identifier.
+     * @param  int|string  $id  Rite identifier.
      * @param  string  $type  Document type.
      * @return mixed
      */
     public function showDimissorial(Request $request, $type, $id)
     {
-        if (! (bool) $request->hasValidSignature()) {
-            abort(401);
-        }
-        if (($rite = $this->getRite($type, $id)) === null) {
-            abort(404);
-        }
+        abort_unless((bool) $request->hasValidSignature(), 401);
+        $rite = $this->getRite($type, $id);
+        abort_if($rite === null, 404);
 
-        if ($type == 'trauung') {
-            if (! $request->has('spouse')) {
-                abort(404);
-            }
-            $spouse = $request->input('spouse');
-            abort_unless(is_string($spouse) || is_int($spouse), 404);
-            $method = 'spouse'.$spouse.'_needs_dimissorial';
-            if (! (bool) $rite->getAttribute($method)) {
-                abort(403);
-            }
-            $dimissorialReceived = (bool) $rite->{'spouse'.$spouse.'_dimissorial_received'};
-        } else {
-            if (! (bool) $rite->getAttribute('needs_dimissorial')) {
-                abort(403);
-            }
-            $spouse = null;
-            $dimissorialReceived = (bool) $rite->getAttribute('dimissorial_received');
-        }
-
-        $rite->load(['service']);
+        $target = $this->resolveDimissorialTarget($rite, $type, $request);
+        $dimissorialReceived = (bool) $rite->getAttribute($target['receivedField']);
+        $rite->load(['service.pastors', 'service.city']);
         $type = ucfirst($type);
+        $spouse = $target['spouse'];
 
         return view('public.dimissorial.show', compact('rite', 'type', 'id', 'spouse', 'dimissorialReceived'));
     }
 
     /**
-     * @param  int|string  $id  Service identifier.
+     * @param  int|string  $id  Rite identifier.
      * @param  string  $type  Document type.
      * @return mixed
      */
     public function grantDimissorial(Request $request, $type, $id)
     {
-        if (! (bool) $request->hasValidSignature()) {
-            abort(401);
+        abort_unless((bool) $request->hasValidSignature(), 401);
+        $rite = $this->getRite($type, $id);
+        abort_if($rite === null, 404);
+
+        $target = $this->resolveDimissorialTarget($rite, $type, $request);
+        if (! (bool) $rite->getAttribute($target['receivedField'])) {
+            $rite->update([$target['receivedField'] => Carbon::now()]);
         }
-        if (($rite = $this->getRite($type, $id)) === null) {
-            abort(404);
-        }
-        $rite->load(['service']);
-        if ($type == 'trauung') {
-            if (! $request->has('spouse')) {
-                abort(404);
-            }
-            $spouse = $request->input('spouse');
-            abort_unless(is_string($spouse) || is_int($spouse), 404);
-            $method = 'spouse'.$spouse.'_needs_dimissorial';
-            if (! (bool) $rite->getAttribute($method)) {
-                abort(403);
-            }
-            $rite->update(['spouse'.$spouse.'_dimissorial_received' => Carbon::now()]);
-        } else {
-            if (! (bool) $rite->getAttribute('needs_dimissorial')) {
-                abort(403);
-            }
-            $rite->update(['dimissorial_received' => Carbon::now()]);
-        }
+        $rite->load(['service.pastors', 'service.city']);
         $type = ucfirst($type);
 
         return view('public.dimissorial.thanks', compact('rite', 'type'));

@@ -81,7 +81,12 @@ class EmbedController extends Controller
             ->limit($limit)
             ->get();
 
-        return view('embed.services.table', ['services' => $services, 'ids' => $idList, 'title' => $title]);
+        return view('embed.services.table', [
+            'services' => $services,
+            'ids' => $idList,
+            'title' => $title,
+            'id' => uniqid(),
+        ]);
     }
 
     /**

@@ -1,7 +1,7 @@
 {{-- blade-formatter-disable --}}
 BEGIN:VCALENDAR
 VERSION:2.0
-PRODID:{{ route('ical.absences', ['userId' => $user->id, 'token' => $token]) }}
+PRODID:{{ route('ical.absences', ['user' => $user->id, 'token' => $token]) }}
 
 METHOD:PUBLISH
 @foreach($absences as $absence)BEGIN:VEVENT

@@ -10,33 +10,35 @@
             <div class="card-header">Dimissoriale für eine {{ $type }} erteilen</div>
             <div class="card-body">
                 <p>Herzlichen Dank!</p>
-                <p>Wenn Sie noch Fragen zur {{ $type }} haben, wenden Sie sich bitte an:</p>
-                <table class="table table-striped">
-                    <thead>
-                        <tr style="display:none;">
-                            <th>Name</th>
-                            <th>Telefon</th>
-                            <th>E-Mailadresse</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach ($rite->service->pastors as $person)
-                            <tr>
-                                <td>{{ $person->fullName(true) }}</td>
-                                <td>
-                                    @if ($person->phone)
-                                        <a href="tel:{{ $person->phone }}">{{ $person->phone }}</a>
-                                    @endif
-                                </td>
-                                <td>
-                                    @if ($person->email)
-                                        <a href="mailto:{{ $person->email }}">{{ $person->email }}</a>
-                                    @endif
-                                </td>
+                @if ($rite->service)
+                    <p>Wenn Sie noch Fragen zur {{ $type }} haben, wenden Sie sich bitte an:</p>
+                    <table class="table table-striped">
+                        <thead>
+                            <tr style="display:none;">
+                                <th>Name</th>
+                                <th>Telefon</th>
+                                <th>E-Mailadresse</th>
                             </tr>
-                        @endforeach
-                    </tbody>
-                </table>
+                        </thead>
+                        <tbody>
+                            @foreach ($rite->service->pastors as $person)
+                                <tr>
+                                    <td>{{ $person->fullName(true) }}</td>
+                                    <td>
+                                        @if ($person->phone)
+                                            <a href="tel:{{ $person->phone }}">{{ $person->phone }}</a>
+                                        @endif
+                                    </td>
+                                    <td>
+                                        @if ($person->email)
+                                            <a href="mailto:{{ $person->email }}">{{ $person->email }}</a>
+                                        @endif
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                @endif
             </div>
         </div>
     </main>

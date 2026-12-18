@@ -198,7 +198,7 @@ pfarrplaner.example.org {
 }
 ```
 
-Setzen Sie `APP_URL=https://pfarrplaner.example.org`, öffnen Sie in der Firewall nur 80/443 für den vorgeschalteten Proxy und lassen Sie den internen `APP_PORT` geschlossen. Der mitgelieferte produktive Caddy setzt für Laravel bereits `X-Forwarded-Proto=https`, `X-Forwarded-Host` und Port 443. Wenn ein anderer Proxy verwendet wird, müssen diese Forwarded-Header und die Vertrauenskonfiguration gleichwertig gesetzt werden.
+Setzen Sie `APP_URL=https://pfarrplaner.example.org`, öffnen Sie in der Firewall nur 80/443 für den vorgeschalteten Proxy und lassen Sie den internen `APP_PORT` geschlossen. Der mitgelieferte produktive Caddy setzt für Laravel bereits `X-Forwarded-Proto=https`, `X-Forwarded-Host` und Port 443. Wenn ein anderer Proxy verwendet wird, müssen diese Forwarded-Header und die Vertrauenskonfiguration gleichwertig gesetzt werden. Das gilt auch für signierte öffentliche Links: Der Proxy muss die Anfrage mit dem externen HTTPS-Schema und Host weiterreichen, und seine Adresse muss in `TRUSTED_PROXIES` liegen, damit die Signaturprüfung dieselbe URL sieht wie der Browser.
 
 Der produktive Caddy ergänzt `Content-Security-Policy: frame-ancestors 'self';`,
 `X-Frame-Options: SAMEORIGIN` und `X-Content-Type-Options: nosniff`. Damit

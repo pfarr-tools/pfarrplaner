@@ -81,7 +81,7 @@ Die Seite enthält:
 - **Dimissoriale erteilen**: Schaltfläche, mit der die Dimissoriale bestätigt wird.
 - **Kontaktliste**: Pfarrpersonen des Gottesdienstes mit Telefon- und E-Maillinks, falls gepflegt.
 
-Wenn die Dimissoriale bereits erteilt wurde, zeigt die Seite, dass nichts mehr zu tun ist. Nach dem Erteilen erscheint eine Dankeseite mit denselben Kontaktangaben.
+Wenn die Dimissoriale bereits erteilt wurde, zeigt die Seite, dass nichts mehr zu tun ist; ein erneutes Absenden ändert den bereits gespeicherten Zeitpunkt nicht. Nach dem Erteilen erscheint eine Dankeseite mit denselben Kontaktangaben, sofern ein Gottesdienst verknüpft ist. Auch eine Taufanfrage ohne verknüpften Gottesdienst lässt sich über den Link erteilen; dann entfällt die Kontaktliste.
 
 ---
 
@@ -100,7 +100,7 @@ Die Seite enthält:
 - **Bereits eingetragen**: Personen, die für diesen Dienst schon eingetragen sind.
 - **Absenden**: Speichert die ausgewählten Zusagen.
 
-Nach dem Absenden erscheint eine Dankeseite. Wenn beim Erstellen der Anfrage eine absendende Person hinterlegt wurde, erhält diese eine Nachricht über die Zusage.
+Nach dem Absenden erscheint eine Dankeseite. Bereits zugesagte Dienste werden bei einem erneuten Absenden nicht doppelt eingetragen. Wenn beim Erstellen der Anfrage eine absendende Person hinterlegt wurde, erhält diese eine Nachricht über die Zusage.
 
 ---
 
@@ -169,7 +169,13 @@ Unten auf der Opferurkunde stehen ohne zusätzliche Leerzeile der Block **Für d
 
 Der öffentliche Link für den nächsten Stream zeigt keine eigene Pfarrplaner-Seite. Er sucht den nächsten Gottesdienst mit YouTube-Link in den angegebenen Gemeinden und leitet direkt zu YouTube weiter.
 
-Wenn kein künftiger Stream gefunden wird, verwendet Pfarrplaner den letzten vorhandenen Stream. Gibt es gar keinen Stream, erscheint eine Fehlerseite.
+Wenn kein künftiger Stream gefunden wird, verwendet Pfarrplaner den letzten vorhandenen Stream. Gibt es gar keinen Stream oder ist das gespeicherte Ziel keine zulässige YouTube-Adresse, erscheint eine Fehlerseite.
+
+---
+
+## Streaming-Troubleshooter
+
+Der **Streaming-Troubleshooter** wird über einen signierten Link von der Startseite aus geöffnet und hilft dabei, den aktiven Livestream zu prüfen und gegebenenfalls neu zu aktivieren oder zurückzusetzen. Die Schaltflächen arbeiten ausschließlich mit den signierten Aktionslinks derselben Seite; ein manuell veränderter oder abgelaufener Link wird abgewiesen. Die Seite enthält dieselben Hinweise wie der Startseiten-Reiter **Streaming** und führt zu den zugehörigen YouTube-Streams.
 
 ---
 
