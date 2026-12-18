@@ -285,6 +285,14 @@ export default {
         const pageProps = /** @type {CalendarPageProps} */ (
             /** @type {unknown} */ (this.$page.props)
         )
+        const calendarOptions = /** @type {CalendarOption[]} */ (this.calendars)
+        const hasSavedCalendarSelection = Object.prototype.hasOwnProperty.call(
+            pageProps.settings || {},
+            'calendar_select',
+        )
+        const savedCalendarSelection = hasSavedCalendarSelection
+            ? normalizeCalendarSelection(pageProps.settings['calendar_select'])
+            : normalizeCalendarSelection(calendarOptions[0]?.id || null)
 
         return {
             calendarState: Math.random().toString(36).substr(2, 9),
@@ -307,8 +315,8 @@ export default {
                 exclusive: false,
             }),
             calendarData: this.initialCalendarData,
-            selectedCalendar: normalizeCalendarSelection(
-                /** @type {CalendarOption[]} */ (this.calendars)[0]?.id || null,
+            selectedCalendar: savedCalendarSelection.filter((selectedId) =>
+                calendarOptions.some((calendar) => String(calendar.id) === String(selectedId)),
             ),
         }
     },
