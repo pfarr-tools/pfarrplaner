@@ -118,7 +118,7 @@ class BaptismController extends AbstractCRUDController
         abort_unless($user instanceof User, 401);
 
         return Service::setEagerLoads([])
-            ->with(['baptisms', 'participants'])
+            ->with(['location', 'baptisms', 'weddings', 'funerals', 'participants'])
             ->where('baptism', '=', $baptismFlag)
             ->whereDoesntHave('funerals')
             ->inCities($user->cities)
@@ -138,7 +138,7 @@ class BaptismController extends AbstractCRUDController
         $user = Auth::user();
         abort_unless($user instanceof User, 401);
         $baptismalServicesQuery = Service::setEagerLoads([])
-            ->with(['baptisms', 'participants'])
+            ->with(['location', 'baptisms', 'weddings', 'funerals', 'participants'])
             ->where('baptism', '=', 1)
             ->inCities($user->cities)
             ->startingFrom(Carbon::now())

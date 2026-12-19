@@ -358,7 +358,7 @@
                             Wenn das Anmeldeformular in AHAS Online erstellt wurde, kannst du es
                             hier hochladen:
                         </p>
-                        <form-file-uploader
+                        <FormFileUploader
                             v-model="myWedding.attachments"
                             :single="true"
                             :parent="myWedding"
@@ -451,6 +451,7 @@ import FormCheck from '../../components/Ui/forms/FormCheck.vue'
 import FormTextarea from '../../components/Ui/forms/FormTextarea.vue'
 import CheckedProcessItem from '../../components/Ui/elements/CheckedProcessItem.vue'
 import FormDatePicker from '../../components/Ui/forms/FormDatePicker.vue'
+import FormFileUploader from '../../components/Ui/forms/FormFileUploader.vue'
 import FormSelectize from '../../components/Ui/forms/FormSelectize.vue'
 import DimissorialUrl from '../../components/RiteEditors/DimissorialUrl.vue'
 import FormBibleReferenceInput from '../../components/Ui/forms/FormBibleReferenceInput.vue'
@@ -518,6 +519,7 @@ export default {
         DimissorialUrl,
         FormSelectize,
         FormDatePicker,
+        FormFileUploader,
         CheckedProcessItem,
         FormTextarea,
         FormCheck,

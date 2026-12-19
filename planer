@@ -159,6 +159,8 @@ EOF
       compose exec \
         --user www-data \
         -e APP_ENV=testing \
+        -e CACHE_STORE=array \
+        -e CACHE_DRIVER=array \
         -e DB_CONNECTION=sqlite \
         -e DB_DATABASE=:memory: \
         -e APP_KEY='base64:MTIzNDU2Nzg5MDEyMzQ1Njc4OTAxMjM0NTY3ODkwMTI=' \
@@ -179,6 +181,8 @@ EOF
       compose exec \
         --user www-data \
         -e APP_ENV=testing \
+        -e CACHE_STORE=array \
+        -e CACHE_DRIVER=array \
         -e DB_CONNECTION=sqlite \
         -e DB_DATABASE=:memory: \
         -e APP_KEY='base64:MTIzNDU2Nzg5MDEyMzQ1Njc4OTAxMjM0NTY3ODkwMTI=' \

@@ -258,7 +258,7 @@ räumt seine Testressourcen auch bei einem Fehler wieder auf.
 
 - Entwicklung: `./planer dev ...`
 - Produktion: `./planer ...`
-- Die reguläre Testsuite läuft mit `./planer dev test` und isolierter SQLite-In-Memory-Datenbank. `./planer dev test:mariadb` startet für repräsentative Featuretests ein eigenes MariaDB-Testprojekt und entfernt dessen Volume anschließend.
+- Die reguläre Testsuite läuft mit `./planer dev test` und isolierter SQLite-In-Memory-Datenbank sowie isoliertem Array-Cache. `./planer dev test:mariadb` startet für repräsentative Featuretests ein eigenes MariaDB-Testprojekt und entfernt dessen Volume anschließend.
 - `./planer dev exec app php artisan test` wird absichtlich blockiert, weil damit die normale Entwicklungsdatenbank gefährdet wäre.
 - Migrationen und produktive Artisan-Befehle werden erst nach Ziel- und Backup-Prüfung ausgeführt.
 

@@ -257,7 +257,11 @@ Evaluationsentscheidungen zu PHPMD, jscpd und Rector stehen in der
 
 Der Pull-Request-Workflow `.github/workflows/quality.yml` startet die Prüfung
 in Docker. Die reguläre PHPUnit-Suite verwendet die vom `./planer dev test`
-gesetzte SQLite-In-Memory-Datenbank. Zusätzlich führt
+gesetzte SQLite-In-Memory-Datenbank und den isolierten Array-Cache aus
+`phpunit.xml`. So schreibt ein Testlauf keine Berechtigungs- oder
+Rollendaten in den gemeinsamen Redis-Cache der Entwicklungsumgebung und kann
+die Permission-IDs der lokalen Datenbank nicht mit Testdaten überschreiben.
+Zusätzlich führt
 `./planer dev test:mariadb` ausgewählte HTTP- und Berechtigungsfälle gegen
 eine temporäre MariaDB in einem eigenen Compose-Projekt aus. Der Guard erlaubt
 diese Verbindung nur mit `APP_ENV=testing`, Host `mariadb` und dem festen

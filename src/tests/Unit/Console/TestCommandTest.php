@@ -7,6 +7,7 @@ use App\Services\QueryLogService;
 use Illuminate\Support\Facades\File;
 use ReflectionMethod;
 use ReflectionProperty;
+use SimpleXMLElement;
 use Tests\TestCase;
 
 class TestCommandTest extends TestCase
@@ -27,6 +28,23 @@ class TestCommandTest extends TestCase
         $command = new TestCommand;
 
         $this->assertTrue($command->getDefinition()->hasArgument('testPath'));
+    }
+
+    /** PHPUnit must never write its in-memory permission cache to the shared Redis store. */
+    public function test_phpunit_configuration_forces_isolated_array_cache(): void
+    {
+        $configuration = new SimpleXMLElement((string) file_get_contents(base_path('phpunit.xml')));
+
+        $cacheStore = null;
+        foreach ($configuration->php->env as $env) {
+            if ((string) $env['name'] === 'CACHE_STORE') {
+                $cacheStore = $env;
+            }
+        }
+
+        $this->assertNotNull($cacheStore);
+        $this->assertSame('array', (string) $cacheStore['value']);
+        $this->assertSame('true', (string) $cacheStore['force']);
     }
 
     public function test_query_log_permissions_are_restored_before_following_test_suites(): void

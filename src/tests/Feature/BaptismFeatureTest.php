@@ -15,6 +15,7 @@ namespace Tests\Feature;
 
 use App\Models\People\User;
 use App\Models\Rites\Baptism;
+use App\Models\Service;
 use App\Services\RoleService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -40,6 +41,31 @@ class BaptismFeatureTest extends TestCase
             ->get(route('baptisms.edit', $baptism->id))
             ->assertStatus(200)
             ->assertInertia(fn (Assert $page) => $page->component('Rites/BaptismEditor'));
+    }
+
+    public function test_editor_loads_service_options_with_all_required_relations(): void
+    {
+        $baptismalService = Service::factory()->create([
+            'date' => now()->addWeek(),
+            'baptism' => 1,
+        ]);
+        $this->user->cities()->attach($baptismalService->city_id, ['permission' => 'w']);
+        $otherService = Service::factory()->create([
+            'date' => now()->addDays(2),
+            'baptism' => 0,
+        ]);
+        $this->user->cities()->attach($otherService->city_id, ['permission' => 'w']);
+        $baptism = Baptism::factory()->create([
+            'city_id' => $baptismalService->city_id,
+            'service_id' => $baptismalService->id,
+        ]);
+
+        $this->actingAs($this->user)
+            ->get(route('baptisms.edit', $baptism->id))
+            ->assertStatus(200)
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Rites/BaptismEditor')
+                ->has('services', 2));
     }
 
     public function test_create_redirects_to_editor(): void

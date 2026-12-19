@@ -255,7 +255,7 @@
                             Wenn das Anmeldeformular in AHAS Online erstellt wurde, kannst du es
                             hier hochladen:
                         </p>
-                        <form-file-uploader
+                        <FormFileUploader
                             v-model="myBaptism.attachments"
                             :single="true"
                             :parent="myBaptism"
@@ -370,6 +370,7 @@ import DimissorialFormPart from '../../components/RiteEditors/DimissorialFormPar
 import FormBibleReferenceInput from '../../components/Ui/forms/FormBibleReferenceInput.vue'
 import FakeAttachment from '../../components/Ui/elements/FakeAttachment.vue'
 import FormDatePicker from '../../components/Ui/forms/FormDatePicker.vue'
+import FormFileUploader from '../../components/Ui/forms/FormFileUploader.vue'
 
 /**
  * Formats a date value for the baptism form.
@@ -446,6 +447,7 @@ export default {
         FakeAttachment,
         FormBibleReferenceInput,
         FormDatePicker,
+        FormFileUploader,
         DimissorialFormPart,
         FormTextarea,
         CheckedProcessItem,

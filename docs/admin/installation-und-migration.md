@@ -424,8 +424,13 @@ Ein optionaler Datei- oder Verzeichnispfad begrenzt den PHPUnit-Lauf auf diese
 Tests. `--filter` wird zusätzlich an PHPUnit weitergereicht und kann nach
 Testname oder regulärem Ausdruck auswählen, zum Beispiel:
 `./planer dev test tests/Feature/ExampleTest.php --filter=test_index_loads`.
-`./planer dev test` erzwingt SQLite im Speicher. `./planer dev architecture:check`
-führt die Architekturtests mit derselben Isolation aus.
+`./planer dev test` erzwingt SQLite im Speicher und verwendet einen isolierten
+Array-Cache. Dadurch schreibt PHPUnit keine Berechtigungs- oder Rollendaten in
+den gemeinsamen Redis-Cache der Entwicklungsumgebung; sonst könnten
+Testläufe die Spatie-Permission-IDs der lokalen Datenbank überschreiben und
+trotz gültiger Rollen unerwartete 403-Antworten auslösen.
+`./planer dev architecture:check` führt die Architekturtests mit derselben
+Isolation aus.
 `./planer dev test:mariadb` führt zusätzlich ausgewählte Featuretests in einer
 eigenen MariaDB-Testumgebung aus. Der Befehl verwendet einen separaten
 Compose-Projektnamen, feste Testzugangsdaten und den Datenbanknamen
