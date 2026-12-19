@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [2026.25.2](https://github.com/pfarr-tools/pfarrplaner/compare/v2026.25.1...v2026.25.2) (2026-12-19)
+
+
+### Bug Fixes
+
+* **absences:** Bestatter-PDF-Export zuverlässig öffnen und laden. ([9720e7d](https://github.com/pfarr-tools/pfarrplaner/commit/9720e7de96c40828a75ac921ff1131de6cdfba28)), closes [#429](https://github.com/pfarr-tools/pfarrplaner/issues/429)
+* Anmeldeformular-Uploader und lokale Berechtigungsfehler beheben. ([54484af](https://github.com/pfarr-tools/pfarrplaner/commit/54484afba06aed869068347053a967bb04a163f0)), closes [#437](https://github.com/pfarr-tools/pfarrplaner/issues/437)
+* Permission-Cache nach Rollen-Synchronisierung immer zurücksetzen. ([359fb52](https://github.com/pfarr-tools/pfarrplaner/commit/359fb523eb1b8f7d499d5dce4f344b229758bfd8)), closes [#436](https://github.com/pfarr-tools/pfarrplaner/issues/436)
+* **public:** Öffentliche Legacy-Views auf Vite-CSS umstellen. ([c7f15d3](https://github.com/pfarr-tools/pfarrplaner/commit/c7f15d3459f7748b4cac52d54ba58f37df2c71be)), closes [#435](https://github.com/pfarr-tools/pfarrplaner/issues/435)
+* **ui:** Hinweis auf hartes Neuladen mit Strg+F5 ergänzen. ([c32f88d](https://github.com/pfarr-tools/pfarrplaner/commit/c32f88d91df36b20553b433fa19b1f0bcafb099b)), closes [#431](https://github.com/pfarr-tools/pfarrplaner/issues/431)
+* Vite-Hot-File nach Dusk-Läufen wiederherstellen. ([70b6811](https://github.com/pfarr-tools/pfarrplaner/commit/70b6811124a296654a9de916edc028565d6a6b29)), closes [#438](https://github.com/pfarr-tools/pfarrplaner/issues/438)
+
 ### [2026.25.1](https://github.com/pfarr-tools/pfarrplaner/compare/v2026.25.0...v2026.25.1) (2026-12-18)
 
 
