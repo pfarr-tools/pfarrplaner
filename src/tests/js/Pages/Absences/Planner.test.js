@@ -1,6 +1,42 @@
+import { mount } from '@vue/test-utils'
 import Planner from '@/Pages/Absences/Planner.vue'
 
 describe('Absences Planner timezone handling', () => {
+    it('renders the Bestatter-PDF export form as an interactive Bootstrap dropdown', async () => {
+        window.axios.get.mockResolvedValue({ data: [] })
+        const wrapper = mount(Planner, {
+            props: {
+                year: 2026,
+                month: 12,
+                exportCities: [{ id: 34, name: 'Beispielstadt' }],
+                exportDefaults: { from: '2026-12-01', to: '2026-12-31' },
+            },
+            global: {
+                mocks: {
+                    $page: {
+                        props: {
+                            currentUser: { data: { id: 1, isPastor: false } },
+                            labels: { pastor: 'Pfarrer' },
+                        },
+                    },
+                },
+                stubs: {
+                    AdminLayout: { template: '<div><slot name="navbar-right" /></div>' },
+                },
+            },
+        })
+
+        const dropdown = wrapper.get('.planner-topbar-actions .dropdown')
+        const toggle = dropdown.get('button[data-bs-toggle="dropdown"]')
+
+        expect(toggle.text()).toContain('Bestatter-PDF')
+        expect(toggle.attributes('data-bs-auto-close')).toBe('outside')
+        expect(dropdown.find('details').exists()).toBe(false)
+        expect(dropdown.get('form.dropdown-menu.planner-export-form').attributes('action')).toBe(
+            '/absences.export',
+        )
+    })
+
     it('combines authorized pool and city export scopes', () => {
         const options = Planner.computed.exportScopeOptions.call({
             exportPools: [{ id: 12, name: 'Nord' }],

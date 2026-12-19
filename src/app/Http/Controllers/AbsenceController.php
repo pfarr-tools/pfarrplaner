@@ -188,7 +188,10 @@ class AbsenceController extends Controller
             $allowedPool = $authUser->pools()->whereKey($pool->id)->exists()
                 || $authUser->visiblePools()->whereKey($pool->id)->exists();
             abort_unless($allowedPool, 403);
-            $scopeCities = City::query()->whereIn('id', $pool->cities->pluck('id')->intersect($viewableCityIds))->get();
+            $scopeCities = City::query()
+                ->with('pastors')
+                ->whereIn('id', $pool->cities->pluck('id')->intersect($viewableCityIds))
+                ->get();
             $scopeName = $pool->name;
         } else {
             $city = City::query()->with('pastors')->findOrFail((int) $scopeId);

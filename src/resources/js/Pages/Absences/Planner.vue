@@ -45,21 +45,26 @@
                 v-if="plannerVisibilityUsers.length || exportScopeOptions.length"
                 class="planner-topbar-actions"
             >
-                <details
+                <div
                     v-if="exportScopeOptions.length"
                     class="dropdown d-inline-block me-2"
                 >
-                    <summary
-                        class="btn btn-outline-secondary"
-                        role="button"
+                    <button
+                        id="plannerBestatterExportDropdown"
+                        type="button"
+                        class="btn btn-outline-secondary dropdown-toggle"
+                        data-bs-toggle="dropdown"
+                        data-bs-auto-close="outside"
+                        aria-expanded="false"
                     >
                         <span class="mdi mdi-file-pdf-box" /> Bestatter-PDF
-                    </summary>
+                    </button>
                     <form
                         class="dropdown-menu dropdown-menu-end p-3 planner-export-form"
                         method="get"
                         :action="route('absences.export')"
                         target="_blank"
+                        aria-labelledby="plannerBestatterExportDropdown"
                     >
                         <label
                             class="form-label"
@@ -113,7 +118,7 @@
                             PDF herunterladen
                         </button>
                     </form>
-                </details>
+                </div>
                 <div
                     v-if="plannerVisibilityUsers.length"
                     class="btn-group"
