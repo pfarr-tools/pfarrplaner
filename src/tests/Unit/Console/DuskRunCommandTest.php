@@ -68,4 +68,90 @@ class DuskRunCommandTest extends TestCase
 
         $this->expectNotToPerformAssertions();
     }
+
+    public function test_dusk_restores_the_vite_hot_file_after_the_run(): void
+    {
+        $directory = sys_get_temp_dir().'/pfarrplaner-dusk-hot-'.bin2hex(random_bytes(8));
+        self::assertTrue(mkdir($directory));
+        $hotFile = $directory.'/hot';
+        file_put_contents($hotFile, "http://localhost:5273\n");
+
+        try {
+            $command = new DuskRunCommandHotFileProbe($hotFile);
+            $command->purgeHotFile();
+            self::assertFileDoesNotExist($hotFile);
+
+            $command->restoreHotFile();
+            self::assertStringEqualsFile($hotFile, "http://localhost:5273\n");
+        } finally {
+            if (file_exists($hotFile)) {
+                unlink($hotFile);
+            }
+            rmdir($directory);
+        }
+    }
+
+    public function test_dusk_does_not_create_a_missing_vite_hot_file(): void
+    {
+        $directory = sys_get_temp_dir().'/pfarrplaner-dusk-hot-'.bin2hex(random_bytes(8));
+        self::assertTrue(mkdir($directory));
+        $hotFile = $directory.'/hot';
+
+        try {
+            $command = new DuskRunCommandHotFileProbe($hotFile);
+            $command->purgeHotFile();
+            $command->restoreHotFile();
+            self::assertFileDoesNotExist($hotFile);
+        } finally {
+            if (file_exists($hotFile)) {
+                unlink($hotFile);
+            }
+            rmdir($directory);
+        }
+    }
+
+    public function test_dusk_keeps_a_vite_hot_file_recreated_during_the_run(): void
+    {
+        $directory = sys_get_temp_dir().'/pfarrplaner-dusk-hot-'.bin2hex(random_bytes(8));
+        self::assertTrue(mkdir($directory));
+        $hotFile = $directory.'/hot';
+        file_put_contents($hotFile, "http://localhost:5273\n");
+
+        try {
+            $command = new DuskRunCommandHotFileProbe($hotFile);
+            $command->purgeHotFile();
+            file_put_contents($hotFile, "http://localhost:5999\n");
+
+            $command->restoreHotFile();
+            self::assertStringEqualsFile($hotFile, "http://localhost:5999\n");
+        } finally {
+            if (file_exists($hotFile)) {
+                unlink($hotFile);
+            }
+            rmdir($directory);
+        }
+    }
+}
+
+class DuskRunCommandHotFileProbe extends DuskRunCommand
+{
+    public function __construct(private readonly string $hotFile)
+    {
+        parent::__construct();
+    }
+
+    protected function viteHotFile(): string
+    {
+        return $this->hotFile;
+    }
+
+    public function purgeHotFile(): void
+    {
+        $this->purgeViteHotFile();
+    }
+
+    public function restoreHotFile(): void
+    {
+        $this->restoreViteHotFile();
+    }
 }

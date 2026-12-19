@@ -50,6 +50,11 @@ class DuskRunCommand extends Command
     protected bool $createdEnvironmentFile = false;
 
     /**
+     * Contents of the Vite hot file captured before the Dusk run removed it.
+     */
+    protected ?string $viteHotFileContents = null;
+
+    /**
      * The name and signature of the console command.
      *
      * @var string
@@ -129,34 +134,38 @@ class DuskRunCommand extends Command
 
         $this->purgeViteHotFile();
 
-        return $this->withDuskEnvironment(function () use ($options) {
-            $this->resetDuskDatabase();
+        try {
+            return $this->withDuskEnvironment(function () use ($options) {
+                $this->resetDuskDatabase();
 
-            $this->reportRunConfiguration($options);
+                $this->reportRunConfiguration($options);
 
-            $server = $this->option('without-server') ? null : $this->startTestServer();
-
-            try {
-                // The Vite development container may recreate public/hot while
-                // the Laravel test server is starting; remove it immediately
-                // before PHPUnit starts so browser requests use the build.
-                $this->purgeViteHotFile();
-
-                $process = (new Process(array_merge(
-                    $this->binary(), $this->phpunitArguments($options)
-                ), null, $this->env()))->setTimeout(null);
+                $server = $this->option('without-server') ? null : $this->startTestServer();
 
                 try {
-                    $process->setTty(! $this->option('without-tty'));
-                } catch (RuntimeException $e) {
-                    $this->output->writeln('Warning: '.$e->getMessage());
-                }
+                    // The Vite development container may recreate public/hot while
+                    // the Laravel test server is starting; remove it immediately
+                    // before PHPUnit starts so browser requests use the build.
+                    $this->purgeViteHotFile();
 
-                return $this->runPhpUnitProcess($process, $options);
-            } finally {
-                $server?->stop();
-            }
-        });
+                    $process = (new Process(array_merge(
+                        $this->binary(), $this->phpunitArguments($options)
+                    ), null, $this->env()))->setTimeout(null);
+
+                    try {
+                        $process->setTty(! $this->option('without-tty'));
+                    } catch (RuntimeException $e) {
+                        $this->output->writeln('Warning: '.$e->getMessage());
+                    }
+
+                    return $this->runPhpUnitProcess($process, $options);
+                } finally {
+                    $server?->stop();
+                }
+            });
+        } finally {
+            $this->restoreViteHotFile();
+        }
     }
 
     /**
@@ -595,14 +604,49 @@ class DuskRunCommand extends Command
     }
 
     /**
-     * Force Laravel Vite to use the build during browser tests.
+     * Resolve the Vite hot file path used by the current application root.
+     */
+    protected function viteHotFile(): string
+    {
+        return public_path('hot');
+    }
+
+    /**
+     * Force Laravel Vite to use the build during browser tests and remember
+     * the local hot file contents for restoration after the run.
      */
     protected function purgeViteHotFile(): void
     {
-        $hotFile = public_path('hot');
-        if (file_exists($hotFile)) {
-            @unlink($hotFile);
+        $hotFile = $this->viteHotFile();
+        if (! file_exists($hotFile)) {
+            return;
         }
+
+        if ($this->viteHotFileContents === null) {
+            $contents = @file_get_contents($hotFile);
+            if (is_string($contents)) {
+                $this->viteHotFileContents = $contents;
+            }
+        }
+
+        @unlink($hotFile);
+    }
+
+    /**
+     * Restore the locally active Vite hot file after the Dusk run.
+     */
+    protected function restoreViteHotFile(): void
+    {
+        if ($this->viteHotFileContents === null) {
+            return;
+        }
+
+        $hotFile = $this->viteHotFile();
+        if (! file_exists($hotFile)) {
+            @file_put_contents($hotFile, $this->viteHotFileContents);
+        }
+
+        $this->viteHotFileContents = null;
     }
 
     /**

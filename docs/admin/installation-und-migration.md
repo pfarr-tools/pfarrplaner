@@ -18,6 +18,9 @@ Dusk-Konfigurationen müssen ebenfalls `APP_ENV=dusk` verwenden; niemals die
 Produktionsumgebung dafür umstellen. Produktionsinstallationen sollen keine
 Composer-Entwicklungsabhängigkeiten enthalten. Nach einem Update lässt sich
 die Sperre ohne Anmeldung mit `GET /_dusk/user` prüfen: Erwartet wird HTTP 404.
+Ein in lokalen Testumgebungen vorhandenes `public/hot` wird für den Dusk-Lauf
+entfernt und anschließend mit dem ursprünglichen Inhalt wiederhergestellt,
+sofern Vite die Datei nicht bereits neu angelegt hat.
 
 ## Content Security Policy
 

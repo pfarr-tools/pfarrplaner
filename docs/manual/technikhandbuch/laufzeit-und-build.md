@@ -112,7 +112,7 @@ Zusätzlich gibt es gezielte Varianten für die lokale Fehlersuche:
 - `npm run test:dusk:debug` zeigt die jeweils laufenden PHPUnit-Browser-Tests direkt im Terminal an.
 - `npm run test:dusk:testdox` verwendet die PHPUnit-TestDox-Ausgabe.
 
-Der Dusk-Command baut das Frontend standardmäßig genau einmal selbst, setzt die SQLite-Testdatenbank zurück und startet bei Bedarf einen lokalen Laravel-Testserver. Für schnellere Wiederholungsläufe stehen unter anderem diese Optionen zur Verfügung:
+Der Dusk-Command baut das Frontend standardmäßig genau einmal selbst, setzt die SQLite-Testdatenbank zurück und startet bei Bedarf einen lokalen Laravel-Testserver. Ein vorhandenes `public/hot` entfernt er vor dem Browserlauf, damit Vite die gebauten Assets verwendet, und stellt es nach Beendigung des Laufs mit dem ursprünglichen Inhalt wieder her, sofern Vite die Datei nicht bereits neu angelegt hat. Für schnellere Wiederholungsläufe stehen unter anderem diese Optionen zur Verfügung:
 
 Wenn keine `.env.dusk` vorhanden ist, erzeugt der Runner dafür eine temporäre,
 isolierte Dusk-Umgebung mit einer dateibasierten Session und der fest
