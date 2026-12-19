@@ -14,6 +14,7 @@ namespace Tests\Feature;
 
 use App\Services\RoleConfigurationSynchronizer;
 use App\Services\RoleService;
+use Illuminate\Contracts\Cache\Repository;
 use Illuminate\Database\Events\MigrationsEnded;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Event;
@@ -99,6 +100,33 @@ class RoleConfigurationFeatureTest extends TestCase
         $command->expectsOutput('Vorschau: Rollen und Berechtigungen abgeglichen.')
             ->expectsOutputToContain('Rolle: Administrator:in')
             ->assertExitCode(0);
+    }
+
+    public function test_sync_command_resets_the_permission_cache_during_dry_run(): void
+    {
+        Role::query()->delete();
+        Permission::query()->delete();
+
+        /** @var Repository&MockInterface $cache Gemockter Cache-Speicher für die Existenzprüfung des Befehls. */
+        $cache = \Mockery::mock(Repository::class);
+        /** @var Expectation $cacheExpectation Erwartung an die Existenzprüfung. */
+        $cacheExpectation = $cache->shouldReceive('has');
+        $cacheExpectation->once()->andReturn(false);
+
+        /** @var PermissionRegistrar&MockInterface $registrar Gemockter Registrar mit dem erwarteten Vertrag. */
+        $registrar = \Mockery::mock(PermissionRegistrar::class);
+        $registrar->cacheKey = 'spatie.permission.cache';
+        /** @var Expectation $repositoryExpectation Erwartung an den Cache-Speicher. */
+        $repositoryExpectation = $registrar->shouldReceive('getCacheRepository');
+        $repositoryExpectation->once()->andReturn($cache);
+        /** @var Expectation $expectation Erwartung an den Cache-Reset. */
+        $expectation = $registrar->shouldReceive('forgetCachedPermissions');
+        $expectation->once()->andReturn(true);
+        $this->app->instance(PermissionRegistrar::class, $registrar);
+
+        /** @var PendingCommand $command Ausgeführter Artisan-Befehl. */
+        $command = $this->artisan('roles:sync', ['--dry-run' => true]);
+        $command->assertExitCode(0);
     }
 
     public function test_migrations_reset_the_permission_cache(): void

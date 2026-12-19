@@ -188,7 +188,10 @@ kann der Abgleich zunächst ohne Datenbankänderung geprüft werden:
 ```
 
 Der Abgleich ist idempotent und löscht unbekannte bestehende Rollen und
-Berechtigungen nicht automatisch.
+Berechtigungen nicht automatisch. Anschließend setzt der Befehl den
+Permission-Cache immer über `permission:cache-reset` zurück, auch bei
+`--dry-run`, damit nach einem Datenimport keine veralteten Rollen- oder
+Berechtigungsdaten im Cache verbleiben.
 
 `./planer install --dev --defaults` ist für automatisierte
 Entwicklungsumgebungen geeignet; mit `--defaults` werden synthetische

@@ -165,8 +165,10 @@ im selben Test ergänzt.
 Die fachliche Rollenstruktur liegt in `config/roles.php`. Der Befehl
 `roles:sync` gleicht die konfigurierten Rollen und Berechtigungen idempotent mit
 der Datenbank ab. Der Standard ist nicht destruktiv: unbekannte bestehende
-Einträge werden nicht automatisch gelöscht. Die Rolle
-`Super-Administrator:in` bleibt als Gate-Ausnahme erhalten.
+Einträge werden nicht automatisch gelöscht. Anschließend stößt der Befehl
+immer `permission:cache-reset` an, auch im Dry-Run, damit nach einem
+Datenimport keine veralteten Rollen- oder Berechtigungsdaten im Cache bleiben.
+Die Rolle `Super-Administrator:in` bleibt als Gate-Ausnahme erhalten.
 - **Orte und Gemeinden**: Kirchengemeinden, Pfarrämter, Veranstaltungsorte, Sitzpläne
 - **Urlaub und Vertretung**: Abwesenheiten, Pools, Poolmaster
 - **Liturgie**: Bausteine, Lieder, Psalmen, liturgische Texte

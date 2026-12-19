@@ -50,6 +50,11 @@ class SyncRoles extends Command
             $this->line("- {$change}");
         }
 
+        $cacheResetExitCode = $this->call('permission:cache-reset');
+        if ($cacheResetExitCode !== self::SUCCESS) {
+            return $cacheResetExitCode;
+        }
+
         return self::SUCCESS;
     }
 }
