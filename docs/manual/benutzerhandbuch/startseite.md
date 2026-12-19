@@ -40,8 +40,9 @@ zeigt Pfarrplaner nach kurzer Wartezeit eine verständliche Warnung mit
   Antwort; eine leere oder verspätete Antwort überschreibt keine bestehenden
   Einträge.
 - Wenn die Meldung nach mehreren Versuchen bleibt oder **Sitzung abgelaufen**
-  erscheint, laden Sie die Seite neu oder melden Sie sich erneut an. Bei
-  anhaltenden Störungen hilft Ihre Administration weiter.
+  erscheint, laden Sie die Seite mit **Strg+F5** hart neu (auf macOS
+  **Cmd+Umschalt+R**) oder melden Sie sich erneut an. Bei anhaltenden Störungen
+  hilft Ihre Administration weiter.
 
 ---
 

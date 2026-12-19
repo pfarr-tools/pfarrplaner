@@ -384,6 +384,9 @@ import dayjs from 'dayjs'
 /** Maximale Wartezeit für einen einzelnen Startseiten-API-Aufruf in Millisekunden. */
 const API_REQUEST_TIMEOUT_MS = 15000
 
+/** Hinweis auf das harte Neuladen der Seite bei weiterhin bestehenden Ladefehlern. */
+const HARD_RELOAD_HINT = 'Bleibt die Meldung bestehen, laden Sie die Seite mit Strg+F5 hart neu.'
+
 /**
  * Konfiguration eines einzelnen Startbildschirm-Tabs.
  *
@@ -722,7 +725,7 @@ export default {
                     this.myTabs[tabKey] = {
                         ...currentTab,
                         loaded: false,
-                        error: 'Die Inhalte dieses Reiters konnten nicht geladen werden.',
+                        error: `Die Inhalte dieses Reiters konnten nicht geladen werden. ${HARD_RELOAD_HINT}`,
                     }
                     this.$forceUpdate()
                     return
@@ -746,7 +749,7 @@ export default {
                 this.myTabs[tabKey] = {
                     ...currentTab,
                     loaded: false,
-                    error: 'Die Inhalte dieses Reiters konnten nicht geladen werden.',
+                    error: `Die Inhalte dieses Reiters konnten nicht geladen werden. ${HARD_RELOAD_HINT}`,
                 }
                 this.$forceUpdate()
             }
@@ -907,7 +910,7 @@ export default {
             const quickPickerDate = moment(input)
             if (!quickPickerDate.isValid()) {
                 this.myQuickPickerLoading = false
-                this.myQuickPickerError = 'Das gewählte Datum ist ungültig.'
+                this.myQuickPickerError = `Das gewählte Datum ist ungültig. ${HARD_RELOAD_HINT}`
                 return
             }
 
@@ -926,8 +929,7 @@ export default {
                 const services = response?.data
                 if (!Array.isArray(services)) {
                     this.myQuickPickerLoading = false
-                    this.myQuickPickerError =
-                        'Die Gottesdienste für das gewählte Datum konnten nicht geladen werden.'
+                    this.myQuickPickerError = `Die Gottesdienste für das gewählte Datum konnten nicht geladen werden. ${HARD_RELOAD_HINT}`
                     this.$forceUpdate()
                     return
                 }
@@ -939,8 +941,7 @@ export default {
                 if (requestVersion !== this.quickPickerRequestVersion) return
                 console.error('[Pfarrplaner] Home screen quick pick load failed', { error })
                 this.myQuickPickerLoading = false
-                this.myQuickPickerError =
-                    'Die Gottesdienste für das gewählte Datum konnten nicht geladen werden.'
+                this.myQuickPickerError = `Die Gottesdienste für das gewählte Datum konnten nicht geladen werden. ${HARD_RELOAD_HINT}`
                 this.$forceUpdate()
             }
         },

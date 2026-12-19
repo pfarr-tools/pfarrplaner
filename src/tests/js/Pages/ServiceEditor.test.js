@@ -159,6 +159,7 @@ describe('ServiceEditor people loading', () => {
         expect(context.peopleLoaded).toBe(false)
         expect(context.ministriesLoaded).toBe(true)
         expect(context.peopleError).toContain('nicht vollständig geladen')
+        expect(context.peopleError).toContain('Strg+F5')
         expect(context.lists.ministries).toEqual([{ category: 'Lektor:in' }])
 
         peopleAvailable = true

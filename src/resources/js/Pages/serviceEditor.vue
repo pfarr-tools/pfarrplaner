@@ -363,6 +363,9 @@ import { resolveApiClient } from '../components/Ui/apiClient.js'
 /** Maximale Wartezeit für die Stammdatenabfragen des Editors in Millisekunden. */
 const API_REQUEST_TIMEOUT_MS = 15000
 
+/** Hinweis auf das harte Neuladen der Seite bei weiterhin bestehenden Ladefehlern. */
+const HARD_RELOAD_HINT = 'Bleibt die Meldung bestehen, laden Sie die Seite mit Strg+F5 hart neu.'
+
 /** @typedef {import('../components/ServiceEditor/types.d.ts').ServicePerson} ServicePerson */
 /** @typedef {import('../components/ServiceEditor/types.d.ts').ServiceAttachment} ServiceAttachment */
 /** @typedef {import('../components/ServiceEditor/types.d.ts').LiturgySheet} LiturgySheet */
@@ -688,7 +691,7 @@ export default {
             if (requestVersion !== this.peopleListsRequestVersion) return
             this.peopleError =
                 peopleFailed || ministriesFailed
-                    ? 'Die Mitwirkenden konnten nicht vollständig geladen werden. Bitte versuchen Sie es erneut.'
+                    ? `Die Mitwirkenden konnten nicht vollständig geladen werden. Bitte versuchen Sie es erneut. ${HARD_RELOAD_HINT}`
                     : ''
             this.$forceUpdate()
         },

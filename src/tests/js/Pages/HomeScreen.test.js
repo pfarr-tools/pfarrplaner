@@ -176,6 +176,7 @@ describe('HomeScreen', () => {
 
         expect(context.myTabs['nextServices0'].loaded).toBe(false)
         expect(context.myTabs['nextServices0'].error).toContain('nicht geladen')
+        expect(context.myTabs['nextServices0'].error).toContain('Strg+F5')
         expect(context.myTabs['absences1'].loaded).toBe(true)
         expect(context.myQuickPickerLoading).toBe(false)
 
@@ -256,6 +257,7 @@ describe('HomeScreen', () => {
 
         await context.quickPickDate('03.01.2026')
         expect(context.myQuickPickerError).toContain('nicht geladen')
+        expect(context.myQuickPickerError).toContain('Strg+F5')
         expect(context.myQuickPickerLoading).toBe(false)
         expect(context.myQuickPickerServices).toEqual([{ id: 2, slug: 'neu' }])
     })
@@ -296,6 +298,7 @@ describe('HomeScreen', () => {
         await context.quickPickDate('01.01.2026')
         expect(context.myQuickPickerLoading).toBe(false)
         expect(context.myQuickPickerError).toContain('nicht geladen')
+        expect(context.myQuickPickerError).toContain('Strg+F5')
 
         fail = false
         await context.retryQuickPick()

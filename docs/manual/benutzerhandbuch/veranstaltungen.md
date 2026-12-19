@@ -158,8 +158,8 @@ Wenn eine Person fehlt, wenden Sie sich an eine Administratorin oder einen Admin
 > **Mitwirkende erneut laden**. Die übrigen Reiter und das Speichern bleiben
 > nutzbar. Bereits eingetragene Personen bleiben erhalten und werden nicht
 > durch eine leere oder verspätete Antwort überschrieben. Bei einer weiterhin
-> angezeigten Fehlermeldung laden Sie die Seite neu oder wenden Sie sich an
-> Ihre Administration.
+> angezeigten Fehlermeldung laden Sie die Seite mit **Strg+F5** hart neu (auf
+> macOS **Cmd+Umschalt+R**) oder wenden Sie sich an Ihre Administration.
 
 ---
 
