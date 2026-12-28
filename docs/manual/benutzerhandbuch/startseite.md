@@ -266,7 +266,7 @@ Darunter kann eine Übersicht aktiver Streams nach Ort erscheinen. Dort finden S
 
 In der Gottesdienstliste sehen Sie:
 
-- **Jetzt auf YouTube anlegen**: Erstellt einen Livestream, wenn der Ort entsprechend verbunden ist.
+- **Jetzt auf YouTube anlegen**: Erstellt einen Livestream, wenn der Ort entsprechend verbunden ist. Die geplante Startzeit richtet sich nach der gespeicherten Datums- und Uhrzeitangabe des Gottesdiensts.
 - **Video**: Öffnet einen vorhandenen Stream.
 - **Video-Symbol**: Öffnet das LiveDashboard.
 - **Aktualisieren-Symbol**: Erneuert die YouTube-Beschreibung.

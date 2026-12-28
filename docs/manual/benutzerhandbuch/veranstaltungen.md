@@ -219,7 +219,7 @@ Teilnehmerzahlen können später auch über [Sammeleingaben](eingaben.md) nachge
 
 Falls Gottesdienste übertragen werden, erfassen Sie hier die nötigen Angaben.
 
-- **Jetzt auf YouTube anlegen**: Erscheint nur, wenn die Gemeinde mit einem Google-/YouTube-Konto verbunden ist und noch kein Stream eingetragen ist.
+- **Jetzt auf YouTube anlegen**: Erscheint nur, wenn die Gemeinde mit einem Google-/YouTube-Konto verbunden ist und noch kein Stream eingetragen ist. Die geplante Startzeit des Livestreams entspricht der im Reiter **Allgemeines** gespeicherten Datums- und Uhrzeitangabe des Gottesdiensts.
 - **YouTube-Adresse / YouTube-URL**: Öffentliche Adresse des Streams oder Videos. Sie kann manuell eingetragen werden.
 - **Zum Video**: Öffnet das YouTube-Video in einem neuen Fenster.
 - **Zum Live-Dashboard**: Erscheint nur bei verbundener YouTube-Integration und öffnet das Live-Dashboard.

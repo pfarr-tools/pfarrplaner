@@ -72,7 +72,7 @@ class BroadcastCreationCleanupUnitTest extends TestCase
     public function test_past_service_is_rescheduled_to_the_near_future(): void
     {
         $this->travelTo(Carbon::parse('2026-12-27 20:10:40', 'UTC'));
-        $service = new Service(['date' => '2026-12-27', 'time' => '18:00']);
+        $service = new Service(['date' => '2026-12-27 17:00:00']);
 
         $this->assertSame('2026-12-27T20:11:40.000Z', $this->scheduledStartTimeForCreate($service));
     }
@@ -83,9 +83,19 @@ class BroadcastCreationCleanupUnitTest extends TestCase
     public function test_future_service_keeps_its_scheduled_start_time(): void
     {
         $this->travelTo(Carbon::parse('2026-12-27 10:00:00', 'UTC'));
-        $service = new Service(['date' => '2027-01-03', 'time' => '18:00']);
+        $service = new Service(['date' => '2027-01-03 17:00:00']);
 
         $this->assertSame('2027-01-03T17:00:00.000Z', $this->scheduledStartTimeForCreate($service));
+    }
+
+    /**
+     * The stored service date supplies the broadcast start time even without the legacy time column.
+     */
+    public function test_broadcast_start_time_does_not_require_legacy_time_column(): void
+    {
+        $service = new Service(['date' => '2027-01-03 17:00:00']);
+
+        $this->assertSame('2027-01-03T17:00:00.000Z', $service->videoTimeString);
     }
 
     /**

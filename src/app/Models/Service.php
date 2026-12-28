@@ -1097,12 +1097,7 @@ class Service extends Model implements HasDAVCalendarItems
      */
     public function getBroadcastStartTime(): Carbon
     {
-        $thisTime = Carbon::createFromTimeString(
-            $this->serviceDate()->format('Y-m-d').' '.$this->time,
-            'Europe/Berlin'
-        );
-
-        return $thisTime->setTimezone('UTC');
+        return $this->serviceDate()->copy()->setTimezone('UTC');
     }
 
     /**
