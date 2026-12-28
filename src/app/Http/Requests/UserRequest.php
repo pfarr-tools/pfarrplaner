@@ -63,21 +63,22 @@ class UserRequest extends FormRequest
      */
     public function rules(): array
     {
+        $user = $this->route('user');
+        if (! $user instanceof User && $this->request->has('id')) {
+            $id = $this->request->get('id');
+            $user = (is_int($id) || is_string($id)) ? User::find($id) : null;
+        }
 
-        // Find existing user data.
-        // This is needed to prevent the "unique" validator for the "email" field to produce an error
-        // when saving an existing user.
-        $user = null;
-        if ($this->request->has('id')) {
-            $user = User::find($this->request->get('id'));
+        $uniqueEmailRule = 'unique:users,email';
+        if ($user instanceof User && $user->id !== 0) {
+            $uniqueEmailRule .= ','.$user->id;
         }
 
         $rules = [
             'first_name' => 'nullable|string',
             'last_name' => 'required|string',
             'title' => 'nullable|string',
-            // add an exception to "unique" when an existing user account is updated
-            'email' => 'nullable|string|email|max:255|unique:users,email'.(($user !== null && $user->id !== 0) ? ','.$user->id : ''),
+            'email' => 'nullable|string|email|max:255|'.$uniqueEmailRule,
             'isOfficialUser' => 'sometimes|boolean',
             'is_official_user' => 'sometimes|boolean',
             'office' => 'nullable|string',
@@ -101,7 +102,7 @@ class UserRequest extends FormRequest
         if ($this->boolean('createAccount')
             || $this->boolean('isOfficialUser')
             || $this->boolean('is_official_user')) {
-            $rules['email'] = 'required|email';
+            $rules['email'] = 'required|string|email|max:255|'.$uniqueEmailRule;
         }
 
         return $rules;

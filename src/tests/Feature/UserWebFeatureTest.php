@@ -144,6 +144,55 @@ class UserWebFeatureTest extends TestCase
         self::assertTrue($savedTarget->isOfficialUser);
     }
 
+    /** Creating an official account with an existing email address returns a validation error. */
+    public function test_creating_official_user_with_duplicate_email_is_rejected(): void
+    {
+        $this->withoutMiddleware(PreventRequestForgery::class);
+        Mail::fake();
+        $existing = User::factory()->create(['email' => 'belegt@example.test']);
+
+        $response = $this->actingAs($this->user)
+            ->from(route('user.create'))
+            ->post(route('user.store'), [
+                'first_name' => 'Neu',
+                'last_name' => 'Person',
+                'email' => $existing->email,
+                'isOfficialUser' => true,
+            ]);
+
+        $response->assertRedirect(route('user.create'));
+        $response->assertSessionHasErrors('email');
+        $this->assertDatabaseMissing('users', [
+            'first_name' => 'Neu',
+            'last_name' => 'Person',
+        ]);
+        Mail::assertNothingQueued();
+    }
+
+    /** Editing a user cannot assign an email address already used by another account. */
+    public function test_updating_user_to_duplicate_email_is_rejected(): void
+    {
+        $this->withoutMiddleware(PreventRequestForgery::class);
+        $existing = User::factory()->create(['email' => 'belegt@example.test']);
+        $target = User::factory()->create(['email' => 'eigen@example.test']);
+
+        $response = $this->actingAs($this->user)
+            ->from(route('user.edit', $target))
+            ->patch(route('user.update', $target), [
+                'id' => $target->id,
+                'first_name' => $target->first_name,
+                'last_name' => $target->last_name,
+                'email' => $existing->email,
+                'isOfficialUser' => true,
+            ]);
+
+        $response->assertRedirect(route('user.edit', $target));
+        $response->assertSessionHasErrors('email');
+        /** @var User $unchangedTarget Reloaded target after the rejected update. */
+        $unchangedTarget = $target->fresh();
+        self::assertSame('eigen@example.test', $unchangedTarget->email);
+    }
+
     /** A correct password for a TOTP-enabled account must not authenticate the session yet. */
     /** Invalid passwords do not create a pending factor challenge. */
     /** Invalid login input is rejected by Laravel validation without exceptions. */

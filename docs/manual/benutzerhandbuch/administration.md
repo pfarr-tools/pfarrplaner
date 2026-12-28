@@ -72,6 +72,8 @@ Die Liste zeigt je nach Installation **Name**, **E-Mail-Adresse**, **Rollen**, *
 4. Markieren Sie das Konto als aktiv, wenn sich die Person anmelden darf.
 5. Klicken Sie auf **Speichern**.
 
+Die E-Mail-Adresse muss eindeutig sein. Ist sie bereits einer anderen Person zugeordnet, zeigt Pfarrplaner einen Validierungsfehler direkt am E-Mail-Feld an und speichert die Person nicht. Das gilt auch beim Bearbeiten: Eine fremde Adresse kann nicht übernommen werden.
+
 Beim Aktivieren eines Kontos wird eine E-Mail mit Hinweisen zur Anmeldung per Passkey oder E-Mail-Link versendet. Es wird kein Passwort ausgegeben. Weitere mögliche Felder sind Telefon, Kontaktdaten, Adresse, Standardgemeinde und Benachrichtigungseinstellungen.
 
 ### Benutzer bearbeiten
