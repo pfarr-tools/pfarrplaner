@@ -1,5 +1,5 @@
 {
-    "version": "2026.25.4",
+    "version": "2026.26.0",
     "private": true,
     "scripts": {
         "dev": "vite",

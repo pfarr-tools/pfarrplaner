@@ -2,6 +2,21 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [2026.26.0](https://github.com/pfarr-tools/pfarrplaner/compare/v2026.25.4...v2026.26.0) (2026-12-28)
+
+
+### Features
+
+* **youtube:** Streamstatus, Diagnose und Troubleshooter-Links verbessern ([b3b76a1](https://github.com/pfarr-tools/pfarrplaner/commit/b3b76a1d5b6e7bb8c5816aa2ce8b62e3a24fdf16))
+
+
+### Bug Fixes
+
+* **deps:** Sicherheitslücke in league/commonmark schließen. ([62c44f6](https://github.com/pfarr-tools/pfarrplaner/commit/62c44f62a1ee042220668bc4a7767376dd12a53a))
+* **deps:** Sicherheitslücken in egulias/email-validator schließen. ([c29123d](https://github.com/pfarr-tools/pfarrplaner/commit/c29123db72e0deaa0334b1866c263eae8a60e479))
+* **users:** Doppelte E-Mail-Adressen bei Benutzerkonten abfangen. ([bcafbe7](https://github.com/pfarr-tools/pfarrplaner/commit/bcafbe71d26c5c8897bd90967087b9632237964c)), closes [#451](https://github.com/pfarr-tools/pfarrplaner/issues/451)
+* **youtube:** Livestream-Startzeit aus Gottesdiensttermin ableiten. ([1a758df](https://github.com/pfarr-tools/pfarrplaner/commit/1a758dfa95ee3123d63eb045184bd0c73a59bdf6)), closes [#452](https://github.com/pfarr-tools/pfarrplaner/issues/452)
+
 ### [2026.25.4](https://github.com/pfarr-tools/pfarrplaner/compare/v2026.25.3...v2026.25.4) (2026-12-28)
 
 
