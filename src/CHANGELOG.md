@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [2026.25.4](https://github.com/pfarr-tools/pfarrplaner/compare/v2026.25.3...v2026.25.4) (2026-12-28)
+
+
+### Bug Fixes
+
+* **deps:** Sicherheitslücken in Composer- und npm-Paketen beheben. ([cf20c72](https://github.com/pfarr-tools/pfarrplaner/commit/cf20c7253c4c64419ee62f4672409d6220c554d1)), closes [#448](https://github.com/pfarr-tools/pfarrplaner/issues/448)
+
 ### [2026.25.3](https://github.com/pfarr-tools/pfarrplaner/compare/v2026.25.2...v2026.25.3) (2026-12-28)
 
 
