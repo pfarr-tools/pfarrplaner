@@ -2,6 +2,20 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [2026.25.3](https://github.com/pfarr-tools/pfarrplaner/compare/v2026.25.2...v2026.25.3) (2026-12-28)
+
+
+### Features
+
+* **google:** Google-OAuth-Verknüpfung im Gemeinde-Editor anbieten ([0609f64](https://github.com/pfarr-tools/pfarrplaner/commit/0609f64892b7b2ae48e251d4481996e158e065ee)), closes [#444](https://github.com/pfarr-tools/pfarrplaner/issues/444)
+
+
+### Bug Fixes
+
+* **service-editor:** Tabs mit gemeinsamem Gottesdienstmodell bearbeiten. ([4214621](https://github.com/pfarr-tools/pfarrplaner/commit/42146216a4443e1bce8562c3705b7a85959c4c16)), closes [#439](https://github.com/pfarr-tools/pfarrplaner/issues/439)
+* **youtube:** Streamschlüssel laden und OAuth-Status anzeigen. ([7c0cc82](https://github.com/pfarr-tools/pfarrplaner/commit/7c0cc822dce44676eb17d5dbc61717b33feb7f55)), closes [#445](https://github.com/pfarr-tools/pfarrplaner/issues/445) [#446](https://github.com/pfarr-tools/pfarrplaner/issues/446)
+* **youtube:** Ungültige Startzeiten und Tokenfehler abfangen. ([13b06b3](https://github.com/pfarr-tools/pfarrplaner/commit/13b06b362a390cfb92e2362b5a70622f65457497)), closes [#442](https://github.com/pfarr-tools/pfarrplaner/issues/442) [#443](https://github.com/pfarr-tools/pfarrplaner/issues/443)
+
 ### [2026.25.2](https://github.com/pfarr-tools/pfarrplaner/compare/v2026.25.1...v2026.25.2) (2026-12-19)
 
 
