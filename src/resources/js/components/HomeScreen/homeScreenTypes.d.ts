@@ -81,6 +81,13 @@ export interface StreamGroup {
     [key: string]: unknown
 }
 
+/** Signierter Link zum Streaming-Troubleshooter einer sichtbaren Gemeinde. */
+export interface TroubleshooterLink {
+    city: string
+    url: string
+    [key: string]: unknown
+}
+
 /** Urlaubsantrag mit den schaltbaren Statusflächen. */
 export interface AbsenceRequest {
     id: HomeScreenId

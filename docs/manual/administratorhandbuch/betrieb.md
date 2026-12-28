@@ -41,6 +41,22 @@ aktualisiert und stündlich bereinigt; Query-Logs werden um 03:00 Uhr geleert,
 der Liturgiekalender um 05:01 Uhr aktualisiert und abgelaufene Anmeldungen um
 05:10 Uhr gelöscht.
 
+### YouTube-Integration prüfen
+
+Mit `./planer artisan youtube:check` lassen sich die YouTube-Verbindungen
+kontrollieren, ohne Streamschlüssel oder Übertragungen zu verändern. Für jede
+Gemeinde mit YouTube-Konfiguration prüft der Befehl, ob die Zugangsdaten
+vorhanden sind, der Token-Abruf funktioniert und die YouTube-API erreichbar
+ist. Anschließend kontrolliert er den nächsten Gottesdienst mit Übertragung:
+Ist er dem aktiven Streamschlüssel zugeordnet und sind bei aktiviertem
+Auto-Start/Stop beide Optionen gesetzt? Die Ausgabe kennzeichnet jede Prüfung
+mit `[OK]`, `[WARN]` oder `[FAIL]` und endet mit einer Zusammenfassung. Mit
+einer Orts-ID als optionalem Argument wird nur diese Gemeinde geprüft, zum
+Beispiel `./planer artisan youtube:check 12`. Der Befehl liefert einen
+Fehler-Exit-Code, wenn mindestens eine Prüfung fehlschlägt, und eignet sich
+damit auch für eine manuelle Kontrolle nach dem Einrichten oder Ändern einer
+Gemeinde.
+
 Backups gehören nicht zu diesen Laravel-Aufgaben. `./planer backup create`
 verwendet den separaten Backup-Container. Während der lokalen Erfassung sperrt
 der Root-Workflow den HTTP- und API-Zugriff über den Laravel-Wartungsmodus und

@@ -44,7 +44,8 @@ use Illuminate\Support\Facades\Log;
  *
  * Für jede Gemeinde wird der nächste Gottesdienst mit dem aktiven und alle folgenden mit dem
  * passiven Schlüssel verknüpft. Sofern die Gemeinde automatischen Start und Stopp erlaubt,
- * werden diese Optionen entsprechend gesetzt.
+ * werden diese Optionen entsprechend gesetzt. Die Konsolenausgabe ist nach Gemeinden und
+ * Diensten gegliedert und bestätigt ausdrücklich den Zustand des nächsten Gottesdienstes.
  */
 class UpdateYoutubeStream extends Command
 {
@@ -73,22 +74,21 @@ class UpdateYoutubeStream extends Command
     }
 
     /**
-     * Write a message to the console output and the log.
+     * Write a message to the console output.
      *
      * @param  string  $s  Message to write.
      */
     protected function output(string $s): void
     {
         $this->line($s);
-        Log::info($s);
     }
 
     /**
      * Execute the console command.
      *
-     * @return mixed
+     * @return int Exit code.
      */
-    public function handle()
+    public function handle(): int
     {
         if (! YoutubeIntegration::isConfigured()) {
             $this->output('Google-YouTube-Integration ist nicht konfiguriert; nichts zu tun.');
@@ -96,89 +96,305 @@ class UpdateYoutubeStream extends Command
             return self::SUCCESS;
         }
 
-        Log::info('Running youtube:update command');
+        $this->output('YouTube livestream update');
+
         $cities = City::where('google_access_token', '!=', '')->get();
+        if ($cities->isEmpty()) {
+            $this->output('No cities with Google access token found.');
+        }
+
         foreach ($cities as $city) {
-            $this->output('Checking livestreams for "'.$city->name.'"');
+            $this->updateCity($city);
+        }
 
-            if (($city->youtube_active_stream_id ?? '') === '') {
-                $this->output('No active stream key defined for "'.$city->name.'".');
+        return self::SUCCESS;
+    }
 
-                continue;
-            }
+    /**
+     * Update all YouTube broadcasts of a city and print a structured status report.
+     *
+     * @param  City  $city  City whose broadcasts should be updated.
+     */
+    private function updateCity(City $city): void
+    {
+        $this->output('');
+        $this->output('City: '.$city->name);
 
-            if (($city->youtube_passive_stream_id ?? '') === '') {
-                $this->output('No passive stream key defined for "'.$city->name.'".');
+        $activeStreamId = $city->youtube_active_stream_id ?? '';
+        $passiveStreamId = $city->youtube_passive_stream_id ?? '';
+        if ($activeStreamId === '') {
+            $this->output('  Skipped: no active stream key configured.');
+            $this->output('');
 
-                continue;
-            }
-            $this->output('Keys: '.($city->youtube_active_stream_id ?? '').' (active) / '.($city->youtube_passive_stream_id ?? '').' (passive)');
+            return;
+        }
 
-            $services = Service::inCity($city)
-                ->where('youtube_url', '!=', '')
-                ->ordered()
-                ->get();
-            $current = null;
-            $last = null;
-            try {
-                $youtube = YoutubeIntegration::get($city);
-            } catch (\Throwable $exception) {
-                Log::warning(
-                    'YouTube stream updates skipped for city ID '.$city->id
-                    .' after authentication failure ('.$exception::class.').'
-                );
+        if ($passiveStreamId === '') {
+            $this->output('  Skipped: no passive stream key configured.');
+            $this->output('');
 
-                continue;
-            }
-            foreach ($services as $service) {
-                $dt = $service->dateTime();
-                if ($dt < Carbon::now()) {
-                    $last = $service;
-                } else {
-                    $status = 'future';
-                    if ($current === null) {
-                        $current = $service;
+            return;
+        }
 
-                        if ($last !== null) {
-                            // check status
-                            try {
-                                /** @var string $videoId */
-                                $videoId = YoutubeHelper::getCode($last->youtube_url ?? '');
-                                /** @var \Google_Service_YouTube_Video|null $lastVideo */
-                                $lastVideo = $youtube->getVideo($videoId);
-                                if ($lastVideo !== null) {
-                                    if ($this->videoHasEnded($lastVideo)) {
-                                        $this->output('Last service #'.$last->id.' ('.$last->formatTime('YYYY-MM-DD HH:mm').') has ended.');
-                                    }
+        $this->output(
+            '  Stream keys: active='.$activeStreamId.' / passive='.$passiveStreamId
+        );
 
-                                    $this->output('Next Service #'.$service->id.' ('.$service->formatTime('YYYY-MM-DD HH:mm').')...');
-                                    $this->setBroadcastOptions($service, $youtube, true);
-                                }
-                            } catch (\Throwable $exception) {
-                                Log::warning(
-                                    'YouTube stream update skipped for service ID '.$service->id
-                                    .' in city ID '.$city->id.' after API failure ('
-                                    .$exception::class.', code '.$exception->getCode().').'
-                                );
-                            }
-                        }
+        $services = Service::inCity($city)
+            ->where('youtube_url', '!=', '')
+            ->ordered()
+            ->get();
+        if ($services->isEmpty()) {
+            $this->output('  No services with YouTube broadcasts found.');
+            $this->output('');
 
-                    } else {
-                        $this->output('Future Service #'.$service->id.' ('.$service->formatTime('YYYY-MM-DD HH:mm').')...');
-                        try {
-                            $this->setBroadcastOptions($service, $youtube, false);
-                        } catch (\Throwable $exception) {
-                            Log::warning(
-                                'YouTube stream update skipped for service ID '.$service->id
-                                .' in city ID '.$city->id.' after API failure ('
-                                .$exception::class.', code '.$exception->getCode().').'
-                            );
-                        }
-                    }
-                }
+            return;
+        }
 
+        try {
+            $youtube = YoutubeIntegration::get($city);
+        } catch (\Throwable $exception) {
+            Log::warning(
+                'YouTube stream updates skipped for city ID '.$city->id
+                .' after authentication failure ('.$exception::class.').'
+            );
+            $this->output('  Skipped: YouTube authentication failed ('.$exception::class.').');
+            $this->output('');
+
+            return;
+        }
+
+        $now = Carbon::now();
+        $last = null;
+        $next = null;
+        /** @var list<Service> $future */
+        $future = [];
+        foreach ($services as $service) {
+            if ($service->dateTime() < $now) {
+                $last = $service;
+            } elseif ($next === null) {
+                $next = $service;
+            } else {
+                $future[] = $service;
             }
         }
+
+        if ($last !== null) {
+            $this->reportLastService($last, $youtube);
+        }
+
+        if ($next === null) {
+            $this->output('  No future service with a YouTube broadcast found.');
+            $this->output('');
+
+            return;
+        }
+
+        $this->reportNextService($next, $city, $youtube);
+
+        if ($future !== []) {
+            $this->output('  Future services:');
+            foreach ($future as $service) {
+                try {
+                    $result = $this->setBroadcastOptions($service, $youtube, false);
+                    $this->reportFutureService($service, $result);
+                } catch (\Throwable $exception) {
+                    $this->logApiFailure($service, $city, $exception);
+                    $this->output(
+                        '    #'.$service->id.' ('.$service->formatTime('YYYY-MM-DD HH:mm').'): '
+                        .'update failed ('.$exception::class.', code '.$exception->getCode().').'
+                    );
+                }
+            }
+        }
+
+        $this->output('');
+    }
+
+    /**
+     * Report whether the most recent past service's YouTube video has ended.
+     *
+     * @param  Service  $last  Most recent past service with a YouTube broadcast.
+     * @param  YoutubeIntegration  $youtube  Authenticated YouTube integration for the service city.
+     */
+    private function reportLastService(Service $last, YoutubeIntegration $youtube): void
+    {
+        $label = '  Last service: #'.$last->id.' ('.$last->formatTime('YYYY-MM-DD HH:mm').')';
+
+        try {
+            /** @var string $videoId */
+            $videoId = YoutubeHelper::getCode($last->youtube_url ?? '');
+            /** @var \Google_Service_YouTube_Video|null $lastVideo */
+            $lastVideo = $youtube->getVideo($videoId);
+            if ($lastVideo === null) {
+                $this->output($label.' - video not found.');
+
+                return;
+            }
+
+            $this->output($label.($this->videoHasEnded($lastVideo) ? ' has ended.' : ' has not ended yet.'));
+        } catch (\Throwable $exception) {
+            Log::warning(
+                'YouTube last-service status skipped for service ID '.$last->id
+                .' in city ID '.($last->city_id ?? 'unknown')
+                .' after API failure ('.$exception::class.', code '.$exception->getCode().').'
+            );
+            $this->output(
+                $label.' - status unavailable ('.$exception::class.', code '.$exception->getCode().').'
+            );
+        }
+    }
+
+    /**
+     * Configure the next service and print a clear confirmation of its resulting state.
+     *
+     * @param  Service  $service  Next future service.
+     * @param  City  $city  City the service belongs to.
+     * @param  YoutubeIntegration  $youtube  Authenticated YouTube integration for the service city.
+     */
+    private function reportNextService(Service $service, City $city, YoutubeIntegration $youtube): void
+    {
+        $this->output('  Next service: #'.$service->id.' ('.$service->formatTime('YYYY-MM-DD HH:mm').')');
+
+        try {
+            $result = $this->setBroadcastOptions($service, $youtube, true);
+            $this->reportNextServiceResult($result);
+        } catch (\Throwable $exception) {
+            $this->logApiFailure($service, $city, $exception);
+            $this->output(
+                '    Error: YouTube API update failed ('.$exception::class.', code '.$exception->getCode().').'
+            );
+            $this->output('    Warning: next service could not be confirmed as active.');
+        }
+    }
+
+    /**
+     * Print the status of the next service and whether it is ready for streaming.
+     *
+     * @param  array{
+     *     found: bool,
+     *     streamKey: 'set'|'already-set'|'switched'|'left-alone'|null,
+     *     boundStreamId: string|null,
+     *     autoStartStop: 'set'|'already-set'|'not-configured'
+     * }  $result  Result returned by setBroadcastOptions.
+     */
+    private function reportNextServiceResult(array $result): void
+    {
+        if (! $result['found']) {
+            $this->output('    Broadcast not found on YouTube - no changes applied.');
+            $this->output('    Warning: next service could not be confirmed as active.');
+
+            return;
+        }
+
+        $this->output('    Stream key: '.$this->streamKeyStatusText($result, true));
+        $this->output(
+            '    Auto start/stop: '.$this->autoStartStopStatusText($result['autoStartStop'], true)
+        );
+
+        $streamIsActive = in_array($result['streamKey'], ['set', 'already-set', 'switched'], true);
+        if (! $streamIsActive) {
+            $this->output(
+                '    Warning: next service is not active because the broadcast is bound to '
+                .($result['boundStreamId'] ?? 'another stream').'; leaving it unchanged.'
+            );
+
+            return;
+        }
+
+        if ($result['autoStartStop'] === 'not-configured') {
+            $this->output('    Confirmed: next service is active. Auto start/stop is not configured.');
+
+            return;
+        }
+
+        $this->output('    Confirmed: next service is active and auto start/stop is enabled.');
+    }
+
+    /**
+     * Print a one-line status for a future service that should use the passive stream key.
+     *
+     * @param  Service  $service  Future service after the next service.
+     * @param  array{
+     *     found: bool,
+     *     streamKey: 'set'|'already-set'|'switched'|'left-alone'|null,
+     *     boundStreamId: string|null,
+     *     autoStartStop: 'set'|'already-set'|'not-configured'
+     * }  $result  Result returned by setBroadcastOptions.
+     */
+    private function reportFutureService(Service $service, array $result): void
+    {
+        $prefix = '    #'.$service->id.' ('.$service->formatTime('YYYY-MM-DD HH:mm').'): ';
+        if (! $result['found']) {
+            $this->output($prefix.'broadcast not found on YouTube.');
+
+            return;
+        }
+
+        $this->output(
+            $prefix.$this->streamKeyStatusText($result, false)
+            .'; auto start/stop '.$this->autoStartStopStatusText($result['autoStartStop'], false)
+        );
+    }
+
+    /**
+     * Describe how the broadcast is bound to the expected stream key.
+     *
+     * @param  array{
+     *     found: bool,
+     *     streamKey: 'set'|'already-set'|'switched'|'left-alone'|null,
+     *     boundStreamId: string|null,
+     *     autoStartStop: 'set'|'already-set'|'not-configured'
+     * }  $result  Result returned by setBroadcastOptions.
+     * @param  bool  $active  Whether the active stream key was requested.
+     * @return string Human-readable stream key status.
+     */
+    private function streamKeyStatusText(array $result, bool $active): string
+    {
+        $target = $active ? 'active' : 'passive';
+        $other = $active ? 'passive' : 'active';
+
+        return match ($result['streamKey']) {
+            'set' => $target.' (set)',
+            'already-set' => $target.' (already set)',
+            'switched' => $target.' (switched from '.$other.')',
+            'left-alone' => 'left unchanged (bound to '.($result['boundStreamId'] ?? 'unknown').')',
+            default => 'stream key not updated',
+        };
+    }
+
+    /**
+     * Describe the auto start/stop configuration state for a broadcast.
+     *
+     * @param  'set'|'already-set'|'not-configured'  $status  Resulting auto start/stop state.
+     * @param  bool  $active  Whether the desired state is enabled.
+     * @return string Human-readable auto start/stop status.
+     */
+    private function autoStartStopStatusText(string $status, bool $active): string
+    {
+        $state = $active ? 'enabled' : 'disabled';
+
+        return match ($status) {
+            'set' => $state.' (set)',
+            'already-set' => $state.' (already set)',
+            default => 'not configured',
+        };
+    }
+
+    /**
+     * Log an API failure for a service and city without aborting the remaining services.
+     *
+     * @param  Service  $service  Service whose update failed.
+     * @param  City  $city  City the service belongs to.
+     * @param  \Throwable  $exception  Failure raised by the YouTube API.
+     */
+    private function logApiFailure(Service $service, City $city, \Throwable $exception): void
+    {
+        Log::warning(
+            'YouTube stream update skipped for service ID '.$service->id
+            .' in city ID '.$city->id.' after API failure ('
+            .$exception::class.', code '.$exception->getCode().').'
+        );
     }
 
     /**
@@ -195,51 +411,90 @@ class UpdateYoutubeStream extends Command
     }
 
     /**
-     * Configure the broadcast for a service with specific options
+     * Configure the broadcast for a service and return what was changed.
      *
-     * @param  Service  $service  Service
+     * @param  Service  $service  Service whose broadcast should be configured.
      * @param  YoutubeIntegration  $youtube  Authenticated YouTube integration for the service city.
-     * @param  bool  $active  Set active or inactive
+     * @param  bool  $active  Whether the broadcast should use the active stream key and auto start/stop.
+     * @return array{
+     *     found: bool,
+     *     streamKey: 'set'|'already-set'|'switched'|'left-alone'|null,
+     *     boundStreamId: string|null,
+     *     autoStartStop: 'set'|'already-set'|'not-configured'
+     * } Result with the applied stream key and auto start/stop state.
      */
-    private function setBroadcastOptions(Service $service, YoutubeIntegration $youtube, bool $active = true): void
+    private function setBroadcastOptions(Service $service, YoutubeIntegration $youtube, bool $active = true): array
     {
+        $result = [
+            'found' => false,
+            'streamKey' => null,
+            'boundStreamId' => null,
+            'autoStartStop' => 'not-configured',
+        ];
+
         $city = $service->city;
         if ($city === null) {
-            return;
+            return $result;
         }
 
-        $autoStartStop = $active;
         /** @var LiveBroadcasts $liveBroadcasts */
         $liveBroadcasts = $youtube->getYoutube()->liveBroadcasts;
         $broadcasts = $liveBroadcasts->listLiveBroadcasts(
             'id,contentDetails',
-            ['id' => YoutubeHelper::getCode($service->youtube_url ?? '')]);
+            ['id' => YoutubeHelper::getCode($service->youtube_url ?? '')]
+        );
 
-        if (count($broadcasts->getItems()) > 0) {
-            /** @var \Google_Service_YouTube_LiveBroadcast $broadcast */
-            $broadcast = $broadcasts->getItems()[0];
-            $contentDetails = $broadcast->getContentDetails();
+        if (count($broadcasts->getItems()) === 0) {
+            return $result;
+        }
 
-            $boundStreamId = $contentDetails->getBoundStreamId();
-            $configuredStreamId = $active
-                ? ($city->youtube_passive_stream_id ?? '')
-                : ($city->youtube_active_stream_id ?? '');
-            if ($boundStreamId === null || $boundStreamId === $configuredStreamId) {
-                $this->output('Setting '.($active ? 'active' : 'passive').' stream key for service #'.$service->id);
-                $liveBroadcasts->bind($broadcast->getId(), 'id,snippet,status', ['streamId' => ($active ? $city->youtube_active_stream_id : $city->youtube_passive_stream_id)]);
+        /** @var \Google_Service_YouTube_LiveBroadcast $broadcast */
+        $broadcast = $broadcasts->getItems()[0];
+        $contentDetails = $broadcast->getContentDetails();
+        $boundStreamId = $contentDetails->getBoundStreamId();
+        $result['found'] = true;
+        $result['boundStreamId'] = $boundStreamId;
+
+        $targetStreamId = $active
+            ? ($city->youtube_active_stream_id ?? '')
+            : ($city->youtube_passive_stream_id ?? '');
+        $otherStreamId = $active
+            ? ($city->youtube_passive_stream_id ?? '')
+            : ($city->youtube_active_stream_id ?? '');
+
+        if ($boundStreamId === null) {
+            $liveBroadcasts->bind(
+                $broadcast->getId(),
+                'id,snippet,status',
+                ['streamId' => $targetStreamId]
+            );
+            $result['streamKey'] = 'set';
+        } elseif ($boundStreamId === $targetStreamId) {
+            $result['streamKey'] = 'already-set';
+        } elseif ($boundStreamId === $otherStreamId) {
+            $liveBroadcasts->bind(
+                $broadcast->getId(),
+                'id,snippet,status',
+                ['streamId' => $targetStreamId]
+            );
+            $result['streamKey'] = 'switched';
+        } else {
+            $result['streamKey'] = 'left-alone';
+        }
+
+        if ($city->youtube_auto_startstop === true) {
+            if (($contentDetails->getEnableAutoStart() != $active)
+                || ($contentDetails->getEnableAutoStop() != $active)) {
+                $contentDetails->setEnableAutoStart($active);
+                $contentDetails->setEnableAutoStop($active);
+                $broadcast->setContentDetails($contentDetails);
+                $liveBroadcasts->update('contentDetails', $broadcast);
+                $result['autoStartStop'] = 'set';
             } else {
-                $this->output('Stream is not set to '.($active ? 'passive' : 'active').' key, but to '.$contentDetails->getBoundStreamId().' --> leaving it alone.');
-            }
-            if ($city->youtube_auto_startstop === true) {
-                if (($contentDetails->getEnableAutoStart() != $autoStartStop) || ($contentDetails->getEnableAutoStop() != $autoStartStop)) {
-                    $this->output('Enabling auto start/stop for service #'.$service->id);
-                    $contentDetails->setEnableAutoStart((bool) $autoStartStop);
-                    $contentDetails->setEnableAutoStop((bool) $autoStartStop);
-                    $broadcast->setContentDetails($contentDetails);
-                    $liveBroadcasts->update('contentDetails', $broadcast);
-                }
+                $result['autoStartStop'] = 'already-set';
             }
         }
 
+        return $result;
     }
 }

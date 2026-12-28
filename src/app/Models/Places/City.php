@@ -114,6 +114,7 @@ class City extends AbstractModel
     protected $casts = [
         'electronic_offering_signatures' => 'boolean',
         'is_org' => 'boolean',
+        'youtube_auto_startstop' => 'boolean',
     ];
 
     public static $adminGroup = 'Orte';

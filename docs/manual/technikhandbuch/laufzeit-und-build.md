@@ -158,6 +158,16 @@ Technisch gehören diese Prozesse fest zur Laufzeit:
 - Queue-Worker
 - Neustart der Worker nach Code- oder Konfigurationswechsel
 
+Der Scheduler führt `youtube:update` alle zehn Minuten und `youtube:unpublish`
+stündlich aus. Beide Befehle gliedern ihre Ausgabe nach Gemeinden und Diensten
+und fassen die Ergebnisse am Ende zusammen; `youtube:update` bestätigt
+ausdrücklich, ob der nächste Gottesdienst auf dem aktiven Streamschlüssel liegt
+und ob Auto-Start/Stop wie konfiguriert gesetzt ist. Für eine manuelle,
+nicht verändernde Diagnose steht `youtube:check` mit optionaler Orts-ID zur
+Verfügung. Der Befehl prüft Zugangsdaten, Token-Abruf, API-Verbindung sowie
+Streamschlüssel und Auto-Start/Stop des nächsten Gottesdienstes und liefert bei
+fehlgeschlagenen Prüfungen einen Fehler-Exit-Code.
+
 ## Browser-Laufzeit
 
 Da Pfarrplaner Puppeteer und Browsershot nutzt, gehören Chromium und Node.js

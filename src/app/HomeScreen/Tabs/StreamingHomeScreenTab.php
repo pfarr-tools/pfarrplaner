@@ -90,13 +90,20 @@ class StreamingHomeScreenTab extends AbstractHomeScreenTab
         $data['services'] = $this->query->get();
         $data['count'] = count($data['services']);
         $data['streams'] = [];
+        $data['troubleshooters'] = [];
 
         foreach ($this->user()->cities as $city) {
+            $troubleshooterUrl = URL::signedRoute('streaming.troubleshooter', ['city' => $city->name]);
+            $data['troubleshooters'][] = [
+                'city' => $city->name,
+                'url' => $troubleshooterUrl,
+            ];
+
             if (($city->youtube_active_stream_id ?? '') !== '') {
                 $data['streams'][] = [
                     'city' => $city->name,
                     'streams' => Broadcast::getActive($city),
-                    'troubleShooter' => URL::signedRoute('streaming.troubleshooter', $city->name),
+                    'troubleShooter' => $troubleshooterUrl,
                 ];
             }
         }

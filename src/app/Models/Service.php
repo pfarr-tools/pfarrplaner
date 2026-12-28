@@ -1953,14 +1953,16 @@ class Service extends Model implements HasDAVCalendarItems
     }
 
     /**
-     * @param  string  $s  Time format.
-     * @return string
+     * Format the service date and time in the Europe/Berlin timezone using Carbon ISO format tokens.
+     *
+     * @param  string  $s  Carbon ISO format string, for example `YYYY-MM-DD HH:mm`.
+     * @return string Formatted date and time.
      */
-    public function formatTime($s)
+    public function formatTime(string $s): string
     {
         $berlinDateTime = $this->serviceDate()->copy()->setTimezone('Europe/Berlin');
 
-        return (strpos($s, '%') !== false) ? $berlinDateTime->isoFormat($s) : $berlinDateTime->format($s);
+        return $berlinDateTime->isoFormat($s);
     }
 
     /**

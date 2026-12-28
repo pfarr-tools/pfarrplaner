@@ -251,12 +251,18 @@ Wenn es keine Gottesdienste mit Anmeldungen gibt, erscheint ein Hinweis.
 
 Dieser Reiter zeigt Gottesdienste, die gestreamt werden können oder bereits einen Stream haben.
 
-Oben kann eine Übersicht aktiver Streams nach Ort erscheinen. Dort finden Sie:
+Ganz oben stehen für jeden sichtbaren Ort Schaltflächen
+**Streaming-Troubleshooter <Ort>**. Sie öffnen den Troubleshooter für diesen
+Ort in einem neuen Tab. Da die Schaltflächen als normale Links umgesetzt sind,
+können Sie die Adresse mit einem Rechtsklick kopieren und weitergeben. Die
+Linkliste erscheint auch dann, wenn gerade keine Gottesdienste gestreamt
+werden.
+
+Darunter kann eine Übersicht aktiver Streams nach Ort erscheinen. Dort finden Sie:
 
 - **Video**: Öffnet den YouTube-Stream.
 - **Video-Symbol**: Öffnet das LiveDashboard, falls verfügbar.
 - **Aktualisieren-Symbol**: Erneuert die Beschreibung auf YouTube.
-- **Streaming-Troubleshooter**: Öffnet eine Hilfe zur Prüfung der Streaming-Einrichtung.
 
 In der Gottesdienstliste sehen Sie:
 

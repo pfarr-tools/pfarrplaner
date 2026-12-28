@@ -345,7 +345,19 @@ Aufgaben:
 ./planer artisan schedule:list
 ./planer artisan youtube:update
 ./planer artisan youtube:unpublish
+./planer artisan youtube:check
+./planer artisan youtube:check <ORT-ID>
 ```
+
+`youtube:check` prüft die YouTube-Einrichtung ohne Daten zu verändern. Ohne
+Argument werden alle Gemeinden mit hinterlegter YouTube-Konfiguration
+kontrolliert; mit einer optionalen Orts-ID wird nur dieser Ort geprüft. Die
+Ausgabe meldet für jede Gemeinde mit `[OK]`, `[WARN]` und `[FAIL]`, ob die
+Google-Zugangsdaten vorhanden sind, der Token-Abruf funktioniert, die
+YouTube-API erreichbar ist und der nächste Gottesdienst dem aktiven
+Streamschlüssel zugeordnet ist. Bei aktiviertem Auto-Start/Stop wird zusätzlich
+geprüft, ob beide Optionen für diesen Gottesdienst gesetzt sind. Der Exit-Code
+ist ungleich null, sobald eine Prüfung fehlschlägt.
 
 Ohne `GOOGLE_APP_CLIENT_ID` oder `GOOGLE_APP_SECRET` werden die YouTube-
 Aufgaben kontrolliert übersprungen. Ein Fehler `client_secret.json does not

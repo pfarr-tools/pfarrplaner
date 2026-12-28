@@ -29,6 +29,23 @@
 <template>
     <div class="streaming-tab">
         <div
+            v-if="troubleshooters.length"
+            class="streaming-troubleshooters mb-3"
+        >
+            <a
+                v-for="troubleshooter in troubleshooters"
+                :key="troubleshooter.city"
+                class="btn btn-light streaming-troubleshooter-link me-2 mb-1"
+                :href="safeUrl(troubleshooter.url)"
+                target="_blank"
+                rel="noopener"
+                :title="'Streaming-Troubleshooter für ' + troubleshooter.city + ' öffnen'"
+            >
+                <span class="mdi mdi-movie-open-check-outline" />
+                Streaming-Troubleshooter {{ troubleshooter.city }}
+            </a>
+        </div>
+        <div
             v-if="count == 0"
             class="alert alert-info"
         >
@@ -118,15 +135,6 @@
                                     ><span class="mdi mdi-sync" />
                                 </a>
                             </div>
-                            <NavButton
-                                type="light"
-                                icon="mdi mdi-movie-open-check-outline"
-                                force-icon
-                                title="Streaming-Troubleshooter öffnen"
-                                @click="openTroubleShooter(localStreams.troubleShooter)"
-                            >
-                                Streaming-Troubleshooter
-                            </NavButton>
                         </div>
                     </div>
                 </FakeTable>
@@ -223,11 +231,10 @@ import { safeUrl as sanitizeLinkUrl } from '@/libraries/safeUrl'
 import FakeTable from '../Ui/FakeTable.vue'
 import DetailsInfo from '../Service/DetailsInfo.vue'
 import CheckedProcessItem from '../Ui/elements/CheckedProcessItem.vue'
-import NavButton from '../Ui/buttons/NavButton.vue'
 
 export default {
     name: 'StreamingTab',
-    components: { NavButton, CheckedProcessItem, DetailsInfo, FakeTable },
+    components: { CheckedProcessItem, DetailsInfo, FakeTable },
     props: {
         title: {
             /** @type { import('vue').PropType<string | null> } */
@@ -260,6 +267,14 @@ export default {
         },
         streams: {
             /** @type {import('vue').PropType<import('./homeScreenTypes').StreamGroup[]>} */
+            type: Array,
+            /**
+             * Liefert als Standardwert eine leere Liste.
+             */
+            default: () => [],
+        },
+        troubleshooters: {
+            /** @type {import('vue').PropType<import('./homeScreenTypes').TroubleshooterLink[]>} */
             type: Array,
             /**
              * Liefert als Standardwert eine leere Liste.
@@ -344,16 +359,6 @@ export default {
                         this.$forceUpdate()
                     },
                 )
-        },
-        /**
-         * Öffnet den Streaming-Troubleshooter.
-         *
-         * @param {string} url Signierte URL des Troubleshooters.
-         * @returns {void}
-         */
-        openTroubleShooter(url) {
-            const target = sanitizeLinkUrl(url)
-            if (target) window.open(target)
         },
     },
 }

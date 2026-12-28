@@ -175,7 +175,7 @@ Wenn kein künftiger Stream gefunden wird, verwendet Pfarrplaner den letzten vor
 
 ## Streaming-Troubleshooter
 
-Der **Streaming-Troubleshooter** wird über einen signierten Link von der Startseite aus geöffnet und hilft dabei, den aktiven Livestream zu prüfen und gegebenenfalls neu zu aktivieren oder zurückzusetzen. Die Schaltflächen arbeiten ausschließlich mit den signierten Aktionslinks derselben Seite; ein manuell veränderter oder abgelaufener Link wird abgewiesen. Die Seite enthält dieselben Hinweise wie der Startseiten-Reiter **Streaming** und führt zu den zugehörigen YouTube-Streams.
+Der **Streaming-Troubleshooter** wird über einen signierten Link von der Startseite aus geöffnet. Im Reiter **Streaming** steht ganz oben für jeden sichtbaren Ort eine eigene Schaltfläche bereit; der Link lässt sich über das Kontextmenü kopieren. Der Troubleshooter hilft dabei, den aktiven Livestream zu prüfen und gegebenenfalls neu zu aktivieren oder zurückzusetzen. Die Schaltflächen arbeiten ausschließlich mit den signierten Aktionslinks derselben Seite; ein manuell veränderter oder abgelaufener Link wird abgewiesen. Die Seite enthält dieselben Hinweise wie der Startseiten-Reiter **Streaming** und führt zu den zugehörigen YouTube-Streams.
 
 ---
 
