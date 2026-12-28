@@ -260,6 +260,7 @@ class GoogleApiController extends Controller
         $client->addScope(Google_Service_YouTube::YOUTUBE);
         $client->setRedirectUri(route('google-auth'));
         $client->setAccessType('offline');
+        $client->setPrompt('consent');
         $client->setIncludeGrantedScopes(true);
 
         return $client;

@@ -88,6 +88,7 @@ final class GoogleOAuthStateFeatureTest extends TestCase
         self::assertMatchesRegularExpression('/^[a-f0-9]{64}$/', $state);
         self::assertNotSame($state, $secondQuery['state'] ?? null);
         self::assertSame('S256', $firstQuery['code_challenge_method'] ?? null);
+        self::assertSame('consent', $firstQuery['prompt'] ?? null);
 
         // Die Gemeinde-ID gehört in die serverseitige Sitzung, nicht in den State.
         // Ein 64-stelliger Hex-Zufallswert kann die Ziffer der ID zufällig

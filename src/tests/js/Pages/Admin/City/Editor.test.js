@@ -34,14 +34,14 @@ const apiMock = () => ({ get: vi.fn().mockResolvedValue({ data: {} }) })
  * @param {Record<string, unknown>} city Gemeinde aus den Props.
  * @returns {{wrapper: import('@vue/test-utils').VueWrapper, inertia: object}} Testumgebung.
  */
-const mountEditor = (city = secretCity()) => {
+const mountEditor = (city = secretCity(), props = {}) => {
     const inertia = {
         post: vi.fn(),
         patch: vi.fn(),
         delete: vi.fn(),
     }
     const wrapper = shallowMount(CityEditor, {
-        props: { city },
+        props: { city, ...props },
         global: {
             mocks: {
                 $api: apiMock,
@@ -94,5 +94,49 @@ describe('City Editor Integration secrets', () => {
         const payload = inertia.patch.mock.calls[0][1]
         expect(payload).not.toHaveProperty('konfiapp_apikey')
         expect(payload).not.toHaveProperty('communiapp_token')
+    })
+
+    it('öffnet die Google-OAuth-Route mit Rücksprung in den Gemeinde-Editor', () => {
+        const originalLocation = window.location
+        delete window.location
+        window.location = { href: '' }
+        vi.mocked(window.route).mockImplementation((name, parameters = {}) => {
+            if (name === 'admin.city.edit') return '/admin/kirchengemeinde/7'
+            if (name === 'google-auth') {
+                return `/google/auth/city?city=${parameters.city}&nextStep=${encodeURIComponent(parameters.nextStep)}`
+            }
+            return `/${name}`
+        })
+
+        try {
+            const { wrapper } = mountEditor(secretCity(), { googleConfigured: true })
+            expect(wrapper.vm.googleAuthAvailable).toBe(true)
+            expect(wrapper.vm.googleAuthLabel).toBe('Google neu verbinden')
+
+            wrapper.vm.authenticateGoogle()
+
+            expect(window.location.href).toBe(
+                '/google/auth/city?city=7&nextStep=%2Fadmin%2Fkirchengemeinde%2F7',
+            )
+            expect(window.route).toHaveBeenCalledWith('admin.city.edit', { modelId: 7 }, false)
+            expect(window.route).toHaveBeenCalledWith('google-auth', {
+                city: 7,
+                nextStep: '/admin/kirchengemeinde/7',
+            })
+        } finally {
+            window.location = originalLocation
+            vi.mocked(window.route).mockImplementation((name) => `/${name}`)
+        }
+    })
+
+    it('blendet die Google-OAuth-Schaltfläche ohne Integration oder Ortsbindung aus', () => {
+        const { wrapper } = mountEditor(secretCity(), { googleConfigured: false })
+        expect(wrapper.vm.googleAuthAvailable).toBe(false)
+
+        const { wrapper: orgWrapper } = mountEditor(
+            { ...secretCity(), is_org: true },
+            { googleConfigured: true },
+        )
+        expect(orgWrapper.vm.googleAuthAvailable).toBe(false)
     })
 })

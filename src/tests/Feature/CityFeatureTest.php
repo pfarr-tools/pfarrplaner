@@ -69,4 +69,31 @@ class CityFeatureTest extends AbstractModelFeatureTest
                 ->where('offeringsUrl', $offeringsUrl)
                 ->where('offeringsQrUrl', $offeringsQrUrl));
     }
+
+    /**
+     * Der Gemeinde-Editor erhält den Konfigurationszustand der Google-Integration.
+     */
+    public function test_city_editor_exposes_google_configuration_state(): void
+    {
+        $city = City::factory()->create();
+        config([
+            'google.client_id' => 'test-client-id',
+            'google.client_secret' => 'test-client-secret',
+        ]);
+
+        $this->actingAs($this->testUser)->get(route('admin.city.edit', ['modelId' => $city->id]))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('googleConfigured', true));
+
+        config([
+            'google.client_id' => null,
+            'google.client_secret' => null,
+        ]);
+
+        $this->actingAs($this->testUser)->get(route('admin.city.edit', ['modelId' => $city->id]))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('googleConfigured', false));
+    }
 }

@@ -321,6 +321,12 @@ bestätigen Sie den Zugriff. Nach dem Rücksprung prüft die Anwendung den
 OAuth-Callback und speichert die Token in der Ortsdatenbank. Schützen Sie die
 Datenbank und `APP_KEY` entsprechend den allgemeinen Sicherheitsvorgaben.
 
+Alternativ öffnen Sie im Gemeinde-Editor in der oberen Aktionsleiste die
+Schaltfläche **Mit Google verbinden** beziehungsweise **Google neu verbinden**.
+Sie startet denselben OAuth-Vorgang für die bearbeitete Gemeinde und führt nach
+der Bestätigung in den Editor zurück. Die manuelle URL bleibt für die
+Ersteinrichtung und als direkter Zugang verfügbar.
+
 Anschließend öffnen Sie im Ortseditor den Reiter **Streaming** und hinterlegen
 die YouTube-Kanaladresse sowie – falls automatische Übertragungen verwendet
 werden – den aktiven und passiven Streamschlüssel. Die Streamschlüssel werden

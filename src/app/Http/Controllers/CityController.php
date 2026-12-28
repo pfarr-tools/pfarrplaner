@@ -31,6 +31,7 @@
 namespace App\Http\Controllers;
 
 use App\Integrations\KonfiApp\KonfiAppIntegration;
+use App\Integrations\Youtube\YoutubeIntegration;
 use App\Mail\OfferingCertificateMail;
 use App\Models\AbstractModel;
 use App\Models\OfferingSettlement;
@@ -133,6 +134,7 @@ class CityController extends AbstractCRUDController
             ->unique()
             ->sortBy('name');
         $data['streams'] = [];
+        $data['googleConfigured'] = YoutubeIntegration::isConfigured();
         $data['activeTab'] = 'home';
         if ($model !== null) {
             $data['offeringsUrl'] = URL::signedRoute('offerings.public', ['city' => $model]);

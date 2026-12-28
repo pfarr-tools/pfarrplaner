@@ -31,6 +31,15 @@
         <template #navbar-left>
             <SaveButton @click="saveCity" />
             <NavButton
+                v-if="googleAuthAvailable"
+                class="ms-1"
+                icon="mdi mdi-google"
+                :title="googleAuthTitle"
+                @click="authenticateGoogle"
+            >
+                {{ googleAuthLabel }}
+            </NavButton>
+            <NavButton
                 v-if="canDelete"
                 class="ms-1"
                 type="danger"
@@ -610,6 +619,11 @@ export default {
             type: Boolean,
             default: false,
         },
+        googleConfigured: {
+            /** @type {import('vue').PropType<boolean>} */
+            type: Boolean,
+            default: false,
+        },
         possibleChildren: {
             /** @type { import('vue').PropType<unknown[]> } */
             type: Array,
@@ -691,6 +705,32 @@ export default {
                 /** @type {unknown} */ (this.city['ad_channels'] || [])
             )
         },
+        /**
+         * Ob die Google-OAuth-Schaltfläche für diese Gemeinde angeboten wird.
+         *
+         * @returns {boolean} Wahr für gespeicherte Einzelgemeinden bei konfigurierter Google-Integration.
+         */
+        googleAuthAvailable() {
+            return Boolean(this.city['id']) && !this.myCity.is_org && this.googleConfigured
+        },
+        /**
+         * Liefert die Beschriftung der Google-OAuth-Schaltfläche.
+         *
+         * @returns {string} Beschriftung abhängig vom gespeicherten Zugriffstoken.
+         */
+        googleAuthLabel() {
+            return this.city['hasGoogleToken'] ? 'Google neu verbinden' : 'Mit Google verbinden'
+        },
+        /**
+         * Liefert den Tooltip der Google-OAuth-Schaltfläche.
+         *
+         * @returns {string} Erklärung der Aktion.
+         */
+        googleAuthTitle() {
+            return this.city['hasGoogleToken']
+                ? 'Google-Zugriff für YouTube erneuern'
+                : 'Google-Zugriff für YouTube verbinden'
+        },
     },
     created() {
         typedApi(this.$api)()
@@ -738,6 +778,24 @@ export default {
             } else {
                 this.$inertia.post(route('admin.cities.store'), payload)
             }
+        },
+        /**
+         * Startet den Google-OAuth-Vorgang für die aktuelle Gemeinde.
+         *
+         * Die Navigation erfolgt bewusst über `window.location`, weil die
+         * OAuth-Route zu Google weiterleitet und nicht als Inertia-Antwort
+         * geladen werden kann.
+         *
+         * @returns {void}
+         */
+        authenticateGoogle() {
+            const cityId = this.city['id']
+            if (!cityId || !this.googleConfigured) return
+            const nextStep = route('admin.city.edit', { modelId: cityId }, false)
+            window.location.href = route('google-auth', {
+                city: cityId,
+                nextStep,
+            })
         },
         deleteCity() {
             if (!this.canDelete) return
