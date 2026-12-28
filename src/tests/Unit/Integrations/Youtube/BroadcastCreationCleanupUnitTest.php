@@ -13,7 +13,9 @@
 
 namespace Tests\Unit\Integrations\Youtube;
 
+use App\Models\Service;
 use App\Models\Streaming\Broadcast;
+use Carbon\Carbon;
 use Google_Service_YouTube;
 use Google_Service_YouTube_Resource_LiveBroadcasts;
 use Google_Service_YouTube_Resource_Videos;
@@ -65,11 +67,47 @@ class BroadcastCreationCleanupUnitTest extends TestCase
     }
 
     /**
+     * A service in the past is scheduled just ahead of the current time.
+     */
+    public function test_past_service_is_rescheduled_to_the_near_future(): void
+    {
+        $this->travelTo(Carbon::parse('2026-12-27 20:10:40', 'UTC'));
+        $service = new Service(['date' => '2026-12-27', 'time' => '18:00']);
+
+        $this->assertSame('2026-12-27T20:11:40.000Z', $this->scheduledStartTimeForCreate($service));
+    }
+
+    /**
+     * A future service keeps its scheduled start time converted to UTC.
+     */
+    public function test_future_service_keeps_its_scheduled_start_time(): void
+    {
+        $this->travelTo(Carbon::parse('2026-12-27 10:00:00', 'UTC'));
+        $service = new Service(['date' => '2027-01-03', 'time' => '18:00']);
+
+        $this->assertSame('2027-01-03T17:00:00.000Z', $this->scheduledStartTimeForCreate($service));
+    }
+
+    /**
      * Invoke the internal post-insert video update used by broadcast creation.
      */
     private function invokeVideoUpdate(Broadcast $broadcast, Google_Service_YouTube_Video $video, string $broadcastId): void
     {
         $method = (new ReflectionClass(Broadcast::class))->getMethod('updateBroadcastVideo');
         $method->invoke($broadcast, $video, $broadcastId);
+    }
+
+    /**
+     * Invoke the internal scheduled start time calculation used by broadcast creation.
+     */
+    private function scheduledStartTimeForCreate(Service $service): string
+    {
+        $broadcast = (new ReflectionClass(Broadcast::class))->newInstanceWithoutConstructor();
+        $method = (new ReflectionClass(Broadcast::class))->getMethod('scheduledStartTimeForCreate');
+
+        $result = $method->invoke($broadcast, $service);
+        $this->assertIsString($result);
+
+        return $result;
     }
 }

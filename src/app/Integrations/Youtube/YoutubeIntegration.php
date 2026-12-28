@@ -95,12 +95,34 @@ class YoutubeIntegration extends AbstractIntegration
      */
     public function authenticate(City $city): void
     {
+        self::refreshAccessToken($this->client, $city);
+    }
+
+    /**
+     * Refresh a Google client's access token and verify that Google issued one.
+     *
+     * @param  Google_Client  $client  Google client to authenticate.
+     * @param  City  $city  City whose stored refresh token should be used.
+     *
+     * @throws \RuntimeException When the refresh token is missing or Google returns no access token.
+     */
+    public static function refreshAccessToken(Google_Client $client, City $city): void
+    {
         $refreshToken = $city->google_refresh_token;
-        if ($refreshToken === null || $refreshToken === '') {
+        if (! is_string($refreshToken) || trim($refreshToken) === '') {
             throw new \RuntimeException('YouTube refresh token is not configured for this city.');
         }
 
-        $this->client->refreshToken($refreshToken);
+        $token = $client->refreshToken($refreshToken);
+        if (! is_array($token)
+            || ! isset($token['access_token'])
+            || ! is_string($token['access_token'])
+            || $token['access_token'] === '') {
+            $reason = is_array($token) && isset($token['error']) && is_string($token['error'])
+                ? ' ('.$token['error'].')'
+                : '';
+            throw new \RuntimeException('YouTube access token refresh failed for this city'.$reason.'.');
+        }
     }
 
     /**

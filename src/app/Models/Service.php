@@ -1091,16 +1091,28 @@ class Service extends Model implements HasDAVCalendarItems
     }
 
     /**
-     * @return string
+     * Return the scheduled service start as a UTC timestamp for the YouTube API.
+     *
+     * @return Carbon Service start in UTC.
      */
-    public function getVideoTimeStringAttribute()
+    public function getBroadcastStartTime(): Carbon
     {
         $thisTime = Carbon::createFromTimeString(
             $this->serviceDate()->format('Y-m-d').' '.$this->time,
             'Europe/Berlin'
         );
 
-        return $thisTime->setTimezone('UTC')->format('Y-m-d\TH:i:s').'.000Z';
+        return $thisTime->setTimezone('UTC');
+    }
+
+    /**
+     * Return the scheduled start time formatted for the YouTube Data API.
+     *
+     * @return string ISO-8601 timestamp in UTC.
+     */
+    public function getVideoTimeStringAttribute()
+    {
+        return $this->getBroadcastStartTime()->format('Y-m-d\TH:i:s').'.000Z';
     }
 
     /**

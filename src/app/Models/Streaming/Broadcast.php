@@ -34,6 +34,7 @@ use App\Helpers\YoutubeHelper;
 use App\Integrations\Youtube\YoutubeIntegration;
 use App\Models\Places\City;
 use App\Models\Service;
+use Carbon\Carbon;
 use Google\Service\Exception;
 use Google\Service\YouTube\LiveBroadcast;
 use Google\Service\YouTube\LiveBroadcastListResponse;
@@ -177,7 +178,7 @@ class Broadcast
         if ($this->getCity() !== $city) {
             $this->setCity($city);
         }
-        $this->client->refreshToken($city->google_refresh_token ?? '');
+        YoutubeIntegration::refreshAccessToken($this->client, $city);
     }
 
     /**
@@ -245,6 +246,27 @@ class Broadcast
     }
 
     /**
+     * Determine a valid future start time for a newly inserted broadcast.
+     *
+     * YouTube rejects insert requests whose scheduled start time is not in the
+     * future. Services that have already started are therefore scheduled just
+     * ahead of the current time instead of forwarding the stale service start.
+     *
+     * @param  Service  $service  Service the broadcast is created for.
+     * @return string UTC timestamp formatted for the YouTube Data API.
+     */
+    protected function scheduledStartTimeForCreate(Service $service): string
+    {
+        $scheduledStart = $service->getBroadcastStartTime();
+        $minimumStart = Carbon::now('UTC')->addMinute();
+        if ($scheduledStart->lessThan($minimumStart)) {
+            $scheduledStart = $minimumStart;
+        }
+
+        return $scheduledStart->format('Y-m-d\TH:i:s').'.000Z';
+    }
+
+    /**
      * @param  string  $statusString
      * @return Broadcast
      */
@@ -263,9 +285,6 @@ class Broadcast
 
         $instance->authenticate($city);
 
-        $broadcast = null;
-        $broadcastSnippet = $service->getBroadcastSnippet();
-
         // Create an object for the liveBroadcast resource's status, and set the
         // broadcast's status to "private".
         $status = new Google_Service_YouTube_LiveBroadcastStatus;
@@ -282,8 +301,10 @@ class Broadcast
         }
 
         // Create the API request that inserts the liveBroadcast resource.
+        $broadcastSnippet = $service->getBroadcastSnippet();
+        $broadcastSnippet->setScheduledStartTime($instance->scheduledStartTimeForCreate($service));
         $broadcastInsert = new Google_Service_YouTube_LiveBroadcast;
-        $broadcastInsert->setSnippet($service->getBroadcastSnippet());
+        $broadcastInsert->setSnippet($broadcastSnippet);
         $broadcastInsert->setStatus($status);
         $broadcastInsert->setContentDetails($contentDetails);
         $broadcastInsert->setKind('youtube#liveBroadcast');
@@ -416,6 +437,43 @@ class Broadcast
     }
 
     /**
+     * List broadcasts owned by a city's YouTube channel.
+     *
+     * Authentication and API failures are logged and treated as an empty
+     * result so pages such as the streaming troubleshooter stay reachable when
+     * a city's stored YouTube credentials are missing or invalid.
+     *
+     * @param  City  $city  City whose YouTube broadcasts should be queried.
+     * @param  string  $part  Comma-separated list of resource parts to include.
+     * @return list<Google_Service_YouTube_LiveBroadcast> Broadcasts owned by the channel, or an empty list on failure.
+     */
+    private static function listOwnBroadcasts(City $city, string $part): array
+    {
+        try {
+            $instance = new Broadcast;
+            $instance->authenticate($city);
+
+            /** @var LiveBroadcastListResponse $broadcastsResponse */
+            $broadcastsResponse = $instance->liveBroadcasts()->listLiveBroadcasts(
+                $part,
+                ['mine' => true, 'maxResults' => 255]
+            );
+
+            /** @var list<Google_Service_YouTube_LiveBroadcast> $items */
+            $items = $broadcastsResponse->getItems();
+
+            return $items;
+        } catch (\Throwable $exception) {
+            Log::warning(
+                'YouTube broadcast lookup skipped for city ID '.($city->id ?? 'unknown')
+                .' after authentication or API failure ('.$exception::class.').'
+            );
+
+            return [];
+        }
+    }
+
+    /**
      * Get the currently active broadcasts for a city.
      *
      * @param  City  $city  City whose YouTube broadcasts should be queried.
@@ -427,17 +485,9 @@ class Broadcast
         if ($activeStreamId === '' || ! YoutubeIntegration::isConfigured()) {
             return [];
         }
-        $instance = new Broadcast;
-        $instance->authenticate($city);
         $broadcasts = [];
 
-        /** @var LiveBroadcastListResponse $broadcastsResponse */
-        $broadcastsResponse = $instance->liveBroadcasts()->listLiveBroadcasts(
-            'id,snippet,status,contentDetails,contentDetails',
-            ['mine' => true, 'maxResults' => 255]
-        );
-
-        foreach ($broadcastsResponse->getItems() as $broadcastItem) {
+        foreach (self::listOwnBroadcasts($city, 'id,snippet,status,contentDetails') as $broadcastItem) {
             /** @var LiveBroadcast $broadcastItem */
             if ($broadcastItem->getContentDetails()->boundStreamId === $activeStreamId
                 && $broadcastItem->getStatus()->getLifeCycleStatus() !== 'complete') {
@@ -459,23 +509,15 @@ class Broadcast
      * @param  City  $city  City whose YouTube broadcasts should be queried.
      * @return list<Google_Service_YouTube_LiveBroadcast> Incomplete broadcasts not bound to the active stream.
      */
-    public static function getInactive(City $city)
+    public static function getInactive(City $city): array
     {
         $activeStreamId = $city->youtube_active_stream_id ?? '';
         if ($activeStreamId === '' || ! YoutubeIntegration::isConfigured()) {
             return [];
         }
-        $instance = new Broadcast;
-        $instance->authenticate($city);
         $broadcasts = [];
 
-        /** @var LiveBroadcastListResponse $broadcastsResponse */
-        $broadcastsResponse = $instance->liveBroadcasts()->listLiveBroadcasts(
-            'id,snippet,status,contentDetails',
-            ['mine' => true, 'maxResults' => 255]
-        );
-
-        foreach ($broadcastsResponse->getItems() as $broadcastItem) {
+        foreach (self::listOwnBroadcasts($city, 'id,snippet,status,contentDetails') as $broadcastItem) {
             /** @var LiveBroadcast $broadcastItem */
             if ($broadcastItem->getContentDetails()->boundStreamId !== $activeStreamId && $broadcastItem->getStatus()->getLifeCycleStatus() !== 'complete') {
                 // Das Google-Modell kennt keine deklarierte service-Eigenschaft.
