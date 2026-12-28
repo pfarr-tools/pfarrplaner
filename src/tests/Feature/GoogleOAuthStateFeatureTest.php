@@ -47,6 +47,27 @@ final class RecordingGoogleClient extends Google_Client
     }
 }
 
+/**
+ * Google-Client, der einen Code-Austausch ohne neues Refresh-Token simuliert.
+ */
+final class NoRefreshTokenGoogleClient extends Google_Client
+{
+    /**
+     * Liefere nur ein Access-Token, ohne neues Refresh-Token.
+     *
+     * @param  mixed  $code  Autorisierungscode aus dem Callback.
+     * @param  mixed  $codeVerifier  PKCE-Verifier aus der Sitzung.
+     * @return array<string, string> Simulierte Tokenantwort ohne Refresh-Token.
+     */
+    public function fetchAccessTokenWithAuthCode($code, $codeVerifier = null)
+    {
+        $token = ['access_token' => 'oauth-access-only-278'];
+        $this->setAccessToken($token);
+
+        return $token;
+    }
+}
+
 /** Prüft State-Bindung, Ablauf und PKCE des Google-OAuth-Callbacks. */
 final class GoogleOAuthStateFeatureTest extends TestCase
 {
@@ -143,6 +164,39 @@ final class GoogleOAuthStateFeatureTest extends TestCase
 
         $this->get(route('google-auth', ['state' => $state, 'code' => 'auth-code-278']))
             ->assertBadRequest();
+    }
+
+    /** Ein Callback ohne neues Refresh-Token leert die gespeicherten Google-Token und meldet einen Fehler. */
+    public function test_callback_without_refresh_token_clears_google_credentials(): void
+    {
+        $user = User::factory()->create();
+        $city = City::factory()->create([
+            'google_auth_code' => 'alter-code-278',
+            'google_access_token' => 'alter-access-token-278',
+            'google_refresh_token' => 'alter-refresh-token-278',
+        ]);
+        $this->app->instance(Google_Client::class, new NoRefreshTokenGoogleClient);
+        $state = 'gültiger-state-ohne-refresh-278';
+
+        $this->withSession([
+            self::SESSION_KEY => [
+                'state' => $state,
+                'city_id' => $city->id,
+                'user_id' => (string) $user->id,
+                'next_step' => 'http://localhost/ziel',
+                'code_verifier' => str_repeat('v', 43),
+                'expires_at' => time() + 600,
+            ],
+        ])->actingAs($user)
+            ->get(route('google-auth', ['state' => $state, 'code' => 'auth-code-278']))
+            ->assertRedirect('http://localhost/ziel')
+            ->assertSessionHas('error');
+
+        $updatedCity = $city->fresh();
+        self::assertNotNull($updatedCity);
+        self::assertSame('', $updatedCity->google_access_token);
+        self::assertSame('', $updatedCity->google_refresh_token);
+        self::assertNull(Session::get(self::SESSION_KEY));
     }
 
     /** Ein manipulierter State wird abgelehnt und schreibt keine Tokens. */

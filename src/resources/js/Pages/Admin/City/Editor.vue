@@ -265,6 +265,12 @@
                 id="streaming"
                 :active-tab="activeTab"
             >
+                <div
+                    class="alert"
+                    :class="'alert-' + googleConnectionHint.type"
+                >
+                    {{ googleConnectionHint.text }}
+                </div>
                 <FormInput
                     :model-value="myCity.youtube_channel_url ?? null"
                     name="youtube_channel_url"
@@ -624,6 +630,11 @@ export default {
             type: Boolean,
             default: false,
         },
+        youtubeStreamsError: {
+            /** @type {import('vue').PropType<boolean>} */
+            type: Boolean,
+            default: false,
+        },
         possibleChildren: {
             /** @type { import('vue').PropType<unknown[]> } */
             type: Array,
@@ -730,6 +741,36 @@ export default {
             return this.city['hasGoogleToken']
                 ? 'Google-Zugriff für YouTube erneuern'
                 : 'Google-Zugriff für YouTube verbinden'
+        },
+        /**
+         * Liefert den Status-Hinweis zur Google-Verbindung im Streaming-Reiter.
+         *
+         * @returns {{ type: string, text: string }} Hinweisart und Meldung.
+         */
+        googleConnectionHint() {
+            if (!this.googleConfigured) {
+                return {
+                    type: 'secondary',
+                    text: 'Die Google-YouTube-Integration ist auf dieser Installation nicht konfiguriert.',
+                }
+            }
+            if (!this.myCity.hasGoogleToken) {
+                return {
+                    type: 'info',
+                    text: 'Google ist für diese Gemeinde noch nicht verbunden. Nutze „Mit Google verbinden“ in der oberen Leiste.',
+                }
+            }
+            if (this.youtubeStreamsError) {
+                return {
+                    type: 'warning',
+                    text: 'Die YouTube-Streamschlüssel konnten nicht geladen werden. Möglicherweise ist die Google-Verbindung abgelaufen. Nutze „Google neu verbinden“ in der oberen Leiste.',
+                }
+            }
+
+            return {
+                type: 'success',
+                text: 'Google ist für YouTube verbunden.',
+            }
         },
     },
     created() {

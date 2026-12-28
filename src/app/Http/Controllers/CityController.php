@@ -51,6 +51,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
@@ -133,7 +134,9 @@ class CityController extends AbstractCRUDController
             ->merge($children)
             ->unique()
             ->sortBy('name');
-        $data['streams'] = [];
+        $youtubeStreams = $this->loadYoutubeStreams($model instanceof City ? $model : null);
+        $data['streams'] = $youtubeStreams['streams'];
+        $data['youtubeStreamsError'] = $youtubeStreams['failed'];
         $data['googleConfigured'] = YoutubeIntegration::isConfigured();
         $data['activeTab'] = 'home';
         if ($model !== null) {
@@ -142,6 +145,50 @@ class CityController extends AbstractCRUDController
         }
 
         return $data;
+    }
+
+    /**
+     * Load YouTube stream keys for the city editor and report lookup failures.
+     *
+     * Missing configuration, missing credentials, and API failures are treated
+     * as an empty stream list so the city editor remains usable. Lookup
+     * failures are logged and flagged for the editor's status hint.
+     *
+     * @param  City|null  $city  City whose YouTube stream keys should be loaded.
+     * @return array{streams: array<string, string>, failed: bool} Loaded streams and failure flag.
+     */
+    protected function loadYoutubeStreams(?City $city): array
+    {
+        if ($city === null
+            || ! YoutubeIntegration::isConfigured()
+            || ! filled($city->google_refresh_token)) {
+            return ['streams' => [], 'failed' => false];
+        }
+
+        try {
+            return [
+                'streams' => $this->youtubeIntegrationForCity($city)->getAllStreams(),
+                'failed' => false,
+            ];
+        } catch (Throwable $exception) {
+            Log::warning(
+                'YouTube stream keys could not be loaded for city ID '.$city->id
+                .' after authentication or API failure ('.$exception::class.').'
+            );
+
+            return ['streams' => [], 'failed' => true];
+        }
+    }
+
+    /**
+     * Resolve an authenticated YouTube integration for the given city.
+     *
+     * @param  City  $city  City whose Google credentials should be used.
+     * @return YoutubeIntegration Authenticated YouTube integration.
+     */
+    protected function youtubeIntegrationForCity(City $city): YoutubeIntegration
+    {
+        return YoutubeIntegration::get($city);
     }
 
     /**

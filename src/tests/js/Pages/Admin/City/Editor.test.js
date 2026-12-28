@@ -139,4 +139,27 @@ describe('City Editor Integration secrets', () => {
         )
         expect(orgWrapper.vm.googleAuthAvailable).toBe(false)
     })
+
+    it('zeigt den Verbindungsstatus und Ladefehler im Streaming-Hinweis an', () => {
+        const { wrapper: unconfigured } = mountEditor(secretCity(), {
+            googleConfigured: false,
+        })
+        expect(unconfigured.vm.googleConnectionHint.type).toBe('secondary')
+
+        const { wrapper: missing } = mountEditor(
+            { ...secretCity(), hasGoogleToken: false },
+            { googleConfigured: true },
+        )
+        expect(missing.vm.googleConnectionHint.type).toBe('info')
+
+        const { wrapper: failed } = mountEditor(secretCity(), {
+            googleConfigured: true,
+            youtubeStreamsError: true,
+        })
+        expect(failed.vm.googleConnectionHint.type).toBe('warning')
+
+        const { wrapper: connected } = mountEditor(secretCity(), { googleConfigured: true })
+        expect(connected.vm.googleConnectionHint.type).toBe('success')
+        expect(connected.vm.googleConnectionHint.text).toContain('verbunden')
+    })
 })

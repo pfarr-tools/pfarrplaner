@@ -84,7 +84,9 @@ class CityFeatureTest extends AbstractModelFeatureTest
         $this->actingAs($this->testUser)->get(route('admin.city.edit', ['modelId' => $city->id]))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->where('googleConfigured', true));
+                ->where('googleConfigured', true)
+                ->where('streams', [])
+                ->where('youtubeStreamsError', false));
 
         config([
             'google.client_id' => null,
@@ -94,6 +96,8 @@ class CityFeatureTest extends AbstractModelFeatureTest
         $this->actingAs($this->testUser)->get(route('admin.city.edit', ['modelId' => $city->id]))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->where('googleConfigured', false));
+                ->where('googleConfigured', false)
+                ->where('streams', [])
+                ->where('youtubeStreamsError', false));
     }
 }

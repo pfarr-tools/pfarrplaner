@@ -186,15 +186,28 @@ class GoogleApiController extends Controller
         abort_unless(is_array($token) && isset($token['access_token']) && is_string($token['access_token']), 500);
 
         Session::forget(self::SESSION_KEY);
+        $refreshToken = $token['refresh_token'] ?? null;
+        if (! is_string($refreshToken) || trim($refreshToken) === '') {
+            $city->update([
+                'google_access_token' => '',
+                'google_refresh_token' => '',
+            ]);
+            Log::warning(
+                'Google OAuth callback returned no refresh token for city ID '.$city->id.'.'
+            );
+
+            return redirect($nextStep)->with(
+                'error',
+                'Google hat kein neues Refresh-Token ausgestellt. Bitte verbinde den Google-Zugriff erneut.'
+            );
+        }
+
         Session::put('google_access_token', $token);
-        $data = [
+        $city->update([
             'google_auth_code' => $code,
             'google_access_token' => $token['access_token'],
-        ];
-        if (isset($token['refresh_token']) && is_string($token['refresh_token'])) {
-            $data['google_refresh_token'] = $token['refresh_token'];
-        }
-        $city->update($data);
+            'google_refresh_token' => $refreshToken,
+        ]);
 
         return redirect($nextStep);
     }
