@@ -113,7 +113,7 @@ export default {
         },
     },
     data() {
-        const myService = /** @type {CCService} */ ({ ...this.service })
+        const myService = /** @type {CCService} */ (this.service)
         const altTime = myService.cc_alt_time
         myService.cc_alt_time = altTime ? altTime.substr(0, 5) : null
 

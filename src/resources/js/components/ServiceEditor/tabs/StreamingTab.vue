@@ -215,7 +215,7 @@ export default {
         },
     },
     data() {
-        const myService = /** @type {StreamingService} */ ({ ...this.service })
+        const myService = /** @type {StreamingService} */ (this.service)
         if (!myService.offering_url) {
             const city = /** @type {StreamingCity} */ (myService.city)
             myService.offering_url = city.default_offering_url || null

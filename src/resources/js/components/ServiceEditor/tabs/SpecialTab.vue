@@ -149,7 +149,7 @@ export default {
     emits: ['update:service'],
     data() {
         return {
-            myService: /** @type {SpecialService} */ (/** @type {unknown} */ ({ ...this.service })),
+            myService: /** @type {SpecialService} */ (/** @type {unknown} */ (this.service)),
         }
     },
     watch: {

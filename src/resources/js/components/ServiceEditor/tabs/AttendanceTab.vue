@@ -141,19 +141,13 @@ export default {
     },
     emits: ['count'],
     data() {
-        /** @type {{ [key: string]: unknown, ministriesByCategory: Record<string, unknown[]> }} */
-        const myService = {
-            ...this.service,
-            ministriesByCategory: /** @type {Record<string, unknown[]>} */ (
-                /** @type {unknown} */ ({
-                    .../** @type {Record<string, unknown>} */ (
-                        /** @type {unknown} */ (this.service['ministriesByCategory'] || {})
-                    ),
-                })
-            ),
-        }
+        const myService =
+            /** @type {{ [key: string]: unknown, ministriesByCategory: Record<string, unknown[]> }} */ (
+                /** @type {unknown} */ (this.service)
+            )
         // Legacy-Daten können die Kategorien als Array liefern; dann neu aufbauen.
-        if (Array.isArray(myService.ministriesByCategory)) {
+        const rawMinistries = /** @type {unknown} */ (myService.ministriesByCategory)
+        if (!rawMinistries || typeof rawMinistries !== 'object' || Array.isArray(rawMinistries)) {
             myService.ministriesByCategory = {}
         }
         if (undefined === myService.ministriesByCategory['Vorsitz'])
