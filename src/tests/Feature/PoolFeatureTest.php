@@ -21,6 +21,7 @@ use App\Models\Leave\Replacement;
 use App\Models\People\User;
 use App\Models\Places\City;
 use App\Services\RoleService;
+use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Event;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -81,6 +82,8 @@ class PoolFeatureTest extends AbstractModelFeatureTest
     /** The public page includes released absences without disclosing their internal reasons. */
     public function test_public_pool_link_shows_only_released_absences(): void
     {
+        $this->travelTo(Carbon::parse('2026-06-15 12:00:00'));
+
         $pool = Pool::factory()->create(['name' => 'Bestattungspool']);
         $city = City::factory()->create(['name' => 'Beispielstadt']);
         $pool->cities()->attach($city);
