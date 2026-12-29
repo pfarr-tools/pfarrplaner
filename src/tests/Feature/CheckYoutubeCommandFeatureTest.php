@@ -24,6 +24,7 @@ use Google\Service\YouTube\ChannelSnippet;
 use Google\Service\YouTube\LiveBroadcast;
 use Google\Service\YouTube\LiveBroadcastContentDetails;
 use Google\Service\YouTube\LiveBroadcastListResponse;
+use Google\Service\YouTube\LiveBroadcastStatus;
 use Google\Service\YouTube\Resource\Channels;
 use Google\Service\YouTube\Resource\LiveBroadcasts;
 use Google_Service_YouTube;
@@ -72,6 +73,10 @@ class CheckYoutubeCommandFeatureTest extends TestCase
             '[OK] YouTube API: connection works (Streamkanal, channel-id)',
             $output
         );
+        $this->assertStringContainsString(
+            '[OK] Active broadcasts: exactly one broadcast bound to active stream key (broadcast-id)',
+            $output
+        );
         $this->assertStringContainsString('[OK] Stream key: active', $output);
         $this->assertStringContainsString('[OK] Auto start/stop: enabled', $output);
         $this->assertStringContainsString('Result: OK', $output);
@@ -94,6 +99,10 @@ class CheckYoutubeCommandFeatureTest extends TestCase
 
         $this->assertSame(1, $exitCode);
         $this->assertStringContainsString(
+            '[FAIL] Active broadcasts: no incomplete broadcast bound to active stream key',
+            $output
+        );
+        $this->assertStringContainsString(
             '[FAIL] Stream key: bound to passive key instead of active',
             $output
         );
@@ -101,11 +110,37 @@ class CheckYoutubeCommandFeatureTest extends TestCase
             '[FAIL] Auto start/stop: expected enabled, found start=disabled, stop=disabled',
             $output
         );
-        $this->assertStringContainsString('Result: FAIL (2 problems)', $output);
+        $this->assertStringContainsString('Result: FAIL (3 problems)', $output);
         $this->assertStringContainsString(
             'Summary: 1 cities checked, 0 passed, 0 with warnings, 1 failed.',
             $output
         );
+    }
+
+    /**
+     * Multiple incomplete broadcasts bound to the active stream key fail the check.
+     */
+    public function test_multiple_active_broadcasts_fail(): void
+    {
+        $city = $this->createConfiguredCity();
+        $this->createUpcomingService($city);
+        $extraActive = $this->createBroadcast('extra-active', 'active-stream', 'ready');
+        $completedActive = $this->createBroadcast('completed-active', 'active-stream', 'complete');
+        [$integration] = $this->integrationMock(
+            'active-stream',
+            true,
+            true,
+            [$extraActive, $completedActive]
+        );
+
+        [$exitCode, $output] = $this->runCommand(null, $integration);
+
+        $this->assertSame(1, $exitCode);
+        $this->assertStringContainsString(
+            '[FAIL] Active broadcasts: 2 broadcasts bound to active stream key (broadcast-id, extra-active)',
+            $output
+        );
+        $this->assertStringContainsString('Result: FAIL (1 problem)', $output);
     }
 
     /**
@@ -181,17 +216,44 @@ class CheckYoutubeCommandFeatureTest extends TestCase
     }
 
     /**
+     * Create a live broadcast test item bound to a stream key.
+     *
+     * @param  string  $id  Broadcast ID.
+     * @param  string  $streamId  Bound stream key.
+     * @param  'complete'|'created'|'lifeCycleStatusUnspecified'|'live'|'liveStarting'|'ready'|'revoked'|'testing'|'testStarting'  $lifecycleStatus  YouTube lifecycle status.
+     * @return LiveBroadcast Created broadcast item.
+     */
+    private function createBroadcast(
+        string $id,
+        string $streamId,
+        string $lifecycleStatus,
+    ): LiveBroadcast {
+        $contentDetails = new LiveBroadcastContentDetails;
+        $contentDetails->setBoundStreamId($streamId);
+        $status = new LiveBroadcastStatus;
+        $status->setLifeCycleStatus($lifecycleStatus);
+        $broadcast = new LiveBroadcast;
+        $broadcast->setId($id);
+        $broadcast->setContentDetails($contentDetails);
+        $broadcast->setStatus($status);
+
+        return $broadcast;
+    }
+
+    /**
      * Build an authenticated integration double with mocked channel and broadcast APIs.
      *
      * @param  string  $boundStreamId  Stream key bound to the next broadcast.
      * @param  bool  $autoStart  Whether the broadcast has auto start enabled.
      * @param  bool  $autoStop  Whether the broadcast has auto stop enabled.
+     * @param  list<LiveBroadcast>  $additionalChannelBroadcasts  Extra broadcasts returned by the channel listing.
      * @return array{YoutubeIntegration} Test integration double.
      */
     private function integrationMock(
         string $boundStreamId,
         bool $autoStart,
         bool $autoStop,
+        array $additionalChannelBroadcasts = [],
     ): array {
         $channelSnippet = new ChannelSnippet;
         $channelSnippet->setTitle('Streamkanal');
@@ -215,21 +277,37 @@ class CheckYoutubeCommandFeatureTest extends TestCase
         $contentDetails->setBoundStreamId($boundStreamId);
         $contentDetails->setEnableAutoStart($autoStart);
         $contentDetails->setEnableAutoStop($autoStop);
+        $status = new LiveBroadcastStatus;
+        $status->setLifeCycleStatus('ready');
         $broadcast = new LiveBroadcast;
         $broadcast->setId('broadcast-id');
         $broadcast->setContentDetails($contentDetails);
+        $broadcast->setStatus($status);
         $broadcastResponse = new LiveBroadcastListResponse;
         $broadcastResponse->setItems([$broadcast]);
+
+        $channelBroadcastsResponse = new LiveBroadcastListResponse;
+        $channelBroadcastsResponse->setItems(
+            array_merge([$broadcast], $additionalChannelBroadcasts)
+        );
 
         /** @var LiveBroadcasts&MockObject $liveBroadcasts */
         $liveBroadcasts = $this->getMockBuilder(LiveBroadcasts::class)
             ->disableOriginalConstructor()
             ->onlyMethods(['listLiveBroadcasts'])
             ->getMock();
-        $liveBroadcasts->expects($this->once())
+        $liveBroadcasts->expects($this->exactly(2))
             ->method('listLiveBroadcasts')
-            ->with('id,contentDetails', ['id' => 'video-id'])
-            ->willReturn($broadcastResponse);
+            ->willReturnCallback(
+                static function (string $part, array $params) use (
+                    $broadcastResponse,
+                    $channelBroadcastsResponse
+                ): LiveBroadcastListResponse {
+                    return ($params['mine'] ?? false) === true
+                        ? $channelBroadcastsResponse
+                        : $broadcastResponse;
+                }
+            );
 
         $google = $this->getMockBuilder(Google_Service_YouTube::class)
             ->disableOriginalConstructor()

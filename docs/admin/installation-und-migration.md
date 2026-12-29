@@ -354,8 +354,11 @@ Argument werden alle Gemeinden mit hinterlegter YouTube-Konfiguration
 kontrolliert; mit einer optionalen Orts-ID wird nur dieser Ort geprüft. Die
 Ausgabe meldet für jede Gemeinde mit `[OK]`, `[WARN]` und `[FAIL]`, ob die
 Google-Zugangsdaten vorhanden sind, der Token-Abruf funktioniert, die
-YouTube-API erreichbar ist und der nächste Gottesdienst dem aktiven
-Streamschlüssel zugeordnet ist. Bei aktiviertem Auto-Start/Stop wird zusätzlich
+YouTube-API erreichbar ist und ob genau ein unvollständiger Stream auf den
+aktiven Streamschlüssel gebunden ist. Mehrere gleichzeitig aktive oder kein
+aktiver Stream werden dabei wie im Streaming-Troubleshooter als Problem
+gemeldet. Zusätzlich wird geprüft, ob der nächste Gottesdienst dem aktiven
+Streamschlüssel zugeordnet ist. Bei aktiviertem Auto-Start/Stop wird
 geprüft, ob beide Optionen für diesen Gottesdienst gesetzt sind. Der Exit-Code
 ist ungleich null, sobald eine Prüfung fehlschlägt.
 

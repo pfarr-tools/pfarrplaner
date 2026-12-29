@@ -35,6 +35,7 @@ use App\Integrations\Youtube\YoutubeIntegration;
 use App\Models\Places\City;
 use App\Models\Service;
 use Carbon\Carbon;
+use Google\Service\YouTube\LiveBroadcast;
 use Google\Service\YouTube\Resource\Channels;
 use Google\Service\YouTube\Resource\LiveBroadcasts;
 use Illuminate\Console\Command;
@@ -45,10 +46,12 @@ use Illuminate\Database\Eloquent\Collection as EloquentCollection;
  * Konsolenbefehl zur nicht verändernden Prüfung der YouTube-Integration.
  *
  * Für jede konfigurierte Gemeinde prüft der Befehl die vorhandenen Zugangsdaten,
- * den Token-Abruf, den API-Zugriff sowie den nächsten Gottesdienst mit
- * YouTube-Übertragung. Dabei wird kontrolliert, ob dessen Übertragung dem
- * aktiven Streamschlüssel zugeordnet ist und ob die konfigurierten
- * Auto-Start-/Auto-Stopp-Einstellungen gesetzt sind.
+ * den Token-Abruf, den API-Zugriff, die Anzahl der auf den aktiven
+ * Streamschlüssel gebundenen unvollständigen Übertragungen sowie den nächsten
+ * Gottesdienst mit YouTube-Übertragung. Dabei wird kontrolliert, ob genau eine
+ * unvollständige Übertragung dem aktiven Streamschlüssel zugeordnet ist, ob die
+ * Übertragung des nächsten Gottesdienstes denselben Schlüssel verwendet und ob
+ * die konfigurierten Auto-Start-/Auto-Stopp-Einstellungen gesetzt sind.
  */
 class CheckYoutube extends Command
 {
@@ -236,6 +239,7 @@ class CheckYoutube extends Command
             return ['failed' => $failed, 'warnings' => $warnings];
         }
 
+        $this->checkActiveBroadcasts($integration, $activeStreamId, $failed);
         $this->checkNextService($city, $integration, $activeStreamId, $passiveStreamId, $autoStartStop, $failed, $warnings);
         $this->printCityResult($failed, $warnings);
 
@@ -326,6 +330,87 @@ class CheckYoutube extends Command
 
             return false;
         }
+    }
+
+    /**
+     * Verify that exactly one incomplete broadcast is bound to the active stream key.
+     *
+     * Mirrors the streaming troubleshooter: completed broadcasts are ignored and a
+     * missing or additional active broadcast is reported as a failure.
+     *
+     * @param  YoutubeIntegration  $integration  Authenticated integration.
+     * @param  string  $activeStreamId  Configured active stream key.
+     * @param  int  $failed  Counter incremented when the check fails.
+     */
+    private function checkActiveBroadcasts(
+        YoutubeIntegration $integration,
+        string $activeStreamId,
+        int &$failed,
+    ): void {
+        $this->output('  Active streams');
+
+        if ($activeStreamId === '') {
+            $this->output(
+                '    [SKIP] Active broadcasts: skipped because active stream key is missing.'
+            );
+
+            return;
+        }
+
+        try {
+            /** @var LiveBroadcasts $liveBroadcasts */
+            $liveBroadcasts = $integration->getYoutube()->liveBroadcasts;
+            $response = $liveBroadcasts->listLiveBroadcasts(
+                'id,contentDetails,status',
+                ['mine' => true, 'maxResults' => 255]
+            );
+        } catch (\Throwable $exception) {
+            $this->output(
+                '    [FAIL] Active broadcasts: lookup failed ('
+                .$this->exceptionDescription($exception).')'
+            );
+            $failed++;
+
+            return;
+        }
+
+        $activeBroadcastIds = [];
+        foreach ($response->getItems() as $item) {
+            /** @var LiveBroadcast $item */
+            $contentDetails = $item->getContentDetails();
+            $status = $item->getStatus();
+            $lifecycleStatus = $status !== null
+                ? ($status->getLifeCycleStatus() ?? '')
+                : '';
+            $boundStreamId = $contentDetails !== null
+                ? ($contentDetails->getBoundStreamId() ?? '')
+                : '';
+            if ($boundStreamId === $activeStreamId && $lifecycleStatus !== 'complete') {
+                $activeBroadcastIds[] = (string) ($item->getId() ?? 'unknown');
+            }
+        }
+
+        $count = count($activeBroadcastIds);
+        if ($count === 1) {
+            $this->output(
+                '    [OK] Active broadcasts: exactly one broadcast bound to active stream key ('
+                .$activeBroadcastIds[0].')'
+            );
+
+            return;
+        }
+
+        if ($count === 0) {
+            $this->output(
+                '    [FAIL] Active broadcasts: no incomplete broadcast bound to active stream key'
+            );
+        } else {
+            $this->output(
+                '    [FAIL] Active broadcasts: '.$count.' broadcasts bound to active stream key ('
+                .implode(', ', $activeBroadcastIds).')'
+            );
+        }
+        $failed++;
     }
 
     /**

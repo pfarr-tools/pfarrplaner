@@ -164,9 +164,13 @@ und fassen die Ergebnisse am Ende zusammen; `youtube:update` bestätigt
 ausdrücklich, ob der nächste Gottesdienst auf dem aktiven Streamschlüssel liegt
 und ob Auto-Start/Stop wie konfiguriert gesetzt ist. Für eine manuelle,
 nicht verändernde Diagnose steht `youtube:check` mit optionaler Orts-ID zur
-Verfügung. Der Befehl prüft Zugangsdaten, Token-Abruf, API-Verbindung sowie
-Streamschlüssel und Auto-Start/Stop des nächsten Gottesdienstes und liefert bei
-fehlgeschlagenen Prüfungen einen Fehler-Exit-Code.
+Verfügung. Der Befehl prüft Zugangsdaten, Token-Abruf, API-Verbindung, die
+Anzahl der unvollständigen, auf den aktiven Streamschlüssel gebundenen
+Streams sowie Streamschlüssel und Auto-Start/Stop des nächsten Gottesdienstes
+und liefert bei fehlgeschlagenen Prüfungen einen Fehler-Exit-Code. Die
+Streamzählung entspricht der aktiven Streamerfassung des
+Streaming-Troubleshooters: Abgeschlossene Broadcasts bleiben unberücksichtigt,
+mehrere gleichzeitig aktive oder kein aktiver Stream gelten als Fehler.
 
 ## Browser-Laufzeit
 
