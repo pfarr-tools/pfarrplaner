@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [2026.26.1](https://github.com/pfarr-tools/pfarrplaner/compare/v2026.26.0...v2026.26.1) (2026-12-29)
+
+
+### Bug Fixes
+
+* **deps:** Sicherheitslücke in predis/predis schließen. ([72e537c](https://github.com/pfarr-tools/pfarrplaner/commit/72e537cfeea0ecb121a3f390d83cb9f2d74d73a1))
+* **youtube:** Mehrere aktive Streams in youtube:check melden. ([d56c493](https://github.com/pfarr-tools/pfarrplaner/commit/d56c493d10eeb288b06d44391f24485420fc6aad)), closes [#453](https://github.com/pfarr-tools/pfarrplaner/issues/453)
+
 ## [2026.26.0](https://github.com/pfarr-tools/pfarrplaner/compare/v2026.25.4...v2026.26.0) (2026-12-28)
 
 
