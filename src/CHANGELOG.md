@@ -2,6 +2,20 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [2026.26.2](https://github.com/pfarr-tools/pfarrplaner/compare/v2026.26.1...v2026.26.2) (2026-12-30)
+
+
+### Features
+
+* **profile:** Tokenverwaltung im Sicherheitsreiter verlinken ([b1dc276](https://github.com/pfarr-tools/pfarrplaner/commit/b1dc276b55c00a858ea501724c8166caeca74aa1)), closes [#455](https://github.com/pfarr-tools/pfarrplaner/issues/455)
+
+
+### Bug Fixes
+
+* **caldav:** Alle synchronisierbaren Kalendereinträge ausliefern. ([962ab7b](https://github.com/pfarr-tools/pfarrplaner/commit/962ab7b54c742e0b9e0f1bdb5cdc6d40f004f635)), closes [#456](https://github.com/pfarr-tools/pfarrplaner/issues/456)
+* **caldav:** HTTP-Request und Response unter Octane korrekt anbinden. ([0c60a26](https://github.com/pfarr-tools/pfarrplaner/commit/0c60a26a43e7c0fb7e85ad0e6565d824b8c13f6a)), closes [#454](https://github.com/pfarr-tools/pfarrplaner/issues/454)
+* **deps:** Sicherheitslücke in minimatch schließen. ([4649fdb](https://github.com/pfarr-tools/pfarrplaner/commit/4649fdbe19fd05751e331a6bd533e6cd530928ed))
+
 ### [2026.26.1](https://github.com/pfarr-tools/pfarrplaner/compare/v2026.26.0...v2026.26.1) (2026-12-29)
 
 
