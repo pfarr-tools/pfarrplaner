@@ -21,6 +21,33 @@ Dieses Kapitel beschreibt die aktuell sichtbaren API-Routen aus `routes/api/*.ph
 |---|---|---|---|
 | `GET` | `/api/health` | öffentlich | einfacher Health-Check für Anwendung und Datenbank |
 
+## CalDAV und iCalendar
+
+CalDAV liegt nicht unter `/api`, sondern unter `/dav/`. Die Endpunkte sind
+schreibgeschützt und für die Synchronisation durch Clients wie Outlook CalDav
+Synchronizer vorgesehen.
+
+| Methode | Pfad | Schutz | Zweck |
+|---|---|---|---|
+| `PROPFIND` | `/dav/` | HTTP Basic: E-Mail + persönliches Sanctum-Token | DAV-Discovery, `current-user-principal` und `calendar-home-set` |
+| `PROPFIND` | `/dav/principals/{email}/` | HTTP Basic: E-Mail + persönliches Sanctum-Token | eigener Principal und Kalender-Home |
+| `PROPFIND` | `/dav/calendars/{email}/` | HTTP Basic: E-Mail + persönliches Sanctum-Token | eigene Kalenderliste |
+| `PROPFIND` | `/dav/calendars/{email}/{slug}/` | HTTP Basic: E-Mail + persönliches Sanctum-Token | Kalender-Eigenschaften, Depth 0/1 |
+| `REPORT` | `/dav/calendars/{email}/{slug}/` | HTTP Basic: E-Mail + persönliches Sanctum-Token | `calendar-query`, `calendar-multiget`, `sync-collection` |
+| `GET`/`HEAD` | `/dav/calendars/{email}/{slug}/{objekt}.ics` | HTTP Basic: E-Mail + persönliches Sanctum-Token | einzelner iCalendar-Termin |
+| `OPTIONS` | `/dav/` und Kalenderpfade | HTTP Basic | `Allow`- und `DAV`-Header |
+| `GET` | `/.well-known/caldav` | öffentlich | Weiterleitung auf `/dav/` |
+
+Fehlende, falsche, widerrufene oder fremde Zugangsdaten liefern HTTP 401 mit
+`WWW-Authenticate: Basic realm="<APP_NAME> DAV"`; fremde oder unbekannte
+Kalender liefern 404/403 als DAV-XML. Ungültige DAV-XML-Anfragen antworten mit
+400 und einem DAV-Fehler statt HTTP 200. Kalenderdaten sind nur lesbar; Termine
+bleiben über die gewohnten iCalendar-UIDs und `.ics`-URIs kompatibel.
+
+iCalendar-Feeds bleiben unter `/ical/...` und authentifizieren über den Token
+im Link. Details zur Authentifizierung stehen im Kapitel
+[API-Authentifizierung](api-authentifizierung.md).
+
 ## Kalender und Veranstaltungen
 
 | Methode | Pfad | Schutz | Zweck |

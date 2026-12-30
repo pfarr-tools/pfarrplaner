@@ -45,6 +45,38 @@ unverändert. Persönliche Tokens lassen sich im Tokenbereich widerrufen. Der
 Kalenderfeed-Token ist auf den Feed beschränkt und wird von der allgemeinen
 JSON-API abgewiesen.
 
+## CalDAV und iCalendar-Feeds
+
+CalDAV unter `/dav/` verwendet eine eigene HTTP-Basic-Anmeldung: Als
+Benutzername dient die E-Mail-Adresse eines offiziellen Kontos mit mindestens
+einer Kalenderverbindung, als Passwort ein persönliches Sanctum-Token oder ein
+im Übergangsfenster noch gültiger Legacy-API-Token. Kontopasswörter werden an
+der HTTP-Grenze mit HTTP 401 und einer `Basic`-Challenge abgelehnt. Die
+Prüfung erfolgt sowohl in `AuthenticateDavApiToken` als auch im SabreDAV
+`AuthBackend`, das den DAV-Principal aus derselben E-Mail-Adresse ableitet.
+
+Die DAV-Routen sind von Web-Sitzung, Cookies, CSRF und Inertia-Middleware
+befreit. Sie setzen keine Session- oder XSRF-Cookies, und der authentifizierte
+Benutzer wird pro Request gesetzt, ohne eine Web-Sitzung zu schreiben. SabreDAV
+erhält den Laravel-Request über `SabreHttpBridge` explizit als Sabre-Request
+(Methode, Request-Target mit Query, Header, Body, HTTP-Version) und liefert die
+Antwort als echte Symfony/Laravel-Response zurück; Status, mehrwertige Header
+und XML-/iCalendar-Body werden unverändert übernommen. Dadurch werden weder
+PHP-Superglobals noch direkte `header()`-/`echo()`-Ausgaben verwendet, was die
+Nutzung unter Octane/Swoole mit langlebigen Workern absichert.
+
+Jeder DAV-Benutzer sieht ausschließlich seinen eigenen Principal, seine eigene
+Calendar-Home und seine eigenen Kalenderverbindungen. Fremde Kalenderpfade und
+Objekt-URIs liefern sichere 403-/404-DAV-Antworten. `PROPFIND` mit Depth 0/1,
+`calendar-query`, `calendar-multiget`, `sync-collection`, `GET` auf `.ics`,
+`OPTIONS` und die Weiterleitung von `/.well-known/caldav` auf `/dav/` werden
+unterstützt.
+
+iCalendar-Abonnements und Exportlinks (`/ical/...`) bleiben getrennt von
+CalDAV: Dort steckt der persönliche Zugangsschlüssel im Link. Beide Wege
+akzeptieren keine abgelaufenen Legacy-Tokens; widerrufene persönliche Tokens
+sperren den Zugang sofort.
+
 ## Allgemeine Ratenbegrenzung
 
 Zusätzlich zu den gezielten Limits der Anmelde-, Passkey- und Feedback-Routen
@@ -154,6 +186,11 @@ und TOTP-Ablauf wie ein per E-Mail versendeter Link.
   Zugangsdaten-Spalte sofort und gibt ein persönliches Sanctum-Token aus.
 - Ein Token im Query-String wird nicht akzeptiert; die Umstellung muss immer
   über den Bearer-Header erfolgen.
+- CalDAV-Clients verwenden HTTP Basic mit E-Mail-Adresse plus persönlichem
+  Sanctum-Token; iCalendar-Clients verwenden den einmalig erzeugten Feed-Link.
+  Vorgeschaltete Proxys müssen den `Authorization`-Header unverändert
+  weiterreichen und dürfen für `/dav/*` keine konkurrierende eigene
+  Basic-Authentifizierung erzwingen.
 - Vor dem Einsatz sind Route, Controller, erwartete Rechte und Datenumfang zu prüfen.
 - Für dokumentierte Schnittstellen sollte zusätzlich die generierte OpenAPI-Spezifikation bereitgestellt werden.
 

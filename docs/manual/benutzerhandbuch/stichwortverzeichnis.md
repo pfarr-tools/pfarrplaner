@@ -54,6 +54,7 @@ Dieses Stichwortverzeichnis hilft, einzelne Funktionen schnell zu finden. Die Be
 ## K
 
 - **Kalender**: [Kalender](kalender.md)
+- **CalDAV**: [Persönliche Einstellungen](einstellungen.md)
 - **Kalenderverbindung**: [Persönliche Einstellungen](einstellungen.md)
 - **Kasualien**: [Kasualien](kasualien.md), [Startseite](startseite.md)
 - **Kennzeichnungen**: [Veranstaltungen und Gottesdienste](veranstaltungen.md)

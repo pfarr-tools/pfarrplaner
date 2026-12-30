@@ -131,11 +131,18 @@ Wählen Sie vor allem die Informationen, die Sie nach dem Anmelden sofort brauch
 
 Sie können externe Kalender mit Pfarrplaner verbinden. Für Outlook weist Pfarrplaner auf das Add-in **Outlook CalDav Synchronizer** hin.
 
-Für einen Kalenderlink klicken Sie auf der Outlook-Verbindungsseite auf
-**Kalenderlink erzeugen**. Der Link enthält einen persönlichen Zugangsschlüssel
-und wird nur einmal vollständig angezeigt. Behandeln Sie ihn wie ein Passwort;
-bei Bedarf können Sie ihn in der Tokenverwaltung widerrufen und einen neuen
-Kalenderlink erzeugen.
+Für die **CalDAV-Synchronisation** verwenden Sie als Benutzername die
+E-Mail-Adresse Ihres Kontos und als Passwort ein **persönliches Sanctum-Token**.
+Ein normales Kontopasswort wird nicht akzeptiert. Das Token legen Sie in der
+Tokenverwaltung unter **Benutzername → Tokens verwalten** an; es wird nur einmal
+angezeigt. Behandeln Sie es wie ein Passwort und widerrufen Sie es dort, wenn
+es abhandengekommen ist.
+
+Für einen **Kalenderlink (iCalendar-Feed)** klicken Sie auf der
+Outlook-Verbindungsseite auf **Kalenderlink erzeugen**. Der Link enthält einen
+persönlichen Zugangsschlüssel und wird nur einmal vollständig angezeigt.
+Behandeln Sie ihn wie ein Passwort; bei Bedarf können Sie ihn in der
+Tokenverwaltung widerrufen und einen neuen Kalenderlink erzeugen.
 
 1. Öffnen Sie den Reiter **Verbundene Kalender**.
 2. Klicken Sie auf **Neue Verbindung anlegen**, falls diese Funktion in Ihrer Installation freigeschaltet ist.

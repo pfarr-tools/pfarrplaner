@@ -44,6 +44,10 @@
             >.
             <a href="/docs/Eine%20Kalenderverbindung%20mit%20Outlook%20einrichten.pdf">Hier</a>
             findest du eine Anleitung zum Einrichten der Verbindung in Outlook.
+            <p class="mb-0">
+                Für die CalDAV-Anmeldung verwendest du deine E-Mail-Adresse und ein persönliches
+                Token aus der <a :href="route('tokens.index')">Tokenverwaltung</a> als Passwort.
+            </p>
         </div>
         <div class="mb-2">
             <inertia-link

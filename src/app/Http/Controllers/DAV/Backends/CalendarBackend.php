@@ -30,7 +30,6 @@
 
 namespace App\Http\Controllers\DAV\Backends;
 
-use App\DAV\DAVCalendarItem;
 use App\Models\Calendar\External\CalendarConnection;
 use App\Models\People\User;
 use Illuminate\Support\Str;
@@ -134,14 +133,56 @@ class CalendarBackend extends AbstractBackend implements SyncSupport
      *
      * @param  mixed  $calendarId  Identifier of the containing calendar.
      * @param  string  $objectUri  Basename of the requested calendar object.
-     * @return array<string, mixed> Calendar object data including its iCalendar payload.
+     * @return array<string, mixed>|null Calendar object data including its iCalendar payload.
      */
-    public function getCalendarObject($calendarId, $objectUri): array
+    public function getCalendarObject($calendarId, $objectUri): ?array
     {
-        $item = DAVCalendarItem::fromUri($objectUri);
-        abort_unless($item !== null, 404);
+        $requestedUri = is_string($objectUri) ? $objectUri : '';
+        foreach ($this->getCalendarObjects($calendarId) as $object) {
+            if ($this->objectUri($object) === $requestedUri) {
+                return $object;
+            }
+        }
 
-        return $item->toCalendarObject();
+        return null;
+    }
+
+    /**
+     * Return the requested calendar objects that belong to the given calendar.
+     *
+     * @param  mixed  $calendarId  Identifier of the containing calendar.
+     * @param  list<string>  $uris  Basenames of the requested calendar objects.
+     * @return list<array<string, mixed>> Matching calendar objects in the calendar.
+     */
+    public function getMultipleCalendarObjects($calendarId, array $uris): array
+    {
+        $wanted = [];
+        foreach ($uris as $uri) {
+            if (is_string($uri)) {
+                $wanted[$uri] = true;
+            }
+        }
+        $objects = [];
+        foreach ($this->getCalendarObjects($calendarId) as $object) {
+            if (isset($wanted[$this->objectUri($object)])) {
+                $objects[] = $object;
+            }
+        }
+
+        return $objects;
+    }
+
+    /**
+     * Liefert die Objekt-URI aus einem Sabre-Kalenderobjekt.
+     *
+     * @param  array<string, mixed>  $object  Kalenderobjekt aus dem Backend.
+     * @return string Objekt-URI oder leerer Text, wenn keine Zeichenkette vorliegt.
+     */
+    private function objectUri(array $object): string
+    {
+        $uri = $object['uri'] ?? null;
+
+        return is_string($uri) ? $uri : '';
     }
 
     /**

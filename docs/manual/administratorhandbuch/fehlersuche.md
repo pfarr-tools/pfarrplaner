@@ -61,6 +61,33 @@ Fehlern im Anwendungslog nach der passenden Fehlerreferenz.
 
 ---
 
+### CalDAV-Synchronisation schlägt fehl
+
+Prüfen Sie bei CalDAV-Problemen (zum Beispiel Outlook CalDav Synchronizer)
+zuerst die Zugangsdaten und den vorgeschalteten Proxy:
+
+- Als Benutzername dient die vollständige E-Mail-Adresse des offiziellen
+  Kalenderkontos, als Passwort ein **persönliches Token** aus dem Tokenbereich
+  des Kontos. Ein normales Kontopasswort oder ein abgelaufenes Legacy-Token
+  liefert HTTP 401.
+- Die URL muss unter `/dav/` liegen; `/.well-known/caldav` leitet auf `/dav/`
+  weiter.
+- Der Reverse Proxy muss den `Authorization`-Header weiterreichen und darf für
+  `/dav/*` keine eigene zusätzliche Basic-Authentifizierung erzwingen. Ein
+  fremder Realm wie `restricted` statt `Pfarrplaner DAV` deutet auf eine solche
+  Proxy-Regel hin.
+- DAV-Antworten setzen keine Session- oder XSRF-Cookies. Ein `d:error` mit
+  `LogicException` oder ein HTML-Login-/Fehlerpaket in einer DAV-Antwort auf
+  einem älteren Image zeigt an, dass die alte SAPI-Ausgabe noch aktiv ist;
+  aktualisieren Sie in diesem Fall auf ein Release mit der expliziten
+  Laravel-Response-Brücke.
+- Für den Funktionstest genügt ein `PROPFIND` mit `Depth: 0` auf `/dav/` und
+  auf den eigenen Kalenderpfad: Erwartet wird HTTP 207 mit
+  `Content-Type: application/xml`, korrekten `href`-Werten und ohne
+  `d:error`. Ein `GET` auf eine `.ics`-URI muss HTTP 200 mit `text/calendar`
+  und `BEGIN:VCALENDAR` liefern. Verwenden Sie ausschließlich Testkonten und
+  Testtoken und protokollieren Sie keine Zugangsdaten.
+
 ### Debug- oder Entwicklerseiten sind erreichbar
 
 Prüfen Sie:

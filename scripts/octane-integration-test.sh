@@ -169,17 +169,39 @@ seed = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
 token_a = seed.get("token_a")
 token_b = seed.get("token_b")
 database = seed.get("database")
+required_caldav_keys = (
+    "email_a",
+    "email_b",
+    "calendar_path_a",
+    "calendar_path_b",
+    "calendar_item_path_a",
+    "calendar_item_path_b",
+    "calendar_item_uri_a",
+    "calendar_item_uri_b",
+)
 if not isinstance(token_a, str) or not token_a:
     raise SystemExit("Seed enthält keinen Token für Benutzer A.")
 if not isinstance(token_b, str) or not token_b:
     raise SystemExit("Seed enthält keinen Token für Benutzer B.")
 if token_a == token_b:
     raise SystemExit("Die beiden Test-Tokens sind identisch.")
+for key in required_caldav_keys:
+    value = seed.get(key)
+    if not isinstance(value, str) or not value:
+        raise SystemExit(f"Seed enthält keinen gültigen CalDAV-Wert für {key}.")
+if seed["calendar_path_a"] == seed["calendar_path_b"]:
+    raise SystemExit("Die beiden Testkalender verwenden denselben Pfad.")
+if seed["calendar_item_path_a"] == seed["calendar_item_path_b"]:
+    raise SystemExit("Die beiden Testkalender verwenden dasselbe Objekt.")
+if not seed["calendar_path_a"].startswith("/dav/") or not seed["calendar_path_b"].startswith("/dav/"):
+    raise SystemExit("Die Testkalender liegen nicht unter /dav/.")
 if database != "pfarrplaner_octane_test":
     raise SystemExit(f"Der Seed schrieb in eine unerwartete Datenbank: {database!r}")
 with open(sys.argv[2], "a", encoding="utf-8") as handle:
     handle.write(f"OCTANE_TOKEN_A={token_a}\n")
     handle.write(f"OCTANE_TOKEN_B={token_b}\n")
+    for key in required_caldav_keys:
+        handle.write(f"OCTANE_{key.upper()}={seed[key]}\n")
 PY
 chmod 600 "$COMPOSE_ENV"
 

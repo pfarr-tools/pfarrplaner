@@ -69,7 +69,7 @@ class AuthBackend extends AbstractBasic
             || $user->two_factor_recovery_required_at !== null) {
             return false;
         }
-        Auth::login($user);
+        Auth::guard()->setUser($user);
 
         return true;
     }

@@ -31,6 +31,7 @@
 namespace App\Http\Controllers\DAV\Backends;
 
 use App\Models\People\User;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
 use Sabre\DAV\PropPatch;
 use Sabre\DAV\Server;
@@ -52,23 +53,27 @@ class PrincipalBackend implements BackendInterface
     public const PRINCIPAL_PREFIX = 'principals/';
 
     /**
-     * List all principals that have calendar connections.
+     * List the authenticated user's principal when the account has calendar connections.
      *
-     * @return list<array{uri: string, ...}> Principals in Sabre's principal backend format.
+     * Other calendar accounts are intentionally not exposed by discovery or
+     * direct path lookups, so DAV clients cannot enumerate or address foreign
+     * calendar homes.
+     *
+     * @return list<array{uri: string, ...}> Principal in Sabre's principal backend format.
      */
     public function getPrincipals(): array
     {
-        $principals = [];
-        foreach (User::whereHas('calendarConnections')->get() as $user) {
-            $principals[] = [
-                'uri' => static::PRINCIPAL_PREFIX.($user->email ?? ''),
-                '{DAV:}displayname' => $user->fullName(),
-                '{'.Server::NS_SABREDAV.'}email-address' => $user->email,
-                'read-only' => true,
-            ];
+        $user = Auth::user();
+        if (! $user instanceof User || ! $user->calendarConnections()->exists()) {
+            return [];
         }
 
-        return $principals;
+        return [[
+            'uri' => static::PRINCIPAL_PREFIX.($user->email ?? ''),
+            '{DAV:}displayname' => $user->fullName(),
+            '{'.Server::NS_SABREDAV.'}email-address' => $user->email,
+            'read-only' => true,
+        ]];
     }
 
     /**

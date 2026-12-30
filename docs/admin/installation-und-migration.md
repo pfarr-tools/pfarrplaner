@@ -966,6 +966,41 @@ Ein Rollback besteht aus dem vorherigen Image plus verifiziertem
 Datenbank-Restore; ein Image-Rollback allein stellt die zwischenzeitlich
 ausgestellten persönlichen Tokens nicht zurück.
 
+#### CalDAV und iCalendar-Feeds im Betrieb
+
+CalDAV-Clients melden sich unter `/dav/` per HTTP Basic mit der E-Mail-Adresse
+des offiziellen Kalenderkontos und einem persönlichen Sanctum-Token als
+Passwort an. Kontopasswörter werden nicht akzeptiert. Bestehende Legacy-Tokens
+bleiben bis zum Ablauf der Gnadenfrist gemäß den Regeln der Tokenrotation
+gültig; DAV-Clients sollten rechtzeitig auf ein persönliches Token aus dem
+Tokenbereich umgestellt werden. iCalendar-Feeds enthalten ihren eigenen
+persönlichen Token direkt im Link.
+
+Für den vorgeschalteten Reverse Proxy gilt:
+
+- Der `Authorization`-Header muss unverändert bis zur Anwendung
+  durchgereicht werden; Header-Whitelists oder Rewrite-Regeln dürfen ihn nicht
+  entfernen.
+- Auf `/dav/*` und `/.well-known/caldav` darf keine zusätzliche konkurrierende
+  `basic_auth`-Regel im Proxy liegen. Eine solche Regel würde das von
+  CalDAV-Clients gesendete E-Mail-plus-Token-Paar abweisen oder doppelt
+  abfragen, bevor die Anwendung ihre eigene Prüfung mit `Basic realm="… DAV"`
+  ausführen kann.
+- DAV-Anfragen erhalten keine Web-Sitzung und keine Session- oder
+  XSRF-Cookies. Die Anwendung identifiziert jeden Request ausschließlich über
+  die DAV-Basic-Zugangsdaten; das gilt auch unter Octane/Swoole mit
+  langlebigen Workern.
+- Nach einem Update prüft ein Smoke-Test mit einem normalen persönlichen
+  Testtoken, dass `PROPFIND` auf `/dav/` und den eigenen Kalender HTTP 207 mit
+  DAV-XML liefert, `GET` eines Termins HTTP 200 mit `text/calendar` liefert und
+  ungültige Zugangsdaten HTTP 401 mit `WWW-Authenticate` erhalten. Echte
+  Zugangsdaten und personenbezogene Daten gehören nicht in Tickets, Logs oder
+  Testartefakte.
+
+Die Anwendung liefert für DAV-Anfragen Status, Header und XML-/iCalendar-Body
+über eine explizite Symfony/Laravel-Response aus, sodass weder Octane/Swoole
+noch klassisches PHP-FPM direkte SAPI-Ausgaben von SabreDAV erhalten.
+
 #### Allgemeine Ratenbegrenzung für Web- und API-Endpunkte
 
 Zusätzlich zu den bereits vorhandenen Limits für Anmeldung, Passkeys,

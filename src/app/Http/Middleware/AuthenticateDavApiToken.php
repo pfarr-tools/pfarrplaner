@@ -38,7 +38,7 @@ class AuthenticateDavApiToken
                 ->header('WWW-Authenticate', 'Basic realm="'.(is_string($appName) ? $appName : '').' DAV"');
         }
 
-        Auth::login($user);
+        Auth::guard()->setUser($user);
 
         /** @var Response $response */
         $response = $next($request);
