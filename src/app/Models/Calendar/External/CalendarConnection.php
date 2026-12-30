@@ -55,6 +55,21 @@ class CalendarConnection extends Model
 
     public const CONNECTION_TYPE_ALL = 2;
 
+    /**
+     * Relationen, die für die Erzeugung von CalDAV-Einträgen benötigt werden.
+     *
+     * @var list<string>
+     */
+    private const CALENDAR_ITEM_SERVICE_RELATIONS = [
+        'location',
+        'weddings',
+        'funerals',
+        'baptisms',
+        'weddings.service.location',
+        'funerals.service.location',
+        'baptisms.service.location',
+    ];
+
     protected $fillable = [
         'user_id',
         'title',
@@ -100,11 +115,15 @@ class CalendarConnection extends Model
      * Get all services for a city that should be synced in a full sync
      *
      * @param  bool  $countOnly  Return a count instead of models.
+     * @param  bool  $withCalendarItemRelations  Load relations required for CalDAV item generation.
      * @return ($countOnly is true ? int : Collection<int, Service>)
      */
-    public function getSyncableServicesForCity(City $city, $countOnly = false)
+    public function getSyncableServicesForCity(City $city, $countOnly = false, bool $withCalendarItemRelations = false)
     {
         $cityServices = Service::setEagerLoads([])->with([])->startingFrom(Carbon::now()->subMonths(12));
+        if ($withCalendarItemRelations) {
+            $cityServices->with(self::CALENDAR_ITEM_SERVICE_RELATIONS);
+        }
         switch ($city->pivot->connection_type) {
             case 0:
                 return $countOnly ? 0 : new Collection;
@@ -130,19 +149,20 @@ class CalendarConnection extends Model
     /**
      * Get all services to be synced
      *
+     * @param  bool  $withCalendarItemRelations  Load relations required for CalDAV item generation.
      * @return Collection<int, Service>
      */
-    public function getSyncableServices(): Collection
+    public function getSyncableServices(bool $withCalendarItemRelations = false): Collection
     {
         /** @var Collection<int, Service> $services */
         $services = collect();
         foreach ($this->cities as $city) {
             /** @var Collection<int, Service> $cityServices */
-            $cityServices = $this->getSyncableServicesForCity($city);
+            $cityServices = $this->getSyncableServicesForCity($city, false, $withCalendarItemRelations);
             $services = $services->merge($cityServices);
         }
 
-        return $services;
+        return $services->unique('id')->values();
     }
 
     /**
@@ -172,6 +192,12 @@ class CalendarConnection extends Model
 
         foreach ($this->getSyncableAbsences() as $absence) {
             try {
+                $absence->loadMissing([
+                    'user',
+                    'replacements.users',
+                    'replacements.pool',
+                    'attachments',
+                ]);
                 foreach ($absence->getCalendarItems(false, false) as $item) {
                     $items[] = $item;
                 }
@@ -179,7 +205,7 @@ class CalendarConnection extends Model
             }
         }
 
-        foreach ($this->getSyncableServices() as $service) {
+        foreach ($this->getSyncableServices(true) as $service) {
             try {
                 foreach (
                     $service->getCalendarItems(

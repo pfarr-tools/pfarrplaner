@@ -2,11 +2,13 @@
 
 namespace Tests\Feature;
 
+use App\DAV\DAVCalendarItem;
 use App\Http\Controllers\DAV\Support\SabreHttpBridge;
 use App\Http\Middleware\Support\LegacyApiTokenRotation;
 use App\Models\Calendar\External\CalendarConnection;
 use App\Models\People\User;
 use App\Models\Places\City;
+use App\Models\Rites\Baptism;
 use App\Models\Service;
 use DOMDocument;
 use DOMXPath;
@@ -236,6 +238,98 @@ XML;
         $response = $this->davRequest('PROPFIND', '/dav/', $user, $token, '', ['Depth' => '0']);
         $response->assertUnauthorized();
         self::assertStringContainsString('Pfarrplaner DAV', (string) $response->headers->get('WWW-Authenticate'));
+    }
+
+    /** Strict Eloquent mode must not drop calendar entries or duplicate shared services. */
+    public function test_calendar_collection_contains_all_services_and_related_rites(): void
+    {
+        $cityA = City::factory()->create(['name' => 'Gemeinde A']);
+        $cityB = City::factory()->create(['name' => 'Gemeinde B']);
+        $user = User::factory()->create([
+            'email' => 'multi@example.test',
+            'is_official_user' => true,
+        ]);
+        $user->cities()->attach([
+            $cityA->id => ['permission' => 'r'],
+            $cityB->id => ['permission' => 'r'],
+        ]);
+        $token = $user->createToken('CalDAV-Multi')->plainTextToken;
+        $connection = CalendarConnection::factory()->create([
+            'user_id' => $user->getKey(),
+            'title' => 'Mehrere Einträge',
+            'include_hidden' => true,
+            'include_alternate' => true,
+            'include_vacations' => false,
+            'include_rite_anniversaries' => true,
+        ]);
+        $connection->cities()->attach([
+            $cityA->id => ['connection_type' => CalendarConnection::CONNECTION_TYPE_OWN],
+            $cityB->id => ['connection_type' => CalendarConnection::CONNECTION_TYPE_OWN],
+        ]);
+
+        $serviceDate = now()->addDay()->setTime(10, 0);
+        $serviceA = Service::factory()->create(['city_id' => $cityA->id, 'date' => $serviceDate]);
+        $serviceB = Service::factory()->create(['city_id' => $cityB->id, 'date' => $serviceDate]);
+        $sharedService = Service::factory()->create(['city_id' => $cityA->id, 'date' => $serviceDate]);
+        $sharedService->relatedCities()->attach($cityB->id);
+        $unrelatedService = Service::factory()->create(['city_id' => $cityA->id, 'date' => $serviceDate]);
+        foreach ([$serviceA, $serviceB, $sharedService] as $service) {
+            $service->participants()->attach($user->getKey(), ['category' => 'P']);
+        }
+        $baptism = Baptism::factory()->create([
+            'city_id' => $cityA->id,
+            'service_id' => $serviceA->id,
+        ]);
+
+        $connection = $connection->fresh();
+        self::assertInstanceOf(CalendarConnection::class, $connection);
+        self::assertSame(3, $connection->getSyncableServices()->count());
+
+        $items = $connection->getCalendarItems();
+        $uris = array_map(
+            static function (DAVCalendarItem $item): string {
+                $object = $item->toCalendarObject();
+                $uri = $object['uri'] ?? null;
+                self::assertIsString($uri);
+
+                return $uri;
+            },
+            $items
+        );
+
+        self::assertCount(5, $items);
+        self::assertCount(5, array_unique($uris));
+        $serviceAId = $serviceA->getKey();
+        $serviceBId = $serviceB->getKey();
+        $sharedServiceId = $sharedService->getKey();
+        $unrelatedServiceId = $unrelatedService->getKey();
+        $baptismId = $baptism->getKey();
+        self::assertIsInt($serviceAId);
+        self::assertIsInt($serviceBId);
+        self::assertIsInt($sharedServiceId);
+        self::assertIsInt($unrelatedServiceId);
+        self::assertIsInt($baptismId);
+        self::assertContains('App-Models-Service--'.$serviceAId.'.ics', $uris);
+        self::assertContains('App-Models-Service--'.$serviceBId.'.ics', $uris);
+        self::assertContains('App-Models-Service--'.$sharedServiceId.'.ics', $uris);
+        self::assertNotContains('App-Models-Service--'.$unrelatedServiceId.'.ics', $uris);
+        self::assertContains('App-Models-Rites-Baptism--'.$baptismId.'--prep.ics', $uris);
+        self::assertContains('App-Models-Rites-Baptism--'.$baptismId.'--anniv.ics', $uris);
+
+        $response = $this->davRequest(
+            'PROPFIND',
+            $this->calendarPath($connection),
+            $user,
+            $token,
+            '',
+            ['Depth' => '1']
+        );
+        $response->assertStatus(207);
+        $this->assertNoDavError($response);
+        $body = (string) $response->getContent();
+        foreach ($uris as $uri) {
+            self::assertStringContainsString($uri, $body);
+        }
     }
 
     /** Alternating users in one application instance never leak calendar identities or data. */
