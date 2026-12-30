@@ -83,6 +83,12 @@ Bei Sitzungen, die Sie nicht kennen oder nicht mehr verwenden, wählen Sie **Bee
 
 Eine Sitzung endet außerdem automatisch nach längerer Untätigkeit oder spätestens nach acht Stunden, auch wenn Sie sie zwischendurch benutzt haben. Gleichzeitig sind höchstens drei Sitzungen je Konto möglich; bei einer weiteren Anmeldung werden die ältesten Sitzungen beendet. Wenn Sie auf mehreren Geräten arbeiten, prüfen Sie die Liste gelegentlich.
 
+### API-Tokens
+
+Unter **API-Tokens** wählen Sie **Tokens verwalten**. Die Tokenverwaltung öffnet eine eigene Seite, auf der Sie Ihre persönlichen Zugangstokens sehen, neue Tokens anlegen und einzelne Tokens löschen (widerrufen) können.
+
+Ein Token wird nur direkt nach dem Anlegen einmal vollständig angezeigt. Kopieren Sie es dann an einen sicheren Ort; später lässt es sich nicht mehr anzeigen. Behandeln Sie Tokens wie Zugangsschlüssel und widerrufen Sie Tokens, die Sie nicht mehr benötigen oder die abhandengekommen sind. Persönliche Tokens werden zum Beispiel für die CalDAV-Anmeldung in Outlook oder für externe API-Clients verwendet.
+
 ### Bestätigung bei sicherheitsrelevanten Änderungen
 
 Beim Ändern der E-Mail-Adresse, beim Einrichten oder Entfernen eines Passkeys oder einer Authenticator-App prüft Pfarrplaner, ob Ihre Anmeldung noch frisch ist. Sind seit der Anmeldung mehr als zehn Minuten vergangen, erscheint eine Seite zur erneuten Bestätigung.
@@ -134,15 +140,16 @@ Sie können externe Kalender mit Pfarrplaner verbinden. Für Outlook weist Pfarr
 Für die **CalDAV-Synchronisation** verwenden Sie als Benutzername die
 E-Mail-Adresse Ihres Kontos und als Passwort ein **persönliches Sanctum-Token**.
 Ein normales Kontopasswort wird nicht akzeptiert. Das Token legen Sie in der
-Tokenverwaltung unter **Benutzername → Tokens verwalten** an; es wird nur einmal
-angezeigt. Behandeln Sie es wie ein Passwort und widerrufen Sie es dort, wenn
-es abhandengekommen ist.
+Tokenverwaltung unter **Einstellungen → Sicherheit → Tokens verwalten** an; es
+wird nur einmal angezeigt. Behandeln Sie es wie einen Zugangsschlüssel und
+widerrufen Sie es dort, wenn es abhandengekommen ist.
 
 Für einen **Kalenderlink (iCalendar-Feed)** klicken Sie auf der
 Outlook-Verbindungsseite auf **Kalenderlink erzeugen**. Der Link enthält einen
 persönlichen Zugangsschlüssel und wird nur einmal vollständig angezeigt.
-Behandeln Sie ihn wie ein Passwort; bei Bedarf können Sie ihn in der
-Tokenverwaltung widerrufen und einen neuen Kalenderlink erzeugen.
+Behandeln Sie ihn wie einen Zugangsschlüssel; bei Bedarf können Sie ihn in der
+Tokenverwaltung unter **Einstellungen → Sicherheit → Tokens verwalten**
+widerrufen und einen neuen Kalenderlink erzeugen.
 
 1. Öffnen Sie den Reiter **Verbundene Kalender**.
 2. Klicken Sie auf **Neue Verbindung anlegen**, falls diese Funktion in Ihrer Installation freigeschaltet ist.

@@ -121,6 +121,9 @@ Benutzer:innen sehen ihre Sitzungen unter **Profil → Sicherheit → Aktive
 Sitzungen**. Super-Administratoren erreichen die Sitzungen eines anderen
 Kontos über dessen Benutzerbearbeitung. Beim Widerruf werden nur Sitzungen der
 Datenbank entfernt; bereits ausgestellte API-Tokens bleiben davon unberührt.
+Persönliche API-Tokens verwalten Benutzer:innen im Profil unter **Sicherheit →
+API-Tokens** über **Tokens verwalten**. Die Tokenverwaltung bleibt unter
+`/user/tokens` erreichbar.
 
 Beim Logout entfernt die Anwendung clientseitig alle lokal gespeicherten
 Kasualienentwürfe, also die Autosaves unter `autosaves` im `localStorage`-Eintrag
@@ -952,8 +955,8 @@ Für den Betreiber sind folgende Schritte verbindlich:
    Fenster erhöhen das Risiko, dass noch nicht umgestellte Clients brechen.
 4. Externe Clients auf das Bearer-Token aus dem Rotations-Header umstellen.
    DAV-Clients, die keine Antwort-Header verarbeiten können, müssen ihr
-   Zugangsdaten vor Ablauf der Frist im Tokenbereich manuell auf ein
-   persönliches Sanctum-Token umstellen.
+   Zugangsdaten vor Ablauf der Frist im Tokenbereich des Profils (**Sicherheit →
+   Tokens verwalten**) manuell auf ein persönliches Sanctum-Token umstellen.
 5. Nach Ablauf der Frist prüfen, dass der Legacy-Wert mit HTTP 401 abgelehnt
    wird und persönliche Tokens weiterhin funktionieren. Erst danach darf
    `users.api_token` als dauerhaft nicht mehr genutzte Spalte betrachtet
@@ -973,8 +976,8 @@ des offiziellen Kalenderkontos und einem persönlichen Sanctum-Token als
 Passwort an. Kontopasswörter werden nicht akzeptiert. Bestehende Legacy-Tokens
 bleiben bis zum Ablauf der Gnadenfrist gemäß den Regeln der Tokenrotation
 gültig; DAV-Clients sollten rechtzeitig auf ein persönliches Token aus dem
-Tokenbereich umgestellt werden. iCalendar-Feeds enthalten ihren eigenen
-persönlichen Token direkt im Link.
+Tokenbereich des Profils (**Sicherheit → Tokens verwalten**) umgestellt werden.
+iCalendar-Feeds enthalten ihren eigenen persönlichen Token direkt im Link.
 
 Für den vorgeschalteten Reverse Proxy gilt:
 

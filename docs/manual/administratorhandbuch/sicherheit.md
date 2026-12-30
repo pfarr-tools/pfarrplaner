@@ -76,8 +76,8 @@ alle registrierten Passkeys widerrufen, das Web-Konto sperren oder das Konto
 entfernen. Eine Kontosperre verhindert neue Web-Anmeldungen und beendet den
 Zugriff über bestehende Web-Sitzungen. Sie ändert den separaten DAV-Zugang
 nicht. Für eine vollständige Entziehung des DAV-Zugangs muss das Konto entfernt
-werden; einzelne persönliche Tokens lassen sich jederzeit im Tokenbereich des
-Kontos widerrufen.
+werden; einzelne persönliche Tokens lassen sich jederzeit im Profil des Kontos
+unter **Sicherheit → Tokens verwalten** widerrufen.
 
 Im Abschnitt **Kontosicherheit** werden registrierte Passkeys mit ihrem Namen
 angezeigt. Super-Administratoren können einzelne Passkeys dort umbenennen oder

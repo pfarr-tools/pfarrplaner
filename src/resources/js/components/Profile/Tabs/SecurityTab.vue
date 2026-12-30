@@ -504,6 +504,23 @@
                 >Sitzungen anzeigen</a
             >
         </section>
+
+        <hr />
+        <section class="token-management">
+            <h3>API-Tokens</h3>
+            <p>
+                Persönliche API-Tokens ermöglichen externen Programmen, Kalender-Clients und
+                Skripten den Zugriff auf dein Konto. Ein Token wird nur einmal angezeigt. Behandle
+                es wie einen Zugangsschlüssel und widerrufe es, wenn es nicht mehr benötigt wird
+                oder abhandengekommen ist.
+            </p>
+            <a
+                class="btn btn-outline-secondary"
+                :href="tokensRoute"
+                data-testid="manage-tokens"
+                >Tokens verwalten</a
+            >
+        </section>
     </div>
 </template>
 
@@ -594,9 +611,21 @@ export default {
         recoveryCodesText() {
             return (this.setup?.recovery_codes || []).join('\n')
         },
-        /** URL der Sitzungsverwaltung für die angemeldete Person. */
+        /**
+         * URL der Sitzungsverwaltung für die angemeldete Person.
+         *
+         * @returns {string} Route zur Sitzungsverwaltung.
+         */
         sessionsRoute() {
             return window.route('user.sessions.index')
+        },
+        /**
+         * URL der persönlichen Tokenverwaltung.
+         *
+         * @returns {string} Route zur Tokenverwaltung.
+         */
+        tokensRoute() {
+            return window.route('tokens.index')
         },
     },
     methods: {

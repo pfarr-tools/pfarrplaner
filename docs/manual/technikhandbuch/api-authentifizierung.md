@@ -24,10 +24,11 @@ einmalig rotiert: Die Anwendung erzeugt ein persönliches Sanctum-Token namens
 `X-Rotated-Api-Token` im Klartext zurück. Der bisherige Bearer-Wert bleibt
 während der konfigurierten Gnadenfrist (`auth.api_token_rotation.grace_minutes`,
 Standard sieben Tage) weiterhin gültig und wird danach dauerhaft abgelehnt.
-Das rotierte Token oder ein im Tokenbereich erzeugtes Token funktioniert ab der
-Rotation sofort. Bereits gehashte Legacy-Werte werden ohne Kenntnis des
-Klartextwerts rotiert, weil die Anfrage den gesendeten Bearer-Wert mit dem
-gespeicherten SHA-256-Wert vergleicht.
+Das rotierte Token oder ein im Tokenbereich (Profil unter **Sicherheit →
+Tokens verwalten**) erzeugtes Token funktioniert ab der Rotation sofort.
+Bereits gehashte Legacy-Werte werden ohne Kenntnis des Klartextwerts rotiert,
+weil die Anfrage den gesendeten Bearer-Wert mit dem gespeicherten SHA-256-Wert
+vergleicht.
 
 Die Rotation ist über `auth.api_token_rotation.enabled` abschaltbar. Wird sie
 abgeschaltet, bleibt der Legacy-Guard unverändert aktiv; dies ist ausschließlich
@@ -38,9 +39,10 @@ Gnadenfrist im Tokenbereich manuell auf ein persönliches Sanctum-Token
 umgestellt werden.
 
 Neue Tokens werden ausschließlich im Tokenbereich einmalig im Klartext
-ausgegeben und danach gehasht gespeichert. Eine vorwärtsgerichtete
-Datenbankmigration hasht auch bisherige Klartextwerte, ohne den von
-Integrationen gesendeten Token zu ändern; bereits gehashte Werte bleiben
+ausgegeben und danach gehasht gespeichert. Der Tokenbereich ist über
+**Profil → Sicherheit → Tokens verwalten** unter `/user/tokens` erreichbar. Eine
+vorwärtsgerichtete Datenbankmigration hasht auch bisherige Klartextwerte, ohne
+den von Integrationen gesendeten Token zu ändern; bereits gehashte Werte bleiben
 unverändert. Persönliche Tokens lassen sich im Tokenbereich widerrufen. Der
 Kalenderfeed-Token ist auf den Feed beschränkt und wird von der allgemeinen
 JSON-API abgewiesen.

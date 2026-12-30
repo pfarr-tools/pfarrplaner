@@ -67,9 +67,9 @@ Prüfen Sie bei CalDAV-Problemen (zum Beispiel Outlook CalDav Synchronizer)
 zuerst die Zugangsdaten und den vorgeschalteten Proxy:
 
 - Als Benutzername dient die vollständige E-Mail-Adresse des offiziellen
-  Kalenderkontos, als Passwort ein **persönliches Token** aus dem Tokenbereich
-  des Kontos. Ein normales Kontopasswort oder ein abgelaufenes Legacy-Token
-  liefert HTTP 401.
+  Kalenderkontos, als Passwort ein **persönliches Token** aus dem Profil unter
+  **Sicherheit → Tokens verwalten**. Ein normales Kontopasswort oder ein
+  abgelaufenes Legacy-Token liefert HTTP 401.
 - Die URL muss unter `/dav/` liegen; `/.well-known/caldav` leitet auf `/dav/`
   weiter.
 - Der Reverse Proxy muss den `Authorization`-Header weiterreichen und darf für

@@ -28,6 +28,17 @@ const mountSecurityTab = (props = {}, mountOptions = {}) =>
     })
 
 describe('SecurityTab', () => {
+    it('links to the personal token management from the security tab', () => {
+        const wrapper = mountSecurityTab()
+        const link = wrapper.find('[data-testid="manage-tokens"]')
+
+        expect(wrapper.text()).toContain('API-Tokens')
+        expect(link.exists()).toBe(true)
+        expect(link.text()).toBe('Tokens verwalten')
+        expect(link.attributes('href')).toBe('/tokens.index')
+        expect(window.route).toHaveBeenCalledWith('tokens.index')
+    })
+
     it('contains no password controls, requirements, or copy', () => {
         const wrapper = mountSecurityTab({ twoFactorEnabled: true })
         const content = wrapper.text().toLocaleLowerCase('de')
