@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [2026.26.3](https://github.com/pfarr-tools/pfarrplaner/compare/v2026.26.2...v2026.26.3) (2026-12-30)
+
+
+### Bug Fixes
+
+* **caldav:** Teilnehmerabfragen bei der Kalendererzeugung bündeln. ([196e645](https://github.com/pfarr-tools/pfarrplaner/commit/196e645f84870ad13454dac54680f4dc3d6e8fd9)), closes [#457](https://github.com/pfarr-tools/pfarrplaner/issues/457)
+
 ### [2026.26.2](https://github.com/pfarr-tools/pfarrplaner/compare/v2026.26.1...v2026.26.2) (2026-12-30)
 
 
