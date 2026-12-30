@@ -87,6 +87,12 @@ zuerst die Zugangsdaten und den vorgeschalteten Proxy:
   `d:error`. Ein `GET` auf eine `.ics`-URI muss HTTP 200 mit `text/calendar`
   und `BEGIN:VCALENDAR` liefern. Verwenden Sie ausschließlich Testkonten und
   Testtoken und protokollieren Sie keine Zugangsdaten.
+- Ein HTTP 408 `Request Timeout` mit leerem Body nach rund 30 Sekunden stammt
+  vom Octane-Zeitlimit (`max_execution_time`), nicht vom Proxy. Die
+  Kalendereintragserzeugung lädt Teilnehmer- und Riten-Relationen seit dem
+  zugehörigen Release gebündelt; prüfen Sie, ob das aktuelle Image läuft. Bei
+  sehr großen Kalendern oder langsamer Datenbank kann `OCTANE_MAX_EXECUTION_TIME`
+  in `.env` erhöht und der Anwendungsdienst neu erstellt werden.
 
 ### Debug- oder Entwicklerseiten sind erreichbar
 

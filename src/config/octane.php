@@ -268,6 +268,6 @@ return class_exists('Laravel\\Octane\\Octane') ? [
     |
     */
 
-    'max_execution_time' => 30,
+    'max_execution_time' => (int) env('OCTANE_MAX_EXECUTION_TIME', 30),
 
 ] : [];

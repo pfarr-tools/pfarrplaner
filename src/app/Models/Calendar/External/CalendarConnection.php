@@ -62,12 +62,12 @@ class CalendarConnection extends Model
      */
     private const CALENDAR_ITEM_SERVICE_RELATIONS = [
         'location',
+        'pastors',
+        'organists',
+        'sacristans',
         'weddings',
         'funerals',
         'baptisms',
-        'weddings.service.location',
-        'funerals.service.location',
-        'baptisms.service.location',
     ];
 
     protected $fillable = [
@@ -123,6 +123,13 @@ class CalendarConnection extends Model
         $cityServices = Service::setEagerLoads([])->with([])->startingFrom(Carbon::now()->subMonths(12));
         if ($withCalendarItemRelations) {
             $cityServices->with(self::CALENDAR_ITEM_SERVICE_RELATIONS);
+            foreach (['weddings', 'funerals', 'baptisms'] as $ritesRelation) {
+                $cityServices->with([
+                    $ritesRelation.'.service' => static function (BelongsTo $relation): void {
+                        $relation->getQuery()->withoutEagerLoads()->with('location');
+                    },
+                ]);
+            }
         }
         switch ($city->pivot->connection_type) {
             case 0:

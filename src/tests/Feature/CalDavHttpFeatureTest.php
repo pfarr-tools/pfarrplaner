@@ -332,6 +332,57 @@ XML;
         }
     }
 
+    /** Calendar generation reuses eager-loaded participant relations without per-service queries. */
+    public function test_calendar_generation_does_not_query_participants_per_service(): void
+    {
+        $city = City::factory()->create(['name' => 'Gemeinde Abfragen']);
+        $user = User::factory()->create([
+            'email' => 'queries@example.test',
+            'is_official_user' => true,
+        ]);
+        $user->cities()->attach($city->id, ['permission' => 'r']);
+        $connection = CalendarConnection::factory()->create([
+            'user_id' => $user->getKey(),
+            'title' => 'Viele Termine',
+            'include_hidden' => true,
+            'include_alternate' => false,
+            'include_vacations' => false,
+            'include_rite_anniversaries' => false,
+        ]);
+        $connection->cities()->attach($city->id, [
+            'connection_type' => CalendarConnection::CONNECTION_TYPE_ALL,
+        ]);
+        $pastor = User::factory()->create();
+        $organist = User::factory()->create();
+        $sacristan = User::factory()->create();
+        for ($index = 0; $index < 6; $index++) {
+            $service = Service::factory()->create([
+                'city_id' => $city->id,
+                'date' => now()->addDays($index + 1)->setTime(10, 0),
+                'time' => '10:00',
+                'hidden' => false,
+            ]);
+            $service->participants()->attach($pastor->getKey(), ['category' => 'P']);
+            $service->participants()->attach($organist->getKey(), ['category' => 'O']);
+            $service->participants()->attach($sacristan->getKey(), ['category' => 'M']);
+        }
+
+        $freshConnection = $connection->fresh();
+        self::assertInstanceOf(CalendarConnection::class, $freshConnection);
+
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        $items = $freshConnection->getCalendarItems();
+        $queries = collect(DB::getQueryLog());
+        DB::disableQueryLog();
+
+        self::assertCount(6, $items);
+        $participantQueries = $queries->filter(
+            static fn (array $query): bool => str_contains((string) ($query['query'] ?? ''), 'service_user')
+        );
+        self::assertLessThanOrEqual(4, $participantQueries->count());
+    }
+
     /** Alternating users in one application instance never leak calendar identities or data. */
     public function test_alternating_caldav_users_do_not_leak_calendar_data(): void
     {

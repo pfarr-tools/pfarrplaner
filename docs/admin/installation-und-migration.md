@@ -1004,6 +1004,17 @@ Die Anwendung liefert für DAV-Anfragen Status, Header und XML-/iCalendar-Body
 über eine explizite Symfony/Laravel-Response aus, sodass weder Octane/Swoole
 noch klassisches PHP-FPM direkte SAPI-Ausgaben von SabreDAV erhalten.
 
+Für die DAV-Eintragserzeugung werden die benötigten Eloquent-Relationen
+(Gottesdienste inklusive Teilnehmergruppen, Orte und Riten-Beziehungen)
+gebündelt geladen. Pro Termin entstehen keine zusätzlichen Teilnehmerabfragen
+mehr. Antwortet ein `PROPFIND` oder `REPORT` dennoch nach etwa 30 Sekunden mit
+HTTP 408 und leerem Body, hat Octane den Request wegen seines Zeitlimits
+beendet. Standard sind 30 Sekunden; bei sehr großen Kalendern oder langsam
+antwortender Datenbank kann der Wert in `.env` über
+`OCTANE_MAX_EXECUTION_TIME` erhöht und der Anwendungsdienst neu erstellt werden
+(beispielsweise `./planer up -d --force-recreate app`). Höhere Werte binden
+Worker länger, deshalb vorher Datenbanklast, Logs und Kalendergröße prüfen.
+
 #### Allgemeine Ratenbegrenzung für Web- und API-Endpunkte
 
 Zusätzlich zu den bereits vorhandenen Limits für Anmeldung, Passkeys,

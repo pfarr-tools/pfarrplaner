@@ -912,6 +912,13 @@ class Service extends Model implements HasDAVCalendarItems
      */
     public function getOrganistsAttribute()
     {
+        if ($this->relationLoaded('organists')) {
+            /** @var \Illuminate\Database\Eloquent\Collection<int, User> $organists */
+            $organists = $this->getRelation('organists');
+
+            return $organists;
+        }
+
         return $this->organists()->get();
     }
 
@@ -932,6 +939,13 @@ class Service extends Model implements HasDAVCalendarItems
      */
     public function getOtherParticipantsAttribute()
     {
+        if ($this->relationLoaded('otherParticipants')) {
+            /** @var \Illuminate\Database\Eloquent\Collection<int, User> $participants */
+            $participants = $this->getRelation('otherParticipants');
+
+            return $participants;
+        }
+
         return $this->otherParticipants()->get();
     }
 
@@ -952,6 +966,13 @@ class Service extends Model implements HasDAVCalendarItems
      */
     public function getPastorsAttribute()
     {
+        if ($this->relationLoaded('pastors')) {
+            /** @var \Illuminate\Database\Eloquent\Collection<int, User> $pastors */
+            $pastors = $this->getRelation('pastors');
+
+            return $pastors;
+        }
+
         return $this->pastors()->get();
     }
 
@@ -1009,6 +1030,13 @@ class Service extends Model implements HasDAVCalendarItems
      */
     public function getSacristansAttribute()
     {
+        if ($this->relationLoaded('sacristans')) {
+            /** @var \Illuminate\Database\Eloquent\Collection<int, User> $sacristans */
+            $sacristans = $this->getRelation('sacristans');
+
+            return $sacristans;
+        }
+
         return $this->sacristans()->get();
     }
 

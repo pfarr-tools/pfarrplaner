@@ -43,6 +43,10 @@ Fehlende, falsche, widerrufene oder fremde Zugangsdaten liefern HTTP 401 mit
 Kalender liefern 404/403 als DAV-XML. Ungültige DAV-XML-Anfragen antworten mit
 400 und einem DAV-Fehler statt HTTP 200. Kalenderdaten sind nur lesbar; Termine
 bleiben über die gewohnten iCalendar-UIDs und `.ics`-URIs kompatibel.
+Die Erzeugung der Kalendereinträge lädt die benötigten Relationen gebündelt und
+vermeidet Teilnehmerabfragen pro Termin. Das Octane-Zeitlimit
+(`OCTANE_MAX_EXECUTION_TIME`, Standard 30 Sekunden) beendet überlange
+DAV-Anfragen mit HTTP 408.
 
 iCalendar-Feeds bleiben unter `/ical/...` und authentifizieren über den Token
 im Link. Details zur Authentifizierung stehen im Kapitel
