@@ -30,8 +30,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Calendar\Occurence;
-use App\Models\Scopes\ServicesOnlyScope;
+use App\Publications\StoryDisplayService;
 use Carbon\Carbon;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
@@ -49,35 +48,9 @@ class AdCentralController extends Controller
      *
      * @param  Request  $request  Current HTTP request.
      */
-    public function stories(Request $request): View
+    public function stories(Request $request, StoryDisplayService $stories): View
     {
-        $userId = null;
-        if ($request->user() === null) {
-            if ($request->has('user')) {
-                $userId = $request->input('user');
-            }
-        } else {
-            $userId = $request->user()->id;
-        }
-
-        $events = Occurence::with('service')
-            ->withoutGlobalScope(ServicesOnlyScope::class)
-            ->adRunningAt('story', Carbon::now())
-            ->get();
-
-        foreach ($events as $item) {
-            $service = $item->service;
-            if ($service === null) {
-                continue;
-            }
-            $adConfig = $service->adConfigs->firstWhere('slug', 'story');
-            if ($adConfig === null) {
-                continue;
-            }
-            // Das Attribut wird zur Laufzeit dynamisch am Modell ergänzt und im View genutzt.
-            /** @var Occurence&object{adStart: Carbon} $item */
-            $item->setAttribute('adStart', $item->start->copy()->subDays($adConfig->offset)->startOfDay());
-        }
+        $events = $stories->activeStories(Carbon::now());
 
         return view('adcentral.stories', compact('events'));
     }

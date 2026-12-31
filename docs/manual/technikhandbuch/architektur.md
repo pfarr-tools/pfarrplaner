@@ -655,8 +655,11 @@ und konfigurierte `PublicationAdapter` (`config/publications.php`).
 `LegacyAdConfigBridge` überführt bestehende `AdConfig`-Einträge in
 datensparsame `PublicationPayload`-Snapshots (ohne interne Bemerkungen oder
 Teilnehmerdaten), dedupliziert nach Konfigurationsstand und unterstützt die
-Rücknahme ganzer Konfigurationen. Bestehende `AdConfig`/`AdChannel`-Felder
-bleiben in der Übergangsphase kompatibel.
+Rücknahme ganzer Konfigurationen. Die Story-Anzeige nutzt `StoryDisplayService`,
+der aktive Vorkommen über `RecurrenceService` statt über direkte
+`Occurence`-Abfragen ermittelt und zurückgenommene Publikationen ausblendet.
+Bestehende `AdConfig`/`AdChannel`-Felder bleiben in der Übergangsphase
+kompatibel.
 
 ## Dokumentenpipeline
 
