@@ -383,6 +383,80 @@ XML;
         self::assertLessThanOrEqual(4, $participantQueries->count());
     }
 
+    /** calendar-query REPORT must generate calendar objects only once per request. */
+    public function test_calendar_query_report_reuses_generated_calendar_objects(): void
+    {
+        $city = City::factory()->create(['name' => 'Gemeinde REPORT']);
+        $user = User::factory()->create([
+            'email' => 'report@example.test',
+            'is_official_user' => true,
+        ]);
+        $user->cities()->attach($city->id, ['permission' => 'r']);
+        $token = $user->createToken('CalDAV-Report')->plainTextToken;
+        $connection = CalendarConnection::factory()->create([
+            'user_id' => $user->getKey(),
+            'title' => 'Report Kalender',
+            'include_hidden' => true,
+            'include_alternate' => false,
+            'include_vacations' => false,
+            'include_rite_anniversaries' => false,
+        ]);
+        $connection->cities()->attach($city->id, [
+            'connection_type' => CalendarConnection::CONNECTION_TYPE_ALL,
+        ]);
+        $services = [];
+        for ($index = 0; $index < 5; $index++) {
+            $services[] = Service::factory()->create([
+                'city_id' => $city->id,
+                'date' => now()->addDays($index + 1)->setTime(10, 0),
+                'time' => '10:00',
+                'hidden' => false,
+            ]);
+        }
+        $freshConnection = $connection->fresh();
+        self::assertInstanceOf(CalendarConnection::class, $freshConnection);
+        $reportBody = <<<'XML'
+<?xml version="1.0"?>
+<C:calendar-query xmlns:C="urn:ietf:params:xml:ns:caldav">
+    <D:prop xmlns:D="DAV:">
+        <D:getetag/>
+    </D:prop>
+    <C:filter>
+        <C:comp-filter name="VCALENDAR">
+            <C:comp-filter name="VEVENT">
+            </C:comp-filter>
+        </C:comp-filter>
+    </C:filter>
+</C:calendar-query>
+XML;
+
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        $response = $this->davRequest(
+            'REPORT',
+            $this->calendarPath($freshConnection),
+            $user,
+            $token,
+            $reportBody,
+            ['Depth' => '1', 'Content-Type' => 'application/xml']
+        );
+        $queries = collect(DB::getQueryLog());
+        DB::disableQueryLog();
+
+        $response->assertStatus(207);
+        $this->assertNoDavError($response);
+        $content = (string) $response->getContent();
+        $serviceQueries = $queries->filter(
+            static fn (array $query): bool => str_contains((string) ($query['query'] ?? ''), 'from `services`')
+        );
+        self::assertLessThanOrEqual(2, $serviceQueries->count());
+        foreach ($services as $service) {
+            $serviceId = $service->getKey();
+            self::assertIsInt($serviceId);
+            self::assertStringContainsString('App-Models-Service--'.$serviceId.'.ics', $content);
+        }
+    }
+
     /** Alternating users in one application instance never leak calendar identities or data. */
     public function test_alternating_caldav_users_do_not_leak_calendar_data(): void
     {

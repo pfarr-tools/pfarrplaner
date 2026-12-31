@@ -48,6 +48,17 @@ use Sabre\CalDAV\Xml\Property\SupportedCalendarComponentSet;
 class CalendarBackend extends AbstractBackend implements SyncSupport
 {
     /**
+     * Pro Request erzeugte Kalenderobjekte je Kalender-ID.
+     *
+     * SabreDAV ruft bei calendar-query nach calendarQuery() für jedes Ergebnis
+     * erneut getCalendarObject() auf. Ohne diesen Request-lokalen Cache würde
+     * jede dieser Abfragen den gesamten Kalender neu erzeugen.
+     *
+     * @var array<string, list<array<string, mixed>>>
+     */
+    private array $calendarObjects = [];
+
+    /**
      * Find the user identified by a DAV principal URI.
      *
      * @param  string  $principalUri  Principal URI whose e-mail address identifies the user.
@@ -117,6 +128,11 @@ class CalendarBackend extends AbstractBackend implements SyncSupport
      */
     public function getCalendarObjects($calendarId): array
     {
+        $cacheKey = is_int($calendarId) || is_string($calendarId) ? (string) $calendarId : '';
+        if (isset($this->calendarObjects[$cacheKey])) {
+            return $this->calendarObjects[$cacheKey];
+        }
+
         /** @var CalendarConnection $calendarConnection */
         $calendarConnection = CalendarConnection::findOrFail($calendarId);
 
@@ -125,7 +141,7 @@ class CalendarBackend extends AbstractBackend implements SyncSupport
             $objects[] = $item->toCalendarObject();
         }
 
-        return $objects;
+        return $this->calendarObjects[$cacheKey] = $objects;
     }
 
     /**
