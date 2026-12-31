@@ -629,6 +629,16 @@ Das Frontend nutzt Inertia. Viele Seiten werden also serverseitig als Inertia-Re
 
 Der Help-Button in der Topbar wird serverseitig mit einer Manual-Zuordnung versorgt und kann dadurch jetzt zwischen Benutzer- und Administratorhandbuch unterscheiden.
 
+Für die autorisierte Kalendereintrags-API existiert mit
+`resources/js/types/calendarEntries.d.ts` ein typisierter Datenvertrag und mit
+`resources/js/helpers/calendarEntriesApi.js` ein schlanker Client, der Filter
+kompakt serialisiert und die Antwortliste liefert. Die Kasualieneditoren
+verwenden die gemeinsamen Bausteine `helpers/riteAutoSave.js`,
+`components/RiteEditors/AutoSaveNotice.vue` und die Dimissoriale-Teilkomponente
+für Offline-Entwürfe, Wiederherstellung, Konflikt-/Fehleranzeige und
+Berechtigungsprüfungen; Vitest-Tests decken die Draft-Logik und die
+Editor-Integration ab.
+
 ## Publikationsschicht
 
 `App\Publications\PublicationService` trennt Freigabe, persistierten Status
