@@ -457,6 +457,21 @@ Die Entscheidung ist eine Werkzeugwahl, kein Verzicht auf die Prüfung: Alle
 dokumentierten Grenzen werden automatisiert überwacht, und neue Regeln werden
 im selben Test ergänzt.
 
+## Dokumentenpipeline und unveränderliche Artefakte
+
+`DocumentArtifact` und `DocumentArtifactService` speichern erzeugte Dokumente
+(UUID, Eigentümerbezug, Typ, MIME-Typ, Objektspeicherpfad, Größe, SHA-256 und
+Metadatensnapshot) über den konfigurierten Storage (MinIO) und nicht über
+direkte Dateipfade. Gespeicherte Artefakte sind unveränderlich: Das Modell
+verweigert Aktualisierungen und Löschungen; `verify()` und `read()` prüfen die
+Prüfsumme vor jedem Zugriff und lehnen manipulierte Inhalte ab. Aufbewahrung
+und Bereinigung erfolgen ausschließlich über einen separaten, protokollierten
+Prozess. Destination-/Renderer-spezifische Pipelines (PDF, DOCX, XLSX, ICS)
+können auf diesem Baustein aufsetzen; bestehende Offering-Settlement-Snapshots
+bleiben kompatibel und werden schrittweise überführt. Tests in
+`tests/Feature/DocumentArtifactFeatureTest.php` decken Speicherung, Checksumme,
+Snapshot, Manipulationserkennung und Unveränderlichkeit ab.
+
 ## Zentrale Domänen
 
 - **Gottesdienste und Veranstaltungen**: `Service`, Kalender, Mitwirkende, Werbung, Berichte
