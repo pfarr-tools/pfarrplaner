@@ -19,6 +19,7 @@ use App\Calendar\Data\CalendarQuery;
 use App\Calendar\Enums\CalendarEntryStatus;
 use App\Calendar\Enums\CalendarEntryVisibility;
 use App\Models\Calendar\CalendarEntry;
+use App\Models\Organization;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 
@@ -149,6 +150,20 @@ class CalendarQueryService
             $builder->whereHas('cities', static function (Builder $city) use ($query): void {
                 $city->whereIn('cities.id', $query->cityIds);
             });
+        }
+        if ($query->organizationIds !== null) {
+            $resolvedCityIds = Organization::query()
+                ->whereIn('id', $query->organizationIds)
+                ->whereNotNull('legacy_city_id')
+                ->pluck('legacy_city_id')
+                ->all();
+            if ($resolvedCityIds === []) {
+                $builder->whereRaw('1 = 0');
+            } else {
+                $builder->whereHas('cities', static function (Builder $city) use ($resolvedCityIds): void {
+                    $city->whereIn('cities.id', $resolvedCityIds);
+                });
+            }
         }
         if ($query->tagIds !== null) {
             $builder->whereHas('tags', static function (Builder $tag) use ($query): void {

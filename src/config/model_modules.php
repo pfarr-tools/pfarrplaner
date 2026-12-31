@@ -586,4 +586,10 @@ return [
             'icon' => 'mdi mdi-tag',
         ],
     ],
+    'organization' => [
+        'model' => \App\Models\Organization::class,
+    ],
+    'district' => [
+        'model' => \App\Models\District::class,
+    ],
 ];

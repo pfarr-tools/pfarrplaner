@@ -257,6 +257,30 @@ liefert ausschließlich die darstellbaren Einträge. Der Endpunkt ist durch
 `CalendarEntryApiFeatureTest` abgesichert und bildet die Grundlage für die
 schrittweise Umstellung bestehender Webkalender-Verbraucher.
 
+### Kalenderrelevante Organisation und Zuständigkeiten
+
+Die Schattenmodelle `organizations`, `districts`, `organization_relations`,
+`district_organization`, `organization_user` und `district_user` bilden
+stabile Organisationsidentitäten mit Gültigkeitszeiträumen ab. `Organization`
+besitzt UUID, Typ, Name, Nachfolgerbezug und eine eindeutige Zuordnung zur
+Legacy-Gemeinde (`legacy_city_id`); `District` ordnet Pfarrämter als Bezirke
+ein. Hierarchie, Nutzerzuständigkeiten und Vertretungsrollen sind datiert
+(`valid_from`/`valid_to`), sodass Fusionen die alte Identität erhalten und
+aktive Zuordnungen auf die Nachfolgeorganisation übertragen
+(`OrganizationService::merge()`), während historische Abfragen weiterhin die
+alten Stände sehen.
+
+`OrganizationBackfillService` übernimmt Gemeinden, `parent_id`-Hierarchien,
+`city_user`, Pfarrämter, `district_organization` und `parish_user` idempotent
+in die neuen Tabellen; die Migration stößt ihn beim Upgrade an. Bestehende
+`CalendarDefinition`-/`CalendarConnection`-Filter auf Gemeinde-IDs bleiben
+kompatibel; `CalendarQuery` unterstützt zusätzlich `organizationIds` und löst
+sie über `legacy_city_id` auf, sodass Kalenderabfragen langfristig an stabile
+Organisationsidentitäten gebunden werden können. Tests in
+`tests/Feature/OrganizationModelFeatureTest.php` und
+`tests/Feature/OrganizationCalendarFilterFeatureTest.php` decken Backfill,
+Idempotenz, Vertretungen, Fusionen, historische Gültigkeit und Kalenderfilter
+ab.
 ### Kalenderdefinitionen und externe Verbindungen
 
 Kalenderfilter liegen in `calendar_definitions` (`CalendarDefinition`) mit

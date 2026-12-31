@@ -31,6 +31,7 @@ final readonly class CalendarQuery
      * @param  list<string>|null  $types  Erlaubte Eintragstypen.
      * @param  list<string>|null  $sourceTypes  Erlaubte Quellaliasse.
      * @param  list<int|string>|null  $cityIds  Erlaubte Gemeinden.
+     * @param  list<int|string>|null  $organizationIds  Erlaubte stabile Organisationsidentitäten (über Legacy-Gemeinden).
      * @param  list<int|string>|null  $userIds  Erlaubte beteiligte Personen.
      * @param  list<string>|null  $roles  Erlaubte Beteiligungsrollen.
      * @param  list<int|string>|null  $tagIds  Erlaubte Tags.
@@ -43,6 +44,7 @@ final readonly class CalendarQuery
         public ?array $types = null,
         public ?array $sourceTypes = null,
         public ?array $cityIds = null,
+        public ?array $organizationIds = null,
         public ?array $userIds = null,
         public ?array $roles = null,
         public ?array $tagIds = null,
