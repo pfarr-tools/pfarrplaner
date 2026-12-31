@@ -30,8 +30,10 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Calendar\Services\RecurrenceExceptionService;
 use App\Http\Controllers\Controller;
 use App\Models\Calendar\Occurence;
+use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Gate;
 
@@ -48,7 +50,7 @@ class OccurenceController extends Controller
      *
      * @return void
      */
-    public function __construct()
+    public function __construct(private readonly RecurrenceExceptionService $exceptions)
     {
         $this->middleware('auth:sanctum,api');
     }
@@ -61,6 +63,10 @@ class OccurenceController extends Controller
     public function destroy(Occurence $occurence)
     {
         Gate::authorize('update', $occurence->event);
+        $event = $occurence->event;
+        if ($event !== null && $occurence->start instanceof Carbon) {
+            $this->exceptions->cancelOccurrence($event, $occurence->start, $occurence->end);
+        }
         $occurence->delete();
 
         return response()->json([]);

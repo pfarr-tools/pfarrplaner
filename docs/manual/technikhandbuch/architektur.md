@@ -278,7 +278,12 @@ konfigurieren (Default aus `calendar.vacation_state`). Ferienzeiträume gelten
 inklusive erstem und letztem Ferientag und schließen mehrtägige Vorkommen bei
 Überschneidung aus. Fehlt ein Abdeckungsnachweis für ein Bundesland/Jahr,
 liefert die Expansion eine Warnung (`completeCoverage=false`) und behandelt den
-Tag nicht fälschlich als bestätigten Nicht-Ferientag. Tests in
+Tag nicht fälschlich als bestätigten Nicht-Ferientag. Der Serieneditor bietet
+die Ausschlussoptionen und die Bundeslandauswahl an; das Löschen oder Ablösen
+eines einzelnen Vorkommens speichert über `RecurrenceExceptionService` eine
+dauerhafte Absage (`service_recurrence_exceptions`), die auch bei späterer
+Neuprojektion erhalten bleibt. `RecurrenceExceptionIntegrationFeatureTest`
+deckt Web-/API-Absagen und die erneute Expansion ab. Tests in
 `tests/Feature/RecurrenceServiceFeatureTest.php` decken wöchentliche Serien,
 Ferienausschluss, explizite Zusatz-/Absage-/Verschiebungsausnahmen, fehlende
 Abdeckung, gesetzliche Feiertage und DST ab.

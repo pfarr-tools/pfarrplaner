@@ -216,6 +216,40 @@
                     <div class="row" />
                 </div>
             </div>
+            <hr />
+            <div class="row mt-2">
+                <div class="col-md-6">
+                    <FormCheck
+                        v-model="myService.exclude_school_holidays"
+                        label="Nicht in den Schulferien"
+                    />
+                </div>
+                <div class="col-md-6">
+                    <FormCheck
+                        v-model="myService.exclude_public_holidays"
+                        label="Nicht an gesetzlichen Feiertagen"
+                    />
+                </div>
+            </div>
+            <FormGroup
+                v-if="myService.exclude_school_holidays || myService.exclude_public_holidays"
+                class="mt-2"
+                label="Bundesland für Ferien- und Feiertagsregeln"
+            >
+                <select
+                    v-model="myService.school_holiday_state"
+                    class="form-select"
+                >
+                    <option :value="null">Standard aus der Kalenderkonfiguration</option>
+                    <option
+                        v-for="state in holidayStates"
+                        :key="state.value"
+                        :value="state.value"
+                    >
+                        {{ state.label }}
+                    </option>
+                </select>
+            </FormGroup>
             <div class="row mt-2">
                 <div class="col-md-7">
                     <label>Wiederholen bis:</label>
@@ -308,6 +342,9 @@ export default {
             /** @type {unknown} */ (this.service)
         )
         myService.rrule = myService.rrule || ''
+        myService.exclude_school_holidays = Boolean(myService.exclude_school_holidays)
+        myService.exclude_public_holidays = Boolean(myService.exclude_public_holidays)
+        myService.school_holiday_state = myService.school_holiday_state || null
         const recurring = myService.rrule !== ''
         const parse = /** @type {RecurrenceParser} */ (this['parse'])
 
@@ -319,6 +356,31 @@ export default {
         }
     },
     computed: {
+        /**
+         * Liefert die auswählbaren Bundesländer für Ferien- und Feiertagsregeln.
+         *
+         * @returns {Array<{value: string, label: string}>} Bundeslandoptionen.
+         */
+        holidayStates() {
+            return [
+                { value: 'BW', label: 'Baden-Württemberg' },
+                { value: 'BY', label: 'Bayern' },
+                { value: 'BE', label: 'Berlin' },
+                { value: 'BB', label: 'Brandenburg' },
+                { value: 'HB', label: 'Bremen' },
+                { value: 'HH', label: 'Hamburg' },
+                { value: 'HE', label: 'Hessen' },
+                { value: 'MV', label: 'Mecklenburg-Vorpommern' },
+                { value: 'NI', label: 'Niedersachsen' },
+                { value: 'NW', label: 'Nordrhein-Westfalen' },
+                { value: 'RP', label: 'Rheinland-Pfalz' },
+                { value: 'SL', label: 'Saarland' },
+                { value: 'SN', label: 'Sachsen' },
+                { value: 'ST', label: 'Sachsen-Anhalt' },
+                { value: 'SH', label: 'Schleswig-Holstein' },
+                { value: 'TH', label: 'Thüringen' },
+            ]
+        },
         freqText() {
             switch (this.recurrOptions.freq) {
                 case 'DAILY':

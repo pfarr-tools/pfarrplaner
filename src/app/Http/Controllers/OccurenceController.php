@@ -30,7 +30,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Calendar\Services\RecurrenceExceptionService;
 use App\Models\Calendar\Occurence;
+use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Gate;
 
@@ -48,7 +50,7 @@ class OccurenceController extends Controller
      *
      * @return void
      */
-    public function __construct()
+    public function __construct(private readonly RecurrenceExceptionService $exceptions)
     {
         $this->middleware('auth');
     }
@@ -68,6 +70,9 @@ class OccurenceController extends Controller
             'date' => $occurence->start,
         ]);
         $newEvent->save();
+        if ($occurence->start instanceof Carbon) {
+            $this->exceptions->cancelOccurrence($event, $occurence->start, $occurence->end);
+        }
         $occurence->delete();
 
         return redirect(route('service.edit', $newEvent->slug));
@@ -84,6 +89,9 @@ class OccurenceController extends Controller
         abort_unless($event !== null && $event->date !== null, 404);
         Gate::authorize('update', $event);
         $date = $event->date;
+        if ($occurence->start instanceof Carbon) {
+            $this->exceptions->cancelOccurrence($event, $occurence->start, $occurence->end);
+        }
         $occurence->delete();
 
         return redirect(route('calendar', $date->format('Y-m')));
