@@ -583,6 +583,39 @@ Die Zuordnung einzelner Rollen zu globalen Berechtigungen bleibt ausschließlich
 in `roles.php` gepflegt; Tests und Handbuch duplizieren diese Konfiguration
 nicht als zweite ausführbare Rollenquelle.
 
+### Kontextbezogene Autorisierung
+
+Die Autorisierung bleibt auf Laravel-Policies, Gates und Spatie-Rollen
+aufgebaut. Zusätzlich werden sechs Dimensionen ausdrücklich getrennt:
+
+| Dimension | Bedeutung | Umsetzung / Prüfung |
+| --- | --- | --- |
+| Capability | fachliche Aktion wie `view`, `update`, `delete`, `calendar.month` | Policies/Gates; keine pauschale Rollenabfrage in Controllern |
+| Scope | globale, gemeindebezogene oder eigene Zuständigkeit | `city_user` (`r`/`w`/`a`), `user->visibleCities`/`writableCities`, Admin-City-Grenzen |
+| Objekt | konkrete Ressource inklusive Eltern-Kind-Zugehörigkeit | Policy-Objektprüfung, verschachtelte Routen über Elternbeziehung, `CalendarAccessService::canView` |
+| Feld | Sichtbarkeit einzelner Felder/Metadaten | `$hidden` für Integrationsgeheimnisse, `CityResource`-Whitelist, `CalendarPresentationService` blendet Metadaten/Beteiligte für Gäste aus |
+| Zeit | Gültigkeit zum Anfragezeitpunkt, sofortiger Rechteentzug | Kontext wird pro Anfrage neu aufgebaut; keine gecachten Berechtigungsentscheidungen; `CalendarQueryService` prüft Sichtbarkeit bei jedem Abruf |
+| Öffentliche Darstellung | Gastzugriff nur auf ausdrücklich öffentliche Inhalte | `CalendarEntryVisibility::PUBLIC`, öffentliche Embeds, signierte Datei-URLs |
+
+Kanalmatrix (jeweils mit erneut aufgebautem Kontext):
+
+| Kanal | Authentifizierung | Autorisierung | Nachweis |
+| --- | --- | --- | --- |
+| Web | Session, 2FA/Passkey-Onboarding | Gate/Policies der Route, Gemeinde-Scope, Inertia-Props | `AuthorizationPolicyMatrixUnitTest`, `UserWebFeatureTest`, `ServiceFeatureTest` |
+| API | Sanctum oder Legacy-Bearer-Token | dieselben Policies plus Resource-Whitelist; `CalendarAccessService` für Kalenderdaten | `ServiceApiFeatureTest`, `CalendarEntryApiFeatureTest`, `CitySecretExposureFeatureTest` |
+| Extranet | Sanctum-Gruppe `extranet` | Benutzer-/Gemeindebindung der Endpunkte | `ExtranetApiFeatureTest` |
+| CalDAV | Kalendertoken/Basic-Auth der Verbindung | Eigentümerbindung, Token-Widerruf, Objektzugehörigkeit zum Kalender | `CalDavHttpFeatureTest`, `CalendarDefinitionFeatureTest` |
+| Realtime | privater Broadcast-Kanal | Benutzer-ID bzw. sichtbare Gemeinde am Kanal | `SecurityBroadcastChannelAuthorizationFeatureTest` |
+
+Die Kalender-Read-Model-Schicht (`CalendarAccessService`,
+`CalendarQueryService`, `CalendarPresentationService`) ist die Referenz für
+neue kontextbezogene Zugriffe: Filter schränken nur ein und können
+Autorisierungsgrenzen niemals erweitern; direkte UID-Abfragen nutzen dieselbe
+Prüfung wie Listen. Bestehende Policies und Rollen wurden mit dieser Einordnung
+nicht pauschal verändert. Die vollständige Ablösung aller verbliebenen
+Policy-Sonderfälle (insbesondere historische Feld- und Zeitregeln) bleibt
+schrittweise über #336/#337 zu migrieren.
+
 ## Wichtige behobene Schwachstellen
 
 ### 1. Öffentliche Mutationen
