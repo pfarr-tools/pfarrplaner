@@ -190,6 +190,20 @@ berechtigungsabhängige Abfrage- und Darstellungsschicht. Änderungen an Pivots
 bei der Reprojektion eine Revisionserhöhung aus. Die Projectors sind frei von
 HTTP-, Request- und `Auth`-Abhängigkeiten und damit Octane-tauglich.
 
+### Stabile Schnittstellen für Quellen, Beteiligung und Zugriff
+
+Der Kalenderkern stellt drei voneinander unabhängige Verträge bereit:
+`CalendarProjector` für fachliche Terminquellen, `CalendarEntryData` mit
+typisierten Personen-/Gemeinde-/Orts-/Tag-Zuordnungen für Beteiligung sowie
+`CalendarAccessEvaluator` für kontextbezogene Zugriffsentscheidungen. Der
+`CalendarAccessEvaluator` wird von `CalendarAccessService` implementiert und
+von Query-/Darstellungsschicht nur noch über den Vertrag verwendet, sodass
+DAV-, Web-, Export- und Realtime-Adapter dieselbe Entscheidung nutzen können,
+ohne von Eloquent-Modellen interner Services abzuhängen. Die Übersetzung der
+bestehenden DAV-/Occurrence-Pfade auf diese Verträge erfolgt schrittweise mit
+#316/#321/#312; das Kalendermodul führt weiterhin keine konkurrierende
+führende Event-Tabelle ein.
+
 ### Terminserien, Ausnahmen und Schulferien
 
 `RecurrenceService` expandiert `Service::rrule` über die bestehende

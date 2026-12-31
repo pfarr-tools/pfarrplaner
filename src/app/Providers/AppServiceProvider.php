@@ -31,7 +31,9 @@
 namespace App\Providers;
 
 use App\Architecture\ModuleRegistry;
+use App\Calendar\Contracts\CalendarAccessEvaluator;
 use App\Calendar\Contracts\SchoolHolidayProvider;
+use App\Calendar\Services\CalendarAccessService;
 use App\Calendar\Services\LocalSchoolHolidayProvider;
 use App\Exceptions\Handler;
 use App\Http\Responses\Auth\PasskeyLoginResponse;
@@ -214,6 +216,10 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(
             SchoolHolidayProvider::class,
             LocalSchoolHolidayProvider::class,
+        );
+        $this->app->singleton(
+            CalendarAccessEvaluator::class,
+            CalendarAccessService::class,
         );
 
         // DEV dependencies:

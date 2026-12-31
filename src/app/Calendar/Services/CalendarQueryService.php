@@ -13,6 +13,7 @@
 
 namespace App\Calendar\Services;
 
+use App\Calendar\Contracts\CalendarAccessEvaluator;
 use App\Calendar\Data\CalendarAccessContext;
 use App\Calendar\Data\CalendarQuery;
 use App\Calendar\Enums\CalendarEntryStatus;
@@ -29,7 +30,7 @@ class CalendarQueryService
     /**
      * Injiziert den Autorisierungsservice für Kalenderabfragen.
      */
-    public function __construct(private readonly CalendarAccessService $access) {}
+    public function __construct(private readonly CalendarAccessEvaluator $access) {}
 
     /**
      * Liefert sichtbare Kalendereinträge im angefragten Zeitraum.

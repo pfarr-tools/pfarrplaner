@@ -13,6 +13,7 @@
 
 namespace App\Calendar\Services;
 
+use App\Calendar\Contracts\CalendarAccessEvaluator;
 use App\Calendar\Data\CalendarAccessContext;
 use App\Calendar\Enums\CalendarEntryVisibility;
 use App\Models\Calendar\CalendarEntry;
@@ -21,7 +22,7 @@ use App\Models\People\User;
 /**
  * Bestimmt Sichtbarkeitskontext und prüft Objektzugriffe auf Kalendereinträge.
  */
-class CalendarAccessService
+class CalendarAccessService implements CalendarAccessEvaluator
 {
     /**
      * Erzeugt den Zugriffskontext für einen Benutzer oder einen Gast.

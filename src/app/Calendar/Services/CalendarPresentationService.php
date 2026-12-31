@@ -13,6 +13,7 @@
 
 namespace App\Calendar\Services;
 
+use App\Calendar\Contracts\CalendarAccessEvaluator;
 use App\Calendar\Data\CalendarAccessContext;
 use App\Models\Calendar\CalendarEntry;
 use App\Models\People\User;
@@ -27,7 +28,7 @@ class CalendarPresentationService
     /**
      * Injiziert den Autorisierungsservice für die Sichtbarkeitsprüfung.
      */
-    public function __construct(private readonly CalendarAccessService $access) {}
+    public function __construct(private readonly CalendarAccessEvaluator $access) {}
 
     /**
      * Liefert die Darstellung eines Eintrags im angegebenen Zugriffskontext.
