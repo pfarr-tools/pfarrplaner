@@ -37,6 +37,7 @@ use App\Calendar\Projectors\WeddingProjector;
 return [
     'vacation_state' => env('VACATION_STATE', 'BW'),
     'vacation_url' => env('VACATION_URL'),
+    'auto_project' => env('CALENDAR_AUTO_PROJECT', true),
     'projectors' => [
         ServiceProjector::class,
         AbsenceProjector::class,

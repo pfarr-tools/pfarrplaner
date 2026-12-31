@@ -32,7 +32,12 @@ namespace App\Providers;
 
 use App\Events\AbsenceUpdated;
 use App\Listeners\PingInstancesRegistry;
+use App\Models\Leave\Absence;
+use App\Models\Rites\Baptism;
+use App\Models\Rites\Funeral;
+use App\Models\Rites\Wedding;
 use App\Models\Service;
+use App\Observers\CalendarProjectionObserver;
 use App\Observers\EventRecurrenceObserver;
 use App\Observers\ServiceRealtimeObserver;
 use Illuminate\Auth\Events\Login;
@@ -81,8 +86,13 @@ class EventServiceProvider extends ServiceProvider
     /** Register model observers used by the application. */
     public function boot(): void
     {
+        Service::observe(CalendarProjectionObserver::class);
         Service::observe(EventRecurrenceObserver::class);
         Service::observe(ServiceRealtimeObserver::class);
+        Absence::observe(CalendarProjectionObserver::class);
+        Baptism::observe(CalendarProjectionObserver::class);
+        Funeral::observe(CalendarProjectionObserver::class);
+        Wedding::observe(CalendarProjectionObserver::class);
     }
 
     /**

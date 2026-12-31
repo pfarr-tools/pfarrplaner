@@ -435,11 +435,11 @@ class Service extends Model implements HasDAVCalendarItems
             $name = NameService::fromName(self::stringify($baptism->candidate_name))->format(NameService::FIRST_LAST);
             $baptisms[] = $name;
         }
+        $baptismCount = $this->baptisms->count();
 
         return
-            ($includeText ? ($this->baptisms()->count() == 1 ? 'Taufe ' : 'Taufen ').'von ' : '')
-            .($includeCount ? $this->baptisms()->count().' '.($this->baptisms()->count(
-            ) == 1 ? 'Taufe ' : 'Taufen ') : '')
+            ($includeText ? ($baptismCount == 1 ? 'Taufe ' : 'Taufen ').'von ' : '')
+            .($includeCount ? $baptismCount.' '.($baptismCount == 1 ? 'Taufe ' : 'Taufen ') : '')
             .implode('; ', $baptisms);
     }
 

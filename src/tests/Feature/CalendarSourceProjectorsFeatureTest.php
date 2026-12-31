@@ -40,6 +40,7 @@ class CalendarSourceProjectorsFeatureTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        config(['calendar.auto_project' => false]);
         Storage::fake();
         foreach (range((int) date('Y') - 2, (int) date('Y') + 2) as $year) {
             Storage::put("liturgy/{$year}.json", '{}');

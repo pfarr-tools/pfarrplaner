@@ -35,14 +35,14 @@ class CalendarAccessService implements CalendarAccessEvaluator
         $userId = $user->id;
         $isAdmin = (bool) $user->isAdmin;
         $cityIds = [];
-        foreach ($user->cities as $city) {
+        foreach ($user->cities()->get() as $city) {
             $cityId = $city->id;
             if (is_int($cityId) || is_string($cityId)) {
                 $cityIds[] = $cityId;
             }
         }
         $roles = [];
-        foreach ($user->roles as $role) {
+        foreach ($user->roles()->get() as $role) {
             $roleName = $role->getAttribute('name');
             if (is_string($roleName)) {
                 $roles[] = $roleName;

@@ -138,6 +138,28 @@ Sollzustand wieder her. Tests in
 Idempotenz, Revision/UUID-Erhalt, Änderungen, Löschungen, Drift und selektiven
 Rebuild ab.
 
+### Webkalender auf der zentralen Abfrageschicht
+
+Der interne Webkalender (`CalController`, `Api\CalendarController::month` und
+`CalendarService::buildMonthPayload`) liest Monatsdaten über
+`App\Services\CalendarWebQueryService`. Der Dienst projiziert die relevanten
+Quellen in das Read Model und fragt autorisierte Einträge über
+`CalendarQueryService` mit dem Zugriffskontext des Benutzers ab. Die
+bestehenden Tages- und Kartenstrukturen (`liturgy`, `absences`, `services` je
+Gemeinde) bleiben unverändert; Gottesdienst- und Abwesenheitsmodelle werden
+anschließend gebündelt geladen, sodass keine N+1-Abfragen pro Termin
+entstehen. Gemeindeberechtigungen und Sichtbarkeitswechsel wirken sofort, weil
+der Zugriffskontext pro Anfrage neu aufgebaut wird.
+
+`App\Observers\CalendarProjectionObserver` hält die Projektionen bei
+Änderungen an `Service`, `Absence`, `Baptism`, `Funeral` und `Wedding` aktuell;
+die automatische Projektion kann für Wartungs- oder Vergleichsläufe über
+`CALENDAR_AUTO_PROJECT=false` deaktiviert werden. Der alte direkte
+Monatsabfrage-Code wurde aus `CalendarService` entfernt. Tests in
+`tests/Feature/CalendarWebQueryFeatureTest.php` decken Gemeinde- und
+Berechtigungswechsel, private Abwesenheiten, Monatsgrenzen/Zeitzonen sowie die
+konstante Abfragezahl ab.
+
 ### Änderungshistorie und inkrementelle Synchronisation
 
 Jede Projektion schreibt append-only Einträge in `calendar_entry_changes`

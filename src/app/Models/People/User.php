@@ -94,6 +94,9 @@ class User extends Authenticatable implements PasskeyUser, TwoFactorAuthenticata
     /** @var string */
     public $guard_name = 'web';
 
+    /** @var array<int|string, bool> */
+    private array $poolmasterCityCache = [];
+
     /**
      * The attributes that are mass assignable.
      *
@@ -1342,16 +1345,25 @@ class User extends Authenticatable implements PasskeyUser, TwoFactorAuthenticata
         return $this->nameService()->format($format);
     }
 
-    /** Determine whether the user is an active poolmaster for a city today.
+    /**
+     * Determine whether the user is an active poolmaster for a city today.
+     *
      * @return bool
      */
     public function isCurrentlyPoolmasterForCity(City $city)
     {
-        return Poolmaster::where('user_id', $this->id)
+        $cacheKey = (string) $city->id;
+        if (array_key_exists($cacheKey, $this->poolmasterCityCache)) {
+            return $this->poolmasterCityCache[$cacheKey];
+        }
+
+        $this->poolmasterCityCache[$cacheKey] = Poolmaster::where('user_id', $this->id)
             ->whereHas('pool', function (Builder $query) use ($city) {
                 $query->whereHas('cities', function (Builder $query2) use ($city) {
                     $query2->where('city_id', $city->id);
                 });
             })->where('start', '<=', now()->endOfDay())->where('end', '>=', now()->startOfDay())->count() > 0;
+
+        return $this->poolmasterCityCache[$cacheKey];
     }
 }

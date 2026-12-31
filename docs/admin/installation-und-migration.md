@@ -919,6 +919,23 @@ Anwendung die neue Tabelle nicht kennt. Nach einer Rücknahme müssen die
 Sichtbarkeitszuweisungen bei einem erneuten Vorwärtsupdate erneut geprüft und
 gegebenenfalls wieder eingerichtet werden.
 
+### Kalender-Read-Model und Webkalender
+
+Der interne Webkalender liest seine Monatsdaten über das zentrale
+Calendar-Read-Model. Änderungen an Gottesdiensten, Abwesenheiten und Kasualien
+werden über Modellbeobachter automatisch nachprojiziert; die Automatik lässt
+sich bei Bedarf mit `CALENDAR_AUTO_PROJECT=false` deaktivieren. Nach einem
+Update einer bestehenden Installation kann der Bestand einmalig synchronisiert
+werden:
+
+```sh
+./planer artisan calendar:rebuild
+./planer artisan calendar:verify
+```
+
+Die Befehle sind idempotent; `calendar:verify` prüft ohne Schreibzugriff, ob
+Projektion und Quelldaten übereinstimmen.
+
 ### Nativer CalDAV-Dienst und Sync-Snapshots
 
 Mit dem nativen CalDAV-Dienst entfällt die SabreDAV-Abhängigkeit;

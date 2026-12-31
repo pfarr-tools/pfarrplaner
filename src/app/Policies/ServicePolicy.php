@@ -95,7 +95,7 @@ class ServicePolicy
         if ($service->is_template) {
             return $user->hasPermissionTo('gd-bearbeiten');
         }
-        $service->load('pastors');
+        $service->loadMissing('pastors');
         if ($service->pastors->contains($user)) {
             return true;
         }
@@ -142,10 +142,14 @@ class ServicePolicy
             return false;
         }
 
+        $hasPastors = $service->relationLoaded('pastors')
+            ? $service->pastors->isNotEmpty()
+            : $service->pastors()->exists();
+
         return $service->need_predicant === true
-            && ! $service->pastors()->exists()
+            && ! $hasPastors
             && ($service->date?->isToday() === true || $service->date?->isFuture() === true)
-            && $user->visibleCities()->whereKey($service->city_id)->exists();
+            && $user->visibleCities->contains('id', $service->city_id);
     }
 
     /**
