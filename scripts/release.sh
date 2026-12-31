@@ -102,7 +102,10 @@ release_type_explicit=false
 release_type_args=()
 for argument in "$@"; do
   case "$argument" in
-    major|minor|patch)
+    major)
+      die 'Der Release-Typ major wird im Übergangsschema YYYY.MINOR.PATCH nicht unterstützt, weil er ein künstliches zukünftiges Kalenderjahr erzeugen würde. Verwende minor oder patch.'
+      ;;
+    minor|patch)
       [[ "$release_type_explicit" == false ]] || die 'Der Release-Typ darf nur einmal angegeben werden.'
       release_type="$argument"
       release_type_explicit=true
@@ -112,7 +115,7 @@ for argument in "$@"; do
       [[ "$direct_release" == false ]] || die '--direct darf nur einmal angegeben werden.'
       direct_release=true
       ;;
-    *) die 'Verwendung: ./planer release [major|minor|patch] [--direct|publish]' ;;
+    *) die 'Verwendung: ./planer release [minor|patch] [--direct|publish]' ;;
   esac
 done
 

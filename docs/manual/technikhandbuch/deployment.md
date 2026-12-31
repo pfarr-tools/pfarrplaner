@@ -30,9 +30,21 @@ git pull --ff-only origin main
 ```
 
 `release` aktualisiert Version und Changelog, erstellt den Release-Commit,
-pusht den Branch und öffnet einen PR; es pusht keinen Tag. `release publish`
-prüft, dass der Release-PR samt erforderlicher Qualitätsprüfung auf `main`
-gemergt ist, und veröffentlicht erst dann den Tag. Der Tag-Push startet
+pusht den Branch und öffnet einen PR; es pusht keinen Tag. Die Versionierung
+folgt dem Schema `YYYY.MINOR.PATCH`. Ein Jahreswechsel allein erhöht keine
+Version; bei einem ausdrücklichen Release in einem neuen Kalenderjahr
+(`Europe/Berlin`) wird zuerst die Basis `YYYY.0.0` gebildet und darauf der
+tatsächliche Typ angewendet: Patch ergibt `YYYY.0.1`, Minor `YYYY.1.0`. Die
+Basis wird nicht als eigener Release, Tag oder Changelog-Eintrag
+veröffentlicht, und übersprungene Jahre springen direkt auf das aktuelle Jahr.
+Ohne Typangabe gilt weiterhin Feature als Minor und sonst Patch. Die Option
+`major` wird in der Übergangsregel nicht unterstützt und bricht vor
+Dateiänderungen ab, weil sie ein künstliches zukünftiges Kalenderjahr erzeugen
+würde. Release-PR-, Publish- und Direktverfahren, Qualitätsgates, Docker-Tags
+und Deployment-Pipeline bleiben unverändert; historische Tags werden nicht
+umgeschrieben. `release publish` prüft, dass der Release-PR samt erforderlicher
+Qualitätsprüfung auf `main` gemergt ist, und veröffentlicht erst dann den Tag.
+Der Tag-Push startet
 GitHub Actions. Der Workflow baut daraufhin das versionierte Image
 `pfarrtools/pfarrplaner:vVERSION` und veröffentlicht das Handbuch. `update`
 zieht dieses Image, führt Migrationen aus, aktualisiert die öffentlichen Assets

@@ -150,9 +150,16 @@ docker compose -f compose.production.yaml --profile mail up -d postfix
 
 ## Releases und Updates
 
-Ein Release wird aus dem aktuellen `main` vorbereitet. Der Befehl aktualisiert
-Version und Changelog in `src/`, erstellt einen Release-Branch und öffnet einen
-PR. Er pusht noch keinen Release-Tag:
+Ein Release wird aus dem aktuellen `main` vorbereitet. Die Versionierung folgt
+dem Schema `YYYY.MINOR.PATCH`. Ein Jahreswechsel löst allein keine
+Versionserhöhung aus; erst ein ausdrücklicher Release-Aufruf bildet in einem
+neuen Kalenderjahr (`Europe/Berlin`) die Basis `YYYY.0.0` und wendet darauf den
+tatsächlichen Release-Typ an (`YYYY.0.1` für Patch, `YYYY.1.0` für Minor). Die
+Basis wird nicht als eigener Release, Tag oder Changelog-Eintrag
+veröffentlicht; übersprungene Jahre springen direkt auf das aktuelle Jahr. Die
+Option `major` wird in der Übergangsregel nicht unterstützt und bricht ab. Der
+Befehl aktualisiert Version und Changelog in `src/`, erstellt einen
+Release-Branch und öffnet einen PR. Er pusht noch keinen Release-Tag:
 
 ```sh
 ./planer release

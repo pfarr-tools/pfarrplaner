@@ -175,6 +175,12 @@ build: Mix toolchain auf v6 aktualisiert
 - All dates and times stored in the database must be UTC.
 
 ## Releases
+- Until Pfarrplaner 3 is released, versions follow the Pfarrplaner CalVer scheme `YYYY.MINOR.PATCH`.
+- A calendar year change alone never bumps a version and never publishes a release. Only an explicit call to the existing release process creates one.
+- When a release runs in a new calendar year (boundary in `Europe/Berlin`), first form the unversioned basis `YYYY.0.0` and then apply the actual release type: patch yields `YYYY.0.1`, minor yields `YYYY.1.0`. The basis itself is never published as an intermediate release, tag, or changelog entry. This also applies when calendar years were skipped.
+- Without an explicit type, feature commits select minor and all other changes select patch. The explicit `major` option is not supported in the transition scheme and aborts before changing files, because it would create an artificial future calendar year. Use `npm run release:patch` or `npm run release:minor` (or `--release-as` with those types).
+- `src/package.json`, the root versions in `src/package-lock.json`, and `src/CHANGELOG.md` are updated together; the changelog comparison link points to the actual previous release.
+- Release PR/publish/direct workflows, quality gates, Docker tags, and deployment pipelines remain unchanged, and historical tags are never rewritten.
 - None of Codex will be done in the main branch. Usually in Codex-testing, occasionally in a dedicated feature branch.
 - Releases are done by merging the Codex-testing branch into the main branch.
 - After merging, checkout the main branch and run either `npm run release:patch` or `npm run release:minor`, depending on whether there are new features in the release.

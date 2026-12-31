@@ -1174,17 +1174,30 @@ umgangen werden.
 
 ### Release erstellen und ausrollen
 
-Die Versionierung folgt dem bestehenden Pfarrplaner-Schema. Auf einem sauberen,
-aktuellen `main` wird der Release über den zentralen Einstiegspunkt vorbereitet:
+Die Versionierung folgt bis zur Freigabe von Pfarrplaner 3 dem Schema
+`YYYY.MINOR.PATCH`. Ein Jahreswechsel löst allein keine Versionserhöhung und
+keinen Release aus; ein Release entsteht ausschließlich durch einen
+ausdrücklichen Aufruf des Release-Prozesses. Auf einem sauberen, aktuellen
+`main` wird der Release über den zentralen Einstiegspunkt vorbereitet:
 
 ```sh
 ./planer release
 ./planer release minor
 ```
 
-Die automatische Wahl ist ein Major-Release beim Jahreswechsel, ein
-Minor-Release bei neuen Features und sonst ein Patch-Release. Der Befehl
-erstellt einen Branch `release/VERSION`, aktualisiert Version und Changelog,
+Bei einem Release in einem neuen Kalenderjahr (Zeitgrenze `Europe/Berlin`) wird
+zunächst die Basis `YYYY.0.0` gebildet und darauf der tatsächliche Release-Typ
+angewendet: Ein Patch-Release ergibt `YYYY.0.1`, ein Minor-Release `YYYY.1.0`.
+Die Basis selbst wird nicht als eigener Zwischenrelease, Tag oder
+Changelog-Eintrag veröffentlicht; übersprungene Kalenderjahre springen direkt
+auf das aktuelle Jahr. Ohne explizite Typangabe bleibt die automatische
+Feature-/Patch-Auswahl maßgeblich: Features ergeben ein Minor-Release, alle
+übrigen Änderungen ein Patch-Release. Die Option `major` wird in der
+Übergangsregel nicht unterstützt und bricht vor Dateiänderungen ab, weil sie
+sonst ein künstliches zukünftiges Kalenderjahr erzeugen würde. Der Befehl
+erstellt einen Branch `release/VERSION`, aktualisiert `src/package.json`, die
+Root-Versionen in `src/package-lock.json` und `src/CHANGELOG.md` gemeinsam
+einschließlich Vergleichslink zum tatsächlich vorhergehenden Release,
 committet `chore(release): VERSION`, pusht den Branch und öffnet einen PR nach
 `main`. Er erstellt und pusht dabei keinen Tag.
 
@@ -1214,7 +1227,9 @@ ausdrücklichen Direktbefehl veröffentlichen:
 ```
 
 Der Direktweg verlangt, dass der mit `gh` angemeldete Benutzer Admin-Rechte für
-das Repository hat. Er pusht den Release-Commit ohne Force-Push per
+das Repository hat. Release-PR-, Publish- und Direktverfahren, Qualitätsgates,
+Docker-Tags und Deployment-Pipeline bleiben unverändert; historische Tags
+werden nicht umgeschrieben. Er pusht den Release-Commit ohne Force-Push per
 Fast-Forward nach `main` und danach den annotierten Versionstag. Der Tag startet
 denselben `Release`-Workflow mit denselben Qualitätsgates. Der PR-Weg bleibt
 der Standard. Wenn der `main`-Push erfolgreich war, der Tag-Push aber
@@ -1275,7 +1290,7 @@ Manual-Job, arbeitet die Matrix seriell ab und beendet den weiteren Rollout
 beim ersten Fehler. Jeder Host führt vor dem Update ein Backup aus. Das
 Update verwendet den konkreten Release-Tag und niemals implizit `latest`.
 
-Der Workflow läuft ausschließlich für Tags im Format `vYYYY.MAJOR.MINOR`.
+Der Workflow läuft ausschließlich für Tags im Format `vYYYY.MINOR.PATCH`.
 Schlägt ein Manual- oder Image-Schritt fehl, bleibt der Release-Tag bestehen,
 aber die Veröffentlichung muss nach Fehlerbehebung über den Workflow erneut
 ausgeführt werden.

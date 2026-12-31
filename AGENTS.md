@@ -38,10 +38,24 @@ chore(release): 2026.15.0
 
 ## Versionen und Releases
 
-- Versionsnummern folgen dem bestehenden Pfarrplaner-Schema `YYYY.MAJOR.MINOR`.
-- Die Anwendungsversion wird in `src/package.json`, `src/package-lock.json`
-  und der `src/CHANGELOG.md` gemeinsam aktualisiert.
-- Release-Commits heißen `chore(release): VERSION`.
+- Bis zur Freigabe von Pfarrplaner 3 folgen Versionsnummern dem
+  Pfarrplaner-Schema `YYYY.MINOR.PATCH`.
+- Ein Kalenderjahrwechsel (Zeitgrenze `Europe/Berlin`) löst allein keine
+  Versionserhöhung aus. Erst ein ausdrücklicher Release-Aufruf bildet bei
+  einem neuen Jahr die Basis `YYYY.0.0` und wendet darauf den tatsächlichen
+  Release-Typ an: Patch ergibt `YYYY.0.1`, Minor ergibt `YYYY.1.0`. Die Basis
+  wird nicht als eigenes Release, Tag oder Changelog-Eintrag veröffentlicht;
+  das gilt auch für übersprungene Kalenderjahre.
+- Ohne explizite Typangabe bleiben Features für Minor und alle übrigen
+  Änderungen für Patch maßgeblich. Die Option `major` wird in der
+  Übergangsregel nicht unterstützt und bricht ab, weil sie sonst ein
+  künstliches zukünftiges Kalenderjahr erzeugen würde.
+- Die Anwendungsversion wird in `src/package.json`, den Root-Versionen in
+  `src/package-lock.json` und der `src/CHANGELOG.md` gemeinsam aktualisiert;
+  der Vergleichslink zeigt auf das tatsächlich vorhergehende Release.
+- Release-Commits heißen `chore(release): VERSION`. Release-PR-, Publish- und
+  Direct-Verfahren, Qualitätsgates, Docker-Tags und Deployment-Pipeline bleiben
+  unverändert; historische Tags werden nicht umgeschrieben.
 - Releases werden aus einem geeigneten Arbeitsbranch in `main` übernommen.
 - Nach einem Release wird `main` veröffentlicht; anschließend wird die Arbeit
   im Arbeitsbranch fortgesetzt.
