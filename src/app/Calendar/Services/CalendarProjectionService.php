@@ -18,6 +18,7 @@ use App\Calendar\Data\CalendarEntryData;
 use App\Calendar\Data\ProjectionResult;
 use App\Calendar\Support\CalendarSourceMap;
 use App\Models\Calendar\CalendarEntry;
+use App\Models\Calendar\CalendarEntryChange;
 use Closure;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -198,6 +199,7 @@ class CalendarProjectionService
                         $entry->revision = 1;
                         $entry->save();
                         $this->syncRelations($entry, $data);
+                        $this->recordChange($entry, CalendarEntryChange::TYPE_CREATED);
                     }
 
                     continue;
@@ -209,10 +211,18 @@ class CalendarProjectionService
                 }
                 $updated++;
                 if (! $dryRun) {
+                    $before = $row->getAttributes();
                     $row->applyData($data);
                     $row->revision++;
                     $row->save();
                     $this->syncRelations($row, $data);
+                    $changed = [];
+                    foreach ($row->getAttributes() as $key => $value) {
+                        if (! array_key_exists($key, $before) || $before[$key] !== $value) {
+                            $changed[] = $key;
+                        }
+                    }
+                    $this->recordChange($row, CalendarEntryChange::TYPE_UPDATED, $changed);
                 }
             }
 
@@ -222,6 +232,7 @@ class CalendarProjectionService
                 }
                 $deleted++;
                 if (! $dryRun) {
+                    $this->recordChange($row, CalendarEntryChange::TYPE_DELETED);
                     $row->delete();
                 }
             }
@@ -245,6 +256,7 @@ class CalendarProjectionService
                     continue;
                 }
                 $deleted++;
+                $this->recordChange($entry, CalendarEntryChange::TYPE_DELETED);
                 $entry->delete();
             }
         });
@@ -273,6 +285,25 @@ class CalendarProjectionService
         if ($entry->sourceType !== $sourceType) {
             throw new RuntimeException('Projector lieferte Eintrag für fremden Quelltyp '.$entry->sourceType.'.');
         }
+    }
+
+    /**
+     * Schreibt einen append-only Historieneintrag inklusive Tombstone.
+     *
+     * @param  list<string>|null  $changedFields  Geänderte Attributnamen.
+     */
+    private function recordChange(CalendarEntry $entry, string $type, ?array $changedFields = null): void
+    {
+        CalendarEntryChange::query()->create([
+            'entry_uuid' => $entry->uuid,
+            'source_type' => $entry->source_type,
+            'source_id' => $entry->source_id,
+            'source_key' => $entry->source_key,
+            'change_type' => $type,
+            'revision' => $entry->revision,
+            'changed_fields' => $changedFields,
+            'occurred_at' => now(),
+        ]);
     }
 
     /**

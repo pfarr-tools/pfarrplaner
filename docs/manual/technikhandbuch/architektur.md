@@ -138,6 +138,22 @@ Sollzustand wieder her. Tests in
 Idempotenz, Revision/UUID-Erhalt, Änderungen, Löschungen, Drift und selektiven
 Rebuild ab.
 
+### Änderungshistorie und inkrementelle Synchronisation
+
+Jede Projektion schreibt append-only Einträge in `calendar_entry_changes`
+(`created`, `updated`, `deleted` inklusive Tombstones und geänderter
+Attributnamen). `CalendarSyncService` gibt kalenderspezifische Tokens
+(`calendar_sync_tokens`) mit monotoner Sequenz, Filter-Hash, Zugriffs-Hash und
+Ablaufdatum aus. Änderungen seit einem Token werden in einer Transaktion bis
+zu einer festen Sequenz gelesen; gelöschte Einträge, aus dem Filter gefallene
+Einträge und nicht mehr sichtbare Einträge erscheinen als entfernte UUIDs.
+Token-Invalidierung, abgelaufene Tokens, Filter-/Rechteänderungen oder
+unbekannte Tokens verlangen eine dokumentierte Vollsynchronisation
+(`fullResyncRequired`). `calendar:sync:prune` bereinigt Historie und Tokens
+täglich; anschließend werden zu alte Tokens zuverlässig als ungültig erkannt.
+Tests in `tests/Feature/CalendarSyncFeatureTest.php` decken Historie,
+Tombstones, inkrementelle Deltas, Filter-/Rechtewechsel und Pruning ab.
+
 ### Bestehende Quellen als Projectors
 
 Die fachlichen Quellen werden über eigene, in `config/calendar.php`

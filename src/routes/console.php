@@ -65,6 +65,7 @@ Schedule::command('trash:prune --days=30')->daily();
 Schedule::command('cache:prune-stale-tags')->hourly();
 Schedule::command('outbox:dispatch')->everyMinute()->withoutOverlapping();
 Schedule::command('outbox:prune --days=30')->daily();
+Schedule::command('calendar:sync:prune --days=30')->daily();
 Schedule::call(fn () => app(AttachmentUploadService::class)->cleanup())->hourly();
 
 // Integration schedules
