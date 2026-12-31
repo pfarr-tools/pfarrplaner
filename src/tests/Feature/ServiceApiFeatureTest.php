@@ -116,6 +116,7 @@ class ServiceApiFeatureTest extends TestCase
         $service = Service::factory()->create([
             'day_id' => $day->id,
             'city_id' => $city->id,
+            'date' => $day->date->copy()->setTime(10, 0),
         ]);
 
         $response = $this->actingAs($user, 'api')

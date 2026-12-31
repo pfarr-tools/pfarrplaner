@@ -32,11 +32,11 @@ namespace App\Http\Controllers;
 
 use App\Calendars\LocalEventCalendars\LocalEventCalendarFactory;
 use App\Models\Calendar\Day;
-use App\Models\Leave\Absence;
 use App\Models\People\User;
 use App\Models\Places\City;
 use App\Models\Service;
 use App\Services\CalendarService;
+use App\Services\CalendarWebQueryService;
 use App\Services\RedirectorService;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Collection;
@@ -63,32 +63,22 @@ class CalController extends Controller
      *
      * @param  string  $day  Day to display in Y-m-d format.
      * @param  City  $city  City whose services and absences are shown.
+     * @param  CalendarWebQueryService  $calendarQueries  Central calendar query adapter.
      * @return Response Inertia response for the single-day calendar.
      */
-    public function singleDay(string $day, City $city): Response
+    public function singleDay(string $day, City $city, CalendarWebQueryService $calendarQueries): Response
     {
         $user = Auth::user();
         abort_unless($user instanceof User, 401);
         $parsedDay = Carbon::parse($day)->setTime(0, 0, 0);
-        $services = Service::setEagerLoads([])
-            ->with(['day', 'baptisms', 'funerals', 'weddings', 'participants'])
-            ->whereDate('date', $parsedDay)
-            ->inCities([$city->id])
-            ->orderBy('time')
-            ->get();
-
+        $payload = $calendarQueries->buildSingleDayPayload($parsedDay, $city, $user);
         $canCreate = $user->can('create', Service::class);
-
-        // absences
-        $absences = Absence::with('user')->byPeriod($parsedDay, $parsedDay)
-            ->visibleForUser($user)
-            ->get();
 
         return Inertia::render('Calendar/SingleDay', [
             'day' => $parsedDay,
             'city' => $city,
-            'services' => $services,
-            'absences' => $absences,
+            'services' => $payload['services'],
+            'absences' => $payload['absences'],
             'canCreate' => $canCreate,
         ]);
 
@@ -155,16 +145,14 @@ class CalController extends Controller
      *
      * @param  Day  $day  Day whose services are returned.
      * @param  City  $city  City whose services are returned.
+     * @param  CalendarWebQueryService  $calendarQueries  Central calendar query adapter.
      * @return JsonResponse JSON response containing the services.
      */
-    public function day(Day $day, City $city): JsonResponse
+    public function day(Day $day, City $city, CalendarWebQueryService $calendarQueries): JsonResponse
     {
-        $services = Service::setEagerLoads([])
-            ->with(['day', 'baptisms', 'funerals', 'weddings', 'participants'])
-            ->where('day_id', $day->id)
-            ->inCities([$city->id])
-            ->orderBy('time')
-            ->get();
+        $user = Auth::user();
+        abort_unless($user instanceof User, 401);
+        $services = $calendarQueries->buildDayServices($day, $city, $user);
 
         return response()->json($services);
     }

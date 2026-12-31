@@ -13,6 +13,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Calendar\Day;
 use App\Models\Leave\Absence;
 use App\Models\People\User;
 use App\Models\Places\City;
@@ -23,6 +24,7 @@ use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
 /**
@@ -169,6 +171,148 @@ class CalendarWebQueryFeatureTest extends TestCase
 
         self::assertLessThanOrEqual($smallCount + 2, $largeCount);
         self::assertLessThan(40, $largeCount);
+    }
+
+    public function test_single_day_and_day_routes_use_the_central_authorization(): void
+    {
+        $visibleCity = City::factory()->create();
+        $foreignCity = City::factory()->create();
+        $user = User::factory()->create();
+        $user->cities()->attach($visibleCity->id, ['permission' => 'r']);
+        $day = Day::query()->create([
+            'date' => '07.06.2026',
+            'name' => '',
+            'description' => '',
+        ]);
+        $visibleService = Service::factory()->create([
+            'city_id' => $visibleCity->id,
+            'day_id' => $day->id,
+            'date' => '2026-06-07 10:00:00',
+            'hidden' => false,
+        ]);
+        $hiddenVisibleService = Service::factory()->create([
+            'city_id' => $visibleCity->id,
+            'day_id' => $day->id,
+            'date' => '2026-06-07 11:00:00',
+            'hidden' => true,
+        ]);
+        $hiddenForeignService = Service::factory()->create([
+            'city_id' => $foreignCity->id,
+            'day_id' => $day->id,
+            'date' => '2026-06-07 12:00:00',
+            'hidden' => true,
+        ]);
+
+        $this->actingAs($user)
+            ->get(route('calendar.day', ['day' => '2026-06-07', 'city' => $visibleCity->id]))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Calendar/SingleDay')
+                ->has('services', 2)
+                ->where('services.0.id', $visibleService->id)
+                ->where('services.1.id', $hiddenVisibleService->id));
+
+        $this->actingAs($user)
+            ->getJson(route('cal.day', ['day' => $day->id, 'city' => $visibleCity->id]))
+            ->assertOk()
+            ->assertJsonCount(2)
+            ->assertJsonPath('0.id', $visibleService->id)
+            ->assertJsonPath('1.id', $hiddenVisibleService->id);
+
+        $this->actingAs($user)
+            ->getJson(route('api.services.byDayAndCity', [
+                'day' => $day->id,
+                'city' => $visibleCity->id,
+            ]))
+            ->assertOk()
+            ->assertJson([$visibleService->id, $hiddenVisibleService->id]);
+
+        $this->actingAs($user, 'api')
+            ->getJson(route('api.calendar.byCityAndMonth', [
+                'city' => $foreignCity->id,
+                'date' => '2026-06',
+            ]))
+            ->assertOk()
+            ->assertJsonMissingPath('2026-06-07');
+
+        self::assertNotSame($hiddenForeignService->id, $visibleService->id);
+    }
+
+    public function test_city_month_api_returns_only_authorized_entries_grouped_by_day(): void
+    {
+        $visibleCity = City::factory()->create();
+        $foreignCity = City::factory()->create();
+        $user = User::factory()->create();
+        $user->cities()->attach($visibleCity->id, ['permission' => 'r']);
+        $publicForeignService = Service::factory()->create([
+            'city_id' => $foreignCity->id,
+            'date' => '2026-06-07 10:00:00',
+            'hidden' => false,
+        ]);
+        Service::factory()->create([
+            'city_id' => $foreignCity->id,
+            'date' => '2026-06-07 11:00:00',
+            'hidden' => true,
+        ]);
+
+        $this->actingAs($user, 'api')
+            ->getJson(route('api.calendar.byCityAndMonth', [
+                'city' => $foreignCity->id,
+                'date' => '2026-06',
+            ]))
+            ->assertOk()
+            ->assertJsonCount(1, '2026-06-07')
+            ->assertJsonPath('2026-06-07.0.id', $publicForeignService->id);
+    }
+
+    public function test_quick_pick_uses_central_query_and_writable_cities(): void
+    {
+        $writableCity = City::factory()->create();
+        $readOnlyCity = City::factory()->create();
+        $user = User::factory()->create();
+        $user->cities()->attach($writableCity->id, ['permission' => 'w']);
+        $user->cities()->attach($readOnlyCity->id, ['permission' => 'r']);
+        $writableService = Service::factory()->create([
+            'city_id' => $writableCity->id,
+            'date' => '2026-06-07 10:00:00',
+        ]);
+        Service::factory()->create([
+            'city_id' => $readOnlyCity->id,
+            'date' => '2026-06-07 11:00:00',
+        ]);
+
+        $this->actingAs($user, 'api')
+            ->getJson(route('api.calendar.quick-pick', ['date' => '07.06.2026']))
+            ->assertOk()
+            ->assertJsonCount(1)
+            ->assertJsonPath('0.id', $writableService->id);
+    }
+
+    public function test_service_month_api_uses_central_query_and_city_filter(): void
+    {
+        $visibleCity = City::factory()->create();
+        $foreignCity = City::factory()->create();
+        $user = User::factory()->create();
+        $user->cities()->attach($visibleCity->id, ['permission' => 'r']);
+        $visibleService = Service::factory()->create([
+            'city_id' => $visibleCity->id,
+            'date' => '2026-06-07 10:00:00',
+            'hidden' => false,
+        ]);
+        $hiddenForeignService = Service::factory()->create([
+            'city_id' => $foreignCity->id,
+            'date' => '2026-06-07 11:00:00',
+            'hidden' => true,
+        ]);
+
+        $this->actingAs($user, 'api')
+            ->getJson(route('api.services.calendar.month', [
+                'date' => '2026-06-01',
+                'cities' => (string) $visibleCity->id,
+            ]))
+            ->assertOk()
+            ->assertJsonFragment(['id' => $visibleService->id])
+            ->assertJsonMissing(['id' => $hiddenForeignService->id]);
     }
 
     /**

@@ -37,6 +37,7 @@ use App\Models\People\User;
 use App\Models\Places\City;
 use App\Models\Service;
 use App\Services\CalendarService;
+use App\Services\CalendarWebQueryService;
 use App\Services\RedirectorService;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
@@ -92,22 +93,20 @@ class CalendarController extends Controller
     /**
      * Get services for a specific city and month
      *
-     * @param  string  $date
+     * @param  City  $city  City whose services are returned.
+     * @param  string  $date  Month in YYYY-MM format.
+     * @param  CalendarWebQueryService  $calendarQueries  Central calendar query adapter.
      * @return JsonResponse
      */
-    public function city(City $city, $date)
+    public function city(City $city, string $date, CalendarWebQueryService $calendarQueries)
     {
         $month = Carbon::parse($date.'-01 0:00:00');
         if ((int) $month->format('Ym') < 201801) {
             abort(404);
         }
-
-        $services = Service::setEagerLoads([])
-            ->with(['baptisms', 'funerals', 'weddings', 'participants'])
-            ->inMonthByDate($month)
-            ->inCities([$city->id])
-            ->ordered()
-            ->get()
+        $user = Auth::user();
+        abort_unless($user instanceof User, 401);
+        $services = $calendarQueries->buildCityMonthServices($city, $month, $user)
             ->groupBy('keyDate');
 
         return response()->json($services);
@@ -116,22 +115,19 @@ class CalendarController extends Controller
     /**
      * Get services for the quick-pick calendar
      *
-     * @param  Carbon  $date
+     * @param  string  $date  Day in d.m.Y format.
+     * @param  CalendarWebQueryService  $calendarQueries  Central calendar query adapter.
      * @return JsonResponse
      */
-    public function quickPick($date)
+    public function quickPick(string $date, CalendarWebQueryService $calendarQueries)
     {
-        $date = Carbon::createFromFormat('d.m.Y', $date);
-        abort_unless($date !== null, 404);
-        $date->setTime(0, 0, 0);
+        $parsedDate = Carbon::createFromFormat('d.m.Y', $date);
+        abort_unless($parsedDate instanceof Carbon, 404);
+        $parsedDate->setTime(0, 0, 0);
         $user = Auth::user();
         abort_unless($user instanceof User, 401);
-        $services = Service::setEagerLoads([])->without(['city', 'location', 'participants'])
-            ->select(['id', 'slug', 'title', 'date', 'location_id', 'city_id', 'special_location'])
-            ->inCities($user->writableCities->pluck('id'))
-            ->startingFrom($date)->endingAt($date->copy()->endOfDay())->ordered()
-            ->get();
+        $services = $calendarQueries->buildQuickPickServices($parsedDate, $user);
 
-        return response()->json($services ?? []);
+        return response()->json($services);
     }
 }

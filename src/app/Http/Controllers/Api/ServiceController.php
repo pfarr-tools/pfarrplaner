@@ -47,6 +47,7 @@ use App\Models\Calendar\Day;
 use App\Models\People\User;
 use App\Models\Places\City;
 use App\Models\Service;
+use App\Services\CalendarWebQueryService;
 use App\Services\LiturgyService;
 use App\Services\RoleService;
 use App\Traits\HandlesAttachmentsTrait;
@@ -69,22 +70,19 @@ class ServiceController extends Controller
     public function __construct() {}
 
     /**
-     * @return mixed
-     */
-    /**
      * Return service IDs for a day and city.
      *
      * @param  Day  $day  Calendar day to filter.
      * @param  City  $city  City to filter.
-     * @return mixed Service identifiers.
+     * @param  CalendarWebQueryService  $calendarQueries  Central calendar query adapter.
+     * @return list<int|string> Authorized service identifiers.
      */
-    public function byDayAndCity(Day $day, City $city)
+    public function byDayAndCity(Day $day, City $city, CalendarWebQueryService $calendarQueries): array
     {
-        return Service::select('id')
-            ->where('city_id', $city->id)
-            ->where('day_id', '=', $day->id)
-            ->orderBy('time')
-            ->pluck('id');
+        $user = Auth::user();
+        abort_unless($user instanceof User, 401);
+
+        return $calendarQueries->buildDayServiceIds($day, $city, $user);
     }
 
     /**
@@ -114,14 +112,22 @@ class ServiceController extends Controller
      *
      * @param  string  $date  Date within the requested month.
      * @param  string  $cities  Comma-separated city IDs.
+     * @param  CalendarWebQueryService  $calendarQueries  Central calendar query adapter.
      * @return CalendarServicesCollectionResource Monthly service resources.
      */
-    public function byMonth($date, $cities)
+    public function byMonth($date, $cities, CalendarWebQueryService $calendarQueries)
     {
-        $parsedDate = Carbon::parse($date);
+        $user = Auth::user();
+        abort_unless($user instanceof User, 401);
+        $parsedDate = Carbon::parse((string) $date);
         $start = $parsedDate->copy()->firstOfMonth()->setTime(0, 0, 0);
         $end = $start->copy()->addMonth()->subSecond();
-        $services = Service::inCities(explode(',', $cities))->between($start, $end)->ordered()->get();
+        $ids = $calendarQueries->authorizedServiceSourceIds($start, $start->copy()->addMonth(), $user);
+        $services = Service::inCities(explode(',', (string) $cities))
+            ->between($start, $end)
+            ->whereIn('id', $ids)
+            ->ordered()
+            ->get();
 
         return new CalendarServicesCollectionResource($services);
     }

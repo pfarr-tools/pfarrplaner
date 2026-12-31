@@ -31,11 +31,9 @@
 namespace App\Services;
 
 use App\Models\Calendar\Day;
-use App\Models\Location;
 use App\Models\People\User;
 use App\Models\Service;
 use Carbon\Carbon;
-use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 
 /** Service for calendar periods, filters and holidays. */
@@ -69,45 +67,6 @@ class CalendarService
         }
 
         return $days;
-    }
-
-    /**
-     * Get the location filter either from request or from a user setting
-     *
-     * @param  Collection<int, Location>  $possibleLocations  Locations available to the user.
-     * @param  User  $user  User whose filter setting is read and updated.
-     * @return array<int, int|string> Selected location IDs.
-     */
-    public static function getLocationsFilter(Request $request, $possibleLocations, $user): array
-    {
-        if (! $user->hasSetting('calendar_filter_locations')) {
-            $user->setSetting('calendar_filter_locations', '');
-        }
-        if ($request->has('filter_location')) {
-            /** @var string $filterLocation */
-            $filterLocation = $request->input('filter_location');
-            if ($filterLocation == '') {
-                $filteredLocations = [];
-            } else {
-                /** @var array<int, string> $filteredLocations */
-                $filteredLocations = (clone $possibleLocations)->filter(
-                    function (Location $location) use ($filterLocation): bool {
-                        // Die Filter-IDs kommen als kommaseparierter String aus dem Request.
-                        return in_array((string) $location->id, explode(',', $filterLocation), true);
-                    }
-                )->pluck('id')->toArray();
-            }
-            $user->setSetting('calendar_filter_locations', implode(',', $filteredLocations));
-        } else {
-            if ($user->getSetting('calendar_filter_locations', '') === '') {
-                return [];
-            }
-            /** @var string $filterSetting */
-            $filterSetting = $user->getSetting('calendar_filter_locations', []);
-            $filteredLocations = explode(',', $filterSetting);
-        }
-
-        return $filteredLocations;
     }
 
     /**

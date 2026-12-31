@@ -68,14 +68,23 @@ class CalendarServicesCollectionResource extends ResourceCollection
 
         $items = [];
         foreach ($this->collection ?? collect() as $item) {
-            if (! $item instanceof Service) {
+            if ($item instanceof CalendarServiceResource) {
+                $service = $item->resource;
+                $resolved = $item->resolve($request);
+            } elseif ($item instanceof Service) {
+                $service = $item;
+                $resolved = $item->toArray();
+            } else {
                 continue;
             }
-            $cityId = $item->city_id;
+            if (! $service instanceof Service) {
+                continue;
+            }
+            $cityId = $service->city_id;
             if (! is_int($cityId) && ! is_string($cityId)) {
                 continue;
             }
-            $items[$cityId][] = $item;
+            $items[$cityId][] = $resolved;
         }
 
         return $items;
