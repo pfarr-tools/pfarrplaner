@@ -611,6 +611,18 @@ Das Frontend nutzt Inertia. Viele Seiten werden also serverseitig als Inertia-Re
 
 Der Help-Button in der Topbar wird serverseitig mit einer Manual-Zuordnung versorgt und kann dadurch jetzt zwischen Benutzer- und Administratorhandbuch unterscheiden.
 
+## Publikationsschicht
+
+`App\Publications\PublicationService` trennt Freigabe, persistierten Status
+(`pending`, `delivered`, `failed`, `withdrawn`), Deduplizierung und Rücknahme
+von der Zustellung. Zustellungen laufen idempotent über die bestehende Outbox
+und konfigurierte `PublicationAdapter` (`config/publications.php`).
+`LegacyAdConfigBridge` überführt bestehende `AdConfig`-Einträge in
+datensparsame `PublicationPayload`-Snapshots (ohne interne Bemerkungen oder
+Teilnehmerdaten), dedupliziert nach Konfigurationsstand und unterstützt die
+Rücknahme ganzer Konfigurationen. Bestehende `AdConfig`/`AdChannel`-Felder
+bleiben in der Übergangsphase kompatibel.
+
 ## Dokumentenpipeline
 
 `App\Documents\DocumentPipelineService` verbindet typisierte
