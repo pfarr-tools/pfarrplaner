@@ -57,6 +57,7 @@ final class FrameworkEntryPointUsageProvider extends ReflectionBasedMemberUsageP
         'App\\Notifications\\',
         'App\\Observers\\',
         'App\\Outbox\\',
+        'App\\Publications\\',
         'App\\Policies\\',
         'App\\Providers\\',
         'App\\Reports\\',
