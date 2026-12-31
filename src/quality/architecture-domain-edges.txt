@@ -1,12 +1,15 @@
 Ads -> AbstractModel
 Ads -> Places
 Ads -> Service
+Calendar -> AbstractModel
 Calendar -> Ads
 Calendar -> Leave
+Calendar -> Location
 Calendar -> People
 Calendar -> Places
 Calendar -> Scopes
 Calendar -> Service
+Calendar -> Tag
 Leave -> AbstractModel
 Leave -> Attachment
 Leave -> Calendar

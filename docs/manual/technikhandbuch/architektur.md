@@ -96,6 +96,30 @@ eingetragen werden, was der Test zusätzlich erzwingt. `AutoModelsProvider`,
 `RouteServiceProvider`, `routes/web.php` und `AdminModule` konsultieren nur noch
 die Registrierung und durchsuchen das Dateisystem nicht mehr.
 
+### Modulgrenzen und Kalender-Referenzstruktur
+
+Der Kalender wird als Referenzmodul mit expliziten, typisierten Verträgen
+aufgebaut. Die öffentlichen Bausteine liegen unter `app/Calendar`:
+
+| Bereich | Verantwortung | Erlaubte Abhängigkeiten |
+| --- | --- | --- |
+| `Calendar/Contracts` | öffentliche Schnittstellen für Projektion, Abfrage und Zugriff | `Calendar/Data`, `Calendar/Enums` |
+| `Calendar/Data` | frameworkfreie, migrationsfähige Wertobjekte | PHP, Carbon, `Calendar/Enums` |
+| `Calendar/Enums` | fachliche Status- und Sichtbarkeitswerte | PHP |
+| `Calendar/Projectors` | Übersetzung fachlicher Modelle in `CalendarEntryData` | Models, Contracts, Data, Enums |
+| `Calendar/Services` | Projektion, Abfrage, Zugriff, Synchronisation | Contracts, Data, Models, Support |
+| `Calendar/Support` | stabile Quellaliasse und Hilfsfunktionen | Models (nur Alias-Mapping) |
+
+Das Modul `app/Calendar` darf nicht von HTTP-Controllern, Reports, Dokumenten,
+UI-Modulen, Startseiten oder Console-Kommandos abhängen; Data- und Enums-Schicht
+bleiben frei von Eloquent-, Datenbank- und CalDAV-Bibliotheken. Diese Regeln
+werden von `CalendarModuleBoundaryTest` automatisiert geprüft. Neue Module
+müssen ihre öffentlichen Verträge und Abhängigkeiten genauso explizit
+deklarieren; gemeinsame Infrastruktur bleibt in `Support`, `Architecture` und
+den vorhandenen Laravel-Providern. Die Umstellung ist keine bloße
+Dateiverschiebung: bestehende Modelle behalten ihre Datenhoheit und werden
+über Projectors in das Read Model übersetzt.
+
 Rückwärtsabhängigkeiten sind unzulässig: Models und Actions nicht zu `Http/`,
 `Reports/`, `Documents/`, `UI/` oder den Startseitenmodulen; Services nicht zu
 `Http/Controllers/`.
