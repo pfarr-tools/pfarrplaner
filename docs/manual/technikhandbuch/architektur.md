@@ -685,7 +685,9 @@ können schrittweise über den Vertrag angebunden werden. Die Aufbewahrung erfol
 über `DocumentArtifactService::prune()`/`pruneExpired()` gemäß
 `config/documents.php` (`DOCUMENT_ARTIFACT_RETENTION_DAYS`, Standard 90 Tage).
 Tests in `tests/Feature/DocumentPipelineFeatureTest.php` decken Pipeline,
-Snapshot, Integrität, HTML-Renderer und Aufbewahrungsbereinigung ab.
+Snapshot, Integrität, HTML-Renderer und Aufbewahrungsbereinigung ab. Der
+tägliche Befehl `documents:prune` bereinigt abgelaufene Artefakte gemäß
+Retention-Konfiguration.
 
 ## Dokumentenerzeugung
 

@@ -21,6 +21,7 @@ use App\Models\People\User;
 use App\Services\DocumentArtifactService;
 use App\Services\DocumentPipelineService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
@@ -111,5 +112,17 @@ class DocumentPipelineFeatureTest extends TestCase
         self::assertSame(1, $service->pruneExpired());
         self::assertNull(DocumentArtifact::query()->find($artifact->id));
         self::assertFalse(Storage::exists($artifact->path));
+    }
+
+    public function test_document_prune_command_removes_expired_artifacts(): void
+    {
+        Storage::fake();
+        $service = app(DocumentArtifactService::class);
+        $artifact = $service->store('Alt', 'note', 'text/plain');
+        DB::table('document_artifacts')->where('id', $artifact->id)->update([
+            'created_at' => now()->subDays(45),
+        ]);
+        self::assertSame(0, Artisan::call('documents:prune', ['--days' => 30]));
+        self::assertNull(DocumentArtifact::query()->find($artifact->id));
     }
 }

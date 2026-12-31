@@ -20,6 +20,7 @@ use App\Models\People\User;
 use App\Workflows\AbsenceState;
 use App\Workflows\OfferingSettlementState;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
@@ -64,6 +65,15 @@ class DomainHistoryWorkflowFeatureTest extends TestCase
 
         DB::table('domain_history_entries')->where('id', $entry->id)->update(['occurred_at' => now()->subDays(200)]);
         self::assertSame(1, $service->prune(90));
+        self::assertNull(DomainHistoryEntry::query()->find($entry->id));
+    }
+
+    public function test_domain_history_prune_command_removes_old_entries(): void
+    {
+        $service = app(DomainHistoryService::class);
+        $entry = $service->record('absence', 7, null, 'checked');
+        DB::table('domain_history_entries')->where('id', $entry->id)->update(['occurred_at' => now()->subDays(120)]);
+        self::assertSame(0, Artisan::call('history:prune', ['--days' => 90]));
         self::assertNull(DomainHistoryEntry::query()->find($entry->id));
     }
 
