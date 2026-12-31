@@ -292,9 +292,10 @@ Neuprojektion erhalten bleibt. Die Vorschau im Serieneditor nutzt den
 autorisierten Endpunkt `POST /api/service/{service}/recurrence-preview`, der
 `RecurrenceService` mit den Formularwerten expandiert und
 Abdeckungswarnungen an die Oberfläche liefert.
-`RecurrenceExceptionIntegrationFeatureTest` und
-`RecurrencePreviewFeatureTest` decken Absagen, erneute Expansion, Vorschau und
-Berechtigungen ab. Tests in
+`RecurrenceExceptionIntegrationFeatureTest`, `RecurrenceExceptionApiFeatureTest`
+und `RecurrencePreviewFeatureTest` decken Absagen, Verschiebungen, Overrides,
+Zusatztermine, erneute Expansion, Vorschau und Berechtigungen ab. Der
+Serieneditor verwaltet die Ausnahmen über die autorisierte API. Tests in
 `tests/Feature/RecurrenceServiceFeatureTest.php` decken wöchentliche Serien,
 Ferienausschluss, explizite Zusatz-/Absage-/Verschiebungsausnahmen, fehlende
 Abdeckung, gesetzliche Feiertage und DST ab.

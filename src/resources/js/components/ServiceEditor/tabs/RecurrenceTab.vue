@@ -279,6 +279,106 @@
                     {{ warning }}
                 </div>
             </div>
+            <hr />
+            <fieldset class="mt-2">
+                <legend class="h6">Individuelle Ausnahmen</legend>
+                <ul
+                    v-if="recurrenceExceptions.length"
+                    class="list-group list-group-flush small mb-2"
+                >
+                    <li
+                        v-for="exception in recurrenceExceptions"
+                        :key="exception.id"
+                        class="list-group-item d-flex justify-content-between align-items-center px-0"
+                    >
+                        <span>{{ exceptionLabel(exception) }}</span>
+                        <button
+                            type="button"
+                            class="btn btn-sm btn-outline-danger"
+                            aria-label="Ausnahme entfernen"
+                            @click="deleteException(exception)"
+                        >
+                            Entfernen
+                        </button>
+                    </li>
+                </ul>
+                <div class="row g-2 align-items-end">
+                    <div class="col-md-3">
+                        <label class="form-label small">Art</label>
+                        <select
+                            v-model="exceptionForm.kind"
+                            class="form-select form-select-sm"
+                        >
+                            <option value="add">Zusatztermin</option>
+                            <option value="cancel">Absage</option>
+                            <option value="move">Verschiebung</option>
+                            <option value="override">Überschreibung</option>
+                        </select>
+                    </div>
+                    <div
+                        v-if="exceptionForm.kind !== 'add'"
+                        class="col-md-3"
+                    >
+                        <label class="form-label small">Ursprünglicher Termin</label>
+                        <input
+                            v-model="exceptionForm.original_starts_at"
+                            type="datetime-local"
+                            class="form-control form-control-sm"
+                        />
+                    </div>
+                    <div
+                        v-if="exceptionForm.kind === 'add' || exceptionForm.kind === 'move'"
+                        class="col-md-3"
+                    >
+                        <label class="form-label small">Neuer Beginn</label>
+                        <input
+                            v-model="exceptionForm.starts_at"
+                            type="datetime-local"
+                            class="form-control form-control-sm"
+                        />
+                    </div>
+                    <div
+                        v-if="exceptionForm.kind === 'add' || exceptionForm.kind === 'move'"
+                        class="col-md-3"
+                    >
+                        <label class="form-label small">Neues Ende</label>
+                        <input
+                            v-model="exceptionForm.ends_at"
+                            type="datetime-local"
+                            class="form-control form-control-sm"
+                        />
+                    </div>
+                    <div
+                        v-if="exceptionForm.kind === 'override'"
+                        class="col-md-3"
+                    >
+                        <label class="form-label small">Neuer Titel</label>
+                        <input
+                            v-model="exceptionForm.override_title"
+                            type="text"
+                            class="form-control form-control-sm"
+                        />
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small">Notiz</label>
+                        <input
+                            v-model="exceptionForm.note"
+                            type="text"
+                            class="form-control form-control-sm"
+                        />
+                    </div>
+                    <div class="col-md-3">
+                        <button
+                            type="button"
+                            class="btn btn-sm btn-outline-primary"
+                            :disabled="exceptionSaving"
+                            @click="saveException"
+                        >
+                            Ausnahme speichern
+                        </button>
+                    </div>
+                </div>
+            </fieldset>
             <div class="row mt-2">
                 <div class="col-md-7">
                     <label>Wiederholen bis:</label>
@@ -385,6 +485,17 @@ export default {
             previewLoading: false,
             previewCount: /** @type {number | null} */ (null),
             previewWarnings: /** @type {string[]} */ ([]),
+            recurrenceExceptions:
+                /** @type {Array<{id: number|string, kind: string, original_starts_at?: string|null, starts_at?: string|null, note?: string|null, overrides?: Record<string, unknown>}>} */ ([]),
+            exceptionSaving: false,
+            exceptionForm: {
+                kind: 'add',
+                original_starts_at: '',
+                starts_at: '',
+                ends_at: '',
+                override_title: '',
+                note: '',
+            },
         }
     },
     computed: {
@@ -497,7 +608,125 @@ export default {
             this.myService.rrule = newVal
         },
     },
+    created() {
+        const serviceId = this.myService.id
+        if (typeof serviceId === 'number' || typeof serviceId === 'string') {
+            this.loadExceptions(serviceId)
+        }
+    },
     methods: {
+        /**
+         * Lädt die gespeicherten Serienausnahmen.
+         *
+         * @param {number|string} serviceId Gottesdienst-ID.
+         * @returns {Promise<void>}
+         */
+        async loadExceptions(serviceId) {
+            try {
+                const api = /** @type {() => import('axios').AxiosInstance} */ (
+                    /** @type {unknown} */ (this.$api)
+                )
+                const response = await api().get(
+                    route('api.service.recurrence-exceptions.index', { service: serviceId }),
+                )
+                const payload = /** @type {{ data?: unknown }} */ (response.data || {})
+                this.recurrenceExceptions = Array.isArray(payload.data)
+                    ? /** @type {typeof this.recurrenceExceptions} */ (payload.data)
+                    : []
+            } catch {
+                this.recurrenceExceptions = []
+            }
+        },
+        /**
+         * Speichert eine neue Ausnahme und lädt die Liste neu.
+         *
+         * @returns {Promise<void>}
+         */
+        async saveException() {
+            const serviceId = this.myService.id
+            if (typeof serviceId !== 'number' && typeof serviceId !== 'string') return
+            const form = this.exceptionForm
+            /** @type {Record<string, unknown>} */
+            const payload = {
+                kind: form.kind,
+                note: form.note || null,
+            }
+            if (form.kind !== 'add' && form.original_starts_at) {
+                payload['original_starts_at'] = new Date(form.original_starts_at).toISOString()
+            }
+            if ((form.kind === 'add' || form.kind === 'move') && form.starts_at) {
+                payload['starts_at'] = new Date(form.starts_at).toISOString()
+            }
+            if ((form.kind === 'add' || form.kind === 'move') && form.ends_at) {
+                payload['ends_at'] = new Date(form.ends_at).toISOString()
+            }
+            if (form.kind === 'override') {
+                payload['overrides'] = form.override_title ? { title: form.override_title } : {}
+            }
+            this.exceptionSaving = true
+            try {
+                const api = /** @type {() => import('axios').AxiosInstance} */ (
+                    /** @type {unknown} */ (this.$api)
+                )
+                await api().post(
+                    route('api.service.recurrence-exceptions.store', { service: serviceId }),
+                    payload,
+                )
+                this.exceptionForm = {
+                    kind: 'add',
+                    original_starts_at: '',
+                    starts_at: '',
+                    ends_at: '',
+                    override_title: '',
+                    note: '',
+                }
+                await this.loadExceptions(serviceId)
+            } finally {
+                this.exceptionSaving = false
+            }
+        },
+        /**
+         * Entfernt eine gespeicherte Ausnahme.
+         *
+         * @param {{id: number|string}} exception Ausnahme.
+         * @returns {Promise<void>}
+         */
+        async deleteException(exception) {
+            const serviceId = this.myService.id
+            if (typeof serviceId !== 'number' && typeof serviceId !== 'string') return
+            try {
+                const api = /** @type {() => import('axios').AxiosInstance} */ (
+                    /** @type {unknown} */ (this.$api)
+                )
+                await api().delete(
+                    route('api.service.recurrence-exceptions.destroy', {
+                        service: serviceId,
+                        exception: exception.id,
+                    }),
+                )
+                await this.loadExceptions(serviceId)
+            } catch {
+                // Die Liste bleibt beim Fehler unverändert.
+            }
+        },
+        /**
+         * Liefert eine lesbare Beschriftung einer Ausnahme.
+         *
+         * @param {{kind: string, original_starts_at?: string|null, starts_at?: string|null, note?: string|null}} exception Ausnahme.
+         * @returns {string} Beschriftung.
+         */
+        exceptionLabel(exception) {
+            const labels = /** @type {Record<string, string>} */ ({
+                add: 'Zusatztermin',
+                cancel: 'Absage',
+                move: 'Verschiebung',
+                override: 'Überschreibung',
+            })
+            const kind = labels[exception.kind] ?? exception.kind
+            const date = exception.starts_at || exception.original_starts_at
+            const formatted = date ? new Date(date).toLocaleString('de-DE') : ''
+            return [kind, formatted, exception.note].filter(Boolean).join(' · ')
+        },
         /**
          * Fragt eine unverbindliche Serienvorschau inklusive Abdeckungswarnungen ab.
          *

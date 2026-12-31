@@ -87,6 +87,9 @@ im Link. Details zur Authentifizierung stehen im Kapitel
 | `DELETE` | `/api/service/{service:slug}` | `auth:sanctum,api` | Gottesdienst löschen |
 | `POST` | `/api/service/{service}/assign` | `auth:sanctum,api` | Personen oder Dienste zuordnen |
 | `POST` | `/api/service/{service}/recurrence-preview` | `auth:sanctum,api` | Serienexpansion mit Ferien-/Feiertagsregeln und Abdeckungswarnungen prüfen |
+| `GET` | `/api/service/{service}/recurrence-exceptions` | `auth:sanctum,api` | dauerhafte Serienausnahmen auflisten |
+| `POST` | `/api/service/{service}/recurrence-exceptions` | `auth:sanctum,api` | Absage, Verschiebung, Überschreibung oder Zusatztermin speichern |
+| `DELETE` | `/api/service/{service}/recurrence-exceptions/{exception}` | `auth:sanctum,api` | einzelne Serienausnahme entfernen |
 | `GET` | `/api/gottesdienste/{date}/{cities}` | `auth:sanctum,api` | Monatsabfrage für mehrere Gemeinden |
 
 ## Liturgie und Texte

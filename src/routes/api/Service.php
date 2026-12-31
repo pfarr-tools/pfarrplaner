@@ -29,6 +29,7 @@
  */
 
 use App\Http\Controllers\Api\RecurrenceController;
+use App\Http\Controllers\Api\RecurrenceExceptionController;
 use App\Http\Controllers\Api\ServiceController;
 
 Route::get('servicesByDayAndCity/{day}/{city}', [ServiceController::class, 'byDayAndCity'])->name('services.byDayAndCity');
@@ -42,5 +43,8 @@ Route::delete('service/{service:slug}', [ServiceController::class, 'destroy'])->
 Route::post('/service/{service}/assign', [ServiceController::class, 'assign'])->middleware('auth:sanctum,api')->name('service.assign');
 Route::post('/service/{service}/claim-predicant', [ServiceController::class, 'claimPredicant'])->middleware('auth:sanctum,api')->name('service.claimPredicant');
 Route::post('/service/{service}/recurrence-preview', [RecurrenceController::class, 'preview'])->middleware('auth:sanctum,api')->name('service.recurrence.preview');
+Route::get('/service/{service}/recurrence-exceptions', [RecurrenceExceptionController::class, 'index'])->middleware('auth:sanctum,api')->name('service.recurrence-exceptions.index');
+Route::post('/service/{service}/recurrence-exceptions', [RecurrenceExceptionController::class, 'store'])->middleware('auth:sanctum,api')->name('service.recurrence-exceptions.store');
+Route::delete('/service/{service}/recurrence-exceptions/{exception}', [RecurrenceExceptionController::class, 'destroy'])->middleware('auth:sanctum,api')->name('service.recurrence-exceptions.destroy');
 
 Route::get('gottesdienste/{date}/{cities}', [ServiceController::class, 'byMonth'])->middleware('auth:sanctum,api')->name('services.calendar.month');
