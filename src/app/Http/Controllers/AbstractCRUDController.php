@@ -33,6 +33,7 @@ namespace App\Http\Controllers;
 use App\Actions\AbstractAction;
 use App\Models\AbstractModel;
 use App\Models\People\User;
+use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -42,6 +43,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
+use Throwable;
 
 /**
  * Provides shared CRUD actions and response handling for one model type.
@@ -224,18 +226,66 @@ class AbstractCRUDController extends Controller
     public function update(Request $request, int|string $modelId)
     {
         $model = $this->getSingleModel($request, $modelId);
+        $baseUpdatedAt = $request->input('_base_updated_at');
+        $currentUpdatedAt = $this->updatedAtValue($model);
+        if (is_string($baseUpdatedAt) && $baseUpdatedAt !== '' && $currentUpdatedAt !== null) {
+            try {
+                $base = Carbon::parse($baseUpdatedAt);
+            } catch (Throwable) {
+                abort(422, 'Ungültiger Konfliktzeitpunkt.');
+            }
+            if ($currentUpdatedAt->gt($base)) {
+                return response()->json([
+                    'saved' => false,
+                    'conflict' => true,
+                    'updated_at' => $currentUpdatedAt->toIso8601String(),
+                    'message' => 'Der Datensatz wurde zwischenzeitlich geändert.',
+                ], 409);
+            }
+        }
         /** @var AbstractAction $updater */
         $updater = $model->getContractedAction('update');
         if (! method_exists($updater, 'update')) {
             abort(500);
         }
-        $model = $updater->update($request->user(), $model, $request->all());
+        $result = $updater->update($request->user(), $model, $request->all());
 
         if ($request->boolean('_autosave')) {
-            return response()->json(['saved' => true]);
+            $payload = ['saved' => true];
+            if (is_string($baseUpdatedAt) && $baseUpdatedAt !== '' && $result instanceof AbstractModel) {
+                $payload['updated_at'] = $this->updatedAtValue($result, true)?->toIso8601String();
+            }
+
+            return response()->json($payload);
         }
 
-        return $this->returnResult($updater, $model);
+        return $this->returnResult($updater, $result);
+    }
+
+    /**
+     * Liest den Änderungszeitpunkt eines Modells typisiert aus.
+     */
+    private function updatedAtValue(AbstractModel $model, bool $refresh = false): ?Carbon
+    {
+        if ($refresh) {
+            $model->refresh();
+        }
+        $value = $model->getAttribute('updated_at');
+        if ($value instanceof Carbon) {
+            return $value;
+        }
+        if ($value instanceof \DateTimeInterface) {
+            return Carbon::instance($value);
+        }
+        if (is_string($value) && $value !== '') {
+            try {
+                return Carbon::parse($value);
+            } catch (Throwable) {
+                return null;
+            }
+        }
+
+        return null;
     }
 
     /**

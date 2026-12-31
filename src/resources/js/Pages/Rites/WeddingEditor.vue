@@ -439,7 +439,14 @@
 import { useForm } from '@inertiajs/vue3'
 import __ from 'lodash'
 import AutoSaveNotice from '../../components/RiteEditors/AutoSaveNotice.vue'
-import { clearRiteDraft, getRiteDraft, saveRiteDraft } from '../../helpers/riteAutoSave'
+import {
+    buildRiteAutosavePayload,
+    clearRiteDraft,
+    getRiteDraft,
+    isRiteAutosaveConflict,
+    saveRiteDraft,
+    updateRiteBaseTimestamp,
+} from '../../helpers/riteAutoSave'
 import Tab from '../../components/Ui/tabs/tab.vue'
 import Tabs from '../../components/Ui/tabs/tabs.vue'
 import TabHeaders from '../../components/Ui/tabs/tabHeaders.vue'
@@ -551,13 +558,12 @@ export default {
         },
     },
     data() {
-        const myWedding = useForm(
-            formatWeddingForForm(
-                /** @type {import('./Types/RiteTypes').WeddingFormData} */ (
-                    /** @type {unknown} */ (this.wedding)
-                ),
-            ),
+        const weddingData = /** @type {import('./Types/RiteTypes').WeddingFormData} */ (
+            /** @type {unknown} */ (this.wedding)
         )
+        const myWedding = useForm(formatWeddingForForm(weddingData))
+        const baseUpdatedAt =
+            typeof weddingData.updated_at === 'string' ? weddingData.updated_at : null
         const autoSaveDraft =
             /** @type {import('./Types/RiteTypes').RiteDraft<import('./Types/RiteTypes').WeddingFormData> | null} */ (
                 getRiteDraft('weddings', /** @type {string | number} */ (this.wedding['id']))
@@ -567,6 +573,7 @@ export default {
             myWedding: myWedding,
             autoSaveDraft,
             autoSaveDraftHandled: !autoSaveDraft,
+            baseUpdatedAt,
             autoSaveTimer: /** @type {number | null} */ (null),
             autoSavePending: false,
             autoSaveQueued: false,
@@ -713,22 +720,21 @@ export default {
             }
             this.autoSavePending = true
             try {
-                await window.axios.patch(
+                const response = await window.axios.patch(
                     window.route('weddings.update', { modelId: this.myWedding.id }),
-                    {
-                        ...JSON.parse(snapshot),
-                        _autosave: true,
-                    },
+                    buildRiteAutosavePayload(snapshot, this.baseUpdatedAt),
                     { timeout: 10000 },
                 )
+                this.baseUpdatedAt = updateRiteBaseTimestamp(response, this.baseUpdatedAt)
                 if (clearRiteDraft('weddings', this.myWedding.id, snapshot)) {
                     this.autoSaveDraft = null
                     this.hasUnsavedChanges = false
                     this.autoSaveStatus = 'Alle Änderungen gespeichert.'
                 }
             } catch (error) {
-                this.autoSaveStatus =
-                    'Änderungen sind auf diesem Gerät gesichert; Synchronisierung fehlgeschlagen.'
+                this.autoSaveStatus = isRiteAutosaveConflict(error)
+                    ? 'Konflikt: Der Datensatz wurde zwischenzeitlich geändert. Der lokale Entwurf bleibt erhalten.'
+                    : 'Änderungen sind auf diesem Gerät gesichert; Synchronisierung fehlgeschlagen.'
                 const requestError = /** @type {{ response?: unknown }} */ (error)
                 if (!requestError.response && window.navigator.onLine) {
                     this.autoSaveTimer = window.setTimeout(

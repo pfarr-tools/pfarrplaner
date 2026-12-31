@@ -1,9 +1,12 @@
 import {
+    buildRiteAutosavePayload,
     clearRiteDraft,
     clearRiteStorageOnLogout,
     getRiteDraft,
     isLogoutUrl,
+    isRiteAutosaveConflict,
     saveRiteDraft,
+    updateRiteBaseTimestamp,
 } from '@/helpers/riteAutoSave'
 import { beforeEach } from 'vitest'
 
@@ -66,6 +69,29 @@ describe('rite autosave drafts', () => {
         expect(isLogoutUrl('https://example.test/app/logout')).toBe(true)
         expect(isLogoutUrl('/')).toBe(false)
         expect(isLogoutUrl('/api/health')).toBe(false)
+    })
+
+    it('builds optimistic autosave payloads and detects conflict responses', () => {
+        const payload = buildRiteAutosavePayload(
+            JSON.stringify({ id: 4, notes: 'neu' }),
+            '2026-01-01T10:00:00Z',
+        )
+        expect(payload).toEqual({
+            id: 4,
+            notes: 'neu',
+            _autosave: true,
+            _base_updated_at: '2026-01-01T10:00:00Z',
+        })
+        expect(buildRiteAutosavePayload(JSON.stringify({ id: 4 }), null)).toEqual({
+            id: 4,
+            _autosave: true,
+        })
+        expect(isRiteAutosaveConflict({ response: { status: 409 } })).toBe(true)
+        expect(isRiteAutosaveConflict({ response: { status: 422 } })).toBe(false)
+        expect(
+            updateRiteBaseTimestamp({ data: { updated_at: '2026-01-02T10:00:00Z' } }, null),
+        ).toBe('2026-01-02T10:00:00Z')
+        expect(updateRiteBaseTimestamp({ data: {} }, 'alt')).toBe('alt')
     })
 
     it('preserves unrelated browser backups', () => {

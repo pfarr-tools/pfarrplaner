@@ -59,6 +59,8 @@ export type RiteAttachment =
 export interface BaptismFormData {
     /** Tauf-ID. */
     id: number
+    /** Serverzeitpunkt der letzten Änderung. */
+    updated_at?: string | null
     /** Anhänge. */
     attachments: RiteAttachment[]
     /** Geburtsdatum. */
@@ -129,6 +131,8 @@ export interface WeddingService {
 export interface WeddingFormData {
     /** Trauungs-ID. */
     id: number
+    /** Serverzeitpunkt der letzten Änderung. */
+    updated_at?: string | null
     /** Anhänge. */
     attachments: RiteAttachment[]
     /** Datum der Trauung. */
@@ -215,6 +219,8 @@ export interface FuneralService {
 export interface FuneralRecord {
     /** Beerdigungs-ID. */
     id: number
+    /** Serverzeitpunkt der letzten Änderung. */
+    updated_at?: string | null
     /** Name der verstorbenen Person. */
     buried_name: string
     /** Zugehöriger Gottesdienst. */
@@ -238,6 +244,8 @@ export interface PronounSet {
 export interface FuneralFormData {
     /** Beerdigungs-ID. */
     id: number
+    /** Serverzeitpunkt der letzten Änderung. */
+    updated_at?: string | null
     /** Anhänge. */
     attachments: RiteAttachment[]
     /** Lebenslauf. */

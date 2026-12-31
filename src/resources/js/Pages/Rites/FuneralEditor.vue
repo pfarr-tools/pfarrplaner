@@ -845,7 +845,14 @@
 import { useForm } from '@inertiajs/vue3'
 import { markRaw } from 'vue'
 import AutoSaveNotice from '../../components/RiteEditors/AutoSaveNotice.vue'
-import { clearRiteDraft, getRiteDraft, saveRiteDraft } from '../../helpers/riteAutoSave'
+import {
+    buildRiteAutosavePayload,
+    clearRiteDraft,
+    getRiteDraft,
+    isRiteAutosaveConflict,
+    saveRiteDraft,
+    updateRiteBaseTimestamp,
+} from '../../helpers/riteAutoSave'
 import { Editor, EditorContent } from '@tiptap/vue-3'
 import StarterKit from '@tiptap/starter-kit'
 import Underline from '@tiptap/extension-underline'
@@ -985,6 +992,9 @@ export default {
             ),
         )
 
+        const baseUpdatedAt =
+            typeof this.funeral['updated_at'] === 'string' ? this.funeral['updated_at'] : null
+
         const ls = self.getLocalStorage()
         const inLocalStorage = undefined !== ls.funerals[this.funeral.id]
         const autoSaveDraft =
@@ -1040,6 +1050,7 @@ export default {
             inLocalStorage,
             autoSaveDraft,
             autoSaveDraftHandled: !autoSaveDraft,
+            baseUpdatedAt,
             autoSaveTimer: /** @type {number | null} */ (null),
             autoSavePending: false,
             autoSaveQueued: false,
@@ -1196,19 +1207,21 @@ export default {
             }
             this.autoSavePending = true
             try {
-                await window.axios.patch(
+                const response = await window.axios.patch(
                     window.route('funerals.update', { modelId: this.myFuneral.id }),
-                    { ...JSON.parse(snapshot), _autosave: true },
+                    buildRiteAutosavePayload(snapshot, this.baseUpdatedAt),
                     { timeout: 10000 },
                 )
+                this.baseUpdatedAt = updateRiteBaseTimestamp(response, this.baseUpdatedAt)
                 if (clearRiteDraft('funerals', this.myFuneral.id, snapshot)) {
                     this.autoSaveDraft = null
                     this.hasUnsavedChanges = false
                     this.autoSaveStatus = 'Alle Änderungen gespeichert.'
                 }
             } catch (error) {
-                this.autoSaveStatus =
-                    'Änderungen sind auf diesem Gerät gesichert; Synchronisierung fehlgeschlagen.'
+                this.autoSaveStatus = isRiteAutosaveConflict(error)
+                    ? 'Konflikt: Der Datensatz wurde zwischenzeitlich geändert. Der lokale Entwurf bleibt erhalten.'
+                    : 'Änderungen sind auf diesem Gerät gesichert; Synchronisierung fehlgeschlagen.'
                 const requestError = /** @type {{ response?: unknown }} */ (error)
                 if (!requestError.response && window.navigator.onLine) {
                     this.autoSaveTimer = window.setTimeout(

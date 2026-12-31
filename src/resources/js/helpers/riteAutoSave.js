@@ -141,3 +141,47 @@ export function isLogoutUrl(url) {
         return false
     }
 }
+
+/**
+ * Baut die Nutzlast für einen Autosave-Aufruf mit optionalem Konfliktzeitpunkt.
+ *
+ * @param {string} snapshot Serialisierte Formulardaten.
+ * @param {string|null|undefined} baseUpdatedAt Bekannter Serverstand.
+ * @returns {Record<string, unknown>} Autosave-Nutzdaten.
+ */
+export function buildRiteAutosavePayload(snapshot, baseUpdatedAt) {
+    const data = JSON.parse(snapshot)
+    const payload = { ...data, _autosave: true }
+    if (typeof baseUpdatedAt === 'string' && baseUpdatedAt !== '') {
+        payload._base_updated_at = baseUpdatedAt
+    }
+
+    return payload
+}
+
+/**
+ * Erkennt einen Konflikt bei optimistischem Autosave.
+ *
+ * @param {unknown} error Aufgetretener Fehler.
+ * @returns {boolean} True bei HTTP 409.
+ */
+export function isRiteAutosaveConflict(error) {
+    const response = /** @type {{ response?: { status?: unknown } }} */ (error || {}).response
+    return Number(response?.status) === 409
+}
+
+/**
+ * Übernimmt den neuen Serverstand aus einer Autosave-Antwort.
+ *
+ * @param {unknown} response Axios-Antwort.
+ * @param {string|null|undefined} previous Bisheriger Serverstand.
+ * @returns {string|null} Aktualisierter Serverstand.
+ */
+export function updateRiteBaseTimestamp(response, previous) {
+    const data = /** @type {{ data?: { updated_at?: unknown } }} */ (response || {}).data
+    return typeof data?.updated_at === 'string' && data.updated_at !== ''
+        ? data.updated_at
+        : typeof previous === 'string'
+          ? previous
+          : null
+}

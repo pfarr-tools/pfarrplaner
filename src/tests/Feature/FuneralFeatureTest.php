@@ -100,6 +100,38 @@ class FuneralFeatureTest extends TestCase
     /**
      * Ensures autosaves update the record and return JSON to the editor.
      */
+    public function test_funeral_autosave_rejects_stale_base_timestamp_and_reports_conflict(): void
+    {
+        $funeral = Funeral::factory()->create();
+        $stale = $funeral->updated_at?->copy()->subMinute()->toIso8601String();
+        $current = $funeral->updated_at?->toIso8601String();
+        self::assertNotNull($stale);
+        self::assertNotNull($current);
+
+        $this->actingAs($this->user)
+            ->patchJson(route('funerals.update', ['modelId' => $funeral->id]), [
+                'buried_name' => 'Konflikt',
+                'service_id' => $funeral->service_id,
+                '_autosave' => true,
+                '_base_updated_at' => $stale,
+            ])
+            ->assertStatus(409)
+            ->assertJsonPath('conflict', true);
+
+        self::assertSame($funeral->buried_name, $funeral->fresh()?->buried_name);
+
+        $this->actingAs($this->user)
+            ->patchJson(route('funerals.update', ['modelId' => $funeral->id]), [
+                'buried_name' => 'Aktuell',
+                'service_id' => $funeral->service_id,
+                '_autosave' => true,
+                '_base_updated_at' => $current,
+            ])
+            ->assertOk()
+            ->assertJsonPath('saved', true)
+            ->assertJsonStructure(['saved', 'updated_at']);
+    }
+
     public function test_funeral_autosave_returns_json_without_redirecting(): void
     {
         $funeral = Funeral::factory()->create();

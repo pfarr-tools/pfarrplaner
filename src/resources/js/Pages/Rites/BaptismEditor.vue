@@ -354,7 +354,14 @@
 import { useForm } from '@inertiajs/vue3'
 import __ from 'lodash'
 import AutoSaveNotice from '../../components/RiteEditors/AutoSaveNotice.vue'
-import { clearRiteDraft, getRiteDraft, saveRiteDraft } from '../../helpers/riteAutoSave'
+import {
+    buildRiteAutosavePayload,
+    clearRiteDraft,
+    getRiteDraft,
+    isRiteAutosaveConflict,
+    saveRiteDraft,
+    updateRiteBaseTimestamp,
+} from '../../helpers/riteAutoSave'
 import TabHeaders from '../../components/Ui/tabs/tabHeaders.vue'
 import TabHeader from '../../components/Ui/tabs/tabHeader.vue'
 import FormGroup from '../../components/Ui/forms/FormGroup.vue'
@@ -498,6 +505,8 @@ export default {
         const myBaptism = useForm(
             formatBaptismForForm(baptismData, pageProps.currentUser.data.name),
         )
+        const baseUpdatedAt =
+            typeof baptismData.updated_at === 'string' ? baptismData.updated_at : null
         const autoSaveDraft =
             /** @type {import('./Types/RiteTypes').RiteDraft<import('./Types/RiteTypes').BaptismFormData> | null} */ (
                 getRiteDraft('baptisms', baptismData.id)
@@ -531,6 +540,7 @@ export default {
             myBaptism: myBaptism,
             autoSaveDraft,
             autoSaveDraftHandled: !autoSaveDraft,
+            baseUpdatedAt,
             autoSaveTimer: /** @type {number | null} */ (null),
             autoSavePending: false,
             autoSaveQueued: false,
@@ -638,19 +648,21 @@ export default {
             }
             this.autoSavePending = true
             try {
-                await window.axios.patch(
+                const response = await window.axios.patch(
                     window.route('baptisms.update', { modelId: this.myBaptism.id }),
-                    { ...JSON.parse(snapshot), _autosave: true },
+                    buildRiteAutosavePayload(snapshot, this.baseUpdatedAt),
                     { timeout: 10000 },
                 )
+                this.baseUpdatedAt = updateRiteBaseTimestamp(response, this.baseUpdatedAt)
                 if (clearRiteDraft('baptisms', this.myBaptism.id, snapshot)) {
                     this.autoSaveDraft = null
                     this.hasUnsavedChanges = false
                     this.autoSaveStatus = 'Alle Änderungen gespeichert.'
                 }
             } catch (error) {
-                this.autoSaveStatus =
-                    'Änderungen sind auf diesem Gerät gesichert; Synchronisierung fehlgeschlagen.'
+                this.autoSaveStatus = isRiteAutosaveConflict(error)
+                    ? 'Konflikt: Der Datensatz wurde zwischenzeitlich geändert. Der lokale Entwurf bleibt erhalten.'
+                    : 'Änderungen sind auf diesem Gerät gesichert; Synchronisierung fehlgeschlagen.'
                 const requestError = /** @type {{ response?: unknown }} */ (error)
                 if (!requestError.response && window.navigator.onLine) {
                     this.autoSaveTimer = window.setTimeout(
