@@ -184,10 +184,15 @@ UTC-Zeitstempel für Zeittermine, exklusive `DTEND`-Daten bei Ganztagsterminen,
 `CREATED`/`DTSTAMP`/`LAST-MODIFIED`, `SEQUENCE` aus der Revision sowie
 `STATUS`, `TRANSP` und Kategorien. Die gleiche Eingabe liefert identische
 Ausgabe und damit einen stabilen `ETag` (`ICalendarSerializer::etag`).
-`IcsFeedService` bündelt autorisierte Einträge zu einem read-only ICS-Feed mit
-deterministischem ETag; `CalendarFeedResponseService` ergänzt Cache-Control und
-Conditional-GET (`If-None-Match`/304). Transportadapter für Web, CalDAV und
-Embeds setzen auf dieser Schicht und dem `CalendarQueryService` auf. Tests in
+`ICalendarSerializer` unterstützt zusätzlich Serienmetadaten: `RRULE`,
+`RDATE`, `EXDATE`, stabile Serien-UIDs über `series_uuid` sowie
+`RECURRENCE-ID` für verschobene oder überschriebene Ausnahmen. Der
+`ServiceProjector` übernimmt `rrule` und dauerhafte Ausnahmen in die
+Projektion. `IcsFeedService` bündelt autorisierte Einträge zu einem
+read-only ICS-Feed mit deterministischem ETag; `CalendarFeedResponseService`
+ergänzt Cache-Control und Conditional-GET (`If-None-Match`/304).
+Transportadapter für Web, CalDAV und Embeds setzen auf dieser Schicht und dem
+`CalendarQueryService` auf. Tests in
 `tests/Feature/CalendarSerializationFeatureTest.php` prüfen Serialisierung,
 Escaping, Sonderzeichen, Ganztag, Status und ETag-Stabilität.
 

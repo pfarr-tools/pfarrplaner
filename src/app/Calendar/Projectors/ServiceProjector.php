@@ -18,7 +18,10 @@ use App\Calendar\Data\CalendarEntryData;
 use App\Calendar\Enums\CalendarEntryStatus;
 use App\Calendar\Enums\CalendarEntryVisibility;
 use App\Calendar\Support\ReadsModelText;
+use App\Models\Calendar\ServiceRecurrenceException;
 use App\Models\Service;
+use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
 
 /**
  * Projiziert Gottesdienste als Haupttermine in das Calendar Read Model.
@@ -51,11 +54,9 @@ class ServiceProjector implements CalendarProjector
             'participants',
             'relatedCities',
             'tags',
+            'recurrenceExceptions',
         ])->get() as $service) {
-            $entry = $this->projectModel($service);
-            if ($entry !== null) {
-                $entries[] = $entry;
-            }
+            array_push($entries, ...$this->projectModel($service));
         }
 
         return $entries;
@@ -72,33 +73,134 @@ class ServiceProjector implements CalendarProjector
             'participants',
             'relatedCities',
             'tags',
+            'recurrenceExceptions',
         ])->find($sourceId);
         if (! $service instanceof Service) {
             return [];
         }
-        $entry = $this->projectModel($service);
 
-        return $entry === null ? [] : [$entry];
+        return $this->projectModel($service);
     }
 
     /**
-     * Übersetzt einen Gottesdienst in einen Kalendereintrag.
+     * Übersetzt einen Gottesdienst samt Serienausnahmen in Kalendereinträge.
+     *
+     * @return list<CalendarEntryData>
      */
-    private function projectModel(Service $service): ?CalendarEntryData
+    private function projectModel(Service $service): array
     {
         $date = $service->date;
         if ($date === null) {
-            return null;
+            return [];
         }
+        $seriesUuid = is_string($service->rrule) && trim($service->rrule) !== ''
+            ? 'service-'.$service->id
+            : null;
+        $exdates = [];
+        $exceptionEntries = [];
+        /** @var ServiceRecurrenceException $exception */
+        foreach ($service->recurrenceExceptions as $exception) {
+            $originalLocal = $this->localRecurrenceId($exception->original_starts_at);
+            if ($originalLocal === null) {
+                continue;
+            }
+            if (in_array($exception->kind, [
+                ServiceRecurrenceException::KIND_CANCEL,
+                ServiceRecurrenceException::KIND_MOVE,
+            ], true)) {
+                $exdates[] = $originalLocal;
+            }
+            if ($exception->kind === ServiceRecurrenceException::KIND_MOVE
+                && $exception->starts_at !== null
+                && $exception->ends_at !== null
+                && $seriesUuid !== null) {
+                $exceptionEntries[] = $this->entryData(
+                    $service,
+                    $exception->starts_at,
+                    $exception->ends_at,
+                    'move-'.$exception->id,
+                    $seriesUuid,
+                    $originalLocal,
+                    true,
+                    [],
+                );
+            }
+            if ($exception->kind === ServiceRecurrenceException::KIND_OVERRIDE
+                && $seriesUuid !== null) {
+                $overrides = is_array($exception->overrides) ? $exception->overrides : [];
+                $start = $exception->starts_at ?? $exception->original_starts_at;
+                $end = $exception->ends_at ?? $exception->original_ends_at;
+                if ($end === null) {
+                    $end = $start->copy()->addHour();
+                }
+                $exceptionEntries[] = $this->entryData(
+                    $service,
+                    $start,
+                    $end,
+                    'override-'.$exception->id,
+                    $seriesUuid,
+                    $originalLocal,
+                    true,
+                    $overrides,
+                );
+            }
+            if ($exception->kind === ServiceRecurrenceException::KIND_ADD
+                && $exception->starts_at !== null
+                && $exception->ends_at !== null) {
+                $exceptionEntries[] = $this->entryData(
+                    $service,
+                    $exception->starts_at,
+                    $exception->ends_at,
+                    'add-'.$exception->id,
+                    null,
+                    null,
+                    false,
+                    [],
+                );
+            }
+        }
+        $main = $this->entryData(
+            $service,
+            $date,
+            null,
+            '',
+            $seriesUuid,
+            null,
+            false,
+            [],
+            $exdates,
+        );
+
+        return array_merge([$main], $exceptionEntries);
+    }
+
+    /**
+     * Erzeugt einen Kalendereintrag für einen Gottesdienst oder eine Serienausnahme.
+     *
+     * @param  array<string, mixed>  $overrides  Feldüberschreibungen.
+     * @param  list<string>  $exdates  Ausgeschlossene Serienvorkommen.
+     */
+    private function entryData(
+        Service $service,
+        CarbonInterface $startsAt,
+        ?CarbonInterface $endsAt,
+        string $sourceKey,
+        ?string $seriesUuid,
+        ?string $recurrenceId,
+        bool $isException,
+        array $overrides,
+        array $exdates = [],
+    ): CalendarEntryData {
         $allDay = (bool) $service->is_allday;
-        $start = $date->copy()->setTimezone('Europe/Berlin');
+        $start = CarbonImmutable::instance($startsAt)->setTimezone('Europe/Berlin');
         if ($allDay) {
             $start = $start->startOfDay();
             $end = $start->copy()->addDay();
         } else {
-            $end = $start->copy()->addHour();
+            $end = $endsAt !== null
+                ? CarbonImmutable::instance($endsAt)->setTimezone('Europe/Berlin')
+                : $start->copy()->addHour();
         }
-
         $participants = [];
         foreach ($service->participants as $participant) {
             $role = $participant->pivot->getAttribute('category');
@@ -109,15 +211,37 @@ class ServiceProjector implements CalendarProjector
             $cityIds[] = $city->id;
         }
         $locationIds = $service->location_id !== null ? [$service->location_id] : [];
+        $title = isset($overrides['title']) && is_scalar($overrides['title'])
+            ? (string) $overrides['title']
+            : $service->titleTextWithParticipants();
+        $description = isset($overrides['description']) && is_scalar($overrides['description'])
+            ? (string) $overrides['description']
+            : '';
+        $location = isset($overrides['location']) && is_scalar($overrides['location'])
+            ? (string) $overrides['location']
+            : $this->text($service->getLocationTextAttribute());
+        $categories = isset($overrides['categories']) && is_array($overrides['categories'])
+            ? array_values(array_filter($overrides['categories'], 'is_string'))
+            : ['Gottesdienst'];
+        $metadata = [
+            'hidden' => (bool) $service->hidden,
+            'event_class' => $service->event_class,
+        ];
+        if ($seriesUuid !== null && is_string($service->rrule) && trim($service->rrule) !== '') {
+            $metadata['rrule'] = preg_replace('/^RRULE:/i', '', trim($service->rrule)) ?? trim($service->rrule);
+        }
+        if ($exdates !== []) {
+            $metadata['exdates'] = $exdates;
+        }
 
         return CalendarEntryData::fromArray([
             'source_type' => $this->sourceType(),
             'source_id' => (string) $service->id,
-            'source_key' => '',
+            'source_key' => $sourceKey,
             'type' => 'service',
-            'title' => $service->titleTextWithParticipants(),
-            'description' => '',
-            'location' => $this->text($service->getLocationTextAttribute()),
+            'title' => $title,
+            'description' => $description,
+            'location' => $location,
             'starts_at' => $start,
             'ends_at' => $end,
             'all_day' => $allDay,
@@ -125,15 +249,27 @@ class ServiceProjector implements CalendarProjector
             'status' => CalendarEntryStatus::CONFIRMED,
             'busy' => true,
             'visibility' => (bool) $service->hidden ? CalendarEntryVisibility::INTERNAL : CalendarEntryVisibility::PUBLIC,
-            'categories' => ['Gottesdienst'],
-            'metadata' => [
-                'hidden' => (bool) $service->hidden,
-                'event_class' => $service->event_class,
-            ],
+            'categories' => $categories,
+            'metadata' => $metadata,
             'participants' => $participants,
             'city_ids' => array_values(array_unique($cityIds)),
             'location_ids' => array_values(array_unique($locationIds)),
             'tag_ids' => $service->tags->pluck('id')->all(),
+            'series_uuid' => $seriesUuid,
+            'recurrence_id' => $recurrenceId,
+            'is_exception' => $isException,
         ]);
+    }
+
+    /**
+     * Formatiert einen Zeitpunkt als lokale Serien-RECURRENCE-ID.
+     */
+    private function localRecurrenceId(?CarbonInterface $date): ?string
+    {
+        if (! $date instanceof CarbonInterface) {
+            return null;
+        }
+
+        return CarbonImmutable::instance($date)->setTimezone('Europe/Berlin')->format('Ymd\THis');
     }
 }

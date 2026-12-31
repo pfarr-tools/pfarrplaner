@@ -18,9 +18,14 @@ use App\Calendar\Enums\CalendarEntryStatus;
 use App\Calendar\Enums\CalendarEntryVisibility;
 use App\Calendar\Exports\IcsFeedService;
 use App\Calendar\Serialization\ICalendarSerializer;
+use App\Calendar\Services\CalendarProjectionService;
 use App\Models\Calendar\CalendarEntry;
+use App\Models\Calendar\ServiceRecurrenceException;
+use App\Models\Service;
+use App\Support\IcsValidator;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
 use Sabre\VObject\Component\VEvent;
 use Sabre\VObject\Property;
 use Sabre\VObject\Reader;
@@ -94,6 +99,78 @@ class CalendarSerializationFeatureTest extends TestCase
         self::assertStringContainsString('BEGIN:VCALENDAR', $feed->content);
     }
 
+    public function test_recurring_series_and_exceptions_serialize_rrule_exdate_and_recurrence_id(): void
+    {
+        $series = $this->data([
+            'series_uuid' => 'service-42',
+            'metadata' => [
+                'rrule' => 'FREQ=WEEKLY;COUNT=3',
+                'exdates' => ['20260614T100000'],
+                'rdates' => ['2026-06-20T10:00:00+02:00'],
+            ],
+        ]);
+        $serializer = app(ICalendarSerializer::class);
+        $serialized = $serializer->serializeEntry($series);
+        $event = $this->eventFrom($serialized);
+        self::assertSame('service-42@pfarrplaner', $this->value($event, 'UID'));
+        self::assertSame('FREQ=WEEKLY;COUNT=3', $this->value($event, 'RRULE'));
+        self::assertSame('20260614T080000Z', $this->value($event, 'EXDATE'));
+        self::assertSame('20260620T080000Z', $this->value($event, 'RDATE'));
+        self::assertSame([], (new IcsValidator)->validate($serialized));
+
+        $exception = $this->data([
+            'starts_at' => CarbonImmutable::parse('2026-06-21 10:00:00', 'Europe/Berlin')->utc(),
+            'ends_at' => CarbonImmutable::parse('2026-06-21 11:00:00', 'Europe/Berlin'),
+            'series_uuid' => 'service-42',
+            'recurrence_id' => '20260614T100000',
+            'is_exception' => true,
+        ]);
+        $exceptionSerialized = $serializer->serializeEntry($exception);
+        $exceptionEvent = $this->eventFrom($exceptionSerialized);
+        self::assertSame('service-42@pfarrplaner', $this->value($exceptionEvent, 'UID'));
+        self::assertSame('20260614T080000Z', $this->value($exceptionEvent, 'RECURRENCE-ID'));
+    }
+
+    public function test_service_projector_projects_series_metadata_and_exception_entries(): void
+    {
+        Storage::fake();
+        Storage::put('liturgy/.json', '{}');
+        foreach (range((int) date('Y') - 1, (int) date('Y') + 2) as $year) {
+            Storage::put("liturgy/{$year}.json", '{}');
+        }
+        $service = Service::factory()->createOne([
+            'date' => CarbonImmutable::parse('2026-06-07 10:00:00', 'Europe/Berlin')->utc(),
+            'rrule' => 'FREQ=WEEKLY;COUNT=4',
+        ]);
+        ServiceRecurrenceException::query()->create([
+            'service_id' => $service->id,
+            'original_starts_at' => CarbonImmutable::parse('2026-06-14 10:00:00', 'Europe/Berlin')->utc(),
+            'kind' => ServiceRecurrenceException::KIND_CANCEL,
+        ]);
+        ServiceRecurrenceException::query()->create([
+            'service_id' => $service->id,
+            'original_starts_at' => CarbonImmutable::parse('2026-06-21 10:00:00', 'Europe/Berlin')->utc(),
+            'kind' => ServiceRecurrenceException::KIND_MOVE,
+            'starts_at' => CarbonImmutable::parse('2026-06-22 15:00:00', 'Europe/Berlin')->utc(),
+            'ends_at' => CarbonImmutable::parse('2026-06-22 16:00:00', 'Europe/Berlin')->utc(),
+        ]);
+
+        $entries = app(CalendarProjectionService::class)->projectSource('service', (string) $service->id);
+        self::assertSame(1, $entries->inserted);
+        $rows = CalendarEntry::query()->where('source_type', 'service')->orderBy('id')->get();
+        self::assertCount(2, $rows);
+        $main = $rows->first();
+        $move = $rows->last();
+        self::assertNotNull($main);
+        self::assertNotNull($move);
+        self::assertSame('service-'.$service->id, $main->series_uuid);
+        self::assertSame('FREQ=WEEKLY;COUNT=4', $main->metadata['rrule'] ?? null);
+        self::assertSame(['20260614T100000', '20260621T100000'], $main->metadata['exdates'] ?? null);
+        self::assertTrue($move->is_exception);
+        self::assertSame('20260621T100000', $move->recurrence_id);
+        self::assertSame('service-'.$service->id, $move->series_uuid);
+    }
+
     private function eventFrom(string $serialized): VEvent
     {
         $calendar = Reader::read($serialized);
@@ -148,7 +225,7 @@ class CalendarSerializationFeatureTest extends TestCase
             'title' => 'Gottesdienst',
             'description' => 'Beschreibung',
             'location' => 'Kirche',
-            'starts_at' => CarbonImmutable::parse('2026-06-07 10:00:00', 'Europe/Berlin'),
+            'starts_at' => CarbonImmutable::parse('2026-06-07 10:00:00', 'Europe/Berlin')->utc(),
             'ends_at' => CarbonImmutable::parse('2026-06-07 11:00:00', 'Europe/Berlin'),
             'all_day' => false,
             'timezone' => 'Europe/Berlin',
