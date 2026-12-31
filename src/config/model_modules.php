@@ -162,6 +162,7 @@ use App\Models\AttachmentUploadSession;
 use App\Models\Calendar\CalendarDefinition;
 use App\Models\Calendar\CalendarEntry;
 use App\Models\Comment;
+use App\Models\District;
 use App\Models\Leave\Pool;
 use App\Models\Leave\Poolmaster;
 use App\Models\Leave\Replacement;
@@ -171,6 +172,7 @@ use App\Models\Liturgy\Songbook;
 use App\Models\Location;
 use App\Models\OfferingSettlement;
 use App\Models\OfferingSettlementCorrection;
+use App\Models\Organization;
 use App\Models\Parish;
 use App\Models\People\Team;
 use App\Models\People\TwoFactorRecoveryAudit;
@@ -587,9 +589,9 @@ return [
         ],
     ],
     'organization' => [
-        'model' => \App\Models\Organization::class,
+        'model' => Organization::class,
     ],
     'district' => [
-        'model' => \App\Models\District::class,
+        'model' => District::class,
     ],
 ];
