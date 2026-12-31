@@ -159,6 +159,7 @@ use App\Models\Ads\AdChannel;
 use App\Models\Ads\AdConfig;
 use App\Models\Attachment;
 use App\Models\AttachmentUploadSession;
+use App\Models\Calendar\CalendarEntry;
 use App\Models\Comment;
 use App\Models\Leave\Pool;
 use App\Models\Leave\Poolmaster;
@@ -416,6 +417,9 @@ return [
     ],
     'twofactorrecoveryaudit' => [
         'model' => TwoFactorRecoveryAudit::class,
+    ],
+    'calendarentry' => [
+        'model' => CalendarEntry::class,
     ],
     'city' => [
         'model' => City::class,
