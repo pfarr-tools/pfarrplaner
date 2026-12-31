@@ -30,6 +30,7 @@
 
 namespace App\Models;
 
+use App\Architecture\ModuleRegistry;
 use App\Traits\HasAttributeLabels;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Database\Eloquent\Factories\Factory;
@@ -122,17 +123,21 @@ class AbstractModel extends Model
      */
     public static function getAdminModuleConfig()
     {
-        if (static::$adminIcon === '') {
+        $registered = app(ModuleRegistry::class)->adminFor(static::class);
+        $icon = $registered['icon'] ?? static::$adminIcon;
+        if ($icon === '') {
             return false;
         }
         if (Auth::user() === null || ! Auth::user()->can('index', get_called_class())) {
             return false;
         }
+        $title = $registered['title'] ?? static::$adminTitle;
+        $group = $registered['group'] ?? static::$adminGroup;
 
         return [
-            'text' => static::$adminTitle ?: ucfirst(static::$prefixPlural),
-            'group' => static::$adminGroup,
-            'icon' => static::$adminIcon,
+            'text' => $title !== '' ? $title : ucfirst(static::$prefixPlural),
+            'group' => $group,
+            'icon' => $icon,
             'url' => static::getSingleRoute('web', 'index'),
             'active' => Route::currentRouteName() === static::getSingleRouteName('web', 'index'),
             'inertia' => true,
@@ -144,7 +149,9 @@ class AbstractModel extends Model
      */
     public static function getContractName(string $verb): string
     {
-        return static::relatedClass('App\\Contracts\\###\\'.ucfirst($verb).'s#p#');
+        $registered = app(ModuleRegistry::class)->contractFor(static::class, $verb);
+
+        return $registered ?? static::relatedClass('App\\Contracts\\###\\'.ucfirst($verb).'s#p#');
     }
 
     /**
@@ -152,7 +159,9 @@ class AbstractModel extends Model
      */
     public static function getActionName(string $verb): string
     {
-        return static::relatedClass('App\\Actions\\###\\'.ucfirst($verb).'###');
+        $registered = app(ModuleRegistry::class)->actionFor(static::class, $verb);
+
+        return $registered ?? static::relatedClass('App\\Actions\\###\\'.ucfirst($verb).'###');
     }
 
     /**
@@ -218,6 +227,11 @@ class AbstractModel extends Model
      */
     public static function getVuePath(string $page)
     {
+        $registered = app(ModuleRegistry::class)->vuePathFor(static::class, $page);
+        if ($registered !== null) {
+            return $registered;
+        }
+
         return (static::$path !== '' ? Str::ucfirst(static::$path).'/' : '')
             .Str::ucfirst(static::relatedName('###/'.Str::ucfirst($page)));
     }
@@ -377,6 +391,11 @@ class AbstractModel extends Model
     /** @return string Controller class for this model. */
     public static function controllerClass(): string
     {
+        $registered = app(ModuleRegistry::class)->forModel(static::class);
+        if ($registered !== null && $registered->webController !== null) {
+            return $registered->webController;
+        }
+
         return 'App\\Http\\Controllers\\'.static::modelName().'Controller';
     }
 
@@ -384,6 +403,11 @@ class AbstractModel extends Model
     /** @return string API controller class for this model. */
     public static function apiControllerClass(): string
     {
+        $registered = app(ModuleRegistry::class)->forModel(static::class);
+        if ($registered !== null && $registered->apiController !== null) {
+            return $registered->apiController;
+        }
+
         return 'App\\Http\\Controllers\\Api\\'.static::modelName().'Controller';
     }
 

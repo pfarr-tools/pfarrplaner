@@ -30,6 +30,7 @@
 
 namespace App\UI\Modules;
 
+use App\Architecture\ModuleRegistry;
 use App\Http\Controllers\PapierkorbController;
 use App\Models\Liturgy\Psalm;
 use App\Models\Liturgy\Song;
@@ -40,7 +41,6 @@ use App\Models\Service;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
-use Illuminate\Support\Str;
 
 /**
  * UI-Modul für die Administration.
@@ -90,14 +90,11 @@ class AdminModule extends AbstractModule
         $user = Auth::user() ?? throw new AuthenticationException;
         $route = Route::currentRouteName() ?? '';
 
-        // auto-register model routes
-        foreach (\File::allFiles(app_path('Models')) as $file) {
-            if (($file->getExtension() == 'php') && (! Str::contains($file->getPathname(), 'Abstract'))) {
-                $className = substr('App\\Models\\'.Str::replace('/', '\\', $file->getRelativePathname()), 0, -4);
-                if (method_exists($className, 'getAdminModuleConfig')) {
-                    if ($config = $className::getAdminModuleConfig()) {
-                        $adminMenu[] = $config;
-                    }
+        foreach (app(ModuleRegistry::class)->modelClasses() as $className) {
+            if (method_exists($className, 'getAdminModuleConfig')) {
+                $config = $className::getAdminModuleConfig();
+                if (is_array($config) && $config !== []) {
+                    $adminMenu[] = $config;
                 }
             }
         }

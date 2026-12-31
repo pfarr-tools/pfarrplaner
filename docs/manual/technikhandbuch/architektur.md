@@ -78,6 +78,24 @@ Die erlaubte Abhängigkeitsrichtung ist damit:
 | `Models/` | andere Models, Traits, `Services/`, `Integrations/` |
 | `Events/`, `Listeners/`, `Jobs/`, `Console/` | `Models/`, `Services/` |
 
+### Explizite Modulregistrierung
+
+Die CRUD-Modelle werden nicht mehr durch Scannen von `app/Models` oder durch
+Ableitung von Klassennamen aus Modellnamen registriert. Die verbindliche Liste
+steht in [`config/model_modules.php`](../../../src/config/model_modules.php);
+jeder Eintrag nennt Modell, Web-/API-Controller, Verträge, Aktionen, optionale
+Inertia-Seiten und Verwaltungsmetadaten explizit. `App\Architecture\ModuleRegistry`
+lädt diese Definitionen und stellt sie Routing, Contract-Bindung,
+`AbstractModel` und Admin-Menü bereit.
+
+Das Pilotmodul `City` verwendet vollständig explizite Einträge (einschließlich
+Vue-Pfade und Admin-Metadaten) und ist durch `ModuleRegistryTest` abgesichert.
+Für noch nicht umgestellte Module bleiben die bisherigen statischen Methoden
+als kompatibler Fallback erhalten; neue Modelle müssen in der Registrierung
+eingetragen werden, was der Test zusätzlich erzwingt. `AutoModelsProvider`,
+`RouteServiceProvider`, `routes/web.php` und `AdminModule` konsultieren nur noch
+die Registrierung und durchsuchen das Dateisystem nicht mehr.
+
 Rückwärtsabhängigkeiten sind unzulässig: Models und Actions nicht zu `Http/`,
 `Reports/`, `Documents/`, `UI/` oder den Startseitenmodulen; Services nicht zu
 `Http/Controllers/`.

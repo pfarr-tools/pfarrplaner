@@ -108,16 +108,12 @@ class City extends AbstractModel
         'childIds.*' => 'nullable|int|exists:cities,id',
     ];
 
-    public static $adminIcon = 'mdi mdi-church';
-
     /** @var array<string, string> Casts for city-level feature switches. */
     protected $casts = [
         'electronic_offering_signatures' => 'boolean',
         'is_org' => 'boolean',
         'youtube_auto_startstop' => 'boolean',
     ];
-
-    public static $adminGroup = 'Orte';
 
     /**
      * Integrationsgeheimnisse, die serverseitig bleiben und niemals in JSON-,

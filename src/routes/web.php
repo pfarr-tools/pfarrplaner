@@ -39,10 +39,10 @@
 |
 */
 
+use App\Architecture\ModuleRegistry;
 use App\Http\Controllers\CspReportController;
 use App\Http\Controllers\ErrorFeedbackController;
 use Illuminate\Http\Request;
-use Illuminate\Support\Str;
 
 Route::match(['GET', 'POST'], '/csrf-cookie', fn () => response()->noContent());
 
@@ -112,15 +112,8 @@ if (! function_exists('routeNames')) {
     }
 }
 
-// auto-register model routes
-foreach (File::allFiles(app_path('Models')) as $file) {
-    if (($file->getExtension() == 'php') && (! Str::contains($file->getPathname(), 'Abstract'))) {
-        $className = substr('App\\Models\\'.Str::replace('/', '\\', $file->getRelativePathname()), 0, -4);
-        if (method_exists($className, 'registerRoutes')) {
-            $className::registerRoutes();
-        }
-    }
-}
+// register model routes from the explicit module registry
+app(ModuleRegistry::class)->registerWebRoutes();
 
 // import individual route files
 foreach (glob(base_path('routes/web/*.php')) ?: [] as $file) {

@@ -30,6 +30,7 @@
 
 namespace App\Providers;
 
+use App\Architecture\ModuleRegistry;
 use App\Exceptions\Handler;
 use App\Http\Responses\Auth\PasskeyLoginResponse;
 use App\Models\People\User;
@@ -206,6 +207,8 @@ class AppServiceProvider extends ServiceProvider
         );
 
         $this->app->alias('mail.manager', MailManager::class);
+
+        $this->app->singleton(ModuleRegistry::class);
 
         // DEV dependencies:
         if ($this->app->environment('local')) {

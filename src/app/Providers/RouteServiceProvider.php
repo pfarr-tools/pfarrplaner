@@ -30,10 +30,10 @@
 
 namespace App\Providers;
 
+use App\Architecture\ModuleRegistry;
 use App\Models\People\User;
 use Illuminate\Foundation\Support\Providers\RouteServiceProvider as ServiceProvider;
 use Illuminate\Support\Facades\Route;
-use Illuminate\Support\Str;
 
 /**
  * Class RouteServiceProvider
@@ -77,16 +77,8 @@ class RouteServiceProvider extends ServiceProvider
      */
     protected function mapApiRoutes()
     {
-        $modelFiles = \File::allFiles(app_path('Models'));
-        Route::middleware('api')->group(function () use ($modelFiles) {
-            foreach ($modelFiles as $file) {
-                if (($file->getExtension() == 'php') && (! Str::contains($file->getPathname(), 'Abstract'))) {
-                    $className = substr('App\\Models\\'.Str::replace('/', '\\', $file->getRelativePathname()), 0, -4);
-                    if (method_exists($className, 'registerApiRoutes')) {
-                        $className::registerApiRoutes();
-                    }
-                }
-            }
+        Route::middleware('api')->group(function (): void {
+            app(ModuleRegistry::class)->registerApiRoutes();
         });
 
         Route::prefix('api')

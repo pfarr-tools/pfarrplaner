@@ -2,38 +2,27 @@
 
 namespace App\Providers;
 
+use App\Architecture\ModuleRegistry;
 use Illuminate\Support\ServiceProvider;
-use Illuminate\Support\Str;
 
 /**
- * Registriert beim Start die kontraktbezogenen Dienste aller Modelle.
+ * Registriert die explizit in `config/modules.php` deklarierten Modulverträge.
  *
- * Der Provider durchsucht `app/Models`, überspringt abstrakte Klassen und ruft bei Modellen
- * mit `registerContracts()` deren Registrierung am Anwendungcontainer auf.
+ * Die frühere Laufzeitsuche im Dateisystem ist entfernt; neue Modelle werden
+ * bewusst in der Modulregistrierung ergänzt.
  */
 class AutoModelsProvider extends ServiceProvider
 {
     /**
      * Register services.
      */
-    public function register(): void
-    {
-        //
-    }
+    public function register(): void {}
 
     /**
      * Bootstrap services.
      */
     public function boot(): void
     {
-        // auto-register model routes
-        foreach (\File::allFiles(app_path('Models')) as $file) {
-            if (($file->getExtension() == 'php') && (! Str::contains($file->getPathname(), 'Abstract'))) {
-                $className = substr('App\\Models\\'.Str::replace('/', '\\', $file->getRelativePathname()), 0, -4);
-                if (method_exists($className, 'registerContracts')) {
-                    $className::registerContracts($this->app);
-                }
-            }
-        }
+        app(ModuleRegistry::class)->registerContracts($this->app);
     }
 }
