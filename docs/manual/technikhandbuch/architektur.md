@@ -185,8 +185,9 @@ UTC-Zeitstempel für Zeittermine, exklusive `DTEND`-Daten bei Ganztagsterminen,
 `STATUS`, `TRANSP` und Kategorien. Die gleiche Eingabe liefert identische
 Ausgabe und damit einen stabilen `ETag` (`ICalendarSerializer::etag`).
 `IcsFeedService` bündelt autorisierte Einträge zu einem read-only ICS-Feed mit
-deterministischem ETag; Transportadapter für Web, CalDAV und Embeds setzen auf
-dieser Schicht und dem `CalendarQueryService` auf. Tests in
+deterministischem ETag; `CalendarFeedResponseService` ergänzt Cache-Control und
+Conditional-GET (`If-None-Match`/304). Transportadapter für Web, CalDAV und
+Embeds setzen auf dieser Schicht und dem `CalendarQueryService` auf. Tests in
 `tests/Feature/CalendarSerializationFeatureTest.php` prüfen Serialisierung,
 Escaping, Sonderzeichen, Ganztag, Status und ETag-Stabilität.
 
