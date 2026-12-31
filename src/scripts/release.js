@@ -25,7 +25,10 @@ const {
 const packagePath = path.resolve(__dirname, '..', 'package.json')
 const lockPath = path.resolve(__dirname, '..', 'package-lock.json')
 const changelogPath = path.resolve(__dirname, '..', 'CHANGELOG.md')
-const repositoryRoot = execSync('git rev-parse --show-toplevel', { encoding: 'utf8', cwd: __dirname }).trim()
+const repositoryRoot = execSync('git rev-parse --show-toplevel', {
+    encoding: 'utf8',
+    cwd: __dirname,
+}).trim()
 const packageJson = JSON.parse(fs.readFileSync(packagePath, 'utf8'))
 
 /**
@@ -138,7 +141,11 @@ function updateChangelog(version, previousTag, releaseDate, notes, era) {
         fs.writeFileSync(changelogPath, `${current.trimEnd()}\n\n${section}`, 'utf8')
         return
     }
-    fs.writeFileSync(changelogPath, current.slice(0, firstReleaseIndex) + section + current.slice(firstReleaseIndex), 'utf8')
+    fs.writeFileSync(
+        changelogPath,
+        current.slice(0, firstReleaseIndex) + section + current.slice(firstReleaseIndex),
+        'utf8',
+    )
 }
 
 /**
@@ -154,11 +161,16 @@ function assertReleaseFilesConsistent(version) {
     }
     const lock = JSON.parse(fs.readFileSync(lockPath, 'utf8'))
     if (lock.version !== version || lock.packages?.['']?.version !== version) {
-        throw new Error(`Die Root-Versionen in package-lock.json stimmen nicht mit ${version} überein.`)
+        throw new Error(
+            `Die Root-Versionen in package-lock.json stimmen nicht mit ${version} überein.`,
+        )
     }
     const changelog = fs.readFileSync(changelogPath, 'utf8')
     const escaped = version.replace(/\./g, '\\.')
-    if (!new RegExp(`^#{2,3} \\[${escaped}\\]\\(`, 'm').test(changelog) || !changelog.includes(`...v${version})`)) {
+    if (
+        !new RegExp(`^#{2,3} \\[${escaped}\\]\\(`, 'm').test(changelog) ||
+        !changelog.includes(`...v${version})`)
+    ) {
         throw new Error(`CHANGELOG.md enthält keinen vollständigen Release-Eintrag für ${version}.`)
     }
 }
@@ -203,7 +215,9 @@ try {
 }
 
 if (!plan.release) {
-    console.log('Kein Release erforderlich: keine release-relevanten Commits seit dem letzten Release.')
+    console.log(
+        'Kein Release erforderlich: keine release-relevanten Commits seit dem letzten Release.',
+    )
     process.exit(0)
 }
 

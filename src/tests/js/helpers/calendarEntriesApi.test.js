@@ -22,14 +22,14 @@ describe('calendar entries API client', () => {
     it('lädt Einträge über die benannte Route und liefert die Datenliste', async () => {
         const get = vi.fn().mockResolvedValue({ data: { data: [{ id: 1, uuid: 'abc' }] } })
         const api = vi.fn(() => ({ get }))
-        global.route = vi.fn(() => '/api/kalender/eintraege')
+        globalThis.route = vi.fn(() => '/api/kalender/eintraege')
 
         const result = await fetchCalendarEntries(api, {
             from: '2026-06-01T00:00:00Z',
             to: '2026-07-01T00:00:00Z',
         })
 
-        expect(global.route).toHaveBeenCalledWith('calendar.entries')
+        expect(globalThis.route).toHaveBeenCalledWith('calendar.entries')
         expect(get).toHaveBeenCalledWith('/api/kalender/eintraege', {
             params: {
                 from: '2026-06-01T00:00:00Z',
@@ -37,6 +37,6 @@ describe('calendar entries API client', () => {
             },
         })
         expect(result).toEqual([{ id: 1, uuid: 'abc' }])
-        delete global.route
+        delete globalThis.route
     })
 })

@@ -14,9 +14,7 @@
     "paths": {
         "\/absence\/{absence}\/set-checked": {
             "post": {
-                "tags": [
-                    "Absence"
-                ],
+                "tags": ["Absence"],
                 "summary": "Mark an absence as checked",
                 "description": "Force checked flag on absence to on",
                 "operationId": "setAbsenceChecked",
@@ -51,9 +49,7 @@
         },
         "\/kalender\/eintraege": {
             "get": {
-                "tags": [
-                    "Calendar"
-                ],
+                "tags": ["Calendar"],
                 "summary": "Authorized calendar entries for a time range",
                 "description": "Returns calendar read-model entries filtered and authorized for the current user.",
                 "operationId": "a5e84f35810df6e647efe4133c22d158",
@@ -163,9 +159,7 @@
         },
         "\/health": {
             "get": {
-                "tags": [
-                    "Health"
-                ],
+                "tags": ["Health"],
                 "summary": "Application health check",
                 "description": "Pr\u00fcft die Datenbankverbindung und liefert den Health-Status.\n\nEin fehlgeschlagener Verbindungsversuch wird als \u201edb: fail\u201c gemeldet,\nohne die Anfrage abzubrechen. Die Anwendung selbst gilt grunds\u00e4tzlich\nals verf\u00fcgbar.",
                 "operationId": "getHealth",

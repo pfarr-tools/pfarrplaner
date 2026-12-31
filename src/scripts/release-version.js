@@ -113,7 +113,13 @@ function parseVersion(version) {
     const raw = String(version).trim().replace(/^v/, '')
     if (CALVER_PATTERN.test(raw) && Number(raw.split('.')[0]) >= 2000) {
         const calver = parseCalVer(raw)
-        return { era: 'calver', year: calver.year, major: calver.year, minor: calver.minor, patch: calver.patch }
+        return {
+            era: 'calver',
+            year: calver.year,
+            major: calver.year,
+            minor: calver.minor,
+            patch: calver.patch,
+        }
     }
     const semver = parseSemVer(raw)
     return { era: 'semver', ...semver }
@@ -149,11 +155,19 @@ function parseCommit(input) {
     const commit = typeof input === 'string' ? { hash: '', message: input } : input
     const message = String(commit.message ?? '').replace(/\r\n/g, '\n')
     const lines = message.split('\n')
-    const header = (lines[0] ?? '').trim()
+    const header = String(lines[0] ?? '').trim()
     const body = lines.slice(1).join('\n')
     const match = CONVENTIONAL_PATTERN.exec(header)
     if (!match) {
-        return { hash: String(commit.hash ?? ''), type: null, scope: '', subject: header, breaking: false, releaseRelevant: false, notes: [] }
+        return {
+            hash: String(commit.hash ?? ''),
+            type: null,
+            scope: '',
+            subject: header,
+            breaking: false,
+            releaseRelevant: false,
+            notes: [],
+        }
     }
     const type = match[1].toLowerCase()
     const bang = match[2] === '!'
@@ -162,7 +176,15 @@ function parseCommit(input) {
     const footerMatch = BREAKING_FOOTER_PATTERN.exec(body)
     if (footerMatch) notes.push(footerMatch[1].trim())
     if (type === 'revert' || (type === 'chore' && /^chore\(release\):/.test(header))) {
-        return { hash: String(commit.hash ?? ''), type, scope: '', subject, breaking: false, releaseRelevant: false, notes: [] }
+        return {
+            hash: String(commit.hash ?? ''),
+            type,
+            scope: '',
+            subject,
+            breaking: false,
+            releaseRelevant: false,
+            notes: [],
+        }
     }
     const breaking = bang || notes.length > 0
     const releaseRelevant = breaking || type === 'feat' || type === 'fix' || type === 'perf'
@@ -314,9 +336,10 @@ function resolveReleasePlan({
             ? { year: calendarYear, minor: 0, patch: 0 }
             : { year: current.year, minor: current.minor, patch: current.patch }
         const legacyType = releaseType === 'minor' ? 'minor' : 'patch'
-        const next = legacyType === 'minor'
-            ? { year: base.year, minor: base.minor + 1, patch: 0 }
-            : { year: base.year, minor: base.minor, patch: base.patch + 1 }
+        const next =
+            legacyType === 'minor'
+                ? { year: base.year, minor: base.minor + 1, patch: 0 }
+                : { year: base.year, minor: base.minor, patch: base.patch + 1 }
         const version = `${next.year}.${next.minor}.${next.patch}`
         return {
             currentVersion: String(currentVersion),
@@ -351,7 +374,8 @@ function resolveReleasePlan({
     }
     let next
     if (releaseType === 'major') next = { major: current.major + 1, minor: 0, patch: 0 }
-    else if (releaseType === 'minor') next = { major: current.major, minor: current.minor + 1, patch: 0 }
+    else if (releaseType === 'minor')
+        next = { major: current.major, minor: current.minor + 1, patch: 0 }
     else next = { major: current.major, minor: current.minor, patch: current.patch + 1 }
     const version = `${next.major}.${next.minor}.${next.patch}`
     return {
@@ -382,7 +406,9 @@ function buildReleaseNotes(commits, version) {
         const parsed = parseCommit(commit)
         if (!parsed.releaseRelevant) continue
         const prefix = parsed.scope ? `**${parsed.scope}:** ` : ''
-        const reference = parsed.hash ? ` ([${parsed.hash.slice(0, 7)}](https://github.com/pfarr-tools/pfarrplaner/commit/${parsed.hash}))` : ''
+        const reference = parsed.hash
+            ? ` ([${parsed.hash.slice(0, 7)}](https://github.com/pfarr-tools/pfarrplaner/commit/${parsed.hash}))`
+            : ''
         const line = `* ${prefix}${parsed.subject}${reference}`
         if (parsed.breaking) groups.breaking.push(line)
         if (parsed.type === 'feat') groups.features.push(line)
