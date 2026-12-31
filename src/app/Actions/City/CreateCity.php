@@ -68,8 +68,12 @@ class CreateCity extends AbstractCreateAction implements CreatesCities
         Gate::forUser($user)->authorize('create', City::class);
         /** @var array<string, mixed> $input */
         $input = Validator::make($input, City::$validationRules)->validateWithBag('createCity');
-        $city = City::create($input);
-        $city->setChildrenFromInput($input);
+        $city = $this->transaction(function () use ($input): City {
+            $city = City::create($input);
+            $city->setChildrenFromInput($input);
+
+            return $city;
+        });
         CreatedCity::dispatch($user, $city);
         $this->messages = ['success' => 'Die neue Kirchengemeinde wurde gespeichert.'];
 

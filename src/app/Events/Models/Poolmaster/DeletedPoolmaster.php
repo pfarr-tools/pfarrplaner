@@ -7,13 +7,14 @@ use App\Models\People\User;
 use Illuminate\Broadcasting\Channel;
 use Illuminate\Broadcasting\InteractsWithSockets;
 use Illuminate\Broadcasting\PrivateChannel;
+use Illuminate\Contracts\Events\ShouldDispatchAfterCommit;
 use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
 
 /**
  * Meldet das Löschen eines Poolverwalters durch einen Benutzer; der Event trägt den auslösenden Benutzer und den gelöschten Datensatz für nachgelagerte Listener.
  */
-class DeletedPoolmaster
+class DeletedPoolmaster implements ShouldDispatchAfterCommit
 {
     use Dispatchable, InteractsWithSockets, SerializesModels;
 

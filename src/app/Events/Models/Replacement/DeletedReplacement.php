@@ -33,13 +33,14 @@ namespace App\Events\Models\Replacement;
 use App\Models\Leave\Replacement;
 use App\Models\People\User;
 use Illuminate\Broadcasting\InteractsWithSockets;
+use Illuminate\Contracts\Events\ShouldDispatchAfterCommit;
 use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
 
 /**
  * Meldet das Löschen einer Vertretung durch einen Benutzer; der Event trägt den auslösenden Benutzer und den gelöschten Datensatz für nachgelagerte Listener.
  */
-class DeletedReplacement
+class DeletedReplacement implements ShouldDispatchAfterCommit
 {
     use Dispatchable, InteractsWithSockets, SerializesModels;
 

@@ -32,13 +32,14 @@ namespace App\Events;
 
 use App\Models\Leave\Absence;
 use Illuminate\Broadcasting\InteractsWithSockets;
+use Illuminate\Contracts\Events\ShouldDispatchAfterCommit;
 use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
 
 /**
  * Meldet die Änderung einer Abwesenheit samt der betroffenen Abwesenheit, anhand derer Listener den Workflow-Status prüfen und die passende Benachrichtigung versenden.
  */
-class AbsenceUpdated
+class AbsenceUpdated implements ShouldDispatchAfterCommit
 {
     use Dispatchable, InteractsWithSockets, SerializesModels;
 

@@ -33,13 +33,14 @@ namespace App\Events\Models\Tag;
 use App\Models\People\User;
 use App\Models\Tag;
 use Illuminate\Broadcasting\InteractsWithSockets;
+use Illuminate\Contracts\Events\ShouldDispatchAfterCommit;
 use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
 
 /**
  * Meldet das Anlegen einer Kennzeichnung durch einen Benutzer; der Event trägt den auslösenden Benutzer und den neu angelegten Datensatz für nachgelagerte Listener.
  */
-class CreatedTag
+class CreatedTag implements ShouldDispatchAfterCommit
 {
     use Dispatchable, InteractsWithSockets, SerializesModels;
 

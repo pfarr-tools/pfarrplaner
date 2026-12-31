@@ -68,9 +68,13 @@ class UpdateCity extends AbstractUpdateAction implements UpdatesCities
         Gate::forUser($user)->authorize('update', $city);
         /** @var array<string, mixed> $input */
         $input = Validator::make($input, City::$validationRules)->validateWithBag('updateCity');
-        $city->update($input);
-        $city->setChildrenFromInput($input);
-        $city->refresh();
+        $city = $this->transaction(function () use ($city, $input): City {
+            $city->update($input);
+            $city->setChildrenFromInput($input);
+            $city->refresh();
+
+            return $city;
+        });
         UpdatedCity::dispatch($user, $city);
         $this->messages = ['success' => 'Die Kirchengemeinde wurde geändert.'];
 

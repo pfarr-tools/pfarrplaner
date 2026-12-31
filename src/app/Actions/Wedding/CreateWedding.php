@@ -51,7 +51,7 @@ class CreateWedding extends AbstractCreateAction implements CreatesWeddings
 
         Gate::forUser($user)->authorize('create', [Wedding::class, $service]);
 
-        $wedding = Wedding::create($this->draftDefaults($service));
+        $wedding = $this->transaction(fn (): Wedding => Wedding::create($this->draftDefaults($service)));
 
         CreatedWedding::dispatch($user, $wedding);
         $this->messages = ['success' => 'Die neue Trauung wurde angelegt.'];

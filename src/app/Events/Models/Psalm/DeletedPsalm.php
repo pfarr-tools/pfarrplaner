@@ -33,13 +33,14 @@ namespace App\Events\Models\Psalm;
 use App\Models\Liturgy\Psalm;
 use App\Models\People\User;
 use Illuminate\Broadcasting\InteractsWithSockets;
+use Illuminate\Contracts\Events\ShouldDispatchAfterCommit;
 use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
 
 /**
  * Meldet das Löschen eines Psalms durch einen Benutzer; der Event trägt den auslösenden Benutzer und den gelöschten Datensatz für nachgelagerte Listener.
  */
-class DeletedPsalm
+class DeletedPsalm implements ShouldDispatchAfterCommit
 {
     use Dispatchable, InteractsWithSockets, SerializesModels;
 

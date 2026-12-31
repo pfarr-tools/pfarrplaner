@@ -66,10 +66,14 @@ class UpdateFuneral extends AbstractUpdateAction implements UpdatesFunerals
         /** @var array<string, mixed> $validated */
         $validated = Validator::make($input, Funeral::$validationRules)->validateWithBag('updateFuneral');
 
-        $funeral->update($this->normalizeValidatedInput($validated));
+        $this->transaction(function () use ($funeral, $validated): void {
+            $funeral->update($this->normalizeValidatedInput($validated));
+            if ($funeral->service !== null) {
+                $funeral->service->setDefaultOfferingValues();
+                $funeral->service->save();
+            }
+        });
         if ($funeral->service !== null) {
-            $funeral->service->setDefaultOfferingValues();
-            $funeral->service->save();
             ServiceUpdated::dispatch($funeral->service, $funeral->service->participants);
             $this->redirectUrl = route('service.edit', ['service' => $this->getServiceSlug($funeral->service), 'tab' => 'rites']);
         } else {

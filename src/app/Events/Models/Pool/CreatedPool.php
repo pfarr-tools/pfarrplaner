@@ -33,13 +33,14 @@ namespace App\Events\Models\Pool;
 use App\Models\Leave\Pool;
 use App\Models\People\User;
 use Illuminate\Broadcasting\InteractsWithSockets;
+use Illuminate\Contracts\Events\ShouldDispatchAfterCommit;
 use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
 
 /**
  * Meldet das Anlegen eines Abwesenheitspools durch einen Benutzer; der Event trägt den auslösenden Benutzer und den neu angelegten Datensatz für nachgelagerte Listener.
  */
-class CreatedPool
+class CreatedPool implements ShouldDispatchAfterCommit
 {
     use Dispatchable, InteractsWithSockets, SerializesModels;
 

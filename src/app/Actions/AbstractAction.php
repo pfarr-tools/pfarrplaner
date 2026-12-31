@@ -30,6 +30,8 @@
 
 namespace App\Actions;
 
+use App\Actions\Concerns\RunsInTransaction;
+
 /**
  * Gemeinsame Basis aller Anwendungsaktionen.
  *
@@ -39,6 +41,8 @@ namespace App\Actions;
  */
 abstract class AbstractAction
 {
+    use RunsInTransaction;
+
     /** @var string[] Flash messages */
     public $messages = [];
 

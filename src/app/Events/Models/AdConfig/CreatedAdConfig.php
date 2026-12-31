@@ -33,13 +33,14 @@ namespace App\Events\Models\AdConfig;
 use App\Models\Ads\AdConfig;
 use App\Models\People\User;
 use Illuminate\Broadcasting\InteractsWithSockets;
+use Illuminate\Contracts\Events\ShouldDispatchAfterCommit;
 use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
 
 /**
  * Meldet das Anlegen einer Anzeigenkonfiguration durch einen Benutzer; der Event trägt den auslösenden Benutzer und den neu angelegten Datensatz für nachgelagerte Listener.
  */
-class CreatedAdConfig
+class CreatedAdConfig implements ShouldDispatchAfterCommit
 {
     use Dispatchable, InteractsWithSockets, SerializesModels;
 

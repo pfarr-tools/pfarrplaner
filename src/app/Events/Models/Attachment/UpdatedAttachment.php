@@ -33,13 +33,14 @@ namespace App\Events\Models\Attachment;
 use App\Models\Attachment;
 use App\Models\People\User;
 use Illuminate\Broadcasting\InteractsWithSockets;
+use Illuminate\Contracts\Events\ShouldDispatchAfterCommit;
 use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
 
 /**
  * Meldet die Änderung eines Dateianhangs durch einen Benutzer; der Event trägt den auslösenden Benutzer und den geänderten Datensatz für nachgelagerte Listener.
  */
-class UpdatedAttachment
+class UpdatedAttachment implements ShouldDispatchAfterCommit
 {
     use Dispatchable, InteractsWithSockets, SerializesModels;
 

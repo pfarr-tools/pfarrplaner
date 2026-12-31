@@ -75,10 +75,14 @@ class UpdateReplacement extends AbstractUpdateAction implements UpdatesReplaceme
         unset($input['users']);
         /** @var array<string, mixed> $input */
         $input = Validator::make($input, Replacement::$validationRules)->validateWithBag('updateReplacement');
-        $replacement->update($input);
-        if ($users !== []) {
-            $replacement->users()->sync($users);
-        }
+        $replacement = $this->transaction(function () use ($replacement, $input, $users): Replacement {
+            $replacement->update($input);
+            if ($users !== []) {
+                $replacement->users()->sync($users);
+            }
+
+            return $replacement;
+        });
         UpdatedReplacement::dispatch($user, $replacement);
         $this->messages = ['success' => 'Die Vertretung wurde geändert.'];
 

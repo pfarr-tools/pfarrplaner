@@ -30,6 +30,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Concerns\RunsInTransaction;
 use App\Actions\Service\UpdateService as UpdateServiceAction;
 use App\Actions\Service\UpdateServiceData;
 use App\Calendars\LocalEventCalendars\LocalEventCalendarFactory;
@@ -74,6 +75,7 @@ use Symfony\Component\HttpFoundation\Response;
 class ServiceController extends Controller
 {
     use HandlesAttachmentsTrait;
+    use RunsInTransaction;
 
     /**
      * @return void
@@ -488,7 +490,7 @@ class ServiceController extends Controller
         // emit event so that integrations may react to impending delete
         event(new ServiceBeforeDelete($service));
 
-        $service->delete();
+        $this->transaction(static fn (): ?bool => $service->delete());
 
         return redirect()->route('calendar', $date)
             ->with('success', 'Die Veranstaltung wurde gelöscht.');

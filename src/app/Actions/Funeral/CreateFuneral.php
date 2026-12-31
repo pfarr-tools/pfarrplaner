@@ -54,7 +54,7 @@ class CreateFuneral extends AbstractCreateAction implements CreatesFunerals
 
         Gate::forUser($user)->authorize('create', [Funeral::class, $service]);
 
-        $funeral = Funeral::create($this->draftDefaults($service));
+        $funeral = $this->transaction(fn (): Funeral => Funeral::create($this->draftDefaults($service)));
 
         CreatedFuneral::dispatch($user, $funeral);
         $this->messages = ['success' => 'Die neue Bestattung wurde angelegt.'];

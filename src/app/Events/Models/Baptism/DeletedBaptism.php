@@ -33,13 +33,14 @@ namespace App\Events\Models\Baptism;
 use App\Models\People\User;
 use App\Models\Rites\Baptism;
 use Illuminate\Broadcasting\InteractsWithSockets;
+use Illuminate\Contracts\Events\ShouldDispatchAfterCommit;
 use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
 
 /**
  * Meldet das Löschen einer Taufe durch einen Benutzer; der Event trägt den auslösenden Benutzer und den gelöschten Datensatz für nachgelagerte Listener.
  */
-class DeletedBaptism
+class DeletedBaptism implements ShouldDispatchAfterCommit
 {
     use Dispatchable, InteractsWithSockets, SerializesModels;
 

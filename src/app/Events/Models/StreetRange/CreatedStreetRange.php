@@ -33,13 +33,14 @@ namespace App\Events\Models\StreetRange;
 use App\Models\People\User;
 use App\Models\Places\StreetRange;
 use Illuminate\Broadcasting\InteractsWithSockets;
+use Illuminate\Contracts\Events\ShouldDispatchAfterCommit;
 use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
 
 /**
  * Meldet das Anlegen eines Straßenabschnitts durch einen Benutzer; der Event trägt den auslösenden Benutzer und den neu angelegten Datensatz für nachgelagerte Listener.
  */
-class CreatedStreetRange
+class CreatedStreetRange implements ShouldDispatchAfterCommit
 {
     use Dispatchable, InteractsWithSockets, SerializesModels;
 

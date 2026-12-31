@@ -56,7 +56,7 @@ class DeleteWedding extends AbstractDeleteAction implements DeletesWeddings
         $redirect = $wedding->service !== null
             ? route('service.edit', ['service' => $this->getServiceSlug($wedding->service), 'tab' => 'rites'])
             : route('home');
-        $result = $wedding->delete();
+        $result = $this->transaction(static fn (): ?bool => $wedding->delete());
         $this->redirectUrl = $redirect;
 
         DeletedWedding::dispatch($user, $wedding);

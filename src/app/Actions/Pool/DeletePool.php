@@ -62,10 +62,11 @@ class DeletePool extends AbstractDeleteAction implements DeletesPools
     public function delete(User $user, Pool $pool): bool
     {
         Gate::forUser($user)->authorize('delete', $pool);
+        $result = $this->transaction(static fn (): ?bool => $pool->delete());
         DeletedPool::dispatch($user, $pool);
         $this->messages = ['success' => 'Der Pool wurde gelöscht.'];
 
-        return (bool) $pool->delete();
+        return (bool) $result;
 
     }
 }

@@ -56,7 +56,7 @@ class DeleteFuneral extends AbstractDeleteAction implements DeletesFunerals
         $redirect = $funeral->service !== null
             ? route('service.edit', ['service' => $this->getServiceSlug($funeral->service), 'tab' => 'rites'])
             : route('home');
-        $result = $funeral->delete();
+        $result = $this->transaction(static fn (): ?bool => $funeral->delete());
         $this->redirectUrl = $redirect;
 
         DeletedFuneral::dispatch($user, $funeral);

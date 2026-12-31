@@ -32,13 +32,14 @@ namespace App\Events;
 
 use App\Models\Service;
 use Illuminate\Broadcasting\InteractsWithSockets;
+use Illuminate\Contracts\Events\ShouldDispatchAfterCommit;
 use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
 
 /**
  * Meldet einen neu angelegten Gottesdienst; der Event trägt den Gottesdienst für Listener, die Abonnements benachrichtigen oder Integrationen aktualisieren.
  */
-class ServiceCreated
+class ServiceCreated implements ShouldDispatchAfterCommit
 {
     use Dispatchable, InteractsWithSockets, SerializesModels;
 

@@ -33,13 +33,14 @@ namespace App\Events\Models\ServiceGroup;
 use App\Models\People\User;
 use App\Models\ServiceGroup;
 use Illuminate\Broadcasting\InteractsWithSockets;
+use Illuminate\Contracts\Events\ShouldDispatchAfterCommit;
 use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
 
 /**
  * Meldet die Änderung einer Dienstgruppe durch einen Benutzer; der Event trägt den auslösenden Benutzer und den geänderten Datensatz für nachgelagerte Listener.
  */
-class UpdatedServiceGroup
+class UpdatedServiceGroup implements ShouldDispatchAfterCommit
 {
     use Dispatchable, InteractsWithSockets, SerializesModels;
 

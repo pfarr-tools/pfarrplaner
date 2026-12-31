@@ -110,6 +110,32 @@ API-Verträge werden dabei nicht ohne Migrationsplan gebrochen. Die
 Rückgabe- und Eingaberückmeldungen werden weiterhin über PHPDoc, DTOs und
 `tsconfig.json` typisiert.
 
+## Transaktionen und Domänenereignisse
+
+Kalenderrelevante Schreibpfade werden atomar ausgeführt und melden fachliche
+Änderungen erst nach erfolgreichem Datenbank-Commit. Die gemeinsame
+Transaktionshilfe `App\Actions\Concerns\RunsInTransaction` wird über
+`AbstractAction` bereitgestellt; `UpdateService` nutzt denselben Vertrag.
+
+| Schreibpfad | Atomare Einheit | Ereigniszeitpunkt |
+| --- | --- | --- |
+| Gottesdienst-Update (`UpdateService`) | Attribute, Slug, Defaults, Personen-/Dienst-, Tag-, Gruppen-, Gemeinde- und Werbebeziehungen, Diff | `ServiceUpdated` nach Commit |
+| Gottesdienst-Löschen (`ServiceController`) | Soft-Delete samt abhängiger Modelllogik | `ServiceBeforeDelete` vor der Transaktion, `ServiceRealtimeChanged` nach Commit |
+| Taufe, Trauung, Bestattung (`Actions/Rites`) | Stammdaten, Standardwerte des Gottesdienstes und zugehörige Pivots | fachliche Modellereignisse und `ServiceUpdated` nach Commit |
+| Vertretungen (`Actions/Replacement`) | Vertretung und Benutzer-Pivot | `Created/Updated/DeletedReplacement` nach Commit |
+| Abwesenheiten (`AbsenceController`) | Abwesenheit, Ersatzregeln und Beerdigungsverfügbarkeit | `AbsenceUpdated` nach Transaktionsende |
+| Gemeinde, Pool | Stammdaten und Beziehungen | Modellereignisse nach Commit |
+
+Alle Modellereignisse unter `app/Events/Models/` sowie `ServiceUpdated`,
+`ServiceCreated` und `AbsenceUpdated` implementieren
+`ShouldDispatchAfterCommit`. Dadurch werden Listener auch dann erst nach dem
+Commit ausgeführt, wenn eine Aktion in eine äußere Transaktion eingebettet ist;
+ein Rollback verhindert Seiteneffekte. Der Zustand von Gottesdiensten wird im
+Update zusätzlich über `TracksChangesTrait` vor und nach der Änderung
+verglichen, damit nur tatsächliche fachliche Änderungen ein Update-Ereignis
+auslösen. Die Regressionstests liegen in
+`tests/Feature/CalendarTransactionalEventsFeatureTest.php`.
+
 Die ersten beiden Grenzen werden durch `./planer dev architecture:check`
 automatisiert in der isolierten Testumgebung geprüft. Der Test scannt explizite
 PHP-Namespace-Referenzen in `Models/`, `Actions/` und `Services/` und löst

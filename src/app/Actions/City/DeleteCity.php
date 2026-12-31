@@ -60,10 +60,11 @@ class DeleteCity extends AbstractDeleteAction implements DeletesCities
     public function delete(User $user, City $city): bool
     {
         Gate::forUser($user)->authorize('delete', $city);
+        $result = $this->transaction(static fn (): ?bool => $city->delete());
         DeletedCity::dispatch($user, $city);
         $this->messages = ['success' => 'Die Kirchengemeinde wurde gelöscht.'];
 
-        return (bool) $city->delete();
+        return (bool) $result;
 
     }
 }

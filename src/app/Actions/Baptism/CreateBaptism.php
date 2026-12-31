@@ -69,7 +69,7 @@ class CreateBaptism extends AbstractCreateAction implements CreatesBaptisms
         /** @var int|string|null $serviceId Kennung des zugehörigen Gottesdienstes. */
         $serviceId = $input['service_id'] ?? $input['service'] ?? null;
         $service = (bool) $serviceId ? Service::find((int) $serviceId) : null;
-        $baptism = Baptism::create($this->draftDefaults($user, $service));
+        $baptism = $this->transaction(fn (): Baptism => Baptism::create($this->draftDefaults($user, $service)));
 
         CreatedBaptism::dispatch($user, $baptism);
         $this->messages = ['success' => 'Die neue Taufe wurde angelegt.'];

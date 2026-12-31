@@ -78,7 +78,7 @@ class DeleteBaptism extends AbstractDeleteAction implements DeletesBaptisms
         $redirect = $baptism->service !== null
             ? route('service.edit', ['service' => $this->getServiceSlug($baptism->service), 'tab' => 'rites'])
             : route('home');
-        $result = $baptism->delete();
+        $result = $this->transaction(static fn (): ?bool => $baptism->delete());
         $this->redirectUrl = $redirect;
 
         DeletedBaptism::dispatch($user, $baptism);

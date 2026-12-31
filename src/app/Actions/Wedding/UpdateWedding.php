@@ -62,10 +62,14 @@ class UpdateWedding extends AbstractUpdateAction implements UpdatesWeddings
         /** @var array<string, mixed> $validated */
         $validated = Validator::make($input, Wedding::$validationRules)->validateWithBag('updateWedding');
 
-        $wedding->update($this->normalizeValidatedInput($validated));
+        $this->transaction(function () use ($wedding, $validated): void {
+            $wedding->update($this->normalizeValidatedInput($validated));
+            if ($wedding->service !== null) {
+                $wedding->service->setDefaultOfferingValues();
+                $wedding->service->save();
+            }
+        });
         if ($wedding->service !== null) {
-            $wedding->service->setDefaultOfferingValues();
-            $wedding->service->save();
             ServiceUpdated::dispatch($wedding->service, $wedding->service->participants);
             $this->redirectUrl = route('service.edit', ['service' => $this->getServiceSlug($wedding->service), 'tab' => 'rites']);
         } else {

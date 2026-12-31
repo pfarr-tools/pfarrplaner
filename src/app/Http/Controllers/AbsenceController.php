@@ -699,7 +699,7 @@ class AbsenceController extends Controller
             Mail::to($recipients)->queue(new AbsenceRejected($absence, $authUser));
         }
 
-        $absence->delete();
+        $this->absenceTransaction(static fn (): ?bool => $absence->delete());
 
         return redirect()->route(
             'absences.index',

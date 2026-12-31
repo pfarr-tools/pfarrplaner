@@ -65,7 +65,7 @@ class DeleteReplacement extends AbstractDeleteAction implements DeletesReplaceme
     public function delete(User $user, Replacement $replacement): ?bool
     {
         Gate::forUser($user)->authorize('delete', $replacement);
-        $result = $replacement->delete();
+        $result = $this->transaction(static fn (): ?bool => $replacement->delete());
         DeletedReplacement::dispatch($user, $replacement);
         $this->messages = ['success' => 'Die Vertretung wurde gelöscht.'];
 

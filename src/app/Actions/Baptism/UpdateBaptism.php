@@ -78,7 +78,9 @@ class UpdateBaptism extends AbstractUpdateAction implements UpdatesBaptisms
         /** @var array<string, mixed> $validated */
         $validated = Validator::make($input, Baptism::$validationRules)->validateWithBag('updateBaptism');
 
-        $baptism->update($this->normalizeValidatedInput($validated));
+        $this->transaction(function () use ($baptism, $validated): void {
+            $baptism->update($this->normalizeValidatedInput($validated));
+        });
         if ($baptism->service !== null) {
             ServiceUpdated::dispatch($baptism->service, $baptism->service->participants);
             $this->redirectUrl = route('service.edit', ['service' => $this->getServiceSlug($baptism->service), 'tab' => 'rites']);

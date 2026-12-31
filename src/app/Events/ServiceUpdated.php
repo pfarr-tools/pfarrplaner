@@ -33,6 +33,7 @@ namespace App\Events;
 use App\Models\People\User;
 use App\Models\Service;
 use Illuminate\Broadcasting\InteractsWithSockets;
+use Illuminate\Contracts\Events\ShouldDispatchAfterCommit;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Relations\Pivot;
 use Illuminate\Foundation\Events\Dispatchable;
@@ -42,7 +43,7 @@ use Illuminate\Support\Facades\Log;
 /**
  * Event raised after a service has been updated.
  */
-class ServiceUpdated
+class ServiceUpdated implements ShouldDispatchAfterCommit
 {
     use Dispatchable, InteractsWithSockets, SerializesModels;
 

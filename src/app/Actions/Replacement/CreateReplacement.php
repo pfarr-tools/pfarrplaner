@@ -77,8 +77,12 @@ class CreateReplacement extends AbstractCreateAction implements CreatesReplaceme
         unset($input['users']);
         /** @var array<string, mixed> $input */
         $input = Validator::make($input, Replacement::$validationRules)->validateWithBag('createReplacement');
-        $replacement = Replacement::create($input);
-        $replacement->users()->sync($users);
+        $replacement = $this->transaction(function () use ($input, $users): Replacement {
+            $replacement = Replacement::create($input);
+            $replacement->users()->sync($users);
+
+            return $replacement;
+        });
         CreatedReplacement::dispatch($user, $replacement);
         $this->messages = ['success' => 'Die Vertretung wurde gespeichert.'];
 
