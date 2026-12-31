@@ -368,7 +368,7 @@ class Absence extends Model implements HasDAVCalendarItems
     }
 
     /**
-     * @return HasOne<User, $this>
+     * @return HasOne<User, $this, User|null>
      */
     public function approvedBy()
     {
@@ -376,7 +376,7 @@ class Absence extends Model implements HasDAVCalendarItems
     }
 
     /**
-     * @return HasOne<User, $this>
+     * @return HasOne<User, $this, User|null>
      */
     public function checkedBy()
     {

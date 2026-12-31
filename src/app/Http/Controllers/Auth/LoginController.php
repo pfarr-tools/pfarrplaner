@@ -196,7 +196,7 @@ class LoginController extends Controller
         $verified = $result['state'] === 'verified';
 
         if (! $verified) {
-            RateLimiter::hit($key, 60);
+            RateLimiter::increment($key, 60);
 
             return back()->withErrors(['code' => 'Der Sicherheitscode ist ungültig oder nicht mehr verfügbar.']);
         }

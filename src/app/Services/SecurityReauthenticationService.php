@@ -110,7 +110,7 @@ class SecurityReauthenticationService
         try {
             $verification = $user->attemptTwoFactorCode($code);
         } catch (TwoFactorRateLimitedException $exception) {
-            RateLimiter::hit($key, 60);
+            RateLimiter::increment($key, 60);
 
             throw new TooManyRequestsHttpException(
                 60,
@@ -120,7 +120,7 @@ class SecurityReauthenticationService
         }
 
         if (! $verification->verified) {
-            RateLimiter::hit($key, 60);
+            RateLimiter::increment($key, 60);
 
             return false;
         }

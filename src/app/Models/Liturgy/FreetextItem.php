@@ -41,7 +41,7 @@ class FreetextItem extends Model
     protected $fillable = ['description'];
 
     /**
-     * @return MorphOne<Item, $this>
+     * @return MorphOne<Item, $this, Item|null>
      */
     public function item(): MorphOne
     {

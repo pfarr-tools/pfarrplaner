@@ -57,7 +57,7 @@ class ThrottleSensitiveEndpoints
             return $this->tooManyRequestsResponse($request, $key, $attempts);
         }
 
-        RateLimiter::hit($key, $this->decayFor($category));
+        RateLimiter::increment($key, $this->decayFor($category));
 
         /** @var Response $response */
         $response = $next($request);

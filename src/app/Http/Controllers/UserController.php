@@ -778,12 +778,12 @@ class UserController extends Controller
                 if ($lockedUser->two_factor_recovery_required_at !== null && $lockedUser->two_factor_recovery_required_at !== '') {
                     $lockedUser->forceFill(['two_factor_recovery_required_at' => null])->save();
                 }
-                RateLimiter::hit($rateLimitKey, 60);
+                RateLimiter::increment($rateLimitKey, 60);
             });
         } catch (TooManyRequestsHttpException) {
             return response()->json(['message' => 'Zu viele Versuche. Bitte später erneut versuchen.'], 429);
         } catch (InvalidTwoFactorCodeException|TwoFactorNotPendingException $e) {
-            RateLimiter::hit($rateLimitKey, 60);
+            RateLimiter::increment($rateLimitKey, 60);
 
             throw $this->twoFactorValidationError(
                 $e,

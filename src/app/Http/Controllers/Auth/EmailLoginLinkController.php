@@ -33,7 +33,7 @@ class EmailLoginLinkController extends Controller
         $emailKey = 'login-link-email:'.hash_hmac('sha256', $email, is_string($appKey) ? $appKey : '');
 
         if (! RateLimiter::tooManyAttempts($emailKey, 3)) {
-            RateLimiter::hit($emailKey, 300);
+            RateLimiter::increment($emailKey, 300);
             $request->attributes->set('passwordless_login_link_email', $email);
         }
 
