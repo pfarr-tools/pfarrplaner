@@ -13,7 +13,7 @@
 
 namespace App\Calendar\Services;
 
-use App\Calendar\Data\CalendarSyncResult;
+use App\Calendar\Sync\CalendarSyncResult;
 use App\Models\Calendar\CalendarEntry;
 use App\Models\Calendar\CalendarEntryChange;
 use App\Models\Calendar\CalendarSyncToken;

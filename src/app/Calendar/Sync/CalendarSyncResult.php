@@ -11,7 +11,7 @@
  * @version git: $Id$
  */
 
-namespace App\Calendar\Data;
+namespace App\Calendar\Sync;
 
 use App\Models\Calendar\CalendarEntry;
 
