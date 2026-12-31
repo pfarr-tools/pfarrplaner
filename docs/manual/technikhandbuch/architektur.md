@@ -120,6 +120,24 @@ den vorhandenen Laravel-Providern. Die Umstellung ist keine bloße
 Dateiverschiebung: bestehende Modelle behalten ihre Datenhoheit und werden
 über Projectors in das Read Model übersetzt.
 
+### Idempotente Projektion und Konsistenzprüfung
+
+`CalendarProjectionService` gleicht registrierte Projectors (Konfiguration
+`calendar.projectors`) mit `calendar_entries` ab. Pro Quelldatensatz und
+Quellschlüssel werden fehlende Einträge angelegt, ausschließlich bei geändertem
+`content_hash` aktualisiert (Revision +1, stabile UUID) und nicht mehr
+gelieferte Einträge entfernt. Ein zweiter Lauf mit identischen Daten verändert
+nichts. Schreibvorgänge laufen transaktional mit Zeilensperre; Fehler werden
+nicht verschluckt.
+
+Die Artisan-Befehle `calendar:rebuild`, `calendar:verify` und `calendar:repair`
+unterstützen optional `--type` und `--source` (mit `--type`). `verify` schreibt
+nicht und endet bei Drift mit Fehlerstatus; `repair` und `rebuild` stellen den
+Sollzustand wieder her. Tests in
+`tests/Feature/CalendarProjectionServiceFeatureTest.php` decken
+Idempotenz, Revision/UUID-Erhalt, Änderungen, Löschungen, Drift und selektiven
+Rebuild ab.
+
 Rückwärtsabhängigkeiten sind unzulässig: Models und Actions nicht zu `Http/`,
 `Reports/`, `Documents/`, `UI/` oder den Startseitenmodulen; Services nicht zu
 `Http/Controllers/`.

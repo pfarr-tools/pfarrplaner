@@ -69,4 +69,12 @@ final class CalendarSourceMap
 
         return self::ALIASES[$alias];
     }
+
+    /**
+     * Prüft, ob ein Alias registriert ist.
+     */
+    public static function has(string $alias): bool
+    {
+        return isset(self::ALIASES[$alias]);
+    }
 }
