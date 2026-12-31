@@ -13,6 +13,8 @@ Dieses Handbuch beschreibt die technische Seite von Pfarrplaner: Architektur, Ve
 - [ADR 002 – Datenintegrität und Upgrade-Pfade](adr/002-datenintegritaet-und-upgrades.md)
 - [ADR 003 – Audit-Log und fachliche Historie](adr/003-audit-und-historie.md)
 - [ADR 004 – Gemeinsame Bausteine für fachliche Workflows](adr/004-workflow-bausteine.md)
+- [ADR 005 – Service- und User-Modell weiter entflechten](adr/005-service-user-entflechtung.md)
+- [ADR 006 – Publikation und Delivery entkoppeln](adr/006-publikation-und-delivery.md)
 - [Dateien und Verzeichnisse](dateien-und-verzeichnisse.md)
 - [Laufzeit, Build und Hintergrundprozesse](laufzeit-und-build.md)
 - [Barrierefreiheits-Prüfliste](barrierefreiheit-pruefliste.md)
