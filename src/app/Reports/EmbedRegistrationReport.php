@@ -204,7 +204,7 @@ class EmbedRegistrationReport extends AbstractEmbedReport
         }
 
         if ((bool) $singleService) {
-            $tmpServices = Service::with('day')->where('id', $singleService)->get();
+            $tmpServices = Service::with([])->where('id', $singleService)->get();
         } else {
             $tmpServices = Service::where('needs_reservations', 1)
                 ->between($start, $end)

@@ -936,6 +936,15 @@ werden:
 Die Befehle sind idempotent; `calendar:verify` prüft ohne Schreibzugriff, ob
 Projektion und Quelldaten übereinstimmen.
 
+### Entfernung des veralteten Day-Modells
+
+Die Migration `2026_12_31_110000_drop_legacy_days` entfernt die seit Langem
+durch `services.date` abgelöste Tabelle `days`, deren Pivottabelle `city_day`
+sowie die Spalte `services.day_id`. Bestehende Gottesdienste werden nicht
+verändert; Datum und Uhrzeit liegen ausschließlich in `services.date` und
+`services.time`. Vor einem Produktivupdate gelten die üblichen Backup- und
+Rollback-Regeln mit vorherigem Image und verifiziertem Datenbankbackup.
+
 ### Fachliche Historie der Abwesenheits-Workflows
 
 Die Migration `2026_12_31_100000_create_domain_history_entries_table` legt die

@@ -37,7 +37,7 @@
             </td>
             <td
                 v-for="day in dayItems"
-                :key="day.id"
+                :key="day.date"
             >
                 <CalendarDayEventsByCity
                     :day="day"
@@ -53,7 +53,7 @@ import CalendarDayEventsByCity from './CalendarDayEventsByCity.vue'
 import { typedApi } from './LiturgyEditor/Types/ApiClient.js'
 
 /** @typedef {import('./Calendar/calendarTypes').CalendarCity} CalendarCity */
-/** @typedef {{ id: import('./Calendar/calendarTypes').CalendarId, [key: string]: unknown }} CalendarDayRef */
+/** @typedef {import('./Calendar/calendarTypes').CalendarDayData} CalendarDayRef */
 
 /**
  * Liefert ein leeres Array als Standardwert für Options-Properties.

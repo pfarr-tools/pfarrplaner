@@ -36,10 +36,10 @@
                         <th class="no-print">Kirchengemeinde</th>
                         <th
                             v-for="day in days"
-                            :key="day.id"
-                            :class="renderClassAttribute(day)"
-                            :title="renderDayTitle(day)"
-                            :data-day="day.id"
+                            :key="day.date"
+                            :class="renderClassAttribute()"
+                            :title="renderDayTitle()"
+                            :data-day="day.date"
                         >
                             <RichText :html="formatDate(day.date)" />
                         </th>
@@ -82,13 +82,6 @@ export default {
     created() {
         this.getData()
     },
-    beforeMount() {
-        this.days.forEach((day) => {
-            day['collapsed'] = day.day_type === 1
-            day['foo'] = 'bar'
-        })
-    },
-
     methods: {
         /**
          * Lädt die Tagesdaten des gewählten Monats.
@@ -126,22 +119,18 @@ export default {
         /**
          * Liefert die CSS-Klassen einer Monatsspalte.
          *
-         * @param {CalendarDayData} day Tagesdaten der Spalte.
          * @returns {string} CSS-Klassen der Spalte.
          */
-        renderClassAttribute: function (day) {
-            return 'hide_buttons ' + (day.day_type === 1 ? 'limited collapsed ' : '')
+        renderClassAttribute: function () {
+            return 'hide_buttons'
         },
         /**
          * Liefert den Tooltip einer Monatsspalte.
          *
-         * @param {CalendarDayData} day Tagesdaten der Spalte.
          * @returns {string} Tooltip-Text der Spalte.
          */
-        renderDayTitle: function (day) {
-            return day.day_type === 1
-                ? moment(day.date).format('DD.MM.YYYY') + ' (Klicken, um Ansicht umzuschalten)'
-                : ''
+        renderDayTitle: function () {
+            return ''
         },
     },
 }

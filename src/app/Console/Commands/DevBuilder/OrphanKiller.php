@@ -140,9 +140,6 @@ class OrphanKiller extends Command
         // SeatingSection
         $this->findOrphans(SeatingSection::class, 'location');
 
-        // Service
-        $this->findOrphans(Service::class, 'day');
-
         // StreetRange
         $this->findOrphans(StreetRange::class, 'parish');
 

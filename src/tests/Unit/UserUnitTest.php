@@ -67,7 +67,7 @@ class UserUnitTest extends AbstractSimpleModelUnitTest
 
         foreach ([
             'timeText' => ['original' => '10:00 Uhr', 'changed' => '11:00 Uhr'],
-            'day_id' => ['original' => null, 'changed' => 1],
+            'date' => ['original' => '2026-06-07 10:00:00', 'changed' => '2026-06-08 10:00:00'],
         ] as $attribute => $change) {
             $service->changed = [$attribute => $change];
 

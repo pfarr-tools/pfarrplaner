@@ -42,7 +42,7 @@
                             <tr class="@if ($loop->index % 2) highlight-row @endif">
                                 <td>
                                     <b>{{ \Carbon\Carbon::parse($day)->isoFormat('DD. MMMM') }},<br />
-                                        {{ str_replace('So. n.', 'Sonntag nach', $day->name) }}</b>
+                                        {{ str_replace('So. n.', 'Sonntag nach', \App\Services\LiturgyService::getLiturgyInfoByDate($day)['Bezeichnung'] ?? '') }}</b>
                                 </td>
                                 @foreach ($locations as $location)
                                     @if ($loop->index < 2)

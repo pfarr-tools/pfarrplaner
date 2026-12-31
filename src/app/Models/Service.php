@@ -36,7 +36,6 @@ use App\Helpers\StoragePath;
 use App\Helpers\YoutubeHelper;
 use App\Integrations\KonfiApp\KonfiAppIntegration;
 use App\Models\Ads\AdConfig;
-use App\Models\Calendar\Day;
 use App\Models\Calendar\Occurence;
 use App\Models\Calendar\ServiceRecurrenceException;
 use App\Models\Liturgy\Block;
@@ -125,7 +124,6 @@ class Service extends Model
      */
     protected $with = [
         'participants',
-        'day',
         'location',
         'city',
         'pastors',
@@ -162,7 +160,6 @@ class Service extends Model
      * @var list<string>
      */
     protected $fillable = [
-        'day_id',
         'location_id',
         'time',
         'description',
@@ -1478,7 +1475,7 @@ class Service extends Model
         $missing2 = [];
 
         foreach ($ministries as $ministry) {
-            $missing2[$ministry] = Service::with(['location', 'day'])
+            $missing2[$ministry] = Service::with(['location'])
                 ->whereIn('city_id', Auth::user()?->writableCities->pluck('id') ?? [])
                 ->havingOpenMinistries([$ministry])
                 ->startingFrom(Carbon::now())
@@ -1890,16 +1887,6 @@ class Service extends Model
     public function city()
     {
         return $this->belongsTo(City::class);
-    }
-
-    /**
-     * Return the liturgical calendar day for this service.
-     *
-     * @return BelongsTo<Day, $this>
-     */
-    public function day()
-    {
-        return $this->belongsTo(Day::class);
     }
 
     /**

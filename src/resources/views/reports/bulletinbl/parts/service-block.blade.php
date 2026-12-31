@@ -20,8 +20,8 @@
             @include('reports.bulletinbl.parts.service-logos')
         @endif
     @else
-        @if ($empty[$location->id][$day->id])
-            {{ \App\Support\SafeHtmlText::withLineBreaks($empty[$location->id][$day->id]) }}
+        @if ($empty[$location->id][$day])
+            {{ \App\Support\SafeHtmlText::withLineBreaks($empty[$location->id][$day]) }}
         @endif
     @endif
 @endif

@@ -45,7 +45,7 @@ class ServiceCreatedMultiple extends AbstractServiceMailable
      */
     public function build()
     {
-        $this->service->load(['location', 'day']);
+        $this->service->load(['location']);
 
         $services = [];
         $rawServices = $this->data['services'] ?? [];

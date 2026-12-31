@@ -31,7 +31,6 @@
 namespace App\Reports;
 
 use App\FileFormats\IDML;
-use App\Models\Calendar\Day;
 use App\Models\Location;
 use App\Models\People\User;
 use App\Models\Service;
@@ -39,7 +38,6 @@ use App\Models\ServiceGroup;
 use App\Services\LiturgyService;
 use App\Tools\StringTool;
 use Carbon\Carbon;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -139,7 +137,7 @@ class BulletinBLReport extends AbstractPDFDocumentReport
      */
     public function setup()
     {
-        $maxDate = Day::orderBy('date', 'desc')->limit(1)->first();
+        $maxDate = Service::query()->max('date');
         $user = $this->authenticatedUser();
         $cities = $user->cities;
 
@@ -306,25 +304,13 @@ class BulletinBLReport extends AbstractPDFDocumentReport
             ->groupBy(['location_id', 'key_date']);
 
         $includeCities = $request->input('includeCities');
-        $dayIds = $days = $dayList;
+        $days = $dayList;
 
         $locationOrder = array_flip($locationIds);
         $locations = Location::whereIn('id', $locationIds)
             ->get()
             ->sortBy(static fn (Location $location): int => $locationOrder[$location->id] ?? PHP_INT_MAX)
             ->values();
-
-        $specialDays = Day::with('cities')
-            ->whereHas(
-                'cities',
-                function (Builder $query) use ($includeCities) {
-                    $query->whereIn('city_id', $includeCities);
-                }
-            )
-            ->where('date', '>=', $this->requireParsedDate(Carbon::createFromFormat('d.m.Y H:i:s', $start.' 0:00:00')))
-            ->where('date', '<=', $this->requireParsedDate(Carbon::createFromFormat('d.m.Y H:i:s', $end.' 23:59:59')))
-            ->orderBy('date', 'asc')
-            ->get();
 
         $specialServices = [];
         foreach (ServiceGroup::all() as $group) {

@@ -32,14 +32,11 @@
         class="day-header-cell"
         :class="{
             now: false, // TODO: next day
-            limited: day.day_type == 1, // DAY_TYPE_LIMITED
-            collapsed: day.collapsed,
             'scroll-to-me': scrollToMe,
             sunday: today.isoWeekday() === 7,
         }"
         :title="headerTitle"
-        :data-day="day.id"
-        @click="clickHandler()"
+        :data-day="day.date"
     >
         <div class="day-header-panel">
             <div class="day-header-top">
@@ -120,15 +117,6 @@ export default {
             default: null,
         },
     },
-    emits: {
-        /**
-         * Meldet den neuen Zustand eines eingeklappten Tages.
-         *
-         * @param {unknown} payload - Zustand des Tages.
-         * @returns {boolean} Ob der Zustand gültig ist.
-         */
-        collapse: (payload) => payload !== null && typeof payload === 'object',
-    },
     data: function () {
         let scrollToMe = false
         if (this.scrollToDate) {
@@ -144,7 +132,6 @@ export default {
             /** @type {unknown} */ (this.$page.props)
         )
         return {
-            limited: this.day.day_type === 1,
             scrollToMe,
             currentUser: pageProps.currentUser.data.id,
         }
@@ -176,20 +163,7 @@ export default {
             )
         },
         headerTitle() {
-            let title = this.today.format('DD.MM.YYYY')
-            if (this.day.day_type === 1) title += ' (eingeschränkter Tag)'
-            return title
-        },
-    },
-    methods: {
-        /**
-         * Löst das Einklappen des Tages aus.
-         *
-         * @returns {void}
-         */
-        clickHandler: function () {
-            this.$emit('collapse', { day: this.day, state: !this.day.collapsed })
-            this.$forceUpdate()
+            return this.today.format('DD.MM.YYYY')
         },
     },
 }

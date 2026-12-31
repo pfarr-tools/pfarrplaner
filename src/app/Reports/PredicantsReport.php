@@ -30,7 +30,6 @@
 
 namespace App\Reports;
 
-use App\Models\Calendar\Day;
 use App\Models\Places\City;
 use App\Models\Service;
 use App\Services\FileNameService;
@@ -89,7 +88,6 @@ class PredicantsReport extends AbstractWordDocumentReport
      */
     public function setup()
     {
-        $maxDate = Day::orderBy('date', 'desc')->first();
         $cities = $this->authenticatedUser()->cities;
 
         return Inertia::render('Report/Predicants/Setup', compact('cities'));

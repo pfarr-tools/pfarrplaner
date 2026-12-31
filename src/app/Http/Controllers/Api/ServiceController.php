@@ -43,7 +43,6 @@ use App\Events\ServiceRealtimeChanged;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\ServiceRequest;
 use App\Http\Resources\Calendar\CalendarServicesCollectionResource;
-use App\Models\Calendar\Day;
 use App\Models\People\User;
 use App\Models\Places\City;
 use App\Models\Service;
@@ -58,6 +57,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Throwable;
 
 /**
  * Class ServiceController
@@ -72,17 +72,22 @@ class ServiceController extends Controller
     /**
      * Return service IDs for a day and city.
      *
-     * @param  Day  $day  Calendar day to filter.
+     * @param  string  $day  Calendar day in Y-m-d format.
      * @param  City  $city  City to filter.
      * @param  CalendarWebQueryService  $calendarQueries  Central calendar query adapter.
      * @return list<int|string> Authorized service identifiers.
      */
-    public function byDayAndCity(Day $day, City $city, CalendarWebQueryService $calendarQueries): array
+    public function byDayAndCity(string $day, City $city, CalendarWebQueryService $calendarQueries): array
     {
         $user = Auth::user();
         abort_unless($user instanceof User, 401);
+        try {
+            $date = Carbon::parse($day, 'Europe/Berlin')->startOfDay();
+        } catch (Throwable) {
+            abort(404);
+        }
 
-        return $calendarQueries->buildDayServiceIds($day, $city, $user);
+        return $calendarQueries->buildDayServiceIds($date, $city, $user);
     }
 
     /**
@@ -91,18 +96,13 @@ class ServiceController extends Controller
     public function show(Service $service)
     {
         $service->load(
-            ['location', 'city', 'participants', 'weddings', 'funerals', 'baptisms', 'day', 'tags', 'serviceGroups']
+            ['location', 'city', 'participants', 'weddings', 'funerals', 'baptisms', 'tags', 'serviceGroups']
         );
-        $day = $service->day;
-        $liturgy = $day !== null && $day->date !== null
-            ? LiturgyService::getLiturgyInfoByDate($day->date->toDateString())
+        $liturgy = $service->date !== null
+            ? LiturgyService::getLiturgyInfoByDate($service->date->toDateString())
             : [];
         /** @var array<string, mixed> $liturgy */
         $service->liturgy = $liturgy;
-        if ($day !== null && isset($service->liturgy['Bezeichnung']) && $day->name == ''
-            && is_string($service->liturgy['title'])) {
-            $day->name = $service->liturgy['title'];
-        }
 
         return response()->json($service);
     }

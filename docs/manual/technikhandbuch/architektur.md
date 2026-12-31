@@ -162,6 +162,10 @@ die automatische Projektion kann für Wartungs- oder Vergleichsläufe über
 Abfrage-Code wurde aus `CalendarService`, `CalController`, `Api\CalendarController`
 und `Api\ServiceController` entfernt; der ungenutzte Legacy-Controller
 `CalendarController` sowie die verwaiste Route `cal.city` wurden gelöscht.
+Auch das veraltete `Day`-Modell und `day_id` wurden vollständig entfernt:
+Datum und Uhrzeit eines Gottesdienstes liegen ausschließlich in
+`services.date`/`services.time`; Tagesansichten und Tages-APIs arbeiten mit
+Datumszeichenketten.
 Tests in `tests/Feature/CalendarWebQueryFeatureTest.php` decken Gemeinde- und
 Berechtigungswechsel, private Abwesenheiten, Monatsgrenzen/Zeitzonen, die
 Tages- und Schnellauswahlrouten sowie die konstante Abfragezahl ab.

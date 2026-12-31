@@ -157,7 +157,7 @@ export default {
          * @returns {import('../calendarTypes').CalendarService[]} Gottesdienste des Tages.
          */
         getServices(city, day) {
-            const dayId = day.id ?? day.date
+            const dayId = day.date
             const cityServices = this.services[city.id]
             if (!cityServices) return []
             return cityServices[dayId] ?? []

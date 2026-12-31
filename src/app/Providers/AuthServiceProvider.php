@@ -36,7 +36,6 @@ use App\Http\Middleware\ThrottleSensitiveEndpoints;
 use App\Models\Ads\AdConfig;
 use App\Models\Attachment;
 use App\Models\Calendar\CalendarDefinition;
-use App\Models\Calendar\Day;
 use App\Models\Calendar\External\CalendarConnection;
 use App\Models\Comment;
 use App\Models\Leave\Absence;
@@ -66,7 +65,6 @@ use App\Policies\CalendarConnectionPolicy;
 use App\Policies\CalendarDefinitionPolicy;
 use App\Policies\CityPolicy;
 use App\Policies\CommentPolicy;
-use App\Policies\DayPolicy;
 use App\Policies\FuneralPolicy;
 use App\Policies\LocationPolicy;
 use App\Policies\ParishPolicy;
@@ -113,7 +111,6 @@ class AuthServiceProvider extends ServiceProvider
         // Service::class => ServicePolicy::class,
         '\App\Models\Service' => ServicePolicy::class,
         'App\Models\Service' => ServicePolicy::class,
-        Day::class => DayPolicy::class,
         Absence::class => AbsencePolicy::class,
         Replacement::class => ReplacementPolicy::class,
         AdConfig::class => AdConfigPolicy::class,

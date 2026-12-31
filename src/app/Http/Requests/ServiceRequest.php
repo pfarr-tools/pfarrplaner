@@ -71,7 +71,6 @@ class ServiceRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'day_id' => 'nullable|integer|exists:days,id',
             'location_id' => 'nullable',
             'time' => 'nullable|date_format:"H:i"',
             'description' => 'nullable|string',

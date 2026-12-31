@@ -40,7 +40,6 @@ use App\Integrations\KonfiApp\KonfiAppIntegration;
 use App\Liturgy\LiturgySheets\LiturgySheets;
 use App\Mail\FuneralPoolmasterAssignment;
 use App\Models\Attachment;
-use App\Models\Calendar\Day;
 use App\Models\Leave\Poolmaster;
 use App\Models\LiturgyInfo;
 use App\Models\Location;
@@ -69,6 +68,7 @@ use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response as InertiaResponse;
 use Symfony\Component\HttpFoundation\Response;
+use Throwable;
 
 /**
  * Class ServiceController
@@ -504,12 +504,15 @@ class ServiceController extends Controller
     public function add($date, City $city)
     {
         Gate::authorize('create', Service::class);
-        $day = Day::find($date);
-        abort_unless($day instanceof Day, 404);
+        try {
+            $parsedDate = Carbon::parse((string) $date, 'Europe/Berlin')->startOfDay()->utc();
+        } catch (Throwable) {
+            abort(404);
+        }
 
         $data = [
             'city_id' => $city->id,
-            'day_id' => $day->id,
+            'date' => $parsedDate,
             'location_id' => $city->locations->first()?->id,
         ];
 

@@ -35,7 +35,6 @@ use App\Imports\OPEventsImport;
 use App\Models\Service;
 use App\Tools\StringTool;
 use Carbon\Carbon;
-use Illuminate\Database\Eloquent\Builder;
 
 /**
  * Ersetzt den Platzhalter für Bekanntgaben durch Opferdank und eine Terminvorschau der laufenden Woche.
@@ -89,17 +88,12 @@ class BekanntgabenReplacer extends AbstractReplacer
             }
         }
 
-        $services = Service::with(['day', 'location'])
+        $services = Service::with(['location'])
             ->displayable()
-            ->whereHas(
-                'day',
-                function (Builder $query) use ($service, $nextWeek, $city) {
-                    $query->where('date', '>=', $service->trueDate());
-                    $query->where('date', '<=', $nextWeek);
-                    $query->where('city_id', $city->id);
-                    $query->where('id', '!=', $service->id);
-                }
-            )
+            ->where('date', '>=', $service->trueDate())
+            ->where('date', '<=', $nextWeek)
+            ->where('city_id', $city->id)
+            ->where('id', '!=', $service->id)
             ->get();
 
         $events = [];

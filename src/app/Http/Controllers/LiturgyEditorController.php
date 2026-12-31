@@ -227,16 +227,16 @@ class LiturgyEditorController extends Controller
         $services3 = $services1->merge($services2)->unique();
         $services = [];
         foreach ($services3 as $service) {
-            $service->load(['day', 'location']);
-            if ($service->day !== null) {
+            $service->load(['location']);
+            if ($service->date !== null) {
                 $services[$service->dateTime->timestamp.$service->id] = [
                     'id' => $service->id,
-                    'text' => trim(($service->date?->format('d.m.Y') ?? '').' '.$service->timeText().' '.$service->titleText().' ('.$service->locationText().')'),
+                    'text' => trim(($service->date->format('d.m.Y') ?? '').' '.$service->timeText().' '.$service->titleText().' ('.$service->locationText().')'),
                 ];
             }
         }
         krsort($services);
-        $agendas1 = Service::with(['day'])->isTemplate()->get();
+        $agendas1 = Service::with([])->isTemplate()->get();
         $agendas = [];
         foreach ($agendas1 as $agenda) {
             $agendas[] = [

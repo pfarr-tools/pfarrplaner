@@ -13,7 +13,6 @@
 
 namespace Tests\Feature;
 
-use App\Models\Calendar\Day;
 use App\Models\People\User;
 use App\Models\Places\City;
 use App\Models\Service;
@@ -111,16 +110,14 @@ class ServiceApiFeatureTest extends TestCase
     public function test_by_day_and_city_returns_service_ids()
     {
         $city = City::factory()->create();
-        $day = Day::factory()->create();
         $user = User::factory()->create();
         $service = Service::factory()->create([
-            'day_id' => $day->id,
             'city_id' => $city->id,
-            'date' => $day->date->copy()->setTime(10, 0),
+            'date' => '2026-06-07 10:00:00',
         ]);
 
         $response = $this->actingAs($user, 'api')
-            ->getJson(route('api.services.byDayAndCity', ['day' => $day->id, 'city' => $city->id]));
+            ->getJson(route('api.services.byDayAndCity', ['day' => '2026-06-07', 'city' => $city->id]));
 
         $response->assertOk();
         $serviceIds = $response->json();
@@ -148,9 +145,8 @@ class ServiceApiFeatureTest extends TestCase
     public function test_by_day_and_city_requires_auth()
     {
         $city = City::factory()->create();
-        $day = Day::factory()->create();
 
-        $response = $this->getJson(route('api.services.byDayAndCity', ['day' => $day->id, 'city' => $city->id]));
+        $response = $this->getJson(route('api.services.byDayAndCity', ['day' => '2026-06-07', 'city' => $city->id]));
 
         $response->assertUnauthorized();
     }

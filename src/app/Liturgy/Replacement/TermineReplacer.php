@@ -35,7 +35,6 @@ use App\Imports\OPEventsImport;
 use App\Models\Service;
 use App\Tools\StringTool;
 use Carbon\Carbon;
-use Illuminate\Database\Eloquent\Builder;
 
 /**
  * Ersetzt den Platzhalter für Termine durch eine Vorschau der Gottesdienste und Veranstaltungen der kommenden Woche.
@@ -64,18 +63,13 @@ class TermineReplacer extends AbstractReplacer
         $lastWeek = Carbon::parse($serviceDate->format('Y-m-d').' last Sunday');
         $nextWeek = Carbon::parse($serviceDate->format('Y-m-d').' next Sunday');
 
-        $services = Service::with(['day', 'location'])
+        $services = Service::with(['location'])
             ->displayable()
             ->whereDoesntHave('funerals')
-            ->whereHas(
-                'day',
-                function (Builder $query) use ($service, $serviceDate, $city, $nextWeek): void {
-                    $query->where('date', '>=', $serviceDate);
-                    $query->where('date', '<=', $nextWeek);
-                    $query->where('city_id', $city->id);
-                    $query->where('id', '!=', $service->id);
-                }
-            )
+            ->where('date', '>=', $serviceDate)
+            ->where('date', '<=', $nextWeek)
+            ->where('city_id', $city->id)
+            ->where('id', '!=', $service->id)
             ->get();
 
         $events = [];

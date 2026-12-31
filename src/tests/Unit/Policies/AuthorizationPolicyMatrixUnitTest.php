@@ -12,7 +12,6 @@
 
 namespace Tests\Unit\Policies;
 
-use App\Models\Calendar\Day;
 use App\Models\Leave\Poolmaster;
 use App\Models\Liturgy\Text;
 use App\Models\Location;
@@ -26,7 +25,6 @@ use App\Models\ServiceGroup;
 use App\Models\Tag;
 use App\Policies\CalendarPolicy;
 use App\Policies\CustomAdChannelPolicy;
-use App\Policies\DayPolicy;
 use App\Policies\PoolmasterPolicy;
 use App\Policies\SeatingRowPolicy;
 use App\Policies\SeatingSectionPolicy;
@@ -78,28 +76,6 @@ class AuthorizationPolicyMatrixUnitTest extends TestCase
         self::assertFalse($policy->delete($user, null));
         self::assertFalse($policy->restore($user, null));
         self::assertFalse($policy->forceDelete($user, null));
-    }
-
-    /**
-     * Day deletion is restricted to globally privileged administrators.
-     */
-    public function test_day_policy_allows_read_and_write_but_limits_deletion(): void
-    {
-        $user = User::factory()->create();
-        $day = new Day;
-        $policy = new DayPolicy;
-
-        self::assertTrue($policy->view($user, $day));
-        self::assertTrue($policy->create($user));
-        self::assertTrue($policy->update($user, $day));
-        self::assertFalse($policy->delete($user, $day));
-        self::assertFalse($policy->restore($user, $day));
-        self::assertFalse($policy->forceDelete($user, $day));
-
-        $user->assignRole(RoleService::ROLE_ADMIN);
-        self::assertTrue($policy->delete($user, $day));
-        self::assertTrue($policy->restore($user, $day));
-        self::assertTrue($policy->forceDelete($user, $day));
     }
 
     /**

@@ -13,7 +13,6 @@
 
 namespace App\Calendar\Support;
 
-use App\Models\Calendar\Day;
 use App\Models\Leave\Absence;
 use App\Models\Rites\Baptism;
 use App\Models\Rites\Funeral;
@@ -38,7 +37,6 @@ final class CalendarSourceMap
         'baptism' => Baptism::class,
         'funeral' => Funeral::class,
         'wedding' => Wedding::class,
-        'day' => Day::class,
     ];
 
     /**

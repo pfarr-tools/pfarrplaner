@@ -31,7 +31,6 @@
 namespace App\Http\Controllers;
 
 use App\Calendars\LocalEventCalendars\LocalEventCalendarFactory;
-use App\Models\Calendar\Day;
 use App\Models\People\User;
 use App\Models\Places\City;
 use App\Models\Service;
@@ -46,6 +45,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
+use Throwable;
 
 /** Controller for the calendar views. */
 class CalController extends Controller
@@ -143,16 +143,21 @@ class CalController extends Controller
     /**
      * Return the services of a calendar day as JSON.
      *
-     * @param  Day  $day  Day whose services are returned.
+     * @param  string  $day  Day in Y-m-d format.
      * @param  City  $city  City whose services are returned.
      * @param  CalendarWebQueryService  $calendarQueries  Central calendar query adapter.
      * @return JsonResponse JSON response containing the services.
      */
-    public function day(Day $day, City $city, CalendarWebQueryService $calendarQueries): JsonResponse
+    public function day(string $day, City $city, CalendarWebQueryService $calendarQueries): JsonResponse
     {
         $user = Auth::user();
         abort_unless($user instanceof User, 401);
-        $services = $calendarQueries->buildDayServices($day, $city, $user);
+        try {
+            $date = Carbon::parse($day)->startOfDay();
+        } catch (Throwable) {
+            abort(404);
+        }
+        $services = $calendarQueries->buildDayServices($date, $city, $user);
 
         return response()->json($services);
     }

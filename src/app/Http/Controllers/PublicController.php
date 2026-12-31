@@ -91,7 +91,7 @@ class PublicController extends Controller
             $maxDate = $latest->date;
         }
 
-        $serviceList = Service::with(['location', 'day'])
+        $serviceList = Service::with(['location'])
             ->between($minDate, $maxDate)
             ->notHidden()
             ->where('cc', 1)
@@ -102,7 +102,7 @@ class PublicController extends Controller
         $groupedServices = $serviceList->groupBy('key_date');
 
         if ($count !== 0) {
-            $firstService = Service::with(['location', 'day'])
+            $firstService = Service::with(['location'])
                 ->between($minDate, $maxDate)
                 ->where('cc', 1)
                 ->inCity($resolvedCity)
@@ -110,7 +110,7 @@ class PublicController extends Controller
                 ->first();
             abort_unless($firstService?->date !== null, 404);
             $minDate = $firstService->date;
-            $lastService = Service::with(['location', 'day'])
+            $lastService = Service::with(['location'])
                 ->between($minDate, $maxDate)
                 ->where('cc', 1)
                 ->inCity($resolvedCity)

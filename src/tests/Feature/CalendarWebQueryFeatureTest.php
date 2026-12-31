@@ -13,7 +13,6 @@
 
 namespace Tests\Feature;
 
-use App\Models\Calendar\Day;
 use App\Models\Leave\Absence;
 use App\Models\People\User;
 use App\Models\Places\City;
@@ -179,27 +178,22 @@ class CalendarWebQueryFeatureTest extends TestCase
         $foreignCity = City::factory()->create();
         $user = User::factory()->create();
         $user->cities()->attach($visibleCity->id, ['permission' => 'r']);
-        $day = Day::query()->create([
-            'date' => '07.06.2026',
-            'name' => '',
-            'description' => '',
-        ]);
         $visibleService = Service::factory()->create([
             'city_id' => $visibleCity->id,
-            'day_id' => $day->id,
             'date' => '2026-06-07 10:00:00',
+            'time' => '10:00',
             'hidden' => false,
         ]);
         $hiddenVisibleService = Service::factory()->create([
             'city_id' => $visibleCity->id,
-            'day_id' => $day->id,
             'date' => '2026-06-07 11:00:00',
+            'time' => '11:00',
             'hidden' => true,
         ]);
         $hiddenForeignService = Service::factory()->create([
             'city_id' => $foreignCity->id,
-            'day_id' => $day->id,
             'date' => '2026-06-07 12:00:00',
+            'time' => '12:00',
             'hidden' => true,
         ]);
 
@@ -213,7 +207,7 @@ class CalendarWebQueryFeatureTest extends TestCase
                 ->where('services.1.id', $hiddenVisibleService->id));
 
         $this->actingAs($user)
-            ->getJson(route('cal.day', ['day' => $day->id, 'city' => $visibleCity->id]))
+            ->getJson(route('cal.day', ['day' => '2026-06-07', 'city' => $visibleCity->id]))
             ->assertOk()
             ->assertJsonCount(2)
             ->assertJsonPath('0.id', $visibleService->id)
@@ -221,7 +215,7 @@ class CalendarWebQueryFeatureTest extends TestCase
 
         $this->actingAs($user)
             ->getJson(route('api.services.byDayAndCity', [
-                'day' => $day->id,
+                'day' => '2026-06-07',
                 'city' => $visibleCity->id,
             ]))
             ->assertOk()

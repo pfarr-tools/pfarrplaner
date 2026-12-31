@@ -54,6 +54,9 @@ class DatabaseSchemaContractTest extends TestCase
         self::assertTrue($this->hasUniqueIndex('calendar_sync_tokens', ['token']));
         self::assertTrue($this->hasUniqueIndex('outbox_messages', ['deduplication_key']));
         self::assertTrue($this->hasUniqueIndex('calendar_holiday_coverages', ['state', 'year', 'kind']));
+        self::assertFalse(Schema::hasTable('days'));
+        self::assertFalse(Schema::hasTable('city_day'));
+        self::assertFalse(Schema::hasColumn('services', 'day_id'));
     }
 
     /**

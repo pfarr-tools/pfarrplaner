@@ -30,8 +30,9 @@
 
 namespace App\Inputs;
 
-use App\Models\Calendar\Day;
 use App\Models\Places\City;
+use App\Models\Service;
+use Carbon\Carbon;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Request;
@@ -117,8 +118,10 @@ class AbstractInput
      */
     public function setup(Request $request)
     {
-        $minDate = Day::orderBy('date', 'asc')->limit(1)->first();
-        $maxDate = Day::orderBy('date', 'desc')->limit(1)->first();
+        $minDateValue = Service::query()->min('date');
+        $maxDateValue = Service::query()->max('date');
+        $minDate = is_string($minDateValue) ? Carbon::parse($minDateValue) : null;
+        $maxDate = is_string($maxDateValue) ? Carbon::parse($maxDateValue) : null;
         $user = Auth::user();
         abort_unless($user !== null, 403);
         $cities = $user->writableCities;

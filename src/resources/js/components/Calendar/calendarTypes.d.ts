@@ -161,8 +161,6 @@ export interface CalendarService {
 export interface CalendarDayData {
     id?: CalendarId
     date: string
-    day_type?: number
-    collapsed?: boolean
     liturgy: CalendarLiturgy | CalendarLiturgy[]
     absences?: CalendarAbsence[]
     services?: Record<string, CalendarService[]>

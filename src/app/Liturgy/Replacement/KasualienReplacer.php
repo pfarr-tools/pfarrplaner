@@ -76,14 +76,10 @@ class KasualienReplacer extends AbstractReplacer
             ->whereHas(
                 'service',
                 function (Builder $query) use ($service, $nextWeek) {
-                    $query->displayable()->whereHas(
-                        'day',
-                        function (Builder $query2) use ($service, $nextWeek) {
-                            $query2->where('date', '>=', $service->date);
-                            $query2->where('date', '<=', $nextWeek);
-                            $query2->where('city_id', $service->city?->id);
-                        }
-                    );
+                    $query->displayable()
+                        ->where('date', '>=', $service->date)
+                        ->where('date', '<=', $nextWeek)
+                        ->where('city_id', $service->city?->id);
                 }
             )->get();
 
@@ -92,14 +88,9 @@ class KasualienReplacer extends AbstractReplacer
                 'service',
                 function (Builder $query) use ($service, $nextWeek) {
                     $query->displayable()
-                        ->whereHas(
-                            'day',
-                            function (Builder $query2) use ($service, $nextWeek) {
-                                $query2->where('date', '>=', $service->date);
-                                $query2->where('date', '<=', $nextWeek);
-                                $query2->where('city_id', $service->city?->id);
-                            }
-                        );
+                        ->where('date', '>=', $service->date)
+                        ->where('date', '<=', $nextWeek)
+                        ->where('city_id', $service->city?->id);
                 }
             )->get();
 

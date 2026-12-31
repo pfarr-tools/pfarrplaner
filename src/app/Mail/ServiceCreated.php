@@ -44,7 +44,7 @@ class ServiceCreated extends AbstractServiceMailable
      */
     public function build()
     {
-        $this->service->load(['location', 'day']);
+        $this->service->load(['location']);
 
         $ics = app(CalendarFeedService::class)->renderServices([$this->service])->content;
         $icsTitle = 'GD '.(string) $this->service->date?->format('Ymd').' '.$this->service->timeText(

@@ -20,14 +20,12 @@ use App\Calendar\Services\CalendarQueryService;
 use App\Http\Resources\Calendar\CalendarAbsenceResource;
 use App\Http\Resources\Calendar\CalendarMonthServiceResource;
 use App\Models\Calendar\CalendarEntry;
-use App\Models\Calendar\Day;
 use App\Models\Leave\Absence;
 use App\Models\People\User;
 use App\Models\Places\City;
 use App\Models\Service;
 use Carbon\Carbon;
 use Carbon\CarbonImmutable;
-use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -135,7 +133,6 @@ class CalendarWebQueryService
         $services = Service::query()->with([
             'city',
             'location',
-            'day',
             'baptisms',
             'funerals',
             'weddings',
@@ -176,7 +173,6 @@ class CalendarWebQueryService
         $services = Service::query()->with([
             'city',
             'location',
-            'day',
             'baptisms',
             'funerals',
             'weddings',
@@ -220,13 +216,9 @@ class CalendarWebQueryService
      *
      * @return list<int|string>
      */
-    public function buildDayServiceIds(Day $day, City $city, User $user): array
+    public function buildDayServiceIds(Carbon $day, City $city, User $user): array
     {
-        $date = $day->date;
-        if (! $date instanceof CarbonInterface) {
-            return [];
-        }
-        $start = Carbon::instance($date)->startOfDay();
+        $start = $day->copy()->startOfDay();
         $ids = $this->authorizedSourceIds('service', $start, $start->copy()->addDay(), $user);
         if ($ids === []) {
             return [];
@@ -235,7 +227,7 @@ class CalendarWebQueryService
         foreach (Service::select('id')
             ->whereIn('id', $ids)
             ->where('city_id', $city->id)
-            ->where('day_id', $day->id)
+            ->whereDate('date', $start)
             ->orderBy('time')
             ->pluck('id') as $id) {
             if (is_int($id) || is_string($id)) {
@@ -251,14 +243,10 @@ class CalendarWebQueryService
      *
      * @return EloquentCollection<int, Service>
      */
-    public function buildDayServices(Day $day, City $city, User $user): EloquentCollection
+    public function buildDayServices(Carbon $day, City $city, User $user): EloquentCollection
     {
-        $date = $day->date;
-        if (! $date instanceof CarbonInterface) {
-            return new EloquentCollection;
-        }
-        $start = Carbon::instance($date)->startOfDay();
-        $ids = $this->buildDayServiceIds($day, $city, $user);
+        $start = $day->copy()->startOfDay();
+        $ids = $this->buildDayServiceIds($start, $city, $user);
         if ($ids === []) {
             return new EloquentCollection;
         }
@@ -267,7 +255,6 @@ class CalendarWebQueryService
         $services = Service::query()->with([
             'city',
             'location',
-            'day',
             'baptisms',
             'funerals',
             'weddings',
@@ -279,7 +266,7 @@ class CalendarWebQueryService
             'participantsWithMinistry',
             'liturgyBlocks',
         ])->whereIn('id', $ids)
-            ->where('day_id', $day->id)
+            ->whereDate('date', $start)
             ->inCities([$city->id])
             ->orderBy('time')
             ->get();
@@ -346,7 +333,6 @@ class CalendarWebQueryService
         $services = Service::query()->with([
             'city',
             'location',
-            'day',
             'baptisms',
             'funerals',
             'weddings',

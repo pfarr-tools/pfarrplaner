@@ -28,10 +28,9 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-use App\Models\Scopes\ServicesOnlyScope;
-use App\Models\Service;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
@@ -48,15 +47,31 @@ return new class extends Migration
             $table->unsignedInteger('day_id')->nullable()->change();
         });
 
-        // event_class is introduced later, but the current Service model scopes
-        // every query by that column.
-        foreach (Service::withoutGlobalScope(ServicesOnlyScope::class)->get() as $service) {
-            $dateString = $service->day?->date?->format('Y-m-d') ?? date('Y-m-d');
-            if ((bool) $service->time) {
-                $dateString .= ' '.trim($service->time);
+        if (! Schema::hasTable('days')) {
+            return;
+        }
+        $dayDates = [];
+        foreach (DB::table('days')->get(['id', 'date']) as $dayRow) {
+            $dayId = $dayRow->id ?? null;
+            $dayDate = $dayRow->date ?? null;
+            if ((is_int($dayId) || is_string($dayId)) && is_string($dayDate) && $dayDate !== '') {
+                $dayDates[(string) $dayId] = $dayDate;
+            }
+        }
+        foreach (DB::table('services')->get(['id', 'day_id', 'time']) as $serviceRow) {
+            $serviceId = $serviceRow->id ?? null;
+            if (! is_int($serviceId) && ! is_string($serviceId)) {
+                continue;
+            }
+            $dayId = $serviceRow->day_id ?? null;
+            $storedDay = (is_int($dayId) || is_string($dayId)) ? ($dayDates[(string) $dayId] ?? null) : null;
+            $dateString = is_string($storedDay) ? $storedDay : date('Y-m-d');
+            $time = $serviceRow->time ?? null;
+            if (is_string($time) && trim($time) !== '') {
+                $dateString .= ' '.trim($time);
             }
             $date = Carbon\Carbon::parse($dateString, 'Europe/Berlin')->setTimezone('UTC')->setSeconds(0);
-            $service->update(['date' => $date]);
+            DB::table('services')->where('id', $serviceId)->update(['date' => $date]);
         }
     }
 

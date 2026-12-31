@@ -88,7 +88,7 @@ export default {
             const url =
                 api_url ||
                 route('api.services.byDayAndCity', {
-                    day: this.day?.['id'],
+                    day: this.day?.['date'],
                     city: this.city?.['id'],
                 })
             typedApi(this.$api)()

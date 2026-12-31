@@ -411,9 +411,9 @@ class User extends Authenticatable implements PasskeyUser, TwoFactorAuthenticata
             }
         );
 
-        // some users only get notified when time or day_id change
+        // some users only get notified when time or date change
         $changed = $service->changed;
-        if ($isNew || isset($changed['time']) || isset($changed['timeText']) || isset($changed['day_id'])) {
+        if ($isNew || isset($changed['time']) || isset($changed['timeText']) || isset($changed['date'])) {
             $query->orWhereHas(
                 'subscriptions',
                 function (Builder $query) use ($service) {
@@ -949,12 +949,10 @@ class User extends Authenticatable implements PasskeyUser, TwoFactorAuthenticata
      */
     public function isBusy($date, $returnServices = false)
     {
-        $services = Service::whereHas(
-            'day',
-            function (Builder $query) use ($date) {
-                $query->where('date', $date);
-            }
-        )->whereHas(
+        if (! is_string($date) && ! $date instanceof \DateTimeInterface) {
+            return false;
+        }
+        $services = Service::whereDate('date', $date)->whereHas(
             'participants',
             function (Builder $query) {
                 $query->where('user_id', $this->id);

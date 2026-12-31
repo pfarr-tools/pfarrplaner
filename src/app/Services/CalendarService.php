@@ -30,7 +30,6 @@
 
 namespace App\Services;
 
-use App\Models\Calendar\Day;
 use App\Models\People\User;
 use App\Models\Service;
 use Carbon\Carbon;
@@ -39,36 +38,6 @@ use Illuminate\Support\Collection;
 /** Service for calendar periods, filters and holidays. */
 class CalendarService
 {
-    /**
-     * @param  int  $year
-     * @param  int  $month
-     * @return Collection<int, Day>
-     */
-    public static function initializeMonth($year, $month)
-    {
-        /** @var Collection<int, Day> $days */
-        $days = collect();
-        $today = Carbon::create($year, $month, 1, 0, 0, 0);
-        if ($today === null) {
-            return $days;
-        }
-        while ($today->month == $month) {
-            if ($today->dayOfWeek == 0) {
-                $day = Day::create(
-                    [
-                        'date' => $today->format('d.m.Y'),
-                        'name' => '',
-                        'description' => '',
-                    ]
-                );
-                $days->push($day);
-            }
-            $today->addDay();
-        }
-
-        return $days;
-    }
-
     /**
      * @return list<array<string, mixed>> Holidays with start, end and name.
      *

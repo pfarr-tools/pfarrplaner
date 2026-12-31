@@ -75,7 +75,7 @@ class ExpireRegistrations extends Command
     public function handle()
     {
         $now = Carbon::now();
-        $services = Service::with('day')->whereHas('bookings')->get();
+        $services = Service::whereHas('bookings')->get();
         /** @var Service $service */
         foreach ($services as $service) {
             $serviceDate = $service->date;
