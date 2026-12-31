@@ -86,6 +86,7 @@ im Link. Details zur Authentifizierung stehen im Kapitel
 | `PATCH` | `/api/service/{service}` | `auth:sanctum,api` | Gottesdienst aktualisieren |
 | `DELETE` | `/api/service/{service:slug}` | `auth:sanctum,api` | Gottesdienst löschen |
 | `POST` | `/api/service/{service}/assign` | `auth:sanctum,api` | Personen oder Dienste zuordnen |
+| `POST` | `/api/service/{service}/recurrence-preview` | `auth:sanctum,api` | Serienexpansion mit Ferien-/Feiertagsregeln und Abdeckungswarnungen prüfen |
 | `GET` | `/api/gottesdienste/{date}/{cities}` | `auth:sanctum,api` | Monatsabfrage für mehrere Gemeinden |
 
 ## Liturgie und Texte

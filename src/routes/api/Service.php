@@ -28,6 +28,7 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+use App\Http\Controllers\Api\RecurrenceController;
 use App\Http\Controllers\Api\ServiceController;
 
 Route::get('servicesByDayAndCity/{day}/{city}', [ServiceController::class, 'byDayAndCity'])->name('services.byDayAndCity');
@@ -40,5 +41,6 @@ Route::delete('service/{service:slug}', [ServiceController::class, 'destroy'])->
 
 Route::post('/service/{service}/assign', [ServiceController::class, 'assign'])->middleware('auth:sanctum,api')->name('service.assign');
 Route::post('/service/{service}/claim-predicant', [ServiceController::class, 'claimPredicant'])->middleware('auth:sanctum,api')->name('service.claimPredicant');
+Route::post('/service/{service}/recurrence-preview', [RecurrenceController::class, 'preview'])->middleware('auth:sanctum,api')->name('service.recurrence.preview');
 
 Route::get('gottesdienste/{date}/{cities}', [ServiceController::class, 'byMonth'])->middleware('auth:sanctum,api')->name('services.calendar.month');

@@ -250,6 +250,35 @@
                     </option>
                 </select>
             </FormGroup>
+            <div class="mt-2 d-flex align-items-center gap-2">
+                <button
+                    type="button"
+                    class="btn btn-sm btn-outline-secondary"
+                    :disabled="previewLoading"
+                    @click="requestPreview"
+                >
+                    {{ previewLoading ? 'Vorschau wird geladen …' : 'Vorschau prüfen' }}
+                </button>
+                <span
+                    v-if="previewCount !== null"
+                    class="small text-muted"
+                >
+                    {{ previewCount }}
+                    {{ previewCount === 1 ? 'Termin' : 'Termine' }} in der Vorschau
+                </span>
+            </div>
+            <div
+                v-if="previewWarnings.length"
+                class="alert alert-warning small mt-2"
+                role="alert"
+            >
+                <div
+                    v-for="(warning, index) in previewWarnings"
+                    :key="index"
+                >
+                    {{ warning }}
+                </div>
+            </div>
             <div class="row mt-2">
                 <div class="col-md-7">
                     <label>Wiederholen bis:</label>
@@ -353,6 +382,9 @@ export default {
             recurring,
             recurrOptions: parse(myService),
             freqDropdown: false,
+            previewLoading: false,
+            previewCount: /** @type {number | null} */ (null),
+            previewWarnings: /** @type {string[]} */ ([]),
         }
     },
     computed: {
@@ -466,6 +498,46 @@ export default {
         },
     },
     methods: {
+        /**
+         * Fragt eine unverbindliche Serienvorschau inklusive Abdeckungswarnungen ab.
+         *
+         * @returns {Promise<void>}
+         */
+        async requestPreview() {
+            const serviceId = this.myService.id
+            if (typeof serviceId !== 'number' && typeof serviceId !== 'string') return
+            this.previewLoading = true
+            this.previewWarnings = []
+            try {
+                const api = /** @type {() => import('axios').AxiosInstance} */ (
+                    /** @type {unknown} */ (this.$api)
+                )
+                const response = await api().post(
+                    route('api.service.recurrence.preview', { service: serviceId }),
+                    {
+                        rrule: this.myService.rrule,
+                        exclude_school_holidays: this.myService.exclude_school_holidays,
+                        exclude_public_holidays: this.myService.exclude_public_holidays,
+                        school_holiday_state: this.myService.school_holiday_state,
+                        date: this.myService.date,
+                    },
+                )
+                const payload = /** @type {{ occurrences?: unknown, warnings?: unknown }} */ (
+                    response.data || {}
+                )
+                this.previewCount = Array.isArray(payload.occurrences)
+                    ? payload.occurrences.length
+                    : 0
+                this.previewWarnings = Array.isArray(payload.warnings)
+                    ? payload.warnings.filter((item) => typeof item === 'string')
+                    : []
+            } catch {
+                this.previewCount = null
+                this.previewWarnings = ['Die Vorschau konnte nicht geladen werden.']
+            } finally {
+                this.previewLoading = false
+            }
+        },
         /**
          * Select a recurrence frequency and close its dropdown.
          *

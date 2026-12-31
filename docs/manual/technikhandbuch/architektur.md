@@ -282,8 +282,13 @@ Tag nicht fälschlich als bestätigten Nicht-Ferientag. Der Serieneditor bietet
 die Ausschlussoptionen und die Bundeslandauswahl an; das Löschen oder Ablösen
 eines einzelnen Vorkommens speichert über `RecurrenceExceptionService` eine
 dauerhafte Absage (`service_recurrence_exceptions`), die auch bei späterer
-Neuprojektion erhalten bleibt. `RecurrenceExceptionIntegrationFeatureTest`
-deckt Web-/API-Absagen und die erneute Expansion ab. Tests in
+Neuprojektion erhalten bleibt. Die Vorschau im Serieneditor nutzt den
+autorisierten Endpunkt `POST /api/service/{service}/recurrence-preview`, der
+`RecurrenceService` mit den Formularwerten expandiert und
+Abdeckungswarnungen an die Oberfläche liefert.
+`RecurrenceExceptionIntegrationFeatureTest` und
+`RecurrencePreviewFeatureTest` decken Absagen, erneute Expansion, Vorschau und
+Berechtigungen ab. Tests in
 `tests/Feature/RecurrenceServiceFeatureTest.php` decken wöchentliche Serien,
 Ferienausschluss, explizite Zusatz-/Absage-/Verschiebungsausnahmen, fehlende
 Abdeckung, gesetzliche Feiertage und DST ab.

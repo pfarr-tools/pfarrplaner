@@ -89,6 +89,7 @@ export interface Booking {
 
 /** The parts of a service needed by the recurrence editor. */
 export interface RecurrentService {
+    id?: number | string
     date: string | Date | null
     rrule: string
     exclude_school_holidays?: boolean
