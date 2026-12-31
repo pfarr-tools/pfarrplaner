@@ -154,6 +154,20 @@ täglich; anschließend werden zu alte Tokens zuverlässig als ungültig erkannt
 Tests in `tests/Feature/CalendarSyncFeatureTest.php` decken Historie,
 Tombstones, inkrementelle Deltas, Filter-/Rechtewechsel und Pruning ab.
 
+### iCalendar-Serialisierung und Exportadapter
+
+`App\Calendar\Serialization\ICalendarSerializer` erzeugt mit `sabre/vobject`
+deterministische VEVENTs: stabile UIDs (Modell-UUID bzw. Quellschlüssel),
+UTC-Zeitstempel für Zeittermine, exklusive `DTEND`-Daten bei Ganztagsterminen,
+`CREATED`/`DTSTAMP`/`LAST-MODIFIED`, `SEQUENCE` aus der Revision sowie
+`STATUS`, `TRANSP` und Kategorien. Die gleiche Eingabe liefert identische
+Ausgabe und damit einen stabilen `ETag` (`ICalendarSerializer::etag`).
+`IcsFeedService` bündelt autorisierte Einträge zu einem read-only ICS-Feed mit
+deterministischem ETag; Transportadapter für Web, CalDAV und Embeds setzen auf
+dieser Schicht und dem `CalendarQueryService` auf. Tests in
+`tests/Feature/CalendarSerializationFeatureTest.php` prüfen Serialisierung,
+Escaping, Sonderzeichen, Ganztag, Status und ETag-Stabilität.
+
 ### Bestehende Quellen als Projectors
 
 Die fachlichen Quellen werden über eigene, in `config/calendar.php`

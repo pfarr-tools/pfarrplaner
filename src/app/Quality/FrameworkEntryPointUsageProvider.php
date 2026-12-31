@@ -21,8 +21,10 @@ final class FrameworkEntryPointUsageProvider extends ReflectionBasedMemberUsageP
     private const ENTRY_NAMESPACES = [
         'App\\Architecture\\',
         'App\\Calendar\\Contracts\\',
+        'App\\Calendar\\Exports\\',
         'App\\Calendar\\Data\\',
         'App\\Calendar\\Projectors\\',
+        'App\\Calendar\\Serialization\\',
         'App\\Calendar\\Services\\',
         'App\\Calendar\\Support\\',
         'App\\Actions\\',
