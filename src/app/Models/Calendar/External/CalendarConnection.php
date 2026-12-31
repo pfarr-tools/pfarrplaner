@@ -31,6 +31,7 @@
 namespace App\Models\Calendar\External;
 
 use App\DAV\DAVCalendarItem;
+use App\Models\Calendar\CalendarDefinition;
 use App\Models\Leave\Absence;
 use App\Models\People\User;
 use App\Models\Places\City;
@@ -72,6 +73,7 @@ class CalendarConnection extends Model
 
     protected $fillable = [
         'user_id',
+        'calendar_definition_id',
         'title',
         'include_hidden',
         'include_alternate',
@@ -79,7 +81,7 @@ class CalendarConnection extends Model
         'include_rite_anniversaries',
     ];
 
-    protected $with = ['user', 'cities'];
+    protected $with = ['user', 'definition', 'cities'];
 
     protected $appends = ['uri'];
 
@@ -89,6 +91,40 @@ class CalendarConnection extends Model
     public function user()
     {
         return $this->belongsTo(User::class);
+    }
+
+    /**
+     * @return BelongsTo<CalendarDefinition, $this>
+     */
+    public function definition(): BelongsTo
+    {
+        return $this->belongsTo(CalendarDefinition::class, 'calendar_definition_id');
+    }
+
+    /**
+     * Liest einen Filterwert aus der zugrunde liegenden Definition oder dem Legacy-Feld.
+     */
+    public function filterFlag(string $key): bool
+    {
+        $filters = $this->definition?->filters;
+        if (is_array($filters) && array_key_exists($key, $filters)) {
+            return (bool) $filters[$key];
+        }
+
+        return (bool) ($this->getAttribute($key) ?? false);
+    }
+
+    /**
+     * Liefert die wirksame Verbindungsart einer Gemeinde.
+     */
+    public function connectionTypeForCity(City $city): int
+    {
+        if ($this->definition instanceof CalendarDefinition) {
+            return $this->definition->connectionTypeForCity($city->id);
+        }
+        $pivotType = $city->pivot?->getAttribute('connection_type');
+
+        return is_numeric($pivotType) ? (int) $pivotType : 0;
     }
 
     /**
@@ -107,8 +143,11 @@ class CalendarConnection extends Model
     public function getUriAttribute(): string
     {
         $user = $this->user ?? throw new \LogicException('Calendar connection has no owner.');
+        $slug = $this->definition instanceof CalendarDefinition
+            ? $this->definition->slug
+            : Str::slug($this->title);
 
-        return url('/dav/calendars/'.($user->email ?? '').'/'.Str::slug($this->title)).'/';
+        return url('/dav/calendars/'.($user->email ?? '').'/'.$slug).'/';
     }
 
     /**
@@ -131,7 +170,7 @@ class CalendarConnection extends Model
                 ]);
             }
         }
-        switch ($city->pivot->connection_type) {
+        switch ($this->connectionTypeForCity($city)) {
             case 0:
                 return $countOnly ? 0 : new Collection;
             case self::CONNECTION_TYPE_ALL:
@@ -146,7 +185,7 @@ class CalendarConnection extends Model
         }
 
         // exclude hidden service if necessary
-        if (! $this->include_hidden) {
+        if (! $this->filterFlag('include_hidden')) {
             $cityServices->notHidden();
         }
 
@@ -216,8 +255,8 @@ class CalendarConnection extends Model
             try {
                 foreach (
                     $service->getCalendarItems(
-                        $this->include_alternate,
-                        (bool) $this->include_rite_anniversaries
+                        $this->filterFlag('include_alternate'),
+                        $this->filterFlag('include_rite_anniversaries')
                     ) as $item
                 ) {
                     $items[] = $item;
@@ -279,7 +318,7 @@ class CalendarConnection extends Model
         /** @var Collection<int, Absence> $absences */
         $absences = collect([]);
 
-        if ($this->include_vacations !== true) {
+        if (! $this->filterFlag('include_vacations')) {
             return $absences;
         }
 

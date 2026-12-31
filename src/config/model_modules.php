@@ -418,6 +418,9 @@ return [
     'twofactorrecoveryaudit' => [
         'model' => TwoFactorRecoveryAudit::class,
     ],
+    'calendardefinition' => [
+        'model' => \App\Models\Calendar\CalendarDefinition::class,
+    ],
     'calendarentry' => [
         'model' => CalendarEntry::class,
     ],

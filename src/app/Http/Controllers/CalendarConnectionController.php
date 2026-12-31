@@ -13,6 +13,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\CalendarConnectionRequest;
+use App\Models\Calendar\CalendarDefinition;
 use App\Models\Calendar\External\CalendarConnection;
 use App\Models\People\User;
 use App\Models\Places\City;
@@ -92,8 +93,17 @@ class CalendarConnectionController extends Controller
         $citySettings = $data['cities'] ?? [];
 
         DB::transaction(function () use ($user, $data, $citySettings): void {
-            $connection = $user->calendarConnections()->create($this->connectionAttributes($data));
-            $this->syncCities($connection, $citySettings);
+            $definition = CalendarDefinition::query()->create([
+                'owner_id' => $user->id,
+                'title' => $data['title'],
+                'visibility' => 'private',
+                'filters' => $this->buildFilters($data, $citySettings),
+            ]);
+            $connection = $user->calendarConnections()->create(array_merge(
+                $this->connectionAttributes($data),
+                ['calendar_definition_id' => $definition->id],
+            ));
+            $this->syncCities($connection, $definition, $citySettings);
         });
 
         return $this->profileRedirect();
@@ -116,8 +126,25 @@ class CalendarConnectionController extends Controller
         $citySettings = $data['cities'] ?? [];
 
         DB::transaction(function () use ($calendarConnection, $data, $citySettings): void {
-            $calendarConnection->update($this->connectionAttributes($data));
-            $this->syncCities($calendarConnection, $citySettings);
+            $definition = $calendarConnection->definition;
+            $ownerId = $calendarConnection->getAttribute('user_id');
+            $attributes = $this->connectionAttributes($data);
+            if (! $definition instanceof CalendarDefinition) {
+                $definition = CalendarDefinition::query()->create([
+                    'owner_id' => is_int($ownerId) || is_string($ownerId) ? intval($ownerId) : null,
+                    'title' => $data['title'],
+                    'visibility' => 'private',
+                    'filters' => $this->buildFilters($data, $citySettings),
+                ]);
+                $attributes['calendar_definition_id'] = $definition->id;
+            } else {
+                $definition->update([
+                    'title' => $data['title'],
+                    'filters' => $this->buildFilters($data, $citySettings),
+                ]);
+            }
+            $calendarConnection->update($attributes);
+            $this->syncCities($calendarConnection, $definition, $citySettings);
         });
 
         return $this->profileRedirect();
@@ -183,7 +210,7 @@ class CalendarConnectionController extends Controller
      * @param  CalendarConnection  $calendarConnection  Connection receiving the city set.
      * @param  array<string, array{connection_type: int|string}>  $cities  Validated city settings.
      */
-    private function syncCities(CalendarConnection $calendarConnection, array $cities): void
+    private function syncCities(CalendarConnection $calendarConnection, CalendarDefinition $definition, array $cities): void
     {
         $cityMappings = [];
         foreach ($cities as $cityId => $settings) {
@@ -194,6 +221,47 @@ class CalendarConnectionController extends Controller
         }
 
         $calendarConnection->cities()->sync($cityMappings);
+        $definition->update([
+            'filters' => array_merge($definition->filters, [
+                'cities' => array_map(
+                    static fn (int $cityId, int $type): array => [
+                        'city_id' => $cityId,
+                        'connection_type' => $type,
+                    ],
+                    array_keys($cityMappings),
+                    array_values(array_map('intval', array_column($cityMappings, 'connection_type'))),
+                ),
+            ]),
+        ]);
+    }
+
+    /**
+     * Erstellt die Filterdefinition aus dem Formular.
+     *
+     * @param  array<string, mixed>  $data  Validierte Eingaben.
+     * @param  array<string, array{connection_type: int|string}>  $cities  Gemeinde-Einstellungen.
+     * @return array<string, mixed> Filterdefinition.
+     */
+    private function buildFilters(array $data, array $cities): array
+    {
+        $cityFilters = [];
+        foreach ($cities as $cityId => $settings) {
+            $connectionType = (int) $settings['connection_type'];
+            if ($connectionType > 0) {
+                $cityFilters[] = [
+                    'city_id' => (int) $cityId,
+                    'connection_type' => $connectionType,
+                ];
+            }
+        }
+
+        return [
+            'cities' => $cityFilters,
+            'include_hidden' => (bool) ($data['include_hidden'] ?? false),
+            'include_alternate' => (bool) ($data['include_alternate'] ?? false),
+            'include_vacations' => (bool) ($data['include_vacations'] ?? 0),
+            'include_rite_anniversaries' => (bool) ($data['include_rite_anniversaries'] ?? false),
+        ];
     }
 
     /**

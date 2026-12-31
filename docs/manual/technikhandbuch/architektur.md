@@ -179,6 +179,26 @@ liefert die Darstellung und blendet Metadaten sowie Beteiligte für Gäste aus.
 Tests in `tests/Feature/CalendarQueryServiceFeatureTest.php` decken Rollen,
 Mandantengrenzen, IDOR/Direktzugriff, Filter, Grenzfälle und Darstellung ab.
 
+### Kalenderdefinitionen und externe Verbindungen
+
+Kalenderfilter liegen in `calendar_definitions` (`CalendarDefinition`) mit
+stabiler UUID, pro Eigentümer eindeutigem Slug, Titel, Farbe, Beschreibung,
+Sichtbarkeit und JSON-Filterdefinition (`cities` mit `connection_type`,
+`include_hidden`, `include_alternate`, `include_vacations`,
+`include_rite_anniversaries`). Die bestehende Migration übernimmt alle
+`CalendarConnection`-Einstellungen verlustfrei und verknüpft jede Verbindung
+über `calendar_definition_id`.
+
+`CalendarConnection` bleibt die Zugriffs-/Tokenkonfiguration für externe
+Abonnements und CalDAV. Nach der Migration liest sie Filter und
+Gemeinde-Verbindungsarten bevorzugt aus der Definition, mit den bisherigen
+Feldern als kompatiblem Fallback. Die Ressourcen-URI verwendet den stabilen
+Definitions-Slug und bleibt daher bei Titeländerungen gleich. Die Verwaltung
+ist über `CalendarDefinitionPolicy` auf Eigentümer beschränkt; Formularanlage
+und -änderung halten Definition und Legacy-Pivot synchron. Tests in
+`tests/Feature/CalendarDefinitionFeatureTest.php` prüfen Filterübernahme,
+Titelstabilität und Eigentümerrechte.
+
 Rückwärtsabhängigkeiten sind unzulässig: Models und Actions nicht zu `Http/`,
 `Reports/`, `Documents/`, `UI/` oder den Startseitenmodulen; Services nicht zu
 `Http/Controllers/`.

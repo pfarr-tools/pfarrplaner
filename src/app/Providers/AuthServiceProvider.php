@@ -35,6 +35,7 @@ use App\Http\Middleware\Support\LegacyApiTokenRotation;
 use App\Http\Middleware\ThrottleSensitiveEndpoints;
 use App\Models\Ads\AdConfig;
 use App\Models\Attachment;
+use App\Models\Calendar\CalendarDefinition;
 use App\Models\Calendar\Day;
 use App\Models\Calendar\External\CalendarConnection;
 use App\Models\Comment;
@@ -62,6 +63,7 @@ use App\Policies\AttachmentPolicy;
 use App\Policies\BaptismPolicy;
 use App\Policies\BookingPolicy;
 use App\Policies\CalendarConnectionPolicy;
+use App\Policies\CalendarDefinitionPolicy;
 use App\Policies\CityPolicy;
 use App\Policies\CommentPolicy;
 use App\Policies\DayPolicy;
@@ -105,6 +107,7 @@ class AuthServiceProvider extends ServiceProvider
         User::class => UserPolicy::class,
         Booking::class => BookingPolicy::class,
         CalendarConnection::class => CalendarConnectionPolicy::class,
+        CalendarDefinition::class => CalendarDefinitionPolicy::class,
         Location::class => LocationPolicy::class,
         City::class => CityPolicy::class,
         // Service::class => ServicePolicy::class,
