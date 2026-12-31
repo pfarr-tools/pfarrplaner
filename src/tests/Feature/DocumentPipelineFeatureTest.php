@@ -15,11 +15,11 @@ namespace Tests\Feature;
 
 use App\Documents\Contracts\DocumentDataProvider;
 use App\Documents\Contracts\DocumentRenderer;
-use App\Documents\DocumentPipelineService;
 use App\Documents\Renderers\HtmlDocumentRenderer;
 use App\Models\DocumentArtifact;
 use App\Models\People\User;
 use App\Services\DocumentArtifactService;
+use App\Services\DocumentPipelineService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;

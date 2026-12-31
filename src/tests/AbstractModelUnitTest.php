@@ -421,7 +421,9 @@ abstract class AbstractModelUnitTest extends TestCase
     public function test_update_via_api()
     {
         $existing = $this->createModel();
-        $this->testUser->adminCities()->sync([$existing->getAttribute('id')]);
+        $existingId = $existing->getAttribute('id');
+        self::assertTrue(is_int($existingId) || is_string($existingId));
+        $this->testUser->cities()->syncWithoutDetaching([$existingId => ['permission' => 'a']]);
         $this->assertTrue($this->testUser->can('update', $existing));
 
         $data = $this->factory()->raw();

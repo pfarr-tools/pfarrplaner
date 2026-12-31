@@ -11,12 +11,11 @@
  * @version git: $Id$
  */
 
-namespace App\Documents;
+namespace App\Services;
 
 use App\Documents\Contracts\DocumentDataProvider;
 use App\Documents\Contracts\DocumentRenderer;
 use App\Models\DocumentArtifact;
-use App\Services\DocumentArtifactService;
 
 /**
  * Führt Datenprovider und spezialisierte Renderer in unveränderliche Artefakte über.

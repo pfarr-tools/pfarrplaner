@@ -643,7 +643,7 @@ bleiben in der Übergangsphase kompatibel.
 
 ## Dokumentenpipeline
 
-`App\Documents\DocumentPipelineService` verbindet typisierte
+`App\Services\DocumentPipelineService` verbindet typisierte
 `DocumentDataProvider` mit spezialisierten `DocumentRenderer`-Implementierungen
 und speichert das Ergebnis als unveränderliches `DocumentArtifact` über
 `DocumentArtifactService`. Der Snapshot enthält Provider-Schlüssel, Renderer,
