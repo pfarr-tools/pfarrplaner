@@ -16,6 +16,7 @@ namespace App\Calendar\Services;
 use App\Calendar\Data\CalendarAccessContext;
 use App\Models\Calendar\CalendarEntry;
 use App\Models\People\User;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Relations\Pivot;
 
 /**
@@ -74,5 +75,24 @@ class CalendarPresentationService
         $presentation['tag_ids'] = $entry->tags->pluck('id')->values()->all();
 
         return $presentation;
+    }
+
+    /**
+     * Bereitet eine Liste autorisierter Einträge für die Ausgabe auf.
+     *
+     * @param  Collection<int, CalendarEntry>  $entries  Autorisierte Einträge.
+     * @return list<array<string, mixed>>
+     */
+    public function presentMany(Collection $entries, CalendarAccessContext $context): array
+    {
+        $result = [];
+        foreach ($entries as $entry) {
+            $presentation = $this->present($entry, $context);
+            if ($presentation !== []) {
+                $result[] = $presentation;
+            }
+        }
+
+        return $result;
     }
 }

@@ -235,6 +235,14 @@ liefert die Darstellung und blendet Metadaten sowie Beteiligte für Gäste aus.
 Tests in `tests/Feature/CalendarQueryServiceFeatureTest.php` decken Rollen,
 Mandantengrenzen, IDOR/Direktzugriff, Filter, Grenzfälle und Darstellung ab.
 
+Der autorisierte API-Einstieg `GET /api/kalender/eintraege` (`api.calendar.entries`)
+nutzt diesen Query-/Access-/Presentation-Stack direkt: Er akzeptiert
+`from`, `to` (maximal 366 Tage), optionale Typ-/Quell-/Gemeinde-/Personen-/Tag-
+Filter und `busy`, setzt den Zugriffskontext aus dem angemeldeten Benutzer und
+liefert ausschließlich die darstellbaren Einträge. Der Endpunkt ist durch
+`CalendarEntryApiFeatureTest` abgesichert und bildet die Grundlage für die
+schrittweise Umstellung bestehender Webkalender-Verbraucher.
+
 ### Kalenderdefinitionen und externe Verbindungen
 
 Kalenderfilter liegen in `calendar_definitions` (`CalendarDefinition`) mit
