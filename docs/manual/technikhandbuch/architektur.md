@@ -611,6 +611,20 @@ Das Frontend nutzt Inertia. Viele Seiten werden also serverseitig als Inertia-Re
 
 Der Help-Button in der Topbar wird serverseitig mit einer Manual-Zuordnung versorgt und kann dadurch jetzt zwischen Benutzer- und Administratorhandbuch unterscheiden.
 
+## Dokumentenpipeline
+
+`App\Documents\DocumentPipelineService` verbindet typisierte
+`DocumentDataProvider` mit spezialisierten `DocumentRenderer`-Implementierungen
+und speichert das Ergebnis als unveränderliches `DocumentArtifact` über
+`DocumentArtifactService`. Der Snapshot enthält Provider-Schlüssel, Renderer,
+Parameter und gelieferte Daten; Prüfsumme und Größe werden beim Speichern
+ermittelt. Vorhandene Renderer wie PDF/Word bleiben unabhängig nutzbar und
+können schrittweise über den Vertrag angebunden werden. Die Aufbewahrung erfolgt
+über `DocumentArtifactService::prune()`/`pruneExpired()` gemäß
+`config/documents.php` (`DOCUMENT_ARTIFACT_RETENTION_DAYS`, Standard 90 Tage).
+Tests in `tests/Feature/DocumentPipelineFeatureTest.php` decken Pipeline,
+Snapshot, Integrität, HTML-Renderer und Aufbewahrungsbereinigung ab.
+
 ## Dokumentenerzeugung
 
 Pfarrplaner erzeugt nicht nur HTML, sondern viele Ausgabeformate:
