@@ -35,7 +35,8 @@ use App\Mail\Absence\AbsenceApproved;
 use App\Mail\Absence\AbsenceChecked;
 use App\Models\Leave\Absence;
 use App\Models\People\User;
-use Carbon\Carbon;
+use App\Workflows\AbsenceState;
+use App\Workflows\AbsenceTransitionService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Mail;
@@ -55,7 +56,7 @@ class AbsenceController extends Controller
      *
      * @return void
      */
-    public function __construct()
+    public function __construct(private readonly AbsenceTransitionService $transitions)
     {
         $this->middleware('auth:sanctum,api');
     }
@@ -82,11 +83,7 @@ class AbsenceController extends Controller
     {
         $user = Auth::user();
         abort_unless($user instanceof User, 401);
-        $absence->update([
-            'admin_id' => $user->id,
-            'checked_at' => Carbon::now(),
-            'workflow_status' => Absence::STATUS_CHECKED,
-        ]);
+        $absence = $this->transitions->transition($absence, AbsenceState::CHECKED, $user);
         $absence->refresh();
         $absenceUser = $absence->user;
         abort_unless($absenceUser !== null, 404);
@@ -105,11 +102,7 @@ class AbsenceController extends Controller
     {
         $user = Auth::user();
         abort_unless($user instanceof User, 401);
-        $absence->update([
-            'approver_id' => $user->id,
-            'approved_at' => Carbon::now(),
-            'workflow_status' => Absence::STATUS_APPROVED,
-        ]);
+        $absence = $this->transitions->transition($absence, AbsenceState::APPROVED, $user);
         $absence->refresh();
         $absenceUser = $absence->user;
         abort_unless($absenceUser !== null, 404);

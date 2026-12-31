@@ -80,6 +80,9 @@ class Absence extends Model implements HasDAVCalendarItems
     use SoftDeletes;
     use TracksDeletedByTrait;
 
+    /** @var bool Unterdrückt die automatische Historisierung bei expliziter Transition. */
+    private bool $suppressWorkflowHistory = false;
+
     public const STATUS_NEW = 0;
 
     public const STATUS_CHECKED = 1;
@@ -553,6 +556,22 @@ class Absence extends Model implements HasDAVCalendarItems
     public function funeralAvailabilities(): HasMany
     {
         return $this->hasMany(FuneralAvailability::class);
+    }
+
+    /**
+     * Steuert die automatische Historisierung bei expliziten Workflow-Übergängen.
+     */
+    public function suppressWorkflowHistory(bool $suppress): void
+    {
+        $this->suppressWorkflowHistory = $suppress;
+    }
+
+    /**
+     * Prüft, ob der Workflow-Observer die Historie für diesen Vorgang überspringen soll.
+     */
+    public function shouldSuppressWorkflowHistory(): bool
+    {
+        return $this->suppressWorkflowHistory;
     }
 
     /**

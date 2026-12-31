@@ -584,8 +584,12 @@ getrennt; Einträge dürfen nur über die Aufbewahrungsbereinigung
 (`DomainHistoryService::prune`) entfernt werden. `App\Workflows\AbsenceState`
 kapselt die bestehenden Abwesenheits-Integerstatus als typisiertes Enum mit
 Übergangsmatrix; `AbsenceWorkflowHistoryObserver` protokolliert Statuswechsel
-automatisch. Tests in `tests/Feature/DomainHistoryWorkflowFeatureTest.php`
-decken Unveränderlichkeit, Filterung, Aufbewahrung und Übergänge ab.
+automatisch. `App\Workflows\AbsenceTransitionService` führt autorisierte
+Übergänge transaktional aus, setzt Prüf-/Freigabedaten, ist idempotent und
+schreibt die Historie genau einmal; die API-Controller nutzen diesen Pfad.
+Tests in `tests/Feature/DomainHistoryWorkflowFeatureTest.php` und
+`tests/Feature/AbsenceWorkflowTransitionFeatureTest.php` decken
+Unveränderlichkeit, Filterung, Aufbewahrung, Übergänge und Idempotenz ab.
 
 ### Service-Präsentation und User-Entflechtung
 

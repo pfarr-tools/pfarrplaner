@@ -34,7 +34,7 @@ class AbsenceWorkflowHistoryObserver
      */
     public function updated(Absence $absence): void
     {
-        if (! $absence->wasChanged('workflow_status')) {
+        if ($absence->shouldSuppressWorkflowHistory() || ! $absence->wasChanged('workflow_status')) {
             return;
         }
         $previous = AbsenceState::fromLegacy($absence->getOriginal('workflow_status'));
