@@ -569,6 +569,18 @@ Jedes `(city_id, service_id)`-Paar ist datenbankseitig eindeutig. Die Migration
 führt vor dem Anlegen des Constraints identische Altduplikate auf die Zeile mit
 der kleinsten ID zurück; die fachliche Zuordnung bleibt dabei erhalten.
 
+### Service-Präsentation und User-Entflechtung
+
+Die reine Text-, Orts- und Kasualienformatierung von `Service` liegt im
+injizierbaren `App\Services\ServicePresentationService`. Die bisherigen
+Modellmethoden (`titleText`, `descriptionText`, `locationText`,
+`locationTextWithCity`, `timeText`, `baptismsText`, `weddingsText`,
+`funeralsText`) bleiben als Kompatibilitätsdelegation erhalten, sodass Druck-,
+PDF-, ICS- und UI-Ausgaben unverändert funktionieren. Tests in
+`tests/Feature/ServicePresentationServiceFeatureTest.php` sichern die
+bisherigen Ausgaben ab. Weitere Schritte der in ADR 005 beschriebenen
+Entflechtung folgen inkrementell.
+
 ## Soft-Delete-Domäne
 
 Für `Service`, `Absence`, `Baptism`, `Funeral`, `Wedding` sowie fachlich abhängige `Replacement`- und `AdConfig`-Datensätze nutzt Pfarrplaner Soft Deletes.

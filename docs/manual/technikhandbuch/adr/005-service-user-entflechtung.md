@@ -57,6 +57,8 @@ zwischen `Models`, `Services`, `Events` und Ausgabemodulen.
 1. Pilot `ServicePresentationService`: reine Text-/Location-Formatierung aus
    `Service` in einen injizierbaren Service mit Kompatibilitätsdelegation
    verschieben; bestehende Ausgaben (Druck, PDF, ICS, UI) per Tests absichern.
+   (Umgesetzt für Titel, Beschreibung, Ort, Uhrzeit und Kasualien-Texte;
+   bestehende Modellmethoden delegieren kompatibel.)
 2. Projector-/Adapter-Anbindung: `HasDAVCalendarItems` schrittweise durch
    `CalendarQueryService` und native Exportadapter ersetzen; `Occurence` bleibt
    technische Projektion.

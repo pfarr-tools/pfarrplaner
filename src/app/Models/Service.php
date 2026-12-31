@@ -55,7 +55,7 @@ use App\Seating\MaximumBasedSeatFinder;
 use App\Seating\RowBasedSeatFinder;
 use App\Services\LiturgyService;
 use App\Services\MinistryService;
-use App\Services\NameService;
+use App\Services\ServicePresentationService;
 use App\Tools\StringTool;
 use App\Traits\HasAttachmentsTrait;
 use App\Traits\HasAttributeLabels;
@@ -429,18 +429,7 @@ class Service extends Model implements HasDAVCalendarItems
      */
     protected function formatBaptismsText($includeCount = false, $includeText = false)
     {
-        $baptisms = [];
-        foreach ($this->baptisms as $baptism) {
-            /** @var string $name */
-            $name = NameService::fromName(self::stringify($baptism->candidate_name))->format(NameService::FIRST_LAST);
-            $baptisms[] = $name;
-        }
-        $baptismCount = $this->baptisms->count();
-
-        return
-            ($includeText ? ($baptismCount == 1 ? 'Taufe ' : 'Taufen ').'von ' : '')
-            .($includeCount ? $baptismCount.' '.($baptismCount == 1 ? 'Taufe ' : 'Taufen ') : '')
-            .implode('; ', $baptisms);
+        return app(ServicePresentationService::class)->baptismsText($this, (bool) $includeCount, (bool) $includeText);
     }
 
     /**
@@ -619,36 +608,11 @@ class Service extends Model implements HasDAVCalendarItems
      */
     protected function formatDescriptionText($exclude = [], $excludeBaptismIfNoCandidates = false)
     {
-        $desc = [];
-        if ((bool) $this->needs_reservations) {
-            $desc['needs_reservations'] = ($this->registration_online_end !== null ? 'Anmeldung nötig bis '.$this->registration_online_end->setTimezone(
-                'Europe/Berlin'
-            )->format(
-                'd.m.Y, H:i'
-            ).' Uhr' : 'Anmeldung nötig');
-        }
-        if ($this->baptism === true) {
-            if (! Str::contains(Str::lower($this->formatTitleText()), 'tauf')) {
-                if ((! $excludeBaptismIfNoCandidates) || ($this->baptisms->count() > 0)) {
-                    $desc['baptism'] = $this->baptisms->count() > 0 ? 'mit Taufen' : 'möglicher Taufgottesdienst';
-                }
-            }
-        }
-        if ($this->eucharist === true) {
-            if (! Str::contains(Str::lower($this->formatTitleText()), 'abendmahl')) {
-                $desc['eucharist'] = 'mit Abendmahl';
-            }
-        }
-        if ($this->getAttribute('description') != '') {
-            $desc['description'] = self::stringify($this->getAttribute('description'));
-        }
-        foreach ($exclude as $key) {
-            if (isset($desc[$key])) {
-                unset($desc[$key]);
-            }
-        }
-
-        return implode('; ', $desc);
+        return app(ServicePresentationService::class)->descriptionText(
+            $this,
+            is_array($exclude) ? array_values(array_filter($exclude, 'is_string')) : [],
+            (bool) $excludeBaptismIfNoCandidates,
+        );
     }
 
     /**
@@ -658,32 +622,7 @@ class Service extends Model implements HasDAVCalendarItems
      */
     protected function formatTitleText($short = true, $skipRites = false)
     {
-        $includeDefaultServiceTitle = true;
-        $elements = [];
-        $title = $this->title ?? '';
-        if ($title !== '') {
-            $elements[] = $x = $title;
-        }
-        if (! $skipRites) {
-            if ($this->weddingsText() != '') {
-                $elements[] = $x = $this->weddingsText();
-                $includeDefaultServiceTitle = false;
-            }
-            if ($this->funeralsText() != '') {
-                $elements[] = $x = $this->funeralsText();
-                $includeDefaultServiceTitle = false;
-            }
-            if ($this->formatBaptismsText() != '') {
-                if (! Str::contains(Str::lower(implode(' / ', $elements)), 'tauf')) {
-                    $elements[] = $x = ($this->baptisms->count() > 1 ? 'Taufen' : 'Taufe');
-                }
-            }
-        }
-        if ($includeDefaultServiceTitle && (count($elements) == 1) && ($x != '') && ($x !== $title)) {
-            $elements[0] = ($short ? 'GD' : 'Gottesdienst').' mit '.$elements[0];
-        }
-
-        return implode(' / ', $elements) ?: ($short ? 'GD' : 'Gottesdienst');
+        return app(ServicePresentationService::class)->titleText($this, (bool) $short, (bool) $skipRites);
     }
 
     /**
@@ -691,20 +630,7 @@ class Service extends Model implements HasDAVCalendarItems
      */
     public function weddingsText()
     {
-        $weddings = [];
-        /** @var Wedding $wedding */
-        foreach ($this->weddings as $wedding) {
-            /** @var string $spouse1 */
-            $spouse1 = NameService::fromName(self::stringify($wedding->spouse1_name))->format(NameService::FIRST_LAST);
-            /** @var string $spouse2 */
-            $spouse2 = NameService::fromName(self::stringify($wedding->spouse2_name))->format(NameService::FIRST_LAST);
-            $weddings[] = 'Trauung von '.$spouse1
-                .((bool) $wedding->spouse1_birth_name ? ' ('.self::stringify($wedding->spouse1_birth_name).')' : '')
-                .' und '.$spouse2
-                .((bool) $wedding->spouse2_birth_name ? ' ('.self::stringify($wedding->spouse2_birth_name).')' : '');
-        }
-
-        return implode('; ', $weddings);
+        return app(ServicePresentationService::class)->weddingsText($this);
     }
 
     /**
@@ -714,16 +640,7 @@ class Service extends Model implements HasDAVCalendarItems
      */
     public function funeralsText()
     {
-        $funerals = [];
-        foreach ($this->funerals as $funeral) {
-            /** @var string $name */
-            $name = NameService::fromName(self::stringify($funeral->buried_name))->format(NameService::FIRST_LAST);
-            $funerals[] = $funeral->type === 'Urnenbeisetzung'
-                ? 'Urnenbeisetzung von '.$name
-                : 'Trauerfeier für '.$name;
-        }
-
-        return implode('; ', $funerals);
+        return app(ServicePresentationService::class)->funeralsText($this);
     }
 
     /**
@@ -865,11 +782,7 @@ class Service extends Model implements HasDAVCalendarItems
      */
     protected function formatLocationText()
     {
-        $specialLocation = $this->special_location;
-
-        return is_string($specialLocation) && $specialLocation !== ''
-            ? $specialLocation
-            : (is_object($this->location) ? $this->location->name : '');
+        return app(ServicePresentationService::class)->locationText($this);
     }
 
     /**
@@ -877,11 +790,7 @@ class Service extends Model implements HasDAVCalendarItems
      */
     public function getLocationTextWithCityAttribute()
     {
-        $specialLocation = $this->special_location;
-
-        return is_string($specialLocation) && $specialLocation !== ''
-            ? $specialLocation
-            : (is_object($this->location) ? $this->location->fullName : '');
+        return app(ServicePresentationService::class)->locationTextWithCity($this);
     }
 
     /**
@@ -1110,9 +1019,14 @@ class Service extends Model implements HasDAVCalendarItems
      */
     protected function formatTimeText($uhr = true, $separator = ':', $skipMinutes = false, $nbsp = false, $leadingZero = false)
     {
-        return $this->serviceDate()->copy()->setTimeZone('Europe/Berlin')
-            ->format(($leadingZero ? 'H' : 'G').($skipMinutes ? '' : $separator.'i'))
-            .($uhr ? ($nbsp ? '&nbsp;' : ' ').'Uhr' : '');
+        return app(ServicePresentationService::class)->timeText(
+            $this,
+            (bool) $uhr,
+            (string) $separator,
+            (bool) $skipMinutes,
+            (bool) $nbsp,
+            (bool) $leadingZero,
+        );
     }
 
     /**
