@@ -2,12 +2,11 @@
 
 namespace Tests\Feature;
 
-use App\Http\Controllers\DAV\Backends\AuthBackend;
 use App\Models\People\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use ReflectionMethod;
+use Illuminate\Testing\TestResponse;
+use Symfony\Component\HttpFoundation\Response;
 use Tests\TestCase;
 
 /** Verify CalDAV accepts dedicated API tokens but never account passwords. */
@@ -30,10 +29,7 @@ final class CalDavAuthenticationFeatureTest extends TestCase
             'updated_at' => now(),
         ]);
 
-        $this->withServerVariables([
-            'PHP_AUTH_USER' => $user->email,
-            'PHP_AUTH_PW' => 'legacy-password',
-        ])->get('/dav/')
+        $this->davOptions((string) $user->email, 'legacy-password')
             ->assertUnauthorized()
             ->assertHeader('WWW-Authenticate');
     }
@@ -54,15 +50,8 @@ final class CalDavAuthenticationFeatureTest extends TestCase
             'created_at' => now(),
             'updated_at' => now(),
         ]);
-        $method = new ReflectionMethod(AuthBackend::class, 'validateUserPass');
-        $backend = new AuthBackend;
-
-        self::assertTrue($method->invoke($backend, $user->email, $token));
+        $this->davOptions((string) $user->email, $token)->assertOk();
         self::assertAuthenticatedAs($user);
-
-        Auth::logout();
-        self::assertFalse($method->invoke($backend, $user->email, 'legacy-password'));
-        self::assertGuest();
     }
 
     /** A Sanctum personal access token can authenticate CalDAV for its owner. */
@@ -79,10 +68,8 @@ final class CalDavAuthenticationFeatureTest extends TestCase
             'updated_at' => now(),
         ]);
         $token = $user->createToken('CalDAV')->plainTextToken;
-        $method = new ReflectionMethod(AuthBackend::class, 'validateUserPass');
-        $backend = new AuthBackend;
 
-        self::assertTrue($method->invoke($backend, $user->email, $token));
+        $this->davOptions((string) $user->email, $token)->assertOk();
         self::assertAuthenticatedAs($user);
     }
 
@@ -103,10 +90,19 @@ final class CalDavAuthenticationFeatureTest extends TestCase
             'updated_at' => now(),
         ]);
 
-        $this->withServerVariables([
-            'PHP_AUTH_USER' => $user->email,
-            'PHP_AUTH_PW' => $token,
-        ])->get('/dav/')
-            ->assertSuccessful();
+        $this->davOptions((string) $user->email, $token)->assertOk();
+    }
+
+    /**
+     * Sendet eine optionale DAV-Anfrage mit Basic-Zugangsdaten.
+     *
+     * @return TestResponse<Response> Antwort.
+     */
+    private function davOptions(string $email, string $password): TestResponse
+    {
+        return $this->withServerVariables([
+            'PHP_AUTH_USER' => $email,
+            'PHP_AUTH_PW' => $password,
+        ])->call('OPTIONS', '/dav/');
     }
 }

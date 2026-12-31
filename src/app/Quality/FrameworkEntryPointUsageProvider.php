@@ -27,6 +27,7 @@ final class FrameworkEntryPointUsageProvider extends ReflectionBasedMemberUsageP
         'App\\Calendar\\Serialization\\',
         'App\\Calendar\\Services\\',
         'App\\Calendar\\Support\\',
+        'App\\CalDAV\\',
         'App\\Actions\\',
         'App\\Attachments\\',
         'App\\Calendars\\',

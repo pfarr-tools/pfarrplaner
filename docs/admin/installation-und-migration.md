@@ -919,6 +919,28 @@ Anwendung die neue Tabelle nicht kennt. Nach einer Rücknahme müssen die
 Sichtbarkeitszuweisungen bei einem erneuten Vorwärtsupdate erneut geprüft und
 gegebenenfalls wieder eingerichtet werden.
 
+### Nativer CalDAV-Dienst und Sync-Snapshots
+
+Mit dem nativen CalDAV-Dienst entfällt die SabreDAV-Abhängigkeit;
+`sabre/vobject` bleibt als direkte Composer-Abhängigkeit erhalten. Die
+Migration `2026_12_31_090000_create_calendar_dav_sync_snapshots_table` legt
+`calendar_dav_sync_snapshots` für inkrementelle CalDAV-Sync-Tokens an. Bestehende
+Kalenderverbindungen, Kalender-URLs, Objekt-URIs, UIDs und Tokens bleiben gültig.
+Clients, die noch einen alten Sabre-Sync-Token senden, erhalten HTTP 403 mit
+`valid-sync-token` und führen einmalig eine Vollsynchronisation durch; dadurch
+entstehen keine doppelten Termine. Abgelaufene Snapshots werden bei neuen
+Sync-Anfragen bereinigt, und die Aktivierung erfordert keine manuelle
+Datenmigration.
+
+Wie bei jeder Schemaänderung sind vor einem Produktivupdate ein verifiziertes
+Backup und für einen Rollback das vorherige Image vorzuhalten:
+
+```sh
+./planer backup create
+./planer backup verify
+./planer update --backup-confirmed
+```
+
 ### API-Token sicher migrieren
 
 Die Migration `2026_11_22_000001_hash_legacy_user_api_tokens` ersetzt bisherige

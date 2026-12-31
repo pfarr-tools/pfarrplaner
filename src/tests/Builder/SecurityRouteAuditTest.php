@@ -129,7 +129,7 @@ class SecurityRouteAuditTest extends TestCase
 
     public function test_dav_routes_do_not_use_csrf_protection(): void
     {
-        $route = Route::getRoutes()->getByName('sabre.dav');
+        $route = Route::getRoutes()->getByName('dav');
 
         $this->assertNotNull($route);
         $this->assertContains(

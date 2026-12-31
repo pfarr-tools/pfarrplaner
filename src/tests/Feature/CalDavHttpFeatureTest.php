@@ -3,7 +3,6 @@
 namespace Tests\Feature;
 
 use App\DAV\DAVCalendarItem;
-use App\Http\Controllers\DAV\Support\SabreHttpBridge;
 use App\Http\Middleware\Support\LegacyApiTokenRotation;
 use App\Models\Calendar\External\CalendarConnection;
 use App\Models\People\User;
@@ -15,7 +14,6 @@ use DOMXPath;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
-use Sabre\HTTP\Response as SabreResponse;
 use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 use Tests\TestCase;
 
@@ -77,8 +75,19 @@ final class CalDavHttpFeatureTest extends TestCase
         $options = $this->davRequest('OPTIONS', '/dav/', $user, $token);
         $options->assertOk();
         self::assertStringContainsString('PROPFIND', (string) $options->headers->get('Allow'));
-        self::assertStringContainsString('REPORT', (string) $options->headers->get('Allow'));
+        self::assertStringNotContainsString('REPORT', (string) $options->headers->get('Allow'));
         self::assertNotNull($options->headers->get('DAV'));
+
+        $calendarOptions = $this->davRequest('OPTIONS', $calendarPath, $user, $token);
+        $calendarOptions->assertOk();
+        self::assertStringContainsString('REPORT', (string) $calendarOptions->headers->get('Allow'));
+        self::assertStringNotContainsString('PUT', (string) $calendarOptions->headers->get('Allow'));
+
+        $objectOptions = $this->davRequest('OPTIONS', $objectPath, $user, $token);
+        $objectOptions->assertOk();
+        self::assertStringContainsString('GET', (string) $objectOptions->headers->get('Allow'));
+        self::assertStringContainsString('HEAD', (string) $objectOptions->headers->get('Allow'));
+        self::assertStringNotContainsString('DELETE', (string) $objectOptions->headers->get('Allow'));
 
         $get = $this->davRequest('GET', $objectPath, $user, $token);
         $get->assertOk();
@@ -140,24 +149,6 @@ XML;
         $discovery = $this->flushHeaders()->get('/.well-known/caldav');
         $discovery->assertRedirect('/dav/');
         self::assertSame([], $discovery->headers->getCookies());
-    }
-
-    /** The HTTP bridge preserves multiple header values and the response body. */
-    public function test_http_bridge_preserves_multiple_header_values(): void
-    {
-        $sabreResponse = new SabreResponse(207, ['Content-Type' => ['application/xml', 'charset=utf-8']]);
-        $sabreResponse->setBody('body');
-        $sabreResponse->addHeader('WWW-Authenticate', ['Basic realm="a"', 'Bearer realm="b"']);
-
-        $response = SabreHttpBridge::toLaravelResponse($sabreResponse);
-
-        self::assertSame(207, $response->getStatusCode());
-        self::assertSame('body', $response->getContent());
-        self::assertSame(['application/xml', 'charset=utf-8'], $response->headers->all('content-type'));
-        self::assertSame(
-            ['Basic realm="a"', 'Bearer realm="b"'],
-            $response->headers->all('www-authenticate')
-        );
     }
 
     /** Invalid tokens, foreign calendars, and foreign objects are rejected safely. */

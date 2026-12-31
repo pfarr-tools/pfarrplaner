@@ -13,7 +13,6 @@
 
 namespace Tests\Feature;
 
-use App\Http\Controllers\DAV\Backends\AuthBackend;
 use App\Jobs\ProcessPasswordlessLoginLinkRequest;
 use App\Models\People\User;
 use App\Services\RoleService;
@@ -21,7 +20,6 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
 use Inertia\Testing\AssertableInertia as Assert;
-use ReflectionMethod;
 use RoundlyConsulting\TwoFactor\Contracts\TwoFactorService;
 use Tests\TestCase;
 
@@ -192,8 +190,10 @@ final class SuperAdminAccountControlsFeatureTest extends TestCase
         self::assertFalse($target->isOfficialUser);
         self::assertNull($target->password);
         self::assertNull($target->api_token);
-        $davAuthentication = new ReflectionMethod(AuthBackend::class, 'validateUserPass');
-        self::assertFalse($davAuthentication->invoke(new AuthBackend, 'person@example.test', 'calendar-token'));
+        $this->withServerVariables([
+            'PHP_AUTH_USER' => 'person@example.test',
+            'PHP_AUTH_PW' => 'calendar-token',
+        ])->call('OPTIONS', '/dav/')->assertUnauthorized();
         self::assertNotSame('remember-before-reset', $target->remember_token);
         self::assertNull($target->getAttribute('two_factor_secret'));
         self::assertNull($target->getAttribute('two_factor_recovery_codes'));

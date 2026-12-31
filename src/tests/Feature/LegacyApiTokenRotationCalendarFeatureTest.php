@@ -13,14 +13,15 @@
 
 namespace Tests\Feature;
 
-use App\Http\Controllers\DAV\Backends\AuthBackend;
 use App\Http\Controllers\ICalController;
 use App\Http\Middleware\Support\LegacyApiTokenRotation;
 use App\Models\People\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Testing\TestResponse;
 use ReflectionMethod;
 use ReflectionProperty;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Tests\TestCase;
 
@@ -43,9 +44,7 @@ final class LegacyApiTokenRotationCalendarFeatureTest extends TestCase
         $user = $this->calendarUser(['api_token' => $token]);
         self::assertIsString(LegacyApiTokenRotation::rotate($user));
 
-        $method = new ReflectionMethod(AuthBackend::class, 'validateUserPass');
-
-        self::assertFalse($method->invoke(new AuthBackend, $user->email, $token));
+        $this->davOptions((string) $user->email, $token)->assertUnauthorized();
         self::assertGuest();
     }
 
@@ -57,9 +56,7 @@ final class LegacyApiTokenRotationCalendarFeatureTest extends TestCase
         $user = $this->calendarUser(['api_token' => $token]);
         self::assertIsString(LegacyApiTokenRotation::rotate($user));
 
-        $method = new ReflectionMethod(AuthBackend::class, 'validateUserPass');
-
-        self::assertTrue($method->invoke(new AuthBackend, $user->email, $token));
+        $this->davOptions((string) $user->email, $token)->assertOk();
         self::assertAuthenticatedAs($user);
     }
 
@@ -71,9 +68,7 @@ final class LegacyApiTokenRotationCalendarFeatureTest extends TestCase
         self::assertIsString(LegacyApiTokenRotation::rotate($user));
         $sanctumToken = $user->createToken('CalDAV-Rotation-272')->plainTextToken;
 
-        $method = new ReflectionMethod(AuthBackend::class, 'validateUserPass');
-
-        self::assertTrue($method->invoke(new AuthBackend, $user->email, $sanctumToken));
+        $this->davOptions((string) $user->email, $sanctumToken)->assertOk();
         self::assertAuthenticatedAs($user);
     }
 
@@ -122,6 +117,19 @@ final class LegacyApiTokenRotationCalendarFeatureTest extends TestCase
         $authenticatedUser = $property->getValue($controller);
         self::assertInstanceOf(User::class, $authenticatedUser);
         self::assertSame($user->getKey(), $authenticatedUser->getKey());
+    }
+
+    /**
+     * Sendet eine optionale DAV-Anfrage mit Basic-Zugangsdaten.
+     *
+     * @return TestResponse<Response> Antwort.
+     */
+    private function davOptions(string $email, string $password): TestResponse
+    {
+        return $this->withServerVariables([
+            'PHP_AUTH_USER' => $email,
+            'PHP_AUTH_PW' => $password,
+        ])->call('OPTIONS', '/dav/');
     }
 
     /**

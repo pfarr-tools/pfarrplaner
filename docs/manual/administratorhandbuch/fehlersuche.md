@@ -76,17 +76,22 @@ zuerst die Zugangsdaten und den vorgeschalteten Proxy:
   `/dav/*` keine eigene zusätzliche Basic-Authentifizierung erzwingen. Ein
   fremder Realm wie `restricted` statt `Pfarrplaner DAV` deutet auf eine solche
   Proxy-Regel hin.
-- DAV-Antworten setzen keine Session- oder XSRF-Cookies. Ein `d:error` mit
-  `LogicException` oder ein HTML-Login-/Fehlerpaket in einer DAV-Antwort auf
-  einem älteren Image zeigt an, dass die alte SAPI-Ausgabe noch aktiv ist;
-  aktualisieren Sie in diesem Fall auf ein Release mit der expliziten
-  Laravel-Response-Brücke.
+- DAV-Antworten setzen keine Session- oder XSRF-Cookies und werden vollständig
+  als Laravel-Responses erzeugt. Ein HTML-Login-/Fehlerpaket oder ein
+  `LogicException`-Fehler in einer DAV-Antwort deutet auf ein älteres Image oder
+  eine vorgeschaltete Proxy-Regel hin; aktualisieren Sie in diesem Fall das
+  Image. Schreibmethoden müssen mit HTTP 405 und `Allow`-Header abgelehnt
+  werden. Bei HTTP 403 `valid-sync-token` verwirft der Client seinen alten
+  Sync-Token und startet eine Vollsynchronisation.
 - Für den Funktionstest genügt ein `PROPFIND` mit `Depth: 0` auf `/dav/` und
   auf den eigenen Kalenderpfad: Erwartet wird HTTP 207 mit
   `Content-Type: application/xml`, korrekten `href`-Werten und ohne
   `d:error`. Ein `GET` auf eine `.ics`-URI muss HTTP 200 mit `text/calendar`
   und `BEGIN:VCALENDAR` liefern. Verwenden Sie ausschließlich Testkonten und
   Testtoken und protokollieren Sie keine Zugangsdaten.
+- Häufige HTTP 429-Antworten bei der CalDAV-Anmeldung stammen vom
+  Ratenlimit für ungültige Basic-Zugangsdaten. Prüfen Sie das verwendete
+  persönliche Token, bevor Sie weitere Versuche starten.
 - Ein HTTP 408 `Request Timeout` mit leerem Body nach rund 30 Sekunden stammt
   vom Octane-Zeitlimit (`max_execution_time`), nicht vom Proxy. Die
   Kalendereintragserzeugung lädt Teilnehmer- und Riten-Relationen seit dem

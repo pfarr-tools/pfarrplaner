@@ -54,25 +54,24 @@ Benutzername dient die E-Mail-Adresse eines offiziellen Kontos mit mindestens
 einer Kalenderverbindung, als Passwort ein persönliches Sanctum-Token oder ein
 im Übergangsfenster noch gültiger Legacy-API-Token. Kontopasswörter werden an
 der HTTP-Grenze mit HTTP 401 und einer `Basic`-Challenge abgelehnt. Die
-Prüfung erfolgt sowohl in `AuthenticateDavApiToken` als auch im SabreDAV
-`AuthBackend`, das den DAV-Principal aus derselben E-Mail-Adresse ableitet.
+Prüfung erfolgt in `AuthenticateDavApiToken`. Fehlgeschlagene Versuche werden
+pro E-Mail/IP ratenbegrenzt, ohne Zugangsdaten oder Tokens zu protokollieren.
 
 Die DAV-Routen sind von Web-Sitzung, Cookies, CSRF und Inertia-Middleware
 befreit. Sie setzen keine Session- oder XSRF-Cookies, und der authentifizierte
-Benutzer wird pro Request gesetzt, ohne eine Web-Sitzung zu schreiben. SabreDAV
-erhält den Laravel-Request über `SabreHttpBridge` explizit als Sabre-Request
-(Methode, Request-Target mit Query, Header, Body, HTTP-Version) und liefert die
-Antwort als echte Symfony/Laravel-Response zurück; Status, mehrwertige Header
-und XML-/iCalendar-Body werden unverändert übernommen. Dadurch werden weder
-PHP-Superglobals noch direkte `header()`-/`echo()`-Ausgaben verwendet, was die
-Nutzung unter Octane/Swoole mit langlebigen Workern absichert.
+Benutzer wird pro Request gesetzt, ohne eine Web-Sitzung zu schreiben. Die
+Anfrage wird direkt von `CalDavController` und den CalDAV-Diensten unter
+`app/CalDAV` verarbeitet; Antworten sind reguläre Laravel-Responses. Dadurch
+werden weder PHP-Superglobals noch direkte `header()`-/`echo()`-Ausgaben oder
+eine eigene HTTP-Server-Instanz verwendet, was die Nutzung unter Octane/Swoole
+mit langlebigen Workern absichert.
 
 Jeder DAV-Benutzer sieht ausschließlich seinen eigenen Principal, seine eigene
 Calendar-Home und seine eigenen Kalenderverbindungen. Fremde Kalenderpfade und
-Objekt-URIs liefern sichere 403-/404-DAV-Antworten. `PROPFIND` mit Depth 0/1,
-`calendar-query`, `calendar-multiget`, `sync-collection`, `GET` auf `.ics`,
-`OPTIONS` und die Weiterleitung von `/.well-known/caldav` auf `/dav/` werden
-unterstützt.
+Objekt-URIs liefern sichere 404-DAV-Antworten. `PROPFIND` mit Depth 0/1,
+`calendar-query`, `calendar-multiget`, `sync-collection`, `GET`/`HEAD` auf
+`.ics`, `OPTIONS` und die Weiterleitung von `/.well-known/caldav` auf `/dav/`
+werden unterstützt; nicht unterstützte Schreibmethoden antworten mit HTTP 405.
 
 iCalendar-Abonnements und Exportlinks (`/ical/...`) bleiben getrennt von
 CalDAV: Dort steckt der persönliche Zugangsschlüssel im Link. Beide Wege

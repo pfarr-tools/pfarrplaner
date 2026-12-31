@@ -48,6 +48,20 @@ vermeidet Teilnehmerabfragen pro Termin. Das Octane-Zeitlimit
 (`OCTANE_MAX_EXECUTION_TIME`, Standard 30 Sekunden) beendet überlange
 DAV-Anfragen mit HTTP 408.
 
+Der Endpunkt ist vollständig nativ in Laravel implementiert und benötigt kein
+SabreDAV. `PROPFIND` unterstützt explizite Eigenschaften, `allprop`, `propname`
+sowie Depth 0 und 1; `Depth: infinity` wird mit `propfind-finite-depth`
+abgelehnt. `calendar-query` filtert VEVENTs nach Zeitraum, `calendar-multiget`
+prüft jede HREF einzeln und begrenzt Massenabfragen, `sync-collection`
+vergleicht persistierte Objekt-Snapshots (`calendar_dav_sync_snapshots`) und
+liefert hinzugefügte, geänderte und gelöschte URIs. Abgelaufene oder unbekannte
+Sync-Tokens antworten mit HTTP 403 und `valid-sync-token`, damit Clients eine
+Vollsynchronisation starten. `GET`/`HEAD` unterstützen `ETag`,
+`Last-Modified`, `If-None-Match` und `If-Modified-Since`. Schreibmethoden
+liefern HTTP 405 mit `Allow`-Header; XML-Parser akzeptieren weder DTDs noch
+Entitäten und begrenzen die Request-Größe. Ungültige Anmeldeversuche sind pro
+Konto/IP ratenbegrenzt.
+
 iCalendar-Feeds bleiben unter `/ical/...` und authentifizieren über den Token
 im Link. Details zur Authentifizierung stehen im Kapitel
 [API-Authentifizierung](api-authentifizierung.md).

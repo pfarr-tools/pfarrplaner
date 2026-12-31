@@ -32,7 +32,7 @@ Ausgabeformate. Die Zuordnung beschreibt die heutige Organisation des Codes:
 | `Actions/` | Anwendungsfälle und Schreibabläufe | Contracts, Models, Events, Rules |
 | `Models/` | Eloquent-Persistenz, Beziehungen und daran gebundene Fachlogik | andere Models, Traits, Services und einzelne Integrationen |
 | `Services/` | Gemeinsam verwendete Anwendungs- und Infrastrukturabläufe | Models; einzelne Services nutzen außerdem HTTP-Requests oder HTTP-Resources |
-| `Integrations/`, `Calendars/`, `DAV/`, `Imports/` | Externe Systeme, Kalenderprotokolle und Datenübernahme | Models, Services, Events |
+| `Integrations/`, `Calendars/`, `CalDAV/`, `DAV/`, `Imports/` | Externe Systeme, Kalenderprotokolle und Datenübernahme | Models, Services, Events |
 | `Reports/`, `Liturgy/`, `Documents/`, `FileFormats/` | Berichte, liturgische Verarbeitung und Dateiausgaben | Models, Services und untereinander verwendete Ausgabehelfer |
 | `UI/`, `HomeScreen/`, `HomeScreens/`, `Inputs/` | Menüs, Startseiten und spezialisierte Eingabeabläufe | Models, Services und teilweise Controller |
 | `Events/`, `Listeners/`, `Observers/`, `Jobs/`, `Console/` | Reaktionen auf Änderungen, Hintergrundarbeit und Befehle | Models, Services, Events |
@@ -203,6 +203,37 @@ ohne von Eloquent-Modellen interner Services abzuhängen. Die Übersetzung der
 bestehenden DAV-/Occurrence-Pfade auf diese Verträge erfolgt schrittweise mit
 #316/#321/#312; das Kalendermodul führt weiterhin keine konkurrierende
 führende Event-Tabelle ein.
+
+### Nativer CalDAV-Dienst
+
+Der CalDAV-Endpunkt unter `/dav/` läuft vollständig im regulären
+Laravel-Request-Lifecycle. `app/Http/Controllers/CalDAV/CalDavController`
+verteilt OPTIONS, PROPFIND, REPORT, GET und HEAD auf die Dienste unter
+`app/CalDAV`:
+
+- `CalendarCatalogService` liefert stabile Kalender-Slugs und die bestehenden
+  `CalendarConnection`-Einträge als typisierte `CalendarCollectionData`- und
+  `CalendarObjectData`-Werte; bestehende UIDs, `.ics`-URIs und Kalenderfilter
+  bleiben kompatibel.
+- `ResourceResolver` löst die virtuelle Hierarchie Root, Principal,
+  Calendar-Home, Collection und Objekt sicher auf und prüft die
+  Eigentümerbindung an jedem Pfad.
+- `DavXmlRequestParser` und `DavXmlResponseBuilder` verarbeiten XML
+  namespace-bewusst über `DOMDocument`, lehnen DTDs/Entitäten ab und begrenzen
+  Request-Größe sowie Multiget-Umfang.
+- `DavPropertyService` erzeugt WebDAV-/CalDAV-Eigenschaften inklusive
+  `supported-report-set`, Component-Set und Conditional-Request-Metadaten.
+- `CalDavSyncService` berechnet inkrementelle Änderungen über persistierte
+  Objekt-Snapshots (`calendar_dav_sync_snapshots`) und gibt kalenderspezifische
+  Sync-Tokens aus; gelöschte Objekte erscheinen als 404-Tombstones.
+
+`AuthenticateDavApiToken` prüft ausschließlich persönliche Sanctum- oder
+übergangsweise gültige Legacy-API-Tokens und begrenzt Fehlversuche. Die
+frühere SabreDAV-Integration und die `sabre/dav`-Abhängigkeit sind entfernt;
+`sabre/vobject` bleibt als direkte Abhängigkeit für iCalendar-Verarbeitung
+erhalten. `CalDavHttpFeatureTest` und `NativeCalDavFeatureTest` decken
+Discovery, Reports, Conditional Requests, Read-only-Verhalten, XML-Sicherheit,
+Sync-Deltas und Mandantentrennung ab.
 
 ### Terminserien, Ausnahmen und Schulferien
 
