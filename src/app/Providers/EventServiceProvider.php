@@ -37,6 +37,7 @@ use App\Models\Rites\Baptism;
 use App\Models\Rites\Funeral;
 use App\Models\Rites\Wedding;
 use App\Models\Service;
+use App\Observers\AbsenceWorkflowHistoryObserver;
 use App\Observers\CalendarProjectionObserver;
 use App\Observers\EventRecurrenceObserver;
 use App\Observers\ServiceRealtimeObserver;
@@ -90,6 +91,7 @@ class EventServiceProvider extends ServiceProvider
         Service::observe(EventRecurrenceObserver::class);
         Service::observe(ServiceRealtimeObserver::class);
         Absence::observe(CalendarProjectionObserver::class);
+        Absence::observe(AbsenceWorkflowHistoryObserver::class);
         Baptism::observe(CalendarProjectionObserver::class);
         Funeral::observe(CalendarProjectionObserver::class);
         Wedding::observe(CalendarProjectionObserver::class);

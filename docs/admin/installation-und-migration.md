@@ -936,6 +936,14 @@ werden:
 Die Befehle sind idempotent; `calendar:verify` prüft ohne Schreibzugriff, ob
 Projektion und Quelldaten übereinstimmen.
 
+### Fachliche Historie der Abwesenheits-Workflows
+
+Die Migration `2026_12_31_100000_create_domain_history_entries_table` legt die
+unveränderliche Tabelle `domain_history_entries` für fachliche Entscheidungen
+und Statuswechsel an. Bestehende Datensätze bleiben unverändert; neue
+Statuswechsel von Abwesenheiten werden automatisch protokolliert. Vor einem
+Produktivupdate gelten die üblichen Backup- und Rollback-Regeln.
+
 ### Nativer CalDAV-Dienst und Sync-Snapshots
 
 Mit dem nativen CalDAV-Dienst entfällt die SabreDAV-Abhängigkeit;

@@ -569,6 +569,19 @@ Jedes `(city_id, service_id)`-Paar ist datenbankseitig eindeutig. Die Migration
 führt vor dem Anlegen des Constraints identische Altduplikate auf die Zeile mit
 der kleinsten ID zurück; die fachliche Zuordnung bleibt dabei erhalten.
 
+### Fachliche Historie und Workflow-Bausteine
+
+`App\Models\DomainHistoryEntry` und `App\Audit\DomainHistoryService` führen
+eine unveränderliche, nach Fachobjekt und Akteur getrennte Historie
+fachlicher Entscheidungen und Statuswechsel. Sie ist bewusst von Security-Logs,
+kurzlebigem Change Tracking und der technischen Kalender-Änderungshistorie
+getrennt; Einträge dürfen nur über die Aufbewahrungsbereinigung
+(`DomainHistoryService::prune`) entfernt werden. `App\Workflows\AbsenceState`
+kapselt die bestehenden Abwesenheits-Integerstatus als typisiertes Enum mit
+Übergangsmatrix; `AbsenceWorkflowHistoryObserver` protokolliert Statuswechsel
+automatisch. Tests in `tests/Feature/DomainHistoryWorkflowFeatureTest.php`
+decken Unveränderlichkeit, Filterung, Aufbewahrung und Übergänge ab.
+
 ### Service-Präsentation und User-Entflechtung
 
 Die reine Text-, Orts- und Kasualienformatierung von `Service` liegt im
