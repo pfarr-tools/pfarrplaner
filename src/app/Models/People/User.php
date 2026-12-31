@@ -46,6 +46,7 @@ use App\Models\UserSetting;
 use App\Providers\AuthServiceProvider;
 use App\Services\NameService;
 use App\Services\RoleService;
+use App\Services\UserSubscriptionService;
 use Carbon\Carbon;
 use Database\Factories\People\UserFactory;
 use Exception;
@@ -787,9 +788,7 @@ class User extends Authenticatable implements PasskeyUser, TwoFactorAuthenticata
      */
     public function getSubscriptionType($city)
     {
-        $subscription = $this->getSubscription($city)->subscription_type;
-
-        return $subscription;
+        return app(UserSubscriptionService::class)->typeFor($this, $city);
     }
 
     /**
@@ -802,20 +801,7 @@ class User extends Authenticatable implements PasskeyUser, TwoFactorAuthenticata
      */
     public function getSubscription($city)
     {
-        $cityId = is_int($city) ? $city : $city->id;
-        $subscription = $this->subscriptions()->where('city_id', $cityId)->first();
-        if ($subscription === null) {
-            $subscription = new Subscription(
-                [
-                    'user_id' => $this->id,
-                    'city_id' => $cityId,
-                    'subscription_type' => Subscription::SUBSCRIBE_OWN,
-                ]
-            );
-            $subscription->save();
-        }
-
-        return $subscription;
+        return app(UserSubscriptionService::class)->for($this, $city);
     }
 
     /**
@@ -1139,11 +1125,7 @@ class User extends Authenticatable implements PasskeyUser, TwoFactorAuthenticata
      */
     public function setSubscriptionsFromArray($subscriptions)
     {
-        foreach ($subscriptions as $city => $type) {
-            /** @var int|string $type */
-            $typeId = $type;
-            $this->setSubscription((int) $city, (int) $typeId);
-        }
+        app(UserSubscriptionService::class)->setMany($this, $subscriptions);
     }
 
     /**
@@ -1155,20 +1137,7 @@ class User extends Authenticatable implements PasskeyUser, TwoFactorAuthenticata
      */
     public function setSubscription($city, int $type)
     {
-        $city = is_int($city) ? City::query()->findOrFail($city) : $city;
-        $subscription = $this->getSubscription($city);
-        if ($subscription === null) {
-            $subscription = new Subscription(
-                [
-                    'user_id' => $this->id,
-                    'city_id' => $city->id,
-                ]
-            );
-        }
-        $subscription->subscription_type = $type;
-        $subscription->save();
-
-        return $subscription;
+        return app(UserSubscriptionService::class)->set($this, $city, $type);
     }
 
     /**

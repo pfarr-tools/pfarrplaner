@@ -59,6 +59,9 @@ zwischen `Models`, `Services`, `Events` und Ausgabemodulen.
    verschieben; bestehende Ausgaben (Druck, PDF, ICS, UI) per Tests absichern.
    (Umgesetzt für Titel, Beschreibung, Ort, Uhrzeit und Kasualien-Texte;
    bestehende Modellmethoden delegieren kompatibel.)
+3. `User`-Entflechtung: Gemeinde-Abonnements werden über
+   `UserSubscriptionService` verwaltet; bestehende `User`-Methoden delegieren
+   kompatibel.
 2. Projector-/Adapter-Anbindung: `HasDAVCalendarItems` schrittweise durch
    `CalendarQueryService` und native Exportadapter ersetzen; `Occurence` bleibt
    technische Projektion.

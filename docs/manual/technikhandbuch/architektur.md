@@ -606,10 +606,13 @@ injizierbaren `App\Services\ServicePresentationService`. Die bisherigen
 Modellmethoden (`titleText`, `descriptionText`, `locationText`,
 `locationTextWithCity`, `timeText`, `baptismsText`, `weddingsText`,
 `funeralsText`) bleiben als Kompatibilitätsdelegation erhalten, sodass Druck-,
-PDF-, ICS- und UI-Ausgaben unverändert funktionieren. Tests in
-`tests/Feature/ServicePresentationServiceFeatureTest.php` sichern die
-bisherigen Ausgaben ab. Weitere Schritte der in ADR 005 beschriebenen
-Entflechtung folgen inkrementell.
+PDF-, ICS- und UI-Ausgaben unverändert funktionieren.
+Benachrichtigungsabonnements je Gemeinde kapselt `UserSubscriptionService`;
+die bestehenden `User`-Methoden delegieren kompatibel. Tests in
+`tests/Feature/ServicePresentationServiceFeatureTest.php` und
+`tests/Feature/UserSubscriptionServiceFeatureTest.php` sichern die bisherigen
+Ausgaben und Subscription-Standardwerte ab. Weitere Schritte der in ADR 005
+beschriebenen Entflechtung folgen inkrementell.
 
 ## Soft-Delete-Domäne
 
