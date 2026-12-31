@@ -18,6 +18,7 @@ use App\Models\DomainHistoryEntry;
 use App\Models\Leave\Absence;
 use App\Models\People\User;
 use App\Workflows\AbsenceState;
+use App\Workflows\OfferingSettlementState;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
@@ -64,6 +65,16 @@ class DomainHistoryWorkflowFeatureTest extends TestCase
         DB::table('domain_history_entries')->where('id', $entry->id)->update(['occurred_at' => now()->subDays(200)]);
         self::assertSame(1, $service->prune(90));
         self::assertNull(DomainHistoryEntry::query()->find($entry->id));
+    }
+
+    public function test_offering_settlement_state_enum_matches_legacy_values(): void
+    {
+        self::assertSame(OfferingSettlementState::PENDING, OfferingSettlementState::fromLegacy('pending'));
+        self::assertSame(OfferingSettlementState::FINALIZED, OfferingSettlementState::fromLegacy('finalized'));
+        self::assertNull(OfferingSettlementState::fromLegacy('unknown'));
+        self::assertTrue(OfferingSettlementState::PENDING->canTransitionTo(OfferingSettlementState::FINALIZED));
+        self::assertFalse(OfferingSettlementState::FINALIZED->canTransitionTo(OfferingSettlementState::PENDING));
+        self::assertSame('Abgeschlossen', OfferingSettlementState::FINALIZED->label());
     }
 
     public function test_absence_state_enum_and_workflow_observer_record_transitions(): void

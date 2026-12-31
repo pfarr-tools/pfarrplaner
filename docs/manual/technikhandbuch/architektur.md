@@ -587,7 +587,10 @@ kapselt die bestehenden Abwesenheits-Integerstatus als typisiertes Enum mit
 automatisch. `App\Workflows\AbsenceTransitionService` führt autorisierte
 Übergänge transaktional aus, setzt Prüf-/Freigabedaten, ist idempotent und
 schreibt die Historie genau einmal; die API-Controller nutzen diesen Pfad.
-Tests in `tests/Feature/DomainHistoryWorkflowFeatureTest.php` und
+`App\Workflows\OfferingSettlementState` kapselt die Statuswerte der
+Opferabrechnung mit Kompatibilitätsmapping zur bestehenden Datenbankspalte und
+wird vom Finalizer/Revisionsdienst verwendet. Tests in
+`tests/Feature/DomainHistoryWorkflowFeatureTest.php` und
 `tests/Feature/AbsenceWorkflowTransitionFeatureTest.php` decken
 Unveränderlichkeit, Filterung, Aufbewahrung, Übergänge und Idempotenz ab.
 

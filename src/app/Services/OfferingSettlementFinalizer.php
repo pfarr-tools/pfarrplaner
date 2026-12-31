@@ -16,6 +16,7 @@ namespace App\Services;
 use App\Documents\PDF;
 use App\Models\OfferingSettlement;
 use App\Models\Service;
+use App\Workflows\OfferingSettlementState;
 use Closure;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -81,7 +82,7 @@ class OfferingSettlementFinalizer
 
             $existing = OfferingSettlement::query()
                 ->where('service_id', $lockedService->id)
-                ->where('status', 'finalized')
+                ->where('status', OfferingSettlementState::FINALIZED->value)
                 ->latest('revision')
                 ->first();
             if ($existing !== null) {
@@ -95,7 +96,7 @@ class OfferingSettlementFinalizer
                 'revision' => $revision,
                 'snapshot' => $snapshot,
                 'signatures' => [],
-                'status' => 'pending',
+                'status' => OfferingSettlementState::PENDING->value,
                 'snapshot_hash' => $snapshotHash,
             ]);
             $writtenPaths = [];
@@ -115,7 +116,7 @@ class OfferingSettlementFinalizer
 
                 $settlement->update([
                     'signatures' => $signatureMetadata,
-                    'status' => 'finalized',
+                    'status' => OfferingSettlementState::FINALIZED->value,
                     'finalized_at' => now(),
                 ]);
                 $pdf = $this->renderPdf($lockedService, $settlement->refresh());
@@ -148,7 +149,7 @@ class OfferingSettlementFinalizer
     public function verify(OfferingSettlement $settlement): bool
     {
         $pdfPath = $settlement->pdf_path;
-        if ($settlement->status !== 'finalized' || ! is_string($pdfPath) || $pdfPath === '' || ! Storage::exists($pdfPath)) {
+        if ($settlement->status !== OfferingSettlementState::FINALIZED->value || ! is_string($pdfPath) || $pdfPath === '' || ! Storage::exists($pdfPath)) {
             return false;
         }
         $pdf = Storage::get($pdfPath);

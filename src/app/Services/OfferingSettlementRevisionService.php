@@ -17,6 +17,7 @@ use App\Models\OfferingSettlement;
 use App\Models\OfferingSettlementCorrection;
 use App\Models\People\User;
 use App\Models\Service;
+use App\Workflows\OfferingSettlementState;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use LogicException;
@@ -42,7 +43,7 @@ class OfferingSettlementRevisionService
         }
         $previous = OfferingSettlement::query()
             ->where('service_id', $service->id)
-            ->where('status', 'finalized')
+            ->where('status', OfferingSettlementState::FINALIZED->value)
             ->latest('revision')
             ->firstOrFail();
 
