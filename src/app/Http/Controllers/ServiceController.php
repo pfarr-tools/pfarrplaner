@@ -30,10 +30,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Service\UpdateService as UpdateServiceAction;
+use App\Actions\Service\UpdateServiceData;
 use App\Calendars\LocalEventCalendars\LocalEventCalendarFactory;
 use App\Events\ServiceBeforeDelete;
-use App\Events\ServiceBeforeUpdate;
-use App\Events\ServiceUpdated;
 use App\Http\Requests\ServiceRequest;
 use App\Integrations\KonfiApp\KonfiAppIntegration;
 use App\Liturgy\LiturgySheets\LiturgySheets;
@@ -295,54 +295,49 @@ class ServiceController extends Controller
      *
      * @return JsonResponse|RedirectResponse|InertiaResponse
      */
-    public function update(ServiceRequest $request, Service $service)
+    public function update(ServiceRequest $request, Service $service, UpdateServiceAction $updateService)
     {
-        $service->trackChanges();
-        $originalParticipants = $service->participants;
+        $actor = $request->user();
+        abort_unless($actor instanceof User, 403);
 
         $validatedData = $request->validated();
-        $poolmasterAssignment = null;
-
-        // emit event, so that integrations can react to the intended update
-        event(new ServiceBeforeUpdate($service, $validatedData));
-
-        $service->fill($validatedData);
-        $poolmasterAssignment = $this->validatedPoolmasterAssignment($request, $service);
-        $service->slug = $service->createSlug();
-        $service->setDefaultOfferingValues();
-        $this->updateFromRequest($request, $service);
-        $service->save();
+        $serviceForValidation = clone $service;
+        $serviceForValidation->fill($validatedData);
+        $data = UpdateServiceData::fromArray($validatedData, [
+            'participants' => $request->has('participants') && is_array($request->input('participants'))
+                ? $request->input('participants') : null,
+            'ministries' => $request->has('ministries') && is_array($request->input('ministries'))
+                ? $request->input('ministries') : null,
+            'tags' => $this->numericIdList($request->input('tags')),
+            'serviceGroups' => $this->scalarList($request->input('serviceGroups')),
+            'relatedCities' => is_array($request->input('related_cities'))
+                ? $this->numericIdList($request->input('related_cities')) : null,
+            'adConfigs' => $request->has('ad_configs') && is_array($request->input('ad_configs'))
+                ? $request->input('ad_configs') : ($request->has('ad_configs') ? [] : null),
+            'poolmasterAssignment' => $this->validatedPoolmasterAssignment($request, $serviceForValidation),
+        ]);
+        $result = $updateService->update($actor, $service, $data);
+        $service = $result->service;
 
         $this->handleAttachments($request, $service);
         $this->handleIndividualAttachment($request, $service, 'songsheet');
         $this->handleIndividualAttachment($request, $service, 'sermon_image');
 
         $success = '';
-        $newAssignment = false;
-        if ($service->isChanged()) {
-            $service->storeDiff();
-            $newAssignment = $poolmasterAssignment !== null
-                && ! $originalParticipants->contains('id', $poolmasterAssignment['user']->id);
-            event(new ServiceUpdated(
-                $service,
-                $originalParticipants,
-                $newAssignment ? [$poolmasterAssignment['user']->id] : [],
-            ));
-            if ($newAssignment) {
-                $actor = Auth::user();
-                Mail::to($poolmasterAssignment['user'])->queue(
+        $newAssignment = $result->newPoolmasterUser !== null;
+        if ($result->changed) {
+            if ($result->newPoolmasterUser !== null) {
+                Mail::to($result->newPoolmasterUser)->queue(
                     new FuneralPoolmasterAssignment(
                         $service,
-                        $poolmasterAssignment['user'],
-                        $actor instanceof User ? $actor->fullName() : 'Pfarrplaner',
+                        $result->newPoolmasterUser,
+                        $actor->fullName(),
                     )
                 );
             }
             $success = 'Der Gottesdienst wurde mit geänderten Angaben gespeichert.';
         }
-        $assignmentConflict = $newAssignment
-            && $poolmasterAssignment !== null
-            && ! $poolmasterAssignment['available'];
+        $assignmentConflict = $result->assignmentConflict;
 
         $service->refresh();
 
@@ -399,8 +394,12 @@ class ServiceController extends Controller
             'poolmaster_id' => 'required|integer|exists:poolmasters,id',
             'assigned_user_id' => 'required|integer|exists:users,id',
         ])->validate();
-        $poolmaster = Poolmaster::query()->with('pool.cities')->whereKey($data['poolmaster_id'])->firstOrFail();
-        $user = User::query()->whereKey($data['assigned_user_id'])->firstOrFail();
+        /** @var int|string $poolmasterId */
+        $poolmasterId = $data['poolmaster_id'];
+        /** @var int|string $assignedUserId */
+        $assignedUserId = $data['assigned_user_id'];
+        $poolmaster = Poolmaster::query()->with('pool.cities')->whereKey($poolmasterId)->firstOrFail();
+        $user = User::query()->whereKey($assignedUserId)->firstOrFail();
         $actor = Auth::user();
         $serviceDate = $service->date?->copy()->setTimezone('Europe/Berlin')->toDateString();
         $poolmasterDateRange = $serviceDate !== null
@@ -438,6 +437,42 @@ class ServiceController extends Controller
         )[0] ?? null;
 
         return ['user' => $user, 'poolmaster' => $poolmaster, 'available' => $availability['available'] ?? false];
+    }
+
+    /**
+     * Filtert eine gemischte Eingabeliste auf skalare Zeichenketten.
+     *
+     * @param  mixed  $value  Rohe Eingabe.
+     * @return list<int|string>
+     */
+    private function scalarList(mixed $value): array
+    {
+        if (! is_array($value)) {
+            return [];
+        }
+
+        return array_values(array_filter(
+            $value,
+            static fn (mixed $item): bool => is_int($item) || is_string($item),
+        ));
+    }
+
+    /**
+     * Filtert eine gemischte Eingabeliste auf numerische IDs.
+     *
+     * @param  mixed  $value  Rohe Eingabe.
+     * @return list<int|string>
+     */
+    private function numericIdList(mixed $value): array
+    {
+        if (! is_array($value)) {
+            return [];
+        }
+
+        return array_values(array_filter(
+            $value,
+            static fn (mixed $item): bool => (is_int($item) || is_string($item)) && is_numeric($item),
+        ));
     }
 
     /**

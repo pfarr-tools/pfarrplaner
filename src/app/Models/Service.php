@@ -81,6 +81,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use LogicException;
 use Throwable;
 
@@ -1728,29 +1729,44 @@ class Service extends Model implements HasDAVCalendarItems
         if (! $request->has('participants')) {
             return;
         }
+        /** @var array<string, array<int, int|string>> $participants */
+        $participants = is_array($request->input('participants')) ? $request->input('participants') : [];
+        /** @var array<int, array{people?: array<int, int|string>, description?: string}> $ministries */
+        $ministries = is_array($request->input('ministries')) ? $request->input('ministries') : [];
 
+        return $this->associateParticipantsFromInput($participants, $ministries);
+    }
+
+    /**
+     * Synchronisiert Mitwirkende und Dienstanfragen aus validierten HTTP-unabhängigen Daten.
+     *
+     * @param  array<string, array<int, int|string>>  $requestParticipants  Mitwirkende nach Kategorie.
+     * @param  array<int, array<string, mixed>>  $ministries  Zusätzliche Dienste.
+     * @return array<string, mixed> Synchronisierte Mitwirkende.
+     */
+    public function associateParticipantsFromInput(array $requestParticipants, array $ministries = [])
+    {
         $participants = [];
-        /** @var array<string, array<int, int|string>> $requestParticipants */
-        $requestParticipants = $request->input('participants') ?: [];
         foreach ($requestParticipants as $category => $participantList) {
-            /** @var array<int, int|string> $participantList */
             foreach ($participantList as $participant) {
                 if ($participant !== 0 && $participant !== '0' && $participant !== '') {
-                    $participant = User::createIfNotExists($participant);
-                    $participants[$category][$participant]['category'] = $category;
+                    $resolved = User::createIfNotExists($participant);
+                    $participants[(string) $category][$resolved]['category'] = (string) $category;
                 }
             }
         }
 
-        /** @var array<int, array{people?: array<int, int|string>, description: string}> $ministries */
-        $ministries = $request->input('ministries') ?: [];
         foreach ($ministries as $ministry) {
-            if (isset($ministry['people'])) {
-                foreach ($ministry['people'] as $participant) {
-                    if ($participant !== 0 && $participant !== '0' && $participant !== '') {
-                        $participant = User::createIfNotExists($participant);
-                        $participants[$ministry['description']][$participant]['category'] = $ministry['description'];
-                    }
+            if (! isset($ministry['people']) || ! is_array($ministry['people'])) {
+                continue;
+            }
+            $description = isset($ministry['description']) && is_scalar($ministry['description'])
+                ? (string) $ministry['description'] : '';
+            foreach ($ministry['people'] as $participant) {
+                if ((is_int($participant) || is_string($participant))
+                    && $participant !== 0 && $participant !== '0' && $participant !== '') {
+                    $resolved = User::createIfNotExists($participant);
+                    $participants[$description][$resolved]['category'] = $description;
                 }
             }
         }
@@ -1782,28 +1798,46 @@ class Service extends Model implements HasDAVCalendarItems
     public function setAdConfigFromRequest(Request $request)
     {
         if ($request->has('ad_configs')) {
-            /** @var User $user */
+            /** @var array<int|string, array{offset?: int|string|null, ad_text?: string|null}> $adConfigs */
+            $adConfigs = is_array($request->input('ad_configs')) ? $request->input('ad_configs') : [];
             $user = $request->user();
-            foreach ($this->AdConfigs as $adConfig) {
-                /** @var DeletesAdConfigs $deleter */
-                $deleter = app(AdConfig::getContractName('delete'));
-                $deleter->delete($user, $adConfig);
+            if ($user instanceof User) {
+                $this->syncAdConfigsFromData($user, $adConfigs);
             }
-            /** @var array{ad_configs?: array<int|string, array{offset?: int|null, ad_text?: string}>} $data */
-            $data = $request->validate([
-                'ad_configs.*.offset' => 'nullable|int|min:0',
-                'ad_configs.*.ad_text' => 'nullable|string',
-            ]);
-            $adConfigs = $data['ad_configs'] ?? [];
-            foreach (($this->city?->getActiveAdChannels() ?? []) as $key => $channel) {
-                if (isset($adConfigs[$key]) && (($adConfigs[$key]['offset'] ?? 0) > 0)) {
+        }
+    }
+
+    /**
+     * Synchronisiert Werbekonfigurationen aus HTTP-unabhängigen Daten.
+     *
+     * @param  array<int|string, array{offset?: int|string|null, ad_text?: string|null}>  $adConfigs  Werte nach Kanal.
+     *
+     * @throws ValidationException
+     */
+    public function syncAdConfigsFromData(User $user, array $adConfigs): void
+    {
+        foreach ($this->AdConfigs as $adConfig) {
+            /** @var DeletesAdConfigs $deleter */
+            $deleter = app(AdConfig::getContractName('delete'));
+            $deleter->delete($user, $adConfig);
+        }
+        /** @var array{ad_configs?: array<int|string, array{offset?: int|null, ad_text?: string|null}>} $data */
+        $data = validator(['ad_configs' => $adConfigs], [
+            'ad_configs.*.offset' => 'nullable|int|min:0',
+            'ad_configs.*.ad_text' => 'nullable|string',
+        ])->validate();
+        $validated = $data['ad_configs'] ?? [];
+        foreach (($this->city?->getActiveAdChannels() ?? []) as $key => $channel) {
+            if (isset($validated[$key])) {
+                $offset = (int) ($validated[$key]['offset'] ?? 0);
+                if ($offset > 0) {
                     /** @var CreatesAdConfigs $creator */
                     $creator = app(AdConfig::getContractName('create'));
                     $creator->create($user, $this, [
                         'service_id' => $this->id,
                         'slug' => $key,
-                        'offset' => $adConfigs[$key]['offset'],
-                        'ad_text' => $adConfigs[$key]['ad_text'] ?? '',
+                        'offset' => $offset,
+                        'ad_text' => $validated[$key]['ad_text'] ?? '',
                     ]);
                 }
             }
@@ -2402,13 +2436,29 @@ class Service extends Model implements HasDAVCalendarItems
         if (! is_array($cityIds)) {
             return;
         }
-        $userCityIds = Auth::user()?->cities->pluck('id') ?? collect();
+        $actor = Auth::user();
+        if (! $actor instanceof User) {
+            return;
+        }
+        /** @var list<int|string> $relatedCities */
+        $relatedCities = array_values(array_filter($cityIds, static fn (mixed $value): bool => is_int($value) || is_string($value)));
+        $this->syncRelatedCitiesFromIds($relatedCities, $actor);
+    }
+
+    /**
+     * Synchronisiert zusätzliche Gemeinden und bewahrt bestehende Zuordnungen außerhalb der eigenen Verwaltung.
+     *
+     * @param  list<int|string>  $cityIds  Gewünschte Gemeinde-IDs.
+     * @param  User  $actor  Handelnder Benutzer.
+     */
+    public function syncRelatedCitiesFromIds(array $cityIds, User $actor): void
+    {
+        $userCityIds = $actor->cities->pluck('id');
         $existing = $this->relatedCities->pluck('id');
         $result = $existing->filter(function (mixed $item) use ($cityIds, $userCityIds) {
             if (! $userCityIds->contains($item)) {
                 return true;
             }
-            // Stadt-IDs aus dem Request können je nach Client als Integer oder als String ankommen.
             $cityIdStrings = array_map(static fn (mixed $value): string => is_scalar($value) ? (string) $value : '', $cityIds);
             if (is_scalar($item) && in_array((string) $item, $cityIdStrings, true)) {
                 return true;

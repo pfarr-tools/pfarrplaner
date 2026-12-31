@@ -92,9 +92,23 @@ Die Verantwortlichkeiten der wichtigsten Bausteine:
 | Model | Persistenz, Beziehungen, daran gebundene Fachlogik | Views, Reports, Dokumente |
 | Report / Document | Aufbereitung und Ausgabe für den Benutzer | Schreibzugriff auf Fachdaten |
 
-Eine eigene DTO-Schicht existiert derzeit nicht. Anwendungsfälle arbeiten mit
-Arrays, Eloquent-Modellen und expliziten Werttypen; die Typisierung erfolgt
-nach Möglichkeit über PHPDoc und `tsconfig.json` im Frontend.
+Für neue Anwendungsfälle werden HTTP-unabhängige Aktionen mit typisierten
+Eingabeobjekten verwendet. Die Pilotimplementierung
+`App\Actions\Service\UpdateService` nimmt einen expliziten `User`-Akteur, das
+Zielmodell und `UpdateServiceData` entgegen, autorisiert über Policies,
+validiert Beziehungsdaten und führt die Änderung transaktional aus. Sie kennt
+weder Request noch Redirect und wird von Web- und API-Controller gemeinsam
+genutzt; HTTP-spezifische Aufgaben wie Dateiuploads, Weiterleitungen und
+Statuscodes bleiben in den Controllern. `UpdateServiceResult` beschreibt das
+fachliche Ergebnis.
+
+Die älteren CRUD-Aktionen unter `app/Actions/*` bleiben im Bestand und werden
+schrittweise migriert. Sie enthalten bereits die Fachlogik, tragen aber noch
+die Präsentationsmethode `redirectTo()` und Erfolgsmeldungen. Neue Aktionen
+sollen ohne diese HTTP-Bestandteile auskommen; bestehende Controller- und
+API-Verträge werden dabei nicht ohne Migrationsplan gebrochen. Die
+Rückgabe- und Eingaberückmeldungen werden weiterhin über PHPDoc, DTOs und
+`tsconfig.json` typisiert.
 
 Die ersten beiden Grenzen werden durch `./planer dev architecture:check`
 automatisiert in der isolierten Testumgebung geprüft. Der Test scannt explizite

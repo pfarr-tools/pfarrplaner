@@ -37,8 +37,9 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Actions\Service\UpdateService as UpdateServiceAction;
+use App\Actions\Service\UpdateServiceData;
 use App\Events\ServiceRealtimeChanged;
-use App\Events\ServiceUpdated;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\ServiceRequest;
 use App\Http\Resources\Calendar\CalendarServicesCollectionResource;
@@ -46,7 +47,6 @@ use App\Models\Calendar\Day;
 use App\Models\People\User;
 use App\Models\Places\City;
 use App\Models\Service;
-use App\Models\ServiceGroup;
 use App\Services\LiturgyService;
 use App\Services\RoleService;
 use App\Traits\HandlesAttachmentsTrait;
@@ -160,37 +160,48 @@ class ServiceController extends Controller
      * @param  Service  $service  Service model
      * @return JsonResponse Response with new service data
      */
-    public function update(ServiceRequest $request, Service $service)
+    public function update(ServiceRequest $request, Service $service, UpdateServiceAction $updateService)
     {
-        $service->trackChanges();
-        $originalParticipants = $service->participants;
-        $service->update($request->validated());
-        if ($request->has('participants')) {
-            $service->associateParticipants($request, $service);
-            $service->checkIfPredicantNeeded();
-        }
+        $actor = $request->user();
+        abort_unless($actor instanceof User, 403);
 
-        if ($request->has('tags')) {
-            /** @var array<int|string>|int|string|null $tags */
-            $tags = $request->input('tags');
-            $service->tags()->sync($tags ?: []);
-        }
+        $data = UpdateServiceData::fromArray($request->validated(), [
+            'participants' => $request->has('participants') && is_array($request->input('participants'))
+                ? $request->input('participants') : null,
+            'ministries' => $request->has('ministries') && is_array($request->input('ministries'))
+                ? $request->input('ministries') : null,
+            'tags' => $request->has('tags') ? $this->idList($request->input('tags')) : null,
+            'serviceGroups' => $request->has('serviceGroups') ? $this->idList($request->input('serviceGroups')) : null,
+            'relatedCities' => is_array($request->input('related_cities'))
+                ? $this->idList($request->input('related_cities')) : null,
+            'adConfigs' => $request->has('ad_configs') && is_array($request->input('ad_configs'))
+                ? $request->input('ad_configs') : ($request->has('ad_configs') ? [] : null),
+        ]);
+        $result = $updateService->update($actor, $service, $data);
+        $service = $result->service;
 
-        if ($request->has('serviceGroups')) {
-            /** @var list<int|string> $serviceGroups */
-            $serviceGroups = $request->input('serviceGroups') ?: [];
-            $service->serviceGroups()->sync(ServiceGroup::createIfMissing($serviceGroups));
-        }
         $this->handleAttachments($request, $service);
-
-        if ($service->isChanged()) {
-            $service->storeDiff();
-            event(new ServiceUpdated($service, $originalParticipants));
-        } elseif ($request->has('participants')) {
-            ServiceRealtimeChanged::dispatch('updated', $service);
-        }
+        $service->refresh();
 
         return response()->json(compact('service'));
+    }
+
+    /**
+     * Filtert eine gemischte Eingabeliste auf numerische IDs.
+     *
+     * @param  mixed  $value  Rohe Eingabe.
+     * @return list<int|string>
+     */
+    private function idList(mixed $value): array
+    {
+        if (! is_array($value)) {
+            return [];
+        }
+
+        return array_values(array_filter(
+            $value,
+            static fn (mixed $item): bool => (is_int($item) || is_string($item)) && is_numeric($item),
+        ));
     }
 
     /**
