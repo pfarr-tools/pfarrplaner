@@ -18,6 +18,9 @@ namespace App\Calendar\Data;
  */
 final readonly class CalendarFeedData
 {
+    /**
+     * Erstellt die gerenderte Ausgabe mit Inhalt, ETag und Content-Type.
+     */
     public function __construct(
         public string $content,
         public string $etag,

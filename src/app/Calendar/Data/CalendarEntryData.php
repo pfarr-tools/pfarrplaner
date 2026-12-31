@@ -251,6 +251,9 @@ final readonly class CalendarEntryData
         return array_values(array_unique($ids, SORT_REGULAR));
     }
 
+    /**
+     * Normalisiert einen skalaren Bezeichner.
+     */
     private static function idValue(mixed $value): int|string
     {
         if (is_int($value)) {
@@ -278,6 +281,9 @@ final readonly class CalendarEntryData
         return array_values(array_map(static fn (string $id): int|string => is_numeric($id) ? (int) $id : $id, $normalized));
     }
 
+    /**
+     * Konvertiert einen skalaren Wert in Text.
+     */
     private static function stringValue(mixed $value): string
     {
         if (! is_scalar($value)) {
@@ -287,6 +293,9 @@ final readonly class CalendarEntryData
         return (string) $value;
     }
 
+    /**
+     * Normalisiert einen Datumswert als UTC-Zeitpunkt.
+     */
     private static function dateValue(mixed $value): CarbonImmutable
     {
         if ($value instanceof CarbonInterface) {

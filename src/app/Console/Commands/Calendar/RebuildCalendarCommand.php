@@ -25,6 +25,9 @@ class RebuildCalendarCommand extends Command
 
     protected $description = 'Baut das Calendar Read Model aus den fachlichen Quellen neu auf';
 
+    /**
+     * Führt den vollständigen oder selektiven Neuaufbau aus.
+     */
     public function handle(CalendarProjectionService $projection): int
     {
         $typeOption = $this->option('type');

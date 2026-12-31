@@ -56,6 +56,9 @@ final readonly class CalendarQuery
         }
     }
 
+    /**
+     * Erstellt eine offene Zeitraumabfrage.
+     */
     public static function forRange(CarbonInterface $start, CarbonInterface $end): self
     {
         return new self(

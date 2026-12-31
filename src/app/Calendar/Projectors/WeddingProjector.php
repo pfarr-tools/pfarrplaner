@@ -28,6 +28,9 @@ class WeddingProjector implements CalendarProjector
 {
     use ReadsModelText;
 
+    /**
+     * Liefert den stabilen Quellalias des Projectors.
+     */
     public function sourceType(): string
     {
         return 'wedding';
@@ -121,6 +124,9 @@ class WeddingProjector implements CalendarProjector
         return $entries;
     }
 
+    /**
+     * Baut die Kontaktbeschreibung für Trautermine.
+     */
     private function description(Wedding $wedding): string
     {
         $contact = trim(

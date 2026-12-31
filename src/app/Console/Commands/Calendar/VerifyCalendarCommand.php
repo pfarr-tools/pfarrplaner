@@ -25,6 +25,9 @@ class VerifyCalendarCommand extends Command
 
     protected $description = 'Prüft das Calendar Read Model auf Drift gegenüber den fachlichen Quellen';
 
+    /**
+     * Prüft auf Drift und setzt den passenden Exit-Code.
+     */
     public function handle(CalendarProjectionService $projection): int
     {
         $typeOption = $this->option('type');

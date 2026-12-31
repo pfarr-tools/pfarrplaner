@@ -30,6 +30,9 @@ class ServiceProjector implements CalendarProjector
 {
     use ReadsModelText;
 
+    /**
+     * Liefert den stabilen Quellalias des Projectors.
+     */
     public function sourceType(): string
     {
         return 'service';
@@ -78,6 +81,9 @@ class ServiceProjector implements CalendarProjector
         return $entry === null ? [] : [$entry];
     }
 
+    /**
+     * Übersetzt einen Gottesdienst in einen Kalendereintrag.
+     */
     private function projectModel(Service $service): ?CalendarEntryData
     {
         $date = $service->date;

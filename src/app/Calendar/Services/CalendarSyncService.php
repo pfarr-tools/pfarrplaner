@@ -25,6 +25,9 @@ use Illuminate\Support\Str;
  */
 class CalendarSyncService
 {
+    /**
+     * Liefert die aktuelle höchste Änderungssequenz.
+     */
     public function currentSequence(): int
     {
         /** @var int|string|null $max */

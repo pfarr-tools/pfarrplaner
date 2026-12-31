@@ -55,6 +55,9 @@ class CalendarDefinition extends AbstractModel
         'filters' => 'array',
     ];
 
+    /**
+     * Ergänzt UUID und eindeutigen Slug beim Anlegen.
+     */
     protected static function booted(): void
     {
         static::creating(function (CalendarDefinition $definition): void {
@@ -67,6 +70,9 @@ class CalendarDefinition extends AbstractModel
         });
     }
 
+    /**
+     * Liefert den Titel als Anzeigenamen.
+     */
     public function getLabelAttribute(): string
     {
         return $this->title;

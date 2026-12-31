@@ -28,6 +28,9 @@ class FuneralProjector implements CalendarProjector
 {
     use ReadsModelText;
 
+    /**
+     * Liefert den stabilen Quellalias des Projectors.
+     */
     public function sourceType(): string
     {
         return 'funeral';
@@ -120,6 +123,9 @@ class FuneralProjector implements CalendarProjector
         return $entries;
     }
 
+    /**
+     * Baut die Beschreibung für Bestattungstermine.
+     */
     private function description(Funeral $funeral): string
     {
         return trim($this->text($funeral->type).' Kontakt: '.$this->text($funeral->relative_contact_data));

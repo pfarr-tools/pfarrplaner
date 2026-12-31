@@ -33,6 +33,9 @@ final readonly class CalendarAccessContext
         public array $roles = [],
     ) {}
 
+    /**
+     * Erzeugt den Zugriffskontext eines nicht angemeldeten Gasts.
+     */
     public static function guest(): self
     {
         return new self;

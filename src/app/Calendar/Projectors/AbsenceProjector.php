@@ -28,6 +28,9 @@ class AbsenceProjector implements CalendarProjector
 {
     use ReadsModelText;
 
+    /**
+     * Liefert den stabilen Quellalias des Projectors.
+     */
     public function sourceType(): string
     {
         return 'absence';
@@ -64,6 +67,9 @@ class AbsenceProjector implements CalendarProjector
         return $entry === null ? [] : [$entry];
     }
 
+    /**
+     * Übersetzt eine Abwesenheit in einen ganztägigen Kalendereintrag.
+     */
     private function projectModel(Absence $absence): ?CalendarEntryData
     {
         $from = CarbonImmutable::instance($absence->from)->setTimezone('Europe/Berlin')->startOfDay();

@@ -23,6 +23,9 @@ use Illuminate\Database\Eloquent\Relations\Pivot;
  */
 class CalendarPresentationService
 {
+    /**
+     * Injiziert den Autorisierungsservice für die Sichtbarkeitsprüfung.
+     */
     public function __construct(private readonly CalendarAccessService $access) {}
 
     /**

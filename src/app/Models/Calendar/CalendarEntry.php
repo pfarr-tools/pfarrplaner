@@ -110,6 +110,9 @@ class CalendarEntry extends AbstractModel
         'revision' => 1,
     ];
 
+    /**
+     * Ergänzt eine stabile UUID beim Anlegen.
+     */
     protected static function booted(): void
     {
         static::creating(function (CalendarEntry $entry): void {

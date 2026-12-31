@@ -22,6 +22,9 @@ use App\Models\Calendar\CalendarEntry;
  */
 class IcsFeedService
 {
+    /**
+     * Injiziert den zentralen iCalendar-Serializer.
+     */
     public function __construct(private readonly ICalendarSerializer $serializer) {}
 
     /**

@@ -28,6 +28,9 @@ class BaptismProjector implements CalendarProjector
 {
     use ReadsModelText;
 
+    /**
+     * Liefert den stabilen Quellalias des Projectors.
+     */
     public function sourceType(): string
     {
         return 'baptism';
@@ -120,6 +123,9 @@ class BaptismProjector implements CalendarProjector
         return $entries;
     }
 
+    /**
+     * Baut die Kontaktbeschreibung für Tauftermine.
+     */
     private function description(Baptism $baptism): string
     {
         $contact = trim(implode(' ', [

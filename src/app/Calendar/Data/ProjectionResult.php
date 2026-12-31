@@ -18,6 +18,9 @@ namespace App\Calendar\Data;
  */
 final readonly class ProjectionResult
 {
+    /**
+     * Speichert die Zähler eines Projektionslaufs.
+     */
     public function __construct(
         public int $inserted = 0,
         public int $updated = 0,

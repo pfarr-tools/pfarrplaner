@@ -78,6 +78,9 @@ class ICalendarSerializer
         return '"'.sha1($serialized).'"';
     }
 
+    /**
+     * Erstellt einen leeren VCALENDAR-Container mit Pfarrplaner-Metadaten.
+     */
     private function newCalendar(): VCalendar
     {
         $calendar = new VCalendar([
@@ -91,6 +94,9 @@ class ICalendarSerializer
         return $calendar;
     }
 
+    /**
+     * Fügt ein VEVENT mit stabiler Identität und iCalendar-Eigenschaften hinzu.
+     */
     private function addEvent(
         VCalendar $calendar,
         CalendarEntryData $data,
@@ -138,6 +144,9 @@ class ICalendarSerializer
         }
     }
 
+    /**
+     * Setzt eine Eigenschaft und entfernt eine vorhandene Instanz.
+     */
     private function setProperty(VEvent $event, string $name, string|int $value): void
     {
         $event->remove($name);

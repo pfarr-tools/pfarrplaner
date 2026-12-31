@@ -25,6 +25,9 @@ class PruneCalendarSyncCommand extends Command
 
     protected $description = 'Bereinigt alte Kalender-Änderungshistorie und Sync-Tokens';
 
+    /**
+     * Entfernt alte Änderungshistorie und abgelaufene Tokens.
+     */
     public function handle(CalendarSyncService $sync): int
     {
         $daysOption = $this->option('days');

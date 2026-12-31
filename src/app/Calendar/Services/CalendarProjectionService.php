@@ -280,6 +280,9 @@ class CalendarProjectionService
         return new ProjectionResult(deleted: $deleted);
     }
 
+    /**
+     * Stellt sicher, dass ein Eintrag zum erwarteten Quellalias gehört.
+     */
     private function assertEntryMatchesType(CalendarEntryData $entry, string $sourceType): void
     {
         if ($entry->sourceType !== $sourceType) {
@@ -320,6 +323,9 @@ class CalendarProjectionService
         $entry->tags()->sync($data->tagIds);
     }
 
+    /**
+     * Normalisiert den Quellschlüssel für den Abgleich.
+     */
     private function entryKey(string $sourceKey): string
     {
         return $sourceKey;

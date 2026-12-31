@@ -26,6 +26,9 @@ use Illuminate\Database\Eloquent\Collection;
  */
 class CalendarQueryService
 {
+    /**
+     * Injiziert den Autorisierungsservice für Kalenderabfragen.
+     */
     public function __construct(private readonly CalendarAccessService $access) {}
 
     /**

@@ -21,26 +21,41 @@ use App\Models\People\User;
  */
 class CalendarDefinitionPolicy
 {
+    /**
+     * Erlaubt das Anlegen eigener Kalenderdefinitionen.
+     */
     public function create(User $user): bool
     {
         return true;
     }
 
+    /**
+     * Erlaubt das Lesen eigener Kalenderdefinitionen.
+     */
     public function view(User $user, CalendarDefinition $definition): bool
     {
         return $this->owns($user, $definition);
     }
 
+    /**
+     * Erlaubt das Ändern eigener Kalenderdefinitionen.
+     */
     public function update(User $user, CalendarDefinition $definition): bool
     {
         return $this->owns($user, $definition);
     }
 
+    /**
+     * Erlaubt das Löschen eigener Kalenderdefinitionen.
+     */
     public function delete(User $user, CalendarDefinition $definition): bool
     {
         return $this->owns($user, $definition);
     }
 
+    /**
+     * Prüft, ob der Benutzer Eigentümer der Definition ist.
+     */
     private function owns(User $user, CalendarDefinition $definition): bool
     {
         $ownerId = $definition->getAttribute('owner_id');

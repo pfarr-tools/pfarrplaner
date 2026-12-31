@@ -223,6 +223,9 @@ class ModuleRegistry
         return ['title' => $title, 'group' => $group, 'icon' => $icon];
     }
 
+    /**
+     * Liefert einen nichtleeren String oder null.
+     */
     private function stringOrNull(mixed $value): ?string
     {
         return is_string($value) && $value !== '' ? $value : null;

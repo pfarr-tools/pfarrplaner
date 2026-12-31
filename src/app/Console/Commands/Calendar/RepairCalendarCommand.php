@@ -25,6 +25,9 @@ class RepairCalendarCommand extends Command
 
     protected $description = 'Repariert Abweichungen im Calendar Read Model';
 
+    /**
+     * Führt die Reparatur von Abweichungen aus.
+     */
     public function handle(CalendarProjectionService $projection): int
     {
         $typeOption = $this->option('type');
