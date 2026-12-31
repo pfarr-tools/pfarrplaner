@@ -9,6 +9,7 @@ Dieses Handbuch beschreibt die technische Seite von Pfarrplaner: Architektur, Ve
 - [Technischer Überblick](ueberblick.md)
 - [Installation und Erstbetrieb mit Docker](installation-docker.md)
 - [Architektur und Domänen](architektur.md)
+- [ADR 001 – Organisationsmodell und historische Zuordnungen](adr/001-organisationsmodell.md)
 - [Dateien und Verzeichnisse](dateien-und-verzeichnisse.md)
 - [Laufzeit, Build und Hintergrundprozesse](laufzeit-und-build.md)
 - [Barrierefreiheits-Prüfliste](barrierefreiheit-pruefliste.md)
