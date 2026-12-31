@@ -151,6 +151,29 @@ erfolgreich zugestellte Nachrichten nach 30 Tagen. Die Zustellung ist auch bei
 einem vorübergehenden Queue-Ausfall wiederaufnehmbar, weil die Nachricht bis
 zur erfolgreichen Verarbeitung in der Datenbank bleibt.
 
+## Langlebige Worker (Octane und Horizon)
+
+Die Anwendung läuft unter Octane/Swoole und verarbeitet Queue-Aufträge über
+Horizon. Prozessweiter Zustand darf deshalb weder Benutzer:innen noch
+Mandanten, Requests oder veraltete Einstellungen festhalten:
+
+- Die Octane-Konfiguration aktiviert die Framework-Listener zum Zurücksetzen
+  von Session, Authentifizierung, Cookies, Request-Binding und temporären
+  Container-Instanzen. `OctaneStateIsolationFeatureTest` und
+  `OctaneUserIsolationFeatureTest` prüfen aufeinanderfolgende Requests
+  verschiedener Benutzer:innen im selben Worker.
+- `OctaneStaticStateAuditTest` inventarisiert jede statische Schreiboperation
+  und verweigert Einträge, die Benutzer- oder Request-Objekte tragen.
+- HTTP-unabhängige Aktionen wie `UpdateService` binden den handelnden Akteur
+  ausschließlich über Parameter und `Gate::forUser()`; sie schreiben weder in
+  `Auth` noch in Request-Singletons. Der Regressionstest
+  `OctaneActionContextIsolationFeatureTest` nutzt dieselbe Aktionsinstanz für
+  berechtigte und unberechtigte Akteure.
+- Queue-Aufträge wie `ProcessOutboxMessage` transportieren nur primitive IDs
+  und laden ihren Zustand frisch aus der Datenbank. Die Outbox-Tabelle ist die
+  dauerhafte Quelle, sodass Worker-Neustarts und Queue-Ausfälle keinen
+  Fortschritt verlieren.
+
 Die ersten beiden Grenzen werden durch `./planer dev architecture:check`
 automatisiert in der isolierten Testumgebung geprüft. Der Test scannt explizite
 PHP-Namespace-Referenzen in `Models/`, `Actions/` und `Services/` und löst
