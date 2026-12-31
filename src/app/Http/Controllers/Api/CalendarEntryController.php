@@ -23,6 +23,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use OpenApi\Attributes as OA;
 use Throwable;
 
 /**
@@ -41,6 +42,28 @@ class CalendarEntryController extends Controller
     /**
      * Query calendar entries for an explicit time range.
      */
+    #[OA\Get(
+        path: '/kalender/eintraege',
+        tags: ['Calendar'],
+        summary: 'Authorized calendar entries for a time range',
+        description: 'Returns calendar read-model entries filtered and authorized for the current user.',
+        security: [['sanctumBearer' => []], ['legacyApiToken' => []]],
+        parameters: [
+            new OA\Parameter(name: 'from', in: 'query', required: true, schema: new OA\Schema(type: 'string', format: 'date-time')),
+            new OA\Parameter(name: 'to', in: 'query', required: true, schema: new OA\Schema(type: 'string', format: 'date-time')),
+            new OA\Parameter(name: 'types', in: 'query', required: false, schema: new OA\Schema(type: 'string')),
+            new OA\Parameter(name: 'source_types', in: 'query', required: false, schema: new OA\Schema(type: 'string')),
+            new OA\Parameter(name: 'city_ids', in: 'query', required: false, schema: new OA\Schema(type: 'string')),
+            new OA\Parameter(name: 'user_ids', in: 'query', required: false, schema: new OA\Schema(type: 'string')),
+            new OA\Parameter(name: 'tag_ids', in: 'query', required: false, schema: new OA\Schema(type: 'string')),
+            new OA\Parameter(name: 'busy', in: 'query', required: false, schema: new OA\Schema(type: 'boolean')),
+        ],
+        responses: [
+            new OA\Response(response: 200, description: 'Authorized calendar entries', content: new OA\JsonContent(properties: [new OA\Property(property: 'data', type: 'array', items: new OA\Items(type: 'object'))])),
+            new OA\Response(response: 401, description: 'Unauthenticated'),
+            new OA\Response(response: 422, description: 'Invalid query or range too large'),
+        ],
+    )]
     public function index(
         Request $request,
         CalendarAccessService $access,
