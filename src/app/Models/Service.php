@@ -40,6 +40,7 @@ use App\Integrations\KonfiApp\KonfiAppIntegration;
 use App\Models\Ads\AdConfig;
 use App\Models\Calendar\Day;
 use App\Models\Calendar\Occurence;
+use App\Models\Calendar\ServiceRecurrenceException;
 use App\Models\Liturgy\Block;
 use App\Models\People\User;
 use App\Models\Places\City;
@@ -154,6 +155,8 @@ class Service extends Model implements HasDAVCalendarItems
         'registration_online_end' => 'datetime',
         'alt_liturgy_date' => 'datetime',
         'end' => 'datetime',
+        'exclude_school_holidays' => 'boolean',
+        'exclude_public_holidays' => 'boolean',
         'offering_denominations' => 'array',
     ];
 
@@ -222,6 +225,9 @@ class Service extends Model implements HasDAVCalendarItems
         'event_class',
         'end',
         'rrule',
+        'exclude_school_holidays',
+        'school_holiday_state',
+        'exclude_public_holidays',
         'is_allday',
         'alt_proprium',
         'ad_text',
@@ -2203,6 +2209,16 @@ class Service extends Model implements HasDAVCalendarItems
     public function ministryParticipants($ministry)
     {
         return $this->belongsToMany(User::class)->wherePivot('category', $ministry)->withTimestamps();
+    }
+
+    /**
+     * Liefert dauerhafte individuelle Ausnahmen der Terminserie.
+     *
+     * @return HasMany<ServiceRecurrenceException, $this>
+     */
+    public function recurrenceExceptions(): HasMany
+    {
+        return $this->hasMany(ServiceRecurrenceException::class);
     }
 
     /**

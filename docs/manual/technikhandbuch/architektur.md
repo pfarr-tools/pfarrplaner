@@ -190,6 +190,32 @@ berechtigungsabhängige Abfrage- und Darstellungsschicht. Änderungen an Pivots
 bei der Reprojektion eine Revisionserhöhung aus. Die Projectors sind frei von
 HTTP-, Request- und `Auth`-Abhängigkeiten und damit Octane-tauglich.
 
+### Terminserien, Ausnahmen und Schulferien
+
+`RecurrenceService` expandiert `Service::rrule` über die bestehende
+Recurr-Infrastruktur zu konkreten Vorkommen mit stabiler `recurrenceId`
+(`Ymd\THis` der ursprünglichen lokalen Startzeit), DST-fester lokaler
+Wanduhrzeit und Dauer. Individuelle Absagen, Verschiebungen, Eigenschafts-
+Überschreibungen und explizite Zusatztermine werden dauerhaft in
+`service_recurrence_exceptions` gespeichert; eine Verschiebung behält die
+ursprüngliche `recurrenceId`, ein ausdrücklich hinzugefügter Termin bleibt auch
+innerhalb der Ferien erhalten, eine Absage wird durch Neuprojektion nicht
+wiederhergestellt.
+
+Ferien- und Feiertagsdaten liegen lokal in `school_holiday_periods`,
+`public_holidays` und `calendar_holiday_coverages` und werden ausschließlich
+über `SchoolHolidayProvider`/`LocalSchoolHolidayProvider` gelesen – zur
+Abfragezeit findet kein externer API-Aufruf statt. Jede Serie kann
+`exclude_school_holidays`, `exclude_public_holidays` und ein Bundesland
+konfigurieren (Default aus `calendar.vacation_state`). Ferienzeiträume gelten
+inklusive erstem und letztem Ferientag und schließen mehrtägige Vorkommen bei
+Überschneidung aus. Fehlt ein Abdeckungsnachweis für ein Bundesland/Jahr,
+liefert die Expansion eine Warnung (`completeCoverage=false`) und behandelt den
+Tag nicht fälschlich als bestätigten Nicht-Ferientag. Tests in
+`tests/Feature/RecurrenceServiceFeatureTest.php` decken wöchentliche Serien,
+Ferienausschluss, explizite Zusatz-/Absage-/Verschiebungsausnahmen, fehlende
+Abdeckung, gesetzliche Feiertage und DST ab.
+
 ### Einheitliche, autorisierte Abfrage
 
 `CalendarQueryService` ist die einzige Leseschicht für Webkalender, Exporte
