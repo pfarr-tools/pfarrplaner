@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [2026.26.4](https://github.com/pfarr-tools/pfarrplaner/compare/v2026.26.3...v2026.26.4) (2026-12-31)
+
+
+### Bug Fixes
+
+* **caldav:** Kalenderobjekte pro Request zwischenspeichern. ([0008587](https://github.com/pfarr-tools/pfarrplaner/commit/0008587a6973978eb5ef1c24443170a8760d5c0d)), closes [#457](https://github.com/pfarr-tools/pfarrplaner/issues/457)
+* **deps:** Sicherheitslücken in Composer- und npm-Paketen schließen. ([17715f6](https://github.com/pfarr-tools/pfarrplaner/commit/17715f6be36da2bf538aa6559babefea44a0ee95))
+
 ### [2026.26.3](https://github.com/pfarr-tools/pfarrplaner/compare/v2026.26.2...v2026.26.3) (2026-12-30)
 
 
