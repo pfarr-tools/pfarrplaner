@@ -121,7 +121,7 @@ class CalendarSourceProjectorsFeatureTest extends TestCase
         ]);
 
         $second = $projection->projectAll();
-        self::assertSame(0, $second->totalChanges());
+        self::assertFalse($second->hasChanges());
     }
 
     public function test_relation_change_in_service_triggers_reprojection(): void

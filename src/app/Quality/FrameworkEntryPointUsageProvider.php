@@ -20,6 +20,9 @@ final class FrameworkEntryPointUsageProvider extends ReflectionBasedMemberUsageP
     /** @var list<string> Namespaces with framework-driven method calls. */
     private const ENTRY_NAMESPACES = [
         'App\\Architecture\\',
+        'App\\Calendar\\Projectors\\',
+        'App\\Calendar\\Services\\',
+        'App\\Calendar\\Support\\',
         'App\\Actions\\',
         'App\\Attachments\\',
         'App\\Calendars\\',

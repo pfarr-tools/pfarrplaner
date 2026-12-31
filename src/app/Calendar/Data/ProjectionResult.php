@@ -45,12 +45,4 @@ final readonly class ProjectionResult
     {
         return $this->inserted + $this->updated + $this->deleted > 0;
     }
-
-    /**
-     * Gesamtzahl der Änderungen.
-     */
-    public function totalChanges(): int
-    {
-        return $this->inserted + $this->updated + $this->deleted;
-    }
 }

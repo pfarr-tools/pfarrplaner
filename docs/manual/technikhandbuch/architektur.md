@@ -160,6 +160,25 @@ berechtigungsabhängige Abfrage- und Darstellungsschicht. Änderungen an Pivots
 bei der Reprojektion eine Revisionserhöhung aus. Die Projectors sind frei von
 HTTP-, Request- und `Auth`-Abhängigkeiten und damit Octane-tauglich.
 
+### Einheitliche, autorisierte Abfrage
+
+`CalendarQueryService` ist die einzige Leseschicht für Webkalender, Exporte
+und künftige APIs. `CalendarQuery` beschreibt Zeitraum, Typen, Quelltypen,
+Gemeinden, Personen/Rollen, Tags, Status, Belegt-Status und Sichtbarkeit als
+typisierte Filter; die Überlappung verwendet `starts_at < ende` und
+`ends_at > beginn` auf UTC-Zeitpunkten und damit auch korrekte Ganztags- und
+DST-Grenzen.
+
+`CalendarAccessService` erzeugt aus einem Benutzer oder Gast einen
+`CalendarAccessContext`. Öffentliche Einträge sind für alle sichtbar, interne
+nur für angemeldete Benutzer mit passender Gemeinde (oder ohne Gemeindebezug),
+private/vertrauliche nur für Administrator:innen oder direkt Beteiligte. Die
+gleiche Prüfung greift bei Filterabfragen und direktem UID-Zugriff; Filter
+können die Autorisierung niemals erweitern. `CalendarPresentationService`
+liefert die Darstellung und blendet Metadaten sowie Beteiligte für Gäste aus.
+Tests in `tests/Feature/CalendarQueryServiceFeatureTest.php` decken Rollen,
+Mandantengrenzen, IDOR/Direktzugriff, Filter, Grenzfälle und Darstellung ab.
+
 Rückwärtsabhängigkeiten sind unzulässig: Models und Actions nicht zu `Http/`,
 `Reports/`, `Documents/`, `UI/` oder den Startseitenmodulen; Services nicht zu
 `Http/Controllers/`.

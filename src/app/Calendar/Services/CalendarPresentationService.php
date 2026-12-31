@@ -1,0 +1,75 @@
+<?php
+
+/*
+ * Pfarrplaner
+ *
+ * @package Pfarrplaner
+ * @author Christoph Fischer <chris@toph.de>
+ * @copyright (c) Christoph Fischer, https://christoph-fischer.org
+ * @license https://www.gnu.org/licenses/gpl-3.0.txt GPL 3.0 or later
+ * @link https://github.com/pfarr-tools/pfarrplaner
+ * @version git: $Id$
+ */
+
+namespace App\Calendar\Services;
+
+use App\Calendar\Data\CalendarAccessContext;
+use App\Models\Calendar\CalendarEntry;
+use App\Models\People\User;
+use Illuminate\Database\Eloquent\Relations\Pivot;
+
+/**
+ * Bereitet autorisierte Kalendereinträge für öffentliche und interne Ausgaben auf.
+ */
+class CalendarPresentationService
+{
+    public function __construct(private readonly CalendarAccessService $access) {}
+
+    /**
+     * Liefert die Darstellung eines Eintrags im angegebenen Zugriffskontext.
+     *
+     * @return array<string, mixed>
+     */
+    public function present(CalendarEntry $entry, CalendarAccessContext $context): array
+    {
+        if (! $this->access->canView($entry, $context)) {
+            return [];
+        }
+        $entry->loadMissing(['users', 'cities', 'locations', 'tags']);
+        $presentation = [
+            'id' => $entry->id,
+            'uuid' => $entry->uuid,
+            'type' => $entry->type,
+            'title' => $entry->title,
+            'description' => $entry->description ?? '',
+            'location' => $entry->location ?? '',
+            'starts_at' => $entry->starts_at->copy()->utc()->toIso8601String(),
+            'ends_at' => $entry->ends_at->copy()->utc()->toIso8601String(),
+            'all_day' => $entry->all_day,
+            'timezone' => $entry->timezone,
+            'status' => $entry->status->value,
+            'busy' => $entry->busy,
+            'visibility' => $entry->visibility->value,
+            'categories' => $entry->categories ?? [],
+        ];
+        if (! $context->authenticated) {
+            return $presentation;
+        }
+        $presentation['metadata'] = $entry->metadata ?? [];
+        $presentation['participants'] = $entry->users->map(static function (mixed $user): array {
+            /** @var User $user */
+            $pivot = $user->getRelation('pivot');
+
+            return [
+                'id' => $user->id,
+                'role' => $pivot instanceof Pivot
+                    ? $pivot->getAttribute('role') : 'participant',
+            ];
+        })->values()->all();
+        $presentation['city_ids'] = $entry->cities->pluck('id')->values()->all();
+        $presentation['location_ids'] = $entry->locations->pluck('id')->values()->all();
+        $presentation['tag_ids'] = $entry->tags->pluck('id')->values()->all();
+
+        return $presentation;
+    }
+}

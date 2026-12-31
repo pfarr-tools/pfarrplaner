@@ -49,7 +49,7 @@ class CalendarProjectionServiceFeatureTest extends TestCase
         $originalHash = $row->content_hash;
 
         $second = $service->projectAll('service');
-        self::assertSame(0, $second->totalChanges());
+        self::assertFalse($second->hasChanges());
         self::assertSame(1, $second->unchanged);
         $fresh = $row->fresh();
         self::assertNotNull($fresh);

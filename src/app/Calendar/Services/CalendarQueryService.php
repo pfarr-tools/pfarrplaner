@@ -1,0 +1,165 @@
+<?php
+
+/*
+ * Pfarrplaner
+ *
+ * @package Pfarrplaner
+ * @author Christoph Fischer <chris@toph.de>
+ * @copyright (c) Christoph Fischer, https://christoph-fischer.org
+ * @license https://www.gnu.org/licenses/gpl-3.0.txt GPL 3.0 or later
+ * @link https://github.com/pfarr-tools/pfarrplaner
+ * @version git: $Id$
+ */
+
+namespace App\Calendar\Services;
+
+use App\Calendar\Data\CalendarAccessContext;
+use App\Calendar\Data\CalendarQuery;
+use App\Calendar\Enums\CalendarEntryStatus;
+use App\Calendar\Enums\CalendarEntryVisibility;
+use App\Models\Calendar\CalendarEntry;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
+
+/**
+ * Einheitliche, autorisierte Abfrageschicht für das Calendar Read Model.
+ */
+class CalendarQueryService
+{
+    public function __construct(private readonly CalendarAccessService $access) {}
+
+    /**
+     * Liefert sichtbare Kalendereinträge im angefragten Zeitraum.
+     *
+     * @return Collection<int, CalendarEntry>
+     */
+    public function query(CalendarQuery $query, CalendarAccessContext $context): Collection
+    {
+        $builder = CalendarEntry::query()
+            ->with(['users', 'cities', 'locations', 'tags'])
+            ->where('starts_at', '<', $query->end)
+            ->where('ends_at', '>', $query->start);
+
+        $this->applyAccess($builder, $context);
+        $this->applyFilters($builder, $query);
+
+        return $builder->orderBy('starts_at')->orderBy('id')->get();
+    }
+
+    /**
+     * Liefert einen einzelnen Eintrag nur zurück, wenn er im Kontext sichtbar ist.
+     */
+    public function findByUid(string $uid, CalendarAccessContext $context): ?CalendarEntry
+    {
+        $entry = CalendarEntry::query()
+            ->with(['users', 'cities', 'locations', 'tags'])
+            ->where('uuid', $uid)
+            ->first();
+        if (! $entry instanceof CalendarEntry) {
+            return null;
+        }
+
+        return $this->access->canView($entry, $context) ? $entry : null;
+    }
+
+    /**
+     * Prüft die Sichtbarkeit eines konkreten Eintrags.
+     */
+    public function canView(CalendarEntry $entry, CalendarAccessContext $context): bool
+    {
+        return $this->access->canView($entry, $context);
+    }
+
+    /**
+     * @param  Builder<CalendarEntry>  $builder  Abfrage.
+     */
+    private function applyAccess(Builder $builder, CalendarAccessContext $context): void
+    {
+        if ($context->isAdmin) {
+            return;
+        }
+        $builder->where(function (Builder $accessQuery) use ($context): void {
+            $accessQuery->where('visibility', CalendarEntryVisibility::PUBLIC->value);
+            if ($context->authenticated) {
+                $accessQuery->orWhere(function (Builder $internal) use ($context): void {
+                    $internal->where('visibility', CalendarEntryVisibility::INTERNAL->value)
+                        ->where(function (Builder $cityScope) use ($context): void {
+                            $cityScope->whereDoesntHave('cities');
+                            if ($context->cityIds !== []) {
+                                $cityScope->orWhereHas(
+                                    'cities',
+                                    static function (Builder $city) use ($context): void {
+                                        $city->whereIn('cities.id', $context->cityIds);
+                                    },
+                                );
+                            }
+                        });
+                });
+            }
+            if ($context->userId !== null) {
+                $accessQuery->orWhere(function (Builder $private) use ($context): void {
+                    $private->whereIn('visibility', [
+                        CalendarEntryVisibility::PRIVATE->value,
+                        CalendarEntryVisibility::CONFIDENTIAL->value,
+                    ])->whereHas(
+                        'users',
+                        static function (Builder $user) use ($context): void {
+                            $user->where('users.id', $context->userId);
+                        },
+                    );
+                });
+            }
+        });
+    }
+
+    /**
+     * @param  Builder<CalendarEntry>  $builder  Abfrage.
+     */
+    private function applyFilters(Builder $builder, CalendarQuery $query): void
+    {
+        if ($query->types !== null) {
+            $builder->whereIn('type', $query->types);
+        }
+        if ($query->sourceTypes !== null) {
+            $builder->whereIn('source_type', $query->sourceTypes);
+        }
+        if ($query->statuses !== null) {
+            $builder->whereIn('status', array_map(
+                static fn (CalendarEntryStatus $status): string => $status->value,
+                $query->statuses,
+            ));
+        }
+        if ($query->visibilities !== null) {
+            $builder->whereIn('visibility', array_map(
+                static fn (CalendarEntryVisibility $visibility): string => $visibility->value,
+                $query->visibilities,
+            ));
+        }
+        if ($query->busy !== null) {
+            $builder->where('busy', $query->busy);
+        }
+        if ($query->uid !== null) {
+            $builder->where('uuid', $query->uid);
+        }
+        if ($query->cityIds !== null) {
+            $builder->whereHas('cities', static function (Builder $city) use ($query): void {
+                $city->whereIn('cities.id', $query->cityIds);
+            });
+        }
+        if ($query->tagIds !== null) {
+            $builder->whereHas('tags', static function (Builder $tag) use ($query): void {
+                $tag->whereIn('tags.id', $query->tagIds);
+            });
+        }
+        if ($query->userIds !== null || $query->roles !== null) {
+            $builder->whereHas('users', static function (Builder $user) use ($query): void {
+                if ($query->userIds !== null) {
+                    $user->whereIn('users.id', $query->userIds);
+                }
+                if ($query->roles !== null) {
+                    $user->whereIn('calendar_entry_user.role', $query->roles);
+                }
+            });
+        }
+    }
+}
