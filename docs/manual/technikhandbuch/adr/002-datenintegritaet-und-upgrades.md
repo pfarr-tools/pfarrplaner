@@ -39,7 +39,11 @@
    (Kalender-Pivots kaskadieren; historische Referenzen bleiben erhalten).
 2. **Bestandsanomalien zuerst messen:** Ein Audit-Job/Test listet doppelte
    Pivot-Zeilen und verwaiste Fremdschlüssel; Bereinigungsmigrationen behalten
-   deterministisch die kleinste ID und protokollieren die Anzahl.
+   deterministisch die kleinste ID und protokollieren die Anzahl. Für die
+   zentralen Pivots `city_user`, `parish_user`, `pool_user`, `city_pool` und
+   `calendar_connection_city` ist dies mit
+   `LegacyPivotConstraintService` und einer Vorwärtsmigration umgesetzt;
+   `LegacyPivotUniqueConstraintFeatureTest` prüft Bereinigung und Constraint.
 3. **Neue Constraints nur vorwärtsgerichtet:** Cleanup + Constraint in einer
    neuen Migration, kein Umschreiben alter Migrationen. Bei SQLite wird die
    Tabellen-Rebuild-Fähigkeit von Laravel genutzt und mit Migrationstests
