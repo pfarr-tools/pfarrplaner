@@ -1,5 +1,11 @@
 <?php
 
+use App\Calendar\Projectors\AbsenceProjector;
+use App\Calendar\Projectors\BaptismProjector;
+use App\Calendar\Projectors\FuneralProjector;
+use App\Calendar\Projectors\ServiceProjector;
+use App\Calendar\Projectors\WeddingProjector;
+
 /*
  * Pfarrplaner
  *
@@ -31,5 +37,11 @@
 return [
     'vacation_state' => env('VACATION_STATE', 'BW'),
     'vacation_url' => env('VACATION_URL'),
-    'projectors' => [],
+    'projectors' => [
+        ServiceProjector::class,
+        AbsenceProjector::class,
+        BaptismProjector::class,
+        FuneralProjector::class,
+        WeddingProjector::class,
+    ],
 ];

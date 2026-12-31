@@ -44,6 +44,10 @@ final readonly class CalendarEntryData
      * @param  CalendarEntryVisibility  $visibility  Sichtbarkeitsklasse.
      * @param  list<string>  $categories  Kategorien.
      * @param  array<string, mixed>  $metadata  Normalisierte Zusatzmetadaten.
+     * @param  list<array{id: int|string, role: string}>  $participants  Beteiligte mit Rolle.
+     * @param  list<int|string>  $cityIds  Zugeordnete Gemeinden.
+     * @param  list<int|string>  $locationIds  Zugeordnete Orte.
+     * @param  list<int|string>  $tagIds  Zugeordnete Tags.
      * @param  string|null  $seriesUuid  Stabile Serienkennung.
      * @param  string|null  $recurrenceId  Ursprüngliche Vorkommens-ID.
      * @param  bool  $isException  Ob dieses Vorkommen eine Ausnahme bildet.
@@ -65,6 +69,10 @@ final readonly class CalendarEntryData
         public CalendarEntryVisibility $visibility,
         public array $categories = [],
         public array $metadata = [],
+        public array $participants = [],
+        public array $cityIds = [],
+        public array $locationIds = [],
+        public array $tagIds = [],
         public ?string $seriesUuid = null,
         public ?string $recurrenceId = null,
         public bool $isException = false,
@@ -103,6 +111,20 @@ final readonly class CalendarEntryData
                 $metadata[(string) $key] = $value;
             }
         }
+        $participants = [];
+        $rawParticipants = $data['participants'] ?? [];
+        if (is_array($rawParticipants)) {
+            foreach ($rawParticipants as $participant) {
+                if (! is_array($participant) || ! isset($participant['id']) || ! is_scalar($participant['id'])) {
+                    continue;
+                }
+                $role = $participant['role'] ?? 'participant';
+                $participants[] = [
+                    'id' => self::idValue($participant['id']),
+                    'role' => is_scalar($role) ? (string) $role : 'participant',
+                ];
+            }
+        }
 
         return new self(
             sourceType: self::stringValue($data['source_type'] ?? null),
@@ -121,6 +143,10 @@ final readonly class CalendarEntryData
             visibility: $visibility,
             categories: is_array($categories) ? array_values(array_filter($categories, 'is_string')) : [],
             metadata: $metadata,
+            participants: $participants,
+            cityIds: self::idList($data['city_ids'] ?? []),
+            locationIds: self::idList($data['location_ids'] ?? []),
+            tagIds: self::idList($data['tag_ids'] ?? []),
             seriesUuid: isset($data['series_uuid']) ? self::stringValue($data['series_uuid']) : null,
             recurrenceId: isset($data['recurrence_id']) ? self::stringValue($data['recurrence_id']) : null,
             isException: (bool) ($data['is_exception'] ?? false),
@@ -180,6 +206,10 @@ final readonly class CalendarEntryData
             'visibility' => $this->visibility->value,
             'categories' => $this->categories,
             'metadata' => self::normalize($this->metadata),
+            'participants' => $this->participants,
+            'city_ids' => $this->normalizedIds($this->cityIds),
+            'location_ids' => $this->normalizedIds($this->locationIds),
+            'tag_ids' => $this->normalizedIds($this->tagIds),
             'series_uuid' => $this->seriesUuid,
             'recurrence_id' => $this->recurrenceId,
             'is_exception' => $this->isException,
@@ -201,6 +231,51 @@ final readonly class CalendarEntryData
         }
 
         return array_map(self::normalize(...), $value);
+    }
+
+    /**
+     * @return list<int|string>
+     */
+    private static function idList(mixed $value): array
+    {
+        if (! is_array($value)) {
+            return [];
+        }
+        $ids = [];
+        foreach ($value as $item) {
+            if (is_int($item) || (is_string($item) && $item !== '')) {
+                $ids[] = $item;
+            }
+        }
+
+        return array_values(array_unique($ids, SORT_REGULAR));
+    }
+
+    private static function idValue(mixed $value): int|string
+    {
+        if (is_int($value)) {
+            return $value;
+        }
+        if (is_string($value) && $value !== '') {
+            return $value;
+        }
+        if (is_numeric($value)) {
+            return (int) $value;
+        }
+
+        throw new InvalidArgumentException('ID-Wert erwartet.');
+    }
+
+    /**
+     * @param  list<int|string>  $ids  IDs.
+     * @return list<int|string>
+     */
+    private function normalizedIds(array $ids): array
+    {
+        $normalized = array_map('strval', $ids);
+        sort($normalized);
+
+        return array_values(array_map(static fn (string $id): int|string => is_numeric($id) ? (int) $id : $id, $normalized));
     }
 
     private static function stringValue(mixed $value): string

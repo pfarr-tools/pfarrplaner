@@ -138,6 +138,28 @@ Sollzustand wieder her. Tests in
 Idempotenz, Revision/UUID-Erhalt, Änderungen, Löschungen, Drift und selektiven
 Rebuild ab.
 
+### Bestehende Quellen als Projectors
+
+Die fachlichen Quellen werden über eigene, in `config/calendar.php`
+registrierte Projectors angebunden:
+
+| Projector | Quellalias | Einträge |
+| --- | --- | --- |
+| `ServiceProjector` | `service` | Haupttermin je Gottesdienst/Ereignis mit Personen, Gemeinden, Ort und Tags |
+| `AbsenceProjector` | `absence` | ganztägige private Abwesenheit mit Vertretungsbeteiligung |
+| `BaptismProjector` | `baptism` | Taufgespräch (`prep`) und Jahrestag (`anniv`) |
+| `FuneralProjector` | `funeral` | Trauergespräch (`prep`) und Jahrestag (`anniv`) |
+| `WeddingProjector` | `wedding` | Traugespräch (`prep`) und Jahrestag (`anniv`) |
+
+Haupttermine von Kasualien gehören ausschließlich zum Service-Eintrag;
+Zusatzgespräche und Jahrestage erhalten getrennte `source_key`-Werte und stabile
+Identitäten. Vertrauliche Riten werden als `confidential`, Abwesenheiten als
+`private` klassifiziert; die Auslieferung erfolgt erst über die
+berechtigungsabhängige Abfrage- und Darstellungsschicht. Änderungen an Pivots
+(Teilnehmende, Gemeinden, Orte, Tags) fließen in den Content-Hash ein und lösen
+bei der Reprojektion eine Revisionserhöhung aus. Die Projectors sind frei von
+HTTP-, Request- und `Auth`-Abhängigkeiten und damit Octane-tauglich.
+
 Rückwärtsabhängigkeiten sind unzulässig: Models und Actions nicht zu `Http/`,
 `Reports/`, `Documents/`, `UI/` oder den Startseitenmodulen; Services nicht zu
 `Http/Controllers/`.

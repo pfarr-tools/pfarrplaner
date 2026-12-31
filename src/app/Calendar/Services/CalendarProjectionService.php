@@ -197,6 +197,7 @@ class CalendarProjectionService
                         $entry->applyData($data);
                         $entry->revision = 1;
                         $entry->save();
+                        $this->syncRelations($entry, $data);
                     }
 
                     continue;
@@ -211,6 +212,7 @@ class CalendarProjectionService
                     $row->applyData($data);
                     $row->revision++;
                     $row->save();
+                    $this->syncRelations($row, $data);
                 }
             }
 
@@ -271,6 +273,20 @@ class CalendarProjectionService
         if ($entry->sourceType !== $sourceType) {
             throw new RuntimeException('Projector lieferte Eintrag für fremden Quelltyp '.$entry->sourceType.'.');
         }
+    }
+
+    /**
+     * Synchronisiert die Pivot-Beziehungen eines projizierten Eintrags.
+     */
+    private function syncRelations(CalendarEntry $entry, CalendarEntryData $data): void
+    {
+        $entry->users()->detach();
+        foreach ($data->participants as $participant) {
+            $entry->users()->attach($participant['id'], ['role' => $participant['role']]);
+        }
+        $entry->cities()->sync($data->cityIds);
+        $entry->locations()->sync($data->locationIds);
+        $entry->tags()->sync($data->tagIds);
     }
 
     private function entryKey(string $sourceKey): string
