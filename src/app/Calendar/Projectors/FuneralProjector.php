@@ -43,7 +43,7 @@ class FuneralProjector implements CalendarProjector
     {
         $entries = [];
         /** @var Funeral $funeral */
-        foreach (Funeral::query()->with('service')->get() as $funeral) {
+        foreach (Funeral::query()->with('service.participants')->get() as $funeral) {
             array_push($entries, ...$this->projectModel($funeral));
         }
 
@@ -55,7 +55,7 @@ class FuneralProjector implements CalendarProjector
      */
     public function projectSource(string $sourceId): array
     {
-        $funeral = Funeral::query()->with('service')->find($sourceId);
+        $funeral = Funeral::query()->with('service.participants')->find($sourceId);
 
         return $funeral instanceof Funeral ? $this->projectModel($funeral) : [];
     }
@@ -72,6 +72,13 @@ class FuneralProjector implements CalendarProjector
         $description = $this->description($funeral);
         $cityIds = $service?->city_id !== null ? [$service->city_id] : [];
         $locationIds = $service?->location_id !== null ? [$service->location_id] : [];
+        $participants = [];
+        if ($service !== null) {
+            foreach ($service->participants as $participant) {
+                $role = $participant->pivot->getAttribute('category');
+                $participants[] = ['id' => $participant->id, 'role' => is_scalar($role) ? (string) $role : 'participant'];
+            }
+        }
 
         if ($funeral->appointment instanceof CarbonInterface) {
             $start = $funeral->appointment->copy()->setTimezone('Europe/Berlin');
@@ -90,6 +97,7 @@ class FuneralProjector implements CalendarProjector
                 'busy' => true,
                 'visibility' => CalendarEntryVisibility::CONFIDENTIAL,
                 'categories' => ['Trauergespräch', 'Amtskalender: Seelsorge/Diakonie'],
+                'participants' => $participants,
                 'metadata' => ['rite_id' => $funeral->id, 'service_id' => $funeral->service_id],
                 'city_ids' => $cityIds,
                 'location_ids' => $locationIds,
@@ -114,6 +122,7 @@ class FuneralProjector implements CalendarProjector
                 'busy' => false,
                 'visibility' => CalendarEntryVisibility::CONFIDENTIAL,
                 'categories' => ['Jahrestag Beerdigung'],
+                'participants' => $participants,
                 'metadata' => ['rite_id' => $funeral->id, 'service_id' => $funeral->service_id],
                 'city_ids' => $cityIds,
                 'location_ids' => $locationIds,

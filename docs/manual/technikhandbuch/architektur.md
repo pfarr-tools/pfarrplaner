@@ -197,10 +197,18 @@ Ausgabe und damit einen stabilen `ETag` (`ICalendarSerializer::etag`).
 Projektion. `IcsFeedService` bündelt autorisierte Einträge zu einem
 read-only ICS-Feed mit deterministischem ETag; `CalendarFeedResponseService`
 ergänzt Cache-Control und Conditional-GET (`If-None-Match`/304).
+`CalendarFeedService` verbindet Projektion, `CalendarQueryService` und
+`CalendarAccessService` für die Legacy-Endpunkte unter `/ical/...`
+(`ical.private`, `ical.byLocation`, `ical.absences`, `ical.export` und die
+CalendarLinks). Die alten ICS-Blade-Templates wurden entfernt; bestehende
+Abonnements behalten ihre bisherigen UID-Schemata (`{id}@{host}` bzw.
+`{id}@absences.{host}`) über `ICalendarSerializer::serializeModelsWithUids`.
 Transportadapter für Web, CalDAV und Embeds setzen auf dieser Schicht und dem
 `CalendarQueryService` auf. Tests in
-`tests/Feature/CalendarSerializationFeatureTest.php` prüfen Serialisierung,
-Escaping, Sonderzeichen, Ganztag, Status und ETag-Stabilität.
+`tests/Feature/CalendarSerializationFeatureTest.php` und
+`tests/Feature/LegacyCalendarFeedMigrationFeatureTest.php` prüfen
+Serialisierung, Escaping, Sonderzeichen, Ganztag, Status, Legacy-UIDs,
+ETag-Stabilität und Conditional GET.
 
 ### Bestehende Quellen als Projectors
 
@@ -247,8 +255,12 @@ verteilt OPTIONS, PROPFIND, REPORT, GET und HEAD auf die Dienste unter
 
 - `CalendarCatalogService` liefert stabile Kalender-Slugs und die bestehenden
   `CalendarConnection`-Einträge als typisierte `CalendarCollectionData`- und
-  `CalendarObjectData`-Werte; bestehende UIDs, `.ics`-URIs und Kalenderfilter
-  bleiben kompatibel.
+  `CalendarObjectData`-Werte. `CalDavObjectService` erzeugt die Objekte aus dem
+  zentralen Calendar Read Model über `CalendarFeedService`/`CalendarFeedQuery`
+  und den `ICalendarSerializer`; bestehende `App-Models-*`-UIDs, `.ics`-URIs und
+  Kalenderfilter bleiben kompatibel. Die früheren Kalender-Hilfsmethoden und
+  das `HasDAVCalendarItems`-Interface wurden aus den Eloquent-Modellen entfernt,
+  ebenso der alte `DAVCalendarItem`-Serializer.
 - `ResourceResolver` löst die virtuelle Hierarchie Root, Principal,
   Calendar-Home, Collection und Objekt sicher auf und prüft die
   Eigentümerbindung an jedem Pfad.

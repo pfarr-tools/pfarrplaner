@@ -3,7 +3,6 @@ Ads -> Places
 Ads -> Service
 Calendar -> AbstractModel
 Calendar -> Ads
-Calendar -> Leave
 Calendar -> Location
 Calendar -> People
 Calendar -> Places

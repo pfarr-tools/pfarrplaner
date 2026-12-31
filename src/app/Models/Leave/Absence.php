@@ -33,8 +33,6 @@ namespace App\Models\Leave;
 use App\Calendars\AbstractCalendarItem;
 use App\Contracts\Replacement\CreatesReplacements;
 use App\Contracts\Replacement\DeletesReplacements;
-use App\DAV\DAVCalendarItem;
-use App\DAV\HasDAVCalendarItems;
 use App\Models\Attachment;
 use App\Models\Calendar\External\CalendarConnection;
 use App\Models\People\User;
@@ -54,7 +52,6 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\Auth;
 
 /**
  * Class Absence
@@ -72,7 +69,7 @@ use Illuminate\Support\Facades\Auth;
  * @method string durationText() Human readable duration.
  * @method string replacementText(string $prefix = '') Human readable replacement summary.
  */
-class Absence extends Model implements HasDAVCalendarItems
+class Absence extends Model
 {
     /** @use HasFactory<AbsenceFactory> */
     use HasFactory;
@@ -655,64 +652,6 @@ class Absence extends Model implements HasDAVCalendarItems
         }
 
         return $calendars;
-    }
-
-    /**
-     * @param  bool  $includeAlternate  Whether alternate items are included.
-     * @param  bool  $includeRiteAnniversaries  Whether rite anniversaries are included.
-     * @return list<DAVCalendarItem>
-     */
-    public function getCalendarItems(bool $includeAlternate, bool $includeRiteAnniversaries): array
-    {
-        return [
-            $this->getCalendarItem(''),
-        ];
-    }
-
-    /**
-     * @param  string  $itemType  Calendar item type.
-     */
-    public function getCalendarItem(string $itemType): DAVCalendarItem
-    {
-        $replacing = $this->user_id != (Auth::id() ?? 0);
-        $categories = [($replacing ? 'Vertretung' : 'Abwesenheit')];
-        $status = 'FREE';
-        $busy = false;
-
-        if (! $replacing) {
-            $statusTexts = [
-                self::STATUS_NEW => ['Noch nicht genehmigt'],
-                self::STATUS_CHECKED => ['Überprüft', 'Noch nicht genehmigt'],
-                self::STATUS_APPROVED => ['Überprüft', 'Genehmigt'],
-                self::STATUS_SELF_ADMINISTERED => [],
-                self::STATUS_SELF_ADMINISTERED_AND_APPROVED => ['Genehmigt'],
-            ];
-            if ($this->workflow_status !== null && isset($statusTexts[$this->workflow_status])) {
-                $categories = array_merge($categories, $statusTexts[$this->workflow_status]);
-            }
-
-            $title = $this->reason;
-            $busy = true;
-            $status = 'OOF';
-        } else {
-            $title = 'Vertretung für '.NameService::fromUser($this->requiredUser())->format(
-                NameService::FIRST_LAST
-            ).' ('.$this->reason.')';
-        }
-
-        $title .= $this->formatReplacementText(' V: ');
-
-        return new DAVCalendarItem(
-            $this,
-            $title,
-            $this->from,
-            $this->to->addDay()->startOfDay(),
-            '',
-            'Vertretungsregelung: '.$this->formatReplacementText(),
-            '',
-            ['busy' => $busy, 'busyStatus' => $status, 'allDay' => true],
-            $categories,
-        );
     }
 
     /**

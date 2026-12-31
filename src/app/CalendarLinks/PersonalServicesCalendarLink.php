@@ -37,10 +37,13 @@
 
 namespace App\CalendarLinks;
 
+use App\Calendar\Data\CalendarQuery;
+use App\Models\Calendar\CalendarEntry;
 use App\Models\People\User;
-use App\Models\Service;
-use Illuminate\Database\Eloquent\Collection;
+use App\Services\CalendarFeedService;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 
 /**
@@ -80,14 +83,20 @@ class PersonalServicesCalendarLink extends AbstractCalendarLink
     /**
      * Return the services the given user participates in.
      *
-     * @return Collection<int, Service>
+     * @return Collection<int, CalendarEntry>
      */
-    public function getRenderData(Request $request, User $user)
+    public function getEntries(Request $request, User $user): Collection
     {
-        $servicesQuery = Service::setEagerLoads([])->with('location')
-            ->userParticipates($user)
-            ->ordered();
+        $query = new CalendarQuery(
+            start: CarbonImmutable::parse('1900-01-01 00:00:00', 'UTC'),
+            end: CarbonImmutable::parse('2999-12-31 23:59:59', 'UTC'),
+            sourceTypes: ['service'],
+            userIds: [$user->id],
+        );
+        $entries = app(CalendarFeedService::class)->query($user, $query);
 
-        return $servicesQuery->get();
+        return $entries->filter(
+            static fn (CalendarEntry $entry): bool => ($entry->metadata['event_class'] ?? 'service') === 'service',
+        )->values();
     }
 }

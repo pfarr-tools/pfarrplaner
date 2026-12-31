@@ -33,8 +33,6 @@ namespace App\Models\Rites;
 use App\Calendars\AbstractCalendarItem;
 use App\Calendars\SyncEngines\AbstractSyncEngine;
 use App\Casts\EncryptedAttribute;
-use App\DAV\DAVCalendarItem;
-use App\DAV\HasDAVCalendarItems;
 use App\Models\AbstractModel;
 use App\Models\Service;
 use App\Traits\HasAttachmentsTrait;
@@ -49,7 +47,7 @@ use Illuminate\Support\Facades\URL;
 /**
  * Class Wedding
  */
-class Wedding extends AbstractModel implements HasDAVCalendarItems
+class Wedding extends AbstractModel
 {
     /** @use HasFactory<WeddingFactory> */
     use HasAttachmentsTrait, HasCommentsTrait, HasFactory, SoftDeletes, TracksDeletedByTrait;
@@ -346,94 +344,5 @@ class Wedding extends AbstractModel implements HasDAVCalendarItems
     public function getSpouse2DimissorialUrlAttribute(): string
     {
         return URL::signedRoute('dimissorial.show', ['type' => 'trauung', 'id' => $this->id, 'spouse' => 2]);
-    }
-
-    /**
-     * Get all calendar items related to this service for CalDAV
-     *
-     * @param  bool  $includeAlternate  Include alternate calendar items
-     * @param  bool  $includeRiteAnniversaries  Include one-year anniversary for rites
-     * @return list<DAVCalendarItem>
-     */
-    public function getCalendarItems(bool $includeAlternate, bool $includeRiteAnniversaries): array
-    {
-        $items = [];
-        if ($includeAlternate && $this->appointment !== null) {
-            $items[] = $this->getCalendarItem('prep');
-        }
-        if ($includeRiteAnniversaries) {
-            $items[] = $this->getCalendarItem('anniv');
-        }
-
-        return $items;
-    }
-
-    /**
-     * Get a single calendar item related to this service for CalDAV
-     */
-    public function getCalendarItem(string $itemType): DAVCalendarItem
-    {
-        $service = $this->service;
-        if ($service === null) {
-            throw new \InvalidArgumentException('Trauung ohne Gottesdienst kann keinen Kalendereintrag erzeugen.');
-        }
-
-        /** @var string|null $spouse1Name */
-        $spouse1Name = $this->spouse1_name;
-        /** @var string|null $spouse1Phone */
-        $spouse1Phone = $this->spouse1_phone;
-        /** @var string|null $spouse1Email */
-        $spouse1Email = $this->spouse1_email;
-        /** @var string|null $spouse2Name */
-        $spouse2Name = $this->spouse2_name;
-        /** @var string|null $spouse2Phone */
-        $spouse2Phone = $this->spouse2_phone;
-        /** @var string|null $spouse2Email */
-        $spouse2Email = $this->spouse2_email;
-        /** @var string $appointmentAddress */
-        $appointmentAddress = $this->appointment_address ?? '';
-
-        $description = 'Trauung am '.$service->trueDate()->format('d.m.Y').' um '.$service->timeText(
-        ).' ('.$service->locationText().")\n\n"
-            .'Trauung im Pfarrplaner öffnen: '
-            .route('weddings.edit', $this->id)
-            ."\n\nKontakt:\n"
-            .trim(' - '.($spouse1Name ?? '').': '.($spouse1Phone ?? '').' '.($spouse1Email ?? ''))."\n"
-            .trim(' - '.($spouse2Name ?? '').': '.($spouse2Phone ?? '').' '.($spouse2Email ?? ''))
-            ."\n\n".DAVCalendarItem::AUTO_WARNING;
-
-        switch ($itemType) {
-            case 'prep':
-                $appointment = $this->appointment;
-                if ($appointment === null) {
-                    throw new \InvalidArgumentException('Traugespräch-Termin fehlt.');
-                }
-
-                return new DAVCalendarItem(
-                    $this,
-                    'Traugespräch '.($spouse1Name ?? '').' / '.($spouse2Name ?? ''),
-                    $appointment->copy(),
-                    $appointment->copy()->addHour(),
-                    $appointmentAddress,
-                    $description,
-                    'prep',
-                    ['busyStatus' => 'BUSY'],
-                    ['Traugespräch', 'Amtskalender: Amtshandlungen']
-                );
-            case 'anniv':
-                return new DAVCalendarItem(
-                    $this,
-                    '1. Jahrestag der Trauung von '.($spouse1Name ?? '').' / '.($spouse2Name ?? ''),
-                    $service->trueDate()->copy()->addYears(1),
-                    $service->trueDate()->copy()->addYears(1)->addDays(1)->startOfDay(),
-                    '',
-                    $description,
-                    'anniv',
-                    ['allDay' => true, 'busy' => false, 'busyStatus' => 'FREE'],
-                    ['Jahrestag Trauung']
-                );
-        }
-
-        throw new \InvalidArgumentException("Unknown wedding calendar item type: {$itemType}");
     }
 }

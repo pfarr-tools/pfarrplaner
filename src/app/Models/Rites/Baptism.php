@@ -32,8 +32,6 @@ namespace App\Models\Rites;
 
 use App\Calendars\SyncEngines\AbstractSyncEngine;
 use App\Casts\EncryptedAttribute;
-use App\DAV\DAVCalendarItem;
-use App\DAV\HasDAVCalendarItems;
 use App\Models\AbstractModel;
 use App\Models\Service;
 use App\Traits\HasAttachmentsTrait;
@@ -49,7 +47,7 @@ use Illuminate\Support\Facades\URL;
 /**
  * Class Baptism
  */
-class Baptism extends AbstractModel implements HasDAVCalendarItems
+class Baptism extends AbstractModel
 {
     /** @use HasFactory<BaptismFactory> */
     use HasAttachmentsTrait, HasCityScopes, HasCommentsTrait, HasFactory, SoftDeletes, TracksDeletedByTrait;
@@ -288,90 +286,5 @@ class Baptism extends AbstractModel implements HasDAVCalendarItems
     public function getDimissorialUrlAttribute()
     {
         return URL::signedRoute('dimissorial.show', ['type' => 'taufe', 'id' => $this->id]);
-    }
-
-    /**
-     * Get all calendar items related to this service for CalDAV
-     *
-     * @param  bool  $includeAlternate  Include alternate calendar items
-     * @param  bool  $includeRiteAnniversaries  Include one-year anniversary for rites
-     * @return list<DAVCalendarItem>
-     */
-    public function getCalendarItems(bool $includeAlternate, bool $includeRiteAnniversaries): array
-    {
-        $items = [];
-        if ($includeAlternate && ($this->appointment !== null)) {
-            $items[] = $this->getCalendarItem('prep');
-        }
-        if ($includeRiteAnniversaries) {
-            $items[] = $this->getCalendarItem('anniv');
-        }
-
-        return $items;
-    }
-
-    /**
-     * Get a single calendar item related to this service for CalDAV
-     */
-    public function getCalendarItem(string $itemType): DAVCalendarItem
-    {
-        $service = $this->service;
-        $serviceDate = $service?->date;
-        if ($service === null || $serviceDate === null) {
-            throw new \InvalidArgumentException('Taufe ohne Gottesdienst kann keinen Kalendereintrag erzeugen.');
-        }
-
-        /** @var string $candidateName */
-        $candidateName = $this->candidate_name;
-        /** @var string $candidatePhone */
-        $candidatePhone = $this->candidate_phone;
-        /** @var string $candidateEmail */
-        $candidateEmail = $this->candidate_email;
-        /** @var string $appointmentAddress */
-        $appointmentAddress = $this->appointment_address ?? '';
-        /** @var string|null $candidateAddress */
-        $candidateAddress = $this->candidate_address;
-
-        $description = 'Taufe am '.$serviceDate->format('d.m.Y').' um '.$service->timeText(
-        ).' ('.$service->locationText().")\n\n"
-            .'Taufe im Pfarrplaner öffnen: '
-            .route('baptisms.edit', $this->id)
-            ."\n\nKontakt:\n"
-            .trim(' - '.$candidateName.': '.$candidatePhone.' '.$candidateEmail)."\n"
-            ."\n\n".DAVCalendarItem::AUTO_WARNING;
-
-        switch ($itemType) {
-            case 'prep':
-                $appointment = $this->appointment;
-                if ($appointment === null) {
-                    throw new \InvalidArgumentException('Taufgespräch-Termin fehlt.');
-                }
-
-                return new DAVCalendarItem(
-                    $this,
-                    'Taufgespräch '.$candidateName,
-                    $appointment->copy(),
-                    $appointment->copy()->addHour(),
-                    $appointmentAddress,
-                    $description,
-                    'prep',
-                    ['busyStatus' => 'BUSY'],
-                    ['Taufgespräch', 'Amtskalender: Amtshandlungen']
-                );
-            case 'anniv':
-                return new DAVCalendarItem(
-                    $this,
-                    '1. Jahrestag der Taufe von '.$candidateName,
-                    $serviceDate->copy()->addYears(1),
-                    $serviceDate->copy()->addYears(1)->addDays(1)->startOfDay(),
-                    $candidateAddress ?? '',
-                    $description,
-                    'anniv',
-                    ['allDay' => true, 'busy' => false, 'busyStatus' => 'FREE'],
-                    ['Jahrestag Taufe']
-                );
-        }
-
-        throw new \InvalidArgumentException("Unknown baptism calendar item type: {$itemType}");
     }
 }

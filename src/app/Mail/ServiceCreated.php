@@ -30,6 +30,8 @@
 
 namespace App\Mail;
 
+use App\Services\CalendarFeedService;
+
 /**
  * Class ServiceCreated
  */
@@ -44,10 +46,7 @@ class ServiceCreated extends AbstractServiceMailable
     {
         $this->service->load(['location', 'day']);
 
-        $ics = view(
-            'ical/ical',
-            ['services' => [$this->service], 'token' => null, 'action' => null, 'key' => null]
-        )->render();
+        $ics = app(CalendarFeedService::class)->renderServices([$this->service])->content;
         $icsTitle = 'GD '.(string) $this->service->date?->format('Ymd').' '.$this->service->timeText(
             false
         ).' '.$this->service->locationText().'.ics';

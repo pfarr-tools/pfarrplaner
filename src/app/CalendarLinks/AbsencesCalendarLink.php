@@ -37,11 +37,13 @@
 
 namespace App\CalendarLinks;
 
-use App\Models\Leave\Absence;
+use App\Calendar\Data\CalendarQuery;
+use App\Models\Calendar\CalendarEntry;
 use App\Models\People\User;
-use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\Collection;
+use App\Services\CalendarFeedService;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 
 /**
@@ -86,24 +88,24 @@ class AbsencesCalendarLink extends AbstractCalendarLink
     /**
      * Return the absences visible to the given user.
      *
-     * @return Collection<int, Absence>
+     * @return Collection<int, CalendarEntry>
      */
-    public function getRenderData(Request $request, User $user)
+    public function getEntries(Request $request, User $user): Collection
     {
-        $users = $user->getViewableAbsenceUsers();
-        $userId = $user->id;
-        $data = Absence::whereIn('user_id', $users->pluck('id'))
-            ->orWhere(
-                function (Builder $query2) use ($userId) {
-                    $query2->whereHas(
-                        'replacements',
-                        function (Builder $query) use ($userId) {
-                            $query->where('user_id', $userId);
-                        }
-                    );
-                }
-            )->get();
+        $query = new CalendarQuery(
+            start: CarbonImmutable::parse('1900-01-01 00:00:00', 'UTC'),
+            end: CarbonImmutable::parse('2999-12-31 23:59:59', 'UTC'),
+            sourceTypes: ['absence'],
+        );
 
-        return $data;
+        return app(CalendarFeedService::class)->query($user, $query);
+    }
+
+    /**
+     * Liefert das Legacy-UID-Schema für Abwesenheiten.
+     */
+    public function uidScheme(): string
+    {
+        return 'absence';
     }
 }

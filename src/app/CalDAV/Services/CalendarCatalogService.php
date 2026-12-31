@@ -30,6 +30,11 @@ use Illuminate\Support\Str;
 class CalendarCatalogService
 {
     /**
+     * Erzeugt den Katalog mit dem Objektgenerator auf Basis des Read Models.
+     */
+    public function __construct(private readonly CalDavObjectService $objects) {}
+
+    /**
      * Liefert alle Kalender-Connections eines Kontos als Metadaten.
      *
      * @return list<CalendarCollectionData>
@@ -87,27 +92,7 @@ class CalendarCatalogService
             return [];
         }
 
-        $objects = [];
-        foreach ($connection->getCalendarItems() as $item) {
-            $object = $item->toCalendarObject();
-            $uri = $object['uri'] ?? null;
-            $calendarData = $object['calendardata'] ?? null;
-            if (! is_string($uri) || $uri === '' || ! is_string($calendarData)) {
-                continue;
-            }
-            $etag = $object['etag'] ?? null;
-            if (! is_string($etag) || $etag === '') {
-                $etag = '"'.sha1($calendarData).'"';
-            } elseif (! str_starts_with($etag, '"')) {
-                $etag = '"'.$etag.'"';
-            }
-            $lastModified = $object['lastmodified'] ?? null;
-            $lastModifiedTimestamp = is_numeric($lastModified) ? (int) $lastModified : time();
-            $objects[$uri] = new CalendarObjectData($uri, $calendarData, $etag, $lastModifiedTimestamp);
-        }
-        ksort($objects);
-
-        return array_values($objects);
+        return $this->objects->objectsFor($user, $connection);
     }
 
     /**
@@ -136,8 +121,12 @@ class CalendarCatalogService
         if (! $connection instanceof CalendarConnection) {
             return '';
         }
+        $parts = [];
+        foreach ($this->objects->objectsFor($user, $connection) as $object) {
+            $parts[] = $object->uri.'|'.$object->etag.'|'.$object->lastModified;
+        }
 
-        return hash('sha256', $connection->getCurrentSyncToken().'|'.($connection->updated_at?->toIso8601String() ?? ''));
+        return hash('sha256', implode('|', $parts).'|'.($connection->updated_at?->toIso8601String() ?? ''));
     }
 
     /**

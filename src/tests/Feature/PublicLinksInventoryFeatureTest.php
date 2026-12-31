@@ -246,7 +246,7 @@ class PublicLinksInventoryFeatureTest extends TestCase
             'key' => 'personalServices',
         ]));
         $export->assertOk();
-        $this->assertStringContainsString('BEGIN:VCALENDAR', (string) $export->streamedContent());
+        $this->assertStringContainsString('BEGIN:VCALENDAR', (string) $export->getContent());
 
         $allServices = $this->get(route('ical.export', [
             'user' => $user->id,
@@ -255,7 +255,7 @@ class PublicLinksInventoryFeatureTest extends TestCase
             'cities' => (string) $city->id,
         ]));
         $allServices->assertOk();
-        $this->assertStringContainsString('BEGIN:VCALENDAR', (string) $allServices->streamedContent());
+        $this->assertStringContainsString('BEGIN:VCALENDAR', (string) $allServices->getContent());
 
         $this->get(route('ical.private', ['name' => $user->last_name, 'token' => $token]))
             ->assertOk()

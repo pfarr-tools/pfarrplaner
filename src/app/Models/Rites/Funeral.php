@@ -33,8 +33,6 @@ namespace App\Models\Rites;
 use App\Calendars\AbstractCalendarItem;
 use App\Calendars\SyncEngines\AbstractSyncEngine;
 use App\Casts\EncryptedAttribute;
-use App\DAV\DAVCalendarItem;
-use App\DAV\HasDAVCalendarItems;
 use App\Models\AbstractModel;
 use App\Models\People\User;
 use App\Models\Service;
@@ -55,7 +53,7 @@ use Illuminate\Support\Facades\URL;
  * @property-read string|null $birthName Birth name recorded for the deceased.
  * @property int|string $age Age in years, or an empty string when unknown.
  */
-class Funeral extends AbstractModel implements HasDAVCalendarItems
+class Funeral extends AbstractModel
 {
     /** @use HasFactory<FuneralFactory> */
     use HasAttachmentsTrait, HasCommentsTrait, HasFactory, SoftDeletes, TracksDeletedByTrait;
@@ -540,87 +538,5 @@ class Funeral extends AbstractModel implements HasDAVCalendarItems
     public function getDimissorialUrlAttribute()
     {
         return URL::signedRoute('dimissorial.show', ['type' => 'beerdigung', 'id' => $this->id]);
-    }
-
-    /**
-     * Get all calendar items related to this service for CalDAV
-     *
-     * @param  bool  $includeAlternate  Include alternate calendar items
-     * @param  bool  $includeRiteAnniversaries  Include one-year anniversary for rites
-     * @return list<DAVCalendarItem>
-     */
-    public function getCalendarItems(bool $includeAlternate, bool $includeRiteAnniversaries): array
-    {
-        $items = [];
-        if ($includeAlternate && ($this->appointment !== null)) {
-            $items[] = $this->getCalendarItem('prep');
-        }
-        if ($includeRiteAnniversaries) {
-            $items[] = $this->getCalendarItem('anniv');
-        }
-
-        return $items;
-    }
-
-    /**
-     * Get a single calendar item related to this service for CalDAV
-     */
-    public function getCalendarItem(string $itemType): DAVCalendarItem
-    {
-        /** @var string $buriedName */
-        $buriedName = $this->buried_name;
-        /** @var string|null $type */
-        $type = $this->type;
-        /** @var string $relativeContactData */
-        $relativeContactData = $this->relative_contact_data;
-        /** @var string|null $relativeAddress */
-        $relativeAddress = $this->relative_address;
-        $service = $this->service;
-        switch ($itemType) {
-            case 'prep':
-                $appointment = $this->appointment;
-                if ($appointment === null) {
-                    throw new \InvalidArgumentException('Funeral appointment is missing.');
-                }
-
-                return new DAVCalendarItem(
-                    $this,
-                    'Trauergespräch '.$buriedName,
-                    $appointment->copy(),
-                    $appointment->copy()->addHour(),
-                    $this->appointment_address ?? '',
-                    ($type ?? '').' am '.($service?->date?->format('d.m.Y') ?? '')
-                    .' um '.($service?->timeText() ?? '').' ('.($service?->locationText() ?? '').")\n"
-                    .'Bestattung im Pfarrplaner öffnen: '
-                    .route('funerals.edit', $this->id)
-                    ."\nKontakt: ".$relativeContactData."\n\n".DAVCalendarItem::AUTO_WARNING,
-                    'prep',
-                    ['busyStatus' => 'BUSY'],
-                    ['Trauergespräch', 'Amtskalender: Seelsorge/Diakonie']
-                );
-            case 'anniv':
-                $date = $service?->date;
-                if ($date === null) {
-                    throw new \InvalidArgumentException('Funeral service date is missing.');
-                }
-
-                return new DAVCalendarItem(
-                    $this,
-                    '1. Jahrestag der Beerdigung von '.$buriedName,
-                    $date->copy()->addYears(1),
-                    $date->copy()->addYears(1)->addDays(1)->startOfDay(),
-                    $relativeAddress ?? '',
-                    ($type ?? '').' am '.$date->format('d.m.Y')
-                    .' um '.($service->timeText() ?? '').' ('.($service->locationText() ?? '')
-                    .")\nBestattung im Pfarrplaner öffnen:  "
-                    .route('funerals.edit', $this->id)
-                    ."\nKontakt: ".$relativeContactData."\n\n".DAVCalendarItem::AUTO_WARNING,
-                    'anniv',
-                    ['allDay' => true, 'busy' => false, 'busyStatus' => 'FREE'],
-                    ['Jahrestag Beerdigung']
-                );
-        }
-
-        throw new \InvalidArgumentException("Unknown funeral calendar item type: {$itemType}");
     }
 }

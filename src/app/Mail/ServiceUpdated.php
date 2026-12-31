@@ -32,6 +32,7 @@ namespace App\Mail;
 
 use App\Models\People\User;
 use App\Models\Service;
+use App\Services\CalendarFeedService;
 use App\Services\ServiceChangeFormatter;
 
 /**
@@ -97,10 +98,7 @@ class ServiceUpdated extends AbstractServiceMailable
 
         $displayChanges = ServiceChangeFormatter::format($this->service, $changes);
 
-        $ics = view(
-            'ical/ical',
-            ['services' => [$this->service], 'token' => null, 'action' => null, 'key' => null]
-        )->render();
+        $ics = app(CalendarFeedService::class)->renderServices([$this->service])->content;
         $icsTitle = 'GD '.(string) $this->service->date?->format('Ymd').' '.$this->service->timeText(
             false
         ).' '.$this->service->locationText().'.ics';

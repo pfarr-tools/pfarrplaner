@@ -32,8 +32,6 @@ namespace App\Models;
 
 use App\Contracts\AdConfig\CreatesAdConfigs;
 use App\Contracts\AdConfig\DeletesAdConfigs;
-use App\DAV\DAVCalendarItem;
-use App\DAV\HasDAVCalendarItems;
 use App\Helpers\StoragePath;
 use App\Helpers\YoutubeHelper;
 use App\Integrations\KonfiApp\KonfiAppIntegration;
@@ -102,7 +100,7 @@ use Throwable;
  * @method string titleText(bool $short = true, bool $skipRites = false) Format the service title.
  * @method bool isTemplate() Determine whether this service is the template.
  */
-class Service extends Model implements HasDAVCalendarItems
+class Service extends Model
 {
     use HasAttachmentsTrait;
     use HasAttributeLabels;
@@ -1975,50 +1973,6 @@ class Service extends Model implements HasDAVCalendarItems
         $broadcastSnippet->setScheduledStartTime($this->videoTimeString);
 
         return $broadcastSnippet;
-    }
-
-    /**
-     * Get all calendar items related to this service for CalDAV
-     *
-     * @param  bool  $includeAlternate  Include alternate calendar items
-     * @param  bool  $includeRiteAnniversaries  Include one-year anniversary for rites
-     * @return list<DAVCalendarItem>
-     */
-    public function getCalendarItems(bool $includeAlternate, bool $includeRiteAnniversaries): array
-    {
-        $items = [
-            $this->getCalendarItem(''),
-        ];
-        foreach (['baptisms', 'funerals', 'weddings'] as $rites) {
-            foreach ($this->$rites as $rite) {
-                foreach ($rite->getCalendarItems($includeAlternate, $includeRiteAnniversaries) as $item) {
-                    $items[] = $item;
-                }
-            }
-        }
-
-        return $items;
-    }
-
-    /**
-     * Get a single calendar item related to this service for CalDAV
-     */
-    public function getCalendarItem(string $itemType): DAVCalendarItem
-    {
-        return new DAVCalendarItem(
-            $this,
-            $this->titleTextWithParticipants(),
-            $this->serviceDate(),
-            $this->serviceDate()->copy()->addHour(),
-            self::stringify($this->formatLocationText()),
-            'Im Pfarrplaner ansehen: '.route(
-                'service.edit',
-                $this->slug
-            )."\n\n".DAVCalendarItem::AUTO_WARNING,
-            '',
-            [],
-            ['Gottesdienst']
-        );
     }
 
     /**

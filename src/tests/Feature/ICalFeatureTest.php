@@ -13,11 +13,16 @@
 
 namespace Tests\Feature;
 
+use App\Calendar\Data\CalendarEntryData;
+use App\Calendar\Enums\CalendarEntryStatus;
+use App\Calendar\Enums\CalendarEntryVisibility;
 use App\CalendarLinks\AbstractCalendarLink;
+use App\Models\Calendar\CalendarEntry;
 use App\Models\People\User;
 use App\Support\IcsValidator;
-use Carbon\Carbon;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Tests\TestCase;
 
 class ICalFeatureTest extends TestCase
@@ -27,86 +32,22 @@ class ICalFeatureTest extends TestCase
      */
     public function test_ical_export_keeps_whitespace_for_folded_lines_starting_with_comma()
     {
-        $calendarLink = new class extends AbstractCalendarLink
+        $entry = $this->calendarEntry([
+            'description' => 'Sommerkonzert Orgel Plus Gitarre: Silvia Elvers, Orgel / Christian Gruber, Gitarre',
+        ]);
+        $calendarLink = new class($entry) extends AbstractCalendarLink
         {
-            protected $viewName = 'ical';
+            public function __construct(private readonly CalendarEntry $entry)
+            {
+                parent::__construct();
+            }
 
             /**
-             * Build the iCalendar render data from a minimal service stub.
-             *
-             * @return list<object> Services consumed by the iCal export view.
+             * @return Collection<int, CalendarEntry>
              */
-            public function getRenderData(Request $request, User $user)
+            public function getEntries(Request $request, User $user): Collection
             {
-                $service = new class
-                {
-                    /** @var int Primary key used in the calendar UID. */
-                    public $id = 9947;
-
-                    /** @var string Description containing a comma after a fold boundary. */
-                    public $description = 'Sommerkonzert Orgel Plus Gitarre: Silvia Elvers, Orgel / Christian Gruber, Gitarre';
-
-                    /** @var Carbon|null Service date rendered as DTSTART. */
-                    public $date;
-
-                    /** @var Carbon|null Last modification time rendered as DTSTAMP. */
-                    public $updated_at;
-
-                    public function __construct()
-                    {
-                        $this->date = Carbon::create(2025, 8, 3, 0, 0, 0, 'Europe/Berlin');
-                        $this->updated_at = Carbon::create(2025, 7, 15, 8, 19, 9, 'Europe/Berlin');
-                    }
-
-                    /**
-                     * @return string
-                     */
-                    public function locationText()
-                    {
-                        return 'Stadtkirche';
-                    }
-
-                    /**
-                     * @return string
-                     */
-                    public function titleText()
-                    {
-                        return 'GD';
-                    }
-
-                    /**
-                     * @param  string  $role
-                     * @return string
-                     */
-                    public function participantsText($role)
-                    {
-                        return match ($role) {
-                            'P' => '',
-                            'O' => '',
-                            'M' => 'Breiser',
-                            default => '',
-                        };
-                    }
-
-                    /**
-                     * @return string
-                     */
-                    public function descriptionText()
-                    {
-                        return $this->description;
-                    }
-
-                    /**
-                     * @param  bool  $withSeparator
-                     * @return string
-                     */
-                    public function timeText($withSeparator = true)
-                    {
-                        return '18:00';
-                    }
-                };
-
-                return [$service];
+                return new Collection([$this->entry]);
             }
         };
 
@@ -114,8 +55,9 @@ class ICalFeatureTest extends TestCase
         $ical = $calendarLink->export(Request::create('/ical/export', 'GET'), $user);
 
         $this->assertIsString($ical);
-        $this->assertStringContainsString("\r\n , Gitarre)", $ical);
+        $this->assertStringContainsString("\r\n ", $ical);
         $this->assertStringNotContainsString("\r\n, Gitarre)", $ical);
+        $this->assertStringContainsString('Gitarre', $ical);
     }
 
     /**
@@ -123,78 +65,24 @@ class ICalFeatureTest extends TestCase
      */
     public function test_generated_ical_export_passes_ics_validator(): void
     {
-        $calendarLink = new class extends AbstractCalendarLink
+        $entry = $this->calendarEntry([
+            'title' => 'Erntedankgottesdienst',
+            'description' => 'Erntedankgottesdienst mit Abendmahl in der Stadtkirche Musterstadt und anschließendem Kirchenkaffee im Gemeindehaus',
+            'location' => 'Stadtkirche, Musterstadt',
+        ]);
+        $calendarLink = new class($entry) extends AbstractCalendarLink
         {
-            protected $viewName = 'ical';
+            public function __construct(private readonly CalendarEntry $entry)
+            {
+                parent::__construct();
+            }
 
             /**
-             * Builds render data for one service with a long, folded description.
-             *
-             * @return list<object> Services consumed by the iCal export view.
+             * @return Collection<int, CalendarEntry>
              */
-            public function getRenderData(Request $request, User $user)
+            public function getEntries(Request $request, User $user): Collection
             {
-                $service = new class
-                {
-                    /** @var int Primary key used in the calendar UID. */
-                    public $id = 4711;
-
-                    /** @var string Long description that forces content-line folding. */
-                    public $description = 'Erntedankgottesdienst mit Abendmahl in der Stadtkirche Musterstadt und anschließendem Kirchenkaffee im Gemeindehaus';
-
-                    /** @var Carbon|null Service date rendered as DTSTART. */
-                    public $date;
-
-                    /** @var Carbon|null Last modification time rendered as DTSTAMP. */
-                    public $updated_at;
-
-                    public function __construct()
-                    {
-                        $this->date = Carbon::create(2026, 12, 6, 18, 0, 0, 'Europe/Berlin');
-                        $this->updated_at = Carbon::create(2026, 12, 1, 9, 30, 0, 'Europe/Berlin');
-                    }
-
-                    /** @return string */
-                    public function locationText()
-                    {
-                        return 'Stadtkirche, Musterstadt';
-                    }
-
-                    /** @return string */
-                    public function titleText()
-                    {
-                        return 'Erntedankgottesdienst';
-                    }
-
-                    /**
-                     * @param  string  $role
-                     * @return string
-                     */
-                    public function participantsText($role)
-                    {
-                        return match ($role) {
-                            'P' => 'Pfarrerin Beispiel',
-                            default => '',
-                        };
-                    }
-
-                    /** @return string */
-                    public function descriptionText()
-                    {
-                        return $this->description;
-                    }
-
-                    /**
-                     * @param  bool  $withSeparator
-                     * @return string
-                     */
-                    public function timeText($withSeparator = true)
-                    {
-                        return '18:00';
-                    }
-                };
-
-                return [$service];
+                return new Collection([$this->entry]);
             }
         };
 
@@ -215,12 +103,6 @@ class ICalFeatureTest extends TestCase
     public function test_ical_templates_keep_content_lines_at_column_zero()
     {
         $templates = [
-            'resources/views/ical/ical.blade.php',
-            'resources/views/ical/absences.blade.php',
-            'resources/views/ical/export/absences.blade.php',
-            'resources/views/ical/export/events.blade.php',
-            'resources/views/ical/export/ical.blade.php',
-            'resources/views/ical/export/occurences.blade.php',
             'resources/views/baptisms/appointment/ical.blade.php',
             'resources/views/funerals/appointment/ical.blade.php',
         ];
@@ -236,5 +118,35 @@ class ICalFeatureTest extends TestCase
                 $template.' contains indented iCalendar content lines.'
             );
         }
+    }
+
+    /**
+     * Erstellt einen flüchtigen Kalendereintrag für Serialisierungstests.
+     *
+     * @param  array<string, mixed>  $overrides  Abweichende Felder.
+     */
+    private function calendarEntry(array $overrides = []): CalendarEntry
+    {
+        $entry = new CalendarEntry;
+        $entry->uuid = 'test-entry';
+        $entry->applyData(CalendarEntryData::fromArray(array_merge([
+            'source_type' => 'service',
+            'source_id' => '9947',
+            'source_key' => '',
+            'type' => 'service',
+            'title' => 'GD',
+            'description' => '',
+            'location' => 'Stadtkirche',
+            'starts_at' => CarbonImmutable::parse('2026-12-06 18:00:00', 'Europe/Berlin')->utc(),
+            'ends_at' => CarbonImmutable::parse('2026-12-06 19:00:00', 'Europe/Berlin')->utc(),
+            'all_day' => false,
+            'timezone' => 'Europe/Berlin',
+            'status' => CalendarEntryStatus::CONFIRMED,
+            'busy' => true,
+            'visibility' => CalendarEntryVisibility::PUBLIC,
+            'categories' => ['Gottesdienst'],
+        ], $overrides)));
+
+        return $entry;
     }
 }

@@ -37,11 +37,14 @@
 
 namespace App\CalendarLinks;
 
+use App\Calendar\Data\CalendarQuery;
+use App\Calendar\Enums\CalendarEntryVisibility;
+use App\Models\Calendar\CalendarEntry;
 use App\Models\People\User;
-use App\Models\Service;
-use Carbon\Carbon;
-use Illuminate\Database\Eloquent\Collection;
+use App\Services\CalendarFeedService;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 
 /**
@@ -96,20 +99,30 @@ class AllServicesCalendarLink extends AbstractCalendarLink
     }
 
     /**
-     * @return Collection<int, Service>
+     * @return Collection<int, CalendarEntry>
      */
-    public function getRenderData(Request $request, User $user)
+    public function getEntries(Request $request, User $user): Collection
     {
         $cities = $this->data['cities'] ?? $request->input('cities', '');
-        $cityIds = is_string($cities)
-            ? array_values(array_filter(explode(',', $cities), static fn (string $city): bool => $city !== ''))
-            : (is_array($cities) ? $cities : []);
-        $serviceQuery = Service::with(['location'])
-            ->inCities($cityIds)->startingFrom(Carbon::now()->subYears(1)->startOfYear());
-        if (! (bool) $request->input('includeHidden', 0)) {
-            $serviceQuery->notHidden();
+        $cityItems = is_string($cities) ? explode(',', $cities) : (is_array($cities) ? $cities : []);
+        $cityIds = [];
+        foreach ($cityItems as $city) {
+            if (is_scalar($city) && trim((string) $city) !== '') {
+                $cityIds[] = (string) $city;
+            }
         }
+        $includeHidden = (bool) $request->input('includeHidden', 0);
+        $query = new CalendarQuery(
+            start: CarbonImmutable::now('Europe/Berlin')->subYears(1)->startOfYear()->utc(),
+            end: CarbonImmutable::parse('2999-12-31 23:59:59', 'UTC'),
+            sourceTypes: ['service'],
+            cityIds: $cityIds,
+            visibilities: $includeHidden ? null : [CalendarEntryVisibility::PUBLIC],
+        );
+        $entries = app(CalendarFeedService::class)->query($user, $query);
 
-        return $serviceQuery->get();
+        return $entries->filter(
+            static fn (CalendarEntry $entry): bool => ($entry->metadata['event_class'] ?? 'service') === 'service',
+        )->values();
     }
 }

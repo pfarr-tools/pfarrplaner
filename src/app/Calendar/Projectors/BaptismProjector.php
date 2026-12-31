@@ -43,7 +43,7 @@ class BaptismProjector implements CalendarProjector
     {
         $entries = [];
         /** @var Baptism $baptism */
-        foreach (Baptism::query()->with('service')->get() as $baptism) {
+        foreach (Baptism::query()->with('service.participants')->get() as $baptism) {
             array_push($entries, ...$this->projectModel($baptism));
         }
 
@@ -55,7 +55,7 @@ class BaptismProjector implements CalendarProjector
      */
     public function projectSource(string $sourceId): array
     {
-        $baptism = Baptism::query()->with('service')->find($sourceId);
+        $baptism = Baptism::query()->with('service.participants')->find($sourceId);
 
         return $baptism instanceof Baptism ? $this->projectModel($baptism) : [];
     }
@@ -72,6 +72,13 @@ class BaptismProjector implements CalendarProjector
         $description = $this->description($baptism);
         $cityIds = $service?->city_id !== null ? [$service->city_id] : [];
         $locationIds = $service?->location_id !== null ? [$service->location_id] : [];
+        $participants = [];
+        if ($service !== null) {
+            foreach ($service->participants as $participant) {
+                $role = $participant->pivot->getAttribute('category');
+                $participants[] = ['id' => $participant->id, 'role' => is_scalar($role) ? (string) $role : 'participant'];
+            }
+        }
 
         if ($baptism->appointment instanceof CarbonInterface) {
             $start = $baptism->appointment->copy()->setTimezone('Europe/Berlin');
@@ -90,6 +97,7 @@ class BaptismProjector implements CalendarProjector
                 'busy' => true,
                 'visibility' => CalendarEntryVisibility::CONFIDENTIAL,
                 'categories' => ['Taufgespräch', 'Amtskalender: Amtshandlungen'],
+                'participants' => $participants,
                 'metadata' => ['rite_id' => $baptism->id, 'service_id' => $baptism->service_id],
                 'city_ids' => $cityIds,
                 'location_ids' => $locationIds,
@@ -114,6 +122,7 @@ class BaptismProjector implements CalendarProjector
                 'busy' => false,
                 'visibility' => CalendarEntryVisibility::CONFIDENTIAL,
                 'categories' => ['Jahrestag Taufe'],
+                'participants' => $participants,
                 'metadata' => ['rite_id' => $baptism->id, 'service_id' => $baptism->service_id],
                 'city_ids' => $cityIds,
                 'location_ids' => $locationIds,

@@ -50,12 +50,14 @@ use App\Models\Places\City;
 use App\Models\Service;
 use App\Models\ServiceGroup;
 use App\Models\Tag;
+use App\Services\CalendarFeedService;
 use App\Services\FuneralAvailabilityService;
 use App\Services\GiroCodeService;
 use App\Services\OfferingSettlementFinalizer;
 use App\Services\RedirectorService;
 use App\Traits\HandlesAttachmentsTrait;
 use Carbon\Carbon;
+use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -64,7 +66,6 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Facades\View;
 use Inertia\Inertia;
 use Inertia\Response as InertiaResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -523,29 +524,22 @@ class ServiceController extends Controller
     }
 
     /**
-     * Export a service as ical
+     * Export a service as iCalendar data using the central serializer.
      *
-     * @param  $service  Service
+     * @param  Request  $request  Current request.
+     * @param  Service  $service  Service to export.
+     * @param  CalendarFeedService  $feeds  Central calendar feed service.
+     * @return Response iCalendar response with conditional GET metadata.
      */
-    /**
-     * @return Response
-     */
-    public function ical(Service $service)
+    public function ical(Request $request, Service $service, CalendarFeedService $feeds): Response
     {
-        $services = [$service];
-        $raw = View::make('ical.ical', ['services' => $services, 'token' => null])->render();
-
-        $raw = str_replace(
-            "\r\n\r\n",
-            "\r\n",
-            str_replace('@@@@', "\r\n", str_replace("\n", "\r\n", str_replace("\r\n", '@@@@', $raw)))
+        $response = $feeds->respond($request, $feeds->renderServices([$service]));
+        $response->headers->set(
+            'Content-Disposition',
+            'inline; filename='.($service->slug ?? (string) $service->id).'.ics',
         );
 
-        return response($raw, 200)
-            ->header('Cache-Control', 'must-revalidate, post-check=0, pre-check=0')
-            ->header('Expires', '0')
-            ->header('Content-Type', 'text/calendar')
-            ->header('Content-Disposition', 'inline; filename='.($service->slug ?? (string) $service->id).'.ics');
+        return $response;
     }
 
     /**
@@ -775,7 +769,7 @@ class ServiceController extends Controller
      * Render the public liturgy view for a service.
      *
      * @param  Service  $service  Service to display.
-     * @return \Illuminate\Contracts\View\View Public liturgy view.
+     * @return View Public liturgy view.
      */
     public function publicLiturgy(Service $service)
     {

@@ -37,12 +37,16 @@
 
 namespace App\CalendarLinks;
 
+use App\Calendar\Data\CalendarFeedData;
+use App\Models\Calendar\CalendarEntry;
 use App\Models\People\User;
+use App\Services\CalendarFeedService;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\View;
+use Illuminate\View\View;
 
 /**
  * Class AbstractCalendarLink
@@ -146,7 +150,7 @@ class AbstractCalendarLink
     }
 
     /**
-     * @return Application|Factory|\Illuminate\View\View
+     * @return Application|Factory|View
      */
     public function setupView()
     {
@@ -203,19 +207,41 @@ class AbstractCalendarLink
     }
 
     /**
-     * @return string|string[]|null
+     * Liefert die autorisierten Kalendereinträge für diesen Link.
+     *
+     * @return Collection<int, CalendarEntry>
      */
-    public function export(Request $request, User $user)
+    public function getEntries(Request $request, User $user): Collection
+    {
+        return new Collection;
+    }
+
+    /**
+     * Liefert das Legacy-UID-Schema für den Feed.
+     */
+    public function uidScheme(): string
+    {
+        return 'service';
+    }
+
+    /**
+     * Erzeugt den fertigen Kalenderfeed inklusive ETag.
+     */
+    public function exportFeed(Request $request, User $user): CalendarFeedData
     {
         $this->setDataFromRequest($request);
         $this->setUser($user);
-        $data = $this->getRenderData($request, $user);
-        $calendarLink = $this;
-        /** @var view-string $view */
-        $view = sprintf('%s', 'ical.export.'.$this->viewName);
-        $raw = View::make($view, compact('calendarLink', 'data'))->render();
+        $entries = $this->getEntries($request, $user);
 
-        return $this->normalizeLineEndings($raw);
+        return app(CalendarFeedService::class)->renderLegacy($entries, $this->uidScheme());
+    }
+
+    /**
+     * Liefert den iCalendar-Inhalt des Feeds.
+     */
+    public function export(Request $request, User $user): string
+    {
+        return $this->exportFeed($request, $user)->content;
     }
 
     /**

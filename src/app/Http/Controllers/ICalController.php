@@ -30,24 +30,22 @@
 
 namespace App\Http\Controllers;
 
+use App\Calendar\Data\CalendarQuery;
 use App\CalendarLinks\AbstractCalendarLink;
 use App\CalendarLinks\CalendarLinks;
 use App\Http\Middleware\Support\LegacyApiTokenRotation;
-use App\Models\Leave\Absence;
+use App\Models\Calendar\CalendarEntry;
 use App\Models\People\User;
-use App\Models\Service;
 use App\Services\ApiTokenAuthenticator;
-use Illuminate\Contracts\Foundation\Application;
-use Illuminate\Contracts\Routing\ResponseFactory;
-use Illuminate\Database\Eloquent\Builder;
+use App\Services\CalendarFeedResponseService;
+use App\Services\CalendarFeedService;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Facades\View;
 use Inertia\Inertia;
 use Inertia\Response;
-use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * Class ICalController
@@ -62,34 +60,28 @@ class ICalController extends Controller
      *
      * @param  string  $name  Person name to search.
      * @param  string  $token  API token.
-     * @return \Illuminate\Http\Response Calendar response.
+     * @param  Request  $request  Current request.
+     * @param  CalendarFeedService  $feeds  Calendar feed service.
+     * @return \Symfony\Component\HttpFoundation\Response Calendar response.
      */
-    public function private($name, $token)
+    public function private($name, $token, Request $request, CalendarFeedService $feeds)
     {
         $this->checkToken($token);
-        $services = Service::with(['location'])
-            ->where(
-                function (Builder $query) use ($name) {
-                    $query->where('pastor', 'like', '%'.$name.'%')
-                        ->orWhere('organist', 'like', '%'.$name.'%')
-                        ->orWhere('sacristan', 'like', '%'.$name.'%');
-                }
-            )->get();
-        $raw = View::make(
-            'ical.ical',
-            ['services' => $services, 'action' => 'private', 'token' => $token, 'key' => $name]
-        )->render();
-
-        $raw = str_replace(
-            "\r\n\r\n",
-            "\r\n",
-            str_replace('@@@@', "\r\n", str_replace("\n", "\r\n", str_replace("\r\n", '@@@@', $raw)))
+        $user = $this->user;
+        abort_unless($user instanceof User, 401);
+        $userId = $user->getKey();
+        abort_unless(is_int($userId) || is_string($userId), 401);
+        $query = new CalendarQuery(
+            start: CarbonImmutable::parse('1900-01-01 00:00:00', 'UTC'),
+            end: CarbonImmutable::parse('2999-12-31 23:59:59', 'UTC'),
+            sourceTypes: ['service'],
+            userIds: [$userId],
         );
+        $entries = $feeds->query($user, $query)->filter(
+            static fn (CalendarEntry $entry): bool => ($entry->metadata['event_class'] ?? 'service') === 'service',
+        )->values();
 
-        return response($raw)
-            ->header('Cache-Control', 'must-revalidate, post-check=0, pre-check=0')
-            ->header('Expires', '0')
-            ->header('Content-Type', 'text/calendar');
+        return $feeds->respond($request, $feeds->renderLegacy($entries, 'service'));
     }
 
     /**
@@ -119,29 +111,30 @@ class ICalController extends Controller
      *
      * @param  string  $locationIds  Comma-separated location IDs.
      * @param  string  $token  API token.
-     * @return \Illuminate\Http\Response Calendar response.
+     * @param  Request  $request  Current request.
+     * @param  CalendarFeedService  $feeds  Calendar feed service.
+     * @return \Symfony\Component\HttpFoundation\Response Calendar response.
      */
-    public function byLocation($locationIds, $token)
+    public function byLocation($locationIds, $token, Request $request, CalendarFeedService $feeds)
     {
         $this->checkToken($token);
-        $services = Service::with(['location'])
-            ->inCities(explode(',', $locationIds))
-            ->get();
-        $raw = View::make(
-            'ical.ical',
-            ['services' => $services, 'action' => 'gemeinden', 'token' => $token, 'key' => $locationIds]
-        )->render();
-
-        $raw = str_replace(
-            "\r\n\r\n",
-            "\r\n",
-            str_replace('@@@@', "\r\n", str_replace("\n", "\r\n", str_replace("\r\n", '@@@@', $raw)))
+        $user = $this->user;
+        abort_unless($user instanceof User, 401);
+        $cityIds = array_values(array_filter(
+            array_map('trim', explode(',', (string) $locationIds)),
+            static fn (string $id): bool => $id !== '',
+        ));
+        $query = new CalendarQuery(
+            start: CarbonImmutable::parse('1900-01-01 00:00:00', 'UTC'),
+            end: CarbonImmutable::parse('2999-12-31 23:59:59', 'UTC'),
+            sourceTypes: ['service'],
+            cityIds: $cityIds,
         );
+        $entries = $feeds->query($user, $query)->filter(
+            static fn (CalendarEntry $entry): bool => ($entry->metadata['event_class'] ?? 'service') === 'service',
+        )->values();
 
-        return response($raw)
-            ->header('Cache-Control', 'must-revalidate, post-check=0, pre-check=0')
-            ->header('Expires', '0')
-            ->header('Content-Type', 'text/calendar');
+        return $feeds->respond($request, $feeds->renderLegacy($entries, 'service'));
     }
 
     /*
@@ -153,37 +146,24 @@ class ICalController extends Controller
      *
      * @param  User  $user  User whose visible absences are exported.
      * @param  string  $token  API token.
-     * @return \Illuminate\Http\Response Calendar response.
+     * @param  Request  $request  Current request.
+     * @param  CalendarFeedService  $feeds  Calendar feed service.
+     * @return \Symfony\Component\HttpFoundation\Response Calendar response.
      */
-    public function absences(User $user, $token)
+    public function absences(User $user, $token, Request $request, CalendarFeedService $feeds)
     {
         $this->checkToken($token);
-
-        $users = $user->getViewableAbsenceUsers();
-        $userId = $user->id;
-        $absences = Absence::whereIn('user_id', $users->pluck('id'))
-            ->orWhere(
-                function (Builder $query2) use ($userId) {
-                    $query2->whereHas(
-                        'replacements',
-                        function (Builder $query) use ($userId) {
-                            $query->where('user_id', $userId);
-                        }
-                    );
-                }
-            )->get();
-
-        $raw = View::make('ical.absences', compact('user', 'absences', 'token'))->render();
-        $raw = str_replace(
-            "\r\n\r\n",
-            "\r\n",
-            str_replace('@@@@', "\r\n", str_replace("\n", "\r\n", str_replace("\r\n", '@@@@', $raw)))
+        $tokenUser = $this->user;
+        abort_unless($tokenUser instanceof User, 401);
+        abort_unless($tokenUser->getKey() === $user->getKey(), 403);
+        $query = new CalendarQuery(
+            start: CarbonImmutable::parse('1900-01-01 00:00:00', 'UTC'),
+            end: CarbonImmutable::parse('2999-12-31 23:59:59', 'UTC'),
+            sourceTypes: ['absence'],
         );
+        $entries = $feeds->query($tokenUser, $query);
 
-        return response($raw)
-            ->header('Cache-Control', 'must-revalidate, post-check=0, pre-check=0')
-            ->header('Expires', '0')
-            ->header('Content-Type', 'text/calendar');
+        return $feeds->respond($request, $feeds->renderLegacy($entries, 'absence'));
     }
 
     /**
@@ -237,11 +217,17 @@ class ICalController extends Controller
      * @param  Request  $request  Current request carrying export options.
      * @param  User  $user  User whose calendar is exported.
      * @param  string  $token  API token from the route.
-     * @param  string  $key  Calendar link key from the route.
-     * @return Application|ResponseFactory|StreamedResponse|void
+     * @param  string  $key  Calendar link key from route.
+     * @param  CalendarFeedResponseService  $responses  Feed response service.
+     * @return \Symfony\Component\HttpFoundation\Response
      */
-    public function export(Request $request, User $user, string $token, string $key)
-    {
+    public function export(
+        Request $request,
+        User $user,
+        string $token,
+        string $key,
+        CalendarFeedResponseService $responses,
+    ) {
         $token = (string) $token;
         $tokenUser = ApiTokenAuthenticator::findUser($token);
         if ($tokenUser === null
@@ -260,16 +246,9 @@ class ICalController extends Controller
             'token' => $token,
             'key' => $key,
         ]));
+        $response = $responses->respond($request, $calendarLink->exportFeed($request, $user));
+        $response->headers->set('Content-Disposition', 'attachment; filename="'.$calendarLink->filename().'"');
 
-        $expires = 0;
-        $data = $calendarLink->export($request, $user);
-
-        return response()->streamDownload(function () use ($data) {
-            echo is_string($data) ? $data : '';
-        }, $calendarLink->filename(), [
-            'Cache-Control' => 'must-revalidate, post-check=0, pre-check=0',
-            'Expires' => $expires,
-            'Content-Type' => 'text/calendar',
-        ]);
+        return $response;
     }
 }

@@ -37,13 +37,15 @@
 
 namespace App\CalendarLinks;
 
-use App\Models\Calendar\Occurence;
+use App\Calendar\Data\CalendarQuery;
+use App\Calendar\Enums\CalendarEntryVisibility;
+use App\Models\Calendar\CalendarEntry;
 use App\Models\People\User;
 use App\Models\Places\City;
-use Carbon\Carbon;
-use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\Collection as EloquentCollection;
+use App\Services\CalendarFeedService;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
 
@@ -102,24 +104,27 @@ class CityEventsCalendarLink extends AbstractCalendarLink
     /**
      * Liefert die im Kalender darzustellenden Veranstaltungen.
      *
-     * @return EloquentCollection<int, Occurence> Veranstaltungen im Zeitraum.
+     * @return Collection<int, CalendarEntry> Veranstaltungen im Zeitraum.
      */
-    public function getRenderData(Request $request, User $user)
+    public function getEntries(Request $request, User $user): Collection
     {
-        $hidden = $request->input('includeHidden', false);
+        $hidden = (bool) $request->input('includeHidden', false);
+        $cities = $this->data['cities'] ?? [];
+        $cityIds = [];
+        foreach (is_array($cities) ? $cities : [$cities] as $city) {
+            if (is_int($city) || is_string($city)) {
+                $cityIds[] = $city;
+            }
+        }
+        $query = new CalendarQuery(
+            start: CarbonImmutable::now('Europe/Berlin')->subYear()->utc(),
+            end: CarbonImmutable::parse('2999-12-31 23:59:59', 'UTC'),
+            sourceTypes: ['service'],
+            cityIds: $cityIds,
+            visibilities: $hidden ? null : [CalendarEntryVisibility::PUBLIC],
+        );
 
-        $events = Occurence::with('event')
-            ->startingFrom(Carbon::now()->subYear())
-            ->whereHas('event', function (Builder $query) use ($hidden) {
-                $query->inCities($this->data['cities']);
-                if (! (bool) $hidden) {
-                    $query->notHidden();
-                }
-            })
-            ->orderBy('start')
-            ->get();
-
-        return $events;
+        return app(CalendarFeedService::class)->query($user, $query);
     }
 
     /**

@@ -30,6 +30,9 @@
 
 namespace App\Mail;
 
+use App\Models\Service;
+use App\Services\CalendarFeedService;
+
 /**
  * Class ServiceCreatedMultiple
  */
@@ -44,10 +47,19 @@ class ServiceCreatedMultiple extends AbstractServiceMailable
     {
         $this->service->load(['location', 'day']);
 
-        $ics = view(
-            'ical/ical',
-            ['services' => $this->data['services'], 'token' => null, 'action' => null, 'key' => null]
-        )->render();
+        $services = [];
+        $rawServices = $this->data['services'] ?? [];
+        if (is_iterable($rawServices)) {
+            foreach ($rawServices as $service) {
+                if ($service instanceof Service) {
+                    $services[] = $service;
+                }
+            }
+        }
+        if ($services === []) {
+            $services[] = $this->service;
+        }
+        $ics = app(CalendarFeedService::class)->renderServices($services)->content;
         $icsTitle = 'Gottesdienste.ics';
 
         return $this->subject('Mehrere neue Gottesdienste angelegt')

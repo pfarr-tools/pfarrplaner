@@ -43,7 +43,7 @@ class WeddingProjector implements CalendarProjector
     {
         $entries = [];
         /** @var Wedding $wedding */
-        foreach (Wedding::query()->with('service')->get() as $wedding) {
+        foreach (Wedding::query()->with('service.participants')->get() as $wedding) {
             array_push($entries, ...$this->projectModel($wedding));
         }
 
@@ -55,7 +55,7 @@ class WeddingProjector implements CalendarProjector
      */
     public function projectSource(string $sourceId): array
     {
-        $wedding = Wedding::query()->with('service')->find($sourceId);
+        $wedding = Wedding::query()->with('service.participants')->find($sourceId);
 
         return $wedding instanceof Wedding ? $this->projectModel($wedding) : [];
     }
@@ -73,6 +73,13 @@ class WeddingProjector implements CalendarProjector
         $description = $this->description($wedding);
         $cityIds = $service?->city_id !== null ? [$service->city_id] : [];
         $locationIds = $service?->location_id !== null ? [$service->location_id] : [];
+        $participants = [];
+        if ($service !== null) {
+            foreach ($service->participants as $participant) {
+                $role = $participant->pivot->getAttribute('category');
+                $participants[] = ['id' => $participant->id, 'role' => is_scalar($role) ? (string) $role : 'participant'];
+            }
+        }
 
         if ($wedding->appointment instanceof CarbonInterface) {
             $start = $wedding->appointment->copy()->setTimezone('Europe/Berlin');
@@ -91,6 +98,7 @@ class WeddingProjector implements CalendarProjector
                 'busy' => true,
                 'visibility' => CalendarEntryVisibility::CONFIDENTIAL,
                 'categories' => ['Traugespräch', 'Amtskalender: Amtshandlungen'],
+                'participants' => $participants,
                 'metadata' => ['rite_id' => $wedding->id, 'service_id' => $wedding->service_id],
                 'city_ids' => $cityIds,
                 'location_ids' => $locationIds,
@@ -115,6 +123,7 @@ class WeddingProjector implements CalendarProjector
                 'busy' => false,
                 'visibility' => CalendarEntryVisibility::CONFIDENTIAL,
                 'categories' => ['Jahrestag Trauung'],
+                'participants' => $participants,
                 'metadata' => ['rite_id' => $wedding->id, 'service_id' => $wedding->service_id],
                 'city_ids' => $cityIds,
                 'location_ids' => $locationIds,

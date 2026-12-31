@@ -2,7 +2,9 @@
 
 namespace Tests\Feature;
 
-use App\DAV\DAVCalendarItem;
+use App\CalDAV\Data\CalendarObjectData;
+use App\CalDAV\Services\CalDavObjectService;
+use App\Calendar\Services\CalendarProjectionService;
 use App\Http\Middleware\Support\LegacyApiTokenRotation;
 use App\Models\Calendar\External\CalendarConnection;
 use App\Models\People\User;
@@ -57,8 +59,7 @@ final class CalDavHttpFeatureTest extends TestCase
             $this->assertNoDavError($calendar);
             self::assertStringContainsString($calendarPath, (string) $calendar->getContent());
             if ($depth === '1') {
-                $object = $service->getCalendarItem('')->toCalendarObject();
-                self::assertStringContainsString($this->objectUri($object), (string) $calendar->getContent());
+                self::assertStringContainsString($this->objectUriFor($connection), (string) $calendar->getContent());
             }
         }
     }
@@ -68,8 +69,7 @@ final class CalDavHttpFeatureTest extends TestCase
     {
         [$user, $token, $connection, $service] = $this->calendarFixture();
         $calendarPath = $this->calendarPath($connection);
-        $object = $service->getCalendarItem('')->toCalendarObject();
-        $objectUri = $this->objectUri($object);
+        $objectUri = $this->objectUriFor($connection);
         $objectPath = $calendarPath.$objectUri;
 
         $options = $this->davRequest('OPTIONS', '/dav/', $user, $token);
@@ -264,8 +264,12 @@ XML;
         $sharedService = Service::factory()->create(['city_id' => $cityA->id, 'date' => $serviceDate]);
         $sharedService->relatedCities()->attach($cityB->id);
         $unrelatedService = Service::factory()->create(['city_id' => $cityA->id, 'date' => $serviceDate]);
+        $projection = app(CalendarProjectionService::class);
         foreach ([$serviceA, $serviceB, $sharedService] as $service) {
             $service->participants()->attach($user->getKey(), ['category' => 'P']);
+            $serviceId = $service->getKey();
+            self::assertIsInt($serviceId);
+            $projection->projectSource('service', (string) $serviceId);
         }
         $baptism = Baptism::factory()->create([
             'city_id' => $cityA->id,
@@ -274,19 +278,8 @@ XML;
 
         $connection = $connection->fresh();
         self::assertInstanceOf(CalendarConnection::class, $connection);
-        self::assertSame(3, $connection->getSyncableServices()->count());
-
-        $items = $connection->getCalendarItems();
-        $uris = array_map(
-            static function (DAVCalendarItem $item): string {
-                $object = $item->toCalendarObject();
-                $uri = $object['uri'] ?? null;
-                self::assertIsString($uri);
-
-                return $uri;
-            },
-            $items
-        );
+        $items = app(CalDavObjectService::class)->objectsFor($user, $connection);
+        $uris = array_map(static fn (CalendarObjectData $item): string => $item->uri, $items);
 
         self::assertCount(5, $items);
         self::assertCount(5, array_unique($uris));
@@ -363,7 +356,7 @@ XML;
 
         DB::flushQueryLog();
         DB::enableQueryLog();
-        $items = $freshConnection->getCalendarItems();
+        $items = app(CalDavObjectService::class)->objectsFor($user, $freshConnection);
         $queries = collect(DB::getQueryLog());
         DB::disableQueryLog();
 
@@ -550,10 +543,12 @@ XML,
      */
     private function objectUriFor(CalendarConnection $connection): string
     {
-        $items = $connection->getCalendarItems();
+        $owner = $connection->user;
+        self::assertInstanceOf(User::class, $owner);
+        $items = app(CalDavObjectService::class)->objectsFor($owner, $connection);
         self::assertNotEmpty($items);
 
-        return $this->objectUri($items[0]->toCalendarObject());
+        return $items[0]->uri;
     }
 
     /**
@@ -568,20 +563,6 @@ XML,
         self::assertIsString($email);
 
         return $email;
-    }
-
-    /**
-     * Liefert die Objekt-URI aus einem serialisierten Kalendereintrag.
-     *
-     * @param  array<string, mixed>  $object  Kalenderobjekt aus dem Backend.
-     * @return string Objekt-URI.
-     */
-    private function objectUri(array $object): string
-    {
-        $uri = $object['uri'] ?? null;
-        self::assertIsString($uri);
-
-        return $uri;
     }
 
     /**

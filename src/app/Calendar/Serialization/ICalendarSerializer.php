@@ -56,6 +56,26 @@ class ICalendarSerializer
     }
 
     /**
+     * Serialisiert mehrere Modelle mit vollständig vorgegebenen Legacy-UIDs.
+     *
+     * @param  iterable<CalendarEntry>  $entries  Zu serialisierende Einträge.
+     * @param  callable(CalendarEntry): string  $uidResolver  Liefert die vollständige UID.
+     */
+    public function serializeModelsWithUids(iterable $entries, callable $uidResolver): string
+    {
+        $calendar = $this->newCalendar();
+        foreach ($entries as $entry) {
+            $uid = $uidResolver($entry);
+            if ($uid === '') {
+                $uid = $entry->uuid;
+            }
+            $this->addEvent($calendar, $entry->toCalendarEntryData(), $entry->created_at, $entry->updated_at, $entry->revision, $uid, false);
+        }
+
+        return $calendar->serialize();
+    }
+
+    /**
      * Serialisiert eine DTO als VEVENT in einen frischen Kalender.
      */
     public function serializeEntry(
@@ -67,6 +87,22 @@ class ICalendarSerializer
     ): string {
         $calendar = $this->newCalendar();
         $this->addEvent($calendar, $data, $createdAt, $updatedAt, $revision, $uid);
+
+        return $calendar->serialize();
+    }
+
+    /**
+     * Serialisiert eine DTO mit einer vollständig vorgegebenen Legacy-UID.
+     */
+    public function serializeEntryWithUid(
+        CalendarEntryData $data,
+        string $uid,
+        ?CarbonInterface $createdAt = null,
+        ?CarbonInterface $updatedAt = null,
+        int $revision = 1,
+    ): string {
+        $calendar = $this->newCalendar();
+        $this->addEvent($calendar, $data, $createdAt, $updatedAt, $revision, $uid, false);
 
         return $calendar->serialize();
     }
@@ -105,16 +141,22 @@ class ICalendarSerializer
         ?CarbonInterface $updatedAt,
         int $revision,
         ?string $uid,
+        bool $appendDomain = true,
     ): void {
         /** @var VEvent $event */
         $event = $calendar->add('VEVENT');
         $createdAt ??= $data->startsAt;
         $updatedAt ??= $createdAt;
 
-        $stableId = $data->seriesUuid
-            ?? $uid
-            ?? $data->sourceType.'-'.$data->sourceId.($data->sourceKey !== '' ? '-'.$data->sourceKey : '');
-        $this->setProperty($event, 'UID', $stableId.'@pfarrplaner');
+        if (! $appendDomain && is_string($uid) && $uid !== '') {
+            $stableUid = $uid;
+        } else {
+            $stableId = $data->seriesUuid
+                ?? $uid
+                ?? $data->sourceType.'-'.$data->sourceId.($data->sourceKey !== '' ? '-'.$data->sourceKey : '');
+            $stableUid = $stableId.'@pfarrplaner';
+        }
+        $this->setProperty($event, 'UID', $stableUid);
         $this->setProperty($event, 'DTSTAMP', $updatedAt->copy()->utc()->format('Ymd\THis\Z'));
         $this->setProperty($event, 'CREATED', $createdAt->copy()->utc()->format('Ymd\THis\Z'));
         $this->setProperty($event, 'LAST-MODIFIED', $updatedAt->copy()->utc()->format('Ymd\THis\Z'));

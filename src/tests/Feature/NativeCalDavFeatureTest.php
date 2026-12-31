@@ -387,12 +387,10 @@ XML;
      */
     private function objectUri(Service $service): string
     {
-        $item = $service->getCalendarItem('');
-        $object = $item->toCalendarObject();
-        $uri = $object['uri'] ?? null;
-        self::assertIsString($uri);
+        $serviceId = $service->getKey();
+        self::assertIsInt($serviceId);
 
-        return $uri;
+        return 'App-Models-Service--'.$serviceId.'.ics';
     }
 
     /**
