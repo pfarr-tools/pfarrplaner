@@ -18,6 +18,7 @@ use App\Models\People\User;
 use App\Models\Places\City;
 use App\Models\Service;
 use DOMDocument;
+use DOMElement;
 use DOMXPath;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
@@ -444,7 +445,9 @@ XML;
         $xpath->registerNamespace('d', 'DAV:');
         $nodes = $xpath->query('//d:sync-token');
         self::assertNotFalse($nodes);
-        $value = trim((string) $nodes->item(0)?->textContent);
+        $node = $nodes->item(0);
+        self::assertInstanceOf(DOMElement::class, $node);
+        $value = trim($node->textContent);
         self::assertNotSame('', $value);
 
         return $value;

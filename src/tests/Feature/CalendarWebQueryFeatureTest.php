@@ -125,10 +125,14 @@ class CalendarWebQueryFeatureTest extends TestCase
 
         $june = CalendarService::buildMonthPayload(Carbon::parse('2026-06-01'), $user);
         $july = CalendarService::buildMonthPayload(Carbon::parse('2026-07-01'), $user);
+        $juneData = $june['data'] ?? null;
+        $julyData = $july['data'] ?? null;
+        self::assertIsArray($juneData);
+        self::assertIsArray($julyData);
         self::assertSame([$lastOfMonth->id], $this->serviceIds($june, '2026-06-30'));
-        self::assertArrayNotHasKey('2026-07-01', $june['data']);
+        self::assertArrayNotHasKey('2026-07-01', $juneData);
         self::assertSame([$firstOfNext->id], $this->serviceIds($july, '2026-07-01'));
-        self::assertArrayNotHasKey('2026-06-30', $july['data']);
+        self::assertArrayNotHasKey('2026-06-30', $julyData);
     }
 
     /**
@@ -191,7 +195,7 @@ class CalendarWebQueryFeatureTest extends TestCase
 
     /**
      * @param  array<string, mixed>  $payload  Monatsnutzlast.
-     * @return array{absences: array<int, mixed>, services: array<string, mixed>}
+     * @return array{absences: array<int|string, mixed>, services: array<int|string, mixed>}
      */
     private function dayData(array $payload, string $date): array
     {
