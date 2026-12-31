@@ -137,33 +137,6 @@ class DAVCalendarItem
     }
 
     /**
-     * Get a calendarItem via it's URI
-     *
-     * @throws \ErrorException
-     */
-    /**
-     * @param  string  $uri  Calendar item URI.
-     */
-    public static function fromUri($uri): ?DAVCalendarItem
-    {
-        $uri = Str::replace('.ics', '', (string) $uri);
-        $tmp = explode('--', $uri);
-        $class = Str::replace('-', '\\', $tmp[0]);
-        if (! is_subclass_of($class, Model::class)) {
-            throw new \ErrorException($class.' is not a model class');
-        }
-        $object = $class::find($tmp[1]);
-        if ($object === null) {
-            return null;
-        }
-        if (! $object instanceof HasDAVCalendarItems) {
-            throw new \ErrorException($class.' does not implement the HasDAVCalendarItems interface');
-        }
-
-        return $object->getCalendarItem($tmp[2] ?? '');
-    }
-
-    /**
      * Liefert das iCalendar-Objekt mit dem erzeugten VEVENT.
      *
      * @return VCalendar Kalenderobjekt zur Serialisierung durch den DAV-Server.

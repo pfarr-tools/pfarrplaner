@@ -14,11 +14,13 @@
 namespace Tests\Feature;
 
 use App\Calendar\Data\RecurrenceOccurrence;
+use App\Calendar\Services\RecurrenceExceptionService;
 use App\Calendar\Services\RecurrenceService;
 use App\Models\Calendar\Occurence;
 use App\Models\Calendar\ServiceRecurrenceException;
 use App\Models\People\User;
 use App\Models\Service;
+use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
@@ -68,6 +70,44 @@ class RecurrenceExceptionIntegrationFeatureTest extends TestCase
         );
         self::assertCount(2, $result->occurrences);
         self::assertNotContains($startsAt->format('Ymd\THis'), $recurrenceIds);
+    }
+
+    public function test_service_persists_move_override_and_addition_exceptions(): void
+    {
+        $service = Service::factory()->createOne([
+            'date' => '2026-06-07 07:00:00',
+            'rrule' => 'FREQ=WEEKLY;COUNT=4',
+        ]);
+        $service->participants()->attach(User::factory()->createOne()->id, ['category' => 'P']);
+        $exceptions = app(RecurrenceExceptionService::class);
+        $original = CarbonImmutable::parse('2026-06-14 07:00:00', 'UTC');
+        $moved = $exceptions->moveOccurrence(
+            $service,
+            $original,
+            $original->addDay()->setTime(15, 0),
+            $original->addDay()->setTime(16, 0),
+            'Verschoben',
+        );
+        self::assertSame(ServiceRecurrenceException::KIND_MOVE, $moved->kind);
+
+        $override = $exceptions->overrideOccurrence($service, $original->addWeek(), ['title' => 'Geändert']);
+        self::assertSame(ServiceRecurrenceException::KIND_OVERRIDE, $override->kind);
+        self::assertSame(['title' => 'Geändert'], $override->overrides);
+
+        $addition = $exceptions->addOccurrence(
+            $service,
+            CarbonImmutable::parse('2026-06-20 10:00:00', 'UTC'),
+            CarbonImmutable::parse('2026-06-20 11:00:00', 'UTC'),
+            'Zusatz',
+        );
+        self::assertSame(ServiceRecurrenceException::KIND_ADD, $addition->kind);
+
+        $result = app(RecurrenceService::class)->expand($service);
+        self::assertTrue($result->occurrences !== []);
+        self::assertNotContains(
+            '20260614T070000',
+            array_map(static fn (RecurrenceOccurrence $occurrence): string => $occurrence->recurrenceId, $result->occurrences),
+        );
     }
 
     public function test_api_destroy_stores_durable_cancel_exception(): void

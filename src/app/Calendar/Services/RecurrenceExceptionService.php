@@ -47,4 +47,87 @@ class RecurrenceExceptionService
             ],
         );
     }
+
+    /**
+     * Verschiebt ein Vorkommen dauerhaft unter Beibehaltung seiner Ursprungsidentität.
+     */
+    public function moveOccurrence(
+        Service $service,
+        CarbonInterface $originalStartsAt,
+        CarbonInterface $newStartsAt,
+        ?CarbonInterface $newEndsAt = null,
+        ?string $note = null,
+    ): ServiceRecurrenceException {
+        $originalUtc = CarbonImmutable::instance($originalStartsAt)->utc();
+        $startsUtc = CarbonImmutable::instance($newStartsAt)->utc();
+        $endsUtc = $newEndsAt !== null
+            ? CarbonImmutable::instance($newEndsAt)->utc()
+            : $startsUtc->addHour();
+
+        return ServiceRecurrenceException::query()->updateOrCreate(
+            [
+                'service_id' => $service->getKey(),
+                'original_starts_at' => $originalUtc,
+            ],
+            [
+                'kind' => ServiceRecurrenceException::KIND_MOVE,
+                'starts_at' => $startsUtc,
+                'ends_at' => $endsUtc,
+                'note' => $note,
+            ],
+        );
+    }
+
+    /**
+     * Speichert abweichende Eigenschaften für ein einzelnes Vorkommen.
+     *
+     * @param  array<string, mixed>  $overrides  Überschriebene Felder.
+     */
+    public function overrideOccurrence(
+        Service $service,
+        CarbonInterface $originalStartsAt,
+        array $overrides,
+        ?string $note = null,
+    ): ServiceRecurrenceException {
+        $originalUtc = CarbonImmutable::instance($originalStartsAt)->utc();
+
+        return ServiceRecurrenceException::query()->updateOrCreate(
+            [
+                'service_id' => $service->getKey(),
+                'original_starts_at' => $originalUtc,
+            ],
+            [
+                'kind' => ServiceRecurrenceException::KIND_OVERRIDE,
+                'overrides' => $overrides,
+                'note' => $note,
+            ],
+        );
+    }
+
+    /**
+     * Fügt einen ausdrücklich gewünschten Zusatztermin zu einer Serie hinzu.
+     */
+    public function addOccurrence(
+        Service $service,
+        CarbonInterface $startsAt,
+        CarbonInterface $endsAt,
+        ?string $note = null,
+    ): ServiceRecurrenceException {
+        $startUtc = CarbonImmutable::instance($startsAt)->utc();
+        $endUtc = CarbonImmutable::instance($endsAt)->utc();
+
+        return ServiceRecurrenceException::query()->firstOrCreate(
+            [
+                'service_id' => $service->getKey(),
+                'original_starts_at' => $startUtc,
+                'kind' => ServiceRecurrenceException::KIND_ADD,
+            ],
+            [
+                'original_ends_at' => $endUtc,
+                'starts_at' => $startUtc,
+                'ends_at' => $endUtc,
+                'note' => $note,
+            ],
+        );
+    }
 }
