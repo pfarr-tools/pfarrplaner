@@ -136,6 +136,21 @@ verglichen, damit nur tatsächliche fachliche Änderungen ein Update-Ereignis
 auslösen. Die Regressionstests liegen in
 `tests/Feature/CalendarTransactionalEventsFeatureTest.php`.
 
+### Zuverlässige Seiteneffekte und Outbox
+
+Für kritische Seiteneffekte, die nicht verloren gehen dürfen, steht eine
+persistente Outbox bereit. `OutboxService` legt Nachrichten mit Handler-Klasse,
+JSON-Nutzlast, fachlichem Deduplizierungsschlüssel und Wiederholungszustand an;
+`outbox:dispatch` stößt fällige Nachrichten über `ProcessOutboxMessage` an, und
+der Scheduler führt den Versand jede Minute aus. Handler implementieren
+`App\Contracts\Outbox\OutboxHandler` und müssen fachlich idempotent sein.
+Fehlschläge erhöhen `attempts`, speichern `last_error`, planen einen
+exponentiellen Wiederanlauf und wechseln nach `max_attempts` in den Status
+`failed`, ohne die Ausnahme still zu verschlucken. `outbox:prune` entfernt
+erfolgreich zugestellte Nachrichten nach 30 Tagen. Die Zustellung ist auch bei
+einem vorübergehenden Queue-Ausfall wiederaufnehmbar, weil die Nachricht bis
+zur erfolgreichen Verarbeitung in der Datenbank bleibt.
+
 Die ersten beiden Grenzen werden durch `./planer dev architecture:check`
 automatisiert in der isolierten Testumgebung geprüft. Der Test scannt explizite
 PHP-Namespace-Referenzen in `Models/`, `Actions/` und `Services/` und löst
