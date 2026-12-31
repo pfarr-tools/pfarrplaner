@@ -64,10 +64,23 @@ fi
 [[ "$tag" != */* ]] || die "Ungültiger Docker-Tag: $tag"
 trap cleanup_after_build EXIT
 
+version=$(node -p "require('$ROOT/src/package.json').version" 2>/dev/null || printf 'dev')
+version="${version#v}"
+commit=$(git -C "$ROOT" rev-parse HEAD 2>/dev/null || true)
+release_date=$(git -C "$ROOT" show -s --format=%cI HEAD 2>/dev/null || true)
+version_scheme='semver'
+if [[ "$version" =~ ^[0-9]{4}\. ]]; then
+  version_scheme='calver'
+fi
 local_image="pfarrplaner-app:$tag"
 remote_image="$repository:$tag"
 echo "Produktionsimage bauen: $local_image"
-docker build --pull --no-cache --target production --tag "$local_image" "$ROOT"
+docker build --pull --no-cache --target production \
+  --build-arg "PFARRPLANER_VERSION=$version" \
+  --build-arg "PFARRPLANER_COMMIT=$commit" \
+  --build-arg "PFARRPLANER_RELEASE_DATE=$release_date" \
+  --build-arg "PFARRPLANER_VERSION_SCHEME=$version_scheme" \
+  --tag "$local_image" "$ROOT"
 
 if (( push )); then
   echo "Produktionsimage veröffentlichen: $remote_image"

@@ -22,10 +22,9 @@ grep -Fq 'git fetch origin main && git rebase origin/main' "$ROOT/scripts/releas
 grep -Fq 'git push origin HEAD:refs/heads/main' "$ROOT/scripts/release.sh"
 grep -Fq 'git tag -a "$tag" -m "$release_message" HEAD && git push origin "$tag"' "$ROOT/scripts/release.sh"
 grep -Fq 'Tag-Push fehlgeschlagen. Erneut veröffentlichen mit: git push origin \"$tag\"' "$ROOT/scripts/release.sh"
-grep -Fq 'Der Release-Typ darf nur einmal angegeben werden.' "$ROOT/scripts/release.sh"
 grep -Fq -- '--direct darf nur einmal angegeben werden.' "$ROOT/scripts/release.sh"
 direct_permission_line=$(grep -n 'check_direct_release_permission$' "$ROOT/scripts/release.sh" | tail -n 1 | cut -d: -f1)
-release_mutation_line=$(grep -n 'PFARRPLANER_MANUAL_ROOT=.*npm run release' "$ROOT/scripts/release.sh" | cut -d: -f1)
+release_mutation_line=$(grep -n 'PFARRPLANER_MANUAL_ROOT=.*npm run release --$' "$ROOT/scripts/release.sh" | cut -d: -f1)
 direct_local_tag_check_line=$(grep -Fn 'local_tag_commit=$(git -C "$ROOT" rev-parse --verify "$tag^{commit}"' "$ROOT/scripts/release.sh" | tail -n 1 | cut -d: -f1)
 direct_remote_tag_check_line=$(grep -Fn 'remote_tag=$(git -C "$ROOT" ls-remote --tags origin "refs/tags/$tag"' "$ROOT/scripts/release.sh" | tail -n 1 | cut -d: -f1)
 main_push_line=$(grep -n 'git -C "$ROOT" push origin "$release_sha:refs/heads/main"' "$ROOT/scripts/release.sh" | cut -d: -f1)
@@ -49,19 +48,21 @@ grep -q 'origin/main' "$ROOT/scripts/release.sh"
 test "$(grep -n 'check_conclusion=$(gh api' "$ROOT/scripts/release.sh" | cut -d: -f1)" -lt \
   "$(grep -n 'git -C "\$ROOT" tag -a' "$ROOT/scripts/release.sh" | head -n 1 | cut -d: -f1)"
 ! grep -q "\['dev', 'manual', 'all'\]" "$ROOT/src/scripts/release.js"
-grep -q -- '--skip.tag' "$ROOT/src/scripts/release.js"
-grep -q "'src/CHANGELOG.md'" "$ROOT/src/scripts/release.js"
-grep -q "'src/package.json'" "$ROOT/src/scripts/release.js"
-grep -q "'src/package-lock.json'" "$ROOT/src/scripts/release.js"
+grep -Fq 'src/CHANGELOG.md' "$ROOT/src/scripts/release.js"
+grep -Fq 'src/package.json' "$ROOT/src/scripts/release.js"
+grep -Fq 'src/package-lock.json' "$ROOT/src/scripts/release.js"
 ! grep -q 'git tag -a' "$ROOT/src/scripts/release.js"
 test -f "$ROOT/src/scripts/release-version.js"
 grep -Fq "require('./release-version')" "$ROOT/src/scripts/release.js"
 grep -Fq 'resolveReleasePlan({' "$ROOT/src/scripts/release.js"
-grep -Fq 'npx standard-version --release-as ${plan.version} --skip.commit --skip.tag' "$ROOT/src/scripts/release.js"
+! grep -Fq 'standard-version' "$ROOT/src/scripts/release.js"
+grep -Fq -- '--dry-run' "$ROOT/src/scripts/release.js"
+grep -Fq 'determineReleaseType' "$ROOT/src/scripts/release-version.js"
+grep -Fq 'transitionToSemver' "$ROOT/src/scripts/release-version.js"
 ! grep -Fq 'currentYear !== versionMajor' "$ROOT/src/scripts/release.js"
 grep -Fq 'Europe/Berlin' "$ROOT/src/scripts/release-version.js"
-grep -Fq "requestedType === 'major'" "$ROOT/src/scripts/release-version.js"
-grep -Fq 'Der Release-Typ major wird im Übergangsschema' "$ROOT/scripts/release.sh"
+grep -Fq 'Manuelle Release-Typ-Overrides' "$ROOT/scripts/release.sh"
+grep -Fq -- '--dry-run' "$ROOT/scripts/release.sh"
 grep -Fq 'YYYY.MINOR.PATCH' "$ROOT/AGENTS.md"
 grep -Fq 'YYYY.MINOR.PATCH' "$ROOT/src/AGENTS.md"
 grep -Fq 'YYYY.MINOR.PATCH' "$ROOT/docs/admin/installation-und-migration.md"

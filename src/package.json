@@ -15,9 +15,6 @@
         "watch": "vite build --watch",
         "prepare": "husky install",
         "release": "node scripts/release.js",
-        "release:major": "node scripts/release.js major",
-        "release:minor": "node scripts/release.js minor",
-        "release:patch": "node scripts/release.js patch",
         "install:updates": "node scripts/install-updates.js",
         "licenses:update": "license-checker --json > .npm-licenses && composer licenses --format=json > .composer-licenses && php artisan licenses:markdown && git add CREDITS.md && git commit -m \"chore: Lizenzinformationen aktualisiert\"",
         "test:js": "vitest --config vitest.config.mjs",
@@ -46,7 +43,6 @@
         "manual:release": "npm run manual:all:server && npm run manual:site && npm run manual:deploy && git add ../docs/manual/benutzerhandbuch/versionsangaben.md ../docs/manual/benutzerhandbuch/lizenzen.md ../docs/manual/media/images ../docs/manual/media/site",
         "typecheck": "vue-tsc --noEmit --project tsconfig.json"
     },
-    "standard-version": {},
     "overrides": {
         "qs": "^6.17.1",
         "typed-rest-client": "^3.1.3",
@@ -86,7 +82,6 @@
         "lodash": "^4.17.21",
         "prettier": "^3.9.10",
         "sass": "^1.22.10",
-        "standard-version": "^9.3.0",
         "typescript": "^6.0.3",
         "vite": "^8.4.0",
         "vitest": "^5.1.2",

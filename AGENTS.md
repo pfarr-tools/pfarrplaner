@@ -38,24 +38,32 @@ chore(release): 2026.15.0
 
 ## Versionen und Releases
 
-- Bis zur Freigabe von Pfarrplaner 3 folgen Versionsnummern dem
-  Pfarrplaner-Schema `YYYY.MINOR.PATCH`.
+- Bis zur bewussten Freigabe von Pfarrplaner 3 bleibt das CalVer-Schema
+  `YYYY.MINOR.PATCH` gültig. Der erste Release der Produktgeneration 3 ist
+  ausdrücklich `3.0.0` (`v3.0.0`); danach gilt Semantic Versioning.
 - Ein Kalenderjahrwechsel (Zeitgrenze `Europe/Berlin`) löst allein keine
-  Versionserhöhung aus. Erst ein ausdrücklicher Release-Aufruf bildet bei
-  einem neuen Jahr die Basis `YYYY.0.0` und wendet darauf den tatsächlichen
-  Release-Typ an: Patch ergibt `YYYY.0.1`, Minor ergibt `YYYY.1.0`. Die Basis
-  wird nicht als eigenes Release, Tag oder Changelog-Eintrag veröffentlicht;
-  das gilt auch für übersprungene Kalenderjahre.
-- Ohne explizite Typangabe bleiben Features für Minor und alle übrigen
-  Änderungen für Patch maßgeblich. Die Option `major` wird in der
-  Übergangsregel nicht unterstützt und bricht ab, weil sie sonst ein
-  künstliches zukünftiges Kalenderjahr erzeugen würde.
+  Versionserhöhung oder neuen Release aus. In der CalVer-Übergangszeit bildet
+  ein ausdrücklicher Release bei einem neuen Jahr zuerst die Basis `YYYY.0.0`
+  und wendet darauf den automatisch bestimmten Typ an (`YYYY.0.1` bzw.
+  `YYYY.1.0`); die Basis wird niemals veröffentlicht.
+- Ab 3.0.0 bestimmt ausschließlich das Release-Skript den Release-Typ aus den
+  Commits seit dem letzten veröffentlichten Release: Breaking Changes
+  (`!` oder `BREAKING CHANGE:`/`BREAKING-CHANGE:`) ergeben Major, `feat:`
+  Minor, `fix:` und `perf:` Patch; reine `docs`, `test`, `style`, `ci`,
+  `chore`, `build` und `refactor` erzeugen keinen Release. Manuelle
+  `major`/`minor`/`patch`-Overrides sind entfernt. Der einmalige Übergang von
+  CalVer auf `3.0.0` erfolgt ausdrücklich dokumentiert mit
+  `PFARRPLANER_RELEASE_SEMVER_TRANSITION=1 ./planer release`.
+- `./planer release --dry-run` zeigt Typ, Version, Commit-Bereich und
+  Release Notes ohne Dateisystem-, Git- oder Netzwerk-Schreiboperationen an.
 - Die Anwendungsversion wird in `src/package.json`, den Root-Versionen in
-  `src/package-lock.json` und der `src/CHANGELOG.md` gemeinsam aktualisiert;
-  der Vergleichslink zeigt auf das tatsächlich vorhergehende Release.
+  `src/package-lock.json` und `src/CHANGELOG.md` gemeinsam aktualisiert;
+  historische Vergleichslinks bleiben korrekt. Unveränderliche
+  Build-Metadaten (Version, Commit, Releasedatum, Versionsschema) werden in das
+  Produktionsimage übernommen; die Laufzeitumgebung wird getrennt angezeigt.
 - Release-Commits heißen `chore(release): VERSION`. Release-PR-, Publish- und
   Direct-Verfahren, Qualitätsgates, Docker-Tags und Deployment-Pipeline bleiben
-  unverändert; historische Tags werden nicht umgeschrieben.
+  unverändert; historische Tags werden nicht umgeschrieben oder umbenannt.
 - Releases werden aus einem geeigneten Arbeitsbranch in `main` übernommen.
 - Nach einem Release wird `main` veröffentlicht; anschließend wird die Arbeit
   im Arbeitsbranch fortgesetzt.

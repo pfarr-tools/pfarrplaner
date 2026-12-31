@@ -175,17 +175,15 @@ build: Mix toolchain auf v6 aktualisiert
 - All dates and times stored in the database must be UTC.
 
 ## Releases
-- Until Pfarrplaner 3 is released, versions follow the Pfarrplaner CalVer scheme `YYYY.MINOR.PATCH`.
-- A calendar year change alone never bumps a version and never publishes a release. Only an explicit call to the existing release process creates one.
-- When a release runs in a new calendar year (boundary in `Europe/Berlin`), first form the unversioned basis `YYYY.0.0` and then apply the actual release type: patch yields `YYYY.0.1`, minor yields `YYYY.1.0`. The basis itself is never published as an intermediate release, tag, or changelog entry. This also applies when calendar years were skipped.
-- Without an explicit type, feature commits select minor and all other changes select patch. The explicit `major` option is not supported in the transition scheme and aborts before changing files, because it would create an artificial future calendar year. Use `npm run release:patch` or `npm run release:minor` (or `--release-as` with those types).
-- `src/package.json`, the root versions in `src/package-lock.json`, and `src/CHANGELOG.md` are updated together; the changelog comparison link points to the actual previous release.
-- Release PR/publish/direct workflows, quality gates, Docker tags, and deployment pipelines remain unchanged, and historical tags are never rewritten.
-- None of Codex will be done in the main branch. Usually in Codex-testing, occasionally in a dedicated feature branch.
-- Releases are done by merging the Codex-testing branch into the main branch.
-- After merging, checkout the main branch and run either `npm run release:patch` or `npm run release:minor`, depending on whether there are new features in the release.
-- After the release is done, push the main branch to origin.
-- Go back to the Codex-testing branch and continue working there.
+- Until Pfarrplaner 3 is released, legacy CalVer `YYYY.MINOR.PATCH` remains valid for transition releases. The first 3.x release is explicitly `3.0.0` (`v3.0.0`); afterwards Semantic Versioning applies.
+- A calendar year change alone never bumps a version or publishes a release. Only an explicit call to the release process creates one.
+- In the legacy era a new year first forms the unversioned basis `YYYY.0.0` and applies the automatic type (`YYYY.0.1` or `YYYY.1.0`); the basis is never published.
+- From 3.0.0 the release script determines the type exclusively from commits since the last published release: `!` headers and `BREAKING CHANGE:`/`BREAKING-CHANGE:` footers select major, `feat:` selects minor, `fix:`/`perf:` select patch; pure `docs`, `test`, `style`, `ci`, `chore`, `build` and `refactor` create no release unless breaking. Manual release type overrides are removed. The documented one-time transition to `3.0.0` uses `PFARRPLANER_RELEASE_SEMVER_TRANSITION=1 ./planer release`.
+- `./planer release --dry-run` previews type, version, commit range and release notes without filesystem, git or network writes.
+- `src/package.json`, the root versions in `src/package-lock.json`, and `src/CHANGELOG.md` are updated together; historical comparison links remain correct, and immutable build metadata (version, commit, release date, schema) is baked into the production image while runtime environment stays separate.
+- Conventional commits with German descriptions remain mandatory; PR titles and merge-relevant commits are checked in CI.
+- Release PR/publish/direct workflows, quality gates, Docker tags, and deployment pipelines remain unchanged, and historical tags are never rewritten or renamed.
+- Run releases from `main` through the root `./planer release` workflow; do not create or push release tags directly.
 
 ## Documentation
 - Every code change must be checked against all Pfarrplaner manuals and reflected there whenever the change affects documented behavior, configuration, operation, interfaces, or administrator/developer knowledge.

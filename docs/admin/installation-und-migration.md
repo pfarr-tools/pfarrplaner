@@ -1174,32 +1174,46 @@ umgangen werden.
 
 ### Release erstellen und ausrollen
 
-Die Versionierung folgt bis zur Freigabe von Pfarrplaner 3 dem Schema
-`YYYY.MINOR.PATCH`. Ein Jahreswechsel löst allein keine Versionserhöhung und
-keinen Release aus; ein Release entsteht ausschließlich durch einen
-ausdrücklichen Aufruf des Release-Prozesses. Auf einem sauberen, aktuellen
-`main` wird der Release über den zentralen Einstiegspunkt vorbereitet:
+Bis zur bewussten Freigabe von Pfarrplaner 3 gilt übergangsweise das Schema
+`YYYY.MINOR.PATCH`; der erste Release der neuen Produktgeneration ist
+ausdrücklich `3.0.0` (`v3.0.0`), danach gilt Semantic Versioning. Ein
+Jahreswechsel löst allein keine Versionserhöhung und keinen Release aus; ein
+Release entsteht ausschließlich durch einen ausdrücklichen Aufruf des
+Release-Prozesses. Auf einem sauberen, aktuellen `main` wird der Release über
+den zentralen Einstiegspunkt vorbereitet:
 
 ```sh
 ./planer release
-./planer release minor
+./planer release --dry-run
 ```
 
-Bei einem Release in einem neuen Kalenderjahr (Zeitgrenze `Europe/Berlin`) wird
-zunächst die Basis `YYYY.0.0` gebildet und darauf der tatsächliche Release-Typ
-angewendet: Ein Patch-Release ergibt `YYYY.0.1`, ein Minor-Release `YYYY.1.0`.
-Die Basis selbst wird nicht als eigener Zwischenrelease, Tag oder
-Changelog-Eintrag veröffentlicht; übersprungene Kalenderjahre springen direkt
-auf das aktuelle Jahr. Ohne explizite Typangabe bleibt die automatische
-Feature-/Patch-Auswahl maßgeblich: Features ergeben ein Minor-Release, alle
-übrigen Änderungen ein Patch-Release. Die Option `major` wird in der
-Übergangsregel nicht unterstützt und bricht vor Dateiänderungen ab, weil sie
-sonst ein künstliches zukünftiges Kalenderjahr erzeugen würde. Der Befehl
-erstellt einen Branch `release/VERSION`, aktualisiert `src/package.json`, die
-Root-Versionen in `src/package-lock.json` und `src/CHANGELOG.md` gemeinsam
-einschließlich Vergleichslink zum tatsächlich vorhergehenden Release,
-committet `chore(release): VERSION`, pusht den Branch und öffnet einen PR nach
-`main`. Er erstellt und pusht dabei keinen Tag.
+Ab 3.0.0 bestimmt ausschließlich das Release-Skript den Release-Typ anhand der
+Conventional Commits seit dem letzten tatsächlich veröffentlichten Release:
+`!` im Header oder `BREAKING CHANGE:`/`BREAKING-CHANGE:` im Footer ergeben
+Major, `feat:` ergibt Minor, `fix:` und `perf:` ergeben Patch; die höchste
+erforderliche Stufe gewinnt. Reine `docs`-, `test`-, `style`-, `ci`-, `chore`-,
+`build`- und `refactor`-Commits ohne Breaking Change erzeugen keinen Release.
+Manuelle `major`/`minor`/`patch`-Overrides sind entfernt. Der einmalige
+Übergang von CalVer auf `3.0.0` ist ausdrücklich auf
+`PFARRPLANER_RELEASE_SEMVER_TRANSITION=1 ./planer release` begrenzt und wird
+dokumentiert; danach existiert keine dauerhafte Typ-Hintertür. Die
+Kalenderjahr-Logik der CalVer-Übergangszeit bleibt unverändert: Bei einem
+Release in einem neuen Kalenderjahr (`Europe/Berlin`) wird zuerst die Basis
+`YYYY.0.0` gebildet und darauf der automatisch bestimmte Typ angewendet.
+
+`./planer release --dry-run` gibt Typ, Zielversion, Commit-Bereich und Release
+Notes ohne Dateisystem-, Git- oder Netzwerk-Schreiboperationen aus. Der
+reguläre Befehl erstellt einen Branch `release/VERSION`, aktualisiert
+`src/package.json`, die Root-Versionen in `src/package-lock.json` und
+`src/CHANGELOG.md` gemeinsam einschließlich historisch korrekter
+Vergleichslinks, committet `chore(release): VERSION`, pusht den Branch und
+öffnet einen PR nach `main`. Er erstellt und pusht dabei keinen Tag.
+
+Die öffentlichen Schnittstellen für SemVer-Zusagen sind REST-API, CalDAV/iCal,
+Integrationen, Im-/Exporte, CLI, Konfiguration sowie Betreiber- und
+Upgrade-Schnittstellen. Ein Major-Release ist nur bei inkompatiblen Änderungen
+dieser Zusagen vorgesehen; interne Framework-Upgrades allein lösen keinen Major
+aus.
 
 Nach erfolgreicher Qualitätsprüfung und Merge des PRs wird `main` lokal
 aktualisiert und der Release-Tag veröffentlicht:
@@ -1223,7 +1237,7 @@ Repository-Admins können den Release-Commit und den Tag alternativ mit einem
 ausdrücklichen Direktbefehl veröffentlichen:
 
 ```sh
-./planer release patch --direct
+./planer release --direct
 ```
 
 Der Direktweg verlangt, dass der mit `gh` angemeldete Benutzer Admin-Rechte für
@@ -1290,7 +1304,7 @@ Manual-Job, arbeitet die Matrix seriell ab und beendet den weiteren Rollout
 beim ersten Fehler. Jeder Host führt vor dem Update ein Backup aus. Das
 Update verwendet den konkreten Release-Tag und niemals implizit `latest`.
 
-Der Workflow läuft ausschließlich für Tags im Format `vYYYY.MINOR.PATCH`.
+Der Workflow läuft für Release-Tags der CalVer-Übergangszeit (`vYYYY.MINOR.PATCH`) und der SemVer-Ära (`vMAJOR.MINOR.PATCH`). Die Build-Metadaten Version, Commit, Releasedatum und Versionsschema werden als unveränderliche Image-Umgebungsvariablen übergeben; die Laufzeitumgebung wird davon getrennt angezeigt. Die Image-Bereinigung erkennt beide Tag-Ären und wählt niemals numerisch den größten gemischten Tag als neuesten.
 Schlägt ein Manual- oder Image-Schritt fehl, bleibt der Release-Tag bestehen,
 aber die Veröffentlichung muss nach Fehlerbehebung über den Workflow erneut
 ausgeführt werden.

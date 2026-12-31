@@ -21,6 +21,18 @@ echo 'Docker-Build-Cache bereinigen.'
 docker builder prune --all --force
 docker image prune --force
 
+latest_release_tag() {
+  local tags="$1"
+  local semver_tags calver_tags
+  calver_tags=$(printf '%s\n' "$tags" | grep -E '^v?[0-9]{4}\.[0-9]+\.[0-9]+$' || true)
+  semver_tags=$(printf '%s\n' "$tags" | grep -E '^v?[0-9]+\.[0-9]+\.[0-9]+$' | grep -vE '^v?[0-9]{4}\.' || true)
+  if [[ -n "$semver_tags" ]]; then
+    printf '%s\n' "$semver_tags" | sort -V | tail -n 1
+  elif [[ -n "$calver_tags" ]]; then
+    printf '%s\n' "$calver_tags" | sort -V | tail -n 1
+  fi
+}
+
 cleanup_repository() {
   local image_repository="$1"
   local selected_keep="$keep_tag"
@@ -30,14 +42,14 @@ cleanup_repository() {
 
   mapfile -t release_images < <(
     docker image ls --format '{{.Repository}}:{{.Tag}}' "$image_repository" |
-      sed -nE "s#^${image_repository//\//\\/}:((v|)[0-9]{4}\.[0-9]+\.[0-9]+)\$#\1#p" |
-      sort -V
+      sed -nE "s#^${image_repository//\//\\/}:((v?[0-9]{4}\.[0-9]+\.[0-9]+|v?[0-9]+\.[0-9]+\.[0-9]+))\$#\1#p" |
+      sort -u
   )
 
   if [[ -n "$selected_keep" ]] && [[ " ${release_images[*]} " == *" $selected_keep "* ]]; then
     :
   elif ((${#release_images[@]} > 0)); then
-    selected_keep="${release_images[${#release_images[@]}-1]}"
+    selected_keep=$(latest_release_tag "$(printf '%s\n' "${release_images[@]}")")
   else
     selected_keep=''
   fi

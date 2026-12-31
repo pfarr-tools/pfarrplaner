@@ -31,7 +31,7 @@ return [
 
     // The release version of your application
     // Example with dynamic git hash: trim(exec('git --git-dir ' . base_path('.git') . ' log --pretty="%h" -n1 HEAD'))
-    'release' => '2023.25.0-a43d825',
+    'release' => env('PFARRPLANER_VERSION', 'dev').(env('PFARRPLANER_COMMIT') ? '-'.substr((string) env('PFARRPLANER_COMMIT'), 0, 7) : ''),
 
     // When left empty or `null` the Laravel environment will be used (usually discovered from `APP_ENV` in your `.env`)
     'environment' => env('SENTRY_TAG', Str::slug(env('APP_PROVIDER'))).'-'.env('APP_ENV'),

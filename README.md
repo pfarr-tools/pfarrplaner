@@ -150,20 +150,20 @@ docker compose -f compose.production.yaml --profile mail up -d postfix
 
 ## Releases und Updates
 
-Ein Release wird aus dem aktuellen `main` vorbereitet. Die Versionierung folgt
-dem Schema `YYYY.MINOR.PATCH`. Ein Jahreswechsel löst allein keine
-Versionserhöhung aus; erst ein ausdrücklicher Release-Aufruf bildet in einem
-neuen Kalenderjahr (`Europe/Berlin`) die Basis `YYYY.0.0` und wendet darauf den
-tatsächlichen Release-Typ an (`YYYY.0.1` für Patch, `YYYY.1.0` für Minor). Die
-Basis wird nicht als eigener Release, Tag oder Changelog-Eintrag
-veröffentlicht; übersprungene Jahre springen direkt auf das aktuelle Jahr. Die
-Option `major` wird in der Übergangsregel nicht unterstützt und bricht ab. Der
-Befehl aktualisiert Version und Changelog in `src/`, erstellt einen
-Release-Branch und öffnet einen PR. Er pusht noch keinen Release-Tag:
+Ein Release wird aus dem aktuellen `main` vorbereitet. Bis zur Freigabe von
+Pfarrplaner 3 gilt übergangsweise das Schema `YYYY.MINOR.PATCH`; der erste
+Release der neuen Produktgeneration ist `3.0.0` (`v3.0.0`), danach gilt
+Semantic Versioning. Ein Kalenderjahrwechsel löst allein keine Versionserhöhung
+aus. Ab 3.0.0 bestimmt das Release-Skript den Typ ausschließlich aus den
+Commits: Breaking Changes ergeben Major, Features Minor, Fixes/Performance
+Patch; reine Dokumentations-, Test- oder Wartungscommits erzeugen keinen
+Release. Manuelle Typ-Overrides sind entfernt. Der Befehl aktualisiert Version
+und Changelog in `src/`, erstellt einen Release-Branch und öffnet einen PR. Er
+pusht noch keinen Release-Tag:
 
 ```sh
 ./planer release
-./planer release minor
+./planer release --dry-run
 ```
 
 Nach erfolgreicher Qualitätsprüfung und Merge des PRs wird der Tag auf dem
@@ -175,12 +175,16 @@ git pull --ff-only origin main
 ./planer release publish
 ```
 
-Repository-Admins können einen Patch-Release alternativ ausdrücklich direkt
+Repository-Admins können einen Release alternativ ausdrücklich direkt
 veröffentlichen:
 
 ```sh
-./planer release patch --direct
+./planer release --direct
 ```
+
+Der einmalige Übergang von CalVer auf `3.0.0` erfolgt ausdrücklich mit
+`PFARRPLANER_RELEASE_SEMVER_TRANSITION=1 ./planer release`; danach gibt es
+keine manuellen Typ-Overrides mehr.
 
 Der Befehl prüft die GitHub-Admin-Rechte, pusht den Release-Commit per
 Fast-Forward nach `main` und veröffentlicht anschließend den passenden Tag.

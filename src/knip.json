@@ -27,7 +27,6 @@
         "@vue/compiler-sfc",
         "autoprefixer",
         "elkw-colors",
-        "standard-version",
         "admin-lte",
         "bootstrap-datepicker",
         "moment",

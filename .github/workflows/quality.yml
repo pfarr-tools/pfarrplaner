@@ -46,6 +46,12 @@ jobs:
       - name: Entwicklungsumgebung starten
         run: ./planer dev up -d
 
+      - name: Conventional Commits und PR-Titel prüfen
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          BASE_REF: ${{ github.base_ref || 'main' }}
+        run: ./scripts/check-conventional-commits.sh
+
       - name: Qualitätsgates ausführen
         run: ./planer dev quality
 

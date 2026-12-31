@@ -9,58 +9,86 @@
  * @license https://www.gnu.org/licenses/gpl-3.0.txt GPL 3.0 or later
  * @link https://github.com/pfarr-tools/pfarrplaner
  * @version git: $Id$
- *
- *
- * Pfarrplaner is based on the Laravel framework (https://laravel.com).
- * This file may contain code created by Laravel's scaffolding functions.
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
 namespace App\Services;
 
 use Carbon\Carbon;
+use Illuminate\Support\Env;
 use Illuminate\Support\Facades\App;
+use Throwable;
 
 /**
  * Liefert Build- und Versionsinformationen der Anwendung.
  *
- * Die Daten stammen aus package.json, dem Dateidatum und der aktiven
- * Umgebung. Sie werden unter anderem in Handbüchern, Installationsausgaben
- * und Adminansichten angezeigt.
+ * Unveränderliche Build-Metadaten (Version, Commit, Releasedatum,
+ * Versionsschema) werden im Produktionsimage als Umgebungsvariablen
+ * mitgeliefert und getrennt von der Laufzeitumgebung ausgegeben. Ohne
+ * Build-Metadaten werden Entwicklungswerte aus package.json und dem
+ * Dateidatum verwendet.
  */
 class PackageService
 {
     /**
      * Liefert allgemeine Informationen zur Anwendung.
      *
-     * @return array<string, mixed> Paketdaten, Build-Datum und Version als Zeichenketten
+     * @return array<string, mixed> Paketdaten, Build-Datum, Version und Laufzeitumgebung
      */
     public static function info(): array
     {
-        /** @var array{version: string, ...} $packageInfo Paketmetadaten aus package.json. */
-        $packageInfo = json_decode(file_get_contents(base_path('package.json')) ?: '', true);
+        $packageFile = base_path('package.json');
+        $packageInfo = [];
+        if (is_file($packageFile)) {
+            $decoded = json_decode((string) file_get_contents($packageFile), true);
+            if (is_array($decoded)) {
+                $packageInfo = $decoded;
+            }
+        }
+
+        $envVersion = Env::get('PFARRPLANER_VERSION');
+        $packageVersion = $packageInfo['version'] ?? null;
+        $version = is_string($envVersion) && $envVersion !== ''
+            ? $envVersion
+            : (is_string($packageVersion) && $packageVersion !== '' ? $packageVersion : '0.0.0');
+        $version = ltrim($version, 'v');
+
+        $envCommit = Env::get('PFARRPLANER_COMMIT');
+        $commit = is_string($envCommit) && $envCommit !== ''
+            ? $envCommit
+            : (new UpdateService)->currentCommit();
+
+        $envDate = Env::get('PFARRPLANER_RELEASE_DATE');
+        $date = null;
+        if (is_string($envDate) && $envDate !== '') {
+            try {
+                $date = Carbon::parse($envDate)->setTimezone('Europe/Berlin');
+            } catch (Throwable) {
+                $date = null;
+            }
+        }
+        if ($date === null) {
+            $packageMtime = is_file($packageFile) ? (int) filemtime($packageFile) : time();
+            $date = Carbon::createFromTimestamp($packageMtime)->setTimezone('Europe/Berlin');
+        }
+
+        $envSchema = Env::get('PFARRPLANER_VERSION_SCHEME');
+        $schema = is_string($envSchema) && $envSchema !== ''
+            ? $envSchema
+            : (preg_match('/^\d{4}\./', $version) === 1 ? 'calver' : 'semver');
+
         $package = [
             'info' => $packageInfo,
-            'date' => (new Carbon((int) filemtime(base_path('package.json'))))->setTimeZone(
-                'Europe/Berlin'
-            ),
+            'version' => $version,
+            'commit' => $commit,
+            'releaseDate' => $date,
+            'versionScheme' => $schema,
+            'date' => $date,
             'env' => App::environment(),
+            'runtimeEnvironment' => App::environment(),
         ];
-        $package['buildDateString'] = $package['date']->isoFormat('dddd, DD. MMMM YYYY HH:mm');
-        $package['buildVersion'] = $package['info']['version'].'-'.$package['env'];
-        $package['versionString'] = $package['buildVersion'].', '.$package['buildDateString'];
+        $package['buildDateString'] = $date->isoFormat('dddd, DD. MMMM YYYY HH:mm');
+        $package['buildVersion'] = $version;
+        $package['versionString'] = $version.', '.$package['buildDateString'];
 
         return $package;
     }

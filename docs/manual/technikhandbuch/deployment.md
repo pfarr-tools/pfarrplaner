@@ -15,7 +15,8 @@ Ein Release wird zuerst als Release-Branch mit PR vorbereitet und nach
 erfolgreicher Prüfung nach `main` übernommen:
 
 ```sh
-./planer release minor
+./planer release
+./planer release --dry-run
 ```
 
 Nach dem Merge wird der lokale `main` aktualisiert und der Release-Tag
@@ -30,20 +31,24 @@ git pull --ff-only origin main
 ```
 
 `release` aktualisiert Version und Changelog, erstellt den Release-Commit,
-pusht den Branch und öffnet einen PR; es pusht keinen Tag. Die Versionierung
-folgt dem Schema `YYYY.MINOR.PATCH`. Ein Jahreswechsel allein erhöht keine
-Version; bei einem ausdrücklichen Release in einem neuen Kalenderjahr
-(`Europe/Berlin`) wird zuerst die Basis `YYYY.0.0` gebildet und darauf der
-tatsächliche Typ angewendet: Patch ergibt `YYYY.0.1`, Minor `YYYY.1.0`. Die
-Basis wird nicht als eigener Release, Tag oder Changelog-Eintrag
-veröffentlicht, und übersprungene Jahre springen direkt auf das aktuelle Jahr.
-Ohne Typangabe gilt weiterhin Feature als Minor und sonst Patch. Die Option
-`major` wird in der Übergangsregel nicht unterstützt und bricht vor
-Dateiänderungen ab, weil sie ein künstliches zukünftiges Kalenderjahr erzeugen
-würde. Release-PR-, Publish- und Direktverfahren, Qualitätsgates, Docker-Tags
-und Deployment-Pipeline bleiben unverändert; historische Tags werden nicht
-umgeschrieben. `release publish` prüft, dass der Release-PR samt erforderlicher
-Qualitätsprüfung auf `main` gemergt ist, und veröffentlicht erst dann den Tag.
+pusht den Branch und öffnet einen PR; es pusht keinen Tag. Bis zur bewussten
+Freigabe von Pfarrplaner 3 gilt übergangsweise `YYYY.MINOR.PATCH`; der erste
+Release der neuen Produktgeneration ist `3.0.0` (`v3.0.0`). Danach bestimmt
+ausschließlich das Release-Skript den Release-Typ aus den Conventional Commits
+seit dem letzten veröffentlichten Release: Breaking Changes (Header-`!` oder
+`BREAKING CHANGE:`/`BREAKING-CHANGE:`-Footer) Major, `feat:` Minor, `fix:` und
+`perf:` Patch; reine `docs`-, `test`-, `style`-, `ci`-, `chore`-, `build`- und
+`refactor`-Commits ohne Breaking Change erzeugen keinen Release. Manuelle
+`major`/`minor`/`patch`-Overrides sind entfernt. Der einmalige Übergang von
+CalVer auf `3.0.0` erfolgt ausdrücklich mit
+`PFARRPLANER_RELEASE_SEMVER_TRANSITION=1 ./planer release`. Ein Jahreswechsel
+allein erhöht in keinem Schema eine Version. `./planer release --dry-run` zeigt
+Typ, Zielversion, Commit-Bereich und Release Notes ohne Schreiboperationen.
+Release-PR-, Publish- und Direktverfahren, Qualitätsgates, Docker-Tags und
+Deployment-Pipeline bleiben unverändert; historische Tags werden nicht
+umgeschrieben oder umbenannt. `release publish` prüft, dass der Release-PR samt
+erforderlicher Qualitätsprüfung auf `main` gemergt ist, und veröffentlicht erst
+dann den Tag.
 Der Tag-Push startet
 GitHub Actions. Der Workflow baut daraufhin das versionierte Image
 `pfarrtools/pfarrplaner:vVERSION` und veröffentlicht das Handbuch. `update`
@@ -60,7 +65,7 @@ Repository-Admins können stattdessen einen Release ausdrücklich direkt
 veröffentlichen:
 
 ```sh
-./planer release patch --direct
+./planer release --direct
 ```
 
 Das Skript prüft die Admin-Rechte des angemeldeten `gh`-Benutzers, pusht den
@@ -69,6 +74,24 @@ Tag startet denselben Release-Workflow mit vorgeschalteten Qualitätsgates. Der
 PR-Ablauf bleibt ohne `--direct` der Standard. Falls der Commit bereits auf
 `main` liegt, der Tag-Push aber scheitert, nennt das Skript den konkreten
 Wiederholungsbefehl, zum Beispiel `git push origin v2026.24.1`.
+
+## Versionierung und öffentliche Schnittstellen
+
+Ab Pfarrplaner 3.0.0 gilt Semantic Versioning. Als öffentliche Schnittstellen
+gelten REST-API, CalDAV/iCal, Integrationen, Im- und Exporte, CLI,
+Konfiguration sowie Betreiber- und Upgrade-Schnittstellen; Major-Releases sind
+nur bei inkompatiblen Änderungen dieser Zusagen vorgesehen, nicht bei rein
+internen Framework-Upgrades. `src/package.json` ist die verbindliche
+Versionsquelle; Lockfile und Changelog werden gemeinsam aktualisiert.
+Unveränderliche Build-Metadaten (Version, Commit, Releasedatum,
+Versionsschema) werden in das Produktionsimage übernommen und über
+`PackageService` bereitgestellt; die Laufzeitumgebung wird separat angezeigt.
+Das Produktionsimage setzt dafür die Build-Argumente `PFARRPLANER_VERSION`,
+`PFARRPLANER_COMMIT`, `PFARRPLANER_RELEASE_DATE` und
+`PFARRPLANER_VERSION_SCHEME`; GlitchTip/Sentry verwendet die dynamische
+Version statt einer statischen Kennung. `cleanup-build-artifacts.sh` behält
+das aktive Image sicher und interpretiert gemischte CalVer-/SemVer-Tags nicht
+nach numerischer Sortierung.
 
 ## Docker-Deployment
 

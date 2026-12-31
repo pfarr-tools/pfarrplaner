@@ -102,6 +102,17 @@ jobs:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
+      - name: Build-Metadaten ermitteln
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          scheme="semver"
+          if [[ "$version" =~ ^[0-9]{4}\. ]]; then scheme="calver"; fi
+          {
+            echo "PFARRPLANER_VERSION=$version"
+            echo "PFARRPLANER_VERSION_SCHEME=$scheme"
+            echo "PFARRPLANER_RELEASE_DATE=$(git show -s --format=%cI HEAD)"
+          } >> "$GITHUB_ENV"
+
       - name: Produktionsimage bauen und veröffentlichen
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
@@ -109,6 +120,11 @@ jobs:
           target: production
           push: true
           tags: ${{ env.IMAGE_REPOSITORY }}:${{ github.ref_name }}
+          build-args: |
+            PFARRPLANER_VERSION=${{ env.PFARRPLANER_VERSION }}
+            PFARRPLANER_COMMIT=${{ github.sha }}
+            PFARRPLANER_RELEASE_DATE=${{ env.PFARRPLANER_RELEASE_DATE }}
+            PFARRPLANER_VERSION_SCHEME=${{ env.PFARRPLANER_VERSION_SCHEME }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 

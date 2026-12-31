@@ -92,45 +92,56 @@ if [[ "${1:-}" == publish ]]; then
   exit 0
 fi
 
-command -v npm >/dev/null || die 'npm wird für den Release benötigt.'
-ensure_clean_worktree
-check_origin_main
-
-release_type='automatisch'
 direct_release=false
-release_type_explicit=false
-release_type_args=()
+dry_run=false
 for argument in "$@"; do
   case "$argument" in
-    major)
-      die 'Der Release-Typ major wird im Übergangsschema YYYY.MINOR.PATCH nicht unterstützt, weil er ein künstliches zukünftiges Kalenderjahr erzeugen würde. Verwende minor oder patch.'
-      ;;
-    minor|patch)
-      [[ "$release_type_explicit" == false ]] || die 'Der Release-Typ darf nur einmal angegeben werden.'
-      release_type="$argument"
-      release_type_explicit=true
-      release_type_args+=("$argument")
+    major|minor|patch|--release-as)
+      die 'Manuelle Release-Typ-Overrides sind ab Pfarrplaner 3 entfernt. Der Release-Typ wird ausschließlich aus den Commits bestimmt.'
       ;;
     --direct)
       [[ "$direct_release" == false ]] || die '--direct darf nur einmal angegeben werden.'
       direct_release=true
       ;;
-    *) die 'Verwendung: ./planer release [minor|patch] [--direct|publish]' ;;
+    --dry-run)
+      [[ "$dry_run" == false ]] || die '--dry-run darf nur einmal angegeben werden.'
+      dry_run=true
+      ;;
+    *) die 'Verwendung: ./planer release [--dry-run] [--direct|publish]' ;;
   esac
 done
+
+command -v npm >/dev/null || die 'npm wird für den Release benötigt.'
+
+if [[ "$dry_run" == true ]]; then
+  (
+    cd "$ROOT/src"
+    PFARRPLANER_MANUAL_ROOT="$ROOT/docs/manual" npm run release -- --dry-run
+  )
+  exit $?
+fi
+
+ensure_clean_worktree
+check_origin_main
+
+dry_output=$(cd "$ROOT/src" && PFARRPLANER_MANUAL_ROOT="$ROOT/docs/manual" npm run --silent release -- --dry-run)
+if printf '%s' "$dry_output" | grep -q '"release": false'; then
+  echo 'Kein Release erforderlich: keine release-relevanten Commits seit dem letzten Release.'
+  exit 0
+fi
 
 if [[ "$direct_release" == true ]]; then
   check_direct_release_permission
 fi
 
-echo "Pfarrplaner-Release vorbereiten (Typ: $release_type)."
+echo "Pfarrplaner-Release vorbereiten (Typ wird aus den Commits bestimmt)."
 if [[ "$direct_release" == false ]]; then
   prepare_branch="release/prepare-$(date -u +%Y%m%d%H%M%S)"
   git -C "$ROOT" switch -c "$prepare_branch"
 fi
 (
   cd "$ROOT/src"
-  PFARRPLANER_MANUAL_ROOT="$ROOT/docs/manual" npm run release -- "${release_type_args[@]}"
+  PFARRPLANER_MANUAL_ROOT="$ROOT/docs/manual" npm run release --
 )
 
 version=$(node -p "require('$ROOT/src/package.json').version")
