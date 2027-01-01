@@ -53,6 +53,9 @@ else
     tests/Feature/BookingConcurrencyFeatureTest.php
     tests/Feature/OfferingSettlementConcurrentFinalizationFeatureTest.php
     tests/Feature/PublicOfferingsFeatureTest.php
+    tests/Feature/DatabaseSchemaContractTest.php
+    tests/Feature/LegacySchemaIntegrityFeatureTest.php
+    tests/Feature/MorphTypeCompatibilityFeatureTest.php
   )
 fi
 

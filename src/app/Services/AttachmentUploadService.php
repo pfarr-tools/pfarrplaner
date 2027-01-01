@@ -21,6 +21,7 @@ use App\Models\Rites\Baptism;
 use App\Models\Rites\Funeral;
 use App\Models\Rites\Wedding;
 use App\Models\Service;
+use App\Support\MorphMap;
 use App\Support\UploadFileValidator;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
@@ -33,13 +34,13 @@ use Throwable;
 /** Creates and finalizes resumable attachment uploads. */
 class AttachmentUploadService
 {
-    /** @var array<string, class-string<Model>> */
+    /** @var list<class-string<Model>> */
     private const TARGETS = [
-        'App\\Models\\Service' => Service::class,
-        'App\\Models\\Leave\\Absence' => Absence::class,
-        'App\\Models\\Rites\\Baptism' => Baptism::class,
-        'App\\Models\\Rites\\Funeral' => Funeral::class,
-        'App\\Models\\Rites\\Wedding' => Wedding::class,
+        Service::class,
+        Absence::class,
+        Baptism::class,
+        Funeral::class,
+        Wedding::class,
     ];
 
     /** Calculate the number of chunks for a byte size. */
@@ -65,7 +66,7 @@ class AttachmentUploadService
     public function start(User $user, array $input): AttachmentUploadSession
     {
         $targetType = $input['target_type'] ?? '';
-        $targetClass = is_string($targetType) ? (self::TARGETS[$targetType] ?? null) : null;
+        $targetClass = is_string($targetType) ? $this->targetClass($targetType) : null;
         $target = $targetClass !== null ? $targetClass::query()->whereKey($input['target_id'])->firstOrFail() : null;
         if ($target === null) {
             throw ValidationException::withMessages(['target_type' => 'Ungültiges Uploadziel.']);
@@ -197,9 +198,17 @@ class AttachmentUploadService
 
                 return $lockedSession->attachment()->firstOrFail();
             }
+            $rawAttachableType = $lockedSession->attachable_type;
+            $attachableType = is_string($rawAttachableType)
+                ? (MorphMap::normalizeType($rawAttachableType) ?? $rawAttachableType)
+                : '';
+            $attachableModelClass = MorphMap::modelClass($attachableType);
+            $compatibleTypes = $attachableModelClass !== null
+                ? MorphMap::storageValuesForClass($attachableModelClass)
+                : [$attachableType];
             if (($lockedSession->cut ?? '') !== '') {
                 $oldAttachments = Attachment::query()
-                    ->where('attachable_type', $lockedSession->attachable_type)
+                    ->whereIn('attachable_type', $compatibleTypes)
                     ->where('attachable_id', $lockedSession->attachable_id)
                     ->where('cut', $lockedSession->cut)
                     ->get();
@@ -215,7 +224,7 @@ class AttachmentUploadService
                 'file' => $path,
                 'cut' => $lockedSession->cut,
                 'attachable_id' => $lockedSession->attachable_id,
-                'attachable_type' => $lockedSession->attachable_type,
+                'attachable_type' => $attachableType,
             ]);
             $lockedSession->update(['attachment_id' => $attachment->id, 'completed_at' => now()]);
             $this->deleteChunks($lockedSession);
@@ -329,10 +338,30 @@ class AttachmentUploadService
         abort_unless((int) $session->user_id === (int) $user->id, 404);
     }
 
+    /**
+     * Löst einen gespeicherten oder übergebenen Uploadziel-Typ auf.
+     *
+     * @param  string  $type  Morph-Alias, FQCN oder historischer Klassenname.
+     * @return class-string<Model>|null Erlaubte Zielklasse oder null.
+     */
+    private function targetClass(string $type): ?string
+    {
+        $targetClass = MorphMap::modelClass($type);
+        if ($targetClass === null || ! in_array($targetClass, self::TARGETS, true)) {
+            return null;
+        }
+
+        return $targetClass;
+    }
+
     /** Return the target model and verify the user's edit permission. */
     private function authorizeTarget(User $user, AttachmentUploadSession $session): Model
     {
-        $targetClass = self::TARGETS[$session->attachable_type] ?? null;
+        $attachableType = $session->attachable_type;
+        if (! is_string($attachableType)) {
+            abort(404);
+        }
+        $targetClass = $this->targetClass($attachableType);
         if ($targetClass === null) {
             abort(404);
         }

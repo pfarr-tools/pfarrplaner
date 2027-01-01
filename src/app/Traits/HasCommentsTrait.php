@@ -39,6 +39,7 @@ namespace App\Traits;
 
 use App\Models\Comment;
 use App\Models\People\User;
+use App\Support\LegacyCompatibleMorphMany;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Support\Facades\Auth;
@@ -57,11 +58,21 @@ trait HasCommentsTrait
     }
 
     /**
+     * Liefert die Kommentare des Modells inklusive historischer FQCN-Zuordnungen.
+     *
      * @return MorphMany<Comment, $this>
      */
-    public function comments()
+    public function comments(): MorphMany
     {
-        return $this->morphMany(Comment::class, 'commentable');
+        $instance = $this->newRelatedInstance(Comment::class);
+
+        return new LegacyCompatibleMorphMany(
+            $instance->newQuery(),
+            $this,
+            $instance->qualifyColumn('commentable_type'),
+            $instance->qualifyColumn('commentable_id'),
+            $this->getKeyName()
+        );
     }
 
     /**

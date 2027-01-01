@@ -31,6 +31,7 @@
 namespace App\Traits;
 
 use App\Models\Attachment;
+use App\Support\LegacyCompatibleMorphMany;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Support\Facades\Storage;
@@ -57,14 +58,21 @@ trait HasAttachmentsTrait
     }
 
     /**
-     * @return mixed
-     */
-    /**
+     * Liefert die Anhänge des Modells inklusive historischer FQCN-Zuordnungen.
+     *
      * @return MorphMany<Attachment, $this>
      */
-    public function attachments()
+    public function attachments(): MorphMany
     {
-        return $this->morphMany(Attachment::class, 'attachable');
+        $instance = $this->newRelatedInstance(Attachment::class);
+
+        return new LegacyCompatibleMorphMany(
+            $instance->newQuery(),
+            $this,
+            $instance->qualifyColumn('attachable_type'),
+            $instance->qualifyColumn('attachable_id'),
+            $this->getKeyName()
+        );
     }
 
     /**

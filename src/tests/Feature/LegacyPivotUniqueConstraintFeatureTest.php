@@ -17,8 +17,10 @@ use App\Models\People\User;
 use App\Models\Places\City;
 use App\Services\LegacyPivotConstraintService;
 use Illuminate\Database\QueryException;
+use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
 /**
@@ -33,7 +35,9 @@ class LegacyPivotUniqueConstraintFeatureTest extends TestCase
         $user = User::factory()->createOne();
         $city = City::factory()->createOne();
         $now = now();
-        DB::statement('DROP INDEX IF EXISTS city_user_city_id_user_id_unique');
+        Schema::table('city_user', static function (Blueprint $table): void {
+            $table->dropUnique(['city_id', 'user_id']);
+        });
         DB::table('city_user')->insert([
             ['city_id' => $city->id, 'user_id' => $user->id, 'permission' => 'r', 'sorting' => 0, 'created_at' => $now, 'updated_at' => $now],
             ['city_id' => $city->id, 'user_id' => $user->id, 'permission' => 'w', 'sorting' => 0, 'created_at' => $now, 'updated_at' => $now],

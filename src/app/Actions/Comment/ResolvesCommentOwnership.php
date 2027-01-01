@@ -30,6 +30,7 @@
 
 namespace App\Actions\Comment;
 
+use App\Support\MorphMap;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 
@@ -52,10 +53,15 @@ trait ResolvesCommentOwnership
      */
     protected function resolveOwner(string $commentableType, int $commentableId): mixed
     {
-        abort_unless(class_exists($commentableType), 404);
+        $modelClass = MorphMap::modelClass($commentableType);
+        if ($modelClass === null && class_exists($commentableType) && is_subclass_of($commentableType, Model::class)) {
+            /** @var class-string<Model> $commentableType */
+            $modelClass = $commentableType;
+        }
+        abort_if($modelClass === null, 404);
 
         /** @var Model $model */
-        $model = app($commentableType);
+        $model = app($modelClass);
 
         return $model->newQuery()->findOrFail($commentableId);
     }

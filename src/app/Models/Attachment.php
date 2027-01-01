@@ -30,6 +30,7 @@
 
 namespace App\Models;
 
+use App\Support\MorphMap;
 use App\Traits\HasAttributeLabels;
 use Database\Factories\AttachmentFactory;
 use Illuminate\Database\Eloquent\Builder;
@@ -37,6 +38,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Illuminate\Support\Facades\Storage;
 
 /**
@@ -55,6 +57,16 @@ class Attachment extends Model
     protected $fillable = ['title', 'file', 'attachable_id', 'attachable_type', 'cut'];
 
     protected $appends = ['size', 'mimeType', 'icon', 'extension', 'hasFile', 'errorMessage'];
+
+    /**
+     * Speichert den Morph-Typ kanonisch als stabilen Alias.
+     *
+     * @param  mixed  $value  Alias, FQCN oder historischer Klassenname.
+     */
+    public function setAttachableTypeAttribute(mixed $value): void
+    {
+        $this->attributes['attachable_type'] = is_string($value) ? MorphMap::normalizeType($value) : $value;
+    }
 
     /**
      * @return MorphTo<Model, $this>
@@ -77,14 +89,23 @@ class Attachment extends Model
     {
         $attachableType = $this->attachable_type;
         $attachableId = $this->attachable_id;
-        if ($attachableType === null || $attachableType === '' || $attachableId === null || $attachableId === 0 || ! class_exists($attachableType)) {
+        if (! is_string($attachableType) || $attachableType === '' || $attachableId === null || $attachableId === 0) {
             return null;
         }
 
-        $modelClass = $this->attachable_type;
-        $query = in_array(SoftDeletes::class, class_uses_recursive($modelClass), true)
-            ? $modelClass::withTrashed()
-            : $modelClass::query();
+        $modelClass = MorphMap::modelClass($attachableType);
+        if ($modelClass === null && class_exists($attachableType) && is_subclass_of($attachableType, Model::class)) {
+            /** @var class-string<Model> $attachableType */
+            $modelClass = $attachableType;
+        }
+        if ($modelClass === null) {
+            return null;
+        }
+
+        $query = $modelClass::query();
+        if (in_array(SoftDeletes::class, class_uses_recursive($modelClass), true)) {
+            $query->withoutGlobalScope(SoftDeletingScope::class);
+        }
 
         if (! $query instanceof Builder) {
             return null;

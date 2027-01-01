@@ -32,6 +32,7 @@ namespace App\Models;
 
 use App\Casts\EncryptedAttribute;
 use App\Models\People\User;
+use App\Support\MorphMap;
 use App\Traits\HasAttributeLabels;
 use Database\Factories\CommentFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -70,6 +71,16 @@ class Comment extends Model
     ];
 
     protected $with = ['user'];
+
+    /**
+     * Speichert den Morph-Typ kanonisch als stabilen Alias.
+     *
+     * @param  mixed  $value  Alias, FQCN oder historischer Klassenname.
+     */
+    public function setCommentableTypeAttribute(mixed $value): void
+    {
+        $this->attributes['commentable_type'] = is_string($value) ? MorphMap::normalizeType($value) : $value;
+    }
 
     /**
      * Get all of the owning commentable models.

@@ -474,9 +474,12 @@ Migrationskette auf einer frischen SQLite-Testdatenbank. Zusätzlich testet der
 Befehl das Upgrade vom letzten veröffentlichten Stand `v2026.22.4`: Die
 archivierten Release-Migrationen werden anhand eines SHA-256-Manifests geprüft,
 auf einer separaten SQLite-Testdatenbank ausgeführt und mit den aktuellen
-Migrationen fortgesetzt. Der Test bestätigt den Erhalt vorhandener Stadtdaten
-und das Vorhandensein zentraler neuer Tabellen. Alle Datenbanken sind isolierte
-Testdateien; der Befehl läuft als Pull-Request-Gate.
+Migrationen fortgesetzt. Der Test bestätigt den Erhalt vorhandener Stadt-,
+Gemeinde-, Pool- und Benutzerdaten, die deterministische Bereinigung doppelter
+Legacy-Pivots, die Übernahme historischer FQCN-Morph-Typen in stabile Aliasse,
+die neu angelegten Unique-Indizes und das Vorhandensein zentraler neuer
+Tabellen. Alle Datenbanken sind isolierte Testdateien; der Befehl läuft als
+Pull-Request-Gate.
 `./planer dev artisan test` wird mit einer Warnung blockiert; auch
 `./planer dev exec app php artisan test` wird ohne Ausführung blockiert.
 Für beide Fälle ist `./planer dev test` zu verwenden.
@@ -508,9 +511,12 @@ Basis-URL kommt aus der Umgebung, es gibt keinen festen Port.
 `./planer dev migration:test` prüft die Migrationskette in isolierten Schritten:
 Statisch werden Dateinamen, eindeutige Zeitstempel und das Vorhandensein von
 `up()` und `down()` geprüft; fachlich werden zentrale Tabellen nach einer
-Neuinstallation und der Erhalt vorhandener Daten beim Upgrade vom Release
-`v2026.22.4` geprüft. Außerdem werden die dokumentierten vorwärtsgerichteten
-Migrationen geprüft, die einen Rollback ablehnen.
+Neuinstallation und der Erhalt vorhandener Daten sowie die Bereinigung und
+Morph-Alias-Migration beim Upgrade vom Release `v2026.22.4` geprüft. Außerdem
+werden die dokumentierten vorwärtsgerichteten Migrationen geprüft, die einen
+Rollback ablehnen. Die zusätzlichen Schema-, Legacy-Pivot- und Morph-Tests
+laufen im Rahmen von `./planer dev test:mariadb` auch gegen die isolierte
+MariaDB-Paritätsumgebung.
 Bekannte Altlasten (zwei historische Dateinamen und zwei doppelte Zeitstempel)
 sind im Test ausdrücklich begründet. Die Prüfung läuft ausschließlich gegen
 isolierte SQLite-Testdatenbanken und berührt keine Dev- oder Produktionsdatenbank.
@@ -888,6 +894,61 @@ Gemeinde-/Gottesdienstpaar bleibt der Eintrag mit der kleinsten ID erhalten;
 die verknüpfte Gemeinde und der Gottesdienst werden nicht verändert. Wie bei
 jeder Schemaänderung sind vor einem Produktivupdate ein verifiziertes Backup
 und für einen Rollback das vorherige Image vorzuhalten.
+
+### Legacy-Pivots, Morph-Typen und Schema-Härtung
+
+Die Migrationen `2026_12_31_070000_add_unique_constraints_to_legacy_pivots`,
+`2026_12_31_120000_migrate_legacy_morph_types` und
+`2026_12_31_130000_enforce_legacy_schema_integrity` härten die historisch
+gewachsenen Zuordnungstabellen und polymorphen Bezüge ab. Bestehende
+Migrationen werden dabei nicht verändert; alle Schritte sind ergänzende
+Vorwärtsmigrationen.
+
+- Die Pivot-Bereinigung entfernt doppelte Zuordnungen deterministisch und
+  behält je fachlichem Schlüssel den Eintrag mit der kleinsten ID. Sie betrifft
+  `city_user`, `parish_user`, `pool_user`, `city_pool`,
+  `calendar_connection_city`, `absence_user`, `replacement_user`,
+  `service_service_group`, `service_tag`, `service_user`, `user_approver`,
+  `user_home`, `user_scopes`, `user_user`, `song_songbook`, `subscriptions`,
+  `user_settings` und die bereits eindeutigen Tabellen `city_service`,
+  `team_user` und `pool_user_visibility`. Doppelte Zuordnungen werden je
+  Schlüssel auf eine Zeile reduziert; gültige fachliche Zuordnungen bleiben
+  erhalten.
+- Vor dem Anlegen fehlender Fremdschlüssel werden ausschließlich verwaiste
+  Zeilen ohne zugehörigen Elterndatensatz entfernt. Ergänzt werden
+  kaskadierende Fremdschlüssel für `absence_user`, `approvals`,
+  `comments.user_id`, `song_songbook`, `user_user`,
+  `calendar_connection_entries.service_id`, `ad_channels.city_id`,
+  `liturgy_blocks.service_id` und `liturgy_items.liturgy_block_id`. Die
+  Migration protokolliert die Anzahl bereinigter Duplikate, entfernter Waisen
+  und ergänzter Fremdschlüssel im Anwendungslog unter
+  `Legacy-Schema-Härtung abgeschlossen`.
+- Die Morph-Migration überführt historische FQCN-Werte in
+  `attachments.attachable_type`, `comments.commentable_type` und
+  `attachment_upload_sessions.attachable_type` in die stabilen Aliasse
+  `service`, `absence`, `baptism`, `funeral` und `wedding`. Unbekannte Typen
+  bleiben unverändert. Die Anwendung liest weiterhin sowohl Aliasse als auch
+  FQCN-Werte und schreibt neue Zuordnungen mit dem Alias. Zusätzlich entstehen
+  Lookup-Indizes für die polymorphen Abfragen.
+
+Vor einem Produktivupdate sind wie bei jeder Schemaänderung ein verifiziertes
+Backup von Datenbank und MinIO sowie das vorherige Anwendungsimage vorzuhalten:
+
+```sh
+./planer backup create
+./planer backup verify
+./planer update --backup-confirmed
+```
+
+Die Morph-Migration besitzt einen reversiblen `down()`-Pfad, der Alias-Werte
+wieder als FQCN schreibt und die ergänzten Lookup-Indizes entfernt. Die
+Integritätsmigration entfernt bei einem Rollback ihre ergänzten Unique-Indizes
+und benannten Fremdschlüssel. Bereits bereinigte Duplikate und verwaiste Zeilen
+können jedoch nicht aus dem Schema rekonstruiert werden; für einen vollständigen
+Rückbau sind deshalb das vorherige Image und das verifizierte Backup gemeinsam
+wiederherzustellen. Nach dem Update empfiehlt sich eine Kontrolle der
+Migrationsbilanz im Anwendungslog und der übliche Abgleich mit
+`./planer artisan roles:sync --dry-run`.
 
 ### Poolbezogene Sichtbarkeit der Pfarrer:innen
 

@@ -40,6 +40,7 @@ use App\Http\Responses\Auth\PasskeyLoginResponse;
 use App\Models\People\User;
 use App\Seating\SeatingValidators;
 use App\Services\QueryLogService;
+use App\Support\MorphMap;
 use Carbon\Carbon;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Contracts\Debug\ExceptionHandler;
@@ -79,6 +80,8 @@ class AppServiceProvider extends ServiceProvider
         if ($this->app->environment(['local', 'testing'])) {
             Model::shouldBeStrict();
         }
+
+        MorphMap::register();
 
         Passkeys::useUserModel(User::class);
         $this->app->singleton(PasskeyLoginResponseContract::class, PasskeyLoginResponse::class);

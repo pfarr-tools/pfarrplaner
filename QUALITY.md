@@ -104,19 +104,20 @@ temporäres Verzeichnis. Er läuft zusätzlich zu den Qualitätsgates auf jedem
 Pull Request.
 
 `./planer dev test:mariadb` startet eine zweite, vollständig getrennte
-Compose-Umgebung mit MariaDB und führt repräsentative Sicherheits- und
-HTTP-Featuretests aus. Die Tests erzwingen `APP_ENV=testing`, den Host
-`mariadb`, den Datenbanknamen `pfarrplaner_mariadb_test` und einen
-eigenständigen Benutzer. Die Umgebung liest keine `.env`-Datei und löscht ihr
-eigenes Volume nach jedem Lauf.
+Compose-Umgebung mit MariaDB und führt repräsentative Sicherheits-, HTTP-,
+Schema-, Legacy-Pivot- und Morph-Featuretests aus. Die Tests erzwingen
+`APP_ENV=testing`, den Host `mariadb`, den Datenbanknamen
+`pfarrplaner_mariadb_test` und einen eigenständigen Benutzer. Die Umgebung
+liest keine `.env`-Datei und löscht ihr eigenes Volume nach jedem Lauf.
 
 `./planer dev migration:test` prüft Migrationskonventionen und vollständige
 Neuinstallationen sowie den Upgrade-Pfad aus dem letzten Release `v2026.22.4`.
 Für den Upgrade-Test wird dessen archivierte Migrationskette anhand eines
 SHA-256-Manifests verifiziert, auf einer getrennten SQLite-Datenbank
 angewendet und anschließend mit den aktuellen Migrationen fortgesetzt. Dabei
-werden Bestandsdaten und zentrale neue Tabellen geprüft. Der
-Pull-Request-Workflow führt den Befehl als eigenes Gate aus.
+werden Bestandsdaten, die deterministische Legacy-Pivot-Bereinigung, die
+Morph-Alias-Migration, die neuen Unique-Indizes und zentrale neue Tabellen
+geprüft. Der Pull-Request-Workflow führt den Befehl als eigenes Gate aus.
 
 `./planer dev security:semgrep` scannt PHP, JavaScript/TypeScript und
 GitHub-Actions-Workflows mit den expliziten Semgrep-Community-Regelsätzen
@@ -261,7 +262,7 @@ Befehle. Generierte Bundles unter `public/js/*.js` werden nicht analysiert.
 | Barrierefreiheits-Altlasten (dokumentiert) | 0 |
 | JavaScript-Zeilenabdeckung | 26,56 % (Ratchet) |
 | `PropType<any>` | 0 |
-| PHP-Tests | 1642 bestanden, 8 übersprungen, 1 deprecated |
+| PHP-Tests | 1954 bestanden, 8 übersprungen, 1 deprecated |
 | JavaScript-Tests | 594 bestanden |
 
 Diese Werte sind bei jeder Änderung neu zu verifizieren. Eine Verschlechterung

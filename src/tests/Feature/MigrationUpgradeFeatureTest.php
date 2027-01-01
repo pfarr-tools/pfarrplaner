@@ -98,10 +98,141 @@ final class MigrationUpgradeFeatureTest extends TestCase
             '--force',
         ]);
 
-        DB::connection('release_upgrade')->table('cities')->insert([
+        $release = DB::connection('release_upgrade');
+        $now = now();
+        $cityId = $release->table('cities')->insertGetId([
             'name' => 'Bestandsstadt',
-            'created_at' => now(),
-            'updated_at' => now(),
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+        $userId = $release->table('users')->insertGetId([
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+        $parishId = $release->table('parishes')->insertGetId([
+            'name' => 'Altgemeinde',
+            'code' => 'ALT',
+            'city_id' => $cityId,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+        $poolId = $release->table('pools')->insertGetId([
+            'name' => 'Altpool',
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+
+        $cityUserId = $release->table('city_user')->insertGetId([
+            'city_id' => $cityId,
+            'user_id' => $userId,
+            'permission' => 'r',
+            'sorting' => 0,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+        $release->table('city_user')->insert([
+            'city_id' => $cityId,
+            'user_id' => $userId,
+            'permission' => 'w',
+            'sorting' => 0,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+        $parishUserId = $release->table('parish_user')->insertGetId([
+            'parish_id' => $parishId,
+            'user_id' => $userId,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+        $release->table('parish_user')->insert([
+            'parish_id' => $parishId,
+            'user_id' => $userId,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+        $poolUserId = $release->table('pool_user')->insertGetId([
+            'pool_id' => $poolId,
+            'user_id' => $userId,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+        $release->table('pool_user')->insert([
+            'pool_id' => $poolId,
+            'user_id' => $userId,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+        $cityPoolId = $release->table('city_pool')->insertGetId([
+            'city_id' => $cityId,
+            'pool_id' => $poolId,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+        $release->table('city_pool')->insert([
+            'city_id' => $cityId,
+            'pool_id' => $poolId,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+        $userHomeId = $release->table('user_home')->insertGetId([
+            'user_id' => $userId,
+            'city_id' => $cityId,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+        $release->table('user_home')->insert([
+            'user_id' => $userId,
+            'city_id' => $cityId,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+        $release->table('user_scopes')->insert([
+            'user_id' => $userId,
+            'city_id' => $cityId,
+        ]);
+        $release->table('user_scopes')->insert([
+            'user_id' => $userId,
+            'city_id' => $cityId,
+        ]);
+
+        $attachmentId = $release->table('attachments')->insertGetId([
+            'title' => 'Bestandsanhang',
+            'file' => 'attachments/bestand.pdf',
+            'attachable_id' => 123,
+            'attachable_type' => 'App\\Models\\Service',
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+        $legacyAttachmentId = $release->table('attachments')->insertGetId([
+            'title' => 'Altklassenanhang',
+            'file' => 'attachments/alt.pdf',
+            'attachable_id' => 124,
+            'attachable_type' => 'App\\Service',
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+        $commentId = $release->table('comments')->insertGetId([
+            'user_id' => $userId,
+            'body' => 'Bestandskommentar',
+            'private' => 0,
+            'commentable_id' => 123,
+            'commentable_type' => 'App\\Models\\Service',
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+        $sessionId = $release->table('attachment_upload_sessions')->insertGetId([
+            'user_id' => $userId,
+            'attachable_type' => 'App\\Models\\Service',
+            'attachable_id' => 123,
+            'filename' => 'bestand.pdf',
+            'size' => 10,
+            'chunk_size' => 10,
+            'total_chunks' => 1,
+            'received_chunks' => '[]',
+            'title' => 'Bestandssitzung',
+            'expires_at' => $now->copy()->addHour(),
+            'created_at' => $now,
+            'updated_at' => $now,
         ]);
 
         $this->runMigrationProcess(['migrate', '--database=sqlite', '--force']);
@@ -110,8 +241,31 @@ final class MigrationUpgradeFeatureTest extends TestCase
         $this->assertTrue(Schema::connection('release_upgrade')->hasTable('pool_user_visibility'));
         $this->assertSame(
             count(glob(database_path('migrations/*.php')) ?: []),
-            DB::connection('release_upgrade')->table('migrations')->count()
+            $release->table('migrations')->count()
         );
+
+        $this->assertSame(1, $release->table('city_user')->where('city_id', $cityId)->where('user_id', $userId)->count());
+        $this->assertSame($cityUserId, $release->table('city_user')->where('city_id', $cityId)->where('user_id', $userId)->value('id'));
+        $this->assertSame(1, $release->table('parish_user')->where('parish_id', $parishId)->where('user_id', $userId)->count());
+        $this->assertSame($parishUserId, $release->table('parish_user')->where('parish_id', $parishId)->where('user_id', $userId)->value('id'));
+        $this->assertSame(1, $release->table('pool_user')->where('pool_id', $poolId)->where('user_id', $userId)->count());
+        $this->assertSame($poolUserId, $release->table('pool_user')->where('pool_id', $poolId)->where('user_id', $userId)->value('id'));
+        $this->assertSame(1, $release->table('city_pool')->where('city_id', $cityId)->where('pool_id', $poolId)->count());
+        $this->assertSame($cityPoolId, $release->table('city_pool')->where('city_id', $cityId)->where('pool_id', $poolId)->value('id'));
+        $this->assertSame(1, $release->table('user_home')->where('user_id', $userId)->where('city_id', $cityId)->count());
+        $this->assertSame($userHomeId, $release->table('user_home')->where('user_id', $userId)->where('city_id', $cityId)->value('id'));
+        $this->assertSame(1, $release->table('user_scopes')->where('user_id', $userId)->where('city_id', $cityId)->count());
+
+        $this->assertTrue($this->hasUniqueIndex('release_upgrade', 'city_user', ['city_id', 'user_id']));
+        $this->assertTrue($this->hasUniqueIndex('release_upgrade', 'user_home', ['user_id', 'city_id']));
+        $this->assertTrue($this->hasUniqueIndex('release_upgrade', 'user_scopes', ['user_id', 'city_id']));
+
+        $this->assertSame('service', $release->table('attachments')->where('id', $attachmentId)->value('attachable_type'));
+        $this->assertSame('service', $release->table('attachments')->where('id', $legacyAttachmentId)->value('attachable_type'));
+        $this->assertSame('Bestandsanhang', $release->table('attachments')->where('id', $attachmentId)->value('title'));
+        $this->assertSame('service', $release->table('comments')->where('id', $commentId)->value('commentable_type'));
+        $this->assertSame('Bestandskommentar', $release->table('comments')->where('id', $commentId)->value('body'));
+        $this->assertSame('service', $release->table('attachment_upload_sessions')->where('id', $sessionId)->value('attachable_type'));
     }
 
     /** Remove the test's isolated database connection and migration snapshot. */
@@ -126,6 +280,25 @@ final class MigrationUpgradeFeatureTest extends TestCase
         }
 
         parent::tearDown();
+    }
+
+    /**
+     * Prüft das Vorhandensein eines Unique-Index auf einer Upgrade-Verbindung.
+     *
+     * @param  string  $connection  Verbindungsname.
+     * @param  string  $table  Tabellenname.
+     * @param  list<string>  $columns  Erwartete Spalten in Reihenfolge.
+     */
+    private function hasUniqueIndex(string $connection, string $table, array $columns): bool
+    {
+        foreach (Schema::connection($connection)->getIndexes($table) as $index) {
+            $indexColumns = $index['columns'] ?? [];
+            if (($index['unique'] ?? false) === true && is_array($indexColumns) && $indexColumns === $columns) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
