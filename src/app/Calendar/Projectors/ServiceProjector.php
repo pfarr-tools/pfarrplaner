@@ -17,6 +17,7 @@ use App\Calendar\Contracts\CalendarProjector;
 use App\Calendar\Data\CalendarEntryData;
 use App\Calendar\Enums\CalendarEntryStatus;
 use App\Calendar\Enums\CalendarEntryVisibility;
+use App\Calendar\Services\RecurrenceService;
 use App\Calendar\Support\ReadsModelText;
 use App\Models\Calendar\ServiceRecurrenceException;
 use App\Models\Service;
@@ -32,6 +33,11 @@ use Carbon\CarbonInterface;
 class ServiceProjector implements CalendarProjector
 {
     use ReadsModelText;
+
+    /**
+     * Injiziert die zentrale Serienexpansion für Ferien-/Feiertagsausschlüsse.
+     */
+    public function __construct(private readonly RecurrenceService $recurrences) {}
 
     /**
      * Liefert den stabilen Quellalias des Projectors.
@@ -97,7 +103,25 @@ class ServiceProjector implements CalendarProjector
             ? 'service-'.$service->id
             : null;
         $exdates = [];
+        $exportHorizon = null;
         $exceptionEntries = [];
+        if ($seriesUuid !== null && (
+            (bool) ($service->exclude_school_holidays ?? false)
+            || (bool) ($service->exclude_public_holidays ?? false)
+        )) {
+            $exportHorizon = CarbonImmutable::now('Europe/Berlin')
+                ->addMonths($this->configInt('calendar.recurrence_horizon_months', 60, 1))
+                ->utc();
+            $expanded = $this->recurrences->expand(
+                $service,
+                null,
+                $exportHorizon,
+                $this->configInt('calendar.recurrence_max_occurrences', 5000, 1),
+            );
+            foreach ($expanded->excludedRecurrenceIds as $recurrenceId) {
+                $exdates[] = $recurrenceId;
+            }
+        }
         /** @var ServiceRecurrenceException $exception */
         foreach ($service->recurrenceExceptions as $exception) {
             $originalLocal = $this->localRecurrenceId($exception->original_starts_at);
@@ -168,7 +192,8 @@ class ServiceProjector implements CalendarProjector
             null,
             false,
             [],
-            $exdates,
+            array_values(array_unique($exdates)),
+            $exportHorizon,
         );
 
         return array_merge([$main], $exceptionEntries);
@@ -179,6 +204,7 @@ class ServiceProjector implements CalendarProjector
      *
      * @param  array<string, mixed>  $overrides  Feldüberschreibungen.
      * @param  list<string>  $exdates  Ausgeschlossene Serienvorkommen.
+     * @param  CarbonImmutable|null  $exportHorizon  Begrenzung für unsichere Ferien-Exports.
      */
     private function entryData(
         Service $service,
@@ -190,6 +216,7 @@ class ServiceProjector implements CalendarProjector
         bool $isException,
         array $overrides,
         array $exdates = [],
+        ?CarbonImmutable $exportHorizon = null,
     ): CalendarEntryData {
         $allDay = (bool) $service->is_allday;
         $start = CarbonImmutable::instance($startsAt)->setTimezone('Europe/Berlin');
@@ -228,7 +255,12 @@ class ServiceProjector implements CalendarProjector
             'event_class' => $service->event_class,
         ];
         if ($seriesUuid !== null && is_string($service->rrule) && trim($service->rrule) !== '') {
-            $metadata['rrule'] = preg_replace('/^RRULE:/i', '', trim($service->rrule)) ?? trim($service->rrule);
+            $rule = preg_replace('/^RRULE:/i', '', trim($service->rrule)) ?? trim($service->rrule);
+            if ($exportHorizon !== null
+                && preg_match('/\b(COUNT|UNTIL)=/i', $rule) !== 1) {
+                $rule .= ';UNTIL='.$exportHorizon->format('Ymd\THis\Z');
+            }
+            $metadata['rrule'] = $rule;
         }
         if ($exdates !== []) {
             $metadata['exdates'] = $exdates;
@@ -259,6 +291,16 @@ class ServiceProjector implements CalendarProjector
             'recurrence_id' => $recurrenceId,
             'is_exception' => $isException,
         ]);
+    }
+
+    /**
+     * Liest eine positive Ganzzahl aus der Konfiguration mit sicherem Fallback.
+     */
+    private function configInt(string $key, int $default, int $minimum = 0): int
+    {
+        $value = config($key, $default);
+
+        return is_numeric($value) ? max($minimum, (int) $value) : $default;
     }
 
     /**

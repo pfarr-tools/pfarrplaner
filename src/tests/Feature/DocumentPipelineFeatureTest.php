@@ -15,6 +15,7 @@ namespace Tests\Feature;
 
 use App\Documents\Contracts\DocumentDataProvider;
 use App\Documents\Contracts\DocumentRenderer;
+use App\Documents\Renderers\BladeDocumentRenderer;
 use App\Documents\Renderers\HtmlDocumentRenderer;
 use App\Models\DocumentArtifact;
 use App\Models\People\User;
@@ -24,6 +25,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\View;
 use Tests\TestCase;
 
 /**
@@ -67,6 +69,41 @@ class DocumentPipelineFeatureTest extends TestCase
         self::assertSame(['name' => 'Gemeinde'], $artifact->snapshot['parameters'] ?? null);
         self::assertStringContainsString('Inhalt für Gemeinde', app(DocumentArtifactService::class)->read($artifact));
         self::assertTrue(app(DocumentArtifactService::class)->verify($artifact));
+    }
+
+    public function test_blade_renderer_integrates_existing_views_into_pipeline(): void
+    {
+        Storage::fake();
+        $directory = storage_path('framework/testing/views-blade-renderer');
+        if (! is_dir($directory)) {
+            mkdir($directory, 0777, true);
+        }
+        file_put_contents(
+            $directory.'/summary.blade.php',
+            '<h2>{{ $title }}</h2><p>{{ $body }}</p>',
+        );
+        View::getFinder()->addLocation($directory);
+        $provider = new class implements DocumentDataProvider
+        {
+            public function key(): string
+            {
+                return 'blade';
+            }
+
+            public function provide(array $parameters): array
+            {
+                return ['title' => 'Bericht', 'body' => 'Inhalt'];
+            }
+        };
+        $artifact = app(DocumentPipelineService::class)->render(
+            $provider,
+            new BladeDocumentRenderer('summary'),
+            ['month' => 'Januar'],
+        );
+
+        self::assertSame('html', $artifact->kind);
+        self::assertStringContainsString('<h2>Bericht</h2>', app(DocumentArtifactService::class)->read($artifact));
+        @unlink($directory.'/summary.blade.php');
     }
 
     public function test_custom_renderer_contract_and_retention_pruning(): void

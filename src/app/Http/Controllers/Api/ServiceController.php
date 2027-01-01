@@ -37,9 +37,11 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Actions\Service\AssignServiceParticipants;
+use App\Actions\Service\ClaimPredicant;
+use App\Actions\Service\DeleteService as DeleteServiceAction;
 use App\Actions\Service\UpdateService as UpdateServiceAction;
 use App\Actions\Service\UpdateServiceData;
-use App\Events\ServiceRealtimeChanged;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\ServiceRequest;
 use App\Http\Resources\Calendar\CalendarServicesCollectionResource;
@@ -48,15 +50,12 @@ use App\Models\Places\City;
 use App\Models\Service;
 use App\Services\CalendarWebQueryService;
 use App\Services\LiturgyService;
-use App\Services\RoleService;
 use App\Traits\HandlesAttachmentsTrait;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Gate;
 use Throwable;
 
 /**
@@ -220,57 +219,42 @@ class ServiceController extends Controller
      * @param  Service  $service  Service to update.
      * @return JsonResponse Updated service response.
      */
-    public function assign(Request $request, Service $service)
+    public function assign(Request $request, Service $service, AssignServiceParticipants $assignParticipants)
     {
-        Gate::authorize('update', $service);
-
+        $actor = $request->user();
+        abort_unless($actor instanceof User, 401);
+        /** @var array<string, mixed> $data */
         $data = $request->validate([
             'ministry' => 'required',
             'users.*' => 'required|int|exists:users,id',
             'exclusive' => 'required|bool',
             'no-toggle' => 'nullable|bool',
         ]);
-        /** @var array<string, mixed> $data */
-        $participants = $service->getSyncableParticipantsArray();
-        if (! isset($data['ministry']) || ! is_array($data['ministry'])) {
-            $data['ministry'] = [$data['ministry'] ?? ''];
+        $rawMinistries = $data['ministry'] ?? [];
+        $rawMinistries = is_array($rawMinistries) ? $rawMinistries : [$rawMinistries];
+        $ministries = [];
+        foreach ($rawMinistries as $ministry) {
+            if (is_int($ministry) || is_string($ministry)) {
+                $ministries[] = $ministry;
+            }
         }
-        $users = $data['users'] ?? [];
-        if (! is_array($users)) {
-            $users = [];
-        }
-        $exclusive = (bool) ($data['exclusive'] ?? false);
-        $noToggle = (bool) ($data['no-toggle'] ?? false);
-        foreach ($data['ministry'] as $ministry) {
-            if (! is_scalar($ministry)) {
-                continue;
-            }
-            $ministry = (string) $ministry;
-            if (! isset($participants[$ministry])) {
-                $participants[$ministry] = [];
-            }
-            $existing = $participants[$ministry];
-            if ($exclusive) {
-                $participants[$ministry] = [];
-            }
-            foreach ($users as $userId) {
-                if (! is_int($userId) && ! is_string($userId)) {
-                    continue;
-                }
-                if (! $noToggle) {
-                    if (isset($existing[$userId])) {
-                        unset($participants[$ministry][$userId]);
-                    } else {
-                        $participants[$ministry][$userId]['category'] = $ministry;
-                    }
-                } else {
-                    $participants[$ministry][$userId]['category'] = $ministry;
+        $rawUsers = $data['users'] ?? [];
+        $users = [];
+        if (is_array($rawUsers)) {
+            foreach ($rawUsers as $userId) {
+                if (is_int($userId) || is_string($userId)) {
+                    $users[] = $userId;
                 }
             }
         }
-        $service->syncParticipantsFromArray($participants);
-        ServiceRealtimeChanged::dispatch('updated', $service);
-        $service->refresh();
+        $service = $assignParticipants->assign(
+            $actor,
+            $service,
+            $ministries,
+            $users,
+            (bool) ($data['exclusive'] ?? false),
+            (bool) ($data['no-toggle'] ?? false),
+        );
         $service->load(['baptisms', 'funerals', 'weddings', 'participants']);
 
         return response()->json(compact('service'));
@@ -282,46 +266,11 @@ class ServiceController extends Controller
      * @param  Service  $service  Service to claim.
      * @return JsonResponse Result of the claim operation.
      */
-    public function claimPredicant(Service $service): JsonResponse
+    public function claimPredicant(Request $request, Service $service, ClaimPredicant $claimPredicant): JsonResponse
     {
-        $user = Auth::user();
+        $user = $request->user();
         abort_unless($user instanceof User, 401);
-        abort_unless($user->hasAnyRole([
-            RoleService::ROLE_PREDICANT,
-            'Gottesdienstbearbeiter:in',
-            RoleService::ROLE_PASTOR,
-        ]), 403);
-
-        abort_unless(
-            Service::query()
-                ->inCities($user->visibleCities()->pluck('cities.id'))
-                ->whereKey($service->id)
-                ->exists(),
-            403
-        );
-
-        /** @var int|null $httpError Fehlercode, wenn der Anspruch nicht mehr gültig ist. */
-        $httpError = null;
-        DB::transaction(function () use ($service, $user, &$httpError): void {
-            $lockedService = Service::query()->lockForUpdate()->find($service->id);
-            if ($lockedService === null) {
-                $httpError = 404;
-
-                return;
-            }
-            if (! ($lockedService->date?->isToday() === true || $lockedService->date?->isFuture() === true)
-                || ! ($lockedService->need_predicant === true && ! $lockedService->pastors()->exists())) {
-                $httpError = 422;
-
-                return;
-            }
-
-            $lockedService->pastors()->attach($user->id, ['category' => 'P']);
-            $lockedService->update(['need_predicant' => false]);
-        });
-        if ($httpError !== null) {
-            abort($httpError);
-        }
+        $claimPredicant->claim($user, $service);
 
         return response()->json(['success' => true]);
     }
@@ -329,9 +278,11 @@ class ServiceController extends Controller
     /**
      * @return JsonResponse
      */
-    public function destroy(Service $service)
+    public function destroy(Request $request, Service $service, DeleteServiceAction $deleteService)
     {
-        $service->delete();
+        $actor = $request->user();
+        abort_unless($actor instanceof User, 401);
+        $deleteService->delete($actor, $service);
 
         return response()->json([]);
     }

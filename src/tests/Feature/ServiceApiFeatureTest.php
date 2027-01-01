@@ -187,7 +187,9 @@ class ServiceApiFeatureTest extends TestCase
     public function test_destroy_deletes_service_by_slug()
     {
         $user = User::factory()->create();
+        $user->givePermissionTo('gd-bearbeiten');
         $service = Service::factory()->create();
+        $user->cities()->attach($service->city_id, ['permission' => 'w']);
         $service->refresh();
         $id = $service->id;
 
@@ -196,6 +198,18 @@ class ServiceApiFeatureTest extends TestCase
 
         $response->assertOk();
         $this->assertSoftDeleted('services', ['id' => $id]);
+    }
+
+    public function test_destroy_requires_update_permission(): void
+    {
+        $user = User::factory()->create();
+        $service = Service::factory()->create();
+
+        $this->actingAs($user, 'api')
+            ->deleteJson(route('api.service.destroy', $service->slug))
+            ->assertForbidden();
+
+        $this->assertDatabaseHas('services', ['id' => $service->id, 'deleted_at' => null]);
     }
 
     /**

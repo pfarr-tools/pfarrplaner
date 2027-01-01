@@ -22,6 +22,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use OpenApi\Attributes as OA;
 
 /**
  * Verwaltet dauerhafte Ausnahmen einzelner Vorkommen einer Terminserie.
@@ -39,6 +40,20 @@ class RecurrenceExceptionController extends Controller
     /**
      * Liefert die Ausnahmen eines Gottesdiensts.
      */
+    #[OA\Get(
+        path: '/service/{service}/recurrence-exceptions',
+        tags: ['Service'],
+        summary: 'List durable recurrence exceptions',
+        security: [['sanctumBearer' => []], ['legacyApiToken' => []]],
+        parameters: [new OA\Parameter(name: 'service', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        responses: [
+            new OA\Response(response: 200, description: 'Recurrence exceptions', content: new OA\JsonContent(properties: [
+                new OA\Property(property: 'data', type: 'array', items: new OA\Items(type: 'object')),
+            ])),
+            new OA\Response(response: 401, description: 'Unauthenticated'),
+            new OA\Response(response: 403, description: 'Forbidden'),
+        ],
+    )]
     public function index(Request $request, Service $service): JsonResponse
     {
         $this->authorizeService($request, $service);
@@ -52,6 +67,29 @@ class RecurrenceExceptionController extends Controller
     /**
      * Legt eine dauerhafte Ausnahme an.
      */
+    #[OA\Post(
+        path: '/service/{service}/recurrence-exceptions',
+        tags: ['Service'],
+        summary: 'Create a durable recurrence exception',
+        security: [['sanctumBearer' => []], ['legacyApiToken' => []]],
+        parameters: [new OA\Parameter(name: 'service', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        requestBody: new OA\RequestBody(required: true, content: new OA\JsonContent(required: ['kind'], properties: [
+            new OA\Property(property: 'kind', type: 'string', enum: ['cancel', 'move', 'override', 'add']),
+            new OA\Property(property: 'original_starts_at', type: 'string', format: 'date-time', nullable: true),
+            new OA\Property(property: 'starts_at', type: 'string', format: 'date-time', nullable: true),
+            new OA\Property(property: 'ends_at', type: 'string', format: 'date-time', nullable: true),
+            new OA\Property(property: 'overrides', type: 'object', nullable: true),
+            new OA\Property(property: 'note', type: 'string', nullable: true),
+        ])),
+        responses: [
+            new OA\Response(response: 201, description: 'Created exception', content: new OA\JsonContent(properties: [
+                new OA\Property(property: 'data', type: 'object'),
+            ])),
+            new OA\Response(response: 401, description: 'Unauthenticated'),
+            new OA\Response(response: 403, description: 'Forbidden'),
+            new OA\Response(response: 422, description: 'Validation error'),
+        ],
+    )]
     public function store(Request $request, Service $service, RecurrenceExceptionService $exceptions): JsonResponse
     {
         $this->authorizeService($request, $service);
@@ -114,6 +152,22 @@ class RecurrenceExceptionController extends Controller
     /**
      * Entfernt eine dauerhafte Ausnahme.
      */
+    #[OA\Delete(
+        path: '/service/{service}/recurrence-exceptions/{exception}',
+        tags: ['Service'],
+        summary: 'Delete a durable recurrence exception',
+        security: [['sanctumBearer' => []], ['legacyApiToken' => []]],
+        parameters: [
+            new OA\Parameter(name: 'service', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
+            new OA\Parameter(name: 'exception', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
+        ],
+        responses: [
+            new OA\Response(response: 204, description: 'Deleted'),
+            new OA\Response(response: 401, description: 'Unauthenticated'),
+            new OA\Response(response: 403, description: 'Forbidden'),
+            new OA\Response(response: 404, description: 'Not found'),
+        ],
+    )]
     public function destroy(Request $request, Service $service, int|string $exception): JsonResponse
     {
         $this->authorizeService($request, $service);

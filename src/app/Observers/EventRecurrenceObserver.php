@@ -30,121 +30,57 @@
 
 namespace App\Observers;
 
+use App\Calendar\Services\RecurrenceMaterializationService;
 use App\Models\Calendar\Occurence;
 use App\Models\Service;
-use Carbon\Carbon;
-use Recurr\Exception\InvalidRRule;
-use Recurr\Rule;
-use Recurr\Transformer\ArrayTransformer;
-use Recurr\Transformer\ArrayTransformerConfig;
 
 /**
- * Hält die Terminwiederholungen eines Gottesdienstes aktuell.
+ * Hält materialisierte Terminwiederholungen eines Gottesdienstes aktuell.
  *
- * Beim Anlegen und Ändern eines Gottesdienstes werden vorhandene Vorkommen gelöscht und
- * aus dem RRULE neu berechnet, höchstens jedoch 5000 Vorkommen innerhalb von fünf Jahren.
- * Ungültige Wiederholungsregeln werden übersprungen, der erste Termin bleibt immer erhalten.
+ * Die fachliche Expansion inklusive dauerhafter Ausnahmen und Ferien-/
+ * Feiertagsregeln liegt im RecurrenceMaterializationService. Der Observer
+ * synchronisiert nur nach fachlichen Änderungen innerhalb des Projektions-
+ * horizonts; der Scheduler erweitert ihn fortlaufend.
  */
 class EventRecurrenceObserver
 {
     /**
-     * Handle the Service "created" event.
+     * Materialisiert die Vorkommen eines neu angelegten Gottesdienstes.
      */
     public function created(Service $service): void
     {
-        $this->updated($service);
+        app(RecurrenceMaterializationService::class)->sync($service);
     }
 
     /**
-     * Handle the Service "updated" event.
+     * Materialisiert die Vorkommen eines geänderten Gottesdienstes.
      */
     public function updated(Service $service): void
     {
-        /*
-         * Here, the logic for rrule updates (check $service->getOriginal('rrule')) must be located:
-         * - Check if rrule is updated
-         * - Delete all occurrences with the old rrule
-         * - Calculate new occurences up to sensible limit
-         * - At a minimum, set date as first occurence
-         */
-
-        /*
-        if (($service->getOriginal('rrule') == $service->rrule)
-            && ($service->getOriginal('date' == $service->date) && ($service->getOriginal('end') == $service->end))
-        ) {
-            return;
-        }
-        */
-
-        //        if ($service->getOriginal('rrule') != $service->rrule) {
-        Occurence::where('service_id', $service->id)->delete();
-        //        }
-
-        $date = $service->date;
-        if ($date === null) {
-            return;
-        }
-
-        // create default occurence
-        Occurence::create([
-            'service_id' => $service->id,
-            'start' => $service->date,
-            'end' => $date->copy()->addMinutes($service->duration),
-        ]);
-
-        //        if (($service->rrule) && ($service->getOriginal('rrule') != $service->rrule)) {
-        if ($service->rrule !== null && $service->rrule !== '') {
-            try {
-                $rrule = new Rule($service->rrule);
-            } catch (InvalidRRule $exception) {
-                return;
-            }
-            $rrule->setTimezone('Europe/Berlin');
-            // Dates need to be converted to DateTime, since RRule has problems dealing with Carbon 3 objects
-            $rrule->setStartDate($date->copy()->setTimezone('Europe/Berlin')->toDateTime());
-            $rrule->setEndDate($date->copy()->setTimezone('Europe/Berlin')->addMinutes($service->duration)->toDateTime());
-
-            // sanity check: no more than 5 years, no more than 5000 occurrences
-            if (($rrule->getCount() === null || $rrule->getCount() === 0) && $rrule->getUntil() === null) {
-                $rrule->setUntil(Carbon::now()->startOfYear()->addYears(5));
-            }
-
-            $transformer = new ArrayTransformer((new ArrayTransformerConfig)->setVirtualLimit(5000));
-            $recurrences = $transformer->transform($rrule);
-
-            foreach ($recurrences as $recurrence) {
-                if (! ($recurrence->getStart() == $service->date)) {
-                    Occurence::create([
-                        'service_id' => $service->id,
-                        'start' => Carbon::instance($recurrence->getStart())->setTimezone('UTC'),
-                        'end' => Carbon::instance($recurrence->getEnd())->setTimezone('UTC'),
-                    ]);
-                }
-            }
-        }
+        app(RecurrenceMaterializationService::class)->sync($service);
     }
 
     /**
-     * Handle the Service "deleted" event.
+     * Entfernt materialisierte Vorkommen eines gelöschten Gottesdienstes.
      */
     public function deleted(Service $service): void
     {
-        //
+        // Soft-Delete/Force-Delete räumen die Projektion über die Service-Hooks auf.
     }
 
     /**
-     * Handle the Service "restored" event.
+     * Materialisiert die Vorkommen eines wiederhergestellten Gottesdienstes.
      */
     public function restored(Service $service): void
     {
-        //
+        app(RecurrenceMaterializationService::class)->sync($service);
     }
 
     /**
-     * Handle the Service "force deleted" event.
+     * Entfernt materialisierte Vorkommen endgültig gelöschter Gottesdienste.
      */
     public function forceDeleted(Service $service): void
     {
-        //
+        Occurence::query()->where('service_id', $service->id)->delete();
     }
 }

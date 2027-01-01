@@ -66,6 +66,7 @@ Schedule::command('cache:prune-stale-tags')->hourly();
 Schedule::command('outbox:dispatch')->everyMinute()->withoutOverlapping();
 Schedule::command('outbox:prune --days=30')->daily();
 Schedule::command('calendar:sync:prune --days=30')->daily();
+Schedule::command('calendar:recurrence:refresh')->dailyAt('04:30')->withoutOverlapping();
 Schedule::command('documents:prune')->daily();
 Schedule::command('history:prune --days=90')->daily();
 Schedule::call(fn () => app(AttachmentUploadService::class)->cleanup())->hourly();

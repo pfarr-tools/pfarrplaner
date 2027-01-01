@@ -58,6 +58,8 @@ class LegacyAdConfigBridge
                 'service_id' => $service->getKey(),
                 'ad_config_id' => $config->getKey(),
                 'offset' => (int) ($config->offset ?? 0),
+                'starts_at' => $service->date?->toIso8601String(),
+                'location' => $this->presentation->locationText($service),
             ],
         );
     }

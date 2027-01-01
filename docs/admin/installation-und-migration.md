@@ -936,6 +936,31 @@ werden:
 Die Befehle sind idempotent; `calendar:verify` prüft ohne Schreibzugriff, ob
 Projektion und Quelldaten übereinstimmen.
 
+### Terminserien, Ferienregeln und rollierender Horizont
+
+Wiederkehrende Gottesdienste werden aus der fachlichen `rrule`, dauerhaften
+Serienausnahmen und den lokalen Ferien-/Feiertagsregeln materialisiert. Der
+rrollierende Horizont ist über `CALENDAR_RECURRENCE_HORIZON_MONTHS` (Standard
+60 Monate), `CALENDAR_RECURRENCE_PAST_MONTHS` (Standard 24 Monate) und
+`CALENDAR_RECURRENCE_MAX_OCCURRENCES` (Standard 5000) konfigurierbar. Der
+tägliche Scheduler-Befehl `./planer artisan calendar:recurrence:refresh`
+erweitert die Vorkommen idempotent in den neuen Horizont, ohne dauerhafte
+Ausnahmen zu verlieren.
+
+Lokale Ferien- und Feiertagsdaten werden versioniert aus einer JSON-Datei
+eingelesen:
+
+```sh
+./planer artisan calendar:holidays:import pfad/zu/ferien.json
+```
+
+Die Datei enthält `source` sowie `states` je Bundesland und Jahr mit den
+Listen `school` (`name`, `starts_on`, `ends_on`) und `public` (`name`, `date`).
+Der Import ersetzt die betroffenen Jahrgänge, setzt den Abdeckungsnachweis und
+erneuert anschließend Serien- und Kalenderprojektion. Solange für ein
+Bundesland/Jahr die Abdeckung fehlt, weisen Vorschau und UI darauf hin und
+begrenzen unsichere Serien-Exporte auf einen endlichen Horizont.
+
 ### Entfernung des veralteten Day-Modells
 
 Die Migration `2026_12_31_110000_drop_legacy_days` entfernt die seit Langem

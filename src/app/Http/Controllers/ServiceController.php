@@ -31,10 +31,11 @@
 namespace App\Http\Controllers;
 
 use App\Actions\Concerns\RunsInTransaction;
+use App\Actions\Service\CreateService as CreateServiceAction;
+use App\Actions\Service\DeleteService as DeleteServiceAction;
 use App\Actions\Service\UpdateService as UpdateServiceAction;
 use App\Actions\Service\UpdateServiceData;
 use App\Calendars\LocalEventCalendars\LocalEventCalendarFactory;
-use App\Events\ServiceBeforeDelete;
 use App\Http\Requests\ServiceRequest;
 use App\Integrations\KonfiApp\KonfiAppIntegration;
 use App\Liturgy\LiturgySheets\LiturgySheets;
@@ -141,10 +142,11 @@ class ServiceController extends Controller
      * @param  string|null  $date  Requested service date.
      * @return RedirectResponse Editor redirect.
      */
-    public function create(City $city, $date = null)
+    public function create(Request $request, City $city, CreateServiceAction $createService, $date = null)
     {
-        Gate::authorize('create', Service::class);
-        $service = Service::create($this->presetDataForNewService($date, $city));
+        $actor = $request->user();
+        abort_unless($actor instanceof User, 403);
+        $service = $createService->create($actor, $this->presetDataForNewService($date, $city));
 
         return redirect()->route('service.edit', $service->slug);
     }
@@ -156,11 +158,15 @@ class ServiceController extends Controller
      * @param  string|null  $date  Requested service date.
      * @return RedirectResponse Editor redirect.
      */
-    public function createEvent($filter, $date = null)
+    public function createEvent(Request $request, CreateServiceAction $createService, $filter, $date = null)
     {
-        Gate::authorize('create', Service::class);
+        $actor = $request->user();
+        abort_unless($actor instanceof User, 403);
         $localCalendar = LocalEventCalendarFactory::get($filter);
-        $service = Service::create($localCalendar->presetData($this->presetDataForNewService($date, null)));
+        $service = $createService->create(
+            $actor,
+            $localCalendar->presetData($this->presetDataForNewService($date, null)),
+        );
 
         return redirect()->route('service.edit', $service->slug);
     }
@@ -483,15 +489,12 @@ class ServiceController extends Controller
      *
      * @return RedirectResponse
      */
-    public function destroy(Service $service)
+    public function destroy(Request $request, Service $service, DeleteServiceAction $deleteService)
     {
-        Gate::authorize('delete', $service);
+        $actor = $request->user();
+        abort_unless($actor instanceof User, 403);
         $date = $service->date?->format('Y-m');
-
-        // emit event so that integrations may react to impending delete
-        event(new ServiceBeforeDelete($service));
-
-        $this->transaction(static fn (): ?bool => $service->delete());
+        $deleteService->delete($actor, $service);
 
         return redirect()->route('calendar', $date)
             ->with('success', 'Die Veranstaltung wurde gelöscht.');
@@ -501,9 +504,10 @@ class ServiceController extends Controller
      * @param  string  $date  Date for the new service.
      * @return mixed
      */
-    public function add($date, City $city)
+    public function add(Request $request, City $city, CreateServiceAction $createService, $date)
     {
-        Gate::authorize('create', Service::class);
+        $actor = $request->user();
+        abort_unless($actor instanceof User, 403);
         try {
             $parsedDate = Carbon::parse((string) $date, 'Europe/Berlin')->startOfDay()->utc();
         } catch (Throwable) {
@@ -520,8 +524,7 @@ class ServiceController extends Controller
             $data['konfiapp_event_type'] = $city->konfiapp_default_type;
         }
 
-        $service = Service::create($data);
-        $service->update(['slug' => $service->createSlug()]);
+        $service = $createService->create($actor, $data);
 
         return redirect()->route('service.edit', $service->slug);
     }

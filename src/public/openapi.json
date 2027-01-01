@@ -97,6 +97,14 @@
                         }
                     },
                     {
+                        "name": "organization_ids",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
                         "name": "user_ids",
                         "in": "query",
                         "required": false,
@@ -189,6 +197,315 @@
                     }
                 }
             }
+        },
+        "\/service\/{service}\/recurrence-preview": {
+            "post": {
+                "tags": ["Service"],
+                "summary": "Preview recurrence occurrences and holiday coverage warnings",
+                "description": "Expandiert die \u00fcbermittelten Serienparameter, ohne den Gottesdienst zu speichern.",
+                "operationId": "caf65a13741014b5f75f07485272265e",
+                "parameters": [
+                    {
+                        "name": "service",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": false,
+                    "content": {
+                        "application\/json": {
+                            "schema": {
+                                "properties": {
+                                    "rrule": {
+                                        "type": "string",
+                                        "nullable": true
+                                    },
+                                    "date": {
+                                        "type": "string",
+                                        "format": "date-time",
+                                        "nullable": true
+                                    },
+                                    "end": {
+                                        "type": "string",
+                                        "format": "date-time",
+                                        "nullable": true
+                                    },
+                                    "is_allday": {
+                                        "type": "boolean",
+                                        "nullable": true
+                                    },
+                                    "exclude_school_holidays": {
+                                        "type": "boolean",
+                                        "nullable": true
+                                    },
+                                    "exclude_public_holidays": {
+                                        "type": "boolean",
+                                        "nullable": true
+                                    },
+                                    "school_holiday_state": {
+                                        "type": "string",
+                                        "nullable": true
+                                    },
+                                    "from": {
+                                        "type": "string",
+                                        "format": "date-time",
+                                        "nullable": true
+                                    },
+                                    "to": {
+                                        "type": "string",
+                                        "format": "date-time",
+                                        "nullable": true
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Occurrences, coverage flag and warnings",
+                        "content": {
+                            "application\/json": {
+                                "schema": {
+                                    "properties": {
+                                        "service_id": {
+                                            "type": "integer"
+                                        },
+                                        "coverage_complete": {
+                                            "type": "boolean"
+                                        },
+                                        "warnings": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "string"
+                                            }
+                                        },
+                                        "occurrences": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object"
+                                            }
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthenticated"
+                    },
+                    "403": {
+                        "description": "Forbidden"
+                    },
+                    "422": {
+                        "description": "Invalid recurrence parameters"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctumBearer": []
+                    },
+                    {
+                        "legacyApiToken": []
+                    }
+                ]
+            }
+        },
+        "\/service\/{service}\/recurrence-exceptions": {
+            "get": {
+                "tags": ["Service"],
+                "summary": "List durable recurrence exceptions",
+                "description": "Liefert die Ausnahmen eines Gottesdiensts.",
+                "operationId": "7ff667b00f061aece0726611813e8eb8",
+                "parameters": [
+                    {
+                        "name": "service",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Recurrence exceptions",
+                        "content": {
+                            "application\/json": {
+                                "schema": {
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object"
+                                            }
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthenticated"
+                    },
+                    "403": {
+                        "description": "Forbidden"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctumBearer": []
+                    },
+                    {
+                        "legacyApiToken": []
+                    }
+                ]
+            },
+            "post": {
+                "tags": ["Service"],
+                "summary": "Create a durable recurrence exception",
+                "description": "Legt eine dauerhafte Ausnahme an.",
+                "operationId": "d1951889b3975b47bb0530ba3061b0b2",
+                "parameters": [
+                    {
+                        "name": "service",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application\/json": {
+                            "schema": {
+                                "required": ["kind"],
+                                "properties": {
+                                    "kind": {
+                                        "type": "string",
+                                        "enum": ["cancel", "move", "override", "add"]
+                                    },
+                                    "original_starts_at": {
+                                        "type": "string",
+                                        "format": "date-time",
+                                        "nullable": true
+                                    },
+                                    "starts_at": {
+                                        "type": "string",
+                                        "format": "date-time",
+                                        "nullable": true
+                                    },
+                                    "ends_at": {
+                                        "type": "string",
+                                        "format": "date-time",
+                                        "nullable": true
+                                    },
+                                    "overrides": {
+                                        "type": "object",
+                                        "nullable": true
+                                    },
+                                    "note": {
+                                        "type": "string",
+                                        "nullable": true
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Created exception",
+                        "content": {
+                            "application\/json": {
+                                "schema": {
+                                    "properties": {
+                                        "data": {
+                                            "type": "object"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthenticated"
+                    },
+                    "403": {
+                        "description": "Forbidden"
+                    },
+                    "422": {
+                        "description": "Validation error"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctumBearer": []
+                    },
+                    {
+                        "legacyApiToken": []
+                    }
+                ]
+            }
+        },
+        "\/service\/{service}\/recurrence-exceptions\/{exception}": {
+            "delete": {
+                "tags": ["Service"],
+                "summary": "Delete a durable recurrence exception",
+                "description": "Entfernt eine dauerhafte Ausnahme.",
+                "operationId": "5dea71f559714020a6f720a8bf4d2509",
+                "parameters": [
+                    {
+                        "name": "service",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "exception",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "Deleted"
+                    },
+                    "401": {
+                        "description": "Unauthenticated"
+                    },
+                    "403": {
+                        "description": "Forbidden"
+                    },
+                    "404": {
+                        "description": "Not found"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctumBearer": []
+                    },
+                    {
+                        "legacyApiToken": []
+                    }
+                ]
+            }
         }
     },
     "components": {
@@ -215,6 +532,10 @@
         {
             "name": "Absence",
             "description": "Absence and leave management"
+        },
+        {
+            "name": "Service",
+            "description": "Church service CRUD"
         }
     ]
 }

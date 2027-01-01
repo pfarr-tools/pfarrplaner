@@ -33,7 +33,6 @@ namespace App\Models;
 use App\Contracts\AdConfig\CreatesAdConfigs;
 use App\Contracts\AdConfig\DeletesAdConfigs;
 use App\Helpers\StoragePath;
-use App\Helpers\YoutubeHelper;
 use App\Integrations\KonfiApp\KonfiAppIntegration;
 use App\Models\Ads\AdConfig;
 use App\Models\Calendar\Occurence;
@@ -52,6 +51,7 @@ use App\Seating\MaximumBasedSeatFinder;
 use App\Seating\RowBasedSeatFinder;
 use App\Services\LiturgyService;
 use App\Services\MinistryService;
+use App\Services\ServiceBroadcastService;
 use App\Services\ServicePresentationService;
 use App\Tools\StringTool;
 use App\Traits\HasAttachmentsTrait;
@@ -64,8 +64,6 @@ use App\Traits\TracksDeletedByTrait;
 use Carbon\Carbon;
 use Database\Factories\ServiceFactory;
 use Exception;
-use Google_Service_YouTube_LiveBroadcastSnippet;
-use Google_Service_YouTube_VideoSnippet;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -444,10 +442,7 @@ class Service extends Model
      */
     public function getBroadcastDescriptionAttribute()
     {
-        return view(
-            'services.youtube.snippet.description',
-            ['service' => $this, 'liturgy' => LiturgyService::getLiturgyInfoByDate($this->serviceDate()->format('Y-m-d'))]
-        )->render();
+        return app(ServiceBroadcastService::class)->description($this);
     }
 
     /**
@@ -455,11 +450,7 @@ class Service extends Model
      */
     public function getBroadcastTitleAttribute()
     {
-        $liturgy = LiturgyService::getLiturgyInfoByDate($this->serviceDate()->format('Y-m-d'));
-
-        return $this->title ?: (is_array($liturgy) && isset($liturgy['Bezeichnung']) ? self::stringify($liturgy['Bezeichnung'])
-            .' ('.$this->serviceDate()->format('d.m.Y').')'
-            : 'Gottesdienst mit '.$this->participantsText('P', true));
+        return app(ServiceBroadcastService::class)->title($this);
     }
 
     /**
@@ -753,15 +744,7 @@ class Service extends Model
      */
     public function getLiveDashboardUrlAttribute()
     {
-        if ($this->city === null) {
-            return '';
-        }
-
-        return ($this->city->youtube_channel_url !== null && $this->city->youtube_channel_url !== '')
-            ? YoutubeHelper::getLiveDashboardUrl(
-                $this->city,
-                (string) $this->youtube_url
-            ) : '';
+        return app(ServiceBroadcastService::class)->liveDashboardUrl($this);
     }
 
     /**
@@ -1041,7 +1024,7 @@ class Service extends Model
      */
     public function getBroadcastStartTime(): Carbon
     {
-        return $this->serviceDate()->copy()->setTimezone('UTC');
+        return app(ServiceBroadcastService::class)->startTime($this);
     }
 
     /**
@@ -1051,7 +1034,7 @@ class Service extends Model
      */
     public function getVideoTimeStringAttribute()
     {
-        return $this->getBroadcastStartTime()->format('Y-m-d\TH:i:s').'.000Z';
+        return app(ServiceBroadcastService::class)->videoTimeString($this);
     }
 
     /**
@@ -1950,16 +1933,11 @@ class Service extends Model
     /**
      * Build the YouTube live-broadcast metadata for this service.
      *
-     * @return Google_Service_YouTube_LiveBroadcastSnippet Broadcast metadata.
+     * @return \Google_Service_YouTube_LiveBroadcastSnippet Broadcast metadata.
      */
-    public function getBroadcastSnippet(): Google_Service_YouTube_LiveBroadcastSnippet
+    public function getBroadcastSnippet()
     {
-        $broadcastSnippet = new Google_Service_YouTube_LiveBroadcastSnippet;
-        $broadcastSnippet->setTitle(self::stringify($this->broadcastTitle));
-        $broadcastSnippet->setDescription($this->broadcastDescription);
-        $broadcastSnippet->setScheduledStartTime($this->videoTimeString);
-
-        return $broadcastSnippet;
+        return app(ServiceBroadcastService::class)->broadcastSnippet($this);
     }
 
     /**
@@ -1999,16 +1977,11 @@ class Service extends Model
     /**
      * Build the YouTube video metadata for this service.
      *
-     * @return Google_Service_YouTube_VideoSnippet Video metadata.
+     * @return \Google_Service_YouTube_VideoSnippet Video metadata.
      */
-    public function getVideoSnippet(): Google_Service_YouTube_VideoSnippet
+    public function getVideoSnippet()
     {
-        $videoSnippet = new Google_Service_YouTube_VideoSnippet;
-        $videoSnippet->setTitle(self::stringify($this->broadcastTitle));
-        $videoSnippet->setDescription($this->broadcastDescription);
-        $videoSnippet->setCategoryId('24');
-
-        return $videoSnippet;
+        return app(ServiceBroadcastService::class)->videoSnippet($this);
     }
 
     /**

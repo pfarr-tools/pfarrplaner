@@ -170,6 +170,20 @@ Tests in `tests/Feature/CalendarWebQueryFeatureTest.php` decken Gemeinde- und
 Berechtigungswechsel, private Abwesenheiten, Monatsgrenzen/Zeitzonen, die
 Tages- und Schnellauswahlrouten sowie die konstante Abfragezahl ab.
 
+Terminserien werden über `RecurrenceMaterializationService` innerhalb des
+rollierenden Horizonts (`calendar.recurrence_horizon_months`,
+`calendar.recurrence_past_months`, `calendar.recurrence_max_occurrences`)
+materialisiert. Der beobachtete Wechsel gilt für Anlage, Änderung und
+Wiederherstellung; `calendar:recurrence:refresh` verlängert den Horizont
+idempotent. Ferien-/Feiertagsdaten werden über `HolidayDataImportService` und
+`calendar:holidays:import` versioniert lokal importiert; anschließend werden
+Serienvorkommen und Projektionen erneuert. Unsichere Serien mit
+Ferienregeln erhalten im Export einen endlichen `UNTIL`-Horizont, und
+konkrete Ferienausschlüsse fließen als `EXDATE` in das Read Model ein.
+Tests in `tests/Feature/RecurrenceMaterializationFeatureTest.php` und
+`tests/Feature/HolidayImportAndProjectionFeatureTest.php` decken Ausnahmen,
+Horizont, Idempotenz und Ferienkorrekturen ab.
+
 ### Änderungshistorie und inkrementelle Synchronisation
 
 Jede Projektion schreibt append-only Einträge in `calendar_entry_changes`
@@ -637,11 +651,18 @@ Modellmethoden (`titleText`, `descriptionText`, `locationText`,
 `funeralsText`) bleiben als Kompatibilitätsdelegation erhalten, sodass Druck-,
 PDF-, ICS- und UI-Ausgaben unverändert funktionieren.
 Benachrichtigungsabonnements je Gemeinde kapselt `UserSubscriptionService`;
-die bestehenden `User`-Methoden delegieren kompatibel. Tests in
-`tests/Feature/ServicePresentationServiceFeatureTest.php` und
-`tests/Feature/UserSubscriptionServiceFeatureTest.php` sichern die bisherigen
-Ausgaben und Subscription-Standardwerte ab. Weitere Schritte der in ADR 005
-beschriebenen Entflechtung folgen inkrementell.
+die bestehenden `User`-Methoden delegieren kompatibel. YouTube-/Streaming-
+Metadaten und der Community-Versandpfad nicht-textlicher Broadcast-Inhalte
+liegen in `ServiceBroadcastService`; die bisherigen Modellzugriffe delegieren
+weiter. HTTP-unabhängige Gottesdienst-Aktionen (`CreateService`, `DeleteService`,
+`UpdateService`, `AssignServiceParticipants`, `ClaimPredicant`) enthalten
+Autorenprüfung, Transaktionsgrenzen und Ereignisse nach Commit. Tests in
+`tests/Feature/ServicePresentationServiceFeatureTest.php`,
+`tests/Feature/UserSubscriptionServiceFeatureTest.php`,
+`tests/Feature/ServiceBroadcastServiceFeatureTest.php` und
+`tests/Feature/ServiceActionConventionFeatureTest.php` sichern die bisherigen
+Ausgaben, Subscription-Standardwerte und Aktionspfade ab. Weitere Schritte der
+in ADR 005 beschriebenen Entflechtung folgen inkrementell.
 
 ## Soft-Delete-Domäne
 
@@ -676,7 +697,10 @@ Der Help-Button in der Topbar wird serverseitig mit einer Manual-Zuordnung verso
 Für die autorisierte Kalendereintrags-API existiert mit
 `resources/js/types/calendarEntries.d.ts` ein typisierter Datenvertrag und mit
 `resources/js/helpers/calendarEntriesApi.js` ein schlanker Client, der Filter
-kompakt serialisiert und die Antwortliste liefert. Die Kasualieneditoren
+kompakt serialisiert und die Antwortliste liefert. Für Serienvorschau und
+dauerhafte Ausnahmen existieren `types/recurrence.d.ts` und
+`helpers/recurrenceApi.js`; der Serieneditor nutzt diese typisierten Aufrufe,
+und die Endpunkte sind in OpenAPI dokumentiert. Die Kasualieneditoren
 verwenden die gemeinsamen Bausteine `helpers/riteAutoSave.js`,
 `composables/useRiteAutosave.js`, `components/RiteEditors/AutoSaveNotice.vue`
 und die Dimissoriale-Teilkomponente für Offline-Entwürfe, Wiederherstellung,
@@ -701,8 +725,11 @@ Teilnehmerdaten), dedupliziert nach Konfigurationsstand und unterstützt die
 Rücknahme ganzer Konfigurationen. Die Story-Anzeige nutzt `StoryDisplayService`,
 der aktive Vorkommen über `RecurrenceService` statt über direkte
 `Occurence`-Abfragen ermittelt und zurückgenommene Publikationen ausblendet.
-Bestehende `AdConfig`/`AdChannel`-Felder bleiben in der Übergangsphase
-kompatibel.
+Für die bestehenden Kanäle sind konkrete Adapter (`StoryPublicationAdapter`
+und `CommuniAppPublicationAdapter`) konfiguriert; der CommuniApp-Adapter nutzt
+die bestehende Integration und unterstützt Zustellung und Rücknahme über die
+Outbox. Bestehende `AdConfig`/`AdChannel`-Felder und synchrone
+Integrationspfade bleiben in der Übergangsphase kompatibel.
 
 ## Dokumentenpipeline
 
@@ -712,7 +739,8 @@ und speichert das Ergebnis als unveränderliches `DocumentArtifact` über
 `DocumentArtifactService`. Der Snapshot enthält Provider-Schlüssel, Renderer,
 Parameter und gelieferte Daten; Prüfsumme und Größe werden beim Speichern
 ermittelt. Vorhandene Renderer wie PDF/Word bleiben unabhängig nutzbar und
-können schrittweise über den Vertrag angebunden werden. Die Aufbewahrung erfolgt
+können schrittweise über den Vertrag angebunden werden; `BladeDocumentRenderer`
+bindet bestehende Blade-Ansichten direkt an die Pipeline an. Die Aufbewahrung erfolgt
 über `DocumentArtifactService::prune()`/`pruneExpired()` gemäß
 `config/documents.php` (`DOCUMENT_ARTIFACT_RETENTION_DAYS`, Standard 90 Tage).
 Tests in `tests/Feature/DocumentPipelineFeatureTest.php` decken Pipeline,

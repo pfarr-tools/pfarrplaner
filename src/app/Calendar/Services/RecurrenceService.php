@@ -103,6 +103,7 @@ class RecurrenceService
         $warnings = [];
         $coverageComplete = true;
         $occurrences = [];
+        $excludedRecurrenceIds = [];
         $seen = [];
         foreach ($starts as $startLocal) {
             $endLocalOccurrence = $allDay ? $startLocal->addDay() : $startLocal->addMinutes(max(1, $duration));
@@ -113,6 +114,7 @@ class RecurrenceService
             $exception = $byOriginal[$key] ?? null;
             if ($exception !== null && $exception->kind === ServiceRecurrenceException::KIND_CANCEL) {
                 $seen[$key] = true;
+                $excludedRecurrenceIds[] = $recurrenceId;
 
                 continue;
             }
@@ -133,6 +135,8 @@ class RecurrenceService
             if (! $isExplicit) {
                 $excluded = $this->isExcludedByRules($service, $startLocal, $allDay ? null : $endLocalOccurrence, $warnings, $coverageComplete);
                 if ($excluded) {
+                    $excludedRecurrenceIds[] = $recurrenceId;
+
                     continue;
                 }
             }
@@ -176,7 +180,12 @@ class RecurrenceService
 
         usort($occurrences, static fn (RecurrenceOccurrence $a, RecurrenceOccurrence $b): int => $a->startsAt <=> $b->startsAt);
 
-        return new RecurrenceResult($occurrences, array_values(array_unique($warnings)), $coverageComplete);
+        return new RecurrenceResult(
+            $occurrences,
+            array_values(array_unique($warnings)),
+            $coverageComplete,
+            array_values(array_unique($excludedRecurrenceIds)),
+        );
     }
 
     /**

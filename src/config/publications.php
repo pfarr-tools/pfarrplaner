@@ -1,5 +1,8 @@
 <?php
 
+use App\Publications\Adapters\CommuniAppPublicationAdapter;
+use App\Publications\Adapters\StoryPublicationAdapter;
+
 /*
  * Pfarrplaner
  *
@@ -12,5 +15,8 @@
  */
 
 return [
-    'adapters' => [],
+    'adapters' => [
+        'story' => StoryPublicationAdapter::class,
+        'communiapp' => CommuniAppPublicationAdapter::class,
+    ],
 ];

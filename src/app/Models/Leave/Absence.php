@@ -240,21 +240,27 @@ class Absence extends Model
      * @param  Builder<static>  $query  Query being filtered.
      * @return Builder<static>
      */
-    public function scopeByPeriod(Builder $query, Carbon $start, Carbon $end)
+    public function scopeByPeriod(Builder $query, Carbon|string $start, Carbon|string $end)
     {
-        return $query->where('from', '<=', $end)
-            ->where('to', '>=', $start);
+        $startDate = $start instanceof Carbon ? $start->toDateString() : $start;
+        $endDate = $end instanceof Carbon ? $end->toDateString() : $end;
+
+        return $query->whereDate('from', '<=', $endDate)
+            ->whereDate('to', '>=', $startDate);
     }
 
     /**
      * @param  Builder<static>  $query  Query being filtered.
      * @return mixed
      */
-    public function scopeByUserAndPeriod(Builder $query, User $user, Carbon $start, Carbon $end)
+    public function scopeByUserAndPeriod(Builder $query, User $user, Carbon|string $start, Carbon|string $end)
     {
+        $startDate = $start instanceof Carbon ? $start->toDateString() : $start;
+        $endDate = $end instanceof Carbon ? $end->toDateString() : $end;
+
         return $query->where('user_id', $user->id)
-            ->where('from', '<=', $end)
-            ->where('to', '>=', $start);
+            ->whereDate('from', '<=', $endDate)
+            ->whereDate('to', '>=', $startDate);
     }
 
     /**

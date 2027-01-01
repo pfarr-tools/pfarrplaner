@@ -126,6 +126,28 @@ class CommuniAppIntegration extends AbstractIntegration
     public function handleServiceUpdated(Service $service): void {}
 
     /**
+     * Sendet eine kanalneutrale Veranstaltungsnutzlast an CommuniApp.
+     *
+     * @param  array<string, mixed>  $data  CommuniApp-Felder.
+     *
+     * @throws GuzzleException
+     */
+    public function publishEventData(array $data): ResponseInterface
+    {
+        return $this->client->post(self::ROUTE_EVENT, ['body' => json_encode($data)]);
+    }
+
+    /**
+     * Entfernt ein externes CommuniApp-Ereignis anhand seiner Kennung.
+     *
+     * @throws GuzzleException
+     */
+    public function deleteEvent(string $externalId): ResponseInterface
+    {
+        return $this->client->delete(sprintf('%s/%s', self::ROUTE_EVENT, rawurlencode($externalId)));
+    }
+
+    /**
      * Convert a service to a dataset array for CommuniApp
      *
      * @return array<string, mixed>

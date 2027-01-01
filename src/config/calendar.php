@@ -38,6 +38,9 @@ return [
     'vacation_state' => env('VACATION_STATE', 'BW'),
     'vacation_url' => env('VACATION_URL'),
     'auto_project' => env('CALENDAR_AUTO_PROJECT', true),
+    'recurrence_horizon_months' => env('CALENDAR_RECURRENCE_HORIZON_MONTHS', 60),
+    'recurrence_past_months' => env('CALENDAR_RECURRENCE_PAST_MONTHS', 24),
+    'recurrence_max_occurrences' => env('CALENDAR_RECURRENCE_MAX_OCCURRENCES', 5000),
     'projectors' => [
         ServiceProjector::class,
         AbsenceProjector::class,

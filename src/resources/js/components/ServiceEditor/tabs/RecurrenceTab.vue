@@ -444,6 +444,12 @@ import FormGroup from '../../Ui/forms/FormGroup.vue'
 import FormCheck from '../../Ui/forms/FormCheck.vue'
 import FormDatePicker from '../../Ui/forms/FormDatePicker.vue'
 import FormInput from '../../Ui/forms/FormInput.vue'
+import {
+    createRecurrenceException,
+    deleteRecurrenceException,
+    fetchRecurrenceExceptions,
+    previewRecurrence,
+} from '../../../helpers/recurrenceApi'
 
 /**
  * Liefert ein leeres Objekt als Standardwert für Options-Properties.
@@ -626,13 +632,7 @@ export default {
                 const api = /** @type {() => import('axios').AxiosInstance} */ (
                     /** @type {unknown} */ (this.$api)
                 )
-                const response = await api().get(
-                    route('api.service.recurrence-exceptions.index', { service: serviceId }),
-                )
-                const payload = /** @type {{ data?: unknown }} */ (response.data || {})
-                this.recurrenceExceptions = Array.isArray(payload.data)
-                    ? /** @type {typeof this.recurrenceExceptions} */ (payload.data)
-                    : []
+                this.recurrenceExceptions = await fetchRecurrenceExceptions(api, serviceId)
             } catch {
                 this.recurrenceExceptions = []
             }
@@ -646,32 +646,31 @@ export default {
             const serviceId = this.myService.id
             if (typeof serviceId !== 'number' && typeof serviceId !== 'string') return
             const form = this.exceptionForm
-            /** @type {Record<string, unknown>} */
+            /** @type {import('../../../types/recurrence').RecurrenceExceptionInput} */
             const payload = {
-                kind: form.kind,
+                kind: /** @type {import('../../../types/recurrence').RecurrenceExceptionKind} */ (
+                    form.kind
+                ),
                 note: form.note || null,
             }
             if (form.kind !== 'add' && form.original_starts_at) {
-                payload['original_starts_at'] = new Date(form.original_starts_at).toISOString()
+                payload.original_starts_at = new Date(form.original_starts_at).toISOString()
             }
             if ((form.kind === 'add' || form.kind === 'move') && form.starts_at) {
-                payload['starts_at'] = new Date(form.starts_at).toISOString()
+                payload.starts_at = new Date(form.starts_at).toISOString()
             }
             if ((form.kind === 'add' || form.kind === 'move') && form.ends_at) {
-                payload['ends_at'] = new Date(form.ends_at).toISOString()
+                payload.ends_at = new Date(form.ends_at).toISOString()
             }
             if (form.kind === 'override') {
-                payload['overrides'] = form.override_title ? { title: form.override_title } : {}
+                payload.overrides = form.override_title ? { title: form.override_title } : {}
             }
             this.exceptionSaving = true
             try {
                 const api = /** @type {() => import('axios').AxiosInstance} */ (
                     /** @type {unknown} */ (this.$api)
                 )
-                await api().post(
-                    route('api.service.recurrence-exceptions.store', { service: serviceId }),
-                    payload,
-                )
+                await createRecurrenceException(api, serviceId, payload)
                 this.exceptionForm = {
                     kind: 'add',
                     original_starts_at: '',
@@ -698,12 +697,7 @@ export default {
                 const api = /** @type {() => import('axios').AxiosInstance} */ (
                     /** @type {unknown} */ (this.$api)
                 )
-                await api().delete(
-                    route('api.service.recurrence-exceptions.destroy', {
-                        service: serviceId,
-                        exception: exception.id,
-                    }),
-                )
+                await deleteRecurrenceException(api, serviceId, exception.id)
                 await this.loadExceptions(serviceId)
             } catch {
                 // Die Liste bleibt beim Fehler unverändert.
@@ -741,25 +735,15 @@ export default {
                 const api = /** @type {() => import('axios').AxiosInstance} */ (
                     /** @type {unknown} */ (this.$api)
                 )
-                const response = await api().post(
-                    route('api.service.recurrence.preview', { service: serviceId }),
-                    {
-                        rrule: this.myService.rrule,
-                        exclude_school_holidays: this.myService.exclude_school_holidays,
-                        exclude_public_holidays: this.myService.exclude_public_holidays,
-                        school_holiday_state: this.myService.school_holiday_state,
-                        date: this.myService.date,
-                    },
-                )
-                const payload = /** @type {{ occurrences?: unknown, warnings?: unknown }} */ (
-                    response.data || {}
-                )
-                this.previewCount = Array.isArray(payload.occurrences)
-                    ? payload.occurrences.length
-                    : 0
-                this.previewWarnings = Array.isArray(payload.warnings)
-                    ? payload.warnings.filter((item) => typeof item === 'string')
-                    : []
+                const preview = await previewRecurrence(api, serviceId, {
+                    rrule: this.myService.rrule,
+                    exclude_school_holidays: Boolean(this.myService.exclude_school_holidays),
+                    exclude_public_holidays: Boolean(this.myService.exclude_public_holidays),
+                    school_holiday_state: this.myService.school_holiday_state ?? null,
+                    date: this.myService.date,
+                })
+                this.previewCount = preview.occurrences.length
+                this.previewWarnings = preview.warnings
             } catch {
                 this.previewCount = null
                 this.previewWarnings = ['Die Vorschau konnte nicht geladen werden.']
