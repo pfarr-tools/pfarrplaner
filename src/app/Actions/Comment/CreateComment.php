@@ -36,31 +36,13 @@ use App\Events\Models\Comment\CreatedComment;
 use App\Models\Comment;
 use App\Models\People\User;
 use App\Models\Service;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
 
-/**
- * Legt einen Kommentar zu einem Gottesdienst an.
- *
- * Der Besitzer wird aus Typ und Kennung des kommentierten Modells ermittelt;
- * bei einem unbekannten Ziel bricht die Aktion mit HTTP 404 ab. Nach der
- * Autorisierung wird der Kommentar gespeichert und ein
- * CreatedComment-Ereignis ausgelöst.
- */
 class CreateComment extends AbstractCreateAction implements CreatesComments
 {
     use ResolvesCommentOwnership;
-
-    /**
-     * Gibt keine eigene Zielroute zurück.
-     *
-     * Kommentare werden im Kontext des kommentierten Gottesdienstes
-     * bearbeitet.
-     */
-    public function redirectTo(): string
-    {
-        return '';
-    }
 
     /**
      * @param  array<string, mixed>  $input
@@ -80,7 +62,7 @@ class CreateComment extends AbstractCreateAction implements CreatesComments
         $commentableId = $validated['commentable_id'];
         $owner = $this->resolveOwner($commentableType, $commentableId);
         if (! $owner instanceof Service) {
-            abort(404);
+            throw (new ModelNotFoundException)->setModel(Service::class, [$commentableId]);
         }
         Gate::forUser($user)->authorize('create', [Comment::class, $owner]);
 
@@ -92,7 +74,6 @@ class CreateComment extends AbstractCreateAction implements CreatesComments
         $comment->load('user');
 
         CreatedComment::dispatch($user, $comment);
-        $this->messages = ['success' => 'Der Kommentar wurde gespeichert.'];
 
         return $comment;
     }

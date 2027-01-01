@@ -47,17 +47,6 @@ use Illuminate\Support\Facades\Validator;
 class CreateServiceGroup extends AbstractCreateAction implements CreatesServiceGroups
 {
     /**
-     * Gibt keine eigene Zielroute zurück.
-     *
-     * Die Weiterleitung erfolgt über die Übersicht, aus der die Aktion
-     * aufgerufen wurde.
-     */
-    public function redirectTo(): string
-    {
-        return '';
-    }
-
-    /**
      * @param  array<string, mixed>  $input
      */
     public function create(User $user, array $input): ServiceGroup
@@ -67,7 +56,6 @@ class CreateServiceGroup extends AbstractCreateAction implements CreatesServiceG
         $input = Validator::make($input, ServiceGroup::$validationRules)->validateWithBag('createServiceGroup');
         $serviceGroup = ServiceGroup::create($input);
         CreatedServiceGroup::dispatch($user, $serviceGroup);
-        $this->messages = ['success' => 'Die neue Dienstgruppe wurde gespeichert.'];
 
         return $serviceGroup;
     }

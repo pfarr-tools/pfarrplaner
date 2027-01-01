@@ -30,6 +30,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AbstractModel;
 use App\Models\Location;
 use App\Models\Seating\SeatingRow;
 use Illuminate\Database\Eloquent\Builder;
@@ -85,5 +86,18 @@ class LocationController extends AbstractCRUDController
             })->get() : [];
 
         return $data;
+    }
+
+    /**
+     * Leitet zum Orts-Reiter der Kirchengemeinde zurück.
+     */
+    protected function redirectAfterAction(string $verb, mixed $result = null, ?AbstractModel $model = null): string
+    {
+        $location = $model instanceof Location ? $model : ($result instanceof Location ? $result : null);
+        $cityId = $location?->getAttribute('city_id');
+
+        return $cityId !== null
+            ? route('admin.city.edit', ['modelId' => $cityId, 'tab' => 'locations'])
+            : parent::redirectAfterAction($verb, $result, $model);
     }
 }

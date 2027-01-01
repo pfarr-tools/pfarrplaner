@@ -48,14 +48,6 @@ use Illuminate\Support\Facades\Validator;
 class UpdateSong extends AbstractUpdateAction implements UpdatesSongs
 {
     /**
-     * Gibt die Verwaltungsübersicht der Lieder zurück.
-     */
-    public function redirectTo(): string
-    {
-        return route('admin.songs.index');
-    }
-
-    /**
      * Aktualisiert ein Lied und synchronisiert dessen Verse und Liederbücher.
      *
      * @param  array<string, mixed>  $input
@@ -72,7 +64,6 @@ class UpdateSong extends AbstractUpdateAction implements UpdatesSongs
         $song->load(Song::$relationsForEditor);
 
         UpdatedSong::dispatch($user, $song);
-        $this->messages = ['success' => 'Die Änderungen wurden gespeichert.'];
 
         return $song;
     }

@@ -38,22 +38,8 @@ use App\Models\Tag;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\Gate;
 
-/**
- * Löscht eine Kennzeichnung nach erfolgreicher Autorisierung.
- *
- * Das Entfernen aus der Datenbank wird von einem DeletedTag-Ereignis begleitet
- * und über eine Erfolgsmeldung für die Anzeige quittiert.
- */
 class DeleteTag extends AbstractDeleteAction implements DeletesTags
 {
-    /**
-     * Get return route
-     */
-    public function redirectTo(): string
-    {
-        return route('admin.tags.index');
-    }
-
     /**
      * Delete a tag
      *
@@ -65,7 +51,6 @@ class DeleteTag extends AbstractDeleteAction implements DeletesTags
     {
         Gate::forUser($user)->authorize('delete', $tag);
         DeletedTag::dispatch($user, $tag);
-        $this->messages = ['success' => 'Die Kennzeichnung wurde gelöscht.'];
 
         return $tag->delete();
 

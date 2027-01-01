@@ -51,14 +51,6 @@ use Illuminate\Validation\ValidationException;
 class UpdateTag extends AbstractUpdateAction implements UpdatesTags
 {
     /**
-     * Get return route
-     */
-    public function redirectTo(): string
-    {
-        return route('admin.tags.index');
-    }
-
-    /**
      * Update a tag
      *
      * @param  array<string, mixed>  $input
@@ -77,7 +69,6 @@ class UpdateTag extends AbstractUpdateAction implements UpdatesTags
         }
         $tag->update($input);
         UpdatedTag::dispatch($user, $tag);
-        $this->messages = ['success' => 'Die Kennzeichnung wurde geändert.'];
 
         return $tag;
     }

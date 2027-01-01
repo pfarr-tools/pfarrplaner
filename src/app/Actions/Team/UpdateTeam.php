@@ -50,14 +50,6 @@ class UpdateTeam extends AbstractUpdateAction implements UpdatesTeams
     use NormalizesTeamData;
 
     /**
-     * Gibt die Verwaltungsübersicht der Teams zurück.
-     */
-    public function redirectTo(): string
-    {
-        return route('admin.teams.index');
-    }
-
-    /**
      * @param  array<string, mixed>  $input
      */
     public function update(User $user, Team $team, array $input): Team
@@ -74,7 +66,6 @@ class UpdateTeam extends AbstractUpdateAction implements UpdatesTeams
         $team->load(Team::$relationsForEditor);
 
         UpdatedTeam::dispatch($user, $team);
-        $this->messages = ['success' => 'Die Änderungen wurden gespeichert.'];
 
         return $team;
     }

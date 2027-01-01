@@ -45,30 +45,11 @@ use Illuminate\Support\Facades\Gate;
  */
 class DeleteBooking extends AbstractDeleteAction implements DeletesBookings
 {
-    protected Booking $booking;
-
-    /**
-     * Gibt die Bearbeitungsseite des zugehörigen Gottesdienstes mit dem Reiter für Anmeldungen zurück.
-     */
-    public function redirectTo(): string
-    {
-        return route('service.edit', ['service' => $this->booking->service->slug ?? '', 'tab' => 'registrations']);
-    }
-
-    /**
-     * Löscht die Buchung nach der Autorisierung und merkt sie für die Zielroute vor.
-     *
-     * @param  User  $user  Benutzer, dessen Löschberechtigung geprüft wird.
-     * @param  Booking  $booking  Zu löschende Buchung.
-     * @return bool|null Ergebnis des Datenbanklöschvorgangs.
-     */
     public function delete(User $user, Booking $booking): ?bool
     {
-        $this->booking = $booking;
         Gate::forUser($user)->authorize('delete', $booking);
         $result = $booking->delete();
         DeletedBooking::dispatch($user, $booking);
-        $this->messages = ['success' => 'Die Buchung wurde gelöscht.'];
 
         return $result;
     }

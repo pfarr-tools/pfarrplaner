@@ -47,14 +47,6 @@ use Illuminate\Support\Facades\Validator;
 class CreatePsalm extends AbstractCreateAction implements CreatesPsalms
 {
     /**
-     * Gibt die Übersicht der Psalmen zurück.
-     */
-    public function redirectTo(): string
-    {
-        return route('admin.psalms.index');
-    }
-
-    /**
      * @param  array<string, mixed>  $input
      */
     public function create(User $user, array $input): Psalm
@@ -64,7 +56,6 @@ class CreatePsalm extends AbstractCreateAction implements CreatesPsalms
         $input = Validator::make($input, Psalm::$validationRules)->validateWithBag('createPsalm');
         $psalm = Psalm::create($input);
         CreatedPsalm::dispatch($user, $psalm);
-        $this->messages = ['success' => 'Der Psalm wurde gespeichert.'];
 
         return $psalm;
     }

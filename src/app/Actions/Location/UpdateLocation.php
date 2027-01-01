@@ -50,17 +50,6 @@ use Illuminate\Validation\ValidationException;
  */
 class UpdateLocation extends AbstractUpdateAction implements UpdatesLocations
 {
-    /** @var City */
-    protected $city;
-
-    /**
-     * Get return route
-     */
-    public function redirectTo(): string
-    {
-        return route('admin.city.edit', ['modelId' => $this->city->id, 'tab' => 'locations']);
-    }
-
     /**
      * Update a location
      *
@@ -75,12 +64,10 @@ class UpdateLocation extends AbstractUpdateAction implements UpdatesLocations
         Gate::forUser($user)->authorize('update', $location);
         $city = $location->city;
         abort_unless($city instanceof City, 404);
-        $this->city = $city;
         /** @var array<string, mixed> $input Validierte Eingabedaten. */
         $input = Validator::make($input, Location::$validationRules)->validateWithBag('updateLocation');
         $location->update($input);
         UpdatedLocation::dispatch($user, $location);
-        $this->messages = ['success' => 'Der Ort wurde geändert.'];
 
         return $location;
     }

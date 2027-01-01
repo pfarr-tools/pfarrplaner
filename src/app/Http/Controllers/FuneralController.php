@@ -34,6 +34,7 @@ use App\Contracts\Funeral\CreatesFunerals;
 use App\Documents\PDF;
 use App\Liturgy\PronounSets\PronounSets;
 use App\Mail\FuneralPoolmasterAssignment;
+use App\Models\AbstractModel;
 use App\Models\Attachment;
 use App\Models\Leave\Poolmaster;
 use App\Models\Location;
@@ -426,5 +427,18 @@ class FuneralController extends AbstractCRUDController
         }
 
         return $cities->unique('id')->values();
+    }
+
+    /**
+     * Leitet nach Änderungen an Kasualien zum Riten-Reiter des Gottesdienstes.
+     */
+    protected function redirectAfterAction(string $verb, mixed $result = null, ?AbstractModel $model = null): string
+    {
+        $record = $result instanceof Funeral ? $result : ($model instanceof Funeral ? $model : null);
+        if ($record !== null && $record->service !== null) {
+            return $this->serviceRitesUrl($record->service);
+        }
+
+        return parent::redirectAfterAction($verb, $result, $model);
     }
 }

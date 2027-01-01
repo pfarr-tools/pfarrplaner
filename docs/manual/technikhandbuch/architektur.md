@@ -431,13 +431,16 @@ genutzt; HTTP-spezifische Aufgaben wie Dateiuploads, Weiterleitungen und
 Statuscodes bleiben in den Controllern. `UpdateServiceResult` beschreibt das
 fachliche Ergebnis.
 
-Die älteren CRUD-Aktionen unter `app/Actions/*` bleiben im Bestand und werden
-schrittweise migriert. Sie enthalten bereits die Fachlogik, tragen aber noch
-die Präsentationsmethode `redirectTo()` und Erfolgsmeldungen. Neue Aktionen
-sollen ohne diese HTTP-Bestandteile auskommen; bestehende Controller- und
-API-Verträge werden dabei nicht ohne Migrationsplan gebrochen. Die
-Rückgabe- und Eingaberückmeldungen werden weiterhin über PHPDoc, DTOs und
-`tsconfig.json` typisiert.
+Alle fachlichen Aktionen unter `app/Actions/*` sind von HTTP-Details
+entkoppelt: Sie enthalten weder `redirectTo()` noch Flash-Meldungen, Routen-
+oder Request-Zugriffe. Sie prüfen den expliziten `User`-Akteur gegen Policies,
+validieren ihre fachlichen Eingaben, führen Schreibvorgänge transaktional aus
+und geben Modelle oder typisierte Ergebnisse zurück. Weiterleitungen,
+Erfolgsmeldungen, HTTP-Statuscodes und JSON-/Inertia-Antworten werden
+ausschließlich in den Web-/API-Controllern bestimmt; die Skelett-Generatoren
+erzeugen ebenfalls HTTP-freie Aktionen. `ActionHttpIndependenceTest` sichert
+diese Regel automatisiert ab. Die Rückgabe- und Eingaberückmeldungen werden
+weiterhin über PHPDoc, DTOs und `tsconfig.json` typisiert.
 
 ## Transaktionen und Domänenereignisse
 

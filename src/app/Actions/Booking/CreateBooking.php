@@ -52,16 +52,6 @@ use Illuminate\Support\Facades\Validator;
  */
 class CreateBooking extends AbstractCreateAction implements CreatesBookings
 {
-    protected Service $service;
-
-    /**
-     * Gibt die Bearbeitungsseite des Gottesdienstes mit dem Reiter für Anmeldungen zurück.
-     */
-    public function redirectTo(): string
-    {
-        return route('service.edit', ['service' => $this->service->slug, 'tab' => 'registrations']);
-    }
-
     /**
      * Legt eine Anmeldung unter der Datenbanksperre des Gottesdienstes an.
      *
@@ -82,7 +72,6 @@ class CreateBooking extends AbstractCreateAction implements CreatesBookings
         $allocator = app(BookingSeatAllocator::class);
 
         return $allocator->forService($serviceId, function (Service $service) use ($user, $input): Booking {
-            $this->service = $service;
             Gate::forUser($user)->authorize('create', [Booking::class, $service]);
 
             $input['service_id'] = $service->id;
@@ -93,9 +82,6 @@ class CreateBooking extends AbstractCreateAction implements CreatesBookings
             CreatedBooking::dispatch($user, $booking);
             /** @var int|string $number */
             $number = $input['number'] ?? 1;
-            $this->messages = ['success' => ($number == 1)
-                ? 'Der Platz wurde reserviert.'
-                : $number.' zusammenhängende Plätze wurden reserviert.'];
 
             return $booking;
         });

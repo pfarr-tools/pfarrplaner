@@ -48,17 +48,6 @@ use Illuminate\Support\Facades\Validator;
 class UpdateServiceGroup extends AbstractUpdateAction implements UpdatesServiceGroups
 {
     /**
-     * Gibt keine eigene Zielroute zurück.
-     *
-     * Die Weiterleitung erfolgt über die Übersicht, aus der die Aktion
-     * aufgerufen wurde.
-     */
-    public function redirectTo(): string
-    {
-        return '';
-    }
-
-    /**
      * @param  array<string, mixed>  $input
      */
     public function update(User $user, ServiceGroup $serviceGroup, array $input): ServiceGroup
@@ -68,7 +57,6 @@ class UpdateServiceGroup extends AbstractUpdateAction implements UpdatesServiceG
         $input = Validator::make($input, ServiceGroup::$validationRules)->validateWithBag('updateServiceGroup');
         $serviceGroup->update($input);
         UpdatedServiceGroup::dispatch($user, $serviceGroup);
-        $this->messages = ['success' => 'Die Dienstgruppe wurde geändert.'];
 
         return $serviceGroup;
     }

@@ -32,16 +32,6 @@ class CreateWedding extends AbstractCreateAction implements CreatesWeddings
     use NormalizesWeddingData;
 
     /**
-     * Gibt keine eigene Zielroute zurück.
-     *
-     * Nach dem Anlegen einer Trauung wird die Übersicht des Starts verwendet.
-     */
-    public function redirectTo(): string
-    {
-        return '';
-    }
-
-    /**
      * @param  array<string, mixed>  $input
      */
     public function create(User $user, array $input): Wedding
@@ -54,7 +44,6 @@ class CreateWedding extends AbstractCreateAction implements CreatesWeddings
         $wedding = $this->transaction(fn (): Wedding => Wedding::create($this->draftDefaults($service)));
 
         CreatedWedding::dispatch($user, $wedding);
-        $this->messages = ['success' => 'Die neue Trauung wurde angelegt.'];
 
         return $wedding;
     }

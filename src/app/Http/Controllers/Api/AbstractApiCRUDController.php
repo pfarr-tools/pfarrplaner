@@ -63,7 +63,7 @@ use OpenApi\Attributes as OA;
 class AbstractApiCRUDController extends AbstractCRUDController
 {
     /** Return a JSON representation of the controller action result. */
-    protected function returnResult($action, $result = null)
+    protected function returnResult($action, $result = null, $model = null)
     {
         return response()->json($result);
     }

@@ -49,14 +49,6 @@ use Illuminate\Support\Facades\Validator;
 class UpdatePool extends AbstractUpdateAction implements UpdatesPools
 {
     /**
-     * {@inheritDoc}
-     */
-    public function redirectTo(): string
-    {
-        return route('admin.pools.index');
-    }
-
-    /**
      * @param  array<string, mixed>  $input
      */
     public function update(User $user, Pool $pool, array $input): Pool
@@ -77,7 +69,6 @@ class UpdatePool extends AbstractUpdateAction implements UpdatesPools
         });
 
         UpdatedPool::dispatch($user, $pool);
-        $this->messages = ['success' => 'Der Pool wurde geändert.'];
 
         return $pool;
     }

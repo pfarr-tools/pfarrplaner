@@ -37,24 +37,8 @@ use App\Models\People\User;
 use App\Models\Places\StreetRange;
 use Illuminate\Support\Facades\Gate;
 
-/**
- * Löscht einen Straßenbereich nach erfolgreicher Autorisierung.
- *
- * Das Entfernen aus der Datenbank wird von einem DeletedStreetRange-Ereignis
- * begleitet und über eine Erfolgsmeldung für die Anzeige quittiert.
- */
 class DeleteStreetRange extends AbstractDeleteAction implements DeletesStreetRanges
 {
-    /**
-     * Gibt keine eigene Zielroute zurück.
-     *
-     * Die Weiterleitung erfolgt über den Kontext des zugehörigen Pfarramts.
-     */
-    public function redirectTo(): string
-    {
-        return '';
-    }
-
     /**
      * Löscht den übergebenen Straßenbereich.
      *
@@ -67,7 +51,6 @@ class DeleteStreetRange extends AbstractDeleteAction implements DeletesStreetRan
         Gate::forUser($user)->authorize('delete', $streetRange);
         $result = $streetRange->delete();
         DeletedStreetRange::dispatch($user, $streetRange);
-        $this->messages = ['success' => 'Der Straßenbereich wurde gelöscht.'];
 
         return $result;
     }

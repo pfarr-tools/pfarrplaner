@@ -31,8 +31,12 @@
 namespace App\Http\Controllers;
 
 use App\Actions\AbstractAction;
+use App\Actions\AbstractCreateAction;
+use App\Actions\AbstractDeleteAction;
+use App\Actions\AbstractUpdateAction;
 use App\Models\AbstractModel;
 use App\Models\People\User;
+use App\Models\Service;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -120,15 +124,81 @@ class AbstractCRUDController extends Controller
     }
 
     /**
-     * Redirect after an action and include status messages
+     * Leitet nach einer fachlichen Aktion weiter und setzt die Flash-Meldung.
      *
-     * @param  AbstractAction  $action  Completed action providing a redirect and flash messages.
-     * @param  mixed  $result
+     * Die Aktion selbst kennt weder Routen noch HTTP-Antworten; die konkrete
+     * Zielroute und die Meldung werden ausschließlich in der HTTP-Schicht
+     * bestimmt.
+     *
+     * @param  AbstractAction  $action  Ausgeführte fachliche Aktion.
+     * @param  mixed  $result  Fachliches Ergebnis der Aktion.
+     * @param  AbstractModel|null  $model  Betroffenes Modell, auch nach einem Löschvorgang.
      * @return RedirectResponse|JsonResponse
      */
-    protected function returnResult($action, $result = null)
+    protected function returnResult($action, $result = null, $model = null)
     {
-        return redirect($action->redirectTo())->with($action->messages);
+        $verb = $this->actionVerb($action);
+
+        return redirect($this->redirectAfterAction($verb, $result, $model))
+            ->with($this->actionMessages($verb, $result, $model));
+    }
+
+    /**
+     * Ermittelt das fachliche Verb einer Aktion.
+     */
+    protected function actionVerb(AbstractAction $action): string
+    {
+        return match (true) {
+            $action instanceof AbstractCreateAction => 'create',
+            $action instanceof AbstractUpdateAction => 'update',
+            $action instanceof AbstractDeleteAction => 'delete',
+            default => 'update',
+        };
+    }
+
+    /**
+     * Bestimmt die Weiterleitung nach einer erfolgreichen Aktion.
+     */
+    protected function redirectAfterAction(string $verb, mixed $result = null, ?AbstractModel $model = null): string
+    {
+        $routeName = ($this->modelClass)::getSingleRouteName('web', 'index');
+
+        return $routeName !== '' ? route($routeName) : url('/');
+    }
+
+    /**
+     * Bestimmt die Flash-Meldung für eine Aktion.
+     *
+     * @return array<string, string>
+     */
+    protected function actionMessages(string $verb, mixed $result = null, ?AbstractModel $model = null): array
+    {
+        return ['success' => match ($verb) {
+            'create' => $this->createdMessage($result),
+            'delete' => 'Der Datensatz wurde gelöscht.',
+            default => 'Die Änderungen wurden gespeichert.',
+        }];
+    }
+
+    /**
+     * Bestimmt die Erfolgsmeldung nach dem Anlegen eines Datensatzes.
+     */
+    protected function createdMessage(mixed $result): string
+    {
+        return 'Der Datensatz wurde gespeichert.';
+    }
+
+    /**
+     * Erzeugt die Gottesdienst-URL für den Riten-Reiter.
+     */
+    protected function serviceRitesUrl(?Service $service): string
+    {
+        if ($service === null) {
+            return route('home');
+        }
+        $slug = $service->slug ?: $service->createSlug();
+
+        return route('service.edit', ['service' => $slug, 'tab' => 'rites']);
     }
 
     /**
@@ -192,9 +262,10 @@ class AbstractCRUDController extends Controller
         if (! method_exists($creator, 'create')) {
             abort(500);
         }
-        $model = $creator->create($request->user(), $request->all());
+        $result = $creator->create($request->user(), $request->all());
+        $model = $result instanceof AbstractModel ? $result : null;
 
-        return $this->returnResult($creator, $model);
+        return $this->returnResult($creator, $result, $model);
     }
 
     /**
@@ -226,6 +297,7 @@ class AbstractCRUDController extends Controller
     public function update(Request $request, int|string $modelId)
     {
         $model = $this->getSingleModel($request, $modelId);
+        $originalModel = clone $model;
         $baseUpdatedAt = $request->input('_base_updated_at');
         $currentUpdatedAt = $this->updatedAtValue($model);
         if (is_string($baseUpdatedAt) && $baseUpdatedAt !== '' && $currentUpdatedAt !== null) {
@@ -259,7 +331,7 @@ class AbstractCRUDController extends Controller
             return response()->json($payload);
         }
 
-        return $this->returnResult($updater, $result);
+        return $this->returnResult($updater, $result, $originalModel);
     }
 
     /**
@@ -304,7 +376,7 @@ class AbstractCRUDController extends Controller
         }
         $result = $deleter->delete($request->user(), $model);
 
-        return $this->returnResult($deleter, $result);
+        return $this->returnResult($deleter, $result, $model);
     }
 
     /**

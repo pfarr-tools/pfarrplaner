@@ -47,17 +47,6 @@ use Illuminate\Support\Facades\Gate;
  */
 class DeleteAdChannel extends AbstractDeleteAction implements DeletesAdChannels
 {
-    /** @var City */
-    protected $city;
-
-    /**
-     * Gibt die Bearbeitungsseite der Kirchengemeinde mit dem Reiter für Werbekanäle zurück.
-     */
-    public function redirectTo(): string
-    {
-        return route('admin.city.edit', ['modelId' => $this->city->id, 'tab' => 'ads']);
-    }
-
     /**
      * Delete a tag
      *
@@ -69,10 +58,8 @@ class DeleteAdChannel extends AbstractDeleteAction implements DeletesAdChannels
     {
         $city = $adChannel->city;
         abort_unless($city instanceof City, 404);
-        $this->city = $city;
         Gate::forUser($user)->authorize('delete', $adChannel);
         DeletedAdChannel::dispatch($user, $adChannel);
-        $this->messages = ['success' => 'Der Werbekanal wurde gelöscht.'];
 
         return $adChannel->delete();
 

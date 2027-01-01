@@ -19,7 +19,6 @@ use App\Events\Models\Wedding\UpdatedWedding;
 use App\Events\ServiceUpdated;
 use App\Models\People\User;
 use App\Models\Rites\Wedding;
-use App\Models\Service;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
 
@@ -33,19 +32,6 @@ use Illuminate\Support\Facades\Validator;
 class UpdateWedding extends AbstractUpdateAction implements UpdatesWeddings
 {
     use NormalizesWeddingData;
-
-    protected string $redirectUrl = '';
-
-    /**
-     * Gibt die gemerkte Zielroute oder die Startseite zurück.
-     *
-     * Bei einem zugeordneten Gottesdienst verweist die Route auf dessen
-     * Bearbeitungsseite mit dem Reiter für Riten.
-     */
-    public function redirectTo(): string
-    {
-        return $this->redirectUrl ?: route('home');
-    }
 
     /**
      * Aktualisiert die Hochzeit und die zugehörigen Dienste.
@@ -71,28 +57,10 @@ class UpdateWedding extends AbstractUpdateAction implements UpdatesWeddings
         });
         if ($wedding->service !== null) {
             ServiceUpdated::dispatch($wedding->service, $wedding->service->participants);
-            $this->redirectUrl = route('service.edit', ['service' => $this->getServiceSlug($wedding->service), 'tab' => 'rites']);
-        } else {
-            $this->redirectUrl = route('home');
         }
 
         UpdatedWedding::dispatch($user, $wedding);
-        $this->messages = ['success' => 'Die Änderungen wurden gespeichert.'];
 
         return $wedding;
-    }
-
-    /**
-     * Ermittelt den URL-Schlüssel des Gottesdienstes für die Zielroute.
-     *
-     * Fehlt ein vorhandener Schlüssel, wird er am Gottesdienst erzeugt und
-     * damit dauerhaft gespeichert.
-     *
-     * @param  Service  $service  Gottesdienst, dessen Schlüssel benötigt wird.
-     * @return string URL-Schlüssel des Gottesdienstes.
-     */
-    protected function getServiceSlug(Service $service): string
-    {
-        return $service->slug ?: $service->createSlug();
     }
 }

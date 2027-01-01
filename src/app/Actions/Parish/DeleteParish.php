@@ -39,25 +39,8 @@ use App\Models\Places\City;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\Gate;
 
-/**
- * Löscht ein Pfarramt einer Kirchengemeinde.
- *
- * Die Löschberechtigung wird geprüft und die zugehörige Gemeinde für die
- * Zielroute ermittelt; fehlt sie, bricht die Aktion mit HTTP 404 ab. Das
- * Löschen wird von einem DeletedParish-Ereignis begleitet.
- */
 class DeleteParish extends AbstractDeleteAction implements DeletesParishes
 {
-    protected City $city;
-
-    /**
-     * Get return route
-     */
-    public function redirectTo(): string
-    {
-        return route('admin.city.edit', ['modelId' => $this->city->id, 'tab' => 'parishes']);
-    }
-
     /**
      * Delete a parish
      *
@@ -70,9 +53,7 @@ class DeleteParish extends AbstractDeleteAction implements DeletesParishes
         Gate::forUser($user)->authorize('delete', $parish);
         $city = $parish->owningCity;
         abort_unless($city instanceof City, 404);
-        $this->city = $city;
         DeletedParish::dispatch($user, $parish);
-        $this->messages = ['success' => 'Das Pfarramt wurde gelöscht.'];
 
         return $parish->delete();
 

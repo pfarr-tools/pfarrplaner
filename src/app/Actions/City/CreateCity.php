@@ -50,14 +50,6 @@ use Illuminate\Validation\ValidationException;
 class CreateCity extends AbstractCreateAction implements CreatesCities
 {
     /**
-     * Gibt die Übersicht der Kirchengemeinden zurück.
-     */
-    public function redirectTo(): string
-    {
-        return City::getSingleRoute('web', 'index');
-    }
-
-    /**
      * @param  array<string, mixed>  $input
      *
      * @throws AuthorizationException
@@ -75,7 +67,6 @@ class CreateCity extends AbstractCreateAction implements CreatesCities
             return $city;
         });
         CreatedCity::dispatch($user, $city);
-        $this->messages = ['success' => 'Die neue Kirchengemeinde wurde gespeichert.'];
 
         return $city;
     }

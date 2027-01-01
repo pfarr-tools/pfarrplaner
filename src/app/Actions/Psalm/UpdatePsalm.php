@@ -47,14 +47,6 @@ use Illuminate\Support\Facades\Validator;
 class UpdatePsalm extends AbstractUpdateAction implements UpdatesPsalms
 {
     /**
-     * Gibt die Übersicht der Psalmen zurück.
-     */
-    public function redirectTo(): string
-    {
-        return route('admin.psalms.index');
-    }
-
-    /**
      * @param  array<string, mixed>  $input
      */
     public function update(User $user, Psalm $psalm, array $input): Psalm
@@ -64,7 +56,6 @@ class UpdatePsalm extends AbstractUpdateAction implements UpdatesPsalms
         $input = Validator::make($input, Psalm::$validationRules)->validateWithBag('updatePsalm');
         $psalm->update($input);
         UpdatedPsalm::dispatch($user, $psalm);
-        $this->messages = ['success' => 'Der Psalm wurde gespeichert.'];
 
         return $psalm;
     }

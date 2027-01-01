@@ -50,16 +50,6 @@ class CreateBaptism extends AbstractCreateAction implements CreatesBaptisms
     use NormalizesBaptismData;
 
     /**
-     * Gibt keine eigene Zielroute zurück.
-     *
-     * Nach dem Anlegen einer Taufe wird die Übersicht des Starts verwendet.
-     */
-    public function redirectTo(): string
-    {
-        return '';
-    }
-
-    /**
      * @param  array<string, mixed>  $input
      */
     public function create(User $user, array $input): Baptism
@@ -72,7 +62,6 @@ class CreateBaptism extends AbstractCreateAction implements CreatesBaptisms
         $baptism = $this->transaction(fn (): Baptism => Baptism::create($this->draftDefaults($user, $service)));
 
         CreatedBaptism::dispatch($user, $baptism);
-        $this->messages = ['success' => 'Die neue Taufe wurde angelegt.'];
 
         return $baptism;
     }

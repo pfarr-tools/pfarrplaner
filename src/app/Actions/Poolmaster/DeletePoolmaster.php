@@ -35,40 +35,18 @@ use App\Contracts\Poolmaster\DeletesPoolmasters;
 use App\Events\Models\Poolmaster\DeletedPoolmaster;
 use App\Models\Leave\Poolmaster;
 use App\Models\People\User;
-use Carbon\Carbon;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\Gate;
 
-/**
- * Löscht einen Einsatz als Poolmaster:in.
- *
- * Die Löschberechtigung wird geprüft, die Zielroute auf den Monat des
- * Einsatzbeginns gesetzt und ein DeletedPoolmaster-Ereignis ausgelöst.
- */
 class DeletePoolmaster extends AbstractDeleteAction implements DeletesPoolmasters
 {
-    /** @var array<string, mixed>|null */
-    protected $forward = null;
-
-    /**
-     * Gibt die Abwesenheitsübersicht für den gemerkten Monat zurück.
-     *
-     * Ohne gemerkte Parameter wird die aktuelle Übersicht verwendet.
-     */
-    public function redirectTo(): string
-    {
-        return route('absences.index', $this->forward);
-    }
-
     /**
      * @throws AuthorizationException
      */
     public function delete(User $user, Poolmaster $poolmaster): bool
     {
         Gate::forUser($user)->authorize('delete', $poolmaster);
-        $this->forward = ['year' => Carbon::parse($poolmaster->start)->year, 'month' => Carbon::parse($poolmaster->start)->month];
         DeletedPoolmaster::dispatch($user, $poolmaster);
-        $this->messages = ['success' => 'Der Einsatz als Poolmaster:in wurde gelöscht.'];
 
         return (bool) $poolmaster->delete();
 

@@ -30,6 +30,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Attachment\AttachmentUpload;
 use App\Contracts\Attachment\UpdatesAttachments;
 use App\Models\Attachment;
 use App\Models\People\User;
@@ -37,6 +38,7 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 
 /**
  * Class AttachmentController
@@ -61,6 +63,19 @@ class AttachmentController extends Controller
         $attachment = Attachment::findOrFail($modelId);
         /** @var array<string, mixed> $input */
         $input = $request->all();
+        $rawFiles = is_array($input['attachments'] ?? null) ? $input['attachments'] : [];
+        $uploads = [];
+        foreach ($rawFiles as $file) {
+            if (! $file instanceof UploadedFile) {
+                continue;
+            }
+            $path = $file->getRealPath();
+            if ($path === false) {
+                continue;
+            }
+            $uploads[] = new AttachmentUpload($path, strtolower($file->getClientOriginalExtension()));
+        }
+        $input['attachments'] = $uploads;
         $attachment = app(UpdatesAttachments::class)->update($user, $attachment, $input);
 
         /** @var Model&object{attachments: Collection<int, Attachment>} $attachable */

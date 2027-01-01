@@ -33,6 +33,7 @@ namespace App\Http\Controllers;
 use App\Attachments\AttachmentFactory;
 use App\Contracts\Baptism\CreatesBaptisms;
 use App\Liturgy\PronounSets\PronounSets;
+use App\Models\AbstractModel;
 use App\Models\Attachment;
 use App\Models\People\User;
 use App\Models\Rites\Baptism;
@@ -246,5 +247,18 @@ class BaptismController extends AbstractCRUDController
         $baptism->refresh();
 
         return response()->json($baptism->attachments);
+    }
+
+    /**
+     * Leitet nach Änderungen an Kasualien zum Riten-Reiter des Gottesdienstes.
+     */
+    protected function redirectAfterAction(string $verb, mixed $result = null, ?AbstractModel $model = null): string
+    {
+        $record = $result instanceof Baptism ? $result : ($model instanceof Baptism ? $model : null);
+        if ($record !== null && $record->service !== null) {
+            return $this->serviceRitesUrl($record->service);
+        }
+
+        return parent::redirectAfterAction($verb, $result, $model);
     }
 }

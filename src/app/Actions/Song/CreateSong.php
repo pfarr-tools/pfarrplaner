@@ -48,14 +48,6 @@ use Illuminate\Support\Facades\Validator;
 class CreateSong extends AbstractCreateAction implements CreatesSongs
 {
     /**
-     * Gibt die Verwaltungsübersicht der Lieder zurück.
-     */
-    public function redirectTo(): string
-    {
-        return route('admin.songs.index');
-    }
-
-    /**
      * @param  array<string, mixed>  $input
      */
     public function create(User $user, array $input): Song
@@ -70,7 +62,6 @@ class CreateSong extends AbstractCreateAction implements CreatesSongs
         $song->load(Song::$relationsForEditor);
 
         CreatedSong::dispatch($user, $song);
-        $this->messages = ['success' => 'Das neue Lied wurde gespeichert.'];
 
         return $song;
     }

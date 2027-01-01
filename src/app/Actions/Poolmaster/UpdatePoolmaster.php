@@ -35,30 +35,11 @@ use App\Contracts\Poolmaster\UpdatesPoolmasters;
 use App\Events\Models\Poolmaster\UpdatedPoolmaster;
 use App\Models\Leave\Poolmaster;
 use App\Models\People\User;
-use Carbon\Carbon;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
 
-/**
- * Ändert die Angaben eines Einsatzes als Poolmaster:in.
- *
- * Die Eingaben werden validiert, der Einsatz gespeichert und anschließend ein
- * UpdatedPoolmaster-Ereignis ausgelöst. Die Zielroute wird auf den Monat des
- * Einsatzbeginns gesetzt.
- */
 class UpdatePoolmaster extends AbstractUpdateAction implements UpdatesPoolmasters
 {
-    /** @var Poolmaster|null */
-    protected $poolmaster = null;
-
-    /**
-     * {@inheritDoc}
-     */
-    public function redirectTo(): string
-    {
-        return route('absences.index', $this->poolmaster !== null ? ['year' => Carbon::parse($this->poolmaster->start)->year, 'month' => Carbon::parse($this->poolmaster->start)->month] : null);
-    }
-
     /**
      * @param  array<string, mixed>  $input
      */
@@ -69,9 +50,7 @@ class UpdatePoolmaster extends AbstractUpdateAction implements UpdatesPoolmaster
         $input = Validator::make($input, Poolmaster::$validationRules)->validateWithBag(('updatePool'));
         $poolmaster->update($input);
         $poolmaster->refresh();
-        $this->poolmaster = $poolmaster;
         UpdatedPoolmaster::dispatch($user, $poolmaster);
-        $this->messages = ['success' => 'Der Einsatz als Poolmaster wurde geändert.'];
 
         return $poolmaster;
     }

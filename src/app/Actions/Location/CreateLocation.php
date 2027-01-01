@@ -50,17 +50,6 @@ use Illuminate\Validation\ValidationException;
  */
 class CreateLocation extends AbstractCreateAction implements CreatesLocations
 {
-    /** @var City */
-    protected $city;
-
-    /**
-     * Get the return route
-     */
-    public function redirectTo(): string
-    {
-        return route('admin.city.edit', ['modelId' => $this->city->id, 'tab' => 'locations']);
-    }
-
     /**
      * Create a new location
      *
@@ -74,11 +63,10 @@ class CreateLocation extends AbstractCreateAction implements CreatesLocations
     {
         /** @var array{city_id: int|string, ...} $input */
         $input = Validator::make($input, Location::$validationRules)->validateWithBag('createLocation');
-        $this->city = City::findOrFail((int) $input['city_id']);
-        Gate::forUser($user)->authorize('create', [Location::class, $this->city]);
+        $city = City::findOrFail((int) $input['city_id']);
+        Gate::forUser($user)->authorize('create', [Location::class, $city]);
         $location = Location::create($input);
         CreatedLocation::dispatch($user, $location);
-        $this->messages = ['success' => 'Der neue Ort wurde gespeichert.'];
 
         return $location;
 

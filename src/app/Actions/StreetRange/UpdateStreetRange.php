@@ -48,16 +48,6 @@ use Illuminate\Support\Facades\Validator;
 class UpdateStreetRange extends AbstractUpdateAction implements UpdatesStreetRanges
 {
     /**
-     * Gibt keine eigene Zielroute zurück.
-     *
-     * Straßenbereiche werden im Kontext des zugehörigen Pfarramts bearbeitet.
-     */
-    public function redirectTo(): string
-    {
-        return '';
-    }
-
-    /**
      * @param  array<string, mixed>  $input
      */
     public function update(User $user, StreetRange $streetRange, array $input): StreetRange
@@ -68,7 +58,6 @@ class UpdateStreetRange extends AbstractUpdateAction implements UpdatesStreetRan
         $input = Validator::make($input, StreetRange::$validationRules)->validateWithBag('updateStreetRange');
         $streetRange->update($input);
         UpdatedStreetRange::dispatch($user, $streetRange);
-        $this->messages = ['success' => 'Der Straßenbereich wurde geändert.'];
 
         return $streetRange;
     }

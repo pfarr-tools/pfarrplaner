@@ -50,17 +50,6 @@ use Illuminate\Support\Facades\Validator;
 class CreateAdConfig extends AbstractCreateAction implements CreatesAdConfigs
 {
     /**
-     * Gibt keine eigene Zielroute zurück.
-     *
-     * Die Weiterleitung erfolgt im aufrufenden Gottesdienst-Kontext, da die
-     * Anzeigenkonfiguration dort verwaltet wird.
-     */
-    public function redirectTo(): string
-    {
-        return '';
-    }
-
-    /**
      * @param  array<string, mixed>  $input
      */
     public function create(User $user, Service $service, array $input): AdConfig
@@ -71,7 +60,6 @@ class CreateAdConfig extends AbstractCreateAction implements CreatesAdConfigs
         $input = Validator::make($input, AdConfig::$validationRules)->validateWithBag('createAdConfig');
         $adConfig = AdConfig::create($input);
         CreatedAdConfig::dispatch($user, $adConfig);
-        $this->messages = ['success' => 'Die Anzeigenkonfiguration wurde gespeichert.'];
 
         return $adConfig;
     }

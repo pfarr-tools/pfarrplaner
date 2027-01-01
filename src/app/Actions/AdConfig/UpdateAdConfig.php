@@ -48,17 +48,6 @@ use Illuminate\Support\Facades\Validator;
 class UpdateAdConfig extends AbstractUpdateAction implements UpdatesAdConfigs
 {
     /**
-     * Gibt keine eigene Zielroute zurück.
-     *
-     * Die Weiterleitung erfolgt im aufrufenden Gottesdienst-Kontext, da die
-     * Anzeigenkonfiguration dort verwaltet wird.
-     */
-    public function redirectTo(): string
-    {
-        return '';
-    }
-
-    /**
      * @param  array<string, mixed>  $input
      */
     public function update(User $user, AdConfig $adConfig, array $input): AdConfig
@@ -69,7 +58,6 @@ class UpdateAdConfig extends AbstractUpdateAction implements UpdatesAdConfigs
         $input = Validator::make($input, AdConfig::$validationRules)->validateWithBag('updateAdConfig');
         $adConfig->update($input);
         UpdatedAdConfig::dispatch($user, $adConfig);
-        $this->messages = ['success' => 'Die Anzeigenkonfiguration wurde geändert.'];
 
         return $adConfig;
     }

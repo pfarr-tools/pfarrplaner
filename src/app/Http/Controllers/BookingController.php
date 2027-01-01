@@ -32,6 +32,7 @@ namespace App\Http\Controllers;
 
 use App\Actions\AbstractAction;
 use App\Documents\PDF;
+use App\Models\AbstractModel;
 use App\Models\Seating\Booking;
 use App\Models\Service;
 use App\Rules\SeatableFixed;
@@ -194,5 +195,18 @@ class BookingController extends AbstractCRUDController
         $deleter->delete($request->user(), $model);
 
         return response()->json();
+    }
+
+    /**
+     * Leitet zum Anmeldungs-Reiter des zugehörigen Gottesdienstes zurück.
+     */
+    protected function redirectAfterAction(string $verb, mixed $result = null, ?AbstractModel $model = null): string
+    {
+        $booking = $model instanceof Booking ? $model : ($result instanceof Booking ? $result : null);
+        $slug = $booking?->service?->slug;
+
+        return is_string($slug) && $slug !== ''
+            ? route('service.edit', ['service' => $slug, 'tab' => 'registrations'])
+            : parent::redirectAfterAction($verb, $result, $model);
     }
 }

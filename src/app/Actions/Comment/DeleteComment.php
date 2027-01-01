@@ -37,26 +37,9 @@ use App\Models\Comment;
 use App\Models\People\User;
 use Illuminate\Support\Facades\Gate;
 
-/**
- * Löscht einen Kommentar nach erfolgreicher Autorisierung.
- *
- * Das Entfernen aus der Datenbank wird von einem DeletedComment-Ereignis
- * begleitet und über eine Erfolgsmeldung für die Anzeige quittiert.
- */
 class DeleteComment extends AbstractDeleteAction implements DeletesComments
 {
     use ResolvesCommentOwnership;
-
-    /**
-     * Gibt keine eigene Zielroute zurück.
-     *
-     * Die Weiterleitung erfolgt über den Kontext des kommentierten
-     * Gottesdienstes.
-     */
-    public function redirectTo(): string
-    {
-        return '';
-    }
 
     /**
      * Löscht den übergebenen Kommentar.
@@ -71,7 +54,6 @@ class DeleteComment extends AbstractDeleteAction implements DeletesComments
 
         $result = $comment->delete();
         DeletedComment::dispatch($user, $comment);
-        $this->messages = ['success' => 'Der Kommentar wurde gelöscht.'];
 
         return $result;
     }

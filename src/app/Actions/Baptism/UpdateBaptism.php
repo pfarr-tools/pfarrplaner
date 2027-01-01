@@ -36,33 +36,18 @@ use App\Events\Models\Baptism\UpdatedBaptism;
 use App\Events\ServiceUpdated;
 use App\Models\People\User;
 use App\Models\Rites\Baptism;
-use App\Models\Service;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
 
 /**
- * Aktualisiert die Daten einer Taufe und die zugehörige Zielroute.
+ * Aktualisiert die Daten einer Taufe.
  *
  * Die Eingaben werden normalisiert, validiert und gespeichert. Ist ein
- * Gottesdienst zugeordnet, wird ein ServiceUpdated-Ereignis ausgelöst und die
- * Zielroute auf dessen Bearbeitungsseite gesetzt.
+ * Gottesdienst zugeordnet, wird ein ServiceUpdated-Ereignis ausgelöst.
  */
 class UpdateBaptism extends AbstractUpdateAction implements UpdatesBaptisms
 {
     use NormalizesBaptismData;
-
-    protected string $redirectUrl = '';
-
-    /**
-     * Gibt die gemerkte Zielroute oder die Startseite zurück.
-     *
-     * Bei einem zugeordneten Gottesdienst verweist die Route auf dessen
-     * Bearbeitungsseite mit dem Reiter für Riten.
-     */
-    public function redirectTo(): string
-    {
-        return $this->redirectUrl ?: route('home');
-    }
 
     /**
      * @param  array<string, mixed>  $input
@@ -83,28 +68,10 @@ class UpdateBaptism extends AbstractUpdateAction implements UpdatesBaptisms
         });
         if ($baptism->service !== null) {
             ServiceUpdated::dispatch($baptism->service, $baptism->service->participants);
-            $this->redirectUrl = route('service.edit', ['service' => $this->getServiceSlug($baptism->service), 'tab' => 'rites']);
-        } else {
-            $this->redirectUrl = route('home');
         }
 
         UpdatedBaptism::dispatch($user, $baptism);
-        $this->messages = ['success' => 'Die Änderungen wurden gespeichert.'];
 
         return $baptism;
-    }
-
-    /**
-     * Ermittelt den URL-Schlüssel des Gottesdienstes für die Zielroute.
-     *
-     * Fehlt ein vorhandener Schlüssel, wird er am Gottesdienst erzeugt und
-     * damit dauerhaft gespeichert.
-     *
-     * @param  Service  $service  Gottesdienst, dessen Schlüssel benötigt wird.
-     * @return string URL-Schlüssel des Gottesdienstes.
-     */
-    protected function getServiceSlug(Service $service): string
-    {
-        return $service->slug ?: $service->createSlug();
     }
 }

@@ -30,6 +30,7 @@
 
 namespace Tests\Unit;
 
+use App\Actions\Attachment\AttachmentUpload;
 use App\Contracts\Attachment\UpdatesAttachments;
 use App\Events\Models\Attachment\UpdatedAttachment;
 use App\Models\Attachment;
@@ -93,8 +94,11 @@ class AttachmentUnitTest extends AbstractSimpleModelUnitTest
         $user->assignRole(RoleService::ROLE_SUPER_ADMIN);
         $attachment = Attachment::factory()->create();
 
+        $file = UploadedFile::fake()->image('updated.jpg');
+        $path = $file->getRealPath();
+        self::assertIsString($path);
         $updated = app(UpdatesAttachments::class)->update($user, $attachment, [
-            'attachments' => [UploadedFile::fake()->image('updated.jpg')],
+            'attachments' => [new AttachmentUpload($path, strtolower($file->getClientOriginalExtension()))],
             'cut' => 'header',
         ]);
 

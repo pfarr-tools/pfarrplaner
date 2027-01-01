@@ -19,7 +19,6 @@ use App\Events\Models\Funeral\UpdatedFuneral;
 use App\Events\ServiceUpdated;
 use App\Models\People\User;
 use App\Models\Rites\Funeral;
-use App\Models\Service;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
 
@@ -33,19 +32,6 @@ use Illuminate\Support\Facades\Validator;
 class UpdateFuneral extends AbstractUpdateAction implements UpdatesFunerals
 {
     use NormalizesFuneralData;
-
-    protected string $redirectUrl = '';
-
-    /**
-     * Gibt die gemerkte Zielroute oder die Startseite zurück.
-     *
-     * Bei einem zugeordneten Gottesdienst verweist die Route auf dessen
-     * Bearbeitungsseite mit dem Reiter für Riten.
-     */
-    public function redirectTo(): string
-    {
-        return $this->redirectUrl ?: route('home');
-    }
 
     /**
      * Aktualisiert die Beerdigung und die zugehörigen Dienste.
@@ -75,28 +61,10 @@ class UpdateFuneral extends AbstractUpdateAction implements UpdatesFunerals
         });
         if ($funeral->service !== null) {
             ServiceUpdated::dispatch($funeral->service, $funeral->service->participants);
-            $this->redirectUrl = route('service.edit', ['service' => $this->getServiceSlug($funeral->service), 'tab' => 'rites']);
-        } else {
-            $this->redirectUrl = route('home');
         }
 
         UpdatedFuneral::dispatch($user, $funeral);
-        $this->messages = ['success' => 'Die Änderungen wurden gespeichert.'];
 
         return $funeral;
-    }
-
-    /**
-     * Ermittelt den URL-Schlüssel des Gottesdienstes für die Zielroute.
-     *
-     * Fehlt ein vorhandener Schlüssel, wird er am Gottesdienst erzeugt und
-     * damit dauerhaft gespeichert.
-     *
-     * @param  Service  $service  Gottesdienst, dessen Schlüssel benötigt wird.
-     * @return string URL-Schlüssel des Gottesdienstes.
-     */
-    protected function getServiceSlug(Service $service): string
-    {
-        return $service->slug ?: $service->createSlug();
     }
 }

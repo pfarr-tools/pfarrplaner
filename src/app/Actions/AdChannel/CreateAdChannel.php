@@ -50,17 +50,6 @@ use Illuminate\Validation\ValidationException;
  */
 class CreateAdChannel extends AbstractCreateAction implements CreatesAdChannels
 {
-    /** @var City */
-    protected $city;
-
-    /**
-     * Gibt die Bearbeitungsseite der Kirchengemeinde mit dem Reiter für Werbekanäle zurück.
-     */
-    public function redirectTo(): string
-    {
-        return route('admin.city.edit', ['modelId' => $this->city->id, 'tab' => 'ads']);
-    }
-
     /**
      * Create a new AdChannel
      *
@@ -74,12 +63,11 @@ class CreateAdChannel extends AbstractCreateAction implements CreatesAdChannels
     {
         /** @var array{city_id: int|string, name: string} $input */
         $input = Validator::make($input, AdChannel::$validationRules)->validateWithBag('createTag');
-        $this->city = City::findOrFail((int) $input['city_id']);
-        Gate::forUser($user)->authorize('create', [AdChannel::class, $this->city]);
+        $city = City::findOrFail((int) $input['city_id']);
+        Gate::forUser($user)->authorize('create', [AdChannel::class, $city]);
         $input['slug'] = Str::slug($input['name']);
         $adChannel = AdChannel::create($input);
         CreatedAdChannel::dispatch($user, $adChannel);
-        $this->messages = ['success' => 'Der neue Werbekanal wurde gespeichert.'];
 
         return $adChannel;
     }

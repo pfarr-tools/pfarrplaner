@@ -43,10 +43,6 @@ class Delete{{ modelBase }} extends AbstractDeleteAction implements Deletes{{ mo
      * Get return route
      * @return string
      */
-    public function redirectTo(): string
-    {
-        return route('admin.{{ modelBasePluralLower }}.index');
-    }
 
     /**
      * Delete a {{ modelVarName }}
@@ -59,7 +55,6 @@ class Delete{{ modelBase }} extends AbstractDeleteAction implements Deletes{{ mo
     {
         Gate::forUser($user)->authorize('delete', ${{ modelVarName }});
         Deleted{{ modelBase }}::dispatch($user, ${{ modelVarName }});
-        $this->messages = ['success' => '___ wurde gelöscht.'];
         return ${{ modelVarName }}->delete();
 
     }

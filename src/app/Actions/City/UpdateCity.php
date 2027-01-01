@@ -50,14 +50,6 @@ use Illuminate\Validation\ValidationException;
 class UpdateCity extends AbstractUpdateAction implements UpdatesCities
 {
     /**
-     * Gibt die Übersicht der Kirchengemeinden zurück.
-     */
-    public function redirectTo(): string
-    {
-        return City::getSingleRoute('web', 'index');
-    }
-
-    /**
      * @param  array<string, mixed>  $input
      *
      * @throws AuthorizationException
@@ -76,7 +68,6 @@ class UpdateCity extends AbstractUpdateAction implements UpdatesCities
             return $city;
         });
         UpdatedCity::dispatch($user, $city);
-        $this->messages = ['success' => 'Die Kirchengemeinde wurde geändert.'];
 
         return $city;
 

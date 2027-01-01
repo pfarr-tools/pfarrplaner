@@ -32,16 +32,6 @@ class CreateFuneral extends AbstractCreateAction implements CreatesFunerals
     use NormalizesFuneralData;
 
     /**
-     * Gibt keine eigene Zielroute zurück.
-     *
-     * Nach dem Anlegen einer Bestattung wird die Übersicht des Starts verwendet.
-     */
-    public function redirectTo(): string
-    {
-        return '';
-    }
-
-    /**
      * Create a new Funeral
      *
      * @param  array<string, mixed>  $input
@@ -57,7 +47,6 @@ class CreateFuneral extends AbstractCreateAction implements CreatesFunerals
         $funeral = $this->transaction(fn (): Funeral => Funeral::create($this->draftDefaults($service)));
 
         CreatedFuneral::dispatch($user, $funeral);
-        $this->messages = ['success' => 'Die neue Bestattung wurde angelegt.'];
 
         return $funeral;
     }

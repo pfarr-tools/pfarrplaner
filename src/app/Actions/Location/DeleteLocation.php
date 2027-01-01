@@ -39,26 +39,8 @@ use App\Models\Places\City;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\Gate;
 
-/**
- * Löscht einen Veranstaltungsort einer Kirchengemeinde.
- *
- * Die Löschberechtigung wird geprüft und die zugehörige Kirchengemeinde für
- * die Zielroute ermittelt; fehlt sie, bricht die Aktion mit HTTP 404 ab. Das
- * Löschen wird von einem DeletedLocation-Ereignis begleitet.
- */
 class DeleteLocation extends AbstractDeleteAction implements DeletesLocations
 {
-    /** @var City */
-    protected $city;
-
-    /**
-     * Get return route
-     */
-    public function redirectTo(): string
-    {
-        return route('admin.city.edit', ['modelId' => $this->city->id, 'tab' => 'locations']);
-    }
-
     /**
      * Delete a location
      *
@@ -71,9 +53,7 @@ class DeleteLocation extends AbstractDeleteAction implements DeletesLocations
         Gate::forUser($user)->authorize('delete', $location);
         $city = $location->city;
         abort_unless($city instanceof City, 404);
-        $this->city = $city;
         DeletedLocation::dispatch($user, $location);
-        $this->messages = ['success' => 'Der Ort wurde gelöscht.'];
 
         return $location->delete();
 

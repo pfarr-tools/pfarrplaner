@@ -31,16 +31,6 @@ use Illuminate\Support\Facades\Validator;
  */
 class UpdateSeatingSection extends AbstractUpdateAction implements UpdatesSeatingSections
 {
-    protected Location $location;
-
-    /**
-     * Gibt die Bearbeitungsseite des Orts mit dem Reiter für Sitzpläne zurück.
-     */
-    public function redirectTo(): string
-    {
-        return route('admin.location.edit', ['modelId' => $this->location->id, 'tab' => 'seating']);
-    }
-
     /**
      * Aktualisiert einen Sitzbereich.
      *
@@ -52,14 +42,13 @@ class UpdateSeatingSection extends AbstractUpdateAction implements UpdatesSeatin
         /** @var array{location_id: int|string, ...} $input */
         $input = Validator::make($input, SeatingSection::$validationRules)->validateWithBag('updateSeatingSection');
 
-        $this->location = Location::findOrFail((int) $input['location_id']);
-        Gate::forUser($user)->authorize('update', $this->location);
+        $location = Location::findOrFail((int) $input['location_id']);
+        Gate::forUser($user)->authorize('update', $location);
 
         $normalizedInput = NormalizesSeatingSectionData::normalize($input);
 
         $seatingSection->update($normalizedInput);
         UpdatedSeatingSection::dispatch($user, $seatingSection);
-        $this->messages = ['success' => 'Der Sitzbereich wurde aktualisiert.'];
 
         return $seatingSection;
     }

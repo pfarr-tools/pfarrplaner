@@ -37,6 +37,7 @@ use App\Models\Parish;
 use App\Models\People\User;
 use App\Models\Places\City;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
@@ -50,16 +51,6 @@ use Illuminate\Validation\ValidationException;
  */
 class UpdateParish extends AbstractUpdateAction implements UpdatesParishes
 {
-    protected City $city;
-
-    /**
-     * Get return route
-     */
-    public function redirectTo(): string
-    {
-        return route('admin.city.edit', ['modelId' => $this->city->id, 'tab' => 'parishes']);
-    }
-
     /**
      * Update a parish
      *
@@ -72,23 +63,23 @@ class UpdateParish extends AbstractUpdateAction implements UpdatesParishes
     public function update(User $user, Parish $parish, array $input)
     {
         Gate::forUser($user)->authorize('update', $parish);
+        $csv = isset($input['csv']) && is_string($input['csv']) ? $input['csv'] : '';
         /** @var array<string, mixed> $input */
-        $input = Validator::make($input, Parish::$validationRules)->validateWithBag('updateParish');
+        $validated = Validator::make($input, Parish::$validationRules)->validateWithBag('updateParish');
+        /** @var array<string, mixed> $validated */
         $city = $parish->owningCity;
-        abort_unless($city instanceof City, 404);
-        $this->city = $city;
-        $parish->update($input);
-        UpdatedParish::dispatch($user, $parish);
-
-        // import street ranges from csv
-        /** @var string $csv */
-        $csv = request()->input('csv', '');
-        if ($csv !== '') {
-            $ctr = $parish->importStreetsFromCSV($user, $csv);
+        if (! $city instanceof City) {
+            $parishId = $parish->getKey();
+            throw (new ModelNotFoundException)->setModel(
+                Parish::class,
+                is_int($parishId) || is_string($parishId) ? [$parishId] : [],
+            );
         }
-
-        $this->messages = ['success' => 'Das Pfarramt wurde geändert. '
-                                        .(isset($ctr) ? $ctr.' Straßendatensätze wurden importiert.' : '')];
+        $parish->update($validated);
+        UpdatedParish::dispatch($user, $parish);
+        if ($csv !== '') {
+            $parish->importStreetsFromCSV($user, $csv);
+        }
 
         return $parish;
     }

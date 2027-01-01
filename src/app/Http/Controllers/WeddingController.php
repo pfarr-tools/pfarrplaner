@@ -32,6 +32,7 @@ namespace App\Http\Controllers;
 
 use App\Contracts\Wedding\CreatesWeddings;
 use App\Liturgy\PronounSets\PronounSets;
+use App\Models\AbstractModel;
 use App\Models\Attachment;
 use App\Models\Location;
 use App\Models\People\User;
@@ -311,5 +312,18 @@ class WeddingController extends AbstractCRUDController
         $wedding->refresh();
 
         return response()->json($wedding->attachments);
+    }
+
+    /**
+     * Leitet nach Änderungen an Kasualien zum Riten-Reiter des Gottesdienstes.
+     */
+    protected function redirectAfterAction(string $verb, mixed $result = null, ?AbstractModel $model = null): string
+    {
+        $record = $result instanceof Wedding ? $result : ($model instanceof Wedding ? $model : null);
+        if ($record !== null && $record->service !== null) {
+            return $this->serviceRitesUrl($record->service);
+        }
+
+        return parent::redirectAfterAction($verb, $result, $model);
     }
 }

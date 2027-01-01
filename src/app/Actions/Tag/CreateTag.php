@@ -51,14 +51,6 @@ use Illuminate\Validation\ValidationException;
 class CreateTag extends AbstractCreateAction implements CreatesTags
 {
     /**
-     * Get the return route
-     */
-    public function redirectTo(): string
-    {
-        return route('admin.tags.index');
-    }
-
-    /**
      * Create a new tag
      *
      * @param  array<string, mixed>  $input
@@ -77,7 +69,6 @@ class CreateTag extends AbstractCreateAction implements CreatesTags
         }
         $tag = Tag::create($input);
         CreatedTag::dispatch($user, $tag);
-        $this->messages = ['success' => 'Die neue Kennzeichnung wurde gespeichert.'];
 
         return $tag;
 

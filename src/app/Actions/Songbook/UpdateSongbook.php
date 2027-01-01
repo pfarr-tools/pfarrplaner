@@ -47,14 +47,6 @@ use Illuminate\Support\Facades\Validator;
 class UpdateSongbook extends AbstractUpdateAction implements UpdatesSongbooks
 {
     /**
-     * Gibt die Verwaltungsübersicht der Liederbücher zurück.
-     */
-    public function redirectTo(): string
-    {
-        return route('admin.songbooks.index');
-    }
-
-    /**
      * @param  array<string, mixed>  $input
      */
     public function update(User $user, Songbook $songbook, array $input): Songbook
@@ -64,7 +56,6 @@ class UpdateSongbook extends AbstractUpdateAction implements UpdatesSongbooks
         $input = Validator::make($input, Songbook::$validationRules)->validateWithBag('updateSongbook');
         $songbook->update($input);
         UpdatedSongbook::dispatch($user, $songbook);
-        $this->messages = ['success' => 'Das Liederbuch wurde gespeichert.'];
 
         return $songbook;
     }

@@ -40,64 +40,23 @@ use App\Contracts\Baptism\DeletesBaptisms;
 use App\Events\Models\Baptism\DeletedBaptism;
 use App\Models\People\User;
 use App\Models\Rites\Baptism;
-use App\Models\Service;
 use Illuminate\Support\Facades\Gate;
 
 /**
- * Löscht eine Taufe und merkt sich die passende Weiterleitung.
+ * Löscht eine Taufe nach Autorisierung.
  *
- * Die Löschberechtigung wird geprüft, die Zielroute aus dem zugehörigen
- * Gottesdienst abgeleitet und ein DeletedBaptism-Ereignis ausgelöst.
+ * Die Löschberechtigung wird geprüft und ein DeletedBaptism-Ereignis ausgelöst.
  */
 class DeleteBaptism extends AbstractDeleteAction implements DeletesBaptisms
 {
-    protected string $redirectUrl = '';
-
-    /**
-     * Gibt die gemerkte Zielroute oder die Startseite zurück.
-     *
-     * Die gemerkte Route verweist auf den Gottesdienst, zu dem die gelöschte
-     * Taufe gehörte.
-     */
-    public function redirectTo(): string
-    {
-        return $this->redirectUrl ?: route('home');
-    }
-
-    /**
-     * Löscht die Taufe nach der Autorisierung und legt die Zielroute fest.
-     *
-     * @param  User  $user  Benutzer, dessen Löschberechtigung geprüft wird.
-     * @param  Baptism  $baptism  Zu löschende Taufe.
-     * @return bool|null Ergebnis des Datenbanklöschvorgangs.
-     */
     public function delete(User $user, Baptism $baptism): ?bool
     {
         Gate::forUser($user)->authorize('delete', $baptism);
 
-        $redirect = $baptism->service !== null
-            ? route('service.edit', ['service' => $this->getServiceSlug($baptism->service), 'tab' => 'rites'])
-            : route('home');
         $result = $this->transaction(static fn (): ?bool => $baptism->delete());
-        $this->redirectUrl = $redirect;
 
         DeletedBaptism::dispatch($user, $baptism);
-        $this->messages = ['success' => 'Die Taufe wurde gelöscht.'];
 
         return $result;
-    }
-
-    /**
-     * Ermittelt den URL-Schlüssel des Gottesdienstes für die Zielroute.
-     *
-     * Fehlt ein vorhandener Schlüssel, wird er am Gottesdienst erzeugt und
-     * damit dauerhaft gespeichert.
-     *
-     * @param  Service  $service  Gottesdienst, dessen Schlüssel benötigt wird.
-     * @return string URL-Schlüssel des Gottesdienstes.
-     */
-    protected function getServiceSlug(Service $service): string
-    {
-        return $service->slug ?: $service->createSlug();
     }
 }

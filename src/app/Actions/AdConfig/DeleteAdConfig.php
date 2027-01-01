@@ -37,26 +37,8 @@ use App\Models\Ads\AdConfig;
 use App\Models\People\User;
 use Illuminate\Support\Facades\Gate;
 
-/**
- * Entfernt eine Anzeigenkonfiguration aus der Datenbank.
- *
- * Die Löschberechtigung wird geprüft; anschließend wird die Konfiguration
- * gelöscht, ein DeletedAdConfig-Ereignis ausgelöst und eine Erfolgsmeldung
- * hinterlegt.
- */
 class DeleteAdConfig extends AbstractDeleteAction implements DeletesAdConfigs
 {
-    /**
-     * Gibt keine eigene Zielroute zurück.
-     *
-     * Die Weiterleitung erfolgt im aufrufenden Gottesdienst-Kontext, da die
-     * Anzeigenkonfiguration dort verwaltet wird.
-     */
-    public function redirectTo(): string
-    {
-        return '';
-    }
-
     /**
      * Löscht die übergebene Anzeigenkonfiguration nach der Autorisierung.
      *
@@ -69,7 +51,6 @@ class DeleteAdConfig extends AbstractDeleteAction implements DeletesAdConfigs
         Gate::forUser($user)->authorize('delete', $adConfig);
         $result = $adConfig->delete();
         DeletedAdConfig::dispatch($user, $adConfig);
-        $this->messages = ['success' => 'Die Anzeigenkonfiguration wurde gelöscht.'];
 
         return $result;
     }

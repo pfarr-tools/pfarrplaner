@@ -948,7 +948,10 @@ class UserController extends Controller
         $actor = $request->user();
         $link = $createManualLoginLink->execute($actor, $user);
 
-        return response()->json($link)
+        return response()->json([
+            'manual_login_url' => route('login.link.open', ['token' => $link['token']]),
+            'expires_at' => $link['expires_at'],
+        ])
             ->header('Cache-Control', 'no-store')
             ->header('Pragma', 'no-cache')
             ->header('Referrer-Policy', 'no-referrer');

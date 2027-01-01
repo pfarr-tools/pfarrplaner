@@ -27,7 +27,7 @@ class CreateManualLoginLink
      *
      * @param  User  $actor  Super-Admin creating the link.
      * @param  User  $target  Account that will receive the link.
-     * @return array{manual_login_url: string, expires_at: string} One-time URL and UTC expiry.
+     * @return array{token: string, expires_at: string} One-time token and UTC expiry.
      */
     public function execute(User $actor, User $target): array
     {
@@ -62,7 +62,7 @@ class CreateManualLoginLink
             ]);
 
             return [
-                'manual_login_url' => route('login.link.open', ['token' => $nonce]),
+                'token' => $nonce,
                 'expires_at' => (string) $expiresAt->toISOString(),
             ];
         });
@@ -71,8 +71,8 @@ class CreateManualLoginLink
     /**
      * Run the link-creation callback inside a single database transaction.
      *
-     * @param  callable(): array{manual_login_url: string, expires_at: string}  $callback  Transaction body.
-     * @return array{manual_login_url: string, expires_at: string} Transaction result.
+     * @param  callable(): array{token: string, expires_at: string}  $callback  Transaction body.
+     * @return array{token: string, expires_at: string} Transaction result.
      *
      * @param-immediately-invoked-callable $callback Transaction body executed before this method returns.
      */

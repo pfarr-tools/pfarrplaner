@@ -50,16 +50,6 @@ use Illuminate\Support\Facades\Validator;
 class CreateReplacement extends AbstractCreateAction implements CreatesReplacements
 {
     /**
-     * Gibt keine eigene Zielroute zurück.
-     *
-     * Vertretungen werden im Kontext der zugehörigen Abwesenheit bearbeitet.
-     */
-    public function redirectTo(): string
-    {
-        return '';
-    }
-
-    /**
      * @param  array<string, mixed>  $input
      */
     public function create(User $user, Absence $absence, array $input): Replacement
@@ -84,7 +74,6 @@ class CreateReplacement extends AbstractCreateAction implements CreatesReplaceme
             return $replacement;
         });
         CreatedReplacement::dispatch($user, $replacement);
-        $this->messages = ['success' => 'Die Vertretung wurde gespeichert.'];
 
         return $replacement;
     }

@@ -46,17 +46,6 @@ use Illuminate\Support\Facades\Gate;
 class DeleteServiceGroup extends AbstractDeleteAction implements DeletesServiceGroups
 {
     /**
-     * Gibt keine eigene Zielroute zurück.
-     *
-     * Die Weiterleitung erfolgt über die Übersicht, aus der die Aktion
-     * aufgerufen wurde.
-     */
-    public function redirectTo(): string
-    {
-        return '';
-    }
-
-    /**
      * Trennt die Gottesdienste und löscht die Dienstgruppe.
      *
      * @param  User  $user  Benutzer, dessen Löschberechtigung geprüft wird.
@@ -69,7 +58,6 @@ class DeleteServiceGroup extends AbstractDeleteAction implements DeletesServiceG
         $serviceGroup->services()->detach();
         $result = $serviceGroup->delete();
         DeletedServiceGroup::dispatch($user, $serviceGroup);
-        $this->messages = ['success' => 'Die Dienstgruppe wurde gelöscht.'];
 
         return $result;
     }

@@ -35,7 +35,6 @@ use App\Contracts\Attachment\UpdatesAttachments;
 use App\Events\Models\Attachment\UpdatedAttachment;
 use App\Models\Attachment;
 use App\Models\People\User;
-use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -50,17 +49,6 @@ use Illuminate\Support\Str;
 class UpdateAttachment extends AbstractUpdateAction implements UpdatesAttachments
 {
     /**
-     * Gibt keine eigene Zielroute zurück.
-     *
-     * Die Weiterleitung erfolgt über den Kontext, in dem der Anhang bearbeitet
-     * wurde.
-     */
-    public function redirectTo(): string
-    {
-        return '';
-    }
-
-    /**
      * @param  array<string, mixed>  $input
      */
     public function update(User $user, Attachment $attachment, array $input): Attachment
@@ -73,17 +61,18 @@ class UpdateAttachment extends AbstractUpdateAction implements UpdatesAttachment
         $cut = $input['cut'] ?? null;
 
         foreach ($files as $file) {
-            if (! ($file instanceof UploadedFile)) {
+            if (! $file instanceof AttachmentUpload) {
                 continue;
             }
-
-            if ($cut !== null && $cut !== '') {
-                $path = $file->storeAs(
+            $extension = $file->extension() !== '' ? '.'.$file->extension() : '';
+            $path = $cut !== null && $cut !== ''
+                ? $file->storeAs(
                     'attachments',
-                    'zuschnitt-'.($attachment->attachable_id ?? 0).'-'.$cut.'.'.$file->getClientOriginalExtension()
-                );
-            } else {
-                $path = $file->storeAs('attachments', Str::random(32).'.'.$file->getClientOriginalExtension());
+                    'zuschnitt-'.($attachment->attachable_id ?? 0).'-'.$cut.$extension,
+                )
+                : $file->storeAs('attachments', Str::random(32).$extension);
+            if ($path === null) {
+                continue;
             }
 
             if (($attachment->file !== $path) && Storage::exists($attachment->file)) {
@@ -98,7 +87,6 @@ class UpdateAttachment extends AbstractUpdateAction implements UpdatesAttachment
 
         $attachment->refresh();
         UpdatedAttachment::dispatch($user, $attachment);
-        $this->messages = ['success' => 'Die Datei wurde aktualisiert.'];
 
         return $attachment;
     }

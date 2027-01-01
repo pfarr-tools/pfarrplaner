@@ -46,14 +46,6 @@ use Illuminate\Support\Facades\Gate;
 class DeleteTeam extends AbstractDeleteAction implements DeletesTeams
 {
     /**
-     * Gibt die Verwaltungsübersicht der Teams zurück.
-     */
-    public function redirectTo(): string
-    {
-        return route('admin.teams.index');
-    }
-
-    /**
      * Trennt die Benutzer und löscht das Team.
      *
      * @param  User  $user  Benutzer, dessen Löschberechtigung geprüft wird.
@@ -67,7 +59,6 @@ class DeleteTeam extends AbstractDeleteAction implements DeletesTeams
         $result = $team->delete();
 
         DeletedTeam::dispatch($user, $team);
-        $this->messages = ['success' => 'Das Team wurde gelöscht.'];
 
         return $result;
     }

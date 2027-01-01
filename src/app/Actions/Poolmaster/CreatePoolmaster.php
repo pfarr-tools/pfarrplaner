@@ -35,32 +35,13 @@ use App\Contracts\Poolmaster\CreatesPoolmasters;
 use App\Events\Models\Poolmaster\CreatedPoolmaster;
 use App\Models\Leave\Poolmaster;
 use App\Models\People\User;
-use Carbon\Carbon;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 
-/**
- * Legt einen neuen Einsatz als Poolmaster:in an.
- *
- * Die Eingaben werden validiert und die Anlege-Berechtigung geprüft; nach dem
- * Speichern wird ein CreatedPoolmaster-Ereignis ausgelöst und die Zielroute
- * auf den Monat des Einsatzbeginns vorbereitet.
- */
 class CreatePoolmaster extends AbstractCreateAction implements CreatesPoolmasters
 {
-    /** @var Poolmaster|null */
-    protected $poolmaster = null;
-
-    /**
-     * {@inheritDoc}
-     */
-    public function redirectTo(): string
-    {
-        return route('absences.index', $this->poolmaster !== null ? ['year' => Carbon::parse($this->poolmaster->start)->year, 'month' => Carbon::parse($this->poolmaster->start)->month] : null);
-    }
-
     /**
      * @param  array<string, mixed>  $input
      *
@@ -72,10 +53,9 @@ class CreatePoolmaster extends AbstractCreateAction implements CreatesPoolmaster
         Gate::forUser($user)->authorize('create', Poolmaster::class);
         /** @var array<string, mixed> $input Validierte Eingabedaten. */
         $input = Validator::make($input, Poolmaster::$validationRules)->validateWithBag('createPoolmaster');
-        $this->poolmaster = Poolmaster::create($input);
-        CreatedPoolmaster::dispatch($user, $this->poolmaster);
-        $this->messages = ['success' => 'Der Einsatz als Poolmaster:in wurde gespeichert.'];
+        $poolmaster = Poolmaster::create($input);
+        CreatedPoolmaster::dispatch($user, $poolmaster);
 
-        return $this->poolmaster;
+        return $poolmaster;
     }
 }

@@ -47,14 +47,6 @@ use Illuminate\Support\Facades\Validator;
 class CreateSongbook extends AbstractCreateAction implements CreatesSongbooks
 {
     /**
-     * Gibt die Verwaltungsübersicht der Liederbücher zurück.
-     */
-    public function redirectTo(): string
-    {
-        return route('admin.songbooks.index');
-    }
-
-    /**
      * Create a new songbook
      *
      * @param  array<string, mixed>  $input
@@ -66,7 +58,6 @@ class CreateSongbook extends AbstractCreateAction implements CreatesSongbooks
         $input = Validator::make($input, Songbook::$validationRules)->validateWithBag('createSongbook');
         $songbook = Songbook::create($input);
         CreatedSongbook::dispatch($user, $songbook);
-        $this->messages = ['success' => 'Das Liederbuch wurde gespeichert.'];
 
         return $songbook;
     }

@@ -38,22 +38,8 @@ use App\Models\People\User;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\Gate;
 
-/**
- * Löscht einen Pool nach erfolgreicher Autorisierung.
- *
- * Das Entfernen aus der Datenbank wird von einem DeletedPool-Ereignis
- * begleitet und über eine Erfolgsmeldung für die Anzeige quittiert.
- */
 class DeletePool extends AbstractDeleteAction implements DeletesPools
 {
-    /**
-     * Get return route
-     */
-    public function redirectTo(): string
-    {
-        return route('admin.pools.index');
-    }
-
     /**
      * Delete a pool
      *
@@ -64,7 +50,6 @@ class DeletePool extends AbstractDeleteAction implements DeletesPools
         Gate::forUser($user)->authorize('delete', $pool);
         $result = $this->transaction(static fn (): ?bool => $pool->delete());
         DeletedPool::dispatch($user, $pool);
-        $this->messages = ['success' => 'Der Pool wurde gelöscht.'];
 
         return (bool) $result;
 

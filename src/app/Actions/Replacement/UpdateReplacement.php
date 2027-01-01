@@ -48,16 +48,6 @@ use Illuminate\Support\Facades\Validator;
 class UpdateReplacement extends AbstractUpdateAction implements UpdatesReplacements
 {
     /**
-     * Gibt keine eigene Zielroute zurück.
-     *
-     * Vertretungen werden im Kontext der zugehörigen Abwesenheit bearbeitet.
-     */
-    public function redirectTo(): string
-    {
-        return '';
-    }
-
-    /**
      * @param  array<string, mixed>  $input
      */
     public function update(User $user, Replacement $replacement, array $input): Replacement
@@ -84,7 +74,6 @@ class UpdateReplacement extends AbstractUpdateAction implements UpdatesReplaceme
             return $replacement;
         });
         UpdatedReplacement::dispatch($user, $replacement);
-        $this->messages = ['success' => 'Die Vertretung wurde geändert.'];
 
         return $replacement;
     }

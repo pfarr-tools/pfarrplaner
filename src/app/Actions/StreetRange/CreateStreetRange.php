@@ -49,16 +49,6 @@ use Illuminate\Support\Facades\Validator;
 class CreateStreetRange extends AbstractCreateAction implements CreatesStreetRanges
 {
     /**
-     * Gibt keine eigene Zielroute zurück.
-     *
-     * Straßenbereiche werden im Kontext des zugehörigen Pfarramts bearbeitet.
-     */
-    public function redirectTo(): string
-    {
-        return '';
-    }
-
-    /**
      * @param  array<string, mixed>  $input
      */
     public function create(User $user, Parish $parish, array $input): StreetRange
@@ -69,7 +59,6 @@ class CreateStreetRange extends AbstractCreateAction implements CreatesStreetRan
         $input = Validator::make($input, StreetRange::$validationRules)->validateWithBag('createStreetRange');
         $streetRange = StreetRange::create($input);
         CreatedStreetRange::dispatch($user, $streetRange);
-        $this->messages = ['success' => 'Der Straßenbereich wurde gespeichert.'];
 
         return $streetRange;
     }

@@ -25,14 +25,6 @@ use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 
-/**
- * Aktualisiert einen Gottesdienst unabhängig vom HTTP-Einstiegspunkt.
- *
- * Die Aktion autorisiert den explizit übergebenen Akteur, schreibt Attribute
- * und Beziehungen in einer Transaktion und löst Domänenereignisse erst nach
- * erfolgreichem Commit aus. HTTP-spezifische Bestandteile wie Dateiuploads
- * oder Weiterleitungen bleiben in den Controllern.
- */
 class UpdateService
 {
     /**

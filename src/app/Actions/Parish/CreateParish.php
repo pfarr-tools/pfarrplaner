@@ -50,16 +50,6 @@ use Illuminate\Validation\ValidationException;
  */
 class CreateParish extends AbstractCreateAction implements CreatesParishes
 {
-    protected City $city;
-
-    /**
-     * Get the return route
-     */
-    public function redirectTo(): string
-    {
-        return route('admin.city.edit', ['modelId' => $this->city->id, 'tab' => 'parishes']);
-    }
-
     /**
      * Create a new parish
      *
@@ -72,11 +62,10 @@ class CreateParish extends AbstractCreateAction implements CreatesParishes
     {
         /** @var array{city_id: int|string, ...} $input */
         $input = Validator::make($input, Parish::$validationRules)->validateWithBag('createParish');
-        $this->city = City::findOrFail((int) $input['city_id']);
-        Gate::forUser($user)->authorize('create', [Parish::class, $this->city]);
+        $city = City::findOrFail((int) $input['city_id']);
+        Gate::forUser($user)->authorize('create', [Parish::class, $city]);
         $parish = Parish::create($input);
         CreatedParish::dispatch($user, $parish);
-        $this->messages = ['success' => 'Das neue Pfarramt wurde gespeichert.'];
 
         return $parish;
 

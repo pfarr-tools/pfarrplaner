@@ -47,10 +47,6 @@ class Update{{ modelBase }} extends AbstractUpdateAction implements Updates{{ mo
      * Get return route
      * @return string
      */
-    public function redirectTo(): string
-    {
-        return route('admin.{{ modelBasePlural }}.index');
-    }
 
     /**
      * Update a {{ modelVarName }}
@@ -67,7 +63,6 @@ class Update{{ modelBase }} extends AbstractUpdateAction implements Updates{{ mo
         $input = Validator::make($input, {{ modelBase }}::$validationRules)->validateWithBag('update{{ modelBase }}');
         ${{ modelVarName }}->update($input);
         Updated{{ modelBase }}::dispatch($user, ${{ modelVarName }});
-        $this->messages = ['success' => '___ wurde geändert.'];
         return ${{ modelVarName }};
     }
 }

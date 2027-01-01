@@ -31,9 +31,6 @@
 namespace App\Actions;
 
 /**
- * Basisklasse für Aktionen, die ein bestehendes Modell löschen.
- *
- * Sie kennzeichnet Löscheaktionen, die ein Modell aus der Datenbank entfernen
- * und anschließend die Weiterleitung über die gemeinsame Zielroute steuern.
+ * Basisklasse für fachliche Aktionen, die ein bestehendes Modell löschen.
  */
 abstract class AbstractDeleteAction extends AbstractAction {}

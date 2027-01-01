@@ -52,16 +52,6 @@ use Illuminate\Support\Facades\Validator;
  */
 class UpdateBooking extends AbstractUpdateAction implements UpdatesBookings
 {
-    protected Booking $booking;
-
-    /**
-     * Gibt die Bearbeitungsseite des zugehörigen Gottesdienstes mit dem Reiter für Anmeldungen zurück.
-     */
-    public function redirectTo(): string
-    {
-        return route('service.edit', ['service' => $this->booking->service->slug ?? '', 'tab' => 'registrations']);
-    }
-
     /**
      * Ändert eine Anmeldung unter der Datenbanksperre ihres Gottesdienstes.
      *
@@ -76,7 +66,6 @@ class UpdateBooking extends AbstractUpdateAction implements UpdatesBookings
      */
     public function update(User $user, Booking $booking, array $input): Booking
     {
-        $this->booking = $booking;
         Gate::forUser($user)->authorize('update', $booking);
 
         /** @var BookingSeatAllocator $allocator Sperrt den Gottesdienst für die gesamte Änderung. */
@@ -92,7 +81,6 @@ class UpdateBooking extends AbstractUpdateAction implements UpdatesBookings
 
             $freshBooking->update($input);
             UpdatedBooking::dispatch($user, $freshBooking);
-            $this->messages = ['success' => 'Die Buchung wurde erfolgreich geändert.'];
 
             return $freshBooking;
         });

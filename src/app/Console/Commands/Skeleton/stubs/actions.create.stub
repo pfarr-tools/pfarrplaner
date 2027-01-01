@@ -43,10 +43,6 @@ class Create{{ modelBase }} extends AbstractCreateAction implements Creates{{ mo
      * Get the return route
      * @return string
      */
-    public function redirectTo(): string
-    {
-        return route('admin.{{ modelBasePluralLower }}.index');
-    }
 
     /**
      * Create a new {{ modelVarName }}
@@ -62,7 +58,6 @@ class Create{{ modelBase }} extends AbstractCreateAction implements Creates{{ mo
         $input = Validator::make($input, {{ modelBase }}::$validationRules)->validateWithBag('create{{ modelBase }}');
         ${{ modelVarName }} = {{ modelBase }}::create($input);
         Created{{ modelBase }}::dispatch($user, ${{ modelVarName }});
-        $this->messages = ['success' => '___ wurde gespeichert.'];
         return ${{ modelVarName }};
 
     }

@@ -50,14 +50,6 @@ class CreateTeam extends AbstractCreateAction implements CreatesTeams
     use NormalizesTeamData;
 
     /**
-     * Gibt die Verwaltungsübersicht der Teams zurück.
-     */
-    public function redirectTo(): string
-    {
-        return route('admin.teams.index');
-    }
-
-    /**
      * @param  array<string, mixed>  $input
      */
     public function create(User $user, array $input): Team
@@ -75,7 +67,6 @@ class CreateTeam extends AbstractCreateAction implements CreatesTeams
         $team->load(Team::$relationsForEditor);
 
         CreatedTeam::dispatch($user, $team);
-        $this->messages = ['success' => 'Das neue Team wurde gespeichert.'];
 
         return $team;
     }

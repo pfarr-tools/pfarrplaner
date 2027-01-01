@@ -50,17 +50,6 @@ use Illuminate\Validation\ValidationException;
  */
 class UpdateAdChannel extends AbstractUpdateAction implements UpdatesAdChannels
 {
-    /** @var City */
-    protected $city;
-
-    /**
-     * Gibt die Bearbeitungsseite der Kirchengemeinde mit dem Reiter für Werbekanäle zurück.
-     */
-    public function redirectTo(): string
-    {
-        return route('admin.city.edit', ['modelId' => $this->city->id, 'tab' => 'ads']);
-    }
-
     /**
      * Update a tag
      *
@@ -74,14 +63,12 @@ class UpdateAdChannel extends AbstractUpdateAction implements UpdatesAdChannels
     {
         $city = $adChannel->city;
         abort_unless($city instanceof City, 404);
-        $this->city = $city;
         Gate::forUser($user)->authorize('update', $adChannel);
         /** @var array{name: string, ...} $input */
         $input = Validator::make($input, AdChannel::$validationRules)->validateWithBag('updateAdChannel');
         $input['slug'] = Str::slug($input['name']);
         $adChannel->update($input);
         UpdatedAdChannel::dispatch($user, $adChannel);
-        $this->messages = ['success' => 'Der Werbekanal wurde geändert.'];
 
         return $adChannel;
     }

@@ -51,14 +51,6 @@ use Illuminate\Validation\ValidationException;
 class CreatePool extends AbstractCreateAction implements CreatesPools
 {
     /**
-     * {@inheritDoc}
-     */
-    public function redirectTo(): string
-    {
-        return route('admin.pools.index');
-    }
-
-    /**
      * @param  array<string, mixed>  $input
      *
      * @throws AuthorizationException
@@ -83,7 +75,6 @@ class CreatePool extends AbstractCreateAction implements CreatesPools
         });
 
         CreatedPool::dispatch($user, $pool);
-        $this->messages = ['success' => 'Der neue Pool wurde gespeichert.'];
 
         return $pool;
     }

@@ -40,16 +40,6 @@ use Illuminate\Database\Eloquent\Model;
  */
 trait ResolvesCommentOwnership
 {
-    /**
-     * Lädt das kommentierte Modell anhand seines Klassennamens und seiner Kennung.
-     *
-     * Ist die Klasse nicht bekannt oder existiert der Eintrag nicht, bricht
-     * die Auflösung mit HTTP 404 ab.
-     *
-     * @param  string  $commentableType  Klassenname des kommentierten Modells.
-     * @param  int  $commentableId  Kennung des kommentierten Eintrags.
-     * @return mixed Gefundenes Modell, an das der Kommentar angehängt wird.
-     */
     protected function resolveOwner(string $commentableType, int $commentableId): mixed
     {
         abort_unless(class_exists($commentableType), 404);
