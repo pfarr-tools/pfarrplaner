@@ -185,7 +185,7 @@ und `DatabaseSchemaContractTest`.
    | `city_user.permission` | `r` | `organization_user.role = member` | Lesen/Sichtbarkeit, Kalender lesen; entspricht `visibleCities`, keine Schreib- oder Adminrechte |
    | `city_user.permission` | `w` | `organization_user.role = editor` | Alle `member`-Fähigkeiten plus Schreiben/Planen/Pflegen im Organisationsscope; entspricht `writableCities` ohne Admin (`writableCitiesWithoutAdmin`) |
    | `city_user.permission` | `a` | `organization_user.role = admin` | Alle `editor`-Fähigkeiten plus Organisations-/Benutzer-/Rechteverwaltung; entspricht `adminCities` und `City::administeredBy()`, weiterhin abhängig von der jeweiligen globalen Spatie-Berechtigung |
-   | `parish_user` | ohne Stufe | `district_user.role = member` | Reine Kontakt-/Zuordnungsbeziehung ohne eigenes Zugriffsrecht; `BillBoardReport` liest `Parish::users` nur im Rahmen der Stadtberechtigung, nicht aufgrund der Pfarramtszuordnung |
+   | `parish_user` | ohne Stufe | `district_user.role = member` | Reine Kontakt-/Zuordnungsbeziehung ohne eigenes Zugriffsrecht; die Auswahl in `BillBoardReport` speist sich aus den Gemeinden des angemeldeten Benutzers, und `Parish::users` dient dort nur der Kontaktdarstellung und begründet kein Zugriffsrecht aus `parish_user` |
    | `district_organization.role = owner` | strukturell | keine Benutzerrolle | Trägerschaft des Bezirks; begründet allein keine Fähigkeit für Benutzer:innen |
    | `district_parish.role = office` | strukturell | keine Benutzerrolle | Bürozuordnung zwischen Bezirk und Pfarramt; begründet allein keine Fähigkeit für Benutzer:innen |
    | explizite Vertretung | datiert | `district_user.role = deputy` | Vertretungs-/Lesesichtbarkeit im Gültigkeitszeitraum; Schreib-/Adminrechte nur über zusätzlich datierte `editor`-/`admin`-Zeile |
@@ -384,10 +384,16 @@ aktive Zeilen am Nachfolger werden nicht dupliziert.
 | Kalenderfilter und Kalenderhistorie | Bestehende `calendar_entry_city`-/`calendar_entry_organization`-Zuordnungen und Filter (`calendar_connection_city`, `filters.cities`, `calendar_connection_organization`, `filters.organizations`) werden nicht umgeschrieben. Historische Einträge bleiben der alten Identität zugeordnet. Abfragen auf den Nachfolger beziehen über `successor_organization_id` (transitiv) alle Vorgängerorganisationen ein; Abfragen auf die alte Identität liefern deren historischen Bestand. Neue Kalenderverbindungen/-definitionen verwenden nach der Fusion ausschließlich den Nachfolger. |
 | Legacy-`City` und `city_user`/`parish_user` | Die Fusion löscht oder überschreibt keine `city_user`-/`parish_user`-Zeilen der alten Gemeinde; die alte Gemeinde bleibt für historische Leser gültig. Für weiter aktive Legacy-Schreibpfade während der Übergangsphasen werden aktive `city_user`-Rechte (`r`/`w`/`a`) zusätzlich auf die Legacy-Gemeinde des Nachfolgers (`legacy_city_id`) übertragen. **Konfliktregel:** Existiert dort für denselben Benutzer bereits eine Zeile, gilt die Rangfolge `r < w < a`; es wird die höhere Stufe gesetzt oder beibehalten (Higher wins), eine bestehende höhere Stufe wird niemals herabgestuft, bei Gleichstand bleibt die bestehende Zeile unverändert. Wegen des eindeutigen Schlüssels `(city_id, user_id)` wird keine zweite Zeile angelegt. Die alte `city_user`-Zeile der Altgemeinde bleibt unverändert; jede Konfliktauflösung wird in der fachlichen Historie protokolliert. `parish_user` bleibt am historischen Pfarramt. Nach Phase D sind neue Schreib-/Adminzuordnungen zur inaktiven alten Organisation unzulässig; Leser erhalten über die Nachfolgerkette ausschließlich historische Lesesicht. |
 
-Die Fusion wird transaktional ausgeführt, schreibt die Übergänge
-nachvollziehbar in die fachliche Historie (ADR 003) und wird durch
-Regressionstests für Hierarchie in beide Richtungen, Bezirkszuordnungen,
-Kalenderhistorie, Legacy-Rechteerhalt und idempotente Wiederholung
+Die Fusion **muss** in den Ausbauphasen transaktional ausgeführt werden, die
+Übergänge nachvollziehbar in die fachliche Historie (ADR 003) schreiben und
+durch Regressionstests für Hierarchie in beide Richtungen,
+Bezirkszuordnungen, Kalenderhistorie, Legacy-Rechteerhalt und idempotente
+Wiederholung abgesichert werden. Im aktuellen #336-Stand ist davon nur die in
+„In #336 umgesetzter Stand“ beschriebene Teilmenge umgesetzt
+(`organization_user` und `organization_relations` mit der alten Organisation
+als Kind). Die vollständige Fusionssemantik einschließlich Bezirkszuordnungen,
+Kalenderhistorie, Legacy-Rechteerhalt, Historienschreibung und der genannten
+Regressionstests ist **noch nicht implementiert** und noch nicht
 abgesichert.
 
 ## Abgrenzung zu #336 und #337

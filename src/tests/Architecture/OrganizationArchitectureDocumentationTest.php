@@ -293,7 +293,9 @@ class OrganizationArchitectureDocumentationTest extends TestCase
             'adminCities',
             'BillBoardReport',
             'Reine Kontakt-/Zuordnungsbeziehung ohne eigenes Zugriffsrecht',
-            'nicht aufgrund der Pfarramtszuordnung',
+            'Gemeinden des angemeldeten Benutzers',
+            'nur der Kontaktdarstellung',
+            'kein Zugriffsrecht aus `parish_user`',
         ] as $token) {
             self::assertStringContainsString($token, $adr);
         }
@@ -364,6 +366,9 @@ class OrganizationArchitectureDocumentationTest extends TestCase
         self::assertStringContainsString('Higher wins', $mergeSection);
         self::assertStringContainsString('niemals herabgestuft', $mergeSection);
         self::assertStringContainsString('(city_id, user_id)', $mergeSection);
+        self::assertStringContainsString('Die Fusion **muss**', $mergeSection);
+        self::assertStringContainsString('noch nicht implementiert', $mergeSection);
+        self::assertStringNotContainsString('Die Fusion wird transaktional ausgeführt', $mergeSection);
         $this->assertMethodExists(Organization::class, 'districts');
         $this->assertMethodExists(District::class, 'organizations');
         $this->assertMethodExists(District::class, 'users');

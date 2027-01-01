@@ -458,15 +458,18 @@ Tests. `--filter` wird zusätzlich an PHPUnit weitergereicht und kann nach
 Testname oder regulärem Ausdruck auswählen, zum Beispiel:
 `./planer dev test tests/Feature/ExampleTest.php --filter=test_index_loads`.
 `./planer dev test` erzwingt SQLite im Speicher und verwendet einen isolierten
-Array-Cache. `TestCommand` bereinigt zuvor namensbasiert alle in der
-Projekt-`.env` vorkommenden Schlüssel und übergibt `APP_ENV=testing`,
-`DB_CONNECTION=sqlite` und `DB_DATABASE=:memory:` anschließend explizit an
-den PHPUnit-Kindprozess; dadurch bleiben auch extern gesetzte
-Entwicklungsdatenbankwerte wirkungslos. So schreibt PHPUnit keine
-Berechtigungs- oder Rollendaten in den gemeinsamen Redis-Cache der
-Entwicklungsumgebung; sonst könnten Testläufe die Spatie-Permission-IDs der
-lokalen Datenbank überschreiben und trotz gültiger Rollen unerwartete
-403-Antworten auslösen.
+Array-Cache. `TestCommand` ruft für alle in der Projekt-`.env` vorkommenden
+Schlüsselnamen `Env::getRepository()->clear()` auf. Da Laravels Repository
+immutable ist, werden nur zuvor aus der `.env` geladene Werte entfernt;
+extern gesetzte gleichnamige Variablen bleiben erhalten. Wirksam wird die
+Testisolation deshalb durch die explizit an den PHPUnit-Kindprozess
+übergebenen Werte `APP_ENV=testing`, `DB_CONNECTION=sqlite` und
+`DB_DATABASE=:memory:` sowie die `force="true"`-Einträge in `phpunit.xml`;
+dadurch bleiben auch extern gesetzte Entwicklungsdatenbankwerte wirkungslos.
+So schreibt PHPUnit keine Berechtigungs- oder Rollendaten in den gemeinsamen
+Redis-Cache der Entwicklungsumgebung; sonst könnten Testläufe die
+Spatie-Permission-IDs der lokalen Datenbank überschreiben und trotz gültiger
+Rollen unerwartete 403-Antworten auslösen.
 `./planer dev architecture:check` führt die Architekturtests mit derselben
 Isolation aus.
 `./planer dev test:mariadb` führt zusätzlich ausgewählte Featuretests in einer

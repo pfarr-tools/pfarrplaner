@@ -4,6 +4,8 @@ namespace Tests\Unit\Console;
 
 use App\Console\Commands\TestCommand;
 use App\Services\QueryLogService;
+use Dotenv\Dotenv;
+use Illuminate\Support\Env;
 use Illuminate\Support\Facades\File;
 use ReflectionMethod;
 use ReflectionProperty;
@@ -108,6 +110,56 @@ class TestCommandTest extends TestCase
     }
 
     /**
+     * clearEnv entfernt nur aus .env geladene Werte; extern gesetzte Werte bleiben erhalten.
+     */
+    public function test_clear_env_only_removes_dotenv_loaded_values(): void
+    {
+        $loadedKey = 'PFARRPLANER_TEST_DOTENV_LOADED';
+        $externalKey = 'PFARRPLANER_TEST_EXTERNAL_KEPT';
+        $directory = sys_get_temp_dir().'/pfarrplaner-test-command-env-'.bin2hex(random_bytes(8));
+        $this->assertTrue(mkdir($directory, 0700));
+        $previousPath = $this->app->environmentPath();
+        $previousFile = $this->app->environmentFile();
+        $originalLoaded = [getenv($loadedKey), $_ENV[$loadedKey] ?? null, $_SERVER[$loadedKey] ?? null];
+        $originalExternal = [getenv($externalKey), $_ENV[$externalKey] ?? null, $_SERVER[$externalKey] ?? null];
+
+        try {
+            putenv($loadedKey);
+            unset($_ENV[$loadedKey], $_SERVER[$loadedKey]);
+            putenv($externalKey.'=from-process');
+            $_ENV[$externalKey] = 'from-process';
+            $_SERVER[$externalKey] = 'from-process';
+            $this->assertNotFalse(file_put_contents(
+                $directory.'/.env.test',
+                $loadedKey."=from-file\n".$externalKey."=from-file\n"
+            ));
+            $this->app->useEnvironmentPath($directory);
+            $this->app->loadEnvironmentFrom('.env.test');
+            Dotenv::create(Env::getRepository(), $directory, '.env.test')->safeLoad();
+            $this->assertSame('from-file', Env::get($loadedKey));
+            $this->assertSame('from-process', Env::get($externalKey));
+
+            $command = new TestCommand;
+            $command->setLaravel($this->app);
+            $method = new ReflectionMethod(TestCommand::class, 'clearEnv');
+            $method->setAccessible(true);
+            $method->invoke($command);
+
+            $this->assertNull(Env::get($loadedKey));
+            $this->assertFalse(getenv($loadedKey));
+            $this->assertSame('from-process', Env::get($externalKey));
+            $this->assertSame('from-process', getenv($externalKey));
+        } finally {
+            $this->app->useEnvironmentPath($previousPath);
+            $this->app->loadEnvironmentFrom($previousFile);
+            Env::getRepository()->clear($loadedKey);
+            $this->restoreEnvironmentVariable($loadedKey, $originalLoaded);
+            $this->restoreEnvironmentVariable($externalKey, $originalExternal);
+            File::deleteDirectory($directory);
+        }
+    }
+
+    /**
      * Die isolierte MariaDB-Testumgebung muss ihre Datenbankwerte an PHPUnit weitergeben.
      */
     public function test_phpunit_environment_preserves_isolated_mariadb_test_database(): void
@@ -209,6 +261,31 @@ class TestCommandTest extends TestCase
                     unset($_SERVER[$key]);
                 }
             }
+        }
+    }
+
+    /**
+     * Stellt einen Umgebungswert in getenv(), $_ENV und $_SERVER wieder her.
+     *
+     * @param  array{0: string|false, 1: mixed, 2: mixed}  $original  Ursprünglicher Zustand.
+     */
+    private function restoreEnvironmentVariable(string $key, array $original): void
+    {
+        [$environmentValue, $envArrayValue, $serverValue] = $original;
+        if ($environmentValue === false) {
+            putenv($key);
+        } else {
+            putenv($key.'='.$environmentValue);
+        }
+        if (is_string($envArrayValue)) {
+            $_ENV[$key] = $envArrayValue;
+        } else {
+            unset($_ENV[$key]);
+        }
+        if (is_string($serverValue)) {
+            $_SERVER[$key] = $serverValue;
+        } else {
+            unset($_SERVER[$key]);
         }
     }
 

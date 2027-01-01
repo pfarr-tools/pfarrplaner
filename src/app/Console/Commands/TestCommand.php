@@ -100,11 +100,13 @@ class TestCommand extends Command
      *
      * Die Bereinigung arbeitet namensbasiert: Sie liest die Schlüsselnamen aus
      * der Projekt-`.env` und ruft `Env::getRepository()->clear($name)` für
-     * jeden Namen auf. Dadurch können auch extern gesetzte Variablen mit
-     * denselben Namen – etwa `APP_ENV`, `DB_CONNECTION` oder `DB_DATABASE` –
-     * entfernt werden. Die eigentliche Testkonfiguration wird deshalb
-     * anschließend von `phpUnitEnvironment()` explizit an den PHPUnit-Prozess
-     * übergeben.
+     * jeden Namen auf. Laravel verwendet ein immutables Repository; `clear()`
+     * entfernt deshalb nur Werte, die zuvor aus `.env` geladen wurden. Extern
+     * gesetzte Variablen mit denselben Namen (etwa `APP_ENV`,
+     * `DB_CONNECTION` oder `DB_DATABASE`) bleiben erhalten (`clear()` liefert
+     * dort `false`) und werden erst durch die explizite Kindumgebung von
+     * `phpUnitEnvironment()` beziehungsweise die `force="true"`-Werte in
+     * `phpunit.xml` überschrieben.
      */
     protected function clearEnv(): void
     {
