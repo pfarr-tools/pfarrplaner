@@ -38,7 +38,7 @@ return new class extends Migration
                 ['parent_organization_id', 'child_organization_id', 'relation_type', 'valid_from'],
                 'organization_relations_unique'
             );
-            $table->index(['child_organization_id', 'valid_from', 'valid_to']);
+            $table->index(['child_organization_id', 'valid_from', 'valid_to'], 'organization_relations_child_idx');
         });
 
         Schema::create('districts', function (Blueprint $table): void {

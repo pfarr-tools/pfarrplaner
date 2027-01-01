@@ -54,7 +54,7 @@ return new class extends Migration
             $table->json('overrides')->nullable();
             $table->string('note')->nullable();
             $table->timestamps();
-            $table->index(['service_id', 'original_starts_at']);
+            $table->index(['service_id', 'original_starts_at'], 'service_recurrence_exceptions_idx');
         });
 
         Schema::table('services', function (Blueprint $table): void {
