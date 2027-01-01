@@ -96,13 +96,15 @@ class TestCommand extends Command
     }
 
     /**
-     * Remove env vars loaded from .env so phpunit.xml <env> entries are not blocked by inherited values.
+     * Remove every variable name that appears in the project's .env file.
      *
-     * Die schützenden Einträge in `phpunit.xml` tragen zusätzlich
-     * `force="true"`, damit auch extern gesetzte Werte die Testisolation
-     * nicht aushebeln. Extern gesetzte Schlüssel wie `APP_KEY` und
-     * `DATABASE_KEY` werden nicht entfernt, weil sie nicht aus der
-     * Projekt-`.env` stammen.
+     * Die Bereinigung arbeitet namensbasiert: Sie liest die Schlüsselnamen aus
+     * der Projekt-`.env` und ruft `Env::getRepository()->clear($name)` für
+     * jeden Namen auf. Dadurch können auch extern gesetzte Variablen mit
+     * denselben Namen – etwa `APP_ENV`, `DB_CONNECTION` oder `DB_DATABASE` –
+     * entfernt werden. Die eigentliche Testkonfiguration wird deshalb
+     * anschließend von `phpUnitEnvironment()` explizit an den PHPUnit-Prozess
+     * übergeben.
      */
     protected function clearEnv(): void
     {
@@ -140,12 +142,80 @@ class TestCommand extends Command
     }
 
     /**
+     * Baut die explizite Umgebung für den PHPUnit-Kindprozess.
+     *
+     * Reguläre Testläufe erhalten immer SQLite im Speicher. Nur die vollständig
+     * isolierte MariaDB-Testumgebung mit festem Host, festem Port, festem
+     * Datenbanknamen und festem Testbenutzer wird unverändert weitergegeben.
+     *
+     * @return array<string, string> Zusätzliche oder überschreibende Umgebungswerte.
+     */
+    protected function phpUnitEnvironment(): array
+    {
+        $environment = ['COLLISION_PRINTER' => 'DefaultPrinter'];
+
+        if ($this->usesExplicitMariaDbTestEnvironment()) {
+            foreach ([
+                'APP_ENV',
+                'DB_CONNECTION',
+                'DB_HOST',
+                'DB_PORT',
+                'DB_DATABASE',
+                'DB_USERNAME',
+                'DB_PASSWORD',
+            ] as $key) {
+                $value = $this->environmentValue($key);
+                if ($value !== null) {
+                    $environment[$key] = $value;
+                }
+            }
+
+            return $environment;
+        }
+
+        return array_merge($environment, [
+            'APP_ENV' => 'testing',
+            'DB_CONNECTION' => 'sqlite',
+            'DB_DATABASE' => ':memory:',
+        ]);
+    }
+
+    /**
+     * Erkennt ausschließlich die streng begrenzte, isolierte MariaDB-Testumgebung.
+     */
+    protected function usesExplicitMariaDbTestEnvironment(): bool
+    {
+        return $this->environmentValue('APP_ENV') === 'testing'
+            && $this->environmentValue('DB_CONNECTION') === 'mysql'
+            && $this->environmentValue('DB_HOST') === 'mariadb'
+            && $this->environmentValue('DB_PORT') === '3306'
+            && $this->environmentValue('DB_DATABASE') === 'pfarrplaner_mariadb_test'
+            && $this->environmentValue('DB_USERNAME') === 'pfarrplaner_test';
+    }
+
+    /**
+     * Liest eine Umgebungsvariable aus getenv() oder $_ENV.
+     */
+    private function environmentValue(string $key): ?string
+    {
+        $value = getenv($key);
+        if (is_string($value)) {
+            return $value;
+        }
+
+        $fromEnvironment = $_ENV[$key] ?? null;
+
+        return is_string($fromEnvironment) ? $fromEnvironment : null;
+    }
+
+    /**
      * Run PHPUnit with the configured options, including an optional test filter.
      *
-     * Die Testumgebung wird über die mit `force="true"` markierten
-     * `<env>`-Einträge in `phpunit.xml` gesetzt; zuvor werden aus `.env`
-     * geladene Variablen entfernt, damit die Kindumgebung die erzwungenen
-     * Testwerte erhält.
+     * Die Datenbankwerte werden nach `clearEnv()` explizit als Kindumgebung
+     * gesetzt: standardmäßig `APP_ENV=testing`, `DB_CONNECTION=sqlite` und
+     * `DB_DATABASE=:memory:`; nur die streng geprüfte isolierte
+     * MariaDB-Testumgebung behält ihre Werte. Weitere Testwerte erzwingt
+     * `phpunit.xml` mit `force="true"`.
      *
      * @return int PHPUnit process exit status.
      */
@@ -155,6 +225,7 @@ class TestCommand extends Command
         $this->line('<fg=yellow;options=bold>  PHPUnit Tests</>');
         $this->newLine();
 
+        $processEnvironment = $this->phpUnitEnvironment();
         $this->clearEnv();
 
         $phpunit = base_path('vendor/phpunit/phpunit/phpunit');
@@ -176,7 +247,7 @@ class TestCommand extends Command
         $process = (new Process(
             $phpunitArguments,
             null,
-            ['COLLISION_PRINTER' => 'DefaultPrinter'],
+            $processEnvironment,
         ))->setTimeout(null);
 
         try {

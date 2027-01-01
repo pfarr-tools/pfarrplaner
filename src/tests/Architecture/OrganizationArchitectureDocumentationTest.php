@@ -292,6 +292,8 @@ class OrganizationArchitectureDocumentationTest extends TestCase
             'writableCitiesWithoutAdmin',
             'adminCities',
             'BillBoardReport',
+            'Reine Kontakt-/Zuordnungsbeziehung ohne eigenes Zugriffsrecht',
+            'nicht aufgrund der Pfarramtszuordnung',
         ] as $token) {
             self::assertStringContainsString($token, $adr);
         }
@@ -356,6 +358,12 @@ class OrganizationArchitectureDocumentationTest extends TestCase
 
         self::assertStringContainsString('D - 1 Tag', $mergeSection);
         self::assertStringContainsString('legacy_city_id', $mergeSection);
+        self::assertStringContainsString('Bei Bezirksfusion', $mergeSection);
+        self::assertStringContainsString('district_organization`-Zuordnungen des alten Bezirks', $mergeSection);
+        self::assertStringContainsString('Rangfolge `r < w < a`', $mergeSection);
+        self::assertStringContainsString('Higher wins', $mergeSection);
+        self::assertStringContainsString('niemals herabgestuft', $mergeSection);
+        self::assertStringContainsString('(city_id, user_id)', $mergeSection);
         $this->assertMethodExists(Organization::class, 'districts');
         $this->assertMethodExists(District::class, 'organizations');
         $this->assertMethodExists(District::class, 'users');
@@ -363,6 +371,28 @@ class OrganizationArchitectureDocumentationTest extends TestCase
         $this->assertMethodExists(OrganizationBackfillService::class, 'backfill');
         $this->assertMethodExists(Organization::class, 'forCity');
         $this->assertMethodExists(District::class, 'scopeActiveAt');
+    }
+
+    /**
+     * Prüft die korrigierte Beschreibung von Kalenderprojektion, Änderungshistorie und Synchronisation.
+     */
+    public function test_documented_calendar_change_and_sync_paths_match_code(): void
+    {
+        $adr = $this->adr();
+        $projection = $this->appSource('Calendar/Services/CalendarProjectionService.php');
+        $sync = $this->appSource('Calendar/Services/CalendarSyncService.php');
+
+        self::assertStringContainsString('function recordChange(', $projection);
+        self::assertStringContainsString('CalendarEntryChange::query()->create(', $projection);
+        self::assertStringContainsString("DB::table('calendar_sync_tokens')", $sync);
+        self::assertStringContainsString("DB::table('calendar_entry_changes')", $sync);
+        self::assertStringContainsString('function prune(', $sync);
+
+        self::assertStringContainsString('CalendarProjectionService::recordChange()', $adr);
+        self::assertStringContainsString('`calendar_entry_changes`', $adr);
+        self::assertStringContainsString('`CalendarSyncService` schreibt und liest `calendar_sync_tokens`', $adr);
+        self::assertStringContainsString('liest `calendar_entry_changes`', $adr);
+        self::assertStringContainsString('entfernt in `prune()`', $adr);
     }
 
     /**
@@ -385,20 +415,35 @@ class OrganizationArchitectureDocumentationTest extends TestCase
     }
 
     /**
-     * Prüft, dass die Testumgebung unabhängig von geerbten .env-Werten erzwungen wird.
+     * Prüft die Kindumgebung, die MariaDB-Ausnahme und die Abwesenheit global erzwungener DB-Werte.
      */
-    public function test_test_command_uses_forced_phpunit_environment_with_scoped_dotenv_cleanup(): void
+    public function test_test_command_isolates_sqlite_but_preserves_only_the_guarded_mariadb_environment(): void
     {
         self::assertTrue((new ReflectionClass(TestCommand::class))->hasMethod('clearEnv'));
+        self::assertTrue((new ReflectionClass(TestCommand::class))->hasMethod('phpUnitEnvironment'));
+        self::assertTrue((new ReflectionClass(TestCommand::class))->hasMethod('usesExplicitMariaDbTestEnvironment'));
+
         $command = $this->appSource('Console/Commands/TestCommand.php');
         self::assertStringContainsString('$this->clearEnv();', $command);
-        self::assertStringContainsString('StoreBuilder::createWithNoNames()', $command);
+        self::assertStringContainsString('phpUnitEnvironment()', $command);
+        self::assertStringContainsString("'DB_CONNECTION' => 'sqlite'", $command);
+        self::assertStringContainsString("'DB_DATABASE' => ':memory:'", $command);
+        self::assertStringContainsString("=== 'pfarrplaner_mariadb_test'", $command);
+        self::assertStringContainsString("=== 'pfarrplaner_test'", $command);
 
         $phpunit = file_get_contents(dirname(__DIR__, 2).'/phpunit.xml');
         self::assertIsString($phpunit);
         self::assertStringContainsString('name="APP_ENV" value="testing" force="true"', $phpunit);
-        self::assertStringContainsString('name="DB_CONNECTION" value="sqlite" force="true"', $phpunit);
-        self::assertStringContainsString('name="DB_DATABASE" value=":memory:" force="true"', $phpunit);
+        self::assertStringContainsString('name="CACHE_STORE" value="array" force="true"', $phpunit);
+        self::assertStringContainsString('name="DB_CONNECTION" value="sqlite"/>', $phpunit);
+        self::assertStringContainsString('name="DB_DATABASE" value=":memory:"/>', $phpunit);
+        self::assertStringNotContainsString('name="DB_CONNECTION" value="sqlite" force="true"', $phpunit);
+        self::assertStringNotContainsString('name="DB_DATABASE" value=":memory:" force="true"', $phpunit);
+
+        $guard = file_get_contents(dirname(__DIR__, 2).'/tests/MariaDb/MariaDbTestEnvironmentTest.php');
+        self::assertIsString($guard);
+        self::assertStringContainsString("assertSame('mysql', \$connection->getDriverName())", $guard);
+        self::assertStringContainsString("assertSame('pfarrplaner_mariadb_test', \$connection->getDatabaseName())", $guard);
     }
 
     /**

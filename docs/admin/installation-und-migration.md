@@ -458,17 +458,25 @@ Tests. `--filter` wird zusätzlich an PHPUnit weitergereicht und kann nach
 Testname oder regulärem Ausdruck auswählen, zum Beispiel:
 `./planer dev test tests/Feature/ExampleTest.php --filter=test_index_loads`.
 `./planer dev test` erzwingt SQLite im Speicher und verwendet einen isolierten
-Array-Cache. Dadurch schreibt PHPUnit keine Berechtigungs- oder Rollendaten in
-den gemeinsamen Redis-Cache der Entwicklungsumgebung; sonst könnten
-Testläufe die Spatie-Permission-IDs der lokalen Datenbank überschreiben und
-trotz gültiger Rollen unerwartete 403-Antworten auslösen.
+Array-Cache. `TestCommand` bereinigt zuvor namensbasiert alle in der
+Projekt-`.env` vorkommenden Schlüssel und übergibt `APP_ENV=testing`,
+`DB_CONNECTION=sqlite` und `DB_DATABASE=:memory:` anschließend explizit an
+den PHPUnit-Kindprozess; dadurch bleiben auch extern gesetzte
+Entwicklungsdatenbankwerte wirkungslos. So schreibt PHPUnit keine
+Berechtigungs- oder Rollendaten in den gemeinsamen Redis-Cache der
+Entwicklungsumgebung; sonst könnten Testläufe die Spatie-Permission-IDs der
+lokalen Datenbank überschreiben und trotz gültiger Rollen unerwartete
+403-Antworten auslösen.
 `./planer dev architecture:check` führt die Architekturtests mit derselben
 Isolation aus.
 `./planer dev test:mariadb` führt zusätzlich ausgewählte Featuretests in einer
 eigenen MariaDB-Testumgebung aus. Der Befehl verwendet einen separaten
 Compose-Projektnamen, feste Testzugangsdaten und den Datenbanknamen
 `pfarrplaner_mariadb_test`; er liest keine `.env`-Datei und entfernt alle
-Testcontainer und Volumes nach dem Lauf.
+Testcontainer und Volumes nach dem Lauf. Nur diese streng begrenzte
+MariaDB-Testumgebung erhält ihre Datenbankwerte an PHPUnit weiter; ein
+eigener Umgebungstest (`tests/MariaDb/MariaDbTestEnvironmentTest.php`)
+schlägt fehl, falls der Lauf fälschlich SQLite statt MariaDB verwendet.
 `./planer dev migration:test` prüft Migrationskonventionen und die vollständige
 Migrationskette auf einer frischen SQLite-Testdatenbank. Zusätzlich testet der
 Befehl das Upgrade vom letzten veröffentlichten Stand `v2026.22.4`: Die

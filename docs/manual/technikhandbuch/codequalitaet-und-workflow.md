@@ -263,25 +263,38 @@ Evaluationsentscheidungen zu PHPMD, jscpd und Rector stehen in der
 
 Der Pull-Request-Workflow `.github/workflows/quality.yml` startet die Prüfung
 in Docker. Die reguläre PHPUnit-Suite verwendet die vom `./planer dev test`
-gesetzte SQLite-In-Memory-Datenbank und den isolierten Array-Cache aus
-`phpunit.xml`. Die schützenden `<env>`-Einträge in `phpunit.xml` tragen
-`force="true"`, sodass sie auch geerbte Werte aus `.env` zuverlässig
-überschreiben. `TestCommand` entfernt vor dem PHPUnit-Kindprozess die aus
-der Projekt-`.env` geladenen Variablen, damit diese die erzwungene
-Testisolation nicht vererben; extern gesetzte Schlüssel wie `APP_KEY` und
-`DATABASE_KEY` bleiben erhalten. So schreibt ein Testlauf keine
-Berechtigungs- oder Rollendaten in den gemeinsamen Redis-Cache der
-Entwicklungsumgebung und kann die Permission-IDs der lokalen Datenbank nicht
-mit Testdaten überschreiben.
+gesetzte SQLite-In-Memory-Datenbank und den isolierten Array-Cache.
+`TestCommand::clearEnv()` liest die Schlüsselnamen der Projekt-`.env` und ruft
+`Env::getRepository()->clear()` namensbasiert für jeden Namen auf; dadurch
+können auch extern gesetzte Variablen mit denselben Namen (etwa `APP_ENV`,
+`DB_CONNECTION` oder `DB_DATABASE`) entfernt werden. `TestCommand` übergibt
+deshalb die Datenbankwerte anschließend explizit als Kindumgebung: im
+regulären `./planer dev test` immer `APP_ENV=testing`,
+`DB_CONNECTION=sqlite` und `DB_DATABASE=:memory:`. Die übrigen
+Isolationswerte (unter anderem `CACHE_STORE=array`) erzwingt `phpunit.xml`
+mit `force="true"`; `DB_CONNECTION` und `DB_DATABASE` stehen dort nur als
+nicht erzwungene Standardwerte, damit die isolierte MariaDB-Testumgebung ihre
+Werte durchsetzen kann. Nur wenn die aktuelle Umgebung exakt der streng
+geprüften MariaDB-Testumgebung entspricht (`APP_ENV=testing`,
+`DB_CONNECTION=mysql`, Host `mariadb`, Port `3306`, Datenbank
+`pfarrplaner_mariadb_test`, Benutzer `pfarrplaner_test`), reicht
+`TestCommand` diese Datenbankwerte an PHPUnit durch. So schreibt ein
+Testlauf keine Berechtigungs- oder Rollendaten in den gemeinsamen
+Redis-Cache der Entwicklungsumgebung und kann die Permission-IDs der lokalen
+Datenbank nicht mit Testdaten überschreiben.
 Zusätzlich führt
 `./planer dev test:mariadb` ausgewählte HTTP- und Berechtigungsfälle gegen
 eine temporäre MariaDB in einem eigenen Compose-Projekt aus. Der Guard erlaubt
 diese Verbindung nur mit `APP_ENV=testing`, Host `mariadb` und dem festen
 Testdatenbanknamen `pfarrplaner_mariadb_test`; die Umgebung liest keine
-`.env`-Datei und entfernt ihr eigenes Volume nach dem Lauf. Entwicklungs- und
-Produktionsdatenbanken sind nicht Teil des Testnetzwerks. Der kombinierte
-Befehl verändert keine Dateien. Formatierung ist bewusst ein separater,
-manueller Schritt; der Quality-Lauf prüft sie jedoch schreibgeschützt.
+`.env`-Datei und entfernt ihr eigenes Volume nach dem Lauf. Der Lauf startet
+zuerst `tests/MariaDb/MariaDbTestEnvironmentTest.php` und bricht ab, wenn der
+Treiber nicht `mysql` oder die Datenbank nicht `pfarrplaner_mariadb_test`
+ist; ein stilles Ausweichen auf SQLite ist damit ausgeschlossen.
+Entwicklungs- und Produktionsdatenbanken sind nicht Teil des Testnetzwerks.
+Der kombinierte Befehl verändert keine Dateien. Formatierung ist bewusst ein
+separater, manueller Schritt; der Quality-Lauf prüft sie jedoch
+schreibgeschützt.
 
 ## Merge-Regeln
 

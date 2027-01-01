@@ -174,6 +174,35 @@ class OrganizationArchitectureContractFeatureTest extends TestCase
     }
 
     /**
+     * Die Modulmetadaten enthalten Vue-Pfade, aber weder Controller/Routen/Aktionen noch Vue-Komponenten.
+     */
+    public function test_documented_organization_module_metadata_has_no_runtime_implementation(): void
+    {
+        self::assertNull(config('model_modules.organization.web_controller'));
+        self::assertNull(config('model_modules.organization.api_controller'));
+        self::assertSame([], config('model_modules.organization.actions'));
+        self::assertSame([], config('model_modules.organization.routes.web'));
+        self::assertSame([], config('model_modules.organization.routes.api'));
+        self::assertSame('Admin/Organization/Index', config('model_modules.organization.vue.index'));
+        self::assertSame('Admin/Organization/Editor', config('model_modules.organization.vue.editor'));
+
+        self::assertNull(config('model_modules.district.web_controller'));
+        self::assertNull(config('model_modules.district.api_controller'));
+        self::assertSame([], config('model_modules.district.actions'));
+        self::assertSame([], config('model_modules.district.routes.web'));
+        self::assertSame([], config('model_modules.district.routes.api'));
+        self::assertSame('Admin/District/Index', config('model_modules.district.vue.index'));
+        self::assertSame('Admin/District/Editor', config('model_modules.district.vue.editor'));
+
+        self::assertFalse(class_exists('App\\Http\\Controllers\\OrganizationController'));
+        self::assertFalse(class_exists('App\\Http\\Controllers\\Api\\OrganizationController'));
+        self::assertFalse(class_exists('App\\Http\\Controllers\\DistrictController'));
+        self::assertFalse(class_exists('App\\Http\\Controllers\\Api\\DistrictController'));
+        self::assertDirectoryDoesNotExist(resource_path('js/Pages/Admin/Organization'));
+        self::assertDirectoryDoesNotExist(resource_path('js/Pages/Admin/District'));
+    }
+
+    /**
      * Der Backfill bildet city_user derzeit pauschal auf member ab; die ADR benennt diesen Stand.
      */
     public function test_backfill_currently_maps_all_city_permissions_to_member(): void

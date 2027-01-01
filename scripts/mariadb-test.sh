@@ -67,8 +67,17 @@ for test_file in "${TEST_FILES[@]}"; do
   fi
 done
 
+MARIADB_ENVIRONMENT_TEST="tests/MariaDb/MariaDbTestEnvironmentTest.php"
+if [[ ! -f "$ROOT/src/$MARIADB_ENVIRONMENT_TEST" ]]; then
+  echo "PHPUnit-Umgebungsprüfung nicht gefunden: $MARIADB_ENVIRONMENT_TEST" >&2
+  exit 2
+fi
+
 "${COMPOSE[@]}" build app
 "${COMPOSE[@]}" up --detach --wait mariadb
+
+echo "MariaDB-Umgebungsprüfung: $MARIADB_ENVIRONMENT_TEST"
+"${COMPOSE[@]}" run --rm --no-deps app php artisan test "$MARIADB_ENVIRONMENT_TEST" --no-browser --no-js
 
 for test_file in "${TEST_FILES[@]}"; do
   echo "MariaDB-Featuretest: $test_file"
