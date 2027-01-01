@@ -76,4 +76,49 @@ class StoryDisplayServiceFeatureTest extends TestCase
         $response->assertOk();
         self::assertStringContainsString('Stories', (string) $response->getContent());
     }
+
+    public function test_active_story_uses_publication_snapshot_and_hides_failed_publication(): void
+    {
+        $now = CarbonImmutable::parse('2026-06-10 12:00:00', 'Europe/Berlin');
+        $service = Service::factory()->createOne([
+            'date' => CarbonImmutable::parse('2026-06-12 10:00:00', 'Europe/Berlin'),
+            'title' => 'Serientitel',
+        ]);
+        $config = AdConfig::factory()->createOne([
+            'service_id' => $service->id,
+            'slug' => 'story',
+            'offset' => 3,
+            'ad_text' => 'Konfigurationstext',
+        ]);
+        $delivered = Publication::query()->create([
+            'source_type' => 'ad_config',
+            'source_id' => (string) $config->id,
+            'channel' => 'story',
+            'status' => PublicationStatus::DELIVERED,
+            'payload' => [
+                'title' => 'Snapshot-Titel',
+                'body' => 'Snapshot-Text',
+                'metadata' => ['offset' => 3],
+            ],
+            'published_at' => $now,
+        ]);
+        $display = app(StoryDisplayService::class);
+        $stories = $display->activeStories($now);
+        self::assertCount(1, $stories);
+        $occurrence = $stories->first();
+        self::assertNotNull($occurrence);
+        self::assertSame('Snapshot-Text', $occurrence->getAdText('story'));
+        self::assertSame('Snapshot-Titel', $occurrence->getAdTitle('story'));
+        self::assertNotNull($occurrence->getAttribute('adStart'));
+
+        Publication::query()->create([
+            'source_type' => 'ad_config',
+            'source_id' => (string) $config->id,
+            'channel' => 'story',
+            'status' => PublicationStatus::FAILED,
+            'payload' => ['title' => 'Fehlgeschlagen', 'body' => 'Nicht anzeigen'],
+        ]);
+        self::assertSame(0, $display->activeStories($now)->count());
+        self::assertNotNull($delivered->fresh());
+    }
 }

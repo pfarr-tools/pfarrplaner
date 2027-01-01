@@ -35,6 +35,7 @@ use App\Contracts\AdConfig\DeletesAdConfigs;
 use App\Events\Models\AdConfig\DeletedAdConfig;
 use App\Models\Ads\AdConfig;
 use App\Models\People\User;
+use App\Publications\LegacyAdConfigBridge;
 use Illuminate\Support\Facades\Gate;
 
 /**
@@ -52,6 +53,7 @@ class DeleteAdConfig extends AbstractDeleteAction implements DeletesAdConfigs
     public function delete(User $user, AdConfig $adConfig): ?bool
     {
         Gate::forUser($user)->authorize('delete', $adConfig);
+        app(LegacyAdConfigBridge::class)->withdraw($adConfig);
         $result = $adConfig->delete();
         DeletedAdConfig::dispatch($user, $adConfig);
 

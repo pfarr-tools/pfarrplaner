@@ -13,10 +13,13 @@
 
 namespace Tests\Feature;
 
+use App\Actions\Service\DeleteService as DeleteServiceAction;
 use App\Models\Ads\AdChannel;
 use App\Models\People\User;
 use App\Models\Places\City;
+use App\Models\Publication;
 use App\Models\Service;
+use App\Publications\PublicationStatus;
 use App\Services\RoleService;
 use App\Services\ServicePublicationService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -61,5 +64,46 @@ class ServicePublicationServiceFeatureTest extends TestCase
             (string) $channel->slug => ['offset' => 1, 'ad_text' => 'Delegiert'],
         ]);
         self::assertSame('Delegiert', $service->AdConfigs()->where('slug', 'testkanal')->first()?->ad_text);
+        self::assertSame(0, Publication::query()->count());
+    }
+
+    public function test_supported_channel_creates_publication_and_withdraws_on_removal(): void
+    {
+        $user = User::factory()->create();
+        $user->assignRole(RoleService::ROLE_SUPER_ADMIN);
+        $city = City::factory()->create();
+        $service = Service::factory()->create(['city_id' => $city->id, 'title' => 'Gottesdienst']);
+        $publication = app(ServicePublicationService::class);
+
+        $publication->sync($service, $user, [
+            'story' => ['offset' => 2, 'ad_text' => 'Story-Hinweis'],
+        ]);
+        $created = Publication::query()->sole();
+        self::assertSame('ad_config', $created->source_type);
+        self::assertSame('story', $created->channel);
+        self::assertSame(PublicationStatus::PENDING, $created->status);
+        self::assertSame('Story-Hinweis', $created->payload['body'] ?? null);
+
+        $service->refresh();
+        $publication->sync($service, $user, [
+            'story' => ['offset' => 0, 'ad_text' => ''],
+        ]);
+        self::assertSame(PublicationStatus::WITHDRAWN, $created->fresh()?->status);
+    }
+
+    public function test_deleting_service_withdraws_publications(): void
+    {
+        $user = User::factory()->create();
+        $user->assignRole(RoleService::ROLE_SUPER_ADMIN);
+        $city = City::factory()->create();
+        $service = Service::factory()->create(['city_id' => $city->id]);
+        app(ServicePublicationService::class)->sync($service, $user, [
+            'story' => ['offset' => 2, 'ad_text' => 'Story-Hinweis'],
+        ]);
+        $created = Publication::query()->sole();
+
+        app(DeleteServiceAction::class)->delete($user, $service->refresh());
+
+        self::assertSame(PublicationStatus::WITHDRAWN, $created->fresh()?->status);
     }
 }

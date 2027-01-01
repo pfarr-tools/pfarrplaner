@@ -17,6 +17,7 @@ use App\Actions\Concerns\RunsInTransaction;
 use App\Events\ServiceBeforeDelete;
 use App\Models\People\User;
 use App\Models\Service;
+use App\Publications\LegacyAdConfigBridge;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\Gate;
 
@@ -36,6 +37,7 @@ class DeleteService
     {
         Gate::forUser($actor)->authorize('delete', $service);
         event(new ServiceBeforeDelete($service));
+        app(LegacyAdConfigBridge::class)->withdrawForService($service);
         $this->transaction(static fn (): ?bool => $service->delete());
     }
 }

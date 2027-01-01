@@ -38,6 +38,7 @@ class PublicationServiceFeatureTest extends TestCase
         parent::setUp();
         FakePublicationAdapter::$delivered = 0;
         FakePublicationAdapter::$withdrawn = [];
+        FakePublicationAdapter::$failWithdraw = false;
         config(['publications.adapters.story' => FakePublicationAdapter::class]);
     }
 
@@ -86,9 +87,90 @@ class PublicationServiceFeatureTest extends TestCase
         } catch (RuntimeException) {
             $fresh = $broken->fresh();
             self::assertNotNull($fresh);
-            self::assertSame(PublicationStatus::PENDING, $fresh->status);
+            self::assertSame(PublicationStatus::FAILED, $fresh->status);
+            self::assertNotNull($fresh->last_error);
+
+            config(['publications.adapters.missing' => FakePublicationAdapter::class]);
+            $retried = $service->retry($fresh);
+            self::assertSame(PublicationStatus::PENDING, $retried->status);
+            self::assertNull($retried->last_error);
+            $pending = OutboxMessage::query()
+                ->where('status', OutboxMessage::STATUS_PENDING)
+                ->orderByDesc('id')
+                ->first();
+            self::assertNotNull($pending);
+            app(OutboxService::class)->process($pending->id);
+            self::assertSame(PublicationStatus::DELIVERED, $retried->fresh()?->status);
+        }
+
+        $pendingPublication = $service->publish(
+            new PublicationPayload('service', '3', 'story', 'Titel', 'Text'),
+        );
+        $withdrawnPending = $service->withdraw($pendingPublication);
+        self::assertSame(PublicationStatus::WITHDRAWN, $withdrawnPending->status);
+        self::assertNull($withdrawnPending->external_id);
+    }
+
+    public function test_failed_withdraw_keeps_delivered_status_and_records_error(): void
+    {
+        $service = app(PublicationService::class);
+        $publication = $service->publish(
+            new PublicationPayload('service', '4', 'story', 'Titel', 'Text'),
+        );
+        $service->deliver($publication->id);
+        FakePublicationAdapter::$failWithdraw = true;
+        try {
+            $service->withdraw($publication);
+            self::fail('Fehlgeschlagene Rücknahme wurde nicht gemeldet.');
+        } catch (RuntimeException) {
+            $fresh = $publication->fresh();
+            self::assertNotNull($fresh);
+            self::assertSame(PublicationStatus::DELIVERED, $fresh->status);
             self::assertNotNull($fresh->last_error);
         }
+    }
+
+    public function test_release_guard_sanitizes_structured_metadata(): void
+    {
+        $service = app(PublicationService::class);
+        $publication = $service->publish(new PublicationPayload(
+            sourceType: 'service',
+            sourceId: '5',
+            channel: 'story',
+            title: 'Titel',
+            body: 'Text',
+            target: ['city_id' => 7, 'contact_email' => 'intern@example.test'],
+            metadata: [
+                'service_id' => 5,
+                'internal_remarks' => 'Nur intern',
+                'participants' => ['Anna'],
+                'nested' => ['phone' => '12345', 'safe' => 'ok'],
+            ],
+        ));
+        self::assertSame(['city_id' => 7], $publication->payload['target'] ?? null);
+        self::assertSame(
+            ['service_id' => 5, 'nested' => ['safe' => 'ok']],
+            $publication->payload['metadata'] ?? null,
+        );
+    }
+
+    public function test_retry_failed_requeues_all_failed_publications(): void
+    {
+        $service = app(PublicationService::class);
+        $failed = $service->publish(new PublicationPayload('service', '6', 'missing', 'Titel', 'Text'));
+        try {
+            $service->deliver($failed->id);
+            self::fail('Fehlender Adapter wurde nicht als Fehler gemeldet.');
+        } catch (RuntimeException) {
+            self::assertSame(PublicationStatus::FAILED, $failed->fresh()?->status);
+        }
+        config(['publications.adapters.missing' => FakePublicationAdapter::class]);
+
+        self::assertSame(1, $service->retryFailed());
+
+        $failed->refresh();
+        self::assertSame(PublicationStatus::PENDING, $failed->status);
+        self::assertNull($failed->last_error);
     }
 }
 
@@ -98,6 +180,8 @@ class PublicationServiceFeatureTest extends TestCase
 class FakePublicationAdapter implements PublicationAdapter
 {
     public static int $delivered = 0;
+
+    public static bool $failWithdraw = false;
 
     /** @var list<string> */
     public static array $withdrawn = [];
@@ -117,6 +201,9 @@ class FakePublicationAdapter implements PublicationAdapter
      */
     public function withdraw(Publication $publication): void
     {
+        if (self::$failWithdraw) {
+            throw new RuntimeException('Rücknahme fehlgeschlagen.');
+        }
         self::$withdrawn[] = $publication->uuid;
     }
 }

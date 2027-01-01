@@ -153,4 +153,12 @@ class Occurence extends Model
     {
         return app(AdScheduleService::class)->textFor($this, $adChannelKey, $defaultTo);
     }
+
+    /**
+     * Liefert den Anzeigetitel einer Werbung für einen Kanal.
+     */
+    public function getAdTitle(string $adChannelKey): string
+    {
+        return app(AdScheduleService::class)->titleFor($this, $adChannelKey);
+    }
 }

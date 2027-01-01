@@ -778,20 +778,32 @@ Konfliktfälle ab.
 ## Publikationsschicht
 
 `App\Publications\PublicationService` trennt Freigabe, persistierten Status
-(`pending`, `delivered`, `failed`, `withdrawn`), Deduplizierung und Rücknahme
-von der Zustellung. Zustellungen laufen idempotent über die bestehende Outbox
-und konfigurierte `PublicationAdapter` (`config/publications.php`).
+(`pending`, `delivered`, `failed`, `withdrawn`), Deduplizierung, Rücknahme und
+erneute Zustellung von der Auslieferung. `PublicationReleaseGuard` prüft die
+Freigabe über die bestehende `AdConfigPolicy`, validiert Quelle und Kanal und
+entfernt sensible Schlüssel aus Ziel- und Metadaten. Fehler markieren eine
+Publikation als `failed` mit Fehlerursache; die Outbox wiederholt mit Backoff,
+und `PublicationService::retry`/`retryFailed` planen fehlgeschlagene
+Publikationen erneut ein. Zustellungen laufen idempotent über die bestehende
+Outbox und konfigurierte `PublicationAdapter` (`config/publications.php`).
 `LegacyAdConfigBridge` überführt bestehende `AdConfig`-Einträge in
-datensparsame `PublicationPayload`-Snapshots (ohne interne Bemerkungen oder
-Teilnehmerdaten), dedupliziert nach Konfigurationsstand und unterstützt die
-Rücknahme ganzer Konfigurationen. Die Story-Anzeige nutzt `StoryDisplayService`,
-der aktive Vorkommen über `RecurrenceService` statt über direkte
-`Occurence`-Abfragen ermittelt und zurückgenommene Publikationen ausblendet.
-Für die bestehenden Kanäle sind konkrete Adapter (`StoryPublicationAdapter`
-und `CommuniAppPublicationAdapter`) konfiguriert; der CommuniApp-Adapter nutzt
-die bestehende Integration und unterstützt Zustellung und Rücknahme über die
-Outbox. Bestehende `AdConfig`/`AdChannel`-Felder und synchrone
-Integrationspfade bleiben in der Übergangsphase kompatibel.
+datensparsame `PublicationPayload`-Snapshots (ohne interne Bemerkungen,
+Teilnehmer- oder Kasualiennamen), dedupliziert nach Konfigurationsstand und
+Payload und nimmt überholte Publikationen vor der neuen Zustellung zurück.
+Anlegen, Ändern und Löschen von `AdConfig`, `UpdateService` und
+`DeleteService` halten die Snapshots über den `LegacyAdConfigBridge` aktuell
+beziehungsweise nehmen zugehörige Publikationen zurück. Die Story-Anzeige nutzt
+`StoryDisplayService`, der aktive Vorkommen über `RecurrenceService` statt über
+direkte `Occurence`-Abfragen ermittelt, Anzeigetext/-titel und Vorlauf aus dem
+aktiven Publikations-Snapshot liest und zurückgenommene oder fehlgeschlagene
+Publikationen ausblendet. Für die bestehenden Kanäle sind konkrete Adapter
+(`StoryPublicationAdapter` und `CommuniAppPublicationAdapter`) konfiguriert;
+der CommuniApp-Adapter nutzt die bestehende Integration und unterstützt
+Zustellung und Rücknahme über die Outbox. KonfiApp, YouTube und
+MailNotifications bleiben als eigenständige Integrationspfade erhalten;
+interne Legacy-Kanäle (`bekanntgaben`, `newsletter`, `ppt`) werden weiterhin
+synchron gerendert. Bestehende `AdConfig`/`AdChannel`-Felder bleiben in der
+Übergangsphase kompatibel.
 
 ## Dokumentenpipeline
 

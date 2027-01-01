@@ -36,6 +36,8 @@ use App\Contracts\AdConfig\UpdatesAdConfigs;
 use App\Events\Models\AdConfig\UpdatedAdConfig;
 use App\Models\Ads\AdConfig;
 use App\Models\People\User;
+use App\Models\Service;
+use App\Publications\LegacyAdConfigBridge;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
 
@@ -59,6 +61,15 @@ class UpdateAdConfig extends AbstractUpdateAction implements UpdatesAdConfigs
         $input = Validator::make($input, app(ModuleRegistry::class)->validationRulesFor(AdConfig::class))->validateWithBag('updateAdConfig');
         $adConfig->update($input);
         UpdatedAdConfig::dispatch($user, $adConfig);
+        $bridge = app(LegacyAdConfigBridge::class);
+        if ($bridge->supports($adConfig)) {
+            $service = $adConfig->service;
+            if ($service instanceof Service) {
+                $bridge->publish($adConfig, $service, $user);
+            }
+        } else {
+            $bridge->withdraw($adConfig);
+        }
 
         return $adConfig;
     }

@@ -17,6 +17,7 @@ use App\Architecture\ModuleRegistry;
 use App\Models\Ads\AdConfig;
 use App\Models\People\User;
 use App\Models\Service;
+use App\Publications\LegacyAdConfigBridge;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 use LogicException;
@@ -56,15 +57,17 @@ class ServicePublicationService
      */
     public function sync(Service $service, User $user, array $adConfigs): void
     {
-        foreach ($service->AdConfigs as $adConfig) {
-            $deleter = app(app(ModuleRegistry::class)->requireContractFor(AdConfig::class, 'delete'));
-            $this->invoke($deleter, 'delete', $user, $adConfig);
-        }
         /** @var array{ad_configs?: array<int|string, array{offset?: int|null, ad_text?: string|null}>} $data */
         $data = validator(['ad_configs' => $adConfigs], [
             'ad_configs.*.offset' => 'nullable|int|min:0',
             'ad_configs.*.ad_text' => 'nullable|string',
         ])->validate();
+        foreach ($service->adConfigs()->get() as $adConfig) {
+            if ($adConfig instanceof AdConfig) {
+                $deleter = app(app(ModuleRegistry::class)->requireContractFor(AdConfig::class, 'delete'));
+                $this->invoke($deleter, 'delete', $user, $adConfig);
+            }
+        }
         $validated = $data['ad_configs'] ?? [];
         foreach (($service->city?->getActiveAdChannels() ?? []) as $key => $channel) {
             if (isset($validated[$key])) {
@@ -80,6 +83,22 @@ class ServicePublicationService
                 }
             }
         }
+    }
+
+    /**
+     * Aktualisiert die Publikations-Snapshots aller unterstützten Werbeeinstellungen eines Gottesdiensts.
+     */
+    public function refreshForService(Service $service, ?User $actor = null): int
+    {
+        return count(app(LegacyAdConfigBridge::class)->publishForService($service, $actor));
+    }
+
+    /**
+     * Nimmt alle Publikationen der Werbeeinstellungen eines Gottesdiensts zurück.
+     */
+    public function withdrawForService(Service $service): int
+    {
+        return app(LegacyAdConfigBridge::class)->withdrawForService($service);
     }
 
     /**

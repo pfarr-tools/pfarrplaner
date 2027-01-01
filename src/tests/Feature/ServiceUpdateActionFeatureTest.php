@@ -17,8 +17,11 @@ use App\Actions\Service\UpdateService as UpdateServiceAction;
 use App\Actions\Service\UpdateServiceData;
 use App\Models\People\User;
 use App\Models\Places\City;
+use App\Models\Publication;
 use App\Models\Service;
 use App\Models\Tag;
+use App\Publications\PublicationStatus;
+use App\Services\ServicePublicationService;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
@@ -129,5 +132,31 @@ class ServiceUpdateActionFeatureTest extends TestCase
             $apiService->tags()->pluck('tags.id')->all(),
         );
         self::assertNotSame('', $webService->slug);
+    }
+
+    public function test_service_update_refreshes_publication_snapshot(): void
+    {
+        $service = Service::factory()->createOne(['city_id' => $this->city->id, 'title' => 'Alter Titel']);
+        app(ServicePublicationService::class)->sync($service, $this->user, [
+            'story' => ['offset' => 1, 'ad_text' => ''],
+        ]);
+        $first = Publication::query()->sole();
+        self::assertSame('Alter Titel', $first->payload['title'] ?? null);
+
+        app(UpdateServiceAction::class)->update(
+            $this->user,
+            $service->refresh(),
+            UpdateServiceData::fromArray(['title' => 'Neuer Titel']),
+        );
+
+        $publications = Publication::query()->orderBy('id')->get();
+        self::assertCount(2, $publications);
+        $old = $publications->first();
+        $new = $publications->last();
+        self::assertNotNull($old);
+        self::assertNotNull($new);
+        self::assertSame(PublicationStatus::WITHDRAWN, $old->status);
+        self::assertSame(PublicationStatus::PENDING, $new->status);
+        self::assertSame('Neuer Titel', $new->payload['title'] ?? null);
     }
 }

@@ -97,6 +97,10 @@ class AdScheduleService
      */
     public function textFor(Occurence $occurence, string $adChannelKey, string $defaultTo = ''): string
     {
+        $publicationText = $occurence->getAttribute('adPublicationText');
+        if (is_string($publicationText) && $publicationText !== '') {
+            return $publicationText;
+        }
         $adConfig = $this->configFor($occurence, $adChannelKey);
         $adText = $adConfig !== null && is_string($adConfig->ad_text) ? $adConfig->ad_text : '';
 
@@ -108,5 +112,19 @@ class AdScheduleService
                 : (string) $service->descriptionText());
 
         return $adText !== '' ? $adText : ($defaultTo !== '' ? $defaultTo : $serviceText);
+    }
+
+    /**
+     * Liefert den Anzeigetitel aus dem Publikations-Snapshot oder dem Gottesdienst.
+     */
+    public function titleFor(Occurence $occurence, string $adChannelKey): string
+    {
+        $publicationTitle = $occurence->getAttribute('adPublicationTitle');
+        if (is_string($publicationTitle) && $publicationTitle !== '') {
+            return $publicationTitle;
+        }
+        $service = $occurence->service;
+
+        return $service === null ? '' : (string) $service->titleText(false, true);
     }
 }

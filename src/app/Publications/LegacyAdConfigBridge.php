@@ -34,15 +34,26 @@ class LegacyAdConfigBridge
     ) {}
 
     /**
+     * Prüft, ob für die Konfiguration ein Delivery-Adapter konfiguriert ist.
+     */
+    public function supports(AdConfig $config): bool
+    {
+        return $this->publications->supports($this->channel($config));
+    }
+
+    /**
      * Erzeugt eine datensparsame Nutzlast aus AdConfig und Gottesdienst.
+     *
+     * Der Titel wird ohne Kasualien-Namen gebildet, damit Trauungs-, Trauer-
+     * und Taufdaten nicht in einen externen Publikations-Snapshot gelangen.
      */
     public function payload(AdConfig $config, Service $service): PublicationPayload
     {
-        $title = $this->presentation->titleText($service, false, false);
+        $title = $this->presentation->titleText($service, false, true);
         $body = is_string($config->ad_text) && $config->ad_text !== ''
             ? $config->ad_text
             : $this->presentation->descriptionText($service, ['baptism', 'eucharist']);
-        $channel = is_string($config->slug) && $config->slug !== '' ? $config->slug : 'general';
+        $channel = $this->channel($config);
 
         return new PublicationPayload(
             sourceType: 'ad_config',
@@ -52,7 +63,7 @@ class LegacyAdConfigBridge
             body: $body,
             target: [
                 'city_id' => $service->city_id,
-                'type' => 'story',
+                'type' => $channel === 'communiapp' ? 'event' : 'story',
             ],
             metadata: [
                 'service_id' => $service->getKey(),
@@ -66,25 +77,27 @@ class LegacyAdConfigBridge
 
     /**
      * Publiziert eine AdConfig idempotent über die entkoppelte Publikationsschicht.
+     *
+     * Frühere aktive Publikationen derselben Konfiguration und desselben Kanals
+     * werden vor der neuen Zustellung zurückgenommen, damit keine veralteten
+     * oder doppelten externen Einträge verbleiben.
      */
     public function publish(AdConfig $config, Service $service, ?User $actor = null): Publication
     {
         $payload = $this->payload($config, $service);
-        $configUpdatedAt = $config->updated_at?->toIso8601String() ?? '';
-        $key = hash('sha256', implode('|', [
-            'ad_config',
-            $this->identifier($config->getKey()),
-            $configUpdatedAt,
-            $payload->channel,
-            $payload->title,
-            $payload->body,
-        ]));
+        $key = $this->deduplicationKey($config, $payload);
+        $existing = Publication::query()->where('deduplication_key', $key)->first();
+        if (! $existing instanceof Publication || $existing->status === PublicationStatus::WITHDRAWN) {
+            $this->withdrawSuperseded($config, $key);
+        }
+        $publication = $this->publications->publish($payload, $actor, $key);
+        $this->withdrawSuperseded($config, $key, $publication->id);
 
-        return $this->publications->publish($payload, $actor, $key);
+        return $publication;
     }
 
     /**
-     * Publiziert alle Werbeeinstellungen eines Gottesdiensts.
+     * Publiziert alle unterstützten Werbeeinstellungen eines Gottesdiensts.
      *
      * @return list<Publication>
      */
@@ -92,7 +105,7 @@ class LegacyAdConfigBridge
     {
         $publications = [];
         foreach ($service->adConfigs()->get() as $config) {
-            if ($config instanceof AdConfig) {
+            if ($config instanceof AdConfig && $this->supports($config)) {
                 $publications[] = $this->publish($config, $service, $actor);
             }
         }
@@ -118,6 +131,64 @@ class LegacyAdConfigBridge
         }
 
         return $count;
+    }
+
+    /**
+     * Nimmt alle Publikationen der Werbeeinstellungen eines Gottesdiensts zurück.
+     */
+    public function withdrawForService(Service $service): int
+    {
+        $count = 0;
+        foreach ($service->adConfigs()->withTrashed()->get() as $config) {
+            if ($config instanceof AdConfig) {
+                $count += $this->withdraw($config);
+            }
+        }
+
+        return $count;
+    }
+
+    /**
+     * Nimmt ältere aktive Publikationen derselben Quelle zurück.
+     */
+    private function withdrawSuperseded(AdConfig $config, string $currentKey, ?int $exceptId = null): void
+    {
+        $query = Publication::query()
+            ->where('source_type', 'ad_config')
+            ->where('source_id', $this->identifier($config->getKey()))
+            ->where('deduplication_key', '!=', $currentKey)
+            ->where('status', '!=', PublicationStatus::WITHDRAWN);
+        if ($exceptId !== null) {
+            $query->whereKeyNot($exceptId);
+        }
+        foreach ($query->get() as $publication) {
+            if ($publication instanceof Publication) {
+                $this->publications->withdraw($publication);
+            }
+        }
+    }
+
+    /**
+     * Bildet einen aus Konfigurationsstand und komplettem Payload gebildeten Schlüssel.
+     */
+    private function deduplicationKey(AdConfig $config, PublicationPayload $payload): string
+    {
+        $payloadJson = json_encode($payload->toArray(), JSON_THROW_ON_ERROR);
+
+        return hash('sha256', implode('|', [
+            'ad_config',
+            $this->identifier($config->getKey()),
+            $config->updated_at?->toIso8601String() ?? '',
+            $payloadJson,
+        ]));
+    }
+
+    /**
+     * Liefert den normalisierten Kanal-Slug einer Konfiguration.
+     */
+    private function channel(AdConfig $config): string
+    {
+        return is_string($config->slug) && $config->slug !== '' ? $config->slug : 'general';
     }
 
     /**

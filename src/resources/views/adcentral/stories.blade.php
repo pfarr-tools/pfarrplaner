@@ -142,9 +142,9 @@
             @foreach ($events as $event)
                 <section class="story" data-index="{{ $index++ }}">
                     <img class="story__img"
-                        alt="Bild zum Gottesdienst {{ $event->service->titleText(false) }}"
+                        alt="Bild zum Gottesdienst {{ $event->getAdTitle('story') }}"
                         src="{{ $event->service->getImageCutUrl('story') }}"
-                        data-title="{{ $event->service->titleText(false) }}"
+                        data-title="{{ $event->getAdTitle('story') }}"
                         data-description="{{ $event->service->descriptionText() }}"
                         data-start="{{ $event->adStart->isoFormat('dddd, D. MMMM') }}"
                         data-info="{{ $event->start->setTimeZone('Europe/Berlin')->isoFormat('dddd, D. MMMM') }}, {{ $event->service->timeText() }}, {{ $event->service->locationTextWithCity }}"

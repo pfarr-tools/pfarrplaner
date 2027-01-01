@@ -37,6 +37,7 @@ use App\Events\Models\AdConfig\CreatedAdConfig;
 use App\Models\Ads\AdConfig;
 use App\Models\People\User;
 use App\Models\Service;
+use App\Publications\LegacyAdConfigBridge;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
 
@@ -61,6 +62,10 @@ class CreateAdConfig extends AbstractCreateAction implements CreatesAdConfigs
         $input = Validator::make($input, app(ModuleRegistry::class)->validationRulesFor(AdConfig::class))->validateWithBag('createAdConfig');
         $adConfig = AdConfig::create($input);
         CreatedAdConfig::dispatch($user, $adConfig);
+        $bridge = app(LegacyAdConfigBridge::class);
+        if ($bridge->supports($adConfig)) {
+            $bridge->publish($adConfig, $service, $user);
+        }
 
         return $adConfig;
     }

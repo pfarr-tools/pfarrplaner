@@ -20,6 +20,7 @@ use App\Models\Leave\Poolmaster;
 use App\Models\People\User;
 use App\Models\Service;
 use App\Models\ServiceGroup;
+use App\Publications\LegacyAdConfigBridge;
 use Closure;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
@@ -71,6 +72,7 @@ class UpdateService
             }
 
             $service->save();
+            app(LegacyAdConfigBridge::class)->publishForService($service, $actor);
 
             $changed = $service->isChanged();
             if ($changed) {
