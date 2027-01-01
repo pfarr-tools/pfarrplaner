@@ -25,9 +25,14 @@ iCalendar-Abläufe gegen die isolierte Testumgebung aus:
 ./planer dev test tests/Feature/RecurrenceExceptionApiFeatureTest.php --no-js --no-browser
 ./planer dev test tests/Feature/RecurrenceMaterializationFeatureTest.php --no-js --no-browser
 ./planer dev test tests/Feature/RecurrenceKeyMigrationFeatureTest.php --no-js --no-browser
-./planer dev test tests/Feature/OccurrenceMaterializationConcurrencyFeatureTest.php --no-js --no-browser
+./planer dev test:mariadb tests/Feature/OccurrenceMaterializationConcurrencyFeatureTest.php
 ./planer dev test tests/Feature/RecurrenceServiceFeatureTest.php --no-js --no-browser
 ```
+
+Der Konkurrenztest `OccurrenceMaterializationConcurrencyFeatureTest` benötigt
+MariaDB und wird daher über `./planer dev test:mariadb` ausgeführt; im
+regulären SQLite-Lauf (`./planer dev test`) wird er übersprungen. Er ist
+Bestandteil des Standardlaufs von `./planer dev test:mariadb`.
 
 Die automatisierten Tests decken folgende Protokollschritte ab:
 
