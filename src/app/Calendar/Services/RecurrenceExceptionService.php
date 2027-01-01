@@ -13,6 +13,7 @@
 
 namespace App\Calendar\Services;
 
+use App\Models\Calendar\Occurence;
 use App\Models\Calendar\ServiceRecurrenceException;
 use App\Models\Service;
 use Carbon\CarbonImmutable;
@@ -35,17 +36,84 @@ class RecurrenceExceptionService
         $startUtc = CarbonImmutable::instance($startsAt)->utc();
         $endUtc = $endsAt !== null ? CarbonImmutable::instance($endsAt)->utc() : null;
 
-        return ServiceRecurrenceException::query()->firstOrCreate(
+        return ServiceRecurrenceException::query()->updateOrCreate(
             [
                 'service_id' => $service->getKey(),
                 'original_starts_at' => $startUtc,
-                'kind' => ServiceRecurrenceException::KIND_CANCEL,
             ],
             [
+                'kind' => ServiceRecurrenceException::KIND_CANCEL,
                 'original_ends_at' => $endUtc,
+                'starts_at' => null,
+                'ends_at' => null,
+                'overrides' => null,
                 'note' => $note,
             ],
         );
+    }
+
+    /**
+     * Sagt ein materialisiertes Vorkommen dauerhaft ab.
+     *
+     * Bei verschobenen oder überschriebenen Vorkommen wird die ursprüngliche
+     * Recurrence-ID aus dem stabilen Serienschlüssel verwendet. Handelt es sich
+     * um einen Zusatztermin, wird die zugrunde liegende Ausnahme entfernt.
+     */
+    public function cancelMaterializedOccurrence(
+        Service $service,
+        Occurence $occurence,
+    ): ?ServiceRecurrenceException {
+        $serviceId = $service->getKey();
+        $occurenceServiceId = $occurence->service_id;
+        if (! is_int($serviceId) && ! is_string($serviceId)) {
+            return null;
+        }
+        if (! is_int($occurenceServiceId) && ! is_string($occurenceServiceId)) {
+            return null;
+        }
+        if ((string) $serviceId !== (string) $occurenceServiceId) {
+            return null;
+        }
+        $key = $occurence->getAttribute('recurrence_key');
+        if (is_string($key) && str_starts_with($key, 'add-')) {
+            $exceptionId = substr($key, 4);
+            $addition = ServiceRecurrenceException::query()
+                ->where('service_id', $serviceId)
+                ->where('kind', ServiceRecurrenceException::KIND_ADD)
+                ->whereKey($exceptionId)
+                ->first();
+            $addition?->delete();
+
+            return $addition;
+        }
+        $originalStart = $this->originalStartFromKey($key) ?? $occurence->start;
+        if (! $originalStart instanceof CarbonInterface) {
+            return null;
+        }
+        $end = $occurence->getAttribute('end');
+
+        return $this->cancelOccurrence(
+            $service,
+            $originalStart,
+            $end instanceof CarbonInterface ? $end : null,
+        );
+    }
+
+    /**
+     * Leitet den Ursprungszeitpunkt aus einem lokalen Recurrence-Schlüssel ab.
+     */
+    private function originalStartFromKey(mixed $key): ?CarbonImmutable
+    {
+        if (! is_string($key) || preg_match('/^(\d{8})T(\d{6})$/', $key, $matches) !== 1) {
+            return null;
+        }
+        $parsed = CarbonImmutable::createFromFormat(
+            '!Ymd\THis',
+            $matches[1].'T'.$matches[2],
+            'Europe/Berlin',
+        );
+
+        return $parsed instanceof CarbonImmutable ? $parsed->utc() : null;
     }
 
     /**

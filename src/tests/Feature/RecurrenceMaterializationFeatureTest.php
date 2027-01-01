@@ -17,6 +17,7 @@ use App\Calendar\Services\RecurrenceExceptionService;
 use App\Models\Calendar\CalendarHolidayCoverage;
 use App\Models\Calendar\Occurence;
 use App\Models\Calendar\SchoolHolidayPeriod;
+use App\Models\Calendar\ServiceRecurrenceException;
 use App\Models\Service;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -90,5 +91,119 @@ class RecurrenceMaterializationFeatureTest extends TestCase
 
         self::assertSame(3, Occurence::query()->where('service_id', $series->id)->count());
         self::assertSame(1, Occurence::query()->where('service_id', $single->id)->count());
+    }
+
+    /**
+     * Prüft, dass unveränderte Geschwistervorkommen bei Ausnahmeänderungen ihre IDs behalten.
+     */
+    public function test_sync_preserves_ids_of_unchanged_siblings_across_exception_changes(): void
+    {
+        CarbonImmutable::setTestNow(CarbonImmutable::parse('2026-06-01 12:00:00', 'Europe/Berlin'));
+        try {
+            $service = Service::factory()->createOne([
+                'date' => CarbonImmutable::parse('2026-06-07 10:00:00', 'Europe/Berlin')->utc(),
+                'rrule' => 'FREQ=WEEKLY;COUNT=4',
+            ]);
+            $serviceId = $service->getKey();
+            self::assertIsInt($serviceId);
+            $initial = $this->occurrencesByRecurrenceKey($serviceId);
+            self::assertCount(4, $initial);
+            $ids = [];
+            foreach ($initial as $key => $row) {
+                $ids[$key] = $this->occurrenceId($row);
+            }
+            $exceptions = app(RecurrenceExceptionService::class);
+            $exceptions->cancelOccurrence(
+                $service,
+                CarbonImmutable::parse('2026-06-14 10:00:00', 'Europe/Berlin')->utc(),
+            );
+            $afterCancel = $this->occurrencesByRecurrenceKey($serviceId);
+            self::assertCount(3, $afterCancel);
+            self::assertArrayNotHasKey('20260614T100000', $afterCancel);
+            self::assertSame($ids['20260607T100000'], $this->occurrenceId($afterCancel['20260607T100000']));
+            self::assertSame($ids['20260621T100000'], $this->occurrenceId($afterCancel['20260621T100000']));
+            self::assertSame($ids['20260628T100000'], $this->occurrenceId($afterCancel['20260628T100000']));
+
+            $exceptions->moveOccurrence(
+                $service,
+                CarbonImmutable::parse('2026-06-21 10:00:00', 'Europe/Berlin')->utc(),
+                CarbonImmutable::parse('2026-06-22 15:00:00', 'Europe/Berlin')->utc(),
+                CarbonImmutable::parse('2026-06-22 16:00:00', 'Europe/Berlin')->utc(),
+            );
+            $afterMove = $this->occurrencesByRecurrenceKey($serviceId);
+            self::assertCount(3, $afterMove);
+            self::assertSame($ids['20260621T100000'], $this->occurrenceId($afterMove['20260621T100000']));
+            self::assertSame('2026-06-22 13:00:00', $afterMove['20260621T100000']->start?->utc()->format('Y-m-d H:i:s'));
+            self::assertSame($ids['20260607T100000'], $this->occurrenceId($afterMove['20260607T100000']));
+            self::assertSame($ids['20260628T100000'], $this->occurrenceId($afterMove['20260628T100000']));
+
+            $exceptions->moveOccurrence(
+                $service,
+                CarbonImmutable::parse('2026-06-21 10:00:00', 'Europe/Berlin')->utc(),
+                CarbonImmutable::parse('2026-06-23 15:00:00', 'Europe/Berlin')->utc(),
+                CarbonImmutable::parse('2026-06-23 16:00:00', 'Europe/Berlin')->utc(),
+            );
+            $afterMoveUpdate = $this->occurrencesByRecurrenceKey($serviceId);
+            self::assertSame($ids['20260621T100000'], $this->occurrenceId($afterMoveUpdate['20260621T100000']));
+            self::assertSame($ids['20260607T100000'], $this->occurrenceId($afterMoveUpdate['20260607T100000']));
+            self::assertSame($ids['20260628T100000'], $this->occurrenceId($afterMoveUpdate['20260628T100000']));
+
+            $addition = $exceptions->addOccurrence(
+                $service,
+                CarbonImmutable::parse('2026-06-30 18:00:00', 'Europe/Berlin')->utc(),
+                CarbonImmutable::parse('2026-06-30 19:00:00', 'Europe/Berlin')->utc(),
+            );
+            $additionKey = 'add-'.$addition->id;
+            $afterAdd = $this->occurrencesByRecurrenceKey($serviceId);
+            self::assertArrayHasKey($additionKey, $afterAdd);
+            self::assertSame($ids['20260607T100000'], $this->occurrenceId($afterAdd['20260607T100000']));
+            self::assertSame($ids['20260621T100000'], $this->occurrenceId($afterAdd['20260621T100000']));
+            self::assertSame($ids['20260628T100000'], $this->occurrenceId($afterAdd['20260628T100000']));
+            $addition->delete();
+            $afterDeleteAddition = $this->occurrencesByRecurrenceKey($serviceId);
+            self::assertArrayNotHasKey($additionKey, $afterDeleteAddition);
+            self::assertSame($ids['20260607T100000'], $this->occurrenceId($afterDeleteAddition['20260607T100000']));
+
+            $move = ServiceRecurrenceException::query()
+                ->where('service_id', $serviceId)
+                ->where('kind', ServiceRecurrenceException::KIND_MOVE)
+                ->firstOrFail();
+            $move->delete();
+            $afterDeleteMove = $this->occurrencesByRecurrenceKey($serviceId);
+            self::assertSame($ids['20260621T100000'], $this->occurrenceId($afterDeleteMove['20260621T100000']));
+            self::assertSame('2026-06-21 08:00:00', $afterDeleteMove['20260621T100000']->start?->utc()->format('Y-m-d H:i:s'));
+            self::assertSame($ids['20260607T100000'], $this->occurrenceId($afterDeleteMove['20260607T100000']));
+            self::assertSame($ids['20260628T100000'], $this->occurrenceId($afterDeleteMove['20260628T100000']));
+        } finally {
+            CarbonImmutable::setTestNow();
+        }
+    }
+
+    /**
+     * Lädt materialisierte Vorkommen nach ihrer stabilen Recurrence-ID.
+     *
+     * @return array<string, Occurence>
+     */
+    private function occurrencesByRecurrenceKey(int $serviceId): array
+    {
+        $rows = [];
+        foreach (Occurence::query()->where('service_id', $serviceId)->get() as $row) {
+            $key = $row->getAttribute('recurrence_key');
+            self::assertIsString($key);
+            $rows[$key] = $row;
+        }
+
+        return $rows;
+    }
+
+    /**
+     * Liefert die ganzzahlige Kennung eines materialisierten Vorkommens.
+     */
+    private function occurrenceId(Occurence $occurrence): int
+    {
+        $id = $occurrence->getKey();
+        self::assertIsInt($id);
+
+        return $id;
     }
 }

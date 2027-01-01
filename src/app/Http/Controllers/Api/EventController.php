@@ -82,7 +82,7 @@ class EventController
                 end: CarbonImmutable::instance($endDate)->utc()->addSecond(),
                 sourceTypes: ['service'],
             ));
-            foreach ($eventQuery->occurrences($query, $context) as $occurrence) {
+            foreach ($eventQuery->occurrences($query, $context, ensureMaterializedIds: true) as $occurrence) {
                 $key = implode('|', [
                     (string) $occurrence->service_id,
                     $occurrence->start?->format('Y-m-d H:i:s') ?? '',

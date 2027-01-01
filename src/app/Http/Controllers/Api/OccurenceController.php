@@ -33,7 +33,6 @@ namespace App\Http\Controllers\Api;
 use App\Calendar\Services\RecurrenceExceptionService;
 use App\Http\Controllers\Controller;
 use App\Models\Calendar\Occurence;
-use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Gate;
 
@@ -64,10 +63,9 @@ class OccurenceController extends Controller
     {
         Gate::authorize('update', $occurence->event);
         $event = $occurence->event;
-        if ($event !== null && $occurence->start instanceof Carbon) {
-            $this->exceptions->cancelOccurrence($event, $occurence->start, $occurence->end);
+        if ($event !== null) {
+            $this->exceptions->cancelMaterializedOccurrence($event, $occurence);
         }
-        $occurence->delete();
 
         return response()->json([]);
     }

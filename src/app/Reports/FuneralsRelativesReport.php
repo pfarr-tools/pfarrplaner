@@ -30,15 +30,21 @@
 
 namespace App\Reports;
 
+use App\Calendar\Data\CalendarQuery;
+use App\Calendar\Services\CalendarAccessService;
+use App\Calendar\Services\CalendarEventQueryService;
 use App\Models\Places\City;
 use App\Models\Rites\Funeral;
+use App\Models\Service;
 use App\Services\FileNameService;
 use App\Services\LiturgyService;
 use App\Support\SpreadsheetFormulaSanitizer;
 use Carbon\Carbon;
+use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\Factory;
-use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 use Inertia\Inertia;
@@ -99,15 +105,42 @@ class FuneralsRelativesReport extends AbstractExcelDocumentReport
         $start = Carbon::parse($data['start'], 'Europe/Berlin')->setTime(0, 0, 0);
         $city = City::findOrFail((int) $data['city']);
 
-        $funerals = Funeral::with('service')
-            ->whereHas(
-                'service',
-                function (Builder $query) use ($city, $start) {
-                    $query->where('city_id', $city->id)
-                        ->startingFrom($start);
-                }
+        $cityId = $city->getKey();
+        $context = app(CalendarAccessService::class)->forUser($this->authenticatedUser());
+        $services = (is_int($cityId) || is_string($cityId))
+            ? app(CalendarEventQueryService::class)->services(
+                new CalendarQuery(
+                    start: CarbonImmutable::instance($start)->utc(),
+                    end: CarbonImmutable::parse('2999-12-31 23:59:59', 'UTC'),
+                    sourceTypes: ['service'],
+                    cityIds: [$cityId],
+                ),
+                $context,
+                filter: static fn (Service $service): bool => $service->event_class === 'service'
+                    && $service->funerals->isNotEmpty(),
             )
-            ->get();
+            : new EloquentCollection;
+        /** @var EloquentCollection<int, Funeral> $funerals */
+        $funerals = new EloquentCollection;
+        foreach ($services as $service) {
+            foreach ($service->funerals as $funeral) {
+                if ($funeral instanceof Funeral) {
+                    $funeral->setRelation('service', $service);
+                    $funerals->push($funeral);
+                }
+            }
+        }
+        $funerals = $funerals->sortBy(
+            static function (Funeral $funeral): int {
+                $service = $funeral->getRelation('service');
+                if (! $service instanceof Service) {
+                    return 0;
+                }
+                $date = $service->getAttribute('date');
+
+                return $date instanceof CarbonInterface ? $date->getTimestamp() : 0;
+            },
+        )->values();
 
         $this->spreadsheet->getDefaultStyle()
             ->getFont()

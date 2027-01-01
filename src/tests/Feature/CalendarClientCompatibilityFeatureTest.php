@@ -17,7 +17,6 @@ use App\CalDAV\Services\CalDavObjectService;
 use App\Calendar\Data\CalendarEntryData;
 use App\Calendar\Enums\CalendarEntryStatus;
 use App\Calendar\Enums\CalendarEntryVisibility;
-use App\Calendar\Services\CalendarProjectionService;
 use App\Calendar\Services\RecurrenceExceptionService;
 use App\Models\Calendar\CalendarEntry;
 use App\Models\Calendar\External\CalendarConnection;
@@ -177,9 +176,7 @@ XML;
         self::assertStringContainsString('method-not-allowed', $this->responseContent($readonly));
         $this->dav('DELETE', $pathA.$uriA, $user, $token)->assertStatus(405);
 
-        $serviceAId = $this->serviceId($serviceA);
         $serviceA->update(['title' => 'Client-Gottesdienst A geändert']);
-        app(CalendarProjectionService::class)->projectSource('service', (string) $serviceAId);
 
         $changedGet = $this->dav('GET', $pathA.$uriA, $user, $token);
         $changedGet->assertOk();
@@ -202,7 +199,6 @@ XML;
         $changedToken = $this->syncToken($changedBody);
 
         $serviceA->delete();
-        app(CalendarProjectionService::class)->projectSource('service', (string) $serviceAId);
         $deletedSync = $this->dav(
             'REPORT',
             $pathA,
@@ -241,7 +237,6 @@ XML;
             CarbonImmutable::parse('2026-06-13 16:00:00', 'Europe/Berlin')->utc(),
         );
         $serviceId = $this->serviceId($service);
-        app(CalendarProjectionService::class)->projectSource('service', (string) $serviceId);
 
         $route = [
             'user' => $user->id,
@@ -270,7 +265,6 @@ XML;
         self::assertStringContainsString('no-cache', (string) $notModified->headers->get('Cache-Control'));
 
         $service->update(['title' => 'Feed-Serie geändert']);
-        app(CalendarProjectionService::class)->projectSource('service', (string) $serviceId);
         $updated = $this->get(route('ical.export', $route));
         $updated->assertOk();
         self::assertNotSame($etag, (string) $updated->headers->get('ETag'));

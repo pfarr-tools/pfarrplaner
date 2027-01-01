@@ -30,16 +30,21 @@
 
 namespace App\Http\Controllers;
 
+use App\Calendar\Data\CalendarAccessContext;
+use App\Calendar\Data\CalendarQuery;
+use App\Calendar\Services\CalendarAccessService;
+use App\Calendar\Services\CalendarEventQueryService;
 use App\Helpers\YoutubeHelper;
 use App\Integrations\Youtube\YoutubeIntegration;
+use App\Models\People\User;
 use App\Models\Places\City;
 use App\Models\Service;
 use App\Models\Streaming\Broadcast;
-use Carbon\Carbon;
-use Illuminate\Database\Eloquent\Builder;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\URL;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -64,22 +69,37 @@ class StreamingTroubleshooterController extends Controller
 
         $activeBroadcasts = Broadcast::getActive($selectedCity);
         $inactiveBroadcasts = Broadcast::getInactive($selectedCity);
+        $actor = Auth::user();
+        $context = $actor instanceof User
+            ? app(CalendarAccessService::class)->forUser($actor)
+            : CalendarAccessContext::guest();
+        $cityId = $selectedCity->getKey();
+        $services = (is_int($cityId) || is_string($cityId))
+            ? app(CalendarEventQueryService::class)->services(
+                new CalendarQuery(
+                    start: CarbonImmutable::now('Europe/Berlin')->startOfDay()->utc(),
+                    end: CarbonImmutable::parse('2999-12-31 23:59:59', 'UTC'),
+                    sourceTypes: ['service'],
+                    cityIds: [$cityId],
+                ),
+                $context,
+                filter: static fn (Service $service): bool => $service->event_class === 'service',
+            )
+            : new Collection;
+        $nextServicesWithStream = $services->filter(
+            static function (Service $service): bool {
+                $url = $service->getAttribute('youtube_url');
 
-        $nextServicesWithStream = Service::inCity($selectedCity)
-            ->startingFrom(Carbon::now()->setTime(0, 0, 0))
-            ->where('youtube_url', '!=', '')
-            ->ordered()
-            ->get();
+                return is_string($url) && trim($url) !== '';
+            },
+        )->values();
+        $nextServicesWithoutStream = $services->filter(
+            static function (Service $service): bool {
+                $url = $service->getAttribute('youtube_url');
 
-        $nextServicesWithoutStream = Service::inCity($selectedCity)
-            ->startingFrom(Carbon::now()->setTime(0, 0, 0))
-            ->where(function (Builder $query) {
-                $query->where('youtube_url', '')
-                    ->orWhereNull('youtube_url');
-            })
-            ->ordered()
-            ->limit(10)
-            ->get();
+                return $url === null || (is_string($url) && trim($url) === '');
+            },
+        )->take(10)->values();
 
         return Inertia::render('streaming/troubleshooter', [
             'city' => $selectedCity,

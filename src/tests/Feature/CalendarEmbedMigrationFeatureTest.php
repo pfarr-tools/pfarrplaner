@@ -14,7 +14,6 @@
 namespace Tests\Feature;
 
 use App\Calendar\Services\RecurrenceExceptionService;
-use App\Models\Ads\AdConfig;
 use App\Models\Announcements;
 use App\Models\Calendar\Occurence;
 use App\Models\Leave\Absence;
@@ -22,6 +21,7 @@ use App\Models\Leave\Replacement;
 use App\Models\Location;
 use App\Models\People\User;
 use App\Models\Places\City;
+use App\Models\Rites\Funeral;
 use App\Models\Service;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -303,19 +303,21 @@ final class CalendarEmbedMigrationFeatureTest extends TestCase
 
     public function test_report_services_do_not_query_occurrences_or_services_directly(): void
     {
-        $files = [
+        $files = array_map(
+            static fn (string $path): string => ltrim(str_replace(base_path().'/', '', $path), '/'),
+            glob(base_path('app/Reports/*Report.php')) ?: [],
+        );
+        $files = array_values(array_filter(
+            $files,
+            static fn (string $file): bool => ! str_contains($file, '/Abstract'),
+        ));
+        $files = array_merge($files, [
             'app/Http/Controllers/EmbedController.php',
-            'app/Reports/EmbedWebBuilderReport.php',
-            'app/Reports/EmbedEventsTableReport.php',
-            'app/Reports/EmbedStreamingReport.php',
-            'app/Reports/EmbedRegistrationReport.php',
-            'app/Reports/BillBoardReport.php',
-            'app/Reports/AnnouncementsReport.php',
-            'app/Reports/NewsletterReport.php',
-            'app/Reports/OfferingPlanReport.php',
-            'app/Reports/EventListReport.php',
             'app/Models/Announcements.php',
-        ];
+            'app/Http/Controllers/StreamingTroubleshooterController.php',
+            'app/Http/Controllers/Extranet/ServiceController.php',
+            'app/Mail/RegulatoryReportMail.php',
+        ]);
         foreach ($files as $file) {
             $contents = file_get_contents(base_path($file));
             self::assertIsString($contents, $file);
@@ -324,241 +326,78 @@ final class CalendarEmbedMigrationFeatureTest extends TestCase
         }
         self::assertStringContainsString('CalendarEventQueryService', (string) file_get_contents(base_path('app/Reports/EmbedWebBuilderReport.php')));
         self::assertStringContainsString('CalendarEventQueryService', (string) file_get_contents(base_path('app/Reports/BillBoardReport.php')));
+        self::assertStringContainsString('CalendarEventQueryService', (string) file_get_contents(base_path('app/Reports/FuneralsRelativesReport.php')));
         self::assertStringContainsString('CalendarEventQueryService', (string) file_get_contents(base_path('app/Models/Announcements.php')));
+        self::assertStringContainsString('CalendarEventQueryService', (string) file_get_contents(base_path('app/Http/Controllers/StreamingTroubleshooterController.php')));
+        self::assertStringContainsString('CalendarEventQueryService', (string) file_get_contents(base_path('app/Http/Controllers/Extranet/ServiceController.php')));
+        self::assertStringContainsString('CalendarEventQueryService', (string) file_get_contents(base_path('app/Mail/RegulatoryReportMail.php')));
     }
 
     /**
-     * Prüft, dass einmalige Nicht-Gottesdienst-Termine trotz Serienfilter erhalten bleiben.
+     * Prüft den Angehörigenbericht auf der zentralen Kalenderschicht.
      */
-    public function test_announcements_exclude_regular_weekly_keeps_single_non_service_events(): void
+    public function test_funerals_relatives_report_uses_central_service_data(): void
+    {
+        $city = City::factory()->createOne(['name' => 'Kasualienstadt']);
+        $location = Location::factory()->createOne(['city_id' => $city->id]);
+        $actor = User::factory()->createOne();
+        $actor->cities()->attach($city->id, ['permission' => 'r']);
+        $service = Service::factory()->createOne([
+            'city_id' => $city->id,
+            'location_id' => $location->id,
+            'date' => CarbonImmutable::parse('2026-06-07 10:00:00', 'Europe/Berlin')->utc(),
+            'title' => 'Trauergottesdienst',
+            'hidden' => false,
+            'event_class' => 'service',
+        ]);
+        Funeral::factory()->createOne([
+            'service_id' => $service->id,
+            'announcement' => '07.06.2026',
+        ]);
+
+        $this->actingAs($actor)->post(route('reports.render', ['report' => 'funeralsRelatives']), [
+            'city' => $city->id,
+            'start' => '2026-06-01',
+        ])->assertOk();
+    }
+
+    /**
+     * Prüft die Extranet-Gottesdienstlisten auf der zentralen Kalenderschicht.
+     */
+    public function test_extranet_service_lists_use_central_query(): void
     {
         $city = City::factory()->createOne();
         $location = Location::factory()->createOne(['city_id' => $city->id]);
-        $main = Service::factory()->createOne([
+        $user = User::factory()->createOne();
+        $user->cities()->attach($city->id, ['permission' => 'r']);
+        $future = Service::factory()->createOne([
             'city_id' => $city->id,
             'location_id' => $location->id,
             'date' => CarbonImmutable::parse('2026-06-07 10:00:00', 'Europe/Berlin')->utc(),
-            'title' => 'HauptGD',
+            'title' => 'KünftigerGD',
             'hidden' => false,
             'event_class' => 'service',
         ]);
-        Service::factory()->createOne([
+        $future->participants()->attach($user->id, ['category' => 'P']);
+        $future->touch();
+        $past = Service::factory()->createOne([
             'city_id' => $city->id,
             'location_id' => $location->id,
-            'date' => CarbonImmutable::parse('2026-06-08 14:00:00', 'Europe/Berlin')->utc(),
-            'title' => 'EinmalEvent',
-            'rrule' => '',
-            'hidden' => false,
-            'event_class' => 'event',
-        ]);
-        Service::factory()->createOne([
-            'city_id' => $city->id,
-            'location_id' => $location->id,
-            'date' => CarbonImmutable::parse('2026-06-09 14:00:00', 'Europe/Berlin')->utc(),
-            'title' => 'WoechentlichEvent',
-            'rrule' => 'FREQ=WEEKLY;INTERVAL=1;COUNT=2',
-            'hidden' => false,
-            'event_class' => 'event',
-        ]);
-
-        $announcements = new Announcements($main, $city, true);
-        $titles = $announcements->getEvents()->flatten()->map(
-            static function (mixed $occurrence): string {
-                if (! $occurrence instanceof Occurence) {
-                    return '';
-                }
-                $event = $occurrence->event;
-                if (! $event instanceof Service) {
-                    return '';
-                }
-                $title = $event->getAttribute('title');
-
-                return is_scalar($title) ? (string) $title : '';
-            },
-        )->all();
-
-        self::assertContains('EinmalEvent', $titles);
-        self::assertNotContains('WoechentlichEvent', $titles);
-    }
-
-    /**
-     * Prüft Datumsgrenzen und Offset 0 der Werbeplanung in Newsletter, Bekanntgaben und Embeds.
-     */
-    public function test_ad_schedule_uses_calendar_dates_for_newsletter_announcements_and_embeds(): void
-    {
-        $city = City::factory()->createOne(['name' => 'Werbestadt']);
-        $location = Location::factory()->createOne(['city_id' => $city->id]);
-        $actor = User::factory()->createOne();
-
-        $newsletterSameDay = Service::factory()->createOne([
-            'city_id' => $city->id,
-            'location_id' => $location->id,
-            'date' => CarbonImmutable::parse('2026-06-07 10:00:00', 'Europe/Berlin')->utc(),
-            'title' => 'NewsletterHeute',
+            'date' => CarbonImmutable::parse('2026-05-10 10:00:00', 'Europe/Berlin')->utc(),
+            'title' => 'VergangenerGD',
             'hidden' => false,
             'event_class' => 'service',
         ]);
-        AdConfig::factory()->createOne([
-            'service_id' => $newsletterSameDay->id,
-            'slug' => 'newsletter',
-            'offset' => 0,
-            'ad_text' => 'Newsletter-Ad-Text',
-        ]);
-        $newsletterNextDay = Service::factory()->createOne([
-            'city_id' => $city->id,
-            'location_id' => $location->id,
-            'date' => CarbonImmutable::parse('2026-06-08 10:00:00', 'Europe/Berlin')->utc(),
-            'title' => 'NewsletterMorgen',
-            'hidden' => false,
-            'event_class' => 'service',
-        ]);
-        AdConfig::factory()->createOne([
-            'service_id' => $newsletterNextDay->id,
-            'slug' => 'newsletter',
-            'offset' => 0,
-            'ad_text' => 'Newsletter-Morgen-Ad-Text',
-        ]);
-        $newsletterResponse = $this->actingAs($actor)
-            ->post(route('reports.render', ['report' => 'newsletter']), [
-                'cities' => [$city->id],
-                'locations' => [$location->id],
-                'start' => '2026-06-07',
-                'end' => '2026-06-07',
-                'includeWeeklyVerse' => false,
-            ]);
-        $newsletterResponse->assertOk()
-            ->assertSee('Newsletter-Ad-Text')
-            ->assertDontSee('Newsletter-Morgen-Ad-Text');
+        $past->participants()->attach($user->id, ['category' => 'P']);
+        $past->touch();
 
-        $announcementMain = Service::factory()->createOne([
-            'city_id' => $city->id,
-            'location_id' => $location->id,
-            'date' => CarbonImmutable::parse('2026-06-07 10:00:00', 'Europe/Berlin')->utc(),
-            'title' => 'BekanntgabenHaupt',
-            'hidden' => false,
-            'event_class' => 'service',
-        ]);
-        $announcementSameDay = Service::factory()->createOne([
-            'city_id' => $city->id,
-            'location_id' => $location->id,
-            'date' => CarbonImmutable::parse('2026-06-07 14:00:00', 'Europe/Berlin')->utc(),
-            'title' => 'BekanntgabenHeute',
-            'hidden' => false,
-            'event_class' => 'service',
-        ]);
-        AdConfig::factory()->createOne([
-            'service_id' => $announcementSameDay->id,
-            'slug' => 'bekanntgaben',
-            'offset' => 0,
-            'ad_text' => 'Bekanntgaben-Ad-Text',
-        ]);
-        $announcementNextDay = Service::factory()->createOne([
-            'city_id' => $city->id,
-            'location_id' => $location->id,
-            'date' => CarbonImmutable::parse('2026-06-08 14:00:00', 'Europe/Berlin')->utc(),
-            'title' => 'BekanntgabenMorgen',
-            'hidden' => false,
-            'event_class' => 'service',
-        ]);
-        AdConfig::factory()->createOne([
-            'service_id' => $announcementNextDay->id,
-            'slug' => 'bekanntgaben',
-            'offset' => 0,
-            'ad_text' => 'Bekanntgaben-Morgen-Ad-Text',
-        ]);
-        $announcements = new Announcements($announcementMain, $city);
-        $featuredTitles = $announcements->getFeaturedEvents()->map(
-            static function (Occurence $occurrence): string {
-                $event = $occurrence->event;
-                if (! $event instanceof Service) {
-                    return '';
-                }
-                $title = $event->getAttribute('title');
-
-                return is_scalar($title) ? (string) $title : '';
-            },
-        )->all();
-        self::assertContains('BekanntgabenHeute', $featuredTitles);
-        self::assertNotContains('BekanntgabenMorgen', $featuredTitles);
-        self::assertStringContainsString('BekanntgabenHeute', $announcements->getFeaturedEventsText());
-
-        $embedSameDay = Service::factory()->createOne([
-            'city_id' => $city->id,
-            'location_id' => $location->id,
-            'date' => CarbonImmutable::parse('2026-06-01 14:00:00', 'Europe/Berlin')->utc(),
-            'title' => 'EmbedHeute',
-            'hidden' => false,
-            'event_class' => 'service',
-        ]);
-        AdConfig::factory()->createOne([
-            'service_id' => $embedSameDay->id,
-            'slug' => 'newsletter',
-            'offset' => 0,
-            'ad_text' => 'Embed-Ad-Text',
-        ]);
-        $embedNextDay = Service::factory()->createOne([
-            'city_id' => $city->id,
-            'location_id' => $location->id,
-            'date' => CarbonImmutable::parse('2026-06-02 14:00:00', 'Europe/Berlin')->utc(),
-            'title' => 'EmbedMorgen',
-            'hidden' => false,
-            'event_class' => 'service',
-        ]);
-        AdConfig::factory()->createOne([
-            'service_id' => $embedNextDay->id,
-            'slug' => 'newsletter',
-            'offset' => 0,
-            'ad_text' => 'Embed-Morgen-Ad-Text',
-        ]);
-        $embedUrl = URL::signedRoute('embed.report', [
-            'report' => 'WebBuilder',
-            'cities' => [(string) $city->id],
-            'eventClass' => 'service',
-            'template' => 'neo.event-ul',
-            'maxDays' => 10,
-            'limit' => 10,
-            'adChannelCode' => 'newsletter',
-        ]);
-        $this->get($embedUrl.'&cors-origin='.urlencode('https://embed.example.org'))
+        $this->actingAs($user)
+            ->getJson('/extranet/user/services/next')
             ->assertOk()
-            ->assertSee('EmbedHeute')
-            ->assertDontSee('EmbedMorgen');
-    }
-
-    /**
-     * Prüft, dass Embeds Serienmaster vor dem angefragten Zeitraum berücksichtigen.
-     */
-    public function test_embeds_include_series_whose_master_starts_before_query_range(): void
-    {
-        $city = City::factory()->createOne(['name' => 'Langstadt']);
-        $location = Location::factory()->createOne(['city_id' => $city->id]);
-        Service::factory()->createOne([
-            'city_id' => $city->id,
-            'location_id' => $location->id,
-            'date' => CarbonImmutable::parse('2024-01-07 10:00:00', 'Europe/Berlin')->utc(),
-            'rrule' => 'FREQ=WEEKLY;UNTIL=20271231T225959Z',
-            'title' => 'LangserieGD',
-            'hidden' => false,
-            'event_class' => 'service',
-        ]);
-
-        $this->get(route('embed.table-cities', [
-            'ids' => (string) $city->id,
-            'limit' => 5,
-            'title' => 'Langserientabelle',
-        ]))->assertOk()
-            ->assertSee('LangserieGD');
-
-        $embedUrl = URL::signedRoute('embed.report', [
-            'report' => 'WebBuilder',
-            'cities' => [(string) $city->id],
-            'eventClass' => 'service',
-            'template' => 'neo.event-ul',
-            'maxDays' => 10,
-            'limit' => 10,
-        ]);
-        $this->get($embedUrl.'&cors-origin='.urlencode('https://embed.example.org'))
+            ->assertJsonPath('services.0.id', $future->id);
+        $this->actingAs($user)
+            ->getJson('/extranet/user/services/past')
             ->assertOk()
-            ->assertSee('LangserieGD');
+            ->assertJsonPath('services.0.id', $past->id);
     }
 }

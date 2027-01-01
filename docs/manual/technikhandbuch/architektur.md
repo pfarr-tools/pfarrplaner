@@ -192,21 +192,35 @@ Tages- und Schnellauswahlrouten sowie die konstante Abfragezahl ab.
 Terminserien werden über `RecurrenceMaterializationService` innerhalb des
 rollierenden Horizonts (`calendar.recurrence_horizon_months`,
 `calendar.recurrence_past_months`, `calendar.recurrence_max_occurrences`)
-materialisiert. Der beobachtete Wechsel gilt für Anlage, Änderung und
-Wiederherstellung; `calendar:recurrence:refresh` verlängert den Horizont
-idempotent. Dauerhafte Serienausnahmen (`ServiceRecurrenceException`) werden
-bei Anlage, Änderung, Wiederherstellung und Löschung automatisch über
-`CalendarProjectionObserver` reprojiziert und materialisiert, ohne dass ein
-Aufrufer `projectSource()` oder `sync()` von Hand anstoßen muss. Ferien- und
+materialisiert. Jede materialisierte Zeile trägt in `occurences.recurrence_key`
+die stabile Recurrence-ID der Serie bzw. bei Zusatzterminen `add-<id>`. Der
+Abgleich ist idempotent: bestehende Vorkommen werden anhand dieser Kennung
+wiederverwendet und nur bei geänderten Zeiten aktualisiert; unveränderte
+Geschwistervorkommen behalten deshalb bei Anlage, Verschiebung, Überschreibung
+oder Löschung einer einzelnen Ausnahme ihre IDs. Gelöscht werden nur
+Vorkommen, die im Abgleichfenster tatsächlich entfallen sind; außerhalb des
+Fensters bedarfsgerecht materialisierte Einträge bleiben erhalten. Der
+beobachtete Wechsel gilt für Anlage, Änderung und Wiederherstellung;
+`calendar:recurrence:refresh` verlängert den Horizont idempotent. Dauerhafte
+Serienausnahmen (`ServiceRecurrenceException`) werden bei Anlage, Änderung,
+Wiederherstellung und Löschung automatisch über `CalendarProjectionObserver`
+reprojiziert und materialisiert, ohne dass ein Aufrufer `projectSource()` oder
+`sync()` von Hand anstoßen muss. Die Web- und API-Endpunkte zum Löschen oder
+Ablösen einzelner Vorkommen legen ausschließlich die dauerhafte Ausnahme an
+und überlassen Reprojektion und Materialisierung dem Observer; bei
+verschobenen oder überschriebenen Vorkommen wird die Absage über die
+ursprüngliche Recurrence-ID aus `recurrence_key` gebildet. Ferien- und
 Feiertagsdaten werden über `HolidayDataImportService` und
 `calendar:holidays:import` versioniert lokal importiert; anschließend werden
 Serienvorkommen und Projektionen erneuert. Unsichere Serien mit
 Ferienregeln erhalten im Export einen endlichen `UNTIL`-Horizont, und
 konkrete Ferienausschlüsse fließen als `EXDATE` in das Read Model ein.
 Tests in `tests/Feature/RecurrenceMaterializationFeatureTest.php`,
+`tests/Feature/RecurrenceExceptionApiFeatureTest.php`,
 `tests/Feature/RecurrenceExceptionIntegrationFeatureTest.php` und
 `tests/Feature/HolidayImportAndProjectionFeatureTest.php` decken Ausnahmen,
-automatische Reprojektion, Horizont, Idempotenz und Ferienkorrekturen ab.
+stabile Geschwister-IDs, automatische Reprojektion, UI-/API-Folgeaufrufe,
+Horizont, Idempotenz und Ferienkorrekturen ab.
 
 ### Änderungshistorie und inkrementelle Synchronisation
 
@@ -285,16 +299,21 @@ Die Kalenderausgaben lesen über diese gemeinsame Schicht: `EmbedController`,
 `EventListReport`, `Api\EventController`, der öffentliche Dienstplan- und
 Dienstplan-Link, `BekanntgabenReplacer`, `TermineReplacer`,
 `KasualienReplacer`, `StoryDisplayService`, der Podcast-Feed, die
-QR-/Opfer-Ansichten sowie die Berichte (unter anderem `PersonReport`,
-`ServiceExcelTableReport`, `ChildrensChurchReport`, `EKDStatsReport`,
-`RitesReport`, `MinistryRequestReport`, `SingleMinistryReport`,
-`BulletinReport`, `ServicesBy*CSVReport`, `RegulatoryReport` und die
+QR-/Opfer-Ansichten, `StreamingTroubleshooterController`,
+`Extranet\ServiceController`, `RegulatoryReportMail` sowie die Berichte (unter
+anderem `PersonReport`, `ServiceExcelTableReport`, `ChildrensChurchReport`,
+`EKDStatsReport`, `RitesReport`, `MinistryRequestReport`,
+`SingleMinistryReport`, `BulletinReport`, `FuneralsRelativesReport`,
+`ServicesBy*CSVReport`, `RegulatoryReport` und die
 Kasualien-/Formularberichte). `ServiceProjector` projiziert dabei auch
 Nicht-Gottesdienst-Termine (`event_class != service`), damit etwa einmalige
 Veranstaltungen in `Announcements` und `EmbedWebBuilder` erhalten bleiben.
 Die Kasualienlisten in `Announcements` ergänzen die zentral geladenen
 Gottesdienste weiterhin über die Riten-Beziehungen (`Baptism`, `Wedding`,
-`Funeral`); diese Riten sind keine eigenen Kalendertermine.
+`Funeral`); diese Riten sind keine eigenen Kalendertermine. Der
+Serienfilter `excludeRegularWeekly` erkennt wöchentliche Regeln mit oder ohne
+explizites `INTERVAL=1` (etwa `FREQ=WEEKLY;COUNT=2`) und blendet nur diese
+regelmäßigen Wiederholungen aus, nicht einmalige Veranstaltungen.
 Die bisherigen Routen, Filter, Ausgabeformate und Berechtigungsgrenzen bleiben
 erhalten; ausgeblendete Termine werden in öffentlichen Embeds zuverlässig
 ausgeschlossen, und signierte öffentliche Dienstanfrage-Links laden nur
@@ -308,14 +327,15 @@ Poolabfragen, Startseiten-Reiter, Admin-/Papierkorb-Listen, Abwesenheits- und
 Benutzerverwaltung, Import-/Synchronisationsbefehle externer Integrationen
 sowie `PublicController`-Statistikzähler. Sie dürfen nicht als Kalenderquelle
 dienen; neue Lese- und Exportpfade müssen dagegen `CalendarQueryService` /
-`CalendarEventQueryService` verwenden. Tests in
-`tests/Feature/CalendarEmbedMigrationFeatureTest.php`,
-`tests/Feature/EventApiFeatureTest.php` und
-`tests/Feature/CalendarClientCompatibilityFeatureTest.php` prüfen
-Serienvorkommen, Ausnahmen, ausgeblendete Termine, Serienmaster vor dem
-Zeitraum, objektbezogene Abwesenheitsfreigaben, Newsletter-/Bekanntgaben-/
-Kirchzettelausgaben, Materialisierungs-IDs und die Abwesenheit direkter
-Abfragepfade in den umgestellten Klassen.
+`CalendarEventQueryService` verwenden. Die statische Regressionsprüfung in
+`tests/Feature/CalendarEmbedMigrationFeatureTest.php` umfasst alle konkreten
+Berichtsklassen unter `app/Reports` einschließlich `FuneralsRelativesReport`
+sowie die umgestellten Embed-, Announcements-, Streaming-, Extranet- und
+Mail-Pfade. Weitere Tests prüfen Serienvorkommen, Ausnahmen, ausgeblendete
+Termine, Serienmaster vor dem Zeitraum, objektbezogene
+Abwesenheitsfreigaben, Newsletter-/Bekanntgaben-/Kirchzettelausgaben,
+stabile Materialisierungs-IDs und die Abwesenheit direkter Abfragepfade in
+den umgestellten Klassen.
 
 ### Bestehende Quellen als Projectors
 
@@ -349,11 +369,11 @@ typisierten Personen-/Gemeinde-/Orts-/Tag-Zuordnungen für Beteiligung sowie
 von Query-/Darstellungsschicht nur noch über den Vertrag verwendet, sodass
 DAV-, Web-, Export- und Realtime-Adapter dieselbe Entscheidung nutzen können,
 ohne von Eloquent-Modellen interner Services abzuhängen. Die bestehenden
-DAV-, ICS-, JSON-, Embed-, Liturgie- und Berichtspfade sind auf diese Verträge
-und den `CalendarEventQueryService` umgestellt; die oben genannten internen
-Arbeitslisten und Schreibpfade bleiben ausdrücklich außerhalb der
-Kalenderausgabe. Das Kalendermodul führt weiterhin keine konkurrierende
-führende Event-Tabelle ein.
+DAV-, ICS-, JSON-, Embed-, Liturgie-, Extranet-, Troubleshooter-, Mail- und
+Berichtspfade sind auf diese Verträge und den `CalendarEventQueryService`
+umgestellt; die oben genannten internen Arbeitslisten und Schreibpfade bleiben
+ausdrücklich außerhalb der Kalenderausgabe. Das Kalendermodul führt weiterhin
+keine konkurrierende führende Event-Tabelle ein.
 
 ### Nativer CalDAV-Dienst
 
@@ -457,7 +477,13 @@ liefert ausschließlich die darstellbaren Einträge. Der Endpunkt ist durch
 `CalendarEntryApiFeatureTest` abgesichert. Der JSON-Endpunkt
 `api.events.range` (`Api\EventController`) nutzt ebenfalls die zentrale
 Abfrage- und Vorkommensauflösung; die lokalen Kalenderfilter übertragen ihre
-Einschränkungen auf `CalendarQuery`.
+Einschränkungen auf `CalendarQuery`. Für jedes expandierte Vorkommen stellt
+`CalendarEventQueryService` eine gültige materialisierte Vorkommens-ID bereit
+und legt fehlende Zeilen für den angefragten Zeitraum anhand der stabilen
+Recurrence-ID idempotent an, sodass `raw.occurence_id` auch außerhalb des
+rollierenden Materialisierungshorizonts gültig bleibt und bei
+Ausnahmeänderungen für unveränderte Geschwister stabil ist
+(`EventApiFeatureTest`, `RecurrenceExceptionApiFeatureTest`).
 
 ### Kalenderrelevante Organisation und Zuständigkeiten
 

@@ -86,10 +86,16 @@ Client-Matrix und die verbleibende manuelle Geräteabnahme stehen in
 
 `api.events.range` verwendet dieselbe zentrale Abfrage- und
 Serienauflösung wie ICS-, CalDAV- und Embed-Ausgaben. Für jedes expandierte
-Vorkommen wird eine materialisierte `occurences`-Zeile zugeordnet, sodass
-`raw.occurence_id` auch bei Serien eine gültige Vorkommens-ID liefert und nicht
-mehr `null` bleibt. Die Zeilen der Serienvorkommen werden beim Anlegen, Ändern
-und Löschen von Serienausnahmen automatisch aktualisiert.
+Vorkommen wird eine materialisierte `occurences`-Zeile anhand der stabilen
+Recurrence-ID zugeordnet; fehlt die Zeile für den angefragten Zeitraum – etwa
+außerhalb des rollierenden Materialisierungshorizonts –, legt der Endpunkt sie
+bedarfsgerecht an. Daher liefert `raw.occurence_id` auch bei Serien und
+außerhalb des Horizonts eine gültige Vorkommens-ID und bleibt für unveränderte
+Geschwistervorkommen bei Ausnahmeänderungen stabil. Die Zeilen werden beim
+Anlegen, Verschieben, Überschreiben und Löschen von Serienausnahmen automatisch
+reprojiziert und materialisiert; nur tatsächlich entfallene Vorkommen werden
+gelöscht (`EventApiFeatureTest`, `RecurrenceExceptionApiFeatureTest`,
+`RecurrenceMaterializationFeatureTest`).
 
 ## Gottesdienste
 
@@ -104,7 +110,7 @@ und Löschen von Serienausnahmen automatisch aktualisiert.
 | `POST` | `/api/service/{service}/recurrence-preview` | `auth:sanctum,api` | Serienexpansion mit Ferien-/Feiertagsregeln und Abdeckungswarnungen prüfen |
 | `GET` | `/api/service/{service}/recurrence-exceptions` | `auth:sanctum,api` | dauerhafte Serienausnahmen auflisten |
 | `POST` | `/api/service/{service}/recurrence-exceptions` | `auth:sanctum,api` | Absage, Verschiebung, Überschreibung oder Zusatztermin speichern |
-| `DELETE` | `/api/service/{service}/recurrence-exceptions/{exception}` | `auth:sanctum,api` | einzelne Serienausnahme entfernen; Projektion und Materialisierung werden automatisch aktualisiert |
+| `DELETE` | `/api/service/{service}/recurrence-exceptions/{exception}` | `auth:sanctum,api` | einzelne Serienausnahme entfernen; Projektion und Materialisierung werden automatisch aktualisiert, unveränderte Geschwistervorkommen behalten ihre IDs |
 | `GET` | `/api/gottesdienste/{date}/{cities}` | `auth:sanctum,api` | Monatsabfrage für mehrere Gemeinden |
 
 ## Liturgie und Texte

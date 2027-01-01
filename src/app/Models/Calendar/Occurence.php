@@ -43,8 +43,12 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * Hält einen einzelnen Termin eines wiederkehrenden Gottesdienstes.
  *
  * Der Datensatz verknüpft das Auftreten einer Serie mit dem ursprünglichen
- * Gottesdienst und dem Zeitraum, in dem es stattfindet. Die Beziehungen
+ * Gottesdienst und dem Zeitraum, in dem es stattfindet. Die stabile
+ * `recurrence_key`-Kennung hält die Zuordnung auch dann fest, wenn ein
+ * Vorkommen durch eine Serienausnahme verschoben wird. Die Beziehungen
  * umgehen bewusst den globalen Filter für sichtbare Gottesdienste.
+ *
+ * @property string|null $recurrence_key
  */
 class Occurence extends Model
 {

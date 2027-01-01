@@ -20,6 +20,7 @@ use App\Models\Calendar\CalendarEntry;
 use App\Models\Calendar\Occurence;
 use App\Models\Calendar\ServiceRecurrenceException;
 use App\Models\People\User;
+use App\Models\Places\City;
 use App\Models\Service;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -189,5 +190,77 @@ class RecurrenceExceptionIntegrationFeatureTest extends TestCase
         self::assertNull(CalendarEntry::query()->find($moveEntryId));
         $main->refresh();
         self::assertSame([], $main->metadata['exdates'] ?? []);
+    }
+
+    /**
+     * Prüft stabile Geschwister-IDs und funktionierende UI-/API-Aufrufe für verschobene Vorkommen.
+     */
+    public function test_web_and_api_occurrence_actions_keep_sibling_ids_stable(): void
+    {
+        CarbonImmutable::setTestNow(CarbonImmutable::parse('2026-06-01 12:00:00', 'Europe/Berlin'));
+        try {
+            $city = City::factory()->createOne();
+            $user = User::factory()->createOne();
+            $user->cities()->attach($city->id, ['permission' => 'r']);
+            $service = Service::factory()->createOne([
+                'city_id' => $city->id,
+                'date' => CarbonImmutable::parse('2026-06-07 10:00:00', 'Europe/Berlin')->utc(),
+                'rrule' => 'FREQ=WEEKLY;COUNT=4',
+            ]);
+            $service->participants()->attach($user->id, ['category' => 'P']);
+            $serviceId = $service->getKey();
+            $ids = [];
+            foreach (Occurence::query()->where('service_id', $serviceId)->get() as $row) {
+                $key = $row->getAttribute('recurrence_key');
+                $rowId = $row->getKey();
+                self::assertIsString($key);
+                self::assertIsInt($rowId);
+                $ids[$key] = $rowId;
+            }
+            self::assertCount(4, $ids);
+
+            $exceptions = app(RecurrenceExceptionService::class);
+            $exceptions->moveOccurrence(
+                $service,
+                CarbonImmutable::parse('2026-06-21 10:00:00', 'Europe/Berlin')->utc(),
+                CarbonImmutable::parse('2026-06-22 15:00:00', 'Europe/Berlin')->utc(),
+                CarbonImmutable::parse('2026-06-22 16:00:00', 'Europe/Berlin')->utc(),
+            );
+            self::assertDatabaseHas('occurences', [
+                'id' => $ids['20260621T100000'],
+                'service_id' => $serviceId,
+                'start' => '2026-06-22 13:00:00',
+            ]);
+            $moved = Occurence::query()->findOrFail($ids['20260621T100000']);
+            $this->actingAs($user)
+                ->delete(route('occurence.destroy', $moved))
+                ->assertRedirect();
+            self::assertDatabaseMissing('occurences', ['id' => $ids['20260621T100000']]);
+            self::assertSame(3, Occurence::query()->where('service_id', $serviceId)->count());
+            foreach (['20260607T100000', '20260614T100000', '20260628T100000'] as $key) {
+                self::assertDatabaseHas('occurences', ['id' => $ids[$key], 'service_id' => $serviceId]);
+            }
+            self::assertSame(1, ServiceRecurrenceException::query()
+                ->where('service_id', $serviceId)
+                ->where('original_starts_at', '2026-06-21 08:00:00')
+                ->where('kind', ServiceRecurrenceException::KIND_CANCEL)
+                ->count());
+
+            $this->actingAs($user, 'api')
+                ->deleteJson(route('api.occurence.destroy', ['occurence' => $ids['20260628T100000']]))
+                ->assertOk();
+            self::assertDatabaseMissing('occurences', ['id' => $ids['20260628T100000']]);
+            self::assertDatabaseHas('occurences', ['id' => $ids['20260607T100000'], 'service_id' => $serviceId]);
+            self::assertDatabaseHas('occurences', ['id' => $ids['20260614T100000'], 'service_id' => $serviceId]);
+
+            $this->actingAs($user)
+                ->get(route('occurence.edit', $ids['20260614T100000']))
+                ->assertRedirect();
+            self::assertDatabaseMissing('occurences', ['id' => $ids['20260614T100000']]);
+            self::assertDatabaseHas('occurences', ['id' => $ids['20260607T100000'], 'service_id' => $serviceId]);
+            self::assertSame(2, Service::query()->isNotAgenda()->count());
+        } finally {
+            CarbonImmutable::setTestNow();
+        }
     }
 }

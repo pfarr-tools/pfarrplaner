@@ -30,8 +30,12 @@
 
 namespace App\Mail;
 
+use App\Calendar\Data\CalendarQuery;
+use App\Calendar\Services\CalendarAccessService;
+use App\Calendar\Services\CalendarEventQueryService;
 use App\Models\People\User;
 use App\Models\Service;
+use Carbon\CarbonImmutable;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Mail\Mailable;
@@ -69,7 +73,22 @@ class RegulatoryReportMail extends Mailable implements ShouldQueue
      */
     public function build()
     {
-        $service = Service::find($this->data['service']);
+        $rawServiceId = $this->data['service'] ?? null;
+        $service = null;
+        if (is_int($rawServiceId) || is_string($rawServiceId)) {
+            $actor = $this->user instanceof User ? $this->user : null;
+            $service = app(CalendarEventQueryService::class)->services(
+                new CalendarQuery(
+                    start: CarbonImmutable::parse('1900-01-01 00:00:00', 'UTC'),
+                    end: CarbonImmutable::parse('2999-12-31 23:59:59', 'UTC'),
+                    sourceTypes: ['service'],
+                    sourceIds: [(string) $rawServiceId],
+                ),
+                app(CalendarAccessService::class)->forUser($actor),
+                filter: static fn (Service $candidate): bool => $candidate->event_class === 'service',
+                limit: 1,
+            )->first();
+        }
         if (! $service instanceof Service) {
             return $this;
         }

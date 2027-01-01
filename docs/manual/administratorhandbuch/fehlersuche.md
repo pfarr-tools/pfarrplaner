@@ -109,17 +109,22 @@ zuerst die Zugangsdaten und den vorgeschalteten Proxy:
   (`php artisan calendar:verify`, bei Bedarf `calendar:repair` oder
   `calendar:rebuild`), und ob ein Serienmaster versehentlich ausgeblendet ist.
 - Serienausnahmen werden beim Anlegen, Ändern und Löschen automatisch
-  reprojiziert und materialisiert. Erscheint eine abgesagte oder verschobene
-  Ausnahme doppelt oder fehlt sie, prüfen Sie mit `calendar:verify` die
-  Projektion und mit `calendar:recurrence:refresh` den Materialisierungshorizont;
-  manuelle Aufrufe von `projectSource()` sind dafür nicht vorgesehen.
-- In `api.events.range` muss `raw.occurence_id` bei Serien einer vorhandenen
-  materialisierten Vorkommens-ID entsprechen. Liefert der Endpunkt dort `null`,
-  fehlen materialisierte Vorkommen oder die Projektion ist veraltet;
-  `calendar:recurrence:refresh` und `calendar:repair` stellen beides wieder her.
-  Öffentliche Embeds zeigen nur öffentliche, nicht ausgeblendete Termine; bei
-  fehlenden Einträgen prüfen Sie daher zuerst die Sichtbarkeit und den
-  Zeitraumfilter des Embed-Links.
+  reprojiziert und materialisiert. Unveränderte Geschwistervorkommen behalten
+  dabei ihre IDs; die Endpunkte zum Löschen oder Ablösen einzelner Vorkommen
+  legen nur die dauerhafte Ausnahme an und löschen keine materialisierten
+  Zeilen manuell. Erscheint eine abgesagte oder verschobene Ausnahme doppelt
+  oder fehlt sie, prüfen Sie mit `calendar:verify` die Projektion und mit
+  `calendar:recurrence:refresh` den Materialisierungshorizont; manuelle Aufrufe
+  von `projectSource()` sind dafür nicht vorgesehen.
+- In `api.events.range` muss `raw.occurence_id` bei Serien einer gültigen
+  materialisierten Vorkommens-ID entsprechen. Der Endpunkt materialisiert
+  fehlende Vorkommen im angefragten Zeitraum idempotent anhand der stabilen
+  Recurrence-ID, auch außerhalb des rollierenden Horizonts. Liefert der
+  Endpunkt dennoch `null` oder verliert ein unverändertes Geschwistervorkommen
+  seine ID, prüfen Sie mit `calendar:verify` die Projektion und mit
+  `calendar:recurrence:refresh` die Materialisierung. Öffentliche Embeds zeigen
+  nur öffentliche, nicht ausgeblendete Termine; bei fehlenden Einträgen prüfen
+  Sie daher zuerst die Sichtbarkeit und den Zeitraumfilter des Embed-Links.
 - Die reproduzierbare Kompatibilitätsmatrix für DAVx⁵, Thunderbird, Apple
   Kalender, KDE/Akonadi, Evolution und Outlook CalDav Synchronizer sowie die
   noch ausstehende manuelle Geräteabnahme stehen im technischen Handbuch unter

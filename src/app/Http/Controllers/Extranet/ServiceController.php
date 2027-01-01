@@ -30,11 +30,15 @@
 
 namespace App\Http\Controllers\Extranet;
 
+use App\Calendar\Data\CalendarQuery;
+use App\Calendar\Enums\CalendarEntryVisibility;
+use App\Calendar\Services\CalendarAccessService;
+use App\Calendar\Services\CalendarEventQueryService;
 use App\Http\Controllers\Controller;
 use App\Models\People\User;
 use App\Models\Service;
-use Carbon\Carbon;
-use Illuminate\Database\Eloquent\Builder;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Relations\Pivot;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Auth;
 
@@ -50,11 +54,20 @@ class ServiceController extends Controller
     {
         $user = Auth::user();
         abort_unless($user instanceof User, 401);
-        $services = Service::startingFrom(Carbon::now())
-            ->userParticipates($user, 'P')
-            ->notHidden()
-            ->ordered()
-            ->get();
+        $userId = $user->getKey();
+        abort_unless(is_int($userId) || is_string($userId), 401);
+        $services = app(CalendarEventQueryService::class)->services(
+            new CalendarQuery(
+                start: CarbonImmutable::now('Europe/Berlin')->startOfDay()->utc(),
+                end: CarbonImmutable::parse('2999-12-31 23:59:59', 'UTC'),
+                sourceTypes: ['service'],
+                userIds: [$userId],
+                visibilities: [CalendarEntryVisibility::PUBLIC],
+            ),
+            app(CalendarAccessService::class)->forUser($user),
+            filter: fn (Service $service): bool => $service->event_class === 'service'
+                && $this->participatesAsPredicant($service, $userId),
+        );
 
         return response()->json(compact('user', 'services'));
     }
@@ -68,10 +81,21 @@ class ServiceController extends Controller
     {
         $user = Auth::user();
         abort_unless($user instanceof User, 401);
-        $services = Service::endingAt(Carbon::now())
-            ->userParticipates($user, 'P')
-            ->orderedDesc()
-            ->get();
+        $userId = $user->getKey();
+        abort_unless(is_int($userId) || is_string($userId), 401);
+        $services = app(CalendarEventQueryService::class)->services(
+            new CalendarQuery(
+                start: CarbonImmutable::parse('1900-01-01 00:00:00', 'UTC'),
+                end: CarbonImmutable::now('Europe/Berlin')->endOfDay()->utc()->addSecond(),
+                sourceTypes: ['service'],
+                userIds: [$userId],
+                visibilities: [CalendarEntryVisibility::PUBLIC],
+            ),
+            app(CalendarAccessService::class)->forUser($user),
+            filter: fn (Service $service): bool => $service->event_class === 'service'
+                && $this->participatesAsPredicant($service, $userId),
+            descending: true,
+        );
 
         return response()->json(compact('user', 'services'));
     }
@@ -79,20 +103,73 @@ class ServiceController extends Controller
     /**
      * Return the latest sermon-related services for the authenticated user.
      *
-     * @return JsonResponse Services grouped by sermon, the user and the query.
+     * @return JsonResponse Services grouped by sermon and the authenticated user.
      */
     public function lastWithSermon(): JsonResponse
     {
         $user = Auth::user();
         abort_unless($user instanceof User, 401);
-        $query = Service::orderedDesc()
-            ->whereHas('participants', function (Builder $query) use ($user) {
-                $query->where('user_id', $user->id);
-            })
-            ->notHidden()
-            ->whereHas('sermon');
-        $services = $query->get()->groupBy('sermon_id');
+        $userId = $user->getKey();
+        abort_unless(is_int($userId) || is_string($userId), 401);
+        $services = app(CalendarEventQueryService::class)->services(
+            new CalendarQuery(
+                start: CarbonImmutable::parse('1900-01-01 00:00:00', 'UTC'),
+                end: CarbonImmutable::parse('2999-12-31 23:59:59', 'UTC'),
+                sourceTypes: ['service'],
+                userIds: [$userId],
+                visibilities: [CalendarEntryVisibility::PUBLIC],
+            ),
+            app(CalendarAccessService::class)->forUser($user),
+            ['sermon'],
+            filter: fn (Service $service): bool => $service->event_class === 'service'
+                && $this->participatesInService($service, $userId)
+                && $service->sermon !== null,
+            descending: true,
+        )->groupBy('sermon_id');
 
-        return response()->json(compact('user', 'services', 'query'));
+        return response()->json(compact('user', 'services'));
+    }
+
+    /**
+     * Prüft die Predigerbeteiligung der Person am Gottesdienst.
+     */
+    private function participatesAsPredicant(Service $service, int|string $userId): bool
+    {
+        foreach ($service->participants as $participant) {
+            if (! $participant instanceof User) {
+                continue;
+            }
+            $participantId = $participant->getKey();
+            if ((! is_int($participantId) && ! is_string($participantId))
+                || (string) $participantId !== (string) $userId) {
+                continue;
+            }
+            $pivot = $participant->getRelation('pivot');
+            $category = $pivot instanceof Pivot ? $pivot->getAttribute('category') : null;
+            if ($category === 'P') {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Prüft eine beliebige Mitwirkung der Person am Gottesdienst.
+     */
+    private function participatesInService(Service $service, int|string $userId): bool
+    {
+        foreach ($service->participants as $participant) {
+            if (! $participant instanceof User) {
+                continue;
+            }
+            $participantId = $participant->getKey();
+            if ((is_int($participantId) || is_string($participantId))
+                && (string) $participantId === (string) $userId) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

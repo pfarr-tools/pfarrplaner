@@ -152,7 +152,7 @@ class Announcements
                 if ((bool) $excludeRegularWeekly && $candidate->event_class !== 'service') {
                     $rule = is_string($candidate->rrule) ? $candidate->rrule : '';
 
-                    return ! str_contains($rule, 'FREQ=WEEKLY;INTERVAL=1');
+                    return ! self::isRegularWeeklyRule($rule);
                 }
 
                 return true;
@@ -251,6 +251,35 @@ class Announcements
                 ).' in '.($riteService->city->name ?? '');
             });
         $this->baptisms = $baptisms;
+    }
+
+    /**
+     * Erkennt regulär wöchentliche Regeln unabhängig von explizitem INTERVAL=1.
+     */
+    private static function isRegularWeeklyRule(string $rule): bool
+    {
+        $normalized = strtoupper(trim($rule));
+        $normalized = (string) preg_replace('/^RRULE:/', '', $normalized);
+        if ($normalized === '') {
+            return false;
+        }
+        $frequency = '';
+        $interval = 1;
+        foreach (explode(';', $normalized) as $part) {
+            $segments = explode('=', $part, 2);
+            if (count($segments) !== 2) {
+                continue;
+            }
+            $name = trim($segments[0]);
+            $value = trim($segments[1]);
+            if ($name === 'FREQ') {
+                $frequency = $value;
+            } elseif ($name === 'INTERVAL' && is_numeric($value)) {
+                $interval = (int) $value;
+            }
+        }
+
+        return $frequency === 'WEEKLY' && $interval === 1;
     }
 
     /**

@@ -70,12 +70,13 @@ class CalendarEventQueryService
     ];
 
     /**
-     * Injiziert Projektion, Read-Model-Abfrage und Serienexpansion.
+     * Injiziert Projektion, Read-Model-Abfrage, Serienexpansion und Materialisierung.
      */
     public function __construct(
         private readonly CalendarProjectionService $projection,
         private readonly CalendarQueryService $queries,
         private readonly RecurrenceService $recurrences,
+        private readonly RecurrenceMaterializationService $materializer,
     ) {}
 
     /**
@@ -133,6 +134,7 @@ class CalendarEventQueryService
      * @param  list<string>|null  $relations  Zusätzliche Eloquent-Beziehungen.
      * @param  (Closure(Service): bool)|null  $serviceFilter  Optionaler Quellfilter vor der Expansion.
      * @param  (Closure(Occurence): bool)|null  $occurrenceFilter  Optionaler Filter je Vorkommen.
+     * @param  bool  $ensureMaterializedIds  Fehlende materialisierte Zeilen bedarfsgerecht anlegen.
      * @return EloquentCollection<int, Occurence>
      */
     public function occurrences(
@@ -144,6 +146,7 @@ class CalendarEventQueryService
         ?CarbonInterface $displayableAt = null,
         bool $descending = false,
         ?int $limit = null,
+        bool $ensureMaterializedIds = false,
     ): EloquentCollection {
         $this->projection->ensureProjected(['service']);
         $entries = $this->queries->query(
@@ -175,9 +178,18 @@ class CalendarEventQueryService
                     $occurrence->endsAt,
                 );
                 $startKey = $serviceKeyText.'|'.$occurrence->startsAt->utc()->format('Y-m-d H:i:s');
-                $materializedId = $materialized['exact'][$occurrenceKey]
+                $keyLookup = $serviceKeyText.'|'.$occurrence->recurrenceId;
+                $materializedId = $materialized['key'][$keyLookup]
+                    ?? $materialized['exact'][$occurrenceKey]
                     ?? $materialized['start'][$startKey]
                     ?? null;
+                if ($materializedId === null && $ensureMaterializedIds) {
+                    $stored = $this->materializer->ensureOccurrence($service, $occurrence);
+                    $storedId = $stored->getKey();
+                    if (is_int($storedId) || is_string($storedId)) {
+                        $materializedId = $storedId;
+                    }
+                }
                 $item = $this->buildOccurrence($service, $occurrence, $materializedId);
                 if ($occurrenceFilter !== null && ! $occurrenceFilter($item)) {
                     continue;
@@ -371,7 +383,11 @@ class CalendarEventQueryService
      * Lädt materialisierte Vorkommens-IDs für die legacy-kompatible Ausgabe.
      *
      * @param  list<string>  $serviceIds  Autorisierte Quellkennungen.
-     * @return array{exact: array<string, int|string>, start: array<string, int|string>}
+     * @return array{
+     *     key: array<string, int|string>,
+     *     exact: array<string, int|string>,
+     *     start: array<string, int|string>
+     * }
      */
     private function materializedOccurrenceIds(array $serviceIds, CalendarQuery $query): array
     {
@@ -380,6 +396,7 @@ class CalendarEventQueryService
             ->where('start', '<=', $query->end)
             ->where('end', '>=', $query->start)
             ->get();
+        $keys = [];
         $exact = [];
         $start = [];
         foreach ($materialized as $occurrence) {
@@ -396,11 +413,15 @@ class CalendarEventQueryService
                 continue;
             }
             $serviceKey = (string) $serviceId;
+            $recurrenceKey = $occurrence->getAttribute('recurrence_key');
+            if (is_string($recurrenceKey) && $recurrenceKey !== '') {
+                $keys[$serviceKey.'|'.$recurrenceKey] = $id;
+            }
             $exact[$this->occurrenceKey($serviceKey, $startAt, $endAt)] = $id;
             $start[$serviceKey.'|'.$startAt->copy()->utc()->format('Y-m-d H:i:s')] ??= $id;
         }
 
-        return ['exact' => $exact, 'start' => $start];
+        return ['key' => $keys, 'exact' => $exact, 'start' => $start];
     }
 
     /**

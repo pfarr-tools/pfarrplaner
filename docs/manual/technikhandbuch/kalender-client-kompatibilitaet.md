@@ -22,6 +22,8 @@ iCalendar-Abläufe gegen die isolierte Testumgebung aus:
 ./planer dev test tests/Feature/CalendarEmbedMigrationFeatureTest.php --no-js --no-browser
 ./planer dev test tests/Feature/EventApiFeatureTest.php --no-js --no-browser
 ./planer dev test tests/Feature/RecurrenceExceptionIntegrationFeatureTest.php --no-js --no-browser
+./planer dev test tests/Feature/RecurrenceExceptionApiFeatureTest.php --no-js --no-browser
+./planer dev test tests/Feature/RecurrenceMaterializationFeatureTest.php --no-js --no-browser
 ./planer dev test tests/Feature/RecurrenceServiceFeatureTest.php --no-js --no-browser
 ```
 
@@ -40,7 +42,9 @@ Die automatisierten Tests decken folgende Protokollschritte ab:
 | ICS-Feed mit `ETag`, `Cache-Control`, `If-None-Match`/304 und stabilen Legacy-UIDs | `CalendarClientCompatibilityFeatureTest`, `LegacyCalendarFeedMigrationFeatureTest`, `CalendarFeedResponseServiceFeatureTest` | automatisiert geprüft |
 | Serien und Ausnahmen (`RRULE`, `RDATE`, `EXDATE`, `RECURRENCE-ID`, Ganztag) | `CalendarSerializationFeatureTest`, `CalendarClientCompatibilityFeatureTest` | automatisiert geprüft |
 | Langlaufende Serien mit Master vor dem Abrufzeitraum in ICS und CalDAV | `CalendarClientCompatibilityFeatureTest` | automatisiert geprüft |
-| Automatische Reprojektion und Materialisierung bei Anlage, Änderung und Löschung von Serienausnahmen | `RecurrenceExceptionIntegrationFeatureTest` | automatisiert geprüft |
+| Automatische Reprojektion und Materialisierung bei Anlage, Änderung und Löschung von Serienausnahmen ohne manuellen Projektionsaufruf | `RecurrenceExceptionIntegrationFeatureTest`, `RecurrenceExceptionApiFeatureTest`, `RecurrenceMaterializationFeatureTest`, `CalendarClientCompatibilityFeatureTest` | automatisiert geprüft |
+| Stabile IDs unveränderter Geschwistervorkommen bei Ausnahme-CRUD über Service, API und UI | `RecurrenceMaterializationFeatureTest`, `RecurrenceExceptionApiFeatureTest`, `RecurrenceExceptionIntegrationFeatureTest` | automatisiert geprüft |
+| Gültige materialisierte `occurence_id` auch außerhalb des rollierenden Horizonts über bedarfsgerechte Materialisierung | `EventApiFeatureTest` | automatisiert geprüft |
 | Serien-ETags nach Ausnahmeänderung sowie Duplikatfreiheit bestehender UID-Schemata | `CalendarClientCompatibilityFeatureTest` | automatisiert geprüft |
 | Zeitraumfilter auf tatsächliche Zeiten verschobener Serienvorkommen | `RecurrenceServiceFeatureTest` | automatisiert geprüft |
 | Konsistenz von ICS, CalDAV, JSON-API und öffentlichem Embed für denselben Einzeltermin | `CalendarClientCompatibilityFeatureTest` | automatisiert geprüft |
@@ -52,8 +56,10 @@ Die Tests simulieren die HTTP-Protokollsequenzen in Laravel und prüfen die
 erzeugten iCalendar-Daten mit `sabre/vobject` semantisch, also anhand der
 geparsten Eigenschaften und nicht nur anhand von Zeichenketten. Sie ersetzen
 keine echten Client-Bibliotheken, Betriebssystem-Kalender oder
-Geräteinteraktionen. Serienausnahmen werden in den Tests bewusst ohne manuellen
-Projektions- oder Materialisierungsaufruf angelegt, geändert und gelöscht.
+Geräteinteraktionen. Serienausnahmen und Gottesdienständerungen werden in den
+Tests bewusst ohne manuellen Projektions- oder Materialisierungsaufruf
+angelegt, geändert und gelöscht; die automatische Synchronisation über die
+Observer hält Projektion und Materialisierung konsistent.
 
 ## Manuelle Client-Kompatibilitätsmatrix
 

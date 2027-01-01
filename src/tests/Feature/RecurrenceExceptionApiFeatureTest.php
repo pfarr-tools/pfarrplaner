@@ -13,8 +13,11 @@
 
 namespace Tests\Feature;
 
+use App\Models\Calendar\Occurence;
 use App\Models\People\User;
+use App\Models\Places\City;
 use App\Models\Service;
+use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
@@ -109,5 +112,111 @@ class RecurrenceExceptionApiFeatureTest extends TestCase
         $this->app['auth']->forgetGuards();
         $this->postJson(route('api.service.recurrence-exceptions.store', $service), ['kind' => 'cancel'])
             ->assertUnauthorized();
+    }
+
+    /**
+     * Prüft stabile Geschwister-IDs bei Ausnahme-CRUD und Folgeaufrufen über die API.
+     */
+    public function test_api_exception_crud_keeps_sibling_occurrence_ids_stable(): void
+    {
+        CarbonImmutable::setTestNow(CarbonImmutable::parse('2026-06-01 12:00:00', 'Europe/Berlin'));
+        try {
+            $city = City::factory()->createOne();
+            $user = User::factory()->createOne();
+            $user->cities()->attach($city->id, ['permission' => 'r']);
+            $service = Service::factory()->createOne([
+                'city_id' => $city->id,
+                'date' => CarbonImmutable::parse('2026-06-07 10:00:00', 'Europe/Berlin')->utc(),
+                'rrule' => 'FREQ=WEEKLY;COUNT=4',
+            ]);
+            $service->participants()->attach($user->id, ['category' => 'P']);
+            $serviceId = $service->getKey();
+            $ids = [];
+            foreach (Occurence::query()->where('service_id', $serviceId)->get() as $row) {
+                $key = $row->getAttribute('recurrence_key');
+                $rowId = $row->getKey();
+                self::assertIsString($key);
+                self::assertIsInt($rowId);
+                $ids[$key] = $rowId;
+            }
+            self::assertCount(4, $ids);
+
+            $cancel = $this->actingAs($user, 'api')->postJson(
+                route('api.service.recurrence-exceptions.store', $service),
+                ['kind' => 'cancel', 'original_starts_at' => '2026-06-14T08:00:00Z'],
+            );
+            $cancel->assertCreated();
+            $cancelId = $cancel->json('data.id');
+            self::assertIsInt($cancelId);
+            self::assertDatabaseMissing('occurences', ['id' => $ids['20260614T100000']]);
+            foreach (['20260607T100000', '20260621T100000', '20260628T100000'] as $key) {
+                self::assertDatabaseHas('occurences', ['id' => $ids[$key], 'service_id' => $serviceId]);
+            }
+
+            $move = $this->actingAs($user, 'api')->postJson(
+                route('api.service.recurrence-exceptions.store', $service),
+                [
+                    'kind' => 'move',
+                    'original_starts_at' => '2026-06-21T08:00:00Z',
+                    'starts_at' => '2026-06-22T13:00:00Z',
+                    'ends_at' => '2026-06-22T14:00:00Z',
+                ],
+            );
+            $move->assertCreated();
+            $moveId = $move->json('data.id');
+            self::assertIsInt($moveId);
+            self::assertDatabaseHas('occurences', [
+                'id' => $ids['20260621T100000'],
+                'service_id' => $serviceId,
+                'start' => '2026-06-22 13:00:00',
+            ]);
+            self::assertDatabaseHas('occurences', ['id' => $ids['20260607T100000'], 'service_id' => $serviceId]);
+            self::assertDatabaseHas('occurences', ['id' => $ids['20260628T100000'], 'service_id' => $serviceId]);
+
+            $range = $this->actingAs($user, 'api')->getJson(route('api.events.range', [
+                'calendar' => 'city:'.$city->id,
+                'start' => '2026-06-01',
+                'end' => '2026-07-01',
+            ]));
+            $range->assertOk();
+            $rows = $range->json('data');
+            self::assertIsArray($rows);
+            $rangeIds = [];
+            foreach ($rows as $row) {
+                self::assertIsArray($row);
+                $raw = $row['raw'] ?? null;
+                self::assertIsArray($raw);
+                self::assertTrue(is_numeric($raw['occurence_id'] ?? null));
+                $rangeIds[] = (int) $raw['occurence_id'];
+            }
+            sort($rangeIds);
+            self::assertSame([$ids['20260607T100000'], $ids['20260621T100000'], $ids['20260628T100000']], $rangeIds);
+
+            $this->actingAs($user, 'api')
+                ->deleteJson(route('api.occurence.destroy', ['occurence' => $ids['20260628T100000']]))
+                ->assertOk();
+            self::assertDatabaseMissing('occurences', ['id' => $ids['20260628T100000']]);
+            self::assertDatabaseHas('occurences', ['id' => $ids['20260607T100000'], 'service_id' => $serviceId]);
+            self::assertDatabaseHas('occurences', ['id' => $ids['20260621T100000'], 'service_id' => $serviceId]);
+
+            $this->actingAs($user, 'api')
+                ->deleteJson(route('api.service.recurrence-exceptions.destroy', [$service, $moveId]))
+                ->assertNoContent();
+            self::assertDatabaseHas('occurences', [
+                'id' => $ids['20260621T100000'],
+                'service_id' => $serviceId,
+                'start' => '2026-06-21 08:00:00',
+            ]);
+            self::assertDatabaseHas('occurences', ['id' => $ids['20260607T100000'], 'service_id' => $serviceId]);
+
+            $this->actingAs($user, 'api')
+                ->deleteJson(route('api.service.recurrence-exceptions.destroy', [$service, $cancelId]))
+                ->assertNoContent();
+            self::assertSame(3, Occurence::query()->where('service_id', $serviceId)->count());
+            self::assertDatabaseHas('occurences', ['id' => $ids['20260607T100000'], 'service_id' => $serviceId]);
+            self::assertDatabaseHas('occurences', ['id' => $ids['20260621T100000'], 'service_id' => $serviceId]);
+        } finally {
+            CarbonImmutable::setTestNow();
+        }
     }
 }

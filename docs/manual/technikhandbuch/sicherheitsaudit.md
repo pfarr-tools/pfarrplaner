@@ -512,7 +512,7 @@ Regressionstests benannt:
 | Öffentlicher Dienstplan `dienste/{cityName}/{ministry}` | offen, Gemeinde- und Dienstname | nur kommende, nicht ausgeblendete Gottesdienste mit eingetragenen Personen der gewählten Dienste | `PublicLinksInventoryFeatureTest` |
 | Öffentliche Opfererfassung `GET/POST opfer/{city}` | signiert; QR-Bild `opfer/{city}/qr` bleibt angemeldet | Lesepfade nutzen die zentrale Kalenderschicht mit öffentlicher Sichtbarkeit; der gezielte Schreibpfad prüft Gemeinde und Zeitraum serverseitig und speichert nur einmal je Gottesdienst; Stückelung, Zähler und elektronische Unterschriften geprüft; QR-Bild nur für berechtigte Verwaltung | `PublicOfferingsFeatureTest`, `CityFeatureTest`, `PublicLinksInventoryFeatureTest` |
 | Nächster Stream `services/{city}/streaming/next` | offen | leitet nur auf HTTPS-URLs von `youtube.com`, `www.youtube.com` oder `youtu.be` weiter; sonst 404 | `PublicLinksInventoryFeatureTest` |
-| Streaming-Troubleshooter `GET /streaming/{city}` und `POST /streaming/...` | signiert; auch die Aktions-URLs werden serverseitig signiert | Gastseite und Schaltflächen nur über signierte URLs; unbekannte Stadt und unsignierte Aktionen werden abgelehnt | `StreamingTroubleshooterSignedFeatureTest`, `PublicPageLoadTest` |
+| Streaming-Troubleshooter `GET /streaming/{city}` und `POST /streaming/...` | signiert; auch die Aktions-URLs werden serverseitig signiert | Gastseite und Schaltflächen nur über signierte URLs; Gottesdienstlisten werden über die zentrale Kalenderschicht mit öffentlichem Kontext geladen, unsignierte Aktionen und unbekannte Städte werden abgelehnt | `StreamingTroubleshooterSignedFeatureTest`, `CalendarEmbedMigrationFeatureTest`, `PublicPageLoadTest` |
 | Öffentliche Liturgie `mitfeiern/{service:slug}` | offen, Slug als Freigabe | nur die öffentliche Liturgieansicht des Gottesdienstes, keine Bearbeitung | `PublicLinksInventoryFeatureTest` |
 | Podcast-Feed `podcasts/{cityName}.xml` | offen, Token-freie XML-Ausgabe | nur öffentliche Predigten der Gemeinde über die zentrale Kalenderschicht; Bilder innerhalb des Feeds werden signiert ausgegeben | `PublicLinksInventoryFeatureTest` |
 | QR-Seite `qr/{city}` und QR-Code-Ausgabe `qrcode/{value}` | offen | Tages-QR-Codes der Gemeinde über die zentrale Kalenderschicht; QR-Erzeugung ist reine Bildausgabe | `PublicLinksInventoryFeatureTest`, `QrCodeDownloadFeatureTest` |
@@ -527,13 +527,20 @@ Bei der Prüfung wurden die Funktionsfehler in der Dimissoriale-Ansicht ohne
 Gottesdienst, die nicht signierte Dienstliste der Dienstanfrage, die fehlende
 Signaturprüfung der Troubleshooter-Aktionen, die unvollständige iCalendar-
 Export-URL sowie die fehlende Tabellen-ID im Orts-Embed behoben. Die
-Kalenderausgaben einschließlich ICS, CalDAV, JSON-API, Embeds, Berichte,
-öffentlicher Seiten und Liturgie-Ersetzer nutzen die zentrale Abfrage- und
-Zugriffsschicht; Serienausnahmen werden automatisch reprojiziert und
-materialisiert, und `api.events.range` liefert für materialisierte
-Vorkommen die stabile `occurence_id` (`EventApiFeatureTest`,
-`CalendarClientCompatibilityFeatureTest`,
-`CalendarEmbedMigrationFeatureTest`). Die
+Kalenderausgaben einschließlich ICS, CalDAV, JSON-API, Embeds, Berichte
+(einschließlich `FuneralsRelativesReport`), öffentlicher Seiten,
+Streaming-Troubleshooter, Extranet-Gottesdienstlisten, Meldungs-Mail und
+Liturgie-Ersetzer nutzen die zentrale Abfrage- und Zugriffsschicht;
+Serienausnahmen werden automatisch reprojiziert und materialisiert, wobei
+unveränderte Geschwistervorkommen ihre IDs behalten, und `api.events.range`
+liefert über den gesamten angefragten Zeitraum – auch durch bedarfsgerechte
+Materialisierung außerhalb des rollierenden Horizonts – eine stabile
+`occurence_id` (`EventApiFeatureTest`, `RecurrenceExceptionApiFeatureTest`,
+`RecurrenceExceptionIntegrationFeatureTest`, `CalendarClientCompatibilityFeatureTest`,
+`CalendarEmbedMigrationFeatureTest`). Die statische Regressionsprüfung in
+`CalendarEmbedMigrationFeatureTest` umfasst alle konkreten Berichte unter
+`app/Reports` sowie die umgestellten Embed-, Announcements-, Streaming-,
+Extranet- und Mail-Pfade. Die
 produktionsnahe HTTPS-/Proxy-Prüfung für signierte Links ist Bestandteil von
 `PublicDimissorialFeatureTest`; die vorhandenen Trusted-Proxy-Tests bleiben
 unverändert aktiv.
@@ -616,7 +623,7 @@ Kanalmatrix (jeweils mit erneut aufgebautem Kontext):
 | --- | --- | --- | --- |
 | Web | Session, 2FA/Passkey-Onboarding | Gate/Policies der Route, Gemeinde-Scope, Inertia-Props | `AuthorizationPolicyMatrixUnitTest`, `UserWebFeatureTest`, `ServiceFeatureTest` |
 | API | Sanctum oder Legacy-Bearer-Token | dieselben Policies plus Resource-Whitelist; `CalendarAccessService` für Kalenderdaten | `ServiceApiFeatureTest`, `CalendarEntryApiFeatureTest`, `CitySecretExposureFeatureTest` |
-| Extranet | Sanctum-Gruppe `extranet` | Benutzer-/Gemeindebindung der Endpunkte | `ExtranetApiFeatureTest` |
+| Extranet | Sanctum-Gruppe `extranet` | Benutzer-/Gemeindebindung der Endpunkte; Gottesdienstlisten über `CalendarEventQueryService` mit dem Zugriffskontext der angemeldeten Person | `ExtranetApiFeatureTest`, `CalendarEmbedMigrationFeatureTest` |
 | CalDAV | Kalendertoken/Basic-Auth der Verbindung | Eigentümerbindung, Token-Widerruf, Objektzugehörigkeit zum Kalender | `CalDavHttpFeatureTest`, `CalendarDefinitionFeatureTest` |
 | Realtime | privater Broadcast-Kanal | Benutzer-ID bzw. sichtbare Gemeinde am Kanal | `SecurityBroadcastChannelAuthorizationFeatureTest` |
 
