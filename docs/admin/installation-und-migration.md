@@ -920,16 +920,26 @@ Vorwärtsmigrationen.
   `comments.user_id`, `song_songbook`, `user_user`,
   `calendar_connection_entries.service_id`, `ad_channels.city_id`,
   `liturgy_blocks.service_id` und `liturgy_items.liturgy_block_id`. Die
-  Migration protokolliert die Anzahl bereinigter Duplikate, entfernter Waisen
-  und ergänzter Fremdschlüssel im Anwendungslog unter
-  `Legacy-Schema-Härtung abgeschlossen`.
+  Integritätsmigration `2026_12_31_130000_enforce_legacy_schema_integrity`
+  protokolliert die Anzahl bereinigter Duplikate, entfernter Waisen und
+  ergänzter Fremdschlüssel im Anwendungslog unter
+  `Legacy-Schema-Härtung abgeschlossen`. Die ältere Pivot-Migration
+  `2026_12_31_070000_add_unique_constraints_to_legacy_pivots` liefert ihre
+  Zählung über `LegacyPivotConstraintService::apply()` an den Aufrufer zurück,
+  schreibt aber kein eigenes Log. Die Integritätsmigration vermerkt die von ihr
+  ergänzten Constraints in der internen Hilfstabelle
+  `legacy_integrity_constraints`, damit ein Rollback nur diese eigenen
+  Ergänzungen entfernt und vorhandene Alt-Constraints erhält.
 - Die Morph-Migration überführt historische FQCN-Werte in
   `attachments.attachable_type`, `comments.commentable_type` und
   `attachment_upload_sessions.attachable_type` in die stabilen Aliasse
   `service`, `absence`, `baptism`, `funeral` und `wedding`. Unbekannte Typen
   bleiben unverändert. Die Anwendung liest weiterhin sowohl Aliasse als auch
   FQCN-Werte und schreibt neue Zuordnungen mit dem Alias. Zusätzlich entstehen
-  Lookup-Indizes für die polymorphen Abfragen.
+  benannte Lookup-Indizes für die polymorphen Abfragen. Beim Soft-Delete eines
+  Service oder einer Kasualie bleiben Kommentare erhalten; beim Force-Delete
+  entfernt die Anwendung zugehörige Kommentare einschließlich historischer
+  FQCN-Zuordnungen.
 
 Vor einem Produktivupdate sind wie bei jeder Schemaänderung ein verifiziertes
 Backup von Datenbank und MinIO sowie das vorherige Anwendungsimage vorzuhalten:
@@ -941,12 +951,13 @@ Backup von Datenbank und MinIO sowie das vorherige Anwendungsimage vorzuhalten:
 ```
 
 Die Morph-Migration besitzt einen reversiblen `down()`-Pfad, der Alias-Werte
-wieder als FQCN schreibt und die ergänzten Lookup-Indizes entfernt. Die
-Integritätsmigration entfernt bei einem Rollback ihre ergänzten Unique-Indizes
-und benannten Fremdschlüssel. Bereits bereinigte Duplikate und verwaiste Zeilen
-können jedoch nicht aus dem Schema rekonstruiert werden; für einen vollständigen
-Rückbau sind deshalb das vorherige Image und das verifizierte Backup gemeinsam
-wiederherzustellen. Nach dem Update empfiehlt sich eine Kontrolle der
+wieder als FQCN schreibt und ausschließlich die von ihr benannten Lookup-Indizes
+entfernt. Die Integritätsmigration entfernt bei einem Rollback über ihre
+Markierungstabelle nur die selbst ergänzten Unique-Indizes und benannten
+Fremdschlüssel und lässt bereits vorhandene Alt-Constraints unverändert.
+Bereits bereinigte Duplikate und verwaiste Zeilen können jedoch nicht aus dem
+Schema rekonstruiert werden; für einen vollständigen Rückbau sind deshalb das
+vorherige Image und das verifizierte Backup gemeinsam wiederherzustellen. Nach dem Update empfiehlt sich eine Kontrolle der
 Migrationsbilanz im Anwendungslog und der übliche Abgleich mit
 `./planer artisan roles:sync --dry-run`.
 

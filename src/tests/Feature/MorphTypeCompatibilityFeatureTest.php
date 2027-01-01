@@ -24,8 +24,10 @@ use App\Services\AttachmentUploadService;
 use App\Services\RoleService;
 use App\Support\MorphMap;
 use Illuminate\Database\Eloquent\Relations\Relation;
+use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -106,6 +108,8 @@ class MorphTypeCompatibilityFeatureTest extends TestCase
         $migration = require database_path('migrations/2026_12_31_120000_migrate_legacy_morph_types.php');
         $migration->up();
 
+        self::assertTrue($this->hasIndexName('attachments', 'legacy_morph_attachments_lookup_index'));
+        self::assertTrue($this->hasIndexName('comments', 'legacy_morph_comments_lookup_index'));
         self::assertSame('service', DB::table('attachments')->where('id', $attachmentId)->value('attachable_type'));
         self::assertSame('service', DB::table('attachments')->where('id', $legacyAttachmentId)->value('attachable_type'));
         self::assertSame('service', DB::table('comments')->where('id', $commentId)->value('commentable_type'));
@@ -115,6 +119,10 @@ class MorphTypeCompatibilityFeatureTest extends TestCase
 
         $migration->down();
 
+        self::assertFalse($this->hasIndexName('attachments', 'legacy_morph_attachments_lookup_index'));
+        self::assertFalse($this->hasIndexName('comments', 'legacy_morph_comments_lookup_index'));
+        self::assertFalse($this->hasIndexColumns('attachments', ['attachable_type', 'attachable_id']));
+        self::assertFalse($this->hasIndexColumns('comments', ['commentable_type', 'commentable_id']));
         $downgradedAttachment = DB::table('attachments')->where('id', $attachmentId)->value('attachable_type');
         $downgradedLegacyAttachment = DB::table('attachments')->where('id', $legacyAttachmentId)->value('attachable_type');
         $downgradedComment = DB::table('comments')->where('id', $commentId)->value('commentable_type');
@@ -125,8 +133,46 @@ class MorphTypeCompatibilityFeatureTest extends TestCase
         self::assertSame('App\\Models\\Service', (string) $downgradedSession);
 
         $migration->up();
+        self::assertTrue($this->hasIndexName('attachments', 'legacy_morph_attachments_lookup_index'));
+        self::assertTrue($this->hasIndexName('comments', 'legacy_morph_comments_lookup_index'));
         self::assertSame('service', DB::table('attachments')->where('id', $attachmentId)->value('attachable_type'));
         self::assertSame('service', DB::table('comments')->where('id', $commentId)->value('commentable_type'));
+    }
+
+    /**
+     * Vorhandene Lookup-Indizes bleiben beim Downsizing unangetastet.
+     */
+    public function test_morph_migration_preserves_preexisting_lookup_indexes(): void
+    {
+        /** @var MorphMigrationLifecycle $migration */
+        $migration = require database_path('migrations/2026_12_31_120000_migrate_legacy_morph_types.php');
+        $migration->down();
+        Schema::table('attachments', static function (Blueprint $table): void {
+            $table->index(['attachable_type', 'attachable_id'], 'preexisting_attachments_lookup_index');
+        });
+        Schema::table('comments', static function (Blueprint $table): void {
+            $table->index(['commentable_type', 'commentable_id'], 'preexisting_comments_lookup_index');
+        });
+
+        $migration->up();
+        self::assertTrue($this->hasIndexName('attachments', 'preexisting_attachments_lookup_index'));
+        self::assertFalse($this->hasIndexName('attachments', 'legacy_morph_attachments_lookup_index'));
+        self::assertTrue($this->hasIndexName('comments', 'preexisting_comments_lookup_index'));
+        self::assertFalse($this->hasIndexName('comments', 'legacy_morph_comments_lookup_index'));
+
+        $migration->down();
+        self::assertTrue($this->hasIndexName('attachments', 'preexisting_attachments_lookup_index'));
+        self::assertTrue($this->hasIndexName('comments', 'preexisting_comments_lookup_index'));
+
+        Schema::table('attachments', static function (Blueprint $table): void {
+            $table->dropIndex('preexisting_attachments_lookup_index');
+        });
+        Schema::table('comments', static function (Blueprint $table): void {
+            $table->dropIndex('preexisting_comments_lookup_index');
+        });
+        $migration->up();
+        self::assertTrue($this->hasIndexName('attachments', 'legacy_morph_attachments_lookup_index'));
+        self::assertTrue($this->hasIndexName('comments', 'legacy_morph_comments_lookup_index'));
     }
 
     /**
@@ -249,6 +295,40 @@ class MorphTypeCompatibilityFeatureTest extends TestCase
         ]);
         $legacySession = AttachmentUploadSession::query()->findOrFail($legacyId);
         self::assertSame($legacyId, $uploads->status($user, $legacySession)->id);
+    }
+
+    /**
+     * Prüft einen Index mit exakt diesem Namen.
+     *
+     * @param  string  $table  Tabellenname.
+     * @param  string  $indexName  Indexname.
+     */
+    private function hasIndexName(string $table, string $indexName): bool
+    {
+        foreach (Schema::getIndexes($table) as $index) {
+            if (($index['name'] ?? null) === $indexName) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Prüft einen Index mit exakt diesen Spalten.
+     *
+     * @param  string  $table  Tabellenname.
+     * @param  list<string>  $columns  Indexspalten.
+     */
+    private function hasIndexColumns(string $table, array $columns): bool
+    {
+        foreach (Schema::getIndexes($table) as $index) {
+            if (($index['columns'] ?? []) === $columns) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }
 

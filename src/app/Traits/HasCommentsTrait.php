@@ -41,6 +41,7 @@ use App\Models\Comment;
 use App\Models\People\User;
 use App\Support\LegacyCompatibleMorphMany;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Support\Facades\Auth;
 
@@ -49,6 +50,23 @@ use Illuminate\Support\Facades\Auth;
  */
 trait HasCommentsTrait
 {
+    /**
+     * Registriert die Bereinigung der Kommentare beim endgültigen Löschen eines Modells.
+     *
+     * Soft-Deletes bleiben erhalten und können durch die Wiederherstellung des
+     * Modells weiterverwendet werden. Erst beim Force-Delete werden alle
+     * Kommentare inklusive historischer FQCN-Zuordnungen entfernt.
+     */
+    public static function bootHasCommentsTrait(): void
+    {
+        static::forceDeleted(function (Model $model): void {
+            if (! $model instanceof self) {
+                return;
+            }
+            $model->purgeComments();
+        });
+    }
+
     /**
      * @return mixed
      */
@@ -73,6 +91,16 @@ trait HasCommentsTrait
             $instance->qualifyColumn('commentable_id'),
             $this->getKeyName()
         );
+    }
+
+    /**
+     * Löscht alle Kommentare des Modells inklusive historischer FQCN-Zuordnungen.
+     */
+    protected function purgeComments(): void
+    {
+        foreach ($this->comments()->get() as $comment) {
+            $comment->delete();
+        }
     }
 
     /**

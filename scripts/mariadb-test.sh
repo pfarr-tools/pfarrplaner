@@ -56,6 +56,7 @@ else
     tests/Feature/DatabaseSchemaContractTest.php
     tests/Feature/LegacySchemaIntegrityFeatureTest.php
     tests/Feature/MorphTypeCompatibilityFeatureTest.php
+    tests/Feature/SoftDeleteFeatureTest.php
   )
 fi
 

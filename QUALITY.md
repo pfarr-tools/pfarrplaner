@@ -262,7 +262,7 @@ Befehle. Generierte Bundles unter `public/js/*.js` werden nicht analysiert.
 | Barrierefreiheits-Altlasten (dokumentiert) | 0 |
 | JavaScript-Zeilenabdeckung | 26,56 % (Ratchet) |
 | `PropType<any>` | 0 |
-| PHP-Tests | 1954 bestanden, 8 übersprungen, 1 deprecated |
+| PHP-Tests | 1957 bestanden, 8 übersprungen, 1 deprecated |
 | JavaScript-Tests | 594 bestanden |
 
 Diese Werte sind bei jeder Änderung neu zu verifizieren. Eine Verschlechterung

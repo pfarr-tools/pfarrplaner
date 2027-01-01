@@ -16,6 +16,7 @@ namespace Tests\Feature;
 use App\Models\Ads\AdConfig;
 use App\Models\Attachment;
 use App\Models\Calendar\Occurence;
+use App\Models\Comment;
 use App\Models\Leave\Absence;
 use App\Models\Leave\Replacement;
 use App\Models\People\User;
@@ -23,6 +24,7 @@ use App\Models\Rites\Baptism;
 use App\Models\Rites\Funeral;
 use App\Models\Rites\Wedding;
 use App\Models\Service;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -149,5 +151,57 @@ class SoftDeleteFeatureTest extends TestCase
 
         $this->assertDatabaseMissing('attachments', ['id' => $attachment->id]);
         Storage::assertMissing($attachmentPath);
+    }
+
+    /**
+     * Force-Delete entfernt polymorphe Kommentare, Soft-Delete erhält sie.
+     */
+    public function test_force_delete_removes_comments_for_service_and_rites_while_soft_delete_keeps_them(): void
+    {
+        $user = User::factory()->create();
+        $models = [
+            Service::factory()->create(),
+            Baptism::factory()->create(),
+            Funeral::factory()->create(),
+            Wedding::factory()->create(),
+        ];
+        $commentIds = [];
+
+        foreach ($models as $model) {
+            $aliasComment = Comment::create([
+                'user_id' => $user->id,
+                'body' => 'Alias-Kommentar',
+                'private' => false,
+                'commentable_id' => $model->id,
+                'commentable_type' => $model->getMorphClass(),
+            ]);
+            $fqcnCommentId = DB::table('comments')->insertGetId([
+                'user_id' => $user->id,
+                'body' => 'FQCN-Kommentar',
+                'private' => 0,
+                'commentable_id' => $model->id,
+                'commentable_type' => $model::class,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+            $commentIds[$model::class] = [$aliasComment->id, $fqcnCommentId];
+            self::assertSame(2, $model->comments()->count());
+        }
+
+        $service = $models[0];
+        $service->delete();
+        self::assertSame(2, $service->comments()->count());
+        self::assertSame(2, DB::table('comments')->whereIn('id', $commentIds[Service::class])->count());
+        $service->restore();
+        self::assertSame(2, $service->comments()->count());
+
+        foreach ($models as $model) {
+            $model->forceDelete();
+            self::assertSame(
+                0,
+                DB::table('comments')->whereIn('id', $commentIds[$model::class])->count(),
+                'Kommentare blieben nach Force-Delete erhalten: '.$model::class
+            );
+        }
     }
 }

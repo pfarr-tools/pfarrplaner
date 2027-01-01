@@ -16,7 +16,8 @@
   Upgrade-Pfad aus dem archivierten Stand `v2026.22.4`
   (`MigrationUpgradeFeatureTest`, SHA-256-Manifest). Der Upgrade-Test prüft
   zusätzlich die Bereinigung doppelter Legacy-Pivots, die Übernahme
-  historischer FQCN-Morph-Typen und die anschließenden Unique-Indizes. Der Test
+  historischer FQCN-Morph-Typen, die Elimination verwaister Bestandszeilen
+  sowie alle erwarteten Unique- und kaskadierenden Fremdschlüssel. Der Test
   nutzt SQLite; MariaDB-Parität wird über `./planer dev test:mariadb`
   einschließlich `DatabaseSchemaContractTest`, `LegacySchemaIntegrityFeatureTest`
   und `MorphTypeCompatibilityFeatureTest` abgedeckt.
@@ -85,19 +86,37 @@ Fremdschlüssel für `approvals` (`absence_id`, `user_id`), `comments.user_id`,
 `liturgy_blocks.service_id` und `liturgy_items.liturgy_block_id`. Vor dem
 Anlegen eines Fremdschlüssels werden ausschließlich verwaiste Zeilen ohne
 vorhandenen Elterndatensatz entfernt; gültige fachliche Daten bleiben erhalten.
-Die Migration protokolliert die Anzahl deduplizierter Zeilen, entfernter
-Waisen und ergänzter Fremdschlüssel im Anwendungslog
-(`Legacy-Schema-Härtung abgeschlossen`). `LegacyPivotConstraintService::audit()`
-liefert dieselbe Bilanz vor und nach der Bereinigung für Tests und Betrieb.
+Die Integritätsmigration `2026_12_31_130000_enforce_legacy_schema_integrity`
+protokolliert die Anzahl deduplizierter Zeilen, entfernter Waisen und ergänzter
+Fremdschlüssel im Anwendungslog (`Legacy-Schema-Härtung abgeschlossen`). Die
+ältere Pivot-Migration `2026_12_31_070000_add_unique_constraints_to_legacy_pivots`
+liefert ihre Zählung über `LegacyPivotConstraintService::apply()` an den
+Aufrufer zurück, protokolliert sie aber nicht selbst.
+`LegacyPivotConstraintService::audit()` liefert die Bilanz vor und nach der
+Bereinigung für Tests und Betrieb. Die von der Integritätsmigration ergänzten
+Constraints werden in der internen Hilfstabelle
+`legacy_integrity_constraints` vermerkt, damit `down()` ausschließlich diese
+eigenen Ergänzungen entfernt und bereits vorhandene Alt-Constraints erhalten
+bleiben; die Hilfstabelle wird beim Rollback entfernt.
 
 Folgende Regelungen bleiben bewusst ohne Datenbank-Constraint und sind
 dokumentiert:
 
-- Polymorphe Spalten (`attachable_type/id`, `commentable_type/id`,
-  `visitable_type/id`, `subject_type/id`, `owner_type/id`,
-  `data_type`/`data_id` sowie Spatie-`model_type`) können nicht per
-  Fremdschlüssel abgesichert werden; die Typauflösung erfolgt über die
-  Morph-Map, die Relationen und die Anwendungscode-Prüfungen.
+- Polymorphe bzw. typisierte Referenzspalten (`attachments.attachable_type/id`,
+  `comments.commentable_type/id`,
+  `attachment_upload_sessions.attachable_type/id`,
+  `model_has_roles`/`model_has_permissions.model_type/model_id`,
+  `visits.visitable_type/id`, `visits.visitor_type/id`,
+  `calendar_entries.source_type/source_id`,
+  `calendar_entry_changes.source_type/source_id`,
+  `calendar_sync_tokens.subject_type/subject_id`,
+  `document_artifacts.owner_type/owner_id`,
+  `domain_history_entries.subject_type/subject_id`,
+  `publications.source_type/source_id`) können nicht per Fremdschlüssel
+  abgesichert werden; die Typauflösung erfolgt über die Morph-Map, die
+  Relationen und die Anwendungscode-Prüfungen. `liturgy_items` besitzt seit
+  `2021_02_01_154624_refactor_liturgy_items.php` keine polymorphe Spalte
+  `data_id` mehr; aktuelle Spalten sind `data_type` und `serialized_data`.
 - `approvals` bleibt eine historische Statustabelle ohne zusätzlichen Unique-
   Schlüssel, weil frühere Statusverläufe je Zuordnung erhalten bleiben müssen.
 - `poolmasters` bildet Zeiträume ab und erlaubt deshalb keine pauschale
@@ -108,9 +127,12 @@ dokumentiert:
   Abwesenheit fachlich zulässig ist und Soft-Delete historische Bezüge erhält.
 - `comments` und `attachments` erhalten Lookup-Indizes auf
   `(commentable_type, commentable_id)` bzw. `(attachable_type, attachable_id)`;
-  die polymorphen Ziele selbst werden nicht per Fremdschlüssel gelöscht. Die
-  Bereinigung erfolgt über die Modell-Traits (`HasAttachmentsTrait`,
-  `HasCommentsTrait`) bzw. die Papierkorb- und Benutzerzusammenführungslogik.
+  die polymorphen Ziele selbst werden nicht per Fremdschlüssel gelöscht. Beim
+  Soft-Delete bleiben Kommentare und Anhänge erhalten; beim Force-Delete
+  entfernen `HasAttachmentsTrait` und `HasCommentsTrait` die zugehörigen
+  Datensätze einschließlich historischer FQCN-Zuordnungen. Die übrige
+  Bereinigung erfolgt über die Papierkorb- und
+  Benutzerzusammenführungslogik.
 
 ## Entscheidung und Umsetzungsstand
 
@@ -122,10 +144,11 @@ dokumentiert:
 2. **Bestandsanomalien messen und deterministisch bereinigen:** Der Audit
    (`LegacyPivotConstraintService::audit()`) listet doppelte Pivot-Gruppen und
    verwaiste Fremdschlüssel. Die Bereinigungsmigrationen behalten bei
-   ID-Tabellen die kleinste ID und protokollieren die Anzahl. Die erste
-   Migration sichert die zentralen Pivots, die neue
+   ID-Tabellen die kleinste ID. Die erste Migration sichert die zentralen
+   Pivots und liefert ihre Zählung über `apply()` zurück; die
    `2026_12_31_130000_enforce_legacy_schema_integrity` schließt die übrigen
-   Legacy-Pivots, Relationstabellen und Löschregeln ab.
+   Legacy-Pivots, Relationstabellen und Löschregeln ab und protokolliert ihre
+   Bilanz im Anwendungslog.
 3. **Neue Constraints nur vorwärtsgerichtet:** Cleanup und Constraint erfolgen
    in neuen Migrationen; historische Migrationen bleiben unverändert. Die
    SQLite-Tabellen-Rebuild-Fähigkeit wird in den Migrations- und
@@ -134,39 +157,51 @@ dokumentiert:
 4. **Upgrade-Pfade erweitert:** `MigrationUpgradeFeatureTest` prüft vom
    archivierten Release `v2026.22.4` aus den Erhalt von Stadt, Gemeinde, Pool,
    Benutzer und Zuordnungen, die Deduplizierung mehrerer Legacy-Pivots, die
-   Übernahme von FQCN-Morph-Daten in allen drei betroffenen Tabellen und die
-   neu angelegten Unique-Indizes. Der Test verändert keine Release-Migration;
-   das SHA-256-Manifest bleibt unverändert gültig.
+   Übernahme von FQCN-Morph-Daten in allen drei betroffenen Tabellen, die
+   Existenz aller erwarteten Unique- und kaskadierenden Fremdschlüssel sowie
+   die Bereinigung verwaister Bestandszeilen. Der Test verändert keine
+   Release-Migration; das SHA-256-Manifest bleibt unverändert gültig.
 5. **Morph Maps umgesetzt:** Die
    `2026_12_31_120000_migrate_legacy_morph_types`-Migration überführt
    `attachments.attachable_type`, `comments.commentable_type` und
    `attachment_upload_sessions.attachable_type` von FQCNs bzw. historischen
    Klassennamen in stabile Aliasse, ohne unbekannte Typen zu verändern. Ihre
-   `down()`-Methode stellt die FQCN-Darstellung wieder her und entfernt die
-   ergänzten Lookup-Indizes. `MorphTypeCompatibilityFeatureTest` deckt die
-   Hin- und Rückmigration, Relationen mit Alias- und FQCN-Datensätzen,
-   Schreibnormalisierung, Upload-Sitzungen und die Kommentarauflösung ab.
+   `down()`-Methode stellt die FQCN-Darstellung wieder her und entfernt
+   ausschließlich die namentlich benannten, von ihr ergänzten Lookup-Indizes.
+   `MorphTypeCompatibilityFeatureTest` deckt die Hin- und Rückmigration, die
+   Indexentfernung, die Erhaltung vorhandener Indizes, Relationen mit Alias-
+   und FQCN-Datensätzen, Schreibnormalisierung, Upload-Sitzungen und die
+   Kommentarauflösung ab.
 6. **Regressionstests erweitert:** `DatabaseSchemaContractTest` prüft alle
    neuen Architekturtabellen sowie sämtliche Legacy-Pivots, Relationstabellen,
    kaskadierenden Fremdschlüssel, Löschregeln und Morph-Lookup-Indizes.
    `LegacySchemaIntegrityFeatureTest` prüft deterministische Deduplizierung,
    die protokollierte Orphan-Bilanz, die Entfernung verwaister Zeilen vor dem
-   Fremdschlüssel und die tatsächliche Kaskadierung bei Löschungen.
-   `LegacyPivotUniqueConstraintFeatureTest`, die bestehenden
+   Fremdschlüssel, die tatsächliche Kaskadierung bei Löschungen und den
+   Rollback, der nur eigene Constraints entfernt und Alt-Constraints erhält.
+   `SoftDeleteFeatureTest` sichert die Comment-Bereinigung beim Force-Delete
+   von Service, Baptism, Funeral und Wedding sowie den Erhalt beim
+   Soft-Delete ab. `LegacyPivotUniqueConstraintFeatureTest`, die bestehenden
    Migrations-/Upgrade-Tests und die MariaDB-Paritätstests bleiben grün.
 
 ## Konsequenzen
 
-Alle bekannten Legacy-Pivots und Relationstabellen besitzen eindeutige
-fachliche Schlüssel und durchgängige kaskadierende Löschregeln; historische
-FQCN-Morph-Daten sind rückwärtskompatibel migriert und reversibel. Es gibt
-keine Big-Bang-Löschung fachlicher Daten: Dubletten werden auf die kleinste ID
-reduziert, verwaiste Verweise entfernt und jede Änderung im Log bilanziert.
+Alle in der Bilanz genannten Legacy-Pivots und Relationstabellen besitzen
+eindeutige fachliche Schlüssel und kaskadierende Löschregeln; die
+dokumentierten Ausnahmen `approvals` (historische Statustabelle ohne
+zusätzlichen Unique-Schlüssel) und `poolmasters` (Zeitraumtabelle ohne
+Paar-Eindeutigkeit) besitzen weiterhin kaskadierende Fremdschlüssel.
+Historische FQCN-Morph-Daten sind rückwärtskompatibel migriert und reversibel.
+Es gibt keine Big-Bang-Löschung fachlicher Daten: Dubletten werden auf die
+kleinste ID reduziert, verwaiste Verweise entfernt; die
+Integritätsmigration bilanziert ihre Änderungen im Anwendungslog, während die
+erste Pivot-Migration ihre Zählung an den Aufrufer zurückliefert.
 
 Für einen vollständigen Rollback gilt weiterhin das vorherige Anwendungsimage
 zusammen mit dem verifizierten Datenbankbackup vor dem Update. Die
 Morph-Migration bietet zusätzlich eine `down()`-Methode, die Alias-Werte wieder
-als FQCN schreibt; die Integritätsmigration entfernt die von ihr ergänzten
-Unique-Indizes und benannten Fremdschlüssel. Bereits entfernte Duplikate und
-Waisen können durch ein Rollback nicht rekonstruiert werden und benötigen
-daher im Notfall das verifizierte Backup.
+als FQCN schreibt; die Integritätsmigration entfernt anhand ihrer
+Markierungstabelle ausschließlich die von ihr ergänzten Named-Constraints und
+benannten Fremdschlüssel, bestehende Alt-Constraints bleiben erhalten. Bereits
+entfernte Duplikate und Waisen können durch ein Rollback nicht rekonstruiert
+werden und benötigen daher im Notfall das verifizierte Backup.

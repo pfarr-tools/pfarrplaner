@@ -12,6 +12,7 @@
 
 namespace Tests\Feature;
 
+use App\Services\LegacyPivotConstraintService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
@@ -235,6 +236,73 @@ final class MigrationUpgradeFeatureTest extends TestCase
             'updated_at' => $now,
         ]);
 
+        $release->table('absence_user')->insert([
+            'absence_id' => 999999,
+            'user_id' => 999999,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+        $release->table('approvals')->insert([
+            'absence_id' => 999999,
+            'user_id' => 999999,
+            'status' => 'alt',
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+        $orphanCommentId = $release->table('comments')->insertGetId([
+            'user_id' => 999999,
+            'body' => 'Verwaister Bestandskommentar',
+            'private' => 0,
+            'commentable_id' => 123,
+            'commentable_type' => 'App\\Models\\Service',
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+        $release->table('song_songbook')->insert([
+            'song_id' => 999999,
+            'songbook_id' => 999999,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+        $release->table('user_user')->insert([
+            'user_id' => $userId,
+            'related_user_id' => 999999,
+            'relation' => 'vacation_admin',
+        ]);
+        $connectionId = $release->table('calendar_connections')->insertGetId([
+            'user_id' => $userId,
+            'title' => 'Altverbindung',
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+        $release->table('calendar_connection_entries')->insert([
+            'calendar_connection_id' => $connectionId,
+            'service_id' => 999999,
+            'foreign_id' => 'verwaist',
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+        $release->table('ad_channels')->insert([
+            'name' => 'Altkanal',
+            'slug' => 'altkanal',
+            'city_id' => 999999,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+        $release->table('liturgy_blocks')->insert([
+            'service_id' => 999999,
+            'title' => 'Altblock',
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+        $release->table('liturgy_items')->insert([
+            'liturgy_block_id' => 999999,
+            'title' => 'Altelement',
+            'data_type' => 'freetext',
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+
         $this->runMigrationProcess(['migrate', '--database=sqlite', '--force']);
         $this->assertDatabaseHas('cities', ['name' => 'Bestandsstadt'], 'release_upgrade');
         $this->assertTrue(Schema::connection('release_upgrade')->hasTable('offering_settlements'));
@@ -256,9 +324,41 @@ final class MigrationUpgradeFeatureTest extends TestCase
         $this->assertSame($userHomeId, $release->table('user_home')->where('user_id', $userId)->where('city_id', $cityId)->value('id'));
         $this->assertSame(1, $release->table('user_scopes')->where('user_id', $userId)->where('city_id', $cityId)->count());
 
-        $this->assertTrue($this->hasUniqueIndex('release_upgrade', 'city_user', ['city_id', 'user_id']));
-        $this->assertTrue($this->hasUniqueIndex('release_upgrade', 'user_home', ['user_id', 'city_id']));
-        $this->assertTrue($this->hasUniqueIndex('release_upgrade', 'user_scopes', ['user_id', 'city_id']));
+        $expectedUniqueConstraints = array_merge([
+            'city_service' => ['city_id', 'service_id'],
+            'team_user' => ['team_id', 'user_id'],
+            'pool_user_visibility' => ['user_id', 'pool_id'],
+            'city_user' => ['city_id', 'user_id'],
+            'parish_user' => ['parish_id', 'user_id'],
+            'pool_user' => ['pool_id', 'user_id'],
+            'city_pool' => ['city_id', 'pool_id'],
+            'calendar_connection_city' => ['calendar_connection_id', 'city_id'],
+        ], LegacyPivotConstraintService::UNIQUE_CONSTRAINTS);
+        foreach ($expectedUniqueConstraints as $table => $columns) {
+            $this->assertTrue(
+                $this->hasUniqueIndex('release_upgrade', $table, $columns),
+                'Fehlender Unique-Index nach Upgrade: '.$table.' ('.implode(', ', $columns).')'
+            );
+        }
+
+        foreach (LegacyPivotConstraintService::FOREIGN_KEYS as $table => $definitions) {
+            foreach ($definitions as $column => $foreignTable) {
+                $this->assertTrue(
+                    $this->hasCascadeForeignKey('release_upgrade', $table, $column, $foreignTable),
+                    'Fehlender kaskadierender Fremdschlüssel nach Upgrade: '.$table.'.'.$column
+                );
+            }
+        }
+
+        $this->assertSame(0, $release->table('absence_user')->where('absence_id', 999999)->count());
+        $this->assertSame(0, $release->table('approvals')->where('absence_id', 999999)->count());
+        $this->assertSame(0, $release->table('comments')->where('id', $orphanCommentId)->count());
+        $this->assertSame(0, $release->table('song_songbook')->where('song_id', 999999)->count());
+        $this->assertSame(0, $release->table('user_user')->where('related_user_id', 999999)->count());
+        $this->assertSame(0, $release->table('calendar_connection_entries')->where('service_id', 999999)->count());
+        $this->assertSame(0, $release->table('ad_channels')->where('city_id', 999999)->count());
+        $this->assertSame(0, $release->table('liturgy_blocks')->where('service_id', 999999)->count());
+        $this->assertSame(0, $release->table('liturgy_items')->where('liturgy_block_id', 999999)->count());
 
         $this->assertSame('service', $release->table('attachments')->where('id', $attachmentId)->value('attachable_type'));
         $this->assertSame('service', $release->table('attachments')->where('id', $legacyAttachmentId)->value('attachable_type'));
@@ -280,6 +380,29 @@ final class MigrationUpgradeFeatureTest extends TestCase
         }
 
         parent::tearDown();
+    }
+
+    /**
+     * Prüft einen kaskadierenden Fremdschlüssel auf einer Upgrade-Verbindung.
+     *
+     * @param  string  $connection  Verbindungsname.
+     * @param  string  $table  Tabellenname.
+     * @param  string  $column  Fremdschlüsselspalte.
+     * @param  string  $foreignTable  Referenzierte Tabelle.
+     */
+    private function hasCascadeForeignKey(string $connection, string $table, string $column, string $foreignTable): bool
+    {
+        foreach (Schema::connection($connection)->getForeignKeys($table) as $foreignKey) {
+            $onDelete = $foreignKey['on_delete'] ?? null;
+            if (($foreignKey['columns'] ?? []) === [$column]
+                && ($foreignKey['foreign_table'] ?? null) === $foreignTable
+                && is_string($onDelete)
+                && strtolower($onDelete) === 'cascade') {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

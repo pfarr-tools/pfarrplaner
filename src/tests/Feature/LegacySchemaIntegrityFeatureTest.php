@@ -148,6 +148,19 @@ class LegacySchemaIntegrityFeatureTest extends TestCase
         /** @var LegacyIntegrityMigrationLifecycle $migration */
         $migration = require database_path('migrations/2026_12_31_130000_enforce_legacy_schema_integrity.php');
         $migration->down();
+        self::assertFalse(Schema::hasTable('legacy_integrity_constraints'));
+        foreach (LegacyPivotConstraintService::UNIQUE_CONSTRAINTS as $table => $columns) {
+            self::assertFalse(
+                $this->hasUniqueIndex($table, $columns),
+                'Rollback hinterließ einen neuen Unique-Index: '.$table
+            );
+        }
+        self::assertFalse($this->hasForeignKey('song_songbook', 'song_id', 'songs'));
+        self::assertFalse($this->hasForeignKey('user_user', 'related_user_id', 'users'));
+        self::assertFalse($this->hasForeignKey('liturgy_items', 'liturgy_block_id', 'liturgy_blocks'));
+        // Nur für die Simulation historischer Waisen werden auf MariaDB noch
+        // vorhandene Alt-Fremdschlüssel entfernt. Die Rollback-Wirkung selbst
+        // wird im folgenden Test separat geprüft.
         foreach (LegacyPivotConstraintService::FOREIGN_KEYS as $table => $definitions) {
             foreach (array_keys($definitions) as $column) {
                 $this->dropForeignKeyOnColumn($table, $column);
@@ -357,6 +370,62 @@ class LegacySchemaIntegrityFeatureTest extends TestCase
     }
 
     /**
+     * Prüft einen Unique-Index mit exakt diesen Spalten.
+     *
+     * @param  string  $table  Tabellenname.
+     * @param  list<string>  $columns  Erwartete Spalten.
+     */
+    private function hasUniqueIndex(string $table, array $columns): bool
+    {
+        foreach (Schema::getIndexes($table) as $index) {
+            if (($index['unique'] ?? false) === true && ($index['columns'] ?? []) === $columns) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Prüft einen Index mit exakt diesem Namen.
+     *
+     * @param  string  $table  Tabellenname.
+     * @param  string  $indexName  Indexname.
+     */
+    private function hasIndexName(string $table, string $indexName): bool
+    {
+        foreach (Schema::getIndexes($table) as $index) {
+            if (($index['name'] ?? null) === $indexName) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Prüft einen kaskadierenden Fremdschlüssel auf die Zielspalte `id`.
+     *
+     * @param  string  $table  Tabellenname.
+     * @param  string  $column  Fremdschlüsselspalte.
+     * @param  string  $foreignTable  Referenzierte Tabelle.
+     */
+    private function hasForeignKey(string $table, string $column, string $foreignTable): bool
+    {
+        foreach (Schema::getForeignKeys($table) as $foreignKey) {
+            $onDelete = $foreignKey['on_delete'] ?? null;
+            if (($foreignKey['columns'] ?? []) === [$column]
+                && ($foreignKey['foreign_table'] ?? null) === $foreignTable
+                && is_string($onDelete)
+                && strtolower($onDelete) === 'cascade') {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
      * Entfernt vorhandene Fremdschlüssel einer Spalte für die Orphan-Simulation.
      *
      * @param  string  $table  Tabellenname.
@@ -383,6 +452,57 @@ class LegacySchemaIntegrityFeatureTest extends TestCase
                 });
             }
         }
+    }
+
+    /**
+     * Der Rollback entfernt nur die von der Migration ergänzten Constraints.
+     */
+    public function test_rollback_preserves_preexisting_unique_and_foreign_keys(): void
+    {
+        /** @var LegacyIntegrityMigrationLifecycle $migration */
+        $migration = require database_path('migrations/2026_12_31_130000_enforce_legacy_schema_integrity.php');
+        $migration->down();
+        self::assertFalse(Schema::hasTable('legacy_integrity_constraints'));
+
+        Schema::table('absence_user', static function (Blueprint $table): void {
+            $table->unique(['absence_id', 'user_id'], 'preexisting_absence_user_pair_unique');
+        });
+        $createdCommentForeignKey = false;
+        if (! $this->hasForeignKey('comments', 'user_id', 'users')) {
+            Schema::table('comments', static function (Blueprint $table): void {
+                $table->foreign('user_id', 'preexisting_comments_user_foreign')
+                    ->references('id')
+                    ->on('users')
+                    ->cascadeOnDelete();
+            });
+            $createdCommentForeignKey = true;
+        }
+
+        $migration->up();
+
+        self::assertTrue($this->hasIndexName('absence_user', 'preexisting_absence_user_pair_unique'));
+        self::assertTrue($this->hasForeignKey('comments', 'user_id', 'users'));
+        self::assertTrue($this->hasUniqueIndex('service_tag', ['service_id', 'tag_id']));
+        self::assertTrue($this->hasForeignKey('song_songbook', 'song_id', 'songs'));
+        self::assertGreaterThan(0, DB::table('legacy_integrity_constraints')->count());
+
+        $migration->down();
+
+        self::assertTrue($this->hasIndexName('absence_user', 'preexisting_absence_user_pair_unique'));
+        self::assertTrue($this->hasForeignKey('comments', 'user_id', 'users'));
+        self::assertFalse($this->hasUniqueIndex('service_tag', ['service_id', 'tag_id']));
+        self::assertFalse($this->hasForeignKey('song_songbook', 'song_id', 'songs'));
+        self::assertFalse(Schema::hasTable('legacy_integrity_constraints'));
+
+        Schema::table('absence_user', static function (Blueprint $table): void {
+            $table->dropUnique('preexisting_absence_user_pair_unique');
+        });
+        if ($createdCommentForeignKey) {
+            Schema::table('comments', static function (Blueprint $table): void {
+                $table->dropForeign(['user_id']);
+            });
+        }
+        $migration->up();
     }
 
     /**

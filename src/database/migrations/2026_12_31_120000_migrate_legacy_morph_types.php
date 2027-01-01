@@ -14,8 +14,18 @@ return new class extends Migration
     public function up(): void
     {
         $this->migrateMorphTypes(true);
-        $this->ensureMorphIndex('attachments', 'attachable_type', 'attachable_id');
-        $this->ensureMorphIndex('comments', 'commentable_type', 'commentable_id');
+        $this->ensureMorphIndex(
+            'attachments',
+            'attachable_type',
+            'attachable_id',
+            'legacy_morph_attachments_lookup_index'
+        );
+        $this->ensureMorphIndex(
+            'comments',
+            'commentable_type',
+            'commentable_id',
+            'legacy_morph_comments_lookup_index'
+        );
     }
 
     /**
@@ -24,8 +34,8 @@ return new class extends Migration
     public function down(): void
     {
         $this->migrateMorphTypes(false);
-        $this->dropMorphIndex('attachments', ['attachable_type', 'attachable_id']);
-        $this->dropMorphIndex('comments', ['commentable_type', 'commentable_id']);
+        $this->dropMorphIndex('attachments', 'legacy_morph_attachments_lookup_index');
+        $this->dropMorphIndex('comments', 'legacy_morph_comments_lookup_index');
     }
 
     /**
@@ -72,14 +82,17 @@ return new class extends Migration
      * @param  string  $table  Tabellenname.
      * @param  string  $typeColumn  Spalte mit dem Morph-Typ.
      * @param  string  $idColumn  Spalte mit der Ziel-ID.
+     * @param  string  $indexName  Name des anzulegenden Lookup-Index.
      */
-    private function ensureMorphIndex(string $table, string $typeColumn, string $idColumn): void
+    private function ensureMorphIndex(string $table, string $typeColumn, string $idColumn, string $indexName): void
     {
-        if (! Schema::hasTable($table) || $this->hasIndex($table, [$typeColumn, $idColumn])) {
+        if (! Schema::hasTable($table)
+            || $this->hasIndex($table, [$typeColumn, $idColumn])
+            || $this->hasIndexName($table, $indexName)) {
             return;
         }
-        Schema::table($table, static function (Blueprint $blueprint) use ($typeColumn, $idColumn): void {
-            $blueprint->index([$typeColumn, $idColumn]);
+        Schema::table($table, static function (Blueprint $blueprint) use ($typeColumn, $idColumn, $indexName): void {
+            $blueprint->index([$typeColumn, $idColumn], $indexName);
         });
     }
 
@@ -87,16 +100,34 @@ return new class extends Migration
      * Entfernt den ergänzten Lookup-Index, sofern er vorhanden ist.
      *
      * @param  string  $table  Tabellenname.
-     * @param  list<string>  $columns  Indexspalten.
+     * @param  string  $indexName  Name des zu entfernenden Lookup-Index.
      */
-    private function dropMorphIndex(string $table, array $columns): void
+    private function dropMorphIndex(string $table, string $indexName): void
     {
-        if (! Schema::hasTable($table) || ! $this->hasIndex($table, $columns)) {
+        if (! Schema::hasTable($table) || ! $this->hasIndexName($table, $indexName)) {
             return;
         }
-        Schema::table($table, static function (Blueprint $blueprint) use ($columns): void {
-            $blueprint->dropIndex($columns);
+        Schema::table($table, static function (Blueprint $blueprint) use ($indexName): void {
+            $blueprint->dropIndex($indexName);
         });
+    }
+
+    /**
+     * Prüft, ob ein Index mit exakt diesem Namen existiert.
+     *
+     * @param  string  $table  Tabellenname.
+     * @param  string  $indexName  Indexname.
+     * @return bool True bei passendem Indexnamen.
+     */
+    private function hasIndexName(string $table, string $indexName): bool
+    {
+        foreach (Schema::getIndexes($table) as $index) {
+            if (($index['name'] ?? null) === $indexName) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

@@ -97,6 +97,11 @@ class LegacyPivotConstraintService
     ];
 
     /**
+     * Interne Hilfstabelle zur Nachverfolgung der von dieser Migration ergänzten Constraints.
+     */
+    private const MARKER_TABLE = 'legacy_integrity_constraints';
+
+    /**
      * Entfernt Duplikate (kleinste ID bleibt) und legt Unique-Indizes an.
      *
      * @return array<string, int> Anzahl entfernter Duplikate je Tabelle.
@@ -181,6 +186,7 @@ class LegacyPivotConstraintService
      */
     public function applyRemaining(): array
     {
+        $this->ensureMarkerTable();
         $deduplicated = [];
         foreach (self::UNIQUE_CONSTRAINTS as $table => $columns) {
             if (! Schema::hasTable($table)) {
@@ -190,9 +196,11 @@ class LegacyPivotConstraintService
             }
             $deduplicated[$table] = $this->deduplicate($table, $columns);
             if (! $this->hasUniqueIndex($table, $columns)) {
-                Schema::table($table, static function (Blueprint $blueprint) use ($columns): void {
-                    $blueprint->unique($columns);
+                $indexName = $this->uniqueConstraintName($table, $columns);
+                Schema::table($table, static function (Blueprint $blueprint) use ($columns, $indexName): void {
+                    $blueprint->unique($columns, $indexName);
                 });
+                $this->recordMarker($table, 'unique', $indexName, null, $columns);
             }
         }
 
@@ -209,13 +217,14 @@ class LegacyPivotConstraintService
                 $key = $table.'.'.$column;
                 $orphansRemoved[$key] = $this->removeOrphans($table, $column, $foreignTable);
                 if (! $this->hasForeignKey($table, $column, $foreignTable)) {
-                    $constraintName = 'legacy_integrity_'.$table.'_'.$column.'_foreign';
+                    $constraintName = $this->foreignConstraintName($table, $column);
                     Schema::table($table, static function (Blueprint $blueprint) use ($column, $foreignTable, $constraintName): void {
                         $blueprint->foreign($column, $constraintName)
                             ->references('id')
                             ->on($foreignTable)
                             ->cascadeOnDelete();
                     });
+                    $this->recordMarker($table, 'foreign', $constraintName, $column, null);
                     $foreignKeysAdded[] = $key;
                 }
             }
@@ -237,39 +246,138 @@ class LegacyPivotConstraintService
      */
     public function rollbackRemaining(): void
     {
-        foreach (self::FOREIGN_KEYS as $table => $definitions) {
-            if (! Schema::hasTable($table)) {
+        if (! Schema::hasTable(self::MARKER_TABLE)) {
+            return;
+        }
+        /** @var list<object{table_name: string, constraint_type: string, constraint_name: string, column_name: string|null, columns_json: string|null}> $markers */
+        $markers = DB::table(self::MARKER_TABLE)
+            ->orderBy('id')
+            ->get(['table_name', 'constraint_type', 'constraint_name', 'column_name', 'columns_json'])
+            ->all();
+
+        foreach ($markers as $marker) {
+            if ($marker->constraint_type !== 'foreign') {
                 continue;
             }
-            foreach ($definitions as $column => $foreignTable) {
-                if (! Schema::hasColumn($table, $column) || ! $this->hasForeignKey($table, $column, $foreignTable)) {
-                    continue;
-                }
-                if (DB::getDriverName() === 'sqlite') {
+            $table = $marker->table_name;
+            $column = $marker->column_name;
+            if ($column === null || ! Schema::hasTable($table) || ! Schema::hasColumn($table, $column)) {
+                continue;
+            }
+            if (DB::getDriverName() === 'sqlite') {
+                if ($this->hasForeignKeyOnColumn($table, $column)) {
                     Schema::table($table, static function (Blueprint $blueprint) use ($column): void {
                         $blueprint->dropForeign([$column]);
                     });
-
-                    continue;
                 }
-                $constraintName = 'legacy_integrity_'.$table.'_'.$column.'_foreign';
-                if ($this->hasForeignConstraintName($table, $constraintName)) {
-                    Schema::table($table, static function (Blueprint $blueprint) use ($constraintName): void {
-                        $blueprint->dropForeign($constraintName);
-                    });
-                }
-            }
-        }
 
-        foreach (self::UNIQUE_CONSTRAINTS as $table => $columns) {
-            if (! Schema::hasTable($table) || ! $this->hasUniqueIndex($table, $columns)) {
                 continue;
             }
-            $this->ensureForeignKeySupportingIndexes($table, $columns);
-            Schema::table($table, static function (Blueprint $blueprint) use ($columns): void {
-                $blueprint->dropUnique($columns);
+            if ($this->hasForeignConstraintName($table, $marker->constraint_name)) {
+                $constraintName = $marker->constraint_name;
+                Schema::table($table, static function (Blueprint $blueprint) use ($constraintName): void {
+                    $blueprint->dropForeign($constraintName);
+                });
+            }
+        }
+
+        foreach ($markers as $marker) {
+            if ($marker->constraint_type !== 'unique') {
+                continue;
+            }
+            $table = $marker->table_name;
+            if (! Schema::hasTable($table) || ! $this->hasIndexName($table, $marker->constraint_name)) {
+                continue;
+            }
+            $uniqueColumns = [];
+            if (is_string($marker->columns_json)) {
+                $decoded = json_decode($marker->columns_json, true);
+                if (is_array($decoded)) {
+                    foreach ($decoded as $column) {
+                        if (is_string($column)) {
+                            $uniqueColumns[] = $column;
+                        }
+                    }
+                }
+            }
+            if ($uniqueColumns !== []) {
+                $this->ensureForeignKeySupportingIndexes($table, $uniqueColumns);
+            }
+            $indexName = $marker->constraint_name;
+            Schema::table($table, static function (Blueprint $blueprint) use ($indexName): void {
+                $blueprint->dropUnique($indexName);
             });
         }
+
+        Schema::dropIfExists(self::MARKER_TABLE);
+    }
+
+    /**
+     * Legt die interne Markierungstabelle für ergänzte Constraints an.
+     */
+    private function ensureMarkerTable(): void
+    {
+        if (Schema::hasTable(self::MARKER_TABLE)) {
+            return;
+        }
+        Schema::create(self::MARKER_TABLE, static function (Blueprint $blueprint): void {
+            $blueprint->id();
+            $blueprint->string('table_name', 64);
+            $blueprint->string('constraint_type', 16);
+            $blueprint->string('constraint_name', 64);
+            $blueprint->string('column_name', 64)->nullable();
+            $blueprint->text('columns_json')->nullable();
+            $blueprint->unique(
+                ['table_name', 'constraint_type', 'constraint_name'],
+                'legacy_integrity_constraint_marker_unique'
+            );
+        });
+    }
+
+    /**
+     * Vermerkt einen von dieser Migration ergänzten Constraint.
+     *
+     * @param  string  $table  Tabellenname.
+     * @param  string  $type  `unique` oder `foreign`.
+     * @param  string  $name  Constraint- bzw. Indexname.
+     * @param  string|null  $column  Fremdschlüsselspalte bei `foreign`.
+     * @param  list<string>|null  $columns  Spalten bei `unique`.
+     */
+    private function recordMarker(string $table, string $type, string $name, ?string $column, ?array $columns): void
+    {
+        DB::table(self::MARKER_TABLE)->updateOrInsert(
+            [
+                'table_name' => $table,
+                'constraint_type' => $type,
+                'constraint_name' => $name,
+            ],
+            [
+                'column_name' => $column,
+                'columns_json' => $columns !== null ? (string) json_encode($columns) : null,
+            ]
+        );
+    }
+
+    /**
+     * Liefert den eindeutigen Indexnamen der Integritätsmigration.
+     *
+     * @param  string  $table  Tabellenname.
+     * @param  list<string>  $columns  Schlüsselspalten.
+     */
+    private function uniqueConstraintName(string $table, array $columns): string
+    {
+        return 'li_'.$table.'_'.implode('_', $columns).'_unique';
+    }
+
+    /**
+     * Liefert den Fremdschlüsselnamen der Integritätsmigration.
+     *
+     * @param  string  $table  Tabellenname.
+     * @param  string  $column  Fremdschlüsselspalte.
+     */
+    private function foreignConstraintName(string $table, string $column): string
+    {
+        return 'legacy_integrity_'.$table.'_'.$column.'_foreign';
     }
 
     /**
@@ -411,6 +519,40 @@ class LegacyPivotConstraintService
         }
 
         return $removed;
+    }
+
+    /**
+     * Prüft, ob ein Index mit exakt diesem Namen existiert.
+     *
+     * @param  string  $table  Tabellenname.
+     * @param  string  $name  Indexname.
+     */
+    private function hasIndexName(string $table, string $name): bool
+    {
+        foreach (Schema::getIndexes($table) as $index) {
+            if (($index['name'] ?? null) === $name) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Prüft, ob eine Spalte Teil eines Fremdschlüssels ist.
+     *
+     * @param  string  $table  Tabellenname.
+     * @param  string  $column  Spaltenname.
+     */
+    private function hasForeignKeyOnColumn(string $table, string $column): bool
+    {
+        foreach (Schema::getForeignKeys($table) as $foreignKey) {
+            if (($foreignKey['columns'] ?? []) === [$column]) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
