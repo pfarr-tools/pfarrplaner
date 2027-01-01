@@ -30,6 +30,9 @@
 
 namespace App\Reports;
 
+use App\Calendar\Data\CalendarQuery;
+use App\Calendar\Services\CalendarAccessService;
+use App\Calendar\Services\CalendarEventQueryService;
 use App\Models\Location;
 use App\Models\People\Participant;
 use App\Models\Service;
@@ -37,6 +40,7 @@ use App\Services\FileNameService;
 use App\Services\RoleService;
 use App\Support\SpreadsheetFormulaSanitizer;
 use Carbon\Carbon;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -122,14 +126,28 @@ class SingleMinistryReport extends AbstractPDFDocumentReport
         /** @var string $fileFormat */
         $fileFormat = $data['file_format'];
 
-        $services = Service::with(['location'])
-            ->where('event_class', 'service') // I wonder why the global scope doesn't work here?
-            ->between(Carbon::parse($startDate), Carbon::parse($endDate))
-            ->whereDoesntHave('funerals')
-            ->whereDoesntHave('weddings')
-            ->inCitiesAndLocations($data['cities'], $data['locations'] ?? null)
-            ->ordered()
-            ->get();
+        $rawLocations = $data['locations'] ?? [];
+        $locationIds = [];
+        if (is_array($rawLocations)) {
+            foreach ($rawLocations as $locationId) {
+                if (is_int($locationId) || is_string($locationId)) {
+                    $locationIds[] = $locationId;
+                }
+            }
+        }
+        $services = app(CalendarEventQueryService::class)->services(
+            new CalendarQuery(
+                start: CarbonImmutable::instance(Carbon::parse($startDate))->startOfDay()->utc(),
+                end: CarbonImmutable::instance(Carbon::parse($endDate))->endOfDay()->addSecond()->utc(),
+                sourceTypes: ['service'],
+                cityIds: array_values(array_map(static fn (mixed $id): int => is_numeric($id) ? (int) $id : 0, is_array($data['cities']) ? $data['cities'] : [])),
+                locationIds: $locationIds === [] ? null : $locationIds,
+            ),
+            app(CalendarAccessService::class)->forUser($this->authenticatedUser()),
+            filter: static fn (Service $service): bool => $service->event_class === 'service'
+                && $service->funerals->isEmpty()
+                && $service->weddings->isEmpty(),
+        );
 
         $methodName = 'renderDataTo'.strtoupper($fileFormat);
         if (method_exists($this, $methodName)) {

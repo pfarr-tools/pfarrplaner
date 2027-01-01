@@ -30,25 +30,29 @@
 
 namespace App\Http\Resources\Calendar;
 
+use App\Calendar\Data\CalendarAccessContext;
+use App\Calendar\Data\CalendarQuery;
+use App\Calendar\Enums\CalendarEntryVisibility;
+use App\Calendar\Services\CalendarAccessService;
+use App\Calendar\Services\CalendarEventQueryService;
 use App\Models\Leave\Absence;
 use App\Models\People\User;
+use App\Models\Service;
 use App\Services\LiturgyService;
 use Carbon\Carbon;
-use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
 
 /**
  * Ressource für einen einzelnen Kalendertag.
  *
  * Fasst liturgische Informationen, für den angemeldeten Nutzer sichtbare
- * Abwesenheiten und die Gottesdienste des Tages zusammen. Die Gottesdienste
- * werden bewusst per Rohabfrage statt über Eloquent-Beziehungen gelesen, damit
- * keine Beziehungen geladen werden; ohne angemeldeten Nutzer bleibt die
- * Abwesenheitsliste leer.
+ * Abwesenheiten und die Gottesdienste des Tages zusammen. Die Termine und
+ * Abwesenheiten werden über die zentrale Kalenderabfrage autorisiert; ohne
+ * angemeldeten Nutzer bleibt die Abwesenheitsliste leer.
  */
 class CalendarDayResource extends JsonResource
 {
@@ -65,21 +69,40 @@ class CalendarDayResource extends JsonResource
         /** @var array<int, array{Bezeichnung: string, 'CSS-Farbe': string, Festkreis: string, Predigt: string}> $liturgy */
         $liturgy = LiturgyService::getLiturgyInfoByDate($date);
 
-        // use raw query to avoid any relationships
-        $services = DB::select('SELECT id, slug, date, city_id FROM services WHERE date(`date`) = ? AND event_class=\'service\' ORDER BY date', [$this->resource]);
-
         $actor = Auth::user();
-        $absenceQuery = Absence::setEagerLoads([])->with('user', function (BelongsTo $query): void {
-            /** @var Builder<User> $relationQuery */
-            $relationQuery = $query->getQuery();
-            $relationQuery->setEagerLoads([])->with([]);
-        })->byPeriod($date, $date->copy()->endOfDay());
-        if ($actor instanceof User) {
-            $absenceQuery->visibleForUser($actor);
-        } else {
-            $absenceQuery->whereRaw('1 = 0');
-        }
-        $absences = $absenceQuery->showInCalendar()->get();
+        $access = app(CalendarAccessService::class);
+        $eventQuery = app(CalendarEventQueryService::class);
+        $start = CarbonImmutable::instance($date->copy()->startOfDay())->utc();
+        $end = CarbonImmutable::instance($date->copy()->endOfDay())->utc()->addSecond();
+        $context = $actor instanceof User
+            ? $access->forUser($actor, $this->viewableAbsenceUserIds($actor))
+            : CalendarAccessContext::guest();
+        $services = $eventQuery->services(
+            new CalendarQuery(
+                start: $start,
+                end: $end,
+                sourceTypes: ['service'],
+                visibilities: $actor instanceof User ? null : [CalendarEntryVisibility::PUBLIC],
+            ),
+            $context,
+            filter: static fn (Service $service): bool => $service->event_class === 'service',
+        );
+        $absences = $actor instanceof User
+            ? $eventQuery->absences(
+                new CalendarQuery(
+                    start: $start,
+                    end: $end,
+                    sourceTypes: ['absence'],
+                ),
+                $context,
+            )->filter(
+                static function (Absence $absence): bool {
+                    $owner = $absence->user;
+
+                    return $owner instanceof User && (bool) $owner->show_vacations_with_services;
+                },
+            )->values()
+            : new Collection;
 
         return [
             'date' => $this->resource,
@@ -92,5 +115,23 @@ class CalendarDayResource extends JsonResource
             'absences' => CalendarAbsenceResource::collection($absences),
             'services' => new CalendarServiceIdCollectionResource($services),
         ];
+    }
+
+    /**
+     * Sammelt die für den Akteur lesbaren Abwesenheitskonten.
+     *
+     * @return list<int|string>
+     */
+    private function viewableAbsenceUserIds(User $actor): array
+    {
+        $ids = [];
+        foreach ($actor->getViewableAbsenceUsers() as $user) {
+            $id = $user->getKey();
+            if (is_int($id) || is_string($id)) {
+                $ids[] = $id;
+            }
+        }
+
+        return $ids;
     }
 }

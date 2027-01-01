@@ -30,9 +30,12 @@
 
 namespace App\Reports;
 
+use App\Calendar\Data\CalendarQuery;
+use App\Calendar\Services\CalendarAccessService;
+use App\Calendar\Services\CalendarEventQueryService;
 use App\Mail\RegulatoryReportMail;
 use App\Models\Service;
-use Carbon\Carbon;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
@@ -69,11 +72,24 @@ class RegulatoryReport extends AbstractReport
     public function setup()
     {
         $preselectedService = \request()->input('service', null);
-        $services = Service::inCities($this->authenticatedUser()->writableCities->pluck('id'))
-            ->startingFrom(Carbon::now())
-            ->ordered()
-            ->limit(20)
-            ->get();
+        $cityIds = [];
+        foreach ($this->authenticatedUser()->writableCities as $city) {
+            $id = $city->getKey();
+            if (is_int($id) || is_string($id)) {
+                $cityIds[] = $id;
+            }
+        }
+        $services = app(CalendarEventQueryService::class)->services(
+            new CalendarQuery(
+                start: CarbonImmutable::now()->startOfDay()->utc(),
+                end: CarbonImmutable::parse('2999-12-31 23:59:59', 'UTC'),
+                sourceTypes: ['service'],
+                cityIds: $cityIds,
+            ),
+            app(CalendarAccessService::class)->forUser($this->authenticatedUser()),
+            filter: static fn (Service $service): bool => $service->event_class === 'service',
+            limit: 20,
+        );
 
         $recipient = $this->authenticatedUser()->getSetting('regulatory_email_address', '');
         $template = $this->authenticatedUser()->getSetting('regulatory_email_text', '') ?: View::make('reports.regulatory.template');
@@ -105,7 +121,18 @@ class RegulatoryReport extends AbstractReport
             ]
         );
         $user = $this->authenticatedUser();
-        $service = Service::findOrFail($data['service']);
+        $service = app(CalendarEventQueryService::class)->services(
+            new CalendarQuery(
+                start: CarbonImmutable::parse('1900-01-01 00:00:00', 'UTC'),
+                end: CarbonImmutable::parse('2999-12-31 23:59:59', 'UTC'),
+                sourceTypes: ['service'],
+                sourceIds: [(string) $data['service']],
+            ),
+            app(CalendarAccessService::class)->forUser($user),
+            filter: static fn (Service $candidate): bool => $candidate->event_class === 'service',
+            limit: 1,
+        )->first();
+        abort_unless($service instanceof Service, 404);
         if (! $user->can('update', $service)) {
             abort(401);
         }

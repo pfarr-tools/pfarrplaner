@@ -72,11 +72,13 @@ class AdScheduleService
         if (! $start instanceof Carbon) {
             return false;
         }
-        $adStart = $start->copy()->subDays(is_numeric($adConfig->offset) ? (int) $adConfig->offset : 0);
+        $offset = is_numeric($adConfig->offset) ? (int) $adConfig->offset : 0;
+        $adStartDate = $start->copy()->subDays($offset)->toDateString();
+        $adDateString = $adDate->toDateString();
 
         return $exactDate
-            ? $adStart->toDateString() === $adDate->toDateString()
-            : $adStart <= $adDate;
+            ? $adStartDate === $adDateString
+            : $adStartDate <= $adDateString;
     }
 
     /**
@@ -97,7 +99,8 @@ class AdScheduleService
      */
     public function textFor(Occurence $occurence, string $adChannelKey, string $defaultTo = ''): string
     {
-        $publicationText = $occurence->getAttribute('adPublicationText');
+        $attributes = $occurence->getAttributes();
+        $publicationText = $attributes['adPublicationText'] ?? null;
         if (is_string($publicationText) && $publicationText !== '') {
             return $publicationText;
         }
@@ -119,7 +122,8 @@ class AdScheduleService
      */
     public function titleFor(Occurence $occurence, string $adChannelKey): string
     {
-        $publicationTitle = $occurence->getAttribute('adPublicationTitle');
+        $attributes = $occurence->getAttributes();
+        $publicationTitle = $attributes['adPublicationTitle'] ?? null;
         if (is_string($publicationTitle) && $publicationTitle !== '') {
             return $publicationTitle;
         }

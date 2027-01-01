@@ -30,12 +30,17 @@
 
 namespace App\Reports;
 
+use App\Calendar\Data\CalendarAccessContext;
+use App\Calendar\Data\CalendarQuery;
+use App\Calendar\Enums\CalendarEntryVisibility;
+use App\Calendar\Services\CalendarEventQueryService;
 use App\Models\Places\City;
 use App\Models\Service;
 use App\Services\FileNameService;
 use Carbon\Carbon;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Collection;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -88,25 +93,45 @@ class ChildrensChurchReport extends AbstractPDFDocumentReport
             ]
         );
         /** @var array{city: int|string, start: string, end: string} $data */
-        $serviceList = Service::between(Carbon::parse($data['start']), Carbon::parse($data['end']))
-            ->displayable()
-            ->where('city_id', $data['city'])
-            ->where('cc', 1)
-            ->ordered()
-            ->get()
-            ->groupBy('key_date');
+        $listStart = Carbon::parse($data['start'])->startOfDay();
+        $listEnd = Carbon::parse($data['end'])->endOfDay();
+        $datesStart = $this->requireParsedDate(Carbon::createFromFormat('d.m.Y', $data['start']))->subWeek();
+        $datesEnd = $this->requireParsedDate(Carbon::createFromFormat('d.m.Y', $data['end']));
+        $rangeStart = $datesStart->lessThan($listStart) ? $datesStart : $listStart;
+        $rangeEnd = $datesEnd->greaterThan($listEnd) ? $datesEnd : $listEnd;
+        $cityId = is_int($data['city']) || is_string($data['city']) ? $data['city'] : (string) $data['city'];
+        $allServices = app(CalendarEventQueryService::class)->services(
+            new CalendarQuery(
+                start: CarbonImmutable::instance($rangeStart)->startOfDay()->utc(),
+                end: CarbonImmutable::instance($rangeEnd)->endOfDay()->addSecond()->utc(),
+                sourceTypes: ['service'],
+                cityIds: [$cityId],
+                visibilities: [CalendarEntryVisibility::PUBLIC],
+            ),
+            CalendarAccessContext::guest(),
+            filter: static fn (Service $service): bool => $service->event_class === 'service'
+                && (string) $service->city_id === (string) $cityId
+                && (bool) $service->cc,
+            displayableAt: CarbonImmutable::now(),
+        );
+        $serviceList = $allServices
+            ->filter(static function (Service $service) use ($listStart, $listEnd): bool {
+                $serviceDay = $service->trueDate()->format('Y-m-d');
 
-        $dates = Service::select(DB::raw('DISTINCT DATE(date) as day'))
-            ->between(
-                $this->requireParsedDate(Carbon::createFromFormat('d.m.Y', $data['start']))->subWeek(),
-                $this->requireParsedDate(Carbon::createFromFormat('d.m.Y', $data['end']))
-            )
-            ->displayable()
-            ->where('city_id', $data['city'])
-            ->where('cc', 1)
-            ->orderBy('day', 'asc')
-            ->get()
-            ->pluck('day');
+                return $serviceDay >= $listStart->format('Y-m-d') && $serviceDay <= $listEnd->format('Y-m-d');
+            })
+            ->groupBy('key_date');
+        /** @var Collection<int, string> $dates */
+        $dates = $allServices
+            ->filter(static function (Service $service) use ($datesStart, $datesEnd): bool {
+                $serviceDay = $service->trueDate()->format('Y-m-d');
+
+                return $serviceDay >= $datesStart->format('Y-m-d') && $serviceDay <= $datesEnd->format('Y-m-d');
+            })
+            ->map(static fn (Service $service): string => $service->trueDate()->format('Y-m-d'))
+            ->unique()
+            ->sort()
+            ->values();
 
         $city = City::findOrFail((int) $data['city']);
 

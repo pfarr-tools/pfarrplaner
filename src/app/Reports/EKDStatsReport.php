@@ -30,6 +30,9 @@
 
 namespace App\Reports;
 
+use App\Calendar\Data\CalendarQuery;
+use App\Calendar\Services\CalendarAccessService;
+use App\Calendar\Services\CalendarEventQueryService;
 use App\Models\People\User;
 use App\Models\Places\City;
 use App\Models\Service;
@@ -37,9 +40,9 @@ use App\Services\FileNameService;
 use App\Services\LiturgyService;
 use App\Support\SpreadsheetFormulaSanitizer;
 use Carbon\Carbon;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 use PhpOffice\PhpSpreadsheet\Exception;
@@ -98,97 +101,65 @@ class EKDStatsReport extends AbstractExcelDocumentReport
         /** @var array{year: int, cities: array<int, int>} $data */
         Carbon::setLocale('de');
 
-        $serviceList = Service::query()->with([])->between(
-            Carbon::createFromDate($data['year'], 1, 1),
-            Carbon::createFromDate($data['year'], 12, 31)->setTime(23, 59, 59),
-        )->whereDoesntHave('funerals')
-            ->whereDoesntHave('weddings')
-            ->inCities($data['cities'])
-            ->ordered();
+        $yearStart = CarbonImmutable::parse($data['year'].'-01-01 00:00:00', 'UTC');
+        $yearEnd = CarbonImmutable::parse(($data['year'] + 1).'-01-01 00:00:00', 'UTC');
+        $eligible = app(CalendarEventQueryService::class)->services(
+            new CalendarQuery(
+                start: $yearStart,
+                end: $yearEnd,
+                sourceTypes: ['service'],
+                cityIds: array_values(array_map('intval', $data['cities'])),
+            ),
+            app(CalendarAccessService::class)->forUser($this->authenticatedUser()),
+            filter: static fn (Service $service): bool => $service->event_class === 'service'
+                && $service->funerals->isEmpty()
+                && $service->weddings->isEmpty(),
+        );
 
-        $dates = Service::query()->with([])->between(
-            Carbon::createFromDate($data['year'], 1, 1),
-            Carbon::createFromDate($data['year'], 12, 31)->setTime(23, 59, 59),
-        )->whereDoesntHave('funerals')
-            ->whereDoesntHave('weddings')
-            ->inCities($data['cities'])
-            ->ordered()
-            ->selectRaw('services.*, DATE(services.date) AS dayDate')
-            ->distinct()
-            ->pluck('dayDate');
-
+        $dates = $eligible
+            ->map(static fn (Service $service): string => $service->date?->format('Y-m-d') ?? '')
+            ->filter(static fn (string $date): bool => $date !== '')
+            ->unique()
+            ->sort()
+            ->values();
         $sundays = [];
         $weekdays = [];
-
         foreach ($dates as $date) {
-            if (! is_string($date)) {
-                continue;
-            }
             $liturgyInfo = LiturgyService::getLiturgyInfoByDate($date);
-            if (Carbon::parse($date)->isSunday()) {
-                $sundays[] = $date;
-            } elseif (is_array($liturgyInfo) && count($liturgyInfo) > 0) {
+            if (Carbon::parse($date)->isSunday()
+                || (is_array($liturgyInfo) && count($liturgyInfo) > 0)) {
                 $sundays[] = $date;
             } else {
                 $weekdays[] = $date;
             }
         }
+        $withPastors = $eligible->filter(
+            static fn (Service $service): bool => $service->pastors->isNotEmpty(),
+        );
+        $sundayServices = $withPastors->filter(
+            static fn (Service $service): bool => in_array($service->date?->format('Y-m-d'), $sundays, true),
+        );
+        $weekdayServiceList = $withPastors->filter(
+            static fn (Service $service): bool => in_array($service->date?->format('Y-m-d'), $weekdays, true),
+        );
+        $ctSundays = $sundayServices->count();
+        $ctWeekdays = $weekdayServiceList->count();
+        $weekdayServices = $weekdayServiceList->groupBy(function (Service $service): string {
+            $location = $service->locationTextWithCity;
 
-        $ctSundays = Service::query()->whereDoesntHave('funerals')
-            ->whereDoesntHave('weddings')
-            ->whereHas('pastors')
-            ->inCities($data['cities'])
-            ->whereIn(DB::raw('DATE(date)'), $sundays)
-            ->count();
-        $ctWeekdays = Service::query()->with([])->between(
-            Carbon::createFromDate($data['year'], 1, 1),
-            Carbon::createFromDate($data['year'], 12, 31)->setTime(23, 59, 59),
-        )->whereDoesntHave('funerals')
-            ->whereDoesntHave('weddings')
-            ->whereHas('pastors')
-            ->inCities($data['cities'])
-            ->whereIn(DB::raw('DATE(date)'), $weekdays)
-            ->count();
+            return is_scalar($location) ? (string) $location : '';
+        });
 
-        $weekdayServices = Service::query()->with([])->whereDoesntHave('funerals')
-            ->whereDoesntHave('weddings')
-            ->inCities($data['cities'])
-            ->whereIn(DB::raw('DATE(date)'), $weekdays)
-            ->whereHas('pastors')
-            ->get()
-            ->groupBy(function (Service $item): string {
-                $location = $item->locationTextWithCity;
-
-                return is_scalar($location) ? (string) $location : '';
-            });
-
-        $ctChristmasEve = Service::with([])->between(
-            $this->requireParsedDate(Carbon::create($data['year'], 12, 24, 0, 0, 0)),
-            Carbon::createFromDate($data['year'], 12, 24)->setTime(23, 59, 59),
-        )->whereDoesntHave('funerals')
-            ->whereDoesntHave('weddings')
-            ->inCities($data['cities'])
-            ->count();
-
-        $ctOnline = Service::query()->with([])->between(
-            Carbon::createFromDate($data['year'], 1, 1),
-            Carbon::createFromDate($data['year'], 12, 31)->setTime(23, 59, 59),
-        )->whereDoesntHave('funerals')
-            ->whereDoesntHave('weddings')
-            ->inCities($data['cities'])
-            ->whereHas('pastors')
-            ->where('youtube_url', '!=', '')
-            ->count();
-
-        $ctEucharist = Service::query()->with([])->between(
-            Carbon::createFromDate($data['year'], 1, 1),
-            Carbon::createFromDate($data['year'], 12, 31)->setTime(23, 59, 59),
-        )->whereDoesntHave('funerals')
-            ->whereDoesntHave('weddings')
-            ->inCities($data['cities'])
-            ->whereHas('pastors')
-            ->where('eucharist', 1)
-            ->count();
+        $christmasEve = sprintf('%d-12-24', $data['year']);
+        $ctChristmasEve = $eligible->filter(
+            static fn (Service $service): bool => $service->date?->format('Y-m-d') === $christmasEve,
+        )->count();
+        $ctOnline = $withPastors->filter(
+            static fn (Service $service): bool => (string) ($service->youtube_url ?? '') !== '',
+        )->count();
+        $ctEucharist = $withPastors->filter(
+            static fn (Service $service): bool => (bool) $service->eucharist,
+        )->count();
 
         $cities = City::whereIn('id', $data['cities'])->get();
 

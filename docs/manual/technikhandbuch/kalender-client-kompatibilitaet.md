@@ -20,6 +20,9 @@ iCalendar-Abläufe gegen die isolierte Testumgebung aus:
 ./planer dev test tests/Feature/LegacyCalendarFeedMigrationFeatureTest.php --no-js --no-browser
 ./planer dev test tests/Feature/CalendarFeedResponseServiceFeatureTest.php --no-js --no-browser
 ./planer dev test tests/Feature/CalendarEmbedMigrationFeatureTest.php --no-js --no-browser
+./planer dev test tests/Feature/EventApiFeatureTest.php --no-js --no-browser
+./planer dev test tests/Feature/RecurrenceExceptionIntegrationFeatureTest.php --no-js --no-browser
+./planer dev test tests/Feature/RecurrenceServiceFeatureTest.php --no-js --no-browser
 ```
 
 Die automatisierten Tests decken folgende Protokollschritte ab:
@@ -36,12 +39,21 @@ Die automatisierten Tests decken folgende Protokollschritte ab:
 | Widerruf persönlicher Tokens und Legacy-Rotation | `CalendarClientCompatibilityFeatureTest`, `LegacyApiTokenRotationCalendarFeatureTest`, `CalDavHttpFeatureTest` | automatisiert geprüft |
 | ICS-Feed mit `ETag`, `Cache-Control`, `If-None-Match`/304 und stabilen Legacy-UIDs | `CalendarClientCompatibilityFeatureTest`, `LegacyCalendarFeedMigrationFeatureTest`, `CalendarFeedResponseServiceFeatureTest` | automatisiert geprüft |
 | Serien und Ausnahmen (`RRULE`, `RDATE`, `EXDATE`, `RECURRENCE-ID`, Ganztag) | `CalendarSerializationFeatureTest`, `CalendarClientCompatibilityFeatureTest` | automatisiert geprüft |
-| Konsistenz von ICS, CalDAV, JSON-API und öffentlichem Embed für denselben Eintrag | `CalendarClientCompatibilityFeatureTest` | automatisiert geprüft |
+| Langlaufende Serien mit Master vor dem Abrufzeitraum in ICS und CalDAV | `CalendarClientCompatibilityFeatureTest` | automatisiert geprüft |
+| Automatische Reprojektion und Materialisierung bei Anlage, Änderung und Löschung von Serienausnahmen | `RecurrenceExceptionIntegrationFeatureTest` | automatisiert geprüft |
+| Serien-ETags nach Ausnahmeänderung sowie Duplikatfreiheit bestehender UID-Schemata | `CalendarClientCompatibilityFeatureTest` | automatisiert geprüft |
+| Zeitraumfilter auf tatsächliche Zeiten verschobener Serienvorkommen | `RecurrenceServiceFeatureTest` | automatisiert geprüft |
+| Konsistenz von ICS, CalDAV, JSON-API und öffentlichem Embed für denselben Einzeltermin | `CalendarClientCompatibilityFeatureTest` | automatisiert geprüft |
+| Semantische Serienkonsistenz über ICS, CalDAV, JSON-API und Embed einschließlich `RRULE`, `RDATE`, `EXDATE` und `RECURRENCE-ID` | `CalendarClientCompatibilityFeatureTest`, `CalendarEmbedMigrationFeatureTest` | automatisiert geprüft |
+| Materialisierte `occurence_id` für Serien in `api.events.range` | `EventApiFeatureTest` | automatisiert geprüft |
 | Objektbezogene Zugriffskontrolle bei direkten UIDs/URIs und Embeds | `CalendarClientCompatibilityFeatureTest`, `CalDavHttpFeatureTest`, `CalendarEmbedMigrationFeatureTest` | automatisiert geprüft |
 
 Die Tests simulieren die HTTP-Protokollsequenzen in Laravel und prüfen die
-erzeugten iCalendar-Daten mit `sabre/vobject`. Sie ersetzen keine echten
-Client-Bibliotheken, Betriebssystem-Kalender oder Geräteinteraktionen.
+erzeugten iCalendar-Daten mit `sabre/vobject` semantisch, also anhand der
+geparsten Eigenschaften und nicht nur anhand von Zeichenketten. Sie ersetzen
+keine echten Client-Bibliotheken, Betriebssystem-Kalender oder
+Geräteinteraktionen. Serienausnahmen werden in den Tests bewusst ohne manuellen
+Projektions- oder Materialisierungsaufruf angelegt, geändert und gelöscht.
 
 ## Manuelle Client-Kompatibilitätsmatrix
 

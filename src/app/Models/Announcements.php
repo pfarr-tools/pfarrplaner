@@ -152,7 +152,7 @@ class Announcements
                 if ((bool) $excludeRegularWeekly && $candidate->event_class !== 'service') {
                     $rule = is_string($candidate->rrule) ? $candidate->rrule : '';
 
-                    return $rule !== '' && ! str_contains($rule, 'FREQ=WEEKLY;INTERVAL=1');
+                    return ! str_contains($rule, 'FREQ=WEEKLY;INTERVAL=1');
                 }
 
                 return true;

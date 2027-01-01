@@ -14,10 +14,13 @@
 namespace App\Observers;
 
 use App\Calendar\Services\CalendarProjectionService;
+use App\Calendar\Services\RecurrenceMaterializationService;
+use App\Models\Calendar\ServiceRecurrenceException;
 use App\Models\Leave\Absence;
 use App\Models\Rites\Baptism;
 use App\Models\Rites\Funeral;
 use App\Models\Rites\Wedding;
+use App\Models\Scopes\ServicesOnlyScope;
 use App\Models\Service;
 use Illuminate\Database\Eloquent\Model;
 
@@ -69,6 +72,20 @@ class CalendarProjectionObserver
     private function project(Model $model): void
     {
         if (config('calendar.auto_project', true) !== true) {
+            return;
+        }
+        if ($model instanceof ServiceRecurrenceException) {
+            $serviceId = $model->service_id;
+            if (is_int($serviceId) || is_string($serviceId)) {
+                $this->projection->projectSource('service', (string) $serviceId);
+                $service = Service::query()
+                    ->withoutGlobalScope(ServicesOnlyScope::class)
+                    ->find($serviceId);
+                if ($service instanceof Service) {
+                    app(RecurrenceMaterializationService::class)->sync($service);
+                }
+            }
+
             return;
         }
         $sourceType = match (true) {

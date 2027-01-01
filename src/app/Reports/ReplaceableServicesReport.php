@@ -30,18 +30,19 @@
 
 namespace App\Reports;
 
+use App\Calendar\Data\CalendarQuery;
+use App\Calendar\Services\CalendarAccessService;
+use App\Calendar\Services\CalendarEventQueryService;
 use App\Models\People\ListedPerson;
 use App\Models\People\Participant;
 use App\Models\People\Team;
 use App\Models\People\User;
-use App\Models\Rites\Baptism;
-use App\Models\Rites\Funeral;
-use App\Models\Rites\Wedding;
 use App\Models\Service;
 use App\Services\FileNameService;
 use App\Services\MinistryService;
 use Carbon\Carbon;
-use Illuminate\Database\Eloquent\Builder;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -96,39 +97,49 @@ class ReplaceableServicesReport extends AbstractPDFDocumentReport
         );
         /** @var array{person: int|string, start: string, end: string} $data */
         $user = User::findOrFail((int) $data['person']);
-        // Parse once outside the query closures: Carbon::parse() throws a
-        // checked exception that cannot be declared on a callable.
+        $userId = $user->getKey();
+        abort_unless(is_int($userId) || is_string($userId), 404);
         $startDate = Carbon::parse($data['start']);
         $endDate = Carbon::parse($data['end']);
+        $context = app(CalendarAccessService::class)->forUser($this->authenticatedUser());
+        $allUserServices = app(CalendarEventQueryService::class)->services(
+            new CalendarQuery(
+                start: CarbonImmutable::instance($startDate)->startOfDay()->utc(),
+                end: CarbonImmutable::instance($endDate)->endOfDay()->addSecond()->utc(),
+                sourceTypes: ['service'],
+                userIds: [$userId],
+            ),
+            $context,
+            filter: static fn (Service $service): bool => $service->event_class === 'service',
+        );
+        $services = $allUserServices->filter(
+            static fn (Service $service): bool => $service->funerals->isEmpty()
+                && $service->weddings->isEmpty(),
+        )->values();
 
-        $services = Service::with(['location'])
-            ->between($startDate, $endDate)
-            ->userParticipates($user)
-            ->whereDoesntHave('funerals')
-            ->whereDoesntHave('weddings')
-            ->ordered()
-            ->get();
-
-        $weddings = Wedding::join('services', 'service_id', 'services.id')
-            ->select(['weddings.*', 'services.date'])
-            ->whereHas('service', function (Builder $query) use ($user, $startDate, $endDate) {
-                $query->userParticipates($user)
-                    ->between($startDate, $endDate);
-            })->orderBy('date')->get();
-
-        $funerals = Funeral::join('services', 'service_id', 'services.id')
-            ->select(['funerals.*', 'services.date'])
-            ->whereHas('service', function (Builder $query) use ($user, $startDate, $endDate) {
-                $query->userParticipates($user)
-                    ->between($startDate, $endDate);
-            })->orderBy('date')->get();
-
-        $baptisms = Baptism::join('services', 'service_id', 'services.id')
-            ->select(['baptisms.*', 'services.date'])
-            ->whereHas('service', function (Builder $query) use ($user, $startDate, $endDate) {
-                $query->userParticipates($user)
-                    ->between($startDate, $endDate);
-            })->orderBy('date')->get();
+        $weddings = new EloquentCollection;
+        $funerals = new EloquentCollection;
+        $baptisms = new EloquentCollection;
+        foreach ($allUserServices as $service) {
+            foreach ($service->weddings as $wedding) {
+                if (is_object($wedding)) {
+                    $wedding->setRelation('service', $service);
+                    $weddings->push($wedding);
+                }
+            }
+            foreach ($service->funerals as $funeral) {
+                if (is_object($funeral)) {
+                    $funeral->setRelation('service', $service);
+                    $funerals->push($funeral);
+                }
+            }
+            foreach ($service->baptisms as $baptism) {
+                if (is_object($baptism)) {
+                    $baptism->setRelation('service', $service);
+                    $baptisms->push($baptism);
+                }
+            }
+        }
 
         return $this->sendToBrowser(
             FileNameService::make(
@@ -172,17 +183,53 @@ class ReplaceableServicesReport extends AbstractPDFDocumentReport
             ->visibleFor($this->authenticatedUser())
             ->get();
         $teams = Team::with('users')->get();
-        // Parse before the closure to keep checked parse errors out of callables.
         $startDate = Carbon::parse($data['start']);
         $endDate = Carbon::parse($data['end']);
+        $userId = $user->getKey();
+        abort_unless(is_int($userId) || is_string($userId), 404);
+        $authorizedServices = app(CalendarEventQueryService::class)->services(
+            new CalendarQuery(
+                start: CarbonImmutable::instance($startDate)->startOfDay()->utc(),
+                end: CarbonImmutable::instance($endDate)->endOfDay()->addSecond()->utc(),
+                sourceTypes: ['service'],
+                userIds: [$userId],
+            ),
+            app(CalendarAccessService::class)->forUser($this->authenticatedUser()),
+            filter: static fn (Service $service): bool => $service->event_class === 'service',
+        );
+        $servicesById = [];
+        $serviceIds = [];
+        foreach ($authorizedServices as $authorizedService) {
+            $authorizedId = $authorizedService->getKey();
+            if (is_int($authorizedId) || is_string($authorizedId)) {
+                $serviceIds[] = $authorizedId;
+                $servicesById[(string) $authorizedId] = $authorizedService;
+            }
+        }
+        $services = new EloquentCollection;
+        if ($serviceIds !== []) {
+            $participants = Participant::with('service')
+                ->where('user_id', $userId)
+                ->whereIn('service_id', $serviceIds)
+                ->get();
+            foreach ($participants as $participant) {
+                $serviceKey = (string) $participant->service_id;
+                if (isset($servicesById[$serviceKey])) {
+                    $participant->setRelation('service', $servicesById[$serviceKey]);
+                }
+                $services->push($participant);
+            }
+            $services = $services->sortBy(
+                static function (Participant $participant): int {
+                    $service = $participant->getRelation('service');
+                    if (! $service instanceof Service || ! $service->date instanceof Carbon) {
+                        return 0;
+                    }
 
-        $services = Participant::with('service')
-            ->join('services', 'service_id', 'services.id')
-            ->select('services.date', 'service_user.*')
-            ->whereHas('service', function (Builder $query) use ($startDate, $endDate) {
-                $query->between($startDate, $endDate);
-            })
-            ->where('user_id', $user->id)->orderBy('date')->get();
+                    return $service->date->getTimestamp();
+                },
+            )->values();
+        }
 
         $ministries = MinistryService::POMA();
 

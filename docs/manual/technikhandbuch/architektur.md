@@ -194,14 +194,19 @@ rollierenden Horizonts (`calendar.recurrence_horizon_months`,
 `calendar.recurrence_past_months`, `calendar.recurrence_max_occurrences`)
 materialisiert. Der beobachtete Wechsel gilt für Anlage, Änderung und
 Wiederherstellung; `calendar:recurrence:refresh` verlängert den Horizont
-idempotent. Ferien-/Feiertagsdaten werden über `HolidayDataImportService` und
+idempotent. Dauerhafte Serienausnahmen (`ServiceRecurrenceException`) werden
+bei Anlage, Änderung, Wiederherstellung und Löschung automatisch über
+`CalendarProjectionObserver` reprojiziert und materialisiert, ohne dass ein
+Aufrufer `projectSource()` oder `sync()` von Hand anstoßen muss. Ferien- und
+Feiertagsdaten werden über `HolidayDataImportService` und
 `calendar:holidays:import` versioniert lokal importiert; anschließend werden
 Serienvorkommen und Projektionen erneuert. Unsichere Serien mit
 Ferienregeln erhalten im Export einen endlichen `UNTIL`-Horizont, und
 konkrete Ferienausschlüsse fließen als `EXDATE` in das Read Model ein.
-Tests in `tests/Feature/RecurrenceMaterializationFeatureTest.php` und
+Tests in `tests/Feature/RecurrenceMaterializationFeatureTest.php`,
+`tests/Feature/RecurrenceExceptionIntegrationFeatureTest.php` und
 `tests/Feature/HolidayImportAndProjectionFeatureTest.php` decken Ausnahmen,
-Horizont, Idempotenz und Ferienkorrekturen ab.
+automatische Reprojektion, Horizont, Idempotenz und Ferienkorrekturen ab.
 
 ### Änderungshistorie und inkrementelle Synchronisation
 
@@ -244,11 +249,20 @@ Zusatztermine einer Serie erhalten für Abonnements eine eigene, kollisionsfreie
 UID; Serienausnahmen übernehmen dieselbe Serien-UID mit `RECURRENCE-ID` und
 tragen selbst keine `RRULE`/`EXDATE`-Eigenschaften. Ganztägige Serien verwenden
 durchgehend `VALUE=DATE` für `EXDATE`, `RDATE`, `RECURRENCE-ID` und `UNTIL`.
-Zusätzliche Testfälle in `CalendarSerializationFeatureTest` und
-`CalendarClientCompatibilityFeatureTest` prüfen diese Regeln, Legacy-UIDs,
-ETag-Stabilität, Conditional GET, Token-Widerruf und die Transportkonsistenz.
-Die reproduzierbare Client-Matrix und die verbleibende manuelle Geräteabnahme
-stehen in [Kalender-Client-Kompatibilität](kalender-client-kompatibilitaet.md).
+ICS- und CalDAV-Abfragen laden Serienmaster auch dann, wenn deren Beginn vor
+dem eigentlichen Abrufzeitraum liegt (`CalendarQuery::includeRecurring`), damit
+langlaufende Serien in Feeds und Kalenderverbindungen nicht ab dem zwölften
+Monat verschwinden. Änderungen an Serienausnahmen erzeugen automatisch neue
+Revisionen und damit neue ETags für den Feed, das Serienobjekt und
+gegebenenfalls die Ausnahme; das Löschen einer Ausnahme stellt den vorherigen
+Inhalt ohne Duplikate wieder her. Zusätzliche Testfälle in
+`CalendarSerializationFeatureTest` und `CalendarClientCompatibilityFeatureTest`
+prüfen diese Regeln, Legacy-UIDs, ETag-Stabilität, Conditional GET,
+Token-Widerruf, langlaufende Serien und die semantische Transportkonsistenz
+über ICS, CalDAV, JSON-API, Embed und Serienausnahmen inklusive `RDATE`
+und `RECURRENCE-ID`. Die reproduzierbare Client-Matrix und die verbleibende
+manuelle Geräteabnahme stehen in
+[Kalender-Client-Kompatibilität](kalender-client-kompatibilitaet.md).
 
 ### Einheitliche Ausgabeschicht für Embeds, Berichte und JSON
 
@@ -264,18 +278,44 @@ Serien-Master-Filter. Öffentliche Embeds nutzen den Gastkontext und damit nur
 über `viewableAbsenceUserIds` im Zugriffskontext nur für die jeweilige
 Abwesenheitsquelle autorisiert.
 
-`EmbedController`, `EmbedWebBuilderReport`, `EmbedEventsTableReport`,
-`EmbedStreamingReport`, `EmbedRegistrationReport`, `BillBoardReport`,
-`Announcements`/`AnnouncementsReport`, `NewsletterReport`,
-`OfferingPlanReport`, `EventListReport` sowie `Api\EventController` lesen
-Termine und Abwesenheiten nicht mehr über eigene `Occurence`-, `Service`- oder
-`Absence`-Abfragepfade, sondern über diese gemeinsame Schicht. Die bisherigen
-Routen, Filter, Ausgabeformate und Berechtigungsgrenzen bleiben erhalten;
-ausgeblendete Termine werden in öffentlichen Embeds zuverlässig ausgeschlossen.
-Tests in `tests/Feature/CalendarEmbedMigrationFeatureTest.php` prüfen
-Serienvorkommen, Ausnahmen, ausgeblendete Termine, objektbezogene
-Abwesenheitsfreigaben, Newsletter-/Bekanntgaben-/Kirchzettelausgaben und die
-Abwesenheit direkter Abfragepfade in den umgestellten Klassen.
+Die Kalenderausgaben lesen über diese gemeinsame Schicht: `EmbedController`,
+`EmbedWebBuilderReport`, `EmbedEventsTableReport`, `EmbedStreamingReport`,
+`EmbedRegistrationReport`, `BillBoardReport`, `Announcements`/
+`AnnouncementsReport`, `NewsletterReport`, `OfferingPlanReport`,
+`EventListReport`, `Api\EventController`, der öffentliche Dienstplan- und
+Dienstplan-Link, `BekanntgabenReplacer`, `TermineReplacer`,
+`KasualienReplacer`, `StoryDisplayService`, der Podcast-Feed, die
+QR-/Opfer-Ansichten sowie die Berichte (unter anderem `PersonReport`,
+`ServiceExcelTableReport`, `ChildrensChurchReport`, `EKDStatsReport`,
+`RitesReport`, `MinistryRequestReport`, `SingleMinistryReport`,
+`BulletinReport`, `ServicesBy*CSVReport`, `RegulatoryReport` und die
+Kasualien-/Formularberichte). `ServiceProjector` projiziert dabei auch
+Nicht-Gottesdienst-Termine (`event_class != service`), damit etwa einmalige
+Veranstaltungen in `Announcements` und `EmbedWebBuilder` erhalten bleiben.
+Die Kasualienlisten in `Announcements` ergänzen die zentral geladenen
+Gottesdienste weiterhin über die Riten-Beziehungen (`Baptism`, `Wedding`,
+`Funeral`); diese Riten sind keine eigenen Kalendertermine.
+Die bisherigen Routen, Filter, Ausgabeformate und Berechtigungsgrenzen bleiben
+erhalten; ausgeblendete Termine werden in öffentlichen Embeds zuverlässig
+ausgeschlossen, und signierte öffentliche Dienstanfrage-Links laden nur
+öffentlich sichtbare Gottesdienste.
+
+Bewusste Nicht-Kalender-Ausnahmen sind Schreibpfade sowie interne
+Verwaltungs-, Planungs- und Arbeitslisten, die keine Kalenderdarstellung
+exportieren: dazu gehören insbesondere die gezielte Speicherung von
+Opferangaben über `CityController::savePublicOffering`, Dienstplanungs- und
+Poolabfragen, Startseiten-Reiter, Admin-/Papierkorb-Listen, Abwesenheits- und
+Benutzerverwaltung, Import-/Synchronisationsbefehle externer Integrationen
+sowie `PublicController`-Statistikzähler. Sie dürfen nicht als Kalenderquelle
+dienen; neue Lese- und Exportpfade müssen dagegen `CalendarQueryService` /
+`CalendarEventQueryService` verwenden. Tests in
+`tests/Feature/CalendarEmbedMigrationFeatureTest.php`,
+`tests/Feature/EventApiFeatureTest.php` und
+`tests/Feature/CalendarClientCompatibilityFeatureTest.php` prüfen
+Serienvorkommen, Ausnahmen, ausgeblendete Termine, Serienmaster vor dem
+Zeitraum, objektbezogene Abwesenheitsfreigaben, Newsletter-/Bekanntgaben-/
+Kirchzettelausgaben, Materialisierungs-IDs und die Abwesenheit direkter
+Abfragepfade in den umgestellten Klassen.
 
 ### Bestehende Quellen als Projectors
 
@@ -309,9 +349,11 @@ typisierten Personen-/Gemeinde-/Orts-/Tag-Zuordnungen für Beteiligung sowie
 von Query-/Darstellungsschicht nur noch über den Vertrag verwendet, sodass
 DAV-, Web-, Export- und Realtime-Adapter dieselbe Entscheidung nutzen können,
 ohne von Eloquent-Modellen interner Services abzuhängen. Die bestehenden
-DAV-, ICS-, JSON-, Embed- und Berichtspfade sind auf diese Verträge und den
-`CalendarEventQueryService` umgestellt; das Kalendermodul führt weiterhin keine
-konkurrierende führende Event-Tabelle ein.
+DAV-, ICS-, JSON-, Embed-, Liturgie- und Berichtspfade sind auf diese Verträge
+und den `CalendarEventQueryService` umgestellt; die oben genannten internen
+Arbeitslisten und Schreibpfade bleiben ausdrücklich außerhalb der
+Kalenderausgabe. Das Kalendermodul führt weiterhin keine konkurrierende
+führende Event-Tabelle ein.
 
 ### Nativer CalDAV-Dienst
 
@@ -351,7 +393,10 @@ Sync-Deltas und Mandantentrennung ab.
 ### Terminserien, Ausnahmen und Schulferien
 
 `RecurrenceService` expandiert `Service::rrule` über die bestehende
-Recurr-Infrastruktur zu konkreten Vorkommen mit stabiler `recurrenceId`
+Recurr-Infrastruktur zu konkreten Vorkommen mit stabiler `recurrenceId`. Der
+Zeitraumfilter wird auf die tatsächlichen Zeiten jedes Vorkommens angewendet:
+ein in den Zeitraum verschobenes Altvorkommen bleibt enthalten, ein aus dem
+Zeitraum heraus verschobenes oder abgesagtes Vorkommen fällt heraus.
 (`Ymd\THis` der ursprünglichen lokalen Startzeit), DST-fester lokaler
 Wanduhrzeit und Dauer. Individuelle Absagen, Verschiebungen, Eigenschafts-
 Überschreibungen und explizite Zusatztermine werden dauerhaft in
@@ -763,8 +808,10 @@ Tests unverändert funktionieren:
   `ServiceQrCodeService` (KonfiApp-QR) kapseln Ausgabe und Integration.
 - `ServicePublicationService` synchronisiert Werbeeinstellungen über die
   expliziten AdConfig-Verträge; `AdScheduleService` löst Werbeläufe aus
-  `Occurence` heraus. Die Architektur-Baseline-Kante `Calendar -> Ads` ist
-  entfernt.
+  `Occurence` heraus und vergleicht Fälligkeits- und Bezugstag als
+  Kalenderdaten (`Y-m-d`), damit Offset 0 und Tagesgrenzen in Newsletter,
+  Bekanntgaben und Embeds nicht von der Uhrzeit abhängen. Die
+  Architektur-Baseline-Kante `Calendar -> Ads` ist entfernt.
 - `ServiceParticipantService` verwaltet Mitwirkende, Dienste und Credits,
   `ServiceOfferingService` die Opferlogik, `ServiceSeatingService` Sitzmodelle
   und Kapazitäten, `ServiceLiturgyService` liturgische Informationen und
@@ -879,8 +926,9 @@ Payload und nimmt überholte Publikationen vor der neuen Zustellung zurück.
 Anlegen, Ändern und Löschen von `AdConfig`, `UpdateService` und
 `DeleteService` halten die Snapshots über den `LegacyAdConfigBridge` aktuell
 beziehungsweise nehmen zugehörige Publikationen zurück. Die Story-Anzeige nutzt
-`StoryDisplayService`, der aktive Vorkommen über `RecurrenceService` statt über
-direkte `Occurence`-Abfragen ermittelt, Anzeigetext/-titel und Vorlauf aus dem
+`StoryDisplayService`, der aktive Vorkommen über `CalendarEventQueryService`
+und `RecurrenceService` statt über direkte `Occurence`-Abfragen ermittelt,
+Anzeigetext/-titel und Vorlauf aus dem
 aktiven Publikations-Snapshot liest und zurückgenommene oder fehlgeschlagene
 Publikationen ausblendet. Für die bestehenden Kanäle sind konkrete Adapter
 (`StoryPublicationAdapter` und `CommuniAppPublicationAdapter`) konfiguriert;

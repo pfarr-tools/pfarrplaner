@@ -30,6 +30,10 @@
 
 namespace App\Liturgy\LiturgySheets;
 
+use App\Calendar\Data\CalendarQuery;
+use App\Calendar\Enums\CalendarEntryVisibility;
+use App\Calendar\Services\CalendarAccessService;
+use App\Calendar\Services\CalendarEventQueryService;
 use App\FileFormats\ODP;
 use App\FileFormats\PowerPoint;
 use App\Helpers\PPTUnitsHelper;
@@ -38,6 +42,7 @@ use App\Liturgy\ItemHelpers\FreetextItemHelper;
 use App\Liturgy\ItemHelpers\PsalmItemHelper;
 use App\Liturgy\ItemHelpers\SongItemHelper;
 use App\Liturgy\Music\ABCMusic;
+use App\Models\Ads\AdConfig;
 use App\Models\Announcements;
 use App\Models\Attachment;
 use App\Models\Calendar\Occurence;
@@ -48,10 +53,11 @@ use App\Models\Liturgy\SongReference;
 use App\Models\People\User;
 use App\Models\Sermon;
 use App\Models\Service;
+use App\Publications\AdScheduleService;
 use App\Services\ImageService;
 use App\Services\QRService;
 use Carbon\Carbon;
-use Illuminate\Database\Eloquent\Builder;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use PhpOffice\Common\Drawing;
@@ -1252,16 +1258,42 @@ class SongPPTLiturgySheet extends AbstractLiturgySheet
 
         // get the events to be highlighted (if not already cached)
         if (count($this->adEventsToBeHighlighted) === 0) {
-            $this->adEventsToBeHighlighted = Occurence::adRunningAt('ppt', $date)
-                ->whereHas('service', function (Builder $query) use ($service) {
-                    $query->inCities($this->config['showAdsFromCities'])
-                        ->notHidden()
-                        ->displayable($service->date);
-                })->orderBy('start')
-                ->get()
-                ->groupBy(function (Occurence $occurence) {
-                    return $occurence->start->setTimeZone('Europe/Berlin')->format('Y-m-d');
-                });
+            $reference = CarbonImmutable::instance($date);
+            $maxOffset = 0;
+            foreach (AdConfig::query()->where('slug', 'ppt')->pluck('offset') as $offset) {
+                if (is_numeric($offset)) {
+                    $maxOffset = max($maxOffset, (int) $offset);
+                }
+            }
+            $cityIds = [];
+            foreach ($this->config['showAdsFromCities'] as $cityId) {
+                if (is_int($cityId) || is_string($cityId)) {
+                    $cityIds[] = $cityId;
+                }
+            }
+            $ads = app(AdScheduleService::class);
+            $actor = Auth::user();
+            $occurrences = app(CalendarEventQueryService::class)->occurrences(
+                new CalendarQuery(
+                    start: $reference->copy()->subDays(31)->startOfDay()->utc(),
+                    end: $reference->copy()->addDays(max(31, $maxOffset + 2))->endOfDay()->utc(),
+                    sourceTypes: ['service'],
+                    cityIds: $cityIds,
+                    visibilities: [CalendarEntryVisibility::PUBLIC],
+                ),
+                app(CalendarAccessService::class)->forUser($actor instanceof User ? $actor : null),
+                occurrenceFilter: static function (Occurence $occurrence) use ($ads, $reference): bool {
+                    if (! $occurrence->end instanceof Carbon || $occurrence->end->lt($reference)) {
+                        return false;
+                    }
+
+                    return $ads->hasRunningAt($occurrence, 'ppt', Carbon::instance($reference));
+                },
+                displayableAt: $reference,
+            );
+            $this->adEventsToBeHighlighted = $occurrences->groupBy(
+                static fn (Occurence $occurence): string => $occurence->start->setTimeZone('Europe/Berlin')->format('Y-m-d'),
+            );
         }
 
         $renderableHighlightedEvents = collect($this->adEventsToBeHighlighted)

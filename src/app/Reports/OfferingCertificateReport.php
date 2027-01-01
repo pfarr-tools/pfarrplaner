@@ -13,12 +13,15 @@
 
 namespace App\Reports;
 
+use App\Calendar\Data\CalendarQuery;
+use App\Calendar\Services\CalendarAccessService;
+use App\Calendar\Services\CalendarEventQueryService;
 use App\Models\OfferingSettlement;
 use App\Models\Places\City;
 use App\Models\Service;
 use App\Services\FileNameService;
 use App\Services\OfferingSettlementFinalizer;
-use Illuminate\Database\Eloquent\Builder;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
@@ -51,12 +54,25 @@ class OfferingCertificateReport extends AbstractPDFDocumentReport
      */
     public function setup(): Response
     {
-        $services = $this->accessibleServices()
-            ->whereNotNull('offering_amount')
-            ->where('offering_amount', '!=', '')
-            ->orderByDesc('date')
-            ->limit(100)
-            ->get();
+        $services = app(CalendarEventQueryService::class)->services(
+            new CalendarQuery(
+                start: CarbonImmutable::parse('1900-01-01 00:00:00', 'UTC'),
+                end: CarbonImmutable::parse('2999-12-31 23:59:59', 'UTC'),
+                sourceTypes: ['service'],
+                cityIds: $this->accessibleCityIds(),
+            ),
+            app(CalendarAccessService::class)->forUser($this->authenticatedUser()),
+            filter: static function (Service $service): bool {
+                if ($service->event_class !== 'service') {
+                    return false;
+                }
+                $amount = $service->getAttribute('offering_amount');
+
+                return is_scalar($amount) && (string) $amount !== '';
+            },
+            descending: true,
+            limit: 100,
+        );
 
         return Inertia::render('Report/OfferingCertificate/Setup', compact('services'));
     }
@@ -71,7 +87,19 @@ class OfferingCertificateReport extends AbstractPDFDocumentReport
     {
         /** @var array{service: int} $data */
         $data = $request->validate(['service' => ['required', 'integer']]);
-        $service = $this->accessibleServices()->whereKey($data['service'])->firstOrFail();
+        $service = app(CalendarEventQueryService::class)->services(
+            new CalendarQuery(
+                start: CarbonImmutable::parse('1900-01-01 00:00:00', 'UTC'),
+                end: CarbonImmutable::parse('2999-12-31 23:59:59', 'UTC'),
+                sourceTypes: ['service'],
+                cityIds: $this->accessibleCityIds(),
+                sourceIds: [(string) $data['service']],
+            ),
+            app(CalendarAccessService::class)->forUser($this->authenticatedUser()),
+            filter: static fn (Service $candidate): bool => $candidate->event_class === 'service',
+            limit: 1,
+        )->first();
+        abort_unless($service instanceof Service, 404);
         $settlement = OfferingSettlement::query()
             ->where('service_id', $service->id)
             ->where('status', 'finalized')
@@ -111,17 +139,24 @@ class OfferingCertificateReport extends AbstractPDFDocumentReport
     }
 
     /**
-     * Return services in cities available to the authenticated user.
+     * Liefert die Gemeinde-IDs im Zugriffsbereich des angemeldeten Kontos.
      *
-     * @return Builder<Service> Accessible service query.
+     * @return list<int|string>|null Gemeinde-IDs oder null für Administrator:innen.
      */
-    private function accessibleServices()
+    private function accessibleCityIds(): ?array
     {
-        $query = Service::query();
-        if (! $this->authenticatedUser()->isAdmin) {
-            $query->whereIn('city_id', $this->authenticatedUser()->cities->pluck('id'));
+        $user = $this->authenticatedUser();
+        if ($user->isAdmin) {
+            return null;
+        }
+        $ids = [];
+        foreach ($user->cities as $city) {
+            $id = $city->getKey();
+            if (is_int($id) || is_string($id)) {
+                $ids[] = $id;
+            }
         }
 
-        return $query;
+        return $ids;
     }
 }

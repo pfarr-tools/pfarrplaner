@@ -30,10 +30,15 @@
 
 namespace App\Reports;
 
+use App\Calendar\Data\CalendarAccessContext;
+use App\Calendar\Data\CalendarQuery;
+use App\Calendar\Enums\CalendarEntryVisibility;
+use App\Calendar\Services\CalendarEventQueryService;
 use App\Models\Places\City;
 use App\Models\Service;
 use App\Services\FileNameService;
 use Carbon\Carbon;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -103,15 +108,20 @@ class ServicesByCitiesCSVReport extends AbstractCSVReport
         /** @var string $cityNames */
         $cityNames = $cities->pluck('name')->join(' ');
 
-        $services = Service::between($start, $end)
-            ->notHidden()
-            ->inCities($cities)
-            ->displayable(Carbon::now())
-            ->ordered()
-            ->get()
-            ->groupBy(function (Service $service): string {
-                return $service->trueDate()->format('Y-m-d');
-            });
+        $services = app(CalendarEventQueryService::class)->services(
+            new CalendarQuery(
+                start: CarbonImmutable::instance($start)->startOfDay()->utc(),
+                end: CarbonImmutable::instance($end)->endOfDay()->addSecond()->utc(),
+                sourceTypes: ['service'],
+                cityIds: array_values(array_map('intval', $data['cities'])),
+                visibilities: [CalendarEntryVisibility::PUBLIC],
+            ),
+            CalendarAccessContext::guest(),
+            filter: static fn (Service $service): bool => $service->event_class === 'service',
+            displayableAt: CarbonImmutable::now(),
+        )->groupBy(function (Service $service): string {
+            return $service->trueDate()->format('Y-m-d');
+        });
 
         return $this->csv(
             FileNameService::make(

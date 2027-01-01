@@ -101,7 +101,25 @@ zuerst die Zugangsdaten und den vorgeschalteten Proxy:
 - Für iCalendar-Abonnements unter `/ical/...` gelten dieselben Tokenregeln:
   Ein widerrufenes Token im Tokenbereich sperrt den Feed sofort. Ein
   wiederholter Abruf mit unverändertem Inhalt liefert mit `If-None-Match` den
-  ETag erneut und HTTP 304; ein geänderter Termin liefert einen neuen ETag.
+  ETag erneut und HTTP 304; ein geänderter Termin oder eine geänderte
+  Serienausnahme liefert einen neuen ETag.
+- Langlaufende Serien, deren Master vor dem Abrufzeitraum beginnt, werden in
+  ICS- und CalDAV-Feeds über `includeRecurring` weiter geladen. Fehlt eine
+  Serie dennoch, prüfen Sie, ob die Projektion aktuell ist
+  (`php artisan calendar:verify`, bei Bedarf `calendar:repair` oder
+  `calendar:rebuild`), und ob ein Serienmaster versehentlich ausgeblendet ist.
+- Serienausnahmen werden beim Anlegen, Ändern und Löschen automatisch
+  reprojiziert und materialisiert. Erscheint eine abgesagte oder verschobene
+  Ausnahme doppelt oder fehlt sie, prüfen Sie mit `calendar:verify` die
+  Projektion und mit `calendar:recurrence:refresh` den Materialisierungshorizont;
+  manuelle Aufrufe von `projectSource()` sind dafür nicht vorgesehen.
+- In `api.events.range` muss `raw.occurence_id` bei Serien einer vorhandenen
+  materialisierten Vorkommens-ID entsprechen. Liefert der Endpunkt dort `null`,
+  fehlen materialisierte Vorkommen oder die Projektion ist veraltet;
+  `calendar:recurrence:refresh` und `calendar:repair` stellen beides wieder her.
+  Öffentliche Embeds zeigen nur öffentliche, nicht ausgeblendete Termine; bei
+  fehlenden Einträgen prüfen Sie daher zuerst die Sichtbarkeit und den
+  Zeitraumfilter des Embed-Links.
 - Die reproduzierbare Kompatibilitätsmatrix für DAVx⁵, Thunderbird, Apple
   Kalender, KDE/Akonadi, Evolution und Outlook CalDav Synchronizer sowie die
   noch ausstehende manuelle Geräteabnahme stehen im technischen Handbuch unter

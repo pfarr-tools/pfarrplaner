@@ -30,12 +30,15 @@
 
 namespace App\Reports;
 
+use App\Calendar\Data\CalendarQuery;
+use App\Calendar\Services\CalendarAccessService;
+use App\Calendar\Services\CalendarEventQueryService;
 use App\Models\Places\City;
 use App\Models\Service;
 use App\Services\FileNameService;
 use App\Services\NameService;
 use Carbon\Carbon;
-use Illuminate\Database\Eloquent\Builder;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -111,45 +114,70 @@ class RitesReport extends AbstractWordDocumentReport
         $baptismDatesStart = Carbon::parse($data['baptismDatesStart'])->startOfDay();
         $baptismDatesEnd = Carbon::parse($data['baptismDatesEnd'])->endOfDay();
 
+        $eventQuery = app(CalendarEventQueryService::class);
+        $context = app(CalendarAccessService::class)->forUser($this->authenticatedUser());
+
         $this->renderBaptisms(
             $section,
-            Service::with('baptisms')
-                ->whereHas('baptisms')
-                ->inCities($data['includeCities'])
-                ->between($start, $end)
-                ->ordered()
-                ->get()
+            $eventQuery->services(
+                new CalendarQuery(
+                    start: CarbonImmutable::instance($start)->utc(),
+                    end: CarbonImmutable::instance($end)->addSecond()->utc(),
+                    sourceTypes: ['service'],
+                    cityIds: array_values(array_map('intval', $data['includeCities'])),
+                ),
+                $context,
+                filter: static fn (Service $service): bool => $service->event_class === 'service'
+                    && $service->baptisms->isNotEmpty(),
+            )
         );
 
         $this->renderBaptismDates(
             $section,
-            Service::where('baptism', 1)
-                ->inCities($data['includeCities'])
-                ->between($baptismDatesStart, $baptismDatesEnd)
-                ->ordered()
-                ->get()
+            $eventQuery->services(
+                new CalendarQuery(
+                    start: CarbonImmutable::instance($baptismDatesStart)->utc(),
+                    end: CarbonImmutable::instance($baptismDatesEnd)->addSecond()->utc(),
+                    sourceTypes: ['service'],
+                    cityIds: array_values(array_map('intval', $data['includeCities'])),
+                ),
+                $context,
+                filter: static fn (Service $service): bool => $service->event_class === 'service'
+                    && (bool) $service->baptism,
+            )
         );
 
         $this->renderWeddings(
             $section,
-            Service::with('weddings')
-                ->whereHas('weddings')
-                ->inCities($data['includeCities'])
-                ->between($start, $end)
-                ->ordered()
-                ->get()
+            $eventQuery->services(
+                new CalendarQuery(
+                    start: CarbonImmutable::instance($start)->utc(),
+                    end: CarbonImmutable::instance($end)->addSecond()->utc(),
+                    sourceTypes: ['service'],
+                    cityIds: array_values(array_map('intval', $data['includeCities'])),
+                ),
+                $context,
+                filter: static fn (Service $service): bool => $service->event_class === 'service'
+                    && $service->weddings->isNotEmpty(),
+            )
         );
 
         $this->renderFunerals(
             $section,
-            Service::with('funerals')
-                ->whereHas('funerals', function (Builder $q) {
-                    $q->where('funerals.type', '!=', 'Urnenbeisetzung');
-                })
-                ->inCities($data['includeCities'])
-                ->between($start, $end)
-                ->ordered()
-                ->get()
+            $eventQuery->services(
+                new CalendarQuery(
+                    start: CarbonImmutable::instance($start)->utc(),
+                    end: CarbonImmutable::instance($end)->addSecond()->utc(),
+                    sourceTypes: ['service'],
+                    cityIds: array_values(array_map('intval', $data['includeCities'])),
+                ),
+                $context,
+                filter: static fn (Service $service): bool => $service->event_class === 'service'
+                    && $service->funerals->contains(
+                        static fn (mixed $funeral): bool => is_object($funeral)
+                            && ($funeral->getAttribute('type') ?? null) !== 'Urnenbeisetzung',
+                    ),
+            )
         );
 
         return $this->sendToBrowser(

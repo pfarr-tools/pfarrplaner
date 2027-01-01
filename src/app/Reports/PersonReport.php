@@ -30,11 +30,14 @@
 
 namespace App\Reports;
 
+use App\Calendar\Data\CalendarQuery;
+use App\Calendar\Services\CalendarAccessService;
+use App\Calendar\Services\CalendarEventQueryService;
 use App\Models\People\User;
 use App\Models\Service;
 use App\Services\FileNameService;
 use Carbon\Carbon;
-use Illuminate\Database\Eloquent\Builder;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -89,21 +92,27 @@ class PersonReport extends AbstractPDFDocumentReport
             ]
         );
 
-        $userIds = is_array($data['person']) ? $data['person'] : [$data['person']];
+        $userIds = array_values(array_map(
+            'intval',
+            is_array($data['person']) ? $data['person'] : [$data['person']],
+        ));
         $users = User::whereIn('id', $userIds)->get();
 
         $highlight = $request->input('highlight');
         $highlight = is_string($highlight) ? $highlight : '';
 
-        $services = Service::with(['location'])
-            ->between(Carbon::parse($data['start']), Carbon::parse($data['end']))
-            ->whereHas(
-                'participants',
-                function (Builder $query) use ($userIds): void {
-                    $query->whereIn('user_id', $userIds);
-                }
-            )->ordered()
-            ->get();
+        $start = Carbon::parse($data['start'])->startOfDay();
+        $end = Carbon::parse($data['end'])->endOfDay();
+        $services = app(CalendarEventQueryService::class)->services(
+            new CalendarQuery(
+                start: CarbonImmutable::instance($start)->utc(),
+                end: CarbonImmutable::instance($end)->addSecond()->utc(),
+                sourceTypes: ['service'],
+                userIds: $userIds,
+            ),
+            app(CalendarAccessService::class)->forUser($this->authenticatedUser()),
+            filter: static fn (Service $service): bool => $service->event_class === 'service',
+        );
 
         return $this->sendToBrowser(
             FileNameService::make(

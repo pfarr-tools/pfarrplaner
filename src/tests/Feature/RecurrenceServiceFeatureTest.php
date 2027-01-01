@@ -13,6 +13,8 @@
 
 namespace Tests\Feature;
 
+use App\Calendar\Data\RecurrenceOccurrence;
+use App\Calendar\Services\RecurrenceExceptionService;
 use App\Calendar\Services\RecurrenceService;
 use App\Models\Calendar\CalendarHolidayCoverage;
 use App\Models\Calendar\PublicHoliday;
@@ -138,5 +140,46 @@ class RecurrenceServiceFeatureTest extends TestCase
 
         self::assertCount(1, $result->occurrences);
         self::assertSame('20260503T100000', $result->occurrences[0]->recurrenceId);
+    }
+
+    /**
+     * Prüft, dass der Zeitraumfilter die tatsächlichen Zeiten verschobener Vorkommen verwendet.
+     */
+    public function test_period_filter_uses_effective_occurrence_times(): void
+    {
+        $service = Service::factory()->createOne([
+            'date' => CarbonImmutable::parse('2026-06-07 10:00:00', 'Europe/Berlin')->utc(),
+            'rrule' => 'FREQ=WEEKLY;COUNT=4',
+        ]);
+        $exceptions = app(RecurrenceExceptionService::class);
+        $exceptions->moveOccurrence(
+            $service,
+            CarbonImmutable::parse('2026-06-07 10:00:00', 'Europe/Berlin')->utc(),
+            CarbonImmutable::parse('2026-06-25 15:00:00', 'Europe/Berlin')->utc(),
+            CarbonImmutable::parse('2026-06-25 16:00:00', 'Europe/Berlin')->utc(),
+        );
+        $exceptions->moveOccurrence(
+            $service,
+            CarbonImmutable::parse('2026-06-21 10:00:00', 'Europe/Berlin')->utc(),
+            CarbonImmutable::parse('2026-07-05 15:00:00', 'Europe/Berlin')->utc(),
+            CarbonImmutable::parse('2026-07-05 16:00:00', 'Europe/Berlin')->utc(),
+        );
+
+        $result = app(RecurrenceService::class)->expand(
+            $service->fresh() ?? $service,
+            CarbonImmutable::parse('2026-06-20 00:00:00', 'Europe/Berlin')->utc(),
+            CarbonImmutable::parse('2026-07-01 00:00:00', 'Europe/Berlin')->utc(),
+        );
+
+        $starts = array_map(
+            static fn (RecurrenceOccurrence $occurrence): string => $occurrence->startsAt->setTimezone('Europe/Berlin')->format('Y-m-d H:i'),
+            $result->occurrences,
+        );
+        self::assertSame(['2026-06-25 15:00', '2026-06-28 10:00'], $starts);
+        self::assertSame('20260607T100000', $result->occurrences[0]->recurrenceId);
+        self::assertNotContains('20260621T100000', array_map(
+            static fn (RecurrenceOccurrence $occurrence): string => $occurrence->recurrenceId,
+            $result->occurrences,
+        ));
     }
 }

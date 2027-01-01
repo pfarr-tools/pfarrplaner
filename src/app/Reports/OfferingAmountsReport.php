@@ -30,12 +30,16 @@
 
 namespace App\Reports;
 
+use App\Calendar\Data\CalendarQuery;
+use App\Calendar\Services\CalendarAccessService;
+use App\Calendar\Services\CalendarEventQueryService;
 use App\Models\Location;
 use App\Models\Places\City;
 use App\Models\Service;
 use App\Services\FileNameService;
 use App\Support\SpreadsheetFormulaSanitizer;
 use Carbon\Carbon;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -100,10 +104,23 @@ class OfferingAmountsReport extends AbstractExcelDocumentReport
         /** @var array{cities: array<int, int>, locations?: array<int, int>|null, start: string, end: string} $data */
         $cities = City::whereIn('id', $data['cities'])->get();
 
-        $services = Service::inCitiesAndLocations($data['cities'], $data['locations'] ?? null)
-            ->between(Carbon::parse($data['start']), Carbon::parse($data['end']))
-            ->ordered()
-            ->get();
+        $locationIds = [];
+        foreach ($data['locations'] ?? [] as $locationId) {
+            if (is_int($locationId) || is_string($locationId)) {
+                $locationIds[] = $locationId;
+            }
+        }
+        $services = app(CalendarEventQueryService::class)->services(
+            new CalendarQuery(
+                start: CarbonImmutable::instance(Carbon::parse($data['start']))->startOfDay()->utc(),
+                end: CarbonImmutable::instance(Carbon::parse($data['end']))->endOfDay()->addSecond()->utc(),
+                sourceTypes: ['service'],
+                cityIds: array_values(array_map('intval', $data['cities'])),
+                locationIds: $locationIds === [] ? null : $locationIds,
+            ),
+            app(CalendarAccessService::class)->forUser($this->authenticatedUser()),
+            filter: static fn (Service $service): bool => $service->event_class === 'service',
+        );
 
         $offerings = [];
         foreach ($services as $service) {

@@ -155,6 +155,7 @@ class CalendarEventQueryService
             return new EloquentCollection;
         }
         $models = $this->loadServices($serviceIds, $relations, $displayableAt);
+        $materialized = $this->materializedOccurrenceIds($serviceIds, $query);
         $maximum = $this->maxOccurrences();
         $rows = [];
         foreach ($models as $service) {
@@ -166,16 +167,23 @@ class CalendarEventQueryService
             }
             $expansion = $this->recurrences->expand($service, $query->start, $query->end, $maximum);
             foreach ($expansion->occurrences as $occurrence) {
-                $item = $this->buildOccurrence($service, $occurrence);
+                $serviceKey = $service->getKey();
+                $serviceKeyText = is_int($serviceKey) || is_string($serviceKey) ? (string) $serviceKey : '';
+                $occurrenceKey = $this->occurrenceKey(
+                    $serviceKeyText,
+                    $occurrence->startsAt,
+                    $occurrence->endsAt,
+                );
+                $startKey = $serviceKeyText.'|'.$occurrence->startsAt->utc()->format('Y-m-d H:i:s');
+                $materializedId = $materialized['exact'][$occurrenceKey]
+                    ?? $materialized['start'][$startKey]
+                    ?? null;
+                $item = $this->buildOccurrence($service, $occurrence, $materializedId);
                 if ($occurrenceFilter !== null && ! $occurrenceFilter($item)) {
                     continue;
                 }
                 $start = $occurrence->startsAt->getTimestamp();
-                $serviceId = $service->getKey();
-                $sortServiceId = is_int($serviceId) || is_string($serviceId)
-                    ? (string) $serviceId
-                    : '';
-                $rows[] = [$start, $sortServiceId, $occurrence->recurrenceId, $item];
+                $rows[] = [$start, $serviceKeyText, $occurrence->recurrenceId, $item];
             }
         }
         usort($rows, static function (array $left, array $right): int {
@@ -360,10 +368,61 @@ class CalendarEventQueryService
     }
 
     /**
-     * Erzeugt ein legacy-kompatibles Vorkommen mit Quellgottesdienst und Ausnahmen.
+     * Lädt materialisierte Vorkommens-IDs für die legacy-kompatible Ausgabe.
+     *
+     * @param  list<string>  $serviceIds  Autorisierte Quellkennungen.
+     * @return array{exact: array<string, int|string>, start: array<string, int|string>}
      */
-    private function buildOccurrence(Service $service, RecurrenceOccurrence $occurrence): Occurence
+    private function materializedOccurrenceIds(array $serviceIds, CalendarQuery $query): array
     {
+        $materialized = Occurence::query()
+            ->whereIn('service_id', $serviceIds)
+            ->where('start', '<=', $query->end)
+            ->where('end', '>=', $query->start)
+            ->get();
+        $exact = [];
+        $start = [];
+        foreach ($materialized as $occurrence) {
+            $id = $occurrence->getKey();
+            if (! is_int($id) && ! is_string($id)) {
+                continue;
+            }
+            $serviceId = $occurrence->service_id;
+            $startAt = $occurrence->start;
+            $endAt = $occurrence->end;
+            if ((! is_int($serviceId) && ! is_string($serviceId))
+                || ! $startAt instanceof CarbonInterface
+                || ! $endAt instanceof CarbonInterface) {
+                continue;
+            }
+            $serviceKey = (string) $serviceId;
+            $exact[$this->occurrenceKey($serviceKey, $startAt, $endAt)] = $id;
+            $start[$serviceKey.'|'.$startAt->copy()->utc()->format('Y-m-d H:i:s')] ??= $id;
+        }
+
+        return ['exact' => $exact, 'start' => $start];
+    }
+
+    /**
+     * Bildet den eindeutigen Schlüssel eines Vorkommens für den Materialisierungsabgleich.
+     */
+    private function occurrenceKey(string $serviceId, CarbonInterface $start, CarbonInterface $end): string
+    {
+        return $serviceId
+            .'|'.$start->copy()->utc()->format('Y-m-d H:i:s')
+            .'|'.$end->copy()->utc()->format('Y-m-d H:i:s');
+    }
+
+    /**
+     * Erzeugt ein legacy-kompatibles Vorkommen mit Quellgottesdienst und Ausnahmen.
+     *
+     * @param  int|string|null  $materializedId  Kennung der materialisierten Vorkommenszeile.
+     */
+    private function buildOccurrence(
+        Service $service,
+        RecurrenceOccurrence $occurrence,
+        int|string|null $materializedId = null,
+    ): Occurence {
         $start = Carbon::instance($occurrence->startsAt)->utc();
         $end = Carbon::instance($occurrence->endsAt)->utc();
         $event = clone $service;
@@ -378,6 +437,10 @@ class CalendarEventQueryService
             'start' => $start,
             'end' => $end,
         ]);
+        if ($materializedId !== null) {
+            $item->setAttribute('id', $materializedId);
+            $item->exists = true;
+        }
         $item->setRelation('event', $event);
         $item->setRelation('service', $event);
 

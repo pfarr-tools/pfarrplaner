@@ -122,6 +122,7 @@ class CityEventsCalendarLink extends AbstractCalendarLink
             sourceTypes: ['service'],
             cityIds: $cityIds,
             visibilities: $hidden ? null : [CalendarEntryVisibility::PUBLIC],
+            includeRecurring: true,
         );
 
         return app(CalendarFeedService::class)->query($user, $query);

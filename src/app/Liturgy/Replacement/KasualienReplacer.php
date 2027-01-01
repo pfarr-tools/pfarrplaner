@@ -30,12 +30,19 @@
 
 namespace App\Liturgy\Replacement;
 
+use App\Calendar\Data\CalendarAccessContext;
+use App\Calendar\Data\CalendarQuery;
+use App\Calendar\Enums\CalendarEntryVisibility;
+use App\Calendar\Services\CalendarEventQueryService;
 use App\Models\Rites\Baptism;
 use App\Models\Rites\Funeral;
 use App\Models\Rites\Wedding;
+use App\Models\Service;
 use App\Tools\StringTool;
 use Carbon\Carbon;
-use Illuminate\Database\Eloquent\Builder;
+use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
+use Illuminate\Database\Eloquent\Collection;
 
 /**
  * Ersetzt den Platzhalter für Kasualien durch die Abkündigungen von Taufen, Trauungen und Bestattungen.
@@ -63,41 +70,62 @@ class KasualienReplacer extends AbstractReplacer
         $lastWeek = Carbon::createFromTimeString($date->format('Y-m-d').' 0:00:00 last Sunday');
         $nextWeek = Carbon::createFromTimeString($date->format('Y-m-d').' 0:00:00 next Sunday');
 
-        $funerals = Funeral::where('announcement', $date->format('Y-m-d'))
-            ->whereHas(
-                'service',
-                function (Builder $query) use ($service) {
-                    $query->where('city_id', $service->city?->id);
-                }
-            )
-            ->get();
+        $cityId = $service->city?->getKey();
+        /** @var Collection<int, Service> $candidateServices */
+        $candidateServices = new Collection;
+        if (is_int($cityId) || is_string($cityId)) {
+            $candidateServices = app(CalendarEventQueryService::class)->services(
+                new CalendarQuery(
+                    start: CarbonImmutable::instance($date)->subYear()->startOfDay()->utc(),
+                    end: CarbonImmutable::instance($nextWeek)->endOfDay()->addSecond()->utc(),
+                    sourceTypes: ['service'],
+                    cityIds: [$cityId],
+                    visibilities: [CalendarEntryVisibility::PUBLIC],
+                ),
+                CalendarAccessContext::guest(),
+                filter: static fn (Service $candidate): bool => $candidate->event_class === 'service',
+                displayableAt: CarbonImmutable::instance($date),
+            );
+        }
 
-        $weddings = Wedding::with('service')
-            ->whereHas(
-                'service',
-                function (Builder $query) use ($service, $nextWeek) {
-                    $query->displayable()
-                        ->where('date', '>=', $service->date)
-                        ->where('date', '<=', $nextWeek)
-                        ->where('city_id', $service->city?->id);
+        /** @var Collection<int, Funeral> $funerals */
+        $funerals = new Collection;
+        /** @var Collection<int, Wedding> $weddings */
+        $weddings = new Collection;
+        /** @var Collection<int, Baptism> $baptisms */
+        $baptisms = new Collection;
+        foreach ($candidateServices as $candidate) {
+            foreach ($candidate->funerals as $funeral) {
+                if ($funeral instanceof Funeral
+                    && $funeral->announcement instanceof CarbonInterface
+                    && $funeral->announcement->format('Y-m-d') === $date->format('Y-m-d')) {
+                    $funeral->setRelation('service', $candidate);
+                    $funerals->push($funeral);
                 }
-            )->get();
-
-        $baptisms = Baptism::with('service')
-            ->whereHas(
-                'service',
-                function (Builder $query) use ($service, $nextWeek) {
-                    $query->displayable()
-                        ->where('date', '>=', $service->date)
-                        ->where('date', '<=', $nextWeek)
-                        ->where('city_id', $service->city?->id);
+            }
+            $candidateDate = $candidate->trueDate();
+            if ($candidateDate->lt($date) || $candidateDate->gt($nextWeek)) {
+                continue;
+            }
+            foreach ($candidate->weddings as $wedding) {
+                if ($wedding instanceof Wedding) {
+                    $wedding->setRelation('service', $candidate);
+                    $weddings->push($wedding);
                 }
-            )->get();
+            }
+            foreach ($candidate->baptisms as $baptism) {
+                if ($baptism instanceof Baptism) {
+                    $baptism->setRelation('service', $candidate);
+                    $baptisms->push($baptism);
+                }
+            }
+        }
 
         $text = '';
 
         // Baptisms
         if (count($baptisms) > 0) {
+            /** @var array<string, list<Baptism>> $baptismArray */
             $baptismArray = [];
             foreach ($baptisms as $baptism) {
                 if ($baptism->service === null) {
@@ -107,25 +135,25 @@ class KasualienReplacer extends AbstractReplacer
             }
             ksort($baptismArray);
 
-            foreach ($baptismArray as $baptisms) {
-                $baptism = $baptisms[array_key_first($baptisms)];
-                if ($baptism->service === null) {
+            foreach ($baptismArray as $baptismGroup) {
+                $baptism = $baptismGroup[0] ?? null;
+                if (! $baptism instanceof Baptism || $baptism->service === null) {
                     continue;
                 }
                 if ($baptism->service->id != $service->id) {
                     $text .= $this->renderParagraph();
                     if ($baptism->service->trueDate() == $service->trueDate()) {
                         $text .= $this->renderParagraph('Im Gottesdienst heute '.$baptism->service->atText().' '.(count(
-                            $baptisms
+                            $baptismGroup
                         ) > 1 ? 'werden' : 'wird').' getauft:');
                     } else {
                         $text .= $this->renderParagraph('Im Gottesdienst am '.$baptism->service->trueDate()->format(
                             'd.m.Y'
                         ).' '.$baptism->service->atText().' '.(count(
-                            $baptisms
+                            $baptismGroup
                         ) > 1 ? 'werden' : 'wird').' getauft:');
                     }
-                    foreach ($baptisms as $baptism) {
+                    foreach ($baptismGroup as $baptism) {
                         /** @var string $candidateName */
                         $candidateName = $baptism->candidate_name;
                         /** @var string $candidateAddress */
@@ -140,6 +168,7 @@ class KasualienReplacer extends AbstractReplacer
 
         // weddings
         if (count($weddings) > 0) {
+            /** @var array<string, list<Wedding>> $weddingArray */
             $weddingArray = [];
             foreach ($weddings as $wedding) {
                 if ($wedding->service === null) {
@@ -149,9 +178,9 @@ class KasualienReplacer extends AbstractReplacer
             }
             ksort($weddingArray);
 
-            foreach ($weddingArray as $weddings) {
-                $wedding = $weddings[array_key_first($weddings)];
-                if ($wedding->service === null) {
+            foreach ($weddingArray as $weddingGroup) {
+                $wedding = $weddingGroup[0] ?? null;
+                if (! $wedding instanceof Wedding || $wedding->service === null) {
                     continue;
                 }
                 if ($wedding->service->id != $service->id) {
@@ -164,7 +193,7 @@ class KasualienReplacer extends AbstractReplacer
                             'd.m.Y'
                         ).' '.$wedding->service->atText().' werden kirchlich getraut:');
                     }
-                    foreach ($weddings as $wedding) {
+                    foreach ($weddingGroup as $wedding) {
                         /** @var string $spouse1Name */
                         $spouse1Name = $wedding->spouse1_name;
                         /** @var string $spouse2Name */
@@ -181,6 +210,7 @@ class KasualienReplacer extends AbstractReplacer
         // funerals
 
         if (count($funerals) > 0) {
+            /** @var array{past: list<Funeral>, future: list<Funeral>} $funeralArray */
             $funeralArray = ['past' => [], 'future' => []];
             foreach ($funerals as $funeral) {
                 if ($funeral->service === null) {

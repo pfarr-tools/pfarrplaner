@@ -30,10 +30,13 @@
 
 namespace App\Reports;
 
+use App\Calendar\Data\CalendarQuery;
+use App\Calendar\Services\CalendarAccessService;
+use App\Calendar\Services\CalendarEventQueryService;
 use App\Documents\PDF;
 use App\Models\Leave\Absence;
 use App\Services\FileNameService;
-use Carbon\Carbon;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -77,10 +80,22 @@ class LeaveRequestFormReport extends AbstractPDFDocumentReport
      */
     public function setup(): Response
     {
-        $absences = Absence::where('user_id', $this->authenticatedUser()->id)
-            ->where('from', '>', Carbon::now())
-            ->orderBy('from')
-            ->get();
+        $user = $this->authenticatedUser();
+        $userId = $user->getKey();
+        abort_unless(is_int($userId) || is_string($userId), 401);
+        $now = CarbonImmutable::now();
+        $absences = app(CalendarEventQueryService::class)->absences(
+            new CalendarQuery(
+                start: $now->utc(),
+                end: CarbonImmutable::parse('2999-12-31 23:59:59', 'UTC'),
+                sourceTypes: ['absence'],
+                userIds: [$userId],
+            ),
+            app(CalendarAccessService::class)->forUser($user, [$userId]),
+        )->filter(
+            static fn (Absence $absence): bool => $absence->from !== null
+                && $absence->from->greaterThan($now),
+        )->values();
 
         return Inertia::render('Report/LeaveRequestForm/Setup', compact('absences'));
     }
@@ -97,7 +112,20 @@ class LeaveRequestFormReport extends AbstractPDFDocumentReport
         $data = $request->validate(['absence' => 'required|int|exists:absences,id']);
         /** @var int|string $absenceId */
         $absenceId = $data['absence'];
-        $absence = Absence::findOrFail((int) $absenceId);
+        $user = $this->authenticatedUser();
+        $userId = $user->getKey();
+        abort_unless(is_int($userId) || is_string($userId), 401);
+        $absence = app(CalendarEventQueryService::class)->absences(
+            new CalendarQuery(
+                start: CarbonImmutable::parse('1900-01-01 00:00:00', 'UTC'),
+                end: CarbonImmutable::parse('2999-12-31 23:59:59', 'UTC'),
+                sourceTypes: ['absence'],
+                sourceIds: [(string) $absenceId],
+                userIds: [$userId],
+            ),
+            app(CalendarAccessService::class)->forUser($user, [$userId]),
+        )->first();
+        abort_unless($absence instanceof Absence, 404);
         $data['absence'] = $absence;
 
         $days = $absence->to->diff($absence->from)->days;

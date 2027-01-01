@@ -30,7 +30,9 @@
 
 namespace App\Reports;
 
-use App\Models\People\Participant;
+use App\Calendar\Data\CalendarQuery;
+use App\Calendar\Services\CalendarAccessService;
+use App\Calendar\Services\CalendarEventQueryService;
 use App\Models\People\User;
 use App\Models\Places\City;
 use App\Models\Service;
@@ -38,6 +40,8 @@ use App\Services\FileNameService;
 use App\Services\NameService;
 use App\Support\SpreadsheetFormulaSanitizer;
 use Carbon\Carbon;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Relations\Pivot;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -103,43 +107,84 @@ class ServicesByWTCCategoryReport extends AbstractExcelDocumentReport
         $start = $this->requireParsedDate(Carbon::createFromFormat('d.m.Y', $data['start'], 'Europe/Berlin'))->setTime(0, 0, 0);
         $end = $this->requireParsedDate(Carbon::createFromFormat('d.m.Y', $data['end'], 'Europe/Berlin'))->setTime(23, 59, 59);
 
-        $cities = City::whereIn('id', $data['cities'])->get();
+        $cityIds = array_values(array_map('intval', $data['cities']));
+        $cities = City::whereIn('id', $cityIds)->get();
         /** @var string $cityNames */
         $cityNames = $cities->pluck('name')->join(', ');
 
         $records = [];
+        $context = app(CalendarAccessService::class)->forUser($this->authenticatedUser());
         foreach ($data['people'] as $userId) {
             $user = User::findOrFail((int) $userId);
+            $rawUserId = $user->getKey();
+            abort_unless(is_int($rawUserId) || is_string($rawUserId), 404);
+            $userIdValue = $rawUserId;
             $record = ['user' => $user, 'categories' => []];
+            $userServices = app(CalendarEventQueryService::class)->services(
+                new CalendarQuery(
+                    start: CarbonImmutable::instance($start)->startOfDay()->utc(),
+                    end: CarbonImmutable::instance($end)->endOfDay()->addSecond()->utc(),
+                    sourceTypes: ['service'],
+                    cityIds: $cityIds,
+                    userIds: [$userIdValue],
+                ),
+                $context,
+                filter: static fn (Service $service): bool => $service->event_class === 'service',
+            );
 
-            // get all the user's services for a year
-            $serviceIds = Service::select('services.id')
-                ->startingFrom($start)
-                ->endingAt($end)
-                ->inCities($data['cities'])
-                ->userParticipates($user)
-                ->pluck('id');
+            $categories = [];
+            foreach ($userServices as $service) {
+                foreach ($service->participants as $participant) {
+                    $participantKey = $participant->getKey();
+                    if (! is_int($participantKey) && ! is_string($participantKey)) {
+                        continue;
+                    }
+                    if ((string) $participantKey !== (string) $userIdValue) {
+                        continue;
+                    }
+                    $pivot = $participant->getRelation('pivot');
+                    $category = $pivot instanceof Pivot
+                        ? $pivot->getAttribute('category')
+                        : null;
+                    if (is_scalar($category)) {
+                        $categories[(string) $category] = true;
+                    }
+                }
+            }
 
-            $ptcCategories = Participant::where('user_id', $user->id)
-                ->whereIn('service_id', $serviceIds)
-                ->pluck('category')
-                ->unique();
+            foreach (array_keys($categories) as $ptcCategory) {
+                $matching = $userServices->filter(
+                    static function (Service $service) use ($userIdValue, $ptcCategory): bool {
+                        return $service->participants->contains(
+                            static function (mixed $participant) use ($userIdValue, $ptcCategory): bool {
+                                if (! $participant instanceof User) {
+                                    return false;
+                                }
+                                $memberKey = $participant->getKey();
+                                if ((! is_int($memberKey) && ! is_string($memberKey))
+                                    || (string) $memberKey !== (string) $userIdValue) {
+                                    return false;
+                                }
+                                $pivot = $participant->getRelation('pivot');
+                                $category = $pivot instanceof Pivot
+                                    ? $pivot->getAttribute('category')
+                                    : null;
 
-            foreach ($ptcCategories as $ptcCategory) {
-                /** @var string $ptcCategory */
+                                return is_scalar($category) && (string) $category === $ptcCategory;
+                            },
+                        );
+                    },
+                );
                 $record['categories'][$ptcCategory] = [
-                    'HG' => Service::whereIn('services.id', $serviceIds)
-                        ->userParticipates($user, $ptcCategory)
-                        ->where('wtc_category', 'HG')
-                        ->count(),
-                    'WG' => Service::whereIn('services.id', $serviceIds)
-                        ->userParticipates($user, $ptcCategory)
-                        ->where('wtc_category', 'WG')
-                        ->count(),
-                    'ohne' => Service::whereIn('services.id', $serviceIds)
-                        ->userParticipates($user, $ptcCategory)
-                        ->whereNull('wtc_category')
-                        ->count(),
+                    'HG' => $matching->filter(
+                        static fn (Service $service): bool => $service->wtc_category === 'HG',
+                    )->count(),
+                    'WG' => $matching->filter(
+                        static fn (Service $service): bool => $service->wtc_category === 'WG',
+                    )->count(),
+                    'ohne' => $matching->filter(
+                        static fn (Service $service): bool => $service->wtc_category === null,
+                    )->count(),
                 ];
             }
             $records[] = $record;

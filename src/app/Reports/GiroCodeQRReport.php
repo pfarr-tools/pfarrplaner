@@ -30,11 +30,15 @@
 
 namespace App\Reports;
 
+use App\Calendar\Data\CalendarQuery;
+use App\Calendar\Services\CalendarAccessService;
+use App\Calendar\Services\CalendarEventQueryService;
 use App\Integrations\KonfiApp\KonfiAppIntegration;
 use App\Models\Places\City;
 use App\Models\Service;
 use App\Services\FileNameService;
 use Carbon\Carbon;
+use Carbon\CarbonImmutable;
 use Exception;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\Factory;
@@ -111,10 +115,18 @@ class GiroCodeQRReport extends AbstractPDFDocumentReport
             ]
         );
 
-        $allServices = Service::where('city_id', $data['city'])
-            ->between(Carbon::parse($data['start']),
-                Carbon::parse($data['end'])
-            )->ordered()->get();
+        $cityId = (int) $data['city'];
+        $allServices = app(CalendarEventQueryService::class)->services(
+            new CalendarQuery(
+                start: CarbonImmutable::instance(Carbon::parse($data['start']))->startOfDay()->utc(),
+                end: CarbonImmutable::instance(Carbon::parse($data['end']))->endOfDay()->addSecond()->utc(),
+                sourceTypes: ['service'],
+                cityIds: [$cityId],
+            ),
+            app(CalendarAccessService::class)->forUser($this->authenticatedUser()),
+            filter: static fn (Service $service): bool => $service->event_class === 'service'
+                && (int) $service->city_id === $cityId,
+        );
 
         // group by location
         $services = [];
@@ -158,7 +170,18 @@ class GiroCodeQRReport extends AbstractPDFDocumentReport
     {
         /** @var int|string|null $serviceId */
         $serviceId = $request->input('service');
-        $service = Service::findOrFail((int) $serviceId);
+        $service = app(CalendarEventQueryService::class)->services(
+            new CalendarQuery(
+                start: CarbonImmutable::parse('1900-01-01 00:00:00', 'UTC'),
+                end: CarbonImmutable::parse('2999-12-31 23:59:59', 'UTC'),
+                sourceTypes: ['service'],
+                sourceIds: [is_scalar($serviceId) ? (string) $serviceId : ''],
+            ),
+            app(CalendarAccessService::class)->forUser($this->authenticatedUser()),
+            filter: static fn (Service $candidate): bool => $candidate->event_class === 'service',
+            limit: 1,
+        )->first();
+        abort_unless($service instanceof Service, 404);
         $services[$service->locationText()][] = $service;
         $city = $service->city;
         if ($city === null) {

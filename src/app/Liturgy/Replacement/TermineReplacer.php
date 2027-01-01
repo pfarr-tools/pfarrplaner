@@ -30,11 +30,20 @@
 
 namespace App\Liturgy\Replacement;
 
+use App\Calendar\Data\CalendarQuery;
+use App\Calendar\Enums\CalendarEntryVisibility;
+use App\Calendar\Services\CalendarAccessService;
+use App\Calendar\Services\CalendarEventQueryService;
 use App\Imports\EventCalendarImport;
 use App\Imports\OPEventsImport;
+use App\Models\Calendar\Occurence;
+use App\Models\People\User;
 use App\Models\Service;
 use App\Tools\StringTool;
 use Carbon\Carbon;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\Auth;
 
 /**
  * Ersetzt den Platzhalter für Termine durch eine Vorschau der Gottesdienste und Veranstaltungen der kommenden Woche.
@@ -62,15 +71,43 @@ class TermineReplacer extends AbstractReplacer
         }
         $lastWeek = Carbon::parse($serviceDate->format('Y-m-d').' last Sunday');
         $nextWeek = Carbon::parse($serviceDate->format('Y-m-d').' next Sunday');
+        $eventQuery = app(CalendarEventQueryService::class);
+        $actor = Auth::user();
+        $context = app(CalendarAccessService::class)->forUser($actor instanceof User ? $actor : null);
+        $cityId = $city->getKey();
+        $currentServiceId = $service->getKey();
+        $services = new Collection;
+        if (is_int($cityId) || is_string($cityId)) {
+            $occurrences = $eventQuery->occurrences(
+                new CalendarQuery(
+                    start: CarbonImmutable::instance($serviceDate)->utc(),
+                    end: CarbonImmutable::instance($nextWeek)->utc()->addSecond(),
+                    sourceTypes: ['service'],
+                    cityIds: [$cityId],
+                    visibilities: [CalendarEntryVisibility::PUBLIC],
+                ),
+                $context,
+                serviceFilter: static function (Service $candidate) use ($currentServiceId): bool {
+                    $candidateId = $candidate->getKey();
 
-        $services = Service::with(['location'])
-            ->displayable()
-            ->whereDoesntHave('funerals')
-            ->where('date', '>=', $serviceDate)
-            ->where('date', '<=', $nextWeek)
-            ->where('city_id', $city->id)
-            ->where('id', '!=', $service->id)
-            ->get();
+                    return $candidate->event_class === 'service'
+                        && $candidate->funerals->isEmpty()
+                        && (! (is_int($currentServiceId) || is_string($currentServiceId))
+                            || ! (is_int($candidateId) || is_string($candidateId))
+                            || (string) $candidateId !== (string) $currentServiceId);
+                },
+                displayableAt: CarbonImmutable::instance($serviceDate),
+            );
+            foreach ($occurrences as $occurrence) {
+                if (! $occurrence instanceof Occurence) {
+                    continue;
+                }
+                $event = $occurrence->event;
+                if ($event instanceof Service) {
+                    $services->push($event);
+                }
+            }
+        }
 
         $events = [];
 

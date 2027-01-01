@@ -241,9 +241,7 @@ class PublicController extends Controller
         $ministryTitles = MinistryService::all(true);
         abort_unless(array_key_exists($ministry, $ministryTitles), 404);
         $serviceIds = (string) $services;
-        $serviceModels = Service::whereIn('services.id', explode(',', $serviceIds))
-            ->ordered()
-            ->get();
+        $serviceModels = $this->signedMinistryServices($serviceIds);
         $report = 'ministryRequest';
         $ministryTitle = $ministryTitles[$ministry];
 
@@ -256,6 +254,40 @@ class PublicController extends Controller
             'report' => $report,
             'sender' => $sender,
         ]);
+    }
+
+    /**
+     * Lädt die in einem signierten Dienstanfrage-Link benannten Gottesdienste über die zentrale Kalenderschicht.
+     *
+     * Signierte Links sind öffentliche Ausgaben und zeigen daher ausschließlich öffentlich sichtbare Einträge.
+     *
+     * @param  string  $serviceIds  Kommagetrennte Gottesdienst-Kennungen.
+     * @return EloquentCollection<int, Service>
+     */
+    private function signedMinistryServices(string $serviceIds): EloquentCollection
+    {
+        $ids = [];
+        foreach (explode(',', $serviceIds) as $serviceId) {
+            $trimmed = trim($serviceId);
+            if ($trimmed !== '') {
+                $ids[] = $trimmed;
+            }
+        }
+        if ($ids === []) {
+            return new EloquentCollection;
+        }
+
+        return app(CalendarEventQueryService::class)->services(
+            new CalendarQuery(
+                start: CarbonImmutable::parse('1900-01-01 00:00:00', 'UTC'),
+                end: CarbonImmutable::parse('2999-12-31 23:59:59', 'UTC'),
+                sourceTypes: ['service'],
+                sourceIds: $ids,
+                visibilities: [CalendarEntryVisibility::PUBLIC],
+            ),
+            CalendarAccessContext::guest(),
+            filter: static fn (Service $service): bool => $service->event_class === 'service',
+        );
     }
 
     /**
@@ -282,7 +314,9 @@ class PublicController extends Controller
                 }
             }
         }
-        $selectedServices = Service::whereIn('id', $selectedServiceIds)->get();
+        $selectedServices = $selectedServiceIds === []
+            ? new EloquentCollection
+            : $this->signedMinistryServices(implode(',', $selectedServiceIds));
         foreach ($selectedServices as $service) {
             $alreadyAssigned = $service->participants()
                 ->whereKey($user->getKey())

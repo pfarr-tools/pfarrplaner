@@ -16,6 +16,7 @@ namespace Tests\Feature;
 use App\Calendar\Data\RecurrenceOccurrence;
 use App\Calendar\Services\RecurrenceExceptionService;
 use App\Calendar\Services\RecurrenceService;
+use App\Models\Calendar\CalendarEntry;
 use App\Models\Calendar\Occurence;
 use App\Models\Calendar\ServiceRecurrenceException;
 use App\Models\People\User;
@@ -129,5 +130,64 @@ class RecurrenceExceptionIntegrationFeatureTest extends TestCase
             'kind' => ServiceRecurrenceException::KIND_CANCEL,
         ]);
         self::assertDatabaseMissing('occurences', ['id' => $occurence->id]);
+    }
+
+    /**
+     * Prüft automatische Reprojektion und Materialisierung bei Anlage, Änderung und Löschung einer Serienausnahme.
+     */
+    public function test_exception_changes_auto_project_and_materialize_without_manual_projection(): void
+    {
+        $service = Service::factory()->createOne([
+            'date' => CarbonImmutable::parse('2026-06-07 10:00:00', 'Europe/Berlin')->utc(),
+            'rrule' => 'FREQ=WEEKLY;COUNT=3',
+        ]);
+        $original = CarbonImmutable::parse('2026-06-14 10:00:00', 'Europe/Berlin')->utc();
+        $movedStart = CarbonImmutable::parse('2026-06-15 15:00:00', 'Europe/Berlin')->utc();
+        $movedEnd = CarbonImmutable::parse('2026-06-15 16:00:00', 'Europe/Berlin')->utc();
+
+        self::assertSame(3, Occurence::query()->where('service_id', $service->id)->count());
+        $main = CalendarEntry::query()
+            ->where('source_type', 'service')
+            ->where('source_id', (string) $service->id)
+            ->where('source_key', '')
+            ->firstOrFail();
+        self::assertSame([], $main->metadata['exdates'] ?? []);
+
+        $exceptions = app(RecurrenceExceptionService::class);
+        $cancel = $exceptions->cancelOccurrence($service, $original);
+        self::assertSame(2, Occurence::query()->where('service_id', $service->id)->count());
+        $main->refresh();
+        self::assertSame(['20260614T100000'], $main->metadata['exdates'] ?? []);
+
+        $moved = $exceptions->moveOccurrence($service, $original, $movedStart, $movedEnd);
+        self::assertSame($cancel->id, $moved->id);
+        self::assertSame(3, Occurence::query()->where('service_id', $service->id)->count());
+        self::assertDatabaseHas('occurences', [
+            'service_id' => $service->id,
+            'start' => $movedStart->format('Y-m-d H:i:s'),
+        ]);
+        $main->refresh();
+        $mainExdates = $main->metadata['exdates'] ?? [];
+        self::assertIsArray($mainExdates);
+        self::assertContains('20260614T100000', $mainExdates);
+        $moveEntry = CalendarEntry::query()
+            ->where('source_type', 'service')
+            ->where('source_id', (string) $service->id)
+            ->where('source_key', 'move-'.$moved->id)
+            ->first();
+        self::assertInstanceOf(CalendarEntry::class, $moveEntry);
+        self::assertTrue($moveEntry->is_exception);
+        self::assertSame('20260614T100000', $moveEntry->recurrence_id);
+        $moveEntryId = $moveEntry->id;
+
+        $moved->delete();
+        self::assertSame(3, Occurence::query()->where('service_id', $service->id)->count());
+        self::assertDatabaseHas('occurences', [
+            'service_id' => $service->id,
+            'start' => $original->format('Y-m-d H:i:s'),
+        ]);
+        self::assertNull(CalendarEntry::query()->find($moveEntryId));
+        $main->refresh();
+        self::assertSame([], $main->metadata['exdates'] ?? []);
     }
 }

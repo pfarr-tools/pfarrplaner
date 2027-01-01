@@ -216,8 +216,8 @@ class EmbedRegistrationReport extends AbstractEmbedReport
         }
         if ((bool) $singleService) {
             $query = new CalendarQuery(
-                start: CarbonImmutable::parse('1900-01-01 00:00:00', 'UTC'),
-                end: CarbonImmutable::parse('2999-12-31 23:59:59', 'UTC'),
+                start: CarbonImmutable::instance($start)->utc(),
+                end: CarbonImmutable::instance($end)->endOfDay()->addSecond()->utc(),
                 sourceTypes: ['service'],
                 sourceIds: [is_scalar($singleService) ? (string) $singleService : ''],
                 visibilities: [CalendarEntryVisibility::PUBLIC],
@@ -231,15 +231,19 @@ class EmbedRegistrationReport extends AbstractEmbedReport
                 visibilities: [CalendarEntryVisibility::PUBLIC],
             );
         }
-        $tmpServices = app(CalendarEventQueryService::class)->services(
+        $occurrences = app(CalendarEventQueryService::class)->occurrences(
             $query,
             CalendarAccessContext::guest(),
-            filter: static fn (Service $service): bool => $service->event_class === 'service'
+            serviceFilter: static fn (Service $service): bool => $service->event_class === 'service'
                 && ((bool) $singleService || (bool) $service->needs_reservations),
         );
 
         $services = [];
-        foreach ($tmpServices as $service) {
+        foreach ($occurrences as $occurrence) {
+            $service = $occurrence->event;
+            if (! $service instanceof Service) {
+                continue;
+            }
             $services[$service->trueDate()->format('Ymd')][] = $service;
         }
 

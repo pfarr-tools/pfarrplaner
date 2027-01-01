@@ -42,12 +42,14 @@ use App\Calendar\Data\CalendarQuery;
 use App\Calendar\Enums\CalendarEntryVisibility;
 use App\Calendar\Services\CalendarAccessService;
 use App\Calendar\Services\CalendarEventQueryService;
+use App\Models\Calendar\Occurence;
 use App\Models\People\User;
 use App\Models\Service;
 use Carbon\Carbon;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\Factory;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\View\View;
@@ -78,22 +80,20 @@ class EmbedController extends Controller
     {
         $idList = explode(',', $ids);
         $title = $request->has('title') ? $request->input('title') : '';
-        $start = CarbonImmutable::now('Europe/Berlin')->startOfDay()->utc();
         $query = new CalendarQuery(
-            start: $start,
-            end: CarbonImmutable::parse('2999-12-31 23:59:59', 'UTC'),
+            start: CarbonImmutable::now('Europe/Berlin')->startOfDay()->utc(),
+            end: $this->upcomingEnd(),
             sourceTypes: ['service'],
             locationIds: $idList,
             visibilities: [CalendarEntryVisibility::PUBLIC],
         );
-        $services = $events->services(
+        $services = $this->serviceModels($events->occurrences(
             $query,
             CalendarAccessContext::guest(),
             ['location', 'city', 'participants', 'pastors', 'organists', 'sacristans'],
-            static fn (Service $service): bool => $service->event_class === 'service',
-            false,
-            (int) $limit,
-        );
+            serviceFilter: static fn (Service $service): bool => $service->event_class === 'service',
+            limit: (int) $limit,
+        ));
 
         return view('embed.services.table', [
             'services' => $services,
@@ -118,21 +118,20 @@ class EmbedController extends Controller
         $withStreaming = $request->input('withStreaming', false);
         $query = new CalendarQuery(
             start: CarbonImmutable::now('Europe/Berlin')->startOfDay()->utc(),
-            end: CarbonImmutable::parse('2999-12-31 23:59:59', 'UTC'),
+            end: $this->upcomingEnd(),
             sourceTypes: ['service'],
             cityIds: $idList,
             visibilities: [CalendarEntryVisibility::PUBLIC],
         );
-        $services = $events->services(
+        $services = $this->serviceModels($events->occurrences(
             $query,
             CalendarAccessContext::guest(),
             ['location', 'city', 'participants', 'pastors', 'organists', 'sacristans'],
-            static fn (Service $service): bool => $service->event_class === 'service'
+            serviceFilter: static fn (Service $service): bool => $service->event_class === 'service'
                 && $service->funerals->isEmpty()
                 && $service->weddings->isEmpty(),
-            false,
-            (int) $limit,
-        );
+            limit: (int) $limit,
+        ));
 
         $id = uniqid();
 
@@ -159,19 +158,18 @@ class EmbedController extends Controller
         $title = $request->has('title') ? $request->input('title') : '';
         $query = new CalendarQuery(
             start: CarbonImmutable::now('Europe/Berlin')->startOfDay()->utc(),
-            end: CarbonImmutable::parse('2999-12-31 23:59:59', 'UTC'),
+            end: $this->upcomingEnd(),
             sourceTypes: ['service'],
             cityIds: $idList,
             visibilities: [CalendarEntryVisibility::PUBLIC],
         );
-        $services = $events->services(
+        $services = $this->serviceModels($events->occurrences(
             $query,
             CalendarAccessContext::guest(),
             ['location', 'city', 'participants'],
-            static fn (Service $service): bool => $service->event_class === 'service' && (bool) $service->cc,
-            false,
-            (int) $limit,
-        );
+            serviceFilter: static fn (Service $service): bool => $service->event_class === 'service' && (bool) $service->cc,
+            limit: (int) $limit,
+        ));
 
         return response()
             ->view('embed.services.ccTable', ['services' => $services, 'ids' => $idList, 'title' => $title]);
@@ -225,19 +223,18 @@ class EmbedController extends Controller
         $title = $request->has('title') ? $request->input('title') : '';
         $query = new CalendarQuery(
             start: CarbonImmutable::now('Europe/Berlin')->startOfDay()->utc(),
-            end: CarbonImmutable::parse('2999-12-31 23:59:59', 'UTC'),
+            end: $this->upcomingEnd(),
             sourceTypes: ['service'],
             cityIds: $idList,
             visibilities: [CalendarEntryVisibility::PUBLIC],
         );
-        $services = $events->services(
+        $services = $this->serviceModels($events->occurrences(
             $query,
             CalendarAccessContext::guest(),
             ['location', 'city', 'participants', 'baptisms'],
-            static fn (Service $service): bool => $service->event_class === 'service' && (bool) $service->baptism,
-            false,
-            (int) $limit,
-        );
+            serviceFilter: static fn (Service $service): bool => $service->event_class === 'service' && (bool) $service->baptism,
+            limit: (int) $limit,
+        ));
 
         return view('embed.services.baptismalServices', [
             'services' => $services,
@@ -245,6 +242,36 @@ class EmbedController extends Controller
             'title' => $title,
             'maxBaptisms' => $maxBaptisms,
         ]);
+    }
+
+    /**
+     * Wandelt aufgelöste Vorkommen in die bisherigen Gottesdienstmodelle für die Views um.
+     *
+     * @param  iterable<Occurence>  $occurrences  Autorisierte Vorkommen.
+     * @return EloquentCollection<int, Service>
+     */
+    private function serviceModels(iterable $occurrences): EloquentCollection
+    {
+        $services = new EloquentCollection;
+        foreach ($occurrences as $occurrence) {
+            $event = $occurrence->event;
+            if ($event instanceof Service) {
+                $services->push($event);
+            }
+        }
+
+        return $services;
+    }
+
+    /**
+     * Liefert das Ende des aktuellen Serienhorizonts als UTC-Zeitpunkt.
+     */
+    private function upcomingEnd(): CarbonImmutable
+    {
+        $months = config('calendar.recurrence_horizon_months', 60);
+        $months = is_numeric($months) ? max(1, (int) $months) : 60;
+
+        return CarbonImmutable::now('Europe/Berlin')->addMonths($months)->endOfDay()->utc();
     }
 
     /**

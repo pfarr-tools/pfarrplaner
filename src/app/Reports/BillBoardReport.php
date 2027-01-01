@@ -492,7 +492,7 @@ class BillBoardReport extends AbstractWordDocumentReport
 
                 // figure out whether city name must be added to location string
                 /** @var Location|null $location */
-                $location = $event->getAttribute('location');
+                $location = $service->getAttribute('location');
                 if (($cityCount === 1) && (($location === null) || ($location->city_id === $firstCity?->id))) {
                     $line[] = self::stringify($service->locationText);
                 } else {

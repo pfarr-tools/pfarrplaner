@@ -13,16 +13,20 @@
 
 namespace App\Publications;
 
+use App\Calendar\Data\CalendarQuery;
+use App\Calendar\Services\CalendarAccessService;
+use App\Calendar\Services\CalendarEventQueryService;
 use App\Calendar\Services\RecurrenceService;
 use App\Models\Ads\AdConfig;
 use App\Models\Calendar\Occurence;
+use App\Models\People\User;
 use App\Models\Publication;
 use App\Models\Service;
 use Carbon\Carbon;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Auth;
 
 /**
  * Ermittelt aktive Story-Werbetermine über RecurrenceService und Publikations-Snapshots.
@@ -46,12 +50,24 @@ class StoryDisplayService
     public function activeStories(?CarbonInterface $now = null): Collection
     {
         $reference = $now !== null ? CarbonImmutable::instance($now) : CarbonImmutable::now();
-        $services = Service::query()
-            ->with(['adConfigs', 'location', 'city'])
-            ->whereHas('adConfigs', static function (Builder $query): void {
-                $query->where('slug', 'story');
-            })
-            ->get();
+        $maxOffset = 0;
+        foreach (AdConfig::query()->where('slug', 'story')->pluck('offset') as $offset) {
+            if (is_numeric($offset)) {
+                $maxOffset = max($maxOffset, (int) $offset);
+            }
+        }
+        $windowEnd = $reference->addDays(max(30, $maxOffset + 2))->endOfDay()->utc();
+        $actor = Auth::user();
+        $services = app(CalendarEventQueryService::class)->services(
+            new CalendarQuery(
+                start: $reference->copy()->subDay()->utc(),
+                end: $windowEnd,
+                sourceTypes: ['service'],
+                includeRecurring: true,
+            ),
+            app(CalendarAccessService::class)->forUser($actor instanceof User ? $actor : null),
+            filter: static fn (Service $service): bool => $service->adConfigs->contains('slug', 'story'),
+        );
         $configIds = [];
         foreach ($services as $service) {
             if (! $service instanceof Service) {

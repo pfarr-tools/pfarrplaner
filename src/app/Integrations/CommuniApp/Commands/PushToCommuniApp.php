@@ -30,12 +30,19 @@
 
 namespace App\Integrations\CommuniApp\Commands;
 
+use App\Calendar\Data\CalendarAccessContext;
+use App\Calendar\Data\CalendarQuery;
+use App\Calendar\Enums\CalendarEntryVisibility;
+use App\Calendar\Services\CalendarEventQueryService;
 use App\Integrations\CommuniApp\CommuniAppIntegration;
+use App\Models\Ads\AdConfig;
 use App\Models\Calendar\Occurence;
 use App\Models\Places\City;
+use App\Publications\AdScheduleService;
 use Carbon\Carbon;
+use Carbon\CarbonImmutable;
 use Illuminate\Console\Command;
-use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Log;
 
 /**
@@ -78,16 +85,47 @@ class PushToCommuniApp extends Command
      */
     public function handle()
     {
+        $maxOffset = 0;
+        foreach (AdConfig::query()->where('slug', 'communiapp')->pluck('offset') as $offset) {
+            if (is_numeric($offset)) {
+                $maxOffset = max($maxOffset, (int) $offset);
+            }
+        }
+        $reference = CarbonImmutable::now();
+        $ads = app(AdScheduleService::class);
+        $force = (bool) $this->option('force');
         foreach (City::all() as $city) {
             $pushCtr = 0;
             if (CommuniAppIntegration::isActive($city)) {
 
                 $this->line('Pushing events to CommuniApp for "'.$city->name.'"');
 
-                $events = Occurence::adRunningAt('communiapp', Carbon::now(), ! $this->option('force'))
-                    ->whereHas('service', function (Builder $q) use ($city) {
-                        $q->inCity($city)->notHidden()->displayable(Carbon::now());
-                    })->get();
+                $cityId = $city->getKey();
+                $events = is_int($cityId) || is_string($cityId)
+                    ? app(CalendarEventQueryService::class)->occurrences(
+                        new CalendarQuery(
+                            start: $reference->copy()->subDays(31)->startOfDay()->utc(),
+                            end: $reference->copy()->addDays(max(31, $maxOffset + 2))->endOfDay()->utc(),
+                            sourceTypes: ['service'],
+                            cityIds: [$cityId],
+                            visibilities: [CalendarEntryVisibility::PUBLIC],
+                        ),
+                        CalendarAccessContext::guest(),
+                        occurrenceFilter: static function (Occurence $occurrence) use ($ads, $reference, $force): bool {
+                            if (! $occurrence->end instanceof Carbon || $occurrence->end->lt($reference)) {
+                                return false;
+                            }
+
+                            return $ads->hasRunningAt(
+                                $occurrence,
+                                'communiapp',
+                                Carbon::instance($reference),
+                                ! $force,
+                            );
+                        },
+                        displayableAt: $reference,
+                    )
+                    : new Collection;
                 if ($events->count() > 0) {
                     $communiApp = CommuniAppIntegration::get($city);
                     foreach ($events as $event) {

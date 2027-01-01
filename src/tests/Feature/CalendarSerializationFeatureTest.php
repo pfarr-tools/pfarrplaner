@@ -197,10 +197,12 @@ class CalendarSerializationFeatureTest extends TestCase
             'ends_at' => CarbonImmutable::parse('2026-06-22 16:00:00', 'Europe/Berlin')->utc(),
         ]);
 
-        $entries = app(CalendarProjectionService::class)->projectSource('service', (string) $service->id);
-        self::assertSame(1, $entries->inserted);
         $rows = CalendarEntry::query()->where('source_type', 'service')->orderBy('id')->get();
         self::assertCount(2, $rows);
+        $entries = app(CalendarProjectionService::class)->projectSource('service', (string) $service->id);
+        self::assertSame(0, $entries->inserted);
+        self::assertSame(0, $entries->updated);
+        self::assertSame(0, $entries->deleted);
         $main = $rows->first();
         $move = $rows->last();
         self::assertNotNull($main);

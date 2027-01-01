@@ -30,10 +30,15 @@
 
 namespace App\Reports;
 
+use App\Calendar\Data\CalendarAccessContext;
+use App\Calendar\Data\CalendarQuery;
+use App\Calendar\Enums\CalendarEntryVisibility;
+use App\Calendar\Services\CalendarEventQueryService;
 use App\Models\Places\City;
 use App\Models\Service;
 use App\Services\FileNameService;
 use Carbon\Carbon;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -112,14 +117,19 @@ class PredicantsReport extends AbstractWordDocumentReport
         $end = $this->parseDateInput($data['end']);
 
         $cities = City::whereIn('id', $data['cities'])->get();
-        $serviceList = Service::between($start, $end)
-            ->notHidden()
-            ->whereDoesntHave('funerals')
-            ->where('need_predicant', 1)
-            ->inCities($cities)
-            ->ordered()
-            ->get()
-            ->groupBy('key_date');
+        $serviceList = app(CalendarEventQueryService::class)->services(
+            new CalendarQuery(
+                start: CarbonImmutable::instance($start)->startOfDay()->utc(),
+                end: CarbonImmutable::instance($end)->endOfDay()->addSecond()->utc(),
+                sourceTypes: ['service'],
+                cityIds: array_values(array_map('intval', $data['cities'])),
+                visibilities: [CalendarEntryVisibility::PUBLIC],
+            ),
+            CalendarAccessContext::guest(),
+            filter: static fn (Service $service): bool => $service->event_class === 'service'
+                && $service->funerals->isEmpty()
+                && (bool) $service->need_predicant,
+        )->groupBy('key_date');
 
         $this->wordDocument->setDefaultFontName('Arial');
         $this->wordDocument->setDefaultFontSize(11);

@@ -13,6 +13,9 @@
 
 namespace App\Reports;
 
+use App\Calendar\Data\CalendarQuery;
+use App\Calendar\Services\CalendarAccessService;
+use App\Calendar\Services\CalendarEventQueryService;
 use App\Models\Location;
 use App\Models\People\User;
 use App\Models\Places\City;
@@ -21,6 +24,7 @@ use App\Services\FileNameService;
 use App\Services\MinistryService;
 use App\Support\SpreadsheetFormulaSanitizer;
 use Carbon\Carbon;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Inertia\Inertia;
@@ -132,15 +136,25 @@ class ServiceExcelTableReport extends AbstractExcelDocumentReport
         /** @var string $cityNames */
         $cityNames = $cities->pluck('name')->join(', ');
 
-        $query = Service::with(['city', 'location'])->between($start, $end)
-            ->inCitiesAndLocations($data['cities'], $data['locations'] ?? null)
-            ->ordered();
-
-        if (! $servicesOnly) {
-            $query->includeAllEventTypes();
+        $locationIds = [];
+        foreach ($data['locations'] ?? [] as $locationId) {
+            if (is_int($locationId) || is_string($locationId)) {
+                $locationIds[] = $locationId;
+            }
         }
-
-        $services = $query->get();
+        $services = app(CalendarEventQueryService::class)->services(
+            new CalendarQuery(
+                start: CarbonImmutable::instance($start)->utc(),
+                end: CarbonImmutable::instance($end)->addSecond()->utc(),
+                sourceTypes: ['service'],
+                cityIds: array_values(array_map('intval', $data['cities'])),
+                locationIds: $locationIds === [] ? null : $locationIds,
+            ),
+            app(CalendarAccessService::class)->forUser($user),
+            filter: static fn (Service $service): bool => $servicesOnly
+                ? $service->event_class === 'service'
+                : true,
+        );
 
         $columns = $this->buildColumns($ministries, $readableHeaders, $servicesOnly);
         $lastColumnIndex = count($columns);

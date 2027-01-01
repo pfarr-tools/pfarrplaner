@@ -109,6 +109,7 @@ class CalDavObjectService
                 cityIds: $this->expandCityIds([$city->id]),
                 userIds: $connectionType === CalendarConnection::CONNECTION_TYPE_OWN ? [$userId] : null,
                 visibilities: $includeHidden ? null : [CalendarEntryVisibility::PUBLIC],
+                includeRecurring: true,
             );
             foreach ($this->feeds->query($user, $query) as $entry) {
                 if ($entry->source_type !== 'service') {

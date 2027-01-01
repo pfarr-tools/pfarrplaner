@@ -30,6 +30,11 @@
 
 namespace App\Reports;
 
+use App\Calendar\Data\CalendarAccessContext;
+use App\Calendar\Data\CalendarQuery;
+use App\Calendar\Enums\CalendarEntryVisibility;
+use App\Calendar\Services\CalendarAccessService;
+use App\Calendar\Services\CalendarEventQueryService;
 use App\FileFormats\IDML;
 use App\Models\Location;
 use App\Models\People\User;
@@ -38,9 +43,10 @@ use App\Models\ServiceGroup;
 use App\Services\LiturgyService;
 use App\Tools\StringTool;
 use Carbon\Carbon;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\View as ViewFacade;
 use Illuminate\View\View;
 use Throwable;
@@ -137,8 +143,19 @@ class BulletinBLReport extends AbstractPDFDocumentReport
      */
     public function setup()
     {
-        $maxDate = Service::query()->max('date');
         $user = $this->authenticatedUser();
+        $latest = app(CalendarEventQueryService::class)->services(
+            new CalendarQuery(
+                start: CarbonImmutable::parse('1900-01-01 00:00:00', 'UTC'),
+                end: CarbonImmutable::parse('2999-12-31 23:59:59', 'UTC'),
+                sourceTypes: ['service'],
+            ),
+            app(CalendarAccessService::class)->forUser($user),
+            filter: static fn (Service $service): bool => $service->event_class === 'service',
+            descending: true,
+            limit: 1,
+        )->first();
+        $maxDate = $latest?->date?->format('Y-m-d');
         $cities = $user->cities;
 
         return $this->renderView('setup', ['maxDate' => $maxDate, 'cities' => $cities, 'formats' => $this->formats]);
@@ -190,39 +207,77 @@ class BulletinBLReport extends AbstractPDFDocumentReport
         $includeCities = $request->input('includeCities');
 
         $empty = [];
-
-        $dates = Service::select(DB::raw('DISTINCT DATE(date) AS day'))
-            ->between(
-                $this->requireParsedDate(Carbon::createFromFormat('d.m.Y H:i:s', $start.' 0:00:00')),
-                $this->requireParsedDate(Carbon::createFromFormat('d.m.Y H:i:s', $end.' 23:59:59'))
-            )->displayable()
-            ->whereDoesntHave('funerals')
-            ->orderBy('day', 'asc')
-            ->get()
-            ->pluck('day');
+        $rangeStart = $this->requireParsedDate(Carbon::createFromFormat('d.m.Y H:i:s', $start.' 0:00:00'));
+        $rangeEnd = $this->requireParsedDate(Carbon::createFromFormat('d.m.Y H:i:s', $end.' 23:59:59'));
+        $locationIds = [];
+        foreach ($locations as $location) {
+            $locationId = $location->getKey();
+            if (is_int($locationId) || is_string($locationId)) {
+                $locationIds[] = $locationId;
+            }
+            $alternate = $location->alternateLocation;
+            if ($alternate instanceof Location) {
+                $alternateId = $alternate->getKey();
+                if (is_int($alternateId) || is_string($alternateId)) {
+                    $locationIds[] = $alternateId;
+                }
+            }
+        }
+        $locationIds = array_values(array_unique($locationIds));
+        $allServices = $locationIds === [] ? new EloquentCollection : app(CalendarEventQueryService::class)->services(
+            new CalendarQuery(
+                start: CarbonImmutable::instance($rangeStart)->startOfDay()->utc(),
+                end: CarbonImmutable::instance($rangeEnd)->endOfDay()->addSecond()->utc(),
+                sourceTypes: ['service'],
+                locationIds: $locationIds,
+                visibilities: [CalendarEntryVisibility::PUBLIC],
+            ),
+            CalendarAccessContext::guest(),
+            filter: static fn (Service $service): bool => $service->event_class === 'service'
+                && $service->funerals->isEmpty(),
+            displayableAt: CarbonImmutable::now(),
+        );
+        /** @var array<string, array<string, list<Service>>> $byLocationDay */
+        $byLocationDay = [];
+        foreach ($allServices as $service) {
+            $serviceDay = $service->trueDate()->format('Y-m-d');
+            $serviceLocationId = $service->location_id;
+            if (! is_int($serviceLocationId) && ! is_string($serviceLocationId)) {
+                continue;
+            }
+            $byLocationDay[(string) $serviceLocationId][$serviceDay][] = $service;
+        }
+        /** @var Collection<int, string> $dates */
+        $dates = $allServices
+            ->map(static fn (Service $service): string => $service->trueDate()->format('Y-m-d'))
+            ->unique()
+            ->sort()
+            ->values();
 
         foreach ($dates as $day) {
-            $day = is_string($day) ? $day : '';
             foreach ($locations as $location) {
-                $service = Service::where('location_id', $location->id)
-                    ->displayable()
-                    ->whereDate('date', $day)
-                    ->get();
+                $locationKey = $location->getKey();
+                if (! is_int($locationKey) && ! is_string($locationKey)) {
+                    continue;
+                }
+                $locationId = (string) $locationKey;
+                $service = $byLocationDay[$locationId][$day] ?? [];
                 if (count($service) === 0) {
                     // check if there is a replacement
                     $replacement = '';
-                    if ($location->alternateLocation !== null) {
-                        $service = Service::where('location_id', $location->alternateLocation->id)
-                            ->displayable()
-                            ->whereDate('date', $day)
-                            ->get();
-                        if (count($service) > 0) {
-                            $serviceInstance = $service->firstOrFail();
+                    $alternate = $location->alternateLocation;
+                    if ($alternate instanceof Location) {
+                        $alternateKey = $alternate->getKey();
+                        $alternateServices = (is_int($alternateKey) || is_string($alternateKey))
+                            ? ($byLocationDay[(string) $alternateKey][$day] ?? [])
+                            : [];
+                        if (count($alternateServices) > 0) {
+                            $serviceInstance = $alternateServices[0];
                             $replacement = 'Gottesdienst '.($serviceInstance->timeText(
                                 true,
                                 '.',
                                 true
-                            ) ?? '')."\r\n".($location->alternateLocation->general_location_name ?? '');
+                            ) ?? '')."\r\n".($alternate->general_location_name ?? '');
                         }
                     }
 
@@ -292,16 +347,37 @@ class BulletinBLReport extends AbstractPDFDocumentReport
         $dayList = is_array($dayListInput) ? $dayListInput : [];
         $locationsInput = $data['locations'];
         $locationIds = is_array($locationsInput)
-            ? array_map(static fn (mixed $id): int => is_numeric($id) ? (int) $id : 0, $locationsInput)
+            ? array_values(array_map(static fn (mixed $id): int => is_numeric($id) ? (int) $id : 0, $locationsInput))
             : [];
-        $serviceList = Service::whereIn(DB::raw('DATE(date)'), $dayList)
-            ->whereIn('location_id', $locationIds)
-            ->displayable()
-            ->whereDoesntHave('funerals')
-            ->whereDoesntHave('serviceGroups')
-            ->ordered()
-            ->get()
-            ->groupBy(['location_id', 'key_date']);
+        $serviceList = new EloquentCollection;
+        $dayFilter = array_values(array_filter(
+            $dayList,
+            static fn (mixed $day): bool => is_string($day) && $day !== '',
+        ));
+        if ($dayFilter !== []) {
+            $sortedDays = $dayFilter;
+            sort($sortedDays);
+            $rangeStart = Carbon::parse($sortedDays[0]);
+            $rangeEnd = Carbon::parse($sortedDays[count($sortedDays) - 1]);
+            $serviceList = app(CalendarEventQueryService::class)->services(
+                new CalendarQuery(
+                    start: CarbonImmutable::instance($rangeStart)->startOfDay()->utc(),
+                    end: CarbonImmutable::instance($rangeEnd)->endOfDay()->addSecond()->utc(),
+                    sourceTypes: ['service'],
+                    locationIds: $locationIds,
+                    visibilities: [CalendarEntryVisibility::PUBLIC],
+                ),
+                CalendarAccessContext::guest(),
+                ['serviceGroups'],
+                filter: static function (Service $service) use ($dayFilter): bool {
+                    return $service->event_class === 'service'
+                        && $service->funerals->isEmpty()
+                        && $service->serviceGroups->isEmpty()
+                        && in_array($service->trueDate()->format('Y-m-d'), $dayFilter, true);
+                },
+                displayableAt: CarbonImmutable::now(),
+            )->groupBy(['location_id', 'key_date']);
+        }
 
         $includeCities = $request->input('includeCities');
         $days = $dayList;
@@ -313,19 +389,30 @@ class BulletinBLReport extends AbstractPDFDocumentReport
             ->values();
 
         $specialServices = [];
-        foreach (ServiceGroup::all() as $group) {
-            $svc = Service::between(
-                $this->requireParsedDate(Carbon::createFromFormat('d.m.Y', $start)),
-                $this->requireParsedDate(Carbon::createFromFormat('d.m.Y', $end)),
-            )
-                ->inCities($data['includeCities'])
-                ->displayable()
-                ->whereDoesntHave('funerals')
-                ->whereHas('serviceGroups')
-                ->ordered()
-                ->get();
-            if (count($svc) > 0) {
-                $specialServices[$group->name]['services'] = $svc;
+        $includeCityIds = [];
+        foreach (is_array($data['includeCities']) ? $data['includeCities'] : [] as $includeCity) {
+            if (is_int($includeCity) || is_string($includeCity)) {
+                $includeCityIds[] = $includeCity;
+            }
+        }
+        $specialServiceList = app(CalendarEventQueryService::class)->services(
+            new CalendarQuery(
+                start: CarbonImmutable::instance($this->requireParsedDate(Carbon::createFromFormat('d.m.Y', $start)))->startOfDay()->utc(),
+                end: CarbonImmutable::instance($this->requireParsedDate(Carbon::createFromFormat('d.m.Y', $end)))->endOfDay()->addSecond()->utc(),
+                sourceTypes: ['service'],
+                cityIds: $includeCityIds,
+                visibilities: [CalendarEntryVisibility::PUBLIC],
+            ),
+            CalendarAccessContext::guest(),
+            ['serviceGroups'],
+            filter: static fn (Service $service): bool => $service->event_class === 'service'
+                && $service->funerals->isEmpty()
+                && $service->serviceGroups->isNotEmpty(),
+            displayableAt: CarbonImmutable::now(),
+        );
+        if ($specialServiceList->isNotEmpty()) {
+            foreach (ServiceGroup::all() as $group) {
+                $specialServices[$group->name]['services'] = $specialServiceList;
             }
         }
 

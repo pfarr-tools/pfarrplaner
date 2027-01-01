@@ -30,6 +30,10 @@
 
 namespace App\Reports;
 
+use App\Calendar\Data\CalendarAccessContext;
+use App\Calendar\Data\CalendarQuery;
+use App\Calendar\Services\CalendarAccessService;
+use App\Calendar\Services\CalendarEventQueryService;
 use App\Mail\MinistryRequest;
 use App\Models\Location;
 use App\Models\People\Team;
@@ -37,9 +41,11 @@ use App\Models\People\User;
 use App\Models\Service;
 use App\Services\MinistryService;
 use Carbon\Carbon;
+use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\Pivot;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
@@ -117,18 +123,47 @@ class MinistryRequestReport extends AbstractReport
         /** @var array<int, int> $locations */
         $locations = $data['locations'] ?? [];
 
-        $services = Service::whereIn('city_id', $cities)
-            ->between(Carbon::parse($startDate), Carbon::parse($endDate));
+        $onlyOpen = (bool) ($data['only_open'] ?? false) && is_string($ministry) && $ministry !== '';
+        $actor = auth()->user();
+        $context = $actor instanceof User
+            ? app(CalendarAccessService::class)->forUser($actor)
+            : CalendarAccessContext::guest();
+        $services = app(CalendarEventQueryService::class)->services(
+            new CalendarQuery(
+                start: CarbonImmutable::instance(Carbon::parse($startDate))->startOfDay()->utc(),
+                end: CarbonImmutable::instance(Carbon::parse($endDate))->endOfDay()->addSecond()->utc(),
+                sourceTypes: ['service'],
+                cityIds: array_values(array_map('intval', $cities)),
+                locationIds: count($locations) > 0 ? array_values(array_map('intval', $locations)) : null,
+            ),
+            $context,
+            filter: static function (Service $service) use ($cities, $onlyOpen, $ministry): bool {
+                if ($service->event_class !== 'service'
+                    || ! in_array((int) $service->city_id, array_map('intval', $cities), true)) {
+                    return false;
+                }
+                if (! $onlyOpen || ! is_string($ministry)) {
+                    return true;
+                }
 
-        if ((bool) ($data['only_open'] ?? false) && ! empty($ministry)) {
-            $services->havingOpenMinistries([$ministry]);
-        }
+                return ! $service->participants->contains(
+                    static function (mixed $participant) use ($ministry): bool {
+                        if (! $participant instanceof User) {
+                            return false;
+                        }
+                        $pivot = $participant->getRelation('pivot');
+                        if (! $pivot instanceof Pivot) {
+                            return false;
+                        }
+                        $category = $pivot->getAttribute('category');
 
-        if (count($locations) > 0) {
-            $services->whereIn('location_id', $locations);
-        }
+                        return is_scalar($category) && (string) $category === $ministry;
+                    },
+                );
+            },
+        );
 
-        return response()->json($services->ordered()->get());
+        return response()->json($services);
     }
 
     /**
@@ -200,9 +235,16 @@ class MinistryRequestReport extends AbstractReport
 
         /** @var array<int, int> $serviceIds */
         $serviceIds = $data['services'];
-        $services = Service::whereIn('id', $serviceIds)
-            ->ordered()
-            ->get();
+        $services = app(CalendarEventQueryService::class)->services(
+            new CalendarQuery(
+                start: CarbonImmutable::parse('1900-01-01 00:00:00', 'UTC'),
+                end: CarbonImmutable::parse('2999-12-31 23:59:59', 'UTC'),
+                sourceTypes: ['service'],
+                sourceIds: array_values(array_map('intval', $serviceIds)),
+            ),
+            app(CalendarAccessService::class)->forUser($this->authenticatedUser()),
+            filter: static fn (Service $service): bool => $service->event_class === 'service',
+        );
 
         /** @var string $ministry */
         $ministry = $data['ministry'];

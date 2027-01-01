@@ -30,10 +30,15 @@
 
 namespace App\Reports;
 
+use App\Calendar\Data\CalendarAccessContext;
+use App\Calendar\Data\CalendarQuery;
+use App\Calendar\Enums\CalendarEntryVisibility;
+use App\Calendar\Services\CalendarEventQueryService;
 use App\Models\Location;
 use App\Models\Service;
 use App\Services\FileNameService;
 use Carbon\Carbon;
+use Carbon\CarbonImmutable;
 use DateTimeZone;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -98,14 +103,20 @@ class QuarterlyEventsReport extends AbstractWordDocumentReport
         $title = $data['title'] ?: 'Quartalsprogramm für '.$location->name;
         $quarter = Carbon::createFromFormat('Y-m-d', $data['quarter']);
         abort_unless($quarter instanceof Carbon, 400);
-
         $user = $this->authenticatedUser();
-        $serviceList = Service::between($quarter, $quarter->copy()->endOfQuarter())
-            ->displayable($quarter)
-            ->where('location_id', $location->id)
-            ->ordered()
-            ->get()
-            ->groupBy('key_date');
+
+        $serviceList = app(CalendarEventQueryService::class)->services(
+            new CalendarQuery(
+                start: CarbonImmutable::instance($quarter)->startOfDay()->utc(),
+                end: CarbonImmutable::instance($quarter)->endOfQuarter()->endOfDay()->addSecond()->utc(),
+                sourceTypes: ['service'],
+                locationIds: [$location->id],
+                visibilities: [CalendarEntryVisibility::PUBLIC],
+            ),
+            CalendarAccessContext::guest(),
+            filter: static fn (Service $service): bool => $service->event_class === 'service',
+            displayableAt: CarbonImmutable::instance($quarter),
+        )->groupBy('key_date');
 
         $this->wordDocument->setDefaultFontName('Sarabun Light');
         $this->wordDocument->setDefaultFontSize(14);

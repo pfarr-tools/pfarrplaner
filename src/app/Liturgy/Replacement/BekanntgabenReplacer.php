@@ -30,11 +30,20 @@
 
 namespace App\Liturgy\Replacement;
 
+use App\Calendar\Data\CalendarQuery;
+use App\Calendar\Enums\CalendarEntryVisibility;
+use App\Calendar\Services\CalendarAccessService;
+use App\Calendar\Services\CalendarEventQueryService;
 use App\Imports\EventCalendarImport;
 use App\Imports\OPEventsImport;
+use App\Models\Calendar\Occurence;
+use App\Models\People\User;
 use App\Models\Service;
 use App\Tools\StringTool;
 use Carbon\Carbon;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\Auth;
 
 /**
  * Ersetzt den Platzhalter für Bekanntgaben durch Opferdank und eine Terminvorschau der laufenden Woche.
@@ -62,14 +71,29 @@ class BekanntgabenReplacer extends AbstractReplacer
         if ($city === null) {
             return '';
         }
-        $lastWeek = Carbon::createFromTimeString($service->trueDate()->format('Y-m-d').' 0:00:00 last Sunday');
-        $nextWeek = Carbon::createFromTimeString($service->trueDate()->format('Y-m-d').' 0:00:00 next Sunday');
-        $lastServices = Service::select('*')
-            ->endingAt($service->trueDate()->copy()->subSecond())
-            ->where('offering_amount', '!=', '')
-            ->orderedDesc()
-            ->limit(10)
-            ->get();
+        $reference = CarbonImmutable::instance($service->trueDate());
+        $lastWeek = Carbon::createFromTimeString($reference->format('Y-m-d').' 0:00:00 last Sunday');
+        $nextWeek = Carbon::createFromTimeString($reference->format('Y-m-d').' 0:00:00 next Sunday');
+        $eventQuery = app(CalendarEventQueryService::class);
+        $actor = Auth::user();
+        $context = app(CalendarAccessService::class)->forUser($actor instanceof User ? $actor : null);
+        $lastServices = $eventQuery->services(
+            new CalendarQuery(
+                start: CarbonImmutable::parse('1900-01-01 00:00:00', 'UTC'),
+                end: $reference->copy()->endOfDay()->utc()->addSecond(),
+                sourceTypes: ['service'],
+            ),
+            $context,
+            filter: static function (Service $candidate): bool {
+                $amount = $candidate->getAttribute('offering_amount');
+
+                return $candidate->event_class === 'service'
+                    && is_scalar($amount)
+                    && trim((string) $amount) !== '';
+            },
+            descending: true,
+            limit: 10,
+        );
 
         $lastServiceDate = null;
         $offeringAmount = 0;
@@ -88,13 +112,39 @@ class BekanntgabenReplacer extends AbstractReplacer
             }
         }
 
-        $services = Service::with(['location'])
-            ->displayable()
-            ->where('date', '>=', $service->trueDate())
-            ->where('date', '<=', $nextWeek)
-            ->where('city_id', $city->id)
-            ->where('id', '!=', $service->id)
-            ->get();
+        $cityId = $city->getKey();
+        $currentServiceId = $service->getKey();
+        $services = new Collection;
+        if (is_int($cityId) || is_string($cityId)) {
+            $occurrences = $eventQuery->occurrences(
+                new CalendarQuery(
+                    start: $reference->copy()->utc(),
+                    end: CarbonImmutable::instance($nextWeek)->utc()->addSecond(),
+                    sourceTypes: ['service'],
+                    cityIds: [$cityId],
+                    visibilities: [CalendarEntryVisibility::PUBLIC],
+                ),
+                $context,
+                serviceFilter: static function (Service $candidate) use ($currentServiceId): bool {
+                    $candidateId = $candidate->getKey();
+
+                    return $candidate->event_class === 'service'
+                        && (! (is_int($currentServiceId) || is_string($currentServiceId))
+                            || ! (is_int($candidateId) || is_string($candidateId))
+                            || (string) $candidateId !== (string) $currentServiceId);
+                },
+                displayableAt: $reference,
+            );
+            foreach ($occurrences as $occurrence) {
+                if (! $occurrence instanceof Occurence) {
+                    continue;
+                }
+                $event = $occurrence->event;
+                if ($event instanceof Service) {
+                    $services->push($event);
+                }
+            }
+        }
 
         $events = [];
 

@@ -45,6 +45,7 @@ use App\Models\Service;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\Factory;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 use Inertia\Inertia;
@@ -118,30 +119,47 @@ class EmbedStreamingReport extends AbstractEmbedReport
         $cityId = $request->input('city');
         $query = new CalendarQuery(
             start: CarbonImmutable::now()->startOfDay()->utc(),
-            end: CarbonImmutable::parse('2999-12-31 23:59:59', 'UTC'),
+            end: $this->upcomingEnd(),
             sourceTypes: ['service'],
             cityIds: is_int($cityId) || is_string($cityId) ? [$cityId] : [],
             visibilities: [CalendarEntryVisibility::PUBLIC],
         );
         $displayableAt = CarbonImmutable::now();
         $eventQuery = app(CalendarEventQueryService::class);
-        $nextService = $eventQuery->services(
+        $nextOccurrence = $eventQuery->occurrences(
             $query,
             CalendarAccessContext::guest(),
-            filter: static fn (Service $service): bool => $service->event_class === 'service'
+            serviceFilter: static fn (Service $service): bool => $service->event_class === 'service'
                 && (string) ($service->youtube_url ?? '') !== '',
-            limit: 1,
             displayableAt: $displayableAt,
+            limit: 1,
         )->first();
-        $lastServices = $eventQuery->services(
+        $nextService = $nextOccurrence?->event instanceof Service ? $nextOccurrence->event : null;
+        $lastServices = new EloquentCollection;
+        foreach ($eventQuery->occurrences(
             $query,
             CalendarAccessContext::guest(),
-            filter: static fn (Service $service): bool => $service->event_class === 'service',
+            serviceFilter: static fn (Service $service): bool => $service->event_class === 'service',
+            displayableAt: $displayableAt,
             descending: true,
             limit: 100,
-            displayableAt: $displayableAt,
-        );
+        ) as $occurrence) {
+            if ($occurrence->event instanceof Service) {
+                $lastServices->push($occurrence->event);
+            }
+        }
 
         return view('reports.embedstreaming.embed', compact('nextService', 'lastServices'));
+    }
+
+    /**
+     * Liefert das Ende des aktuellen Serienhorizonts als UTC-Zeitpunkt.
+     */
+    private function upcomingEnd(): CarbonImmutable
+    {
+        $months = config('calendar.recurrence_horizon_months', 60);
+        $months = is_numeric($months) ? max(1, (int) $months) : 60;
+
+        return CarbonImmutable::now()->addMonths($months)->endOfDay()->utc();
     }
 }

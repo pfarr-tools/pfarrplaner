@@ -30,12 +30,17 @@
 
 namespace App\Reports;
 
+use App\Calendar\Data\CalendarAccessContext;
+use App\Calendar\Data\CalendarQuery;
+use App\Calendar\Enums\CalendarEntryVisibility;
+use App\Calendar\Services\CalendarEventQueryService;
 use App\Models\Location;
 use App\Models\Places\City;
 use App\Models\Service;
 use App\Services\FileNameService;
 use App\Services\LiturgyService;
 use Carbon\Carbon;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -116,13 +121,19 @@ class BulletinReport extends AbstractWordDocumentReport
         /** @var string $endDate */
         $endDate = $data['end'];
         $start = Carbon::parse($startDate);
-        $serviceList = Service::where('event_class', 'service')
-            ->between($start, Carbon::parse($endDate))
-            ->displayable($start)
-            ->inCities($cities)
-            ->ordered()
-            ->get()
-            ->groupBy('key_date');
+        $end = Carbon::parse($endDate);
+        $serviceList = app(CalendarEventQueryService::class)->services(
+            new CalendarQuery(
+                start: CarbonImmutable::instance($start)->startOfDay()->utc(),
+                end: CarbonImmutable::instance($end)->endOfDay()->addSecond()->utc(),
+                sourceTypes: ['service'],
+                cityIds: array_values(array_map('intval', $includeCities)),
+                visibilities: [CalendarEntryVisibility::PUBLIC],
+            ),
+            CalendarAccessContext::guest(),
+            filter: static fn (Service $service): bool => $service->event_class === 'service',
+            displayableAt: CarbonImmutable::instance($start),
+        )->groupBy('key_date');
 
         $this->cities = $includeCities;
 

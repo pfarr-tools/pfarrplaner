@@ -30,6 +30,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Calendar\Data\CalendarAccessContext;
+use App\Calendar\Data\CalendarQuery;
+use App\Calendar\Enums\CalendarEntryVisibility;
+use App\Calendar\Services\CalendarEventQueryService;
 use App\Integrations\KonfiApp\KonfiAppIntegration;
 use App\Integrations\Youtube\YoutubeIntegration;
 use App\Mail\OfferingCertificateMail;
@@ -44,7 +48,7 @@ use App\Services\QRService;
 use App\Traits\HandlesAttachedImageTrait;
 use App\Traits\HandlesAttachmentsTrait;
 use Carbon\Carbon;
-use Illuminate\Database\Eloquent\Builder;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -202,14 +206,33 @@ class CityController extends AbstractCRUDController
         $resolvedCity = City::where('name', 'like', '%'.Str::replace(['-', 'ae', 'oe', 'ue'], [' ', 'ä', 'ö', 'ü'], $city).'%')->first();
         abort_unless($resolvedCity !== null, 404);
 
-        $services = Service::where('city_id', $resolvedCity->id)->whereDate('date', Carbon::now()->setTime(0, 0, 0))
-            ->whereNotNull('konfiapp_event_qr')->get();
+        $today = Carbon::now('Europe/Berlin');
+        $dayStart = $today->copy()->startOfDay();
+        $dayEnd = $today->copy()->endOfDay()->addSecond();
+        $cityId = $resolvedCity->getKey();
+        $todayServices = is_int($cityId) || is_string($cityId)
+            ? app(CalendarEventQueryService::class)->services(
+                new CalendarQuery(
+                    start: CarbonImmutable::instance($dayStart)->utc(),
+                    end: CarbonImmutable::instance($dayEnd)->utc(),
+                    sourceTypes: ['service'],
+                    cityIds: [$cityId],
+                    visibilities: [CalendarEntryVisibility::PUBLIC],
+                ),
+                CalendarAccessContext::guest(),
+                filter: static fn (Service $service): bool => $service->event_class === 'service',
+            )
+            : new \Illuminate\Database\Eloquent\Collection;
+        $services = $todayServices->filter(
+            static fn (Service $service): bool => $service->getAttribute('konfiapp_event_qr') !== null,
+        )->values();
         $types = KonfiAppIntegration::isActive($resolvedCity)
             ? KonfiAppIntegration::get($resolvedCity)->listEventTypes()
             : collect();
 
-        $servicesWithoutQR = Service::where('city_id', $resolvedCity->id)->whereDate('date', Carbon::now()->setTime(0, 0, 0))
-            ->whereNull('konfiapp_event_qr')->get();
+        $servicesWithoutQR = $todayServices->filter(
+            static fn (Service $service): bool => $service->getAttribute('konfiapp_event_qr') === null,
+        )->values();
 
         return Inertia::render('Public/City/QR', [
             'services' => $services,
@@ -460,14 +483,11 @@ class CityController extends AbstractCRUDController
      */
     private function offeringServicesForDate(City $city, Carbon $date): Collection
     {
-        return Service::query()
-            ->where('city_id', $city->id)
-            ->where(function (Builder $query): void {
-                $query->whereNull('offering_amount')->orWhere('offering_amount', '');
-            })
-            ->whereBetween('date', [$date->copy()->utc(), $date->copy()->endOfDay()->utc()])
-            ->orderBy('date')
-            ->get();
+        return $this->publicOfferingServices(
+            $city,
+            CarbonImmutable::instance($date->copy()->startOfDay())->utc(),
+            CarbonImmutable::instance($date->copy()->endOfDay())->utc()->addSecond(),
+        );
     }
 
     /**
@@ -479,14 +499,46 @@ class CityController extends AbstractCRUDController
      */
     private function offeringServicesNearDate(City $city, Carbon $date): Collection
     {
-        return Service::query()
-            ->where('city_id', $city->id)
-            ->where(function (Builder $query): void {
-                $query->whereNull('offering_amount')->orWhere('offering_amount', '');
-            })
-            ->whereBetween('date', [$date->copy()->subDays(7)->utc(), $date->copy()->addDays(7)->endOfDay()->utc()])
-            ->orderBy('date')
-            ->get();
+        return $this->publicOfferingServices(
+            $city,
+            CarbonImmutable::instance($date->copy()->subDays(7)->startOfDay())->utc(),
+            CarbonImmutable::instance($date->copy()->addDays(7)->endOfDay())->utc()->addSecond(),
+        );
+    }
+
+    /**
+     * Liefert öffentliche Gottesdienste mit offenen Opferangaben über die zentrale Kalenderschicht.
+     *
+     * @param  City  $city  Gemeinde.
+     * @param  CarbonImmutable  $start  Beginn des Zeitraums in UTC.
+     * @param  CarbonImmutable  $end  Ende des Zeitraums in UTC.
+     * @return Collection<int, Service>
+     */
+    private function publicOfferingServices(City $city, CarbonImmutable $start, CarbonImmutable $end): Collection
+    {
+        $cityId = $city->getKey();
+        if (! is_int($cityId) && ! is_string($cityId)) {
+            return new \Illuminate\Database\Eloquent\Collection;
+        }
+
+        return app(CalendarEventQueryService::class)->services(
+            new CalendarQuery(
+                start: $start,
+                end: $end,
+                sourceTypes: ['service'],
+                cityIds: [$cityId],
+                visibilities: [CalendarEntryVisibility::PUBLIC],
+            ),
+            CalendarAccessContext::guest(),
+            filter: static function (Service $service): bool {
+                if ($service->event_class !== 'service') {
+                    return false;
+                }
+                $amount = $service->getAttribute('offering_amount');
+
+                return $amount === null || $amount === '';
+            },
+        );
     }
 
     /**

@@ -61,6 +61,9 @@ class CalendarPresentationService
             return $presentation;
         }
         $presentation['metadata'] = $entry->metadata ?? [];
+        $presentation['series_uuid'] = $entry->series_uuid;
+        $presentation['recurrence_id'] = $entry->recurrence_id;
+        $presentation['is_exception'] = (bool) $entry->is_exception;
         $presentation['participants'] = $entry->users->map(static function (mixed $user): array {
             /** @var User $user */
             $pivot = $user->getRelation('pivot');

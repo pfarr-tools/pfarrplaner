@@ -508,14 +508,14 @@ Regressionstests benannt:
 | Öffentliche Pool-Übersicht `pool/{pool:slug}` | offen, Slug als Freigabe | nur Gemeinden und Pfarrpersonen des Pools, freigegebene Abwesenheiten und Vertretungen; keine internen Gründe oder fremden Pools | `PoolFeatureTest` |
 | Kinderkirche `kinderkirche/{city}` und `/pdf` | offen, Gemeindename | nur nicht ausgeblendete Kinderkirche-Termine der Gemeinde; HTML und PDF nutzen dieselben Daten | `PublicLinksInventoryFeatureTest` |
 | Dimissoriale `GET/POST dimissoriale/{type}/{id}` | signiert, GET und POST mit derselben Signatur | Taufe, Beerdigung sowie Trauung je Eheperson mit `spouse=1/2`; nur bei Bedarf; ohne verknüpften Gottesdienst bleibt die Dankeseite funktionsfähig; wiederholte Erteilung ändert den Zeitpunkt nicht | `PublicDimissorialFeatureTest`, `SecurityDimissorialSignatureFeatureTest` |
-| Dienstanfrage `GET/POST anfrage/{ministry}/{user}/{services}/{sender?}` | signiert | Formular übernimmt die signierte Dienstliste unverändert; nur Dienste aus der Signaturliste; wiederholte Zusage erzeugt keinen Doppeleintrag; Absenderbenachrichtigung | `PublicMinistryRequestFeatureTest` |
+| Dienstanfrage `GET/POST anfrage/{ministry}/{user}/{services}/{sender?}` | signiert | Formular übernimmt die signierte Dienstliste unverändert; nur Dienste aus der Signaturliste; die Termine werden über `CalendarEventQueryService` geladen und beschränken sich auf öffentlich sichtbare Gottesdienste; wiederholte Zusage erzeugt keinen Doppeleintrag; Absenderbenachrichtigung | `PublicMinistryRequestFeatureTest` |
 | Öffentlicher Dienstplan `dienste/{cityName}/{ministry}` | offen, Gemeinde- und Dienstname | nur kommende, nicht ausgeblendete Gottesdienste mit eingetragenen Personen der gewählten Dienste | `PublicLinksInventoryFeatureTest` |
-| Öffentliche Opfererfassung `GET/POST opfer/{city}` | signiert; QR-Bild `opfer/{city}/qr` bleibt angemeldet | Erfassung nur innerhalb des zulässigen Zeitraums und nur einmal je Gottesdienst; Stückelung, Zähler und elektronische Unterschriften serverseitig geprüft; QR-Bild nur für berechtigte Verwaltung | `PublicOfferingsFeatureTest`, `CityFeatureTest`, `PublicLinksInventoryFeatureTest` |
+| Öffentliche Opfererfassung `GET/POST opfer/{city}` | signiert; QR-Bild `opfer/{city}/qr` bleibt angemeldet | Lesepfade nutzen die zentrale Kalenderschicht mit öffentlicher Sichtbarkeit; der gezielte Schreibpfad prüft Gemeinde und Zeitraum serverseitig und speichert nur einmal je Gottesdienst; Stückelung, Zähler und elektronische Unterschriften geprüft; QR-Bild nur für berechtigte Verwaltung | `PublicOfferingsFeatureTest`, `CityFeatureTest`, `PublicLinksInventoryFeatureTest` |
 | Nächster Stream `services/{city}/streaming/next` | offen | leitet nur auf HTTPS-URLs von `youtube.com`, `www.youtube.com` oder `youtu.be` weiter; sonst 404 | `PublicLinksInventoryFeatureTest` |
 | Streaming-Troubleshooter `GET /streaming/{city}` und `POST /streaming/...` | signiert; auch die Aktions-URLs werden serverseitig signiert | Gastseite und Schaltflächen nur über signierte URLs; unbekannte Stadt und unsignierte Aktionen werden abgelehnt | `StreamingTroubleshooterSignedFeatureTest`, `PublicPageLoadTest` |
 | Öffentliche Liturgie `mitfeiern/{service:slug}` | offen, Slug als Freigabe | nur die öffentliche Liturgieansicht des Gottesdienstes, keine Bearbeitung | `PublicLinksInventoryFeatureTest` |
-| Podcast-Feed `podcasts/{cityName}.xml` | offen, Token-freie XML-Ausgabe | nur Predigten der Gemeinde; Bilder innerhalb des Feeds werden signiert ausgegeben | `PublicLinksInventoryFeatureTest` |
-| QR-Seite `qr/{city}` und QR-Code-Ausgabe `qrcode/{value}` | offen | Tages-QR-Codes der Gemeinde; QR-Erzeugung ist reine Bildausgabe | `PublicLinksInventoryFeatureTest`, `QrCodeDownloadFeatureTest` |
+| Podcast-Feed `podcasts/{cityName}.xml` | offen, Token-freie XML-Ausgabe | nur öffentliche Predigten der Gemeinde über die zentrale Kalenderschicht; Bilder innerhalb des Feeds werden signiert ausgegeben | `PublicLinksInventoryFeatureTest` |
+| QR-Seite `qr/{city}` und QR-Code-Ausgabe `qrcode/{value}` | offen | Tages-QR-Codes der Gemeinde über die zentrale Kalenderschicht; QR-Erzeugung ist reine Bildausgabe | `PublicLinksInventoryFeatureTest`, `QrCodeDownloadFeatureTest` |
 | Öffentliche Embeds `services/embed/locations/{ids}`, `services/embed/cities/{ids}`, `services/embed/cc/cities/{ids}`, `services/embed/baptismalServices/{ids}`, `report/{report}/embed` | offen, lesend; CORS nur für die passende Link-Origin | nicht ausgeblendete, öffentlich darstellbare Termine über `CalendarEventQueryService`/`CalendarQueryService`; die Auswahl bleibt auf den Einbettungslink begrenzt | `PublicLinksInventoryFeatureTest`, `CorsHeadersFeatureTest`, `CalendarEmbedMigrationFeatureTest` |
 | Web-Builder-Embed `services/embed/{report}` | signiert; `cors-origin` wird von der Signatur ausgenommen und separat gegen die Browser-Origin geprüft | signierte Berichtsparameter; unsignierte Aufrufe werden abgelehnt; Terminauswahl über die autorisierte Kalenderschicht | `PublicLinksInventoryFeatureTest`, `CorsHeadersFeatureTest`, `CalendarEmbedMigrationFeatureTest` |
 | Urlaubs-Embed `user/embed/vacations/{user}` | angemeldet und objektberechtigt (`editAbsences`) | kein öffentlicher Freigabelink; Gast erhält Login-Weiterleitung; Abwesenheiten werden über den explizit freigegebenen Abwesenheitskontext gelesen | `SecurityPublicAssetAccessFeatureTest`, `CalendarEmbedMigrationFeatureTest` |
@@ -527,6 +527,13 @@ Bei der Prüfung wurden die Funktionsfehler in der Dimissoriale-Ansicht ohne
 Gottesdienst, die nicht signierte Dienstliste der Dienstanfrage, die fehlende
 Signaturprüfung der Troubleshooter-Aktionen, die unvollständige iCalendar-
 Export-URL sowie die fehlende Tabellen-ID im Orts-Embed behoben. Die
+Kalenderausgaben einschließlich ICS, CalDAV, JSON-API, Embeds, Berichte,
+öffentlicher Seiten und Liturgie-Ersetzer nutzen die zentrale Abfrage- und
+Zugriffsschicht; Serienausnahmen werden automatisch reprojiziert und
+materialisiert, und `api.events.range` liefert für materialisierte
+Vorkommen die stabile `occurence_id` (`EventApiFeatureTest`,
+`CalendarClientCompatibilityFeatureTest`,
+`CalendarEmbedMigrationFeatureTest`). Die
 produktionsnahe HTTPS-/Proxy-Prüfung für signierte Links ist Bestandteil von
 `PublicDimissorialFeatureTest`; die vorhandenen Trusted-Proxy-Tests bleiben
 unverändert aktiv.

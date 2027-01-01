@@ -20,6 +20,7 @@ use App\Calendar\Enums\CalendarEntryVisibility;
 use App\Calendar\Services\RecurrenceService;
 use App\Calendar\Support\ReadsModelText;
 use App\Models\Calendar\ServiceRecurrenceException;
+use App\Models\Scopes\ServicesOnlyScope;
 use App\Models\Service;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
@@ -54,7 +55,7 @@ class ServiceProjector implements CalendarProjector
     {
         $entries = [];
         /** @var Service $service */
-        foreach (Service::query()->isNotAgenda()->with([
+        foreach (Service::query()->withoutGlobalScope(ServicesOnlyScope::class)->isNotAgenda()->with([
             'location',
             'city',
             'participants',
@@ -73,7 +74,7 @@ class ServiceProjector implements CalendarProjector
      */
     public function projectSource(string $sourceId): array
     {
-        $service = Service::query()->isNotAgenda()->with([
+        $service = Service::query()->withoutGlobalScope(ServicesOnlyScope::class)->isNotAgenda()->with([
             'location',
             'city',
             'participants',

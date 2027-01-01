@@ -30,6 +30,10 @@
 
 namespace App\Reports;
 
+use App\Calendar\Data\CalendarAccessContext;
+use App\Calendar\Data\CalendarQuery;
+use App\Calendar\Enums\CalendarEntryVisibility;
+use App\Calendar\Services\CalendarEventQueryService;
 use App\Models\Location;
 use App\Models\People\User;
 use App\Models\Places\City;
@@ -37,7 +41,7 @@ use App\Models\Service;
 use App\Services\FileNameService;
 use App\Services\MinistryService;
 use App\Support\SpreadsheetFormulaSanitizer;
-use Carbon\Carbon;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Inertia\Inertia;
@@ -137,15 +141,25 @@ class ServiceTableReport extends AbstractExcelDocumentReport
             ]
         );
         /** @var array{year: int, cities: array<int, int>, locations?: array<int, int>|null, ministries?: array<int, string>|null, name_format: int} $data */
-        $serviceList = Service::between(
-            Carbon::createFromDate($data['year'], 1, 1),
-            Carbon::createFromDate($data['year'], 12, 31)->setTime(23, 59, 59),
-        )->displayable()
-            ->where('event_class', 'service')
-            ->inCitiesAndLocations($data['cities'], $data['locations'] ?? null)
-            ->ordered()
-            ->get()
-            ->groupBy('key_date');
+        $locationIds = [];
+        foreach ($data['locations'] ?? [] as $locationId) {
+            if (is_int($locationId) || is_string($locationId)) {
+                $locationIds[] = $locationId;
+            }
+        }
+        $serviceList = app(CalendarEventQueryService::class)->services(
+            new CalendarQuery(
+                start: CarbonImmutable::parse($data['year'].'-01-01 00:00:00', 'UTC'),
+                end: CarbonImmutable::parse(($data['year'] + 1).'-01-01 00:00:00', 'UTC'),
+                sourceTypes: ['service'],
+                cityIds: array_values(array_map('intval', $data['cities'])),
+                locationIds: $locationIds === [] ? null : $locationIds,
+                visibilities: [CalendarEntryVisibility::PUBLIC],
+            ),
+            CalendarAccessContext::guest(),
+            filter: static fn (Service $service): bool => $service->event_class === 'service',
+            displayableAt: CarbonImmutable::now(),
+        )->groupBy('key_date');
 
         $cities = City::whereIn('id', $data['cities'])->get();
         /** @var string $cityNames */

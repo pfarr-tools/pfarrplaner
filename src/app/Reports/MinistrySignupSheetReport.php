@@ -30,11 +30,15 @@
 
 namespace App\Reports;
 
+use App\Calendar\Data\CalendarQuery;
+use App\Calendar\Services\CalendarAccessService;
+use App\Calendar\Services\CalendarEventQueryService;
 use App\Models\Places\City;
 use App\Models\Service;
 use App\Services\FileNameService;
 use App\Services\MinistryService;
 use Carbon\Carbon;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -104,8 +108,23 @@ class MinistrySignupSheetReport extends AbstractPDFDocumentReport
         $cities = collect($cityRecords);
         $start = $this->requireParsedDate(Carbon::createFromFormat('d.m.Y H:i:s', $data['start'].' 0:00:00'));
         $end = $this->requireParsedDate(Carbon::createFromFormat('d.m.Y H:i:s', $data['end'].' 23:59:00'));
-        $services = Service::between($start, $end)
-            ->inCities($cities->pluck('id'))->ordered()->get();
+        $cityIds = [];
+        foreach ($cities as $city) {
+            $id = $city->getKey();
+            if (is_int($id) || is_string($id)) {
+                $cityIds[] = $id;
+            }
+        }
+        $services = app(CalendarEventQueryService::class)->services(
+            new CalendarQuery(
+                start: CarbonImmutable::instance($start)->utc(),
+                end: CarbonImmutable::instance($end)->addSecond()->utc(),
+                sourceTypes: ['service'],
+                cityIds: $cityIds,
+            ),
+            app(CalendarAccessService::class)->forUser($this->authenticatedUser()),
+            filter: static fn (Service $service): bool => $service->event_class === 'service',
+        );
 
         $viewData = [
             'cities' => $cities,

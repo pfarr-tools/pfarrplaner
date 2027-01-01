@@ -30,8 +30,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Calendar\Data\CalendarAccessContext;
+use App\Calendar\Data\CalendarQuery;
+use App\Calendar\Enums\CalendarEntryVisibility;
+use App\Calendar\Services\CalendarEventQueryService;
 use App\Models\Places\City;
 use App\Models\Service;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
@@ -51,10 +57,26 @@ class PodcastController extends Controller
             abort(404);
         }
 
-        $services = Service::where('city_id', $city->id)
-            ->where('recording_url', '!=', '')
-            ->ordered()
-            ->get();
+        $cityId = $city->getKey();
+        $services = is_int($cityId) || is_string($cityId)
+            ? app(CalendarEventQueryService::class)->services(
+                new CalendarQuery(
+                    start: CarbonImmutable::parse('1900-01-01 00:00:00', 'UTC'),
+                    end: CarbonImmutable::parse('2999-12-31 23:59:59', 'UTC'),
+                    sourceTypes: ['service'],
+                    cityIds: [$cityId],
+                    visibilities: [CalendarEntryVisibility::PUBLIC],
+                ),
+                CalendarAccessContext::guest(),
+                filter: static function (Service $service): bool {
+                    $recordingUrl = $service->getAttribute('recording_url');
+
+                    return $service->event_class === 'service'
+                        && is_string($recordingUrl)
+                        && $recordingUrl !== '';
+                },
+            )
+            : new Collection;
 
         return response()->view('podcasts.podcast', compact('city', 'services'))
             ->header('Content-Type', 'text/xml');

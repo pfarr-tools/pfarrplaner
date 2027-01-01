@@ -105,6 +105,8 @@ class RecurrenceService
         $occurrences = [];
         $excludedRecurrenceIds = [];
         $seen = [];
+        $fromUtc = $from !== null ? CarbonImmutable::instance($from)->utc() : null;
+        $toUtc = $to !== null ? CarbonImmutable::instance($to)->utc() : null;
         foreach ($starts as $startLocal) {
             $endLocalOccurrence = $allDay ? $startLocal->addDay() : $startLocal->addMinutes(max(1, $duration));
             $originalStartUtc = $startLocal->utc();
@@ -126,10 +128,10 @@ class RecurrenceService
                 ? CarbonImmutable::instance($exception->ends_at)->utc()
                 : $originalEndUtc;
             $isExplicit = $exception !== null;
-            if (! $isExplicit && $from !== null && $occurrenceEnd <= CarbonImmutable::instance($from)->utc()) {
+            if ($fromUtc !== null && $occurrenceEnd <= $fromUtc) {
                 continue;
             }
-            if (! $isExplicit && $to !== null && $occurrenceStart >= CarbonImmutable::instance($to)->utc()) {
+            if ($toUtc !== null && $occurrenceStart >= $toUtc) {
                 continue;
             }
             if (! $isExplicit) {
@@ -159,10 +161,10 @@ class RecurrenceService
             }
             $start = CarbonImmutable::instance($addition->starts_at)->utc();
             $end = CarbonImmutable::instance($addition->ends_at)->utc();
-            if ($from !== null && $end <= CarbonImmutable::instance($from)->utc()) {
+            if ($fromUtc !== null && $end <= $fromUtc) {
                 continue;
             }
-            if ($to !== null && $start >= CarbonImmutable::instance($to)->utc()) {
+            if ($toUtc !== null && $start >= $toUtc) {
                 continue;
             }
             $occurrences[] = new RecurrenceOccurrence(

@@ -32,6 +32,7 @@ namespace App\Providers;
 
 use App\Events\AbsenceUpdated;
 use App\Listeners\PingInstancesRegistry;
+use App\Models\Calendar\ServiceRecurrenceException;
 use App\Models\Leave\Absence;
 use App\Models\Rites\Baptism;
 use App\Models\Rites\Funeral;
@@ -90,6 +91,7 @@ class EventServiceProvider extends ServiceProvider
         Service::observe(CalendarProjectionObserver::class);
         Service::observe(EventRecurrenceObserver::class);
         Service::observe(ServiceRealtimeObserver::class);
+        ServiceRecurrenceException::observe(CalendarProjectionObserver::class);
         Absence::observe(CalendarProjectionObserver::class);
         Absence::observe(AbsenceWorkflowHistoryObserver::class);
         Baptism::observe(CalendarProjectionObserver::class);

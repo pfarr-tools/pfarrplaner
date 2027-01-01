@@ -30,10 +30,14 @@
 
 namespace App\Reports;
 
+use App\Calendar\Data\CalendarQuery;
+use App\Calendar\Services\CalendarAccessService;
+use App\Calendar\Services\CalendarEventQueryService;
 use App\Models\Location;
 use App\Models\Service;
 use App\Services\FileNameService;
 use Carbon\Carbon;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -107,7 +111,16 @@ class ServicesByLocationCSVReport extends AbstractCSVReport
         $endDate = Carbon::parse($end);
         $location = Location::findOrFail((int) $locationId);
 
-        $services = Service::between($startDate, $endDate)->where('location_id', $location->id)->ordered()->get();
+        $services = app(CalendarEventQueryService::class)->services(
+            new CalendarQuery(
+                start: CarbonImmutable::instance($startDate)->startOfDay()->utc(),
+                end: CarbonImmutable::instance($endDate)->endOfDay()->addSecond()->utc(),
+                sourceTypes: ['service'],
+                locationIds: [$location->id],
+            ),
+            app(CalendarAccessService::class)->forUser($this->authenticatedUser()),
+            filter: static fn (Service $service): bool => $service->event_class === 'service',
+        );
 
         Carbon::setLocale('de');
 
