@@ -13,8 +13,10 @@
 
 namespace App\Models;
 
+use App\Models\People\User;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use LogicException;
 
 /**
@@ -63,6 +65,24 @@ class DocumentArtifact extends Model
     {
         static::updating([self::class, 'rejectUpdate']);
         static::deleting([self::class, 'rejectDelete']);
+    }
+
+    /**
+     * Verwendet die UUID als Routenschlüssel für geschützte Downloads.
+     */
+    public function getRouteKeyName(): string
+    {
+        return 'uuid';
+    }
+
+    /**
+     * Liefert die Person, die das Artefakt erzeugt hat.
+     *
+     * @return BelongsTo<User, $this>
+     */
+    public function creator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by');
     }
 
     /**

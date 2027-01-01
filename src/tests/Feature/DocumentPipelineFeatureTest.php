@@ -15,8 +15,14 @@ namespace Tests\Feature;
 
 use App\Documents\Contracts\DocumentDataProvider;
 use App\Documents\Contracts\DocumentRenderer;
+use App\Documents\Providers\ArrayDocumentDataProvider;
 use App\Documents\Renderers\BladeDocumentRenderer;
+use App\Documents\Renderers\CsvDocumentRenderer;
+use App\Documents\Renderers\ExcelDocumentRenderer;
 use App\Documents\Renderers\HtmlDocumentRenderer;
+use App\Documents\Renderers\IcsDocumentRenderer;
+use App\Documents\Renderers\PdfDocumentRenderer;
+use App\Documents\Renderers\WordDocumentRenderer;
 use App\Models\DocumentArtifact;
 use App\Models\People\User;
 use App\Services\DocumentArtifactService;
@@ -161,5 +167,61 @@ class DocumentPipelineFeatureTest extends TestCase
         ]);
         self::assertSame(0, Artisan::call('documents:prune', ['--days' => 30]));
         self::assertNull(DocumentArtifact::query()->find($artifact->id));
+    }
+
+    public function test_specialized_office_and_pdf_renderers_store_typed_artifacts(): void
+    {
+        Storage::fake();
+        $pipeline = app(DocumentPipelineService::class);
+        $provider = new ArrayDocumentDataProvider('report-data', ['title' => 'Bericht', 'body' => 'Inhalt']);
+        $pdf = $pipeline->render(
+            $provider,
+            new PdfDocumentRenderer(renderer: static fn (): string => '%PDF-1.4 Test'),
+        );
+        self::assertSame('pdf', $pdf->kind);
+        self::assertSame('application/pdf', $pdf->mime_type);
+        self::assertSame('pdf', pathinfo($pdf->path, PATHINFO_EXTENSION));
+        self::assertSame('%PDF-1.4 Test', app(DocumentArtifactService::class)->read($pdf));
+        self::assertSame('report-data', $pdf->snapshot['provider'] ?? null);
+
+        $word = $pipeline->render($provider, new WordDocumentRenderer);
+        self::assertSame('docx', $word->kind);
+        self::assertSame('application/vnd.openxmlformats-officedocument.wordprocessingml.document', $word->mime_type);
+        self::assertStringStartsWith('PK', app(DocumentArtifactService::class)->read($word));
+
+        $excel = $pipeline->render(
+            new ArrayDocumentDataProvider('rows', ['headers' => ['Name', 'Wert'], 'rows' => [['Alpha', '=SUM(A1)']]]),
+            new ExcelDocumentRenderer,
+        );
+        self::assertSame('xlsx', $excel->kind);
+        self::assertStringStartsWith('PK', app(DocumentArtifactService::class)->read($excel));
+    }
+
+    public function test_csv_and_ics_renderers_preserve_formats_and_escape_formulas(): void
+    {
+        Storage::fake();
+        $pipeline = app(DocumentPipelineService::class);
+        $csv = $pipeline->render(
+            new ArrayDocumentDataProvider('csv', [
+                'headers' => ['Name', 'Formel'],
+                'rows' => [['Alpha', '=SUM(A1)']],
+            ]),
+            new CsvDocumentRenderer,
+        );
+        self::assertSame('csv', $csv->kind);
+        self::assertSame('text/csv', $csv->mime_type);
+        self::assertSame('csv', pathinfo($csv->path, PATHINFO_EXTENSION));
+        $csvContent = app(DocumentArtifactService::class)->read($csv);
+        self::assertStringContainsString('Name', $csvContent);
+        self::assertStringContainsString("'=SUM(A1)", $csvContent);
+
+        $ics = $pipeline->render(
+            new ArrayDocumentDataProvider('calendar', ['ics' => "BEGIN:VCALENDAR\r\nEND:VCALENDAR\r\n"]),
+            new IcsDocumentRenderer,
+        );
+        self::assertSame('ics', $ics->kind);
+        self::assertSame('text/calendar', $ics->mime_type);
+        self::assertSame('ics', pathinfo($ics->path, PATHINFO_EXTENSION));
+        self::assertStringStartsWith('BEGIN:VCALENDAR', app(DocumentArtifactService::class)->read($ics));
     }
 }

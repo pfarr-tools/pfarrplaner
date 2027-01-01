@@ -14,10 +14,13 @@
 namespace App\Services;
 
 use App\Documents\PDF;
+use App\Models\DocumentArtifact;
 use App\Models\OfferingSettlement;
+use App\Models\People\User;
 use App\Models\Service;
 use App\Workflows\OfferingSettlementState;
 use Closure;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
@@ -31,10 +34,12 @@ class OfferingSettlementFinalizer
     /**
      * @param  OfferingSignatureService  $signatures  Signature validator.
      * @param  Closure|null  $pdfRenderer  Optional renderer for isolated tests.
+     * @param  DocumentArtifactService|null  $artifacts  Optional artifact service for isolated tests.
      */
     public function __construct(
         private readonly OfferingSignatureService $signatures,
         private readonly ?Closure $pdfRenderer = null,
+        private readonly ?DocumentArtifactService $artifacts = null,
     ) {}
 
     /**
@@ -131,6 +136,8 @@ class OfferingSettlementFinalizer
                     'pdf_path' => $pdfPath,
                     'pdf_hash' => hash('sha256', $pdf),
                 ]);
+                $settlement->refresh();
+                $this->storeArtifact($settlement, $pdf);
 
                 return $settlement->refresh();
             } catch (\Throwable $exception) {
@@ -175,6 +182,17 @@ class OfferingSettlementFinalizer
         if (hash('sha256', $this->canonicalJson($manifest)) !== $settlement->manifest_hash) {
             return false;
         }
+        $settlementKey = $this->stringId($settlement->getKey());
+        $artifact = $settlementKey === null ? null : DocumentArtifact::query()
+            ->where('owner_type', 'offering_settlement')
+            ->where('owner_id', $settlementKey)
+            ->where('kind', 'offering-certificate')
+            ->latest('id')
+            ->first();
+        if ($artifact instanceof DocumentArtifact
+            && (! $this->artifactService()->verify($artifact) || $artifact->checksum !== $settlement->pdf_hash)) {
+            return false;
+        }
         $signature = $manifest['signature'] ?? null;
         $keyId = $manifest['key_id'] ?? null;
         unset($manifest['signature']);
@@ -186,6 +204,70 @@ class OfferingSettlementFinalizer
                 hash_hmac('sha256', $this->canonicalJson($manifest), is_string(config('app.key')) ? config('app.key') : ''),
                 $signature,
             );
+    }
+
+    /**
+     * Speichert das endgültige PDF zusätzlich als unveränderliches Dokumentartefakt.
+     */
+    private function storeArtifact(OfferingSettlement $settlement, string $pdf): void
+    {
+        $settlementKey = $this->stringId($settlement->getKey());
+        if ($settlementKey === null) {
+            throw new RuntimeException('Die Opferabrechnung besitzt keine gültige Kennung.');
+        }
+        $user = Auth::user();
+        $createdBy = $user instanceof User ? $this->integerId($user->getKey()) : null;
+        $this->artifactService()->store(
+            $pdf,
+            'offering-certificate',
+            'application/pdf',
+            [
+                'service_id' => $settlement->service_id,
+                'settlement_id' => $settlement->getKey(),
+                'revision' => $settlement->revision,
+                'snapshot_hash' => $settlement->snapshot_hash,
+                'manifest_hash' => $settlement->manifest_hash,
+                'pdf_hash' => $settlement->pdf_hash,
+            ],
+            'offering_settlement',
+            $settlementKey,
+            $createdBy,
+        );
+    }
+
+    /**
+     * Normalisiert eine Kennung auf einen nichtleeren Textwert.
+     */
+    private function stringId(mixed $value): ?string
+    {
+        if (is_int($value) || (is_string($value) && $value !== '')) {
+            return (string) $value;
+        }
+
+        return null;
+    }
+
+    /**
+     * Normalisiert eine Kennung auf eine positive Ganzzahl.
+     */
+    private function integerId(mixed $value): ?int
+    {
+        if (is_int($value)) {
+            return $value;
+        }
+        if (is_string($value) && ctype_digit($value)) {
+            return (int) $value;
+        }
+
+        return null;
+    }
+
+    /**
+     * Liefert den konfigurierten oder injizierten Artefaktdienst.
+     */
+    private function artifactService(): DocumentArtifactService
+    {
+        return $this->artifacts ?? app(DocumentArtifactService::class);
     }
 
     /**

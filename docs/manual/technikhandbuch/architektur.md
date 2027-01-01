@@ -589,16 +589,22 @@ im selben Test ergänzt.
 
 `DocumentArtifact` und `DocumentArtifactService` speichern erzeugte Dokumente
 (UUID, Eigentümerbezug, Typ, MIME-Typ, Objektspeicherpfad, Größe, SHA-256 und
-Metadatensnapshot) über den konfigurierten Storage (MinIO) und nicht über
-direkte Dateipfade. Gespeicherte Artefakte sind unveränderlich: Das Modell
-verweigert Aktualisierungen und Löschungen; `verify()` und `read()` prüfen die
-Prüfsumme vor jedem Zugriff und lehnen manipulierte Inhalte ab. Aufbewahrung
-und Bereinigung erfolgen ausschließlich über einen separaten, protokollierten
-Prozess. Destination-/Renderer-spezifische Pipelines (PDF, DOCX, XLSX, ICS)
-können auf diesem Baustein aufsetzen; bestehende Offering-Settlement-Snapshots
-bleiben kompatibel und werden schrittweise überführt. Tests in
-`tests/Feature/DocumentArtifactFeatureTest.php` decken Speicherung, Checksumme,
-Snapshot, Manipulationserkennung und Unveränderlichkeit ab.
+Metadatensnapshot) über den konfigurierten privaten Storage
+(`DOCUMENT_ARTIFACT_DISK`, Standarddisk bzw. in Produktion MinIO) und nicht
+über direkte öffentliche Dateipfade. Gespeicherte Artefakte sind unveränderlich:
+Das Modell verweigert Aktualisierungen und Löschungen; `verify()` und `read()`
+prüfen Größe und Prüfsumme vor jedem Zugriff und lehnen manipulierte Inhalte
+ab. Zugriffe laufen über `DocumentArtifactPolicy` und den authentifizierten,
+integritätsgeprüften Download-Endpunkt `documents.artifacts.download`;
+Ersteller:innen, Gemeindeberechtigte und Super-Administrator:innen werden
+unterschieden, fremde Artefakte liefern 403/409. Aufbewahrung und Bereinigung
+erfolgen ausschließlich über `documents:prune` bzw. `prune()`/`pruneExpired()`
+mit Protokollierung. Die Umsetzungsdetails und die Einordnung von #154 und
+#170 stehen in [ADR 007](adr/007-dokumentenpipeline-und-artefakte.md); Tests in
+`tests/Feature/DocumentArtifactFeatureTest.php` und
+`tests/Feature/DocumentArtifactAccessFeatureTest.php` decken Speicherung,
+Checksumme, Snapshot, Manipulationserkennung, Unveränderlichkeit und Zugriff
+ab.
 
 ## Zentrale Domänen
 
@@ -808,19 +814,26 @@ synchron gerendert. Bestehende `AdConfig`/`AdChannel`-Felder bleiben in der
 ## Dokumentenpipeline
 
 `App\Services\DocumentPipelineService` verbindet typisierte
-`DocumentDataProvider` mit spezialisierten `DocumentRenderer`-Implementierungen
-und speichert das Ergebnis als unveränderliches `DocumentArtifact` über
-`DocumentArtifactService`. Der Snapshot enthält Provider-Schlüssel, Renderer,
-Parameter und gelieferte Daten; Prüfsumme und Größe werden beim Speichern
-ermittelt. Vorhandene Renderer wie PDF/Word bleiben unabhängig nutzbar und
-können schrittweise über den Vertrag angebunden werden; `BladeDocumentRenderer`
-bindet bestehende Blade-Ansichten direkt an die Pipeline an. Die Aufbewahrung erfolgt
-über `DocumentArtifactService::prune()`/`pruneExpired()` gemäß
-`config/documents.php` (`DOCUMENT_ARTIFACT_RETENTION_DAYS`, Standard 90 Tage).
-Tests in `tests/Feature/DocumentPipelineFeatureTest.php` decken Pipeline,
-Snapshot, Integrität, HTML-Renderer und Aufbewahrungsbereinigung ab. Der
-tägliche Befehl `documents:prune` bereinigt abgelaufene Artefakte gemäß
-Retention-Konfiguration.
+`DocumentDataProvider` (darunter `ArrayDocumentDataProvider`) mit
+spezialisierten `DocumentRenderer`-Implementierungen und speichert das Ergebnis
+als unveränderliches `DocumentArtifact` über `DocumentArtifactService`. Der
+Snapshot enthält Provider-Schlüssel, Renderer, Parameter und gelieferte Daten;
+Prüfsumme und Größe werden beim Speichern ermittelt. Neben `HtmlDocumentRenderer`
+und `BladeDocumentRenderer` stehen spezialisierte Renderer für
+`PdfDocumentRenderer`, `WordDocumentRenderer`, `ExcelDocumentRenderer`,
+`CsvDocumentRenderer` und `IcsDocumentRenderer` bereit; bestehende synchrone
+Berichte bleiben kompatibel und können schrittweise über den Vertrag
+angebunden werden. `OfferingSettlementFinalizer` legt die signierte
+Opferurkunde zusätzlich als Artefakt (`offering_settlement`) samt Snapshot ab
+und prüft dessen Prüfsumme (#154). Die Aufbewahrung erfolgt über
+`DocumentArtifactService::prune()`/`pruneExpired()` gemäß
+`config/documents.php` (`DOCUMENT_ARTIFACT_RETENTION_DAYS`, Standard 90 Tage,
+`DOCUMENT_ARTIFACT_DISK` optional abweichende private Disk). Tests in
+`tests/Feature/DocumentPipelineFeatureTest.php` decken Pipeline, Snapshot,
+Integrität, HTML-, PDF-, Word-, Excel-, CSV- und ICS-Renderer sowie
+Aufbewahrungsbereinigung ab. Der tägliche Befehl `documents:prune` bereinigt
+abgelaufene Artefakte gemäß Retention-Konfiguration und protokolliert die
+Bereinigung ohne Inhalte.
 
 ## Dokumentenerzeugung
 

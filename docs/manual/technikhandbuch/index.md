@@ -15,6 +15,7 @@ Dieses Handbuch beschreibt die technische Seite von Pfarrplaner: Architektur, Ve
 - [ADR 004 – Gemeinsame Bausteine für fachliche Workflows](adr/004-workflow-bausteine.md)
 - [ADR 005 – Service- und User-Modell weiter entflechten](adr/005-service-user-entflechtung.md)
 - [ADR 006 – Publikation und Delivery entkoppeln](adr/006-publikation-und-delivery.md)
+- [ADR 007 – Dokumentenpipeline und unveränderliche Artefakte](adr/007-dokumentenpipeline-und-artefakte.md)
 - [Dateien und Verzeichnisse](dateien-und-verzeichnisse.md)
 - [Laufzeit, Build und Hintergrundprozesse](laufzeit-und-build.md)
 - [Barrierefreiheits-Prüfliste](barrierefreiheit-pruefliste.md)

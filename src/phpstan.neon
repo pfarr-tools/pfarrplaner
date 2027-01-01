@@ -59,6 +59,9 @@ parameters:
         -
             message: '#This branch of PhpSpreadsheet is deprecated#'
             path: app/Reports/*
+        -
+            message: '#This branch of PhpSpreadsheet is deprecated#'
+            path: app/Documents/Renderers/ExcelDocumentRenderer.php
 
 
 # Laravel resolves these classes dynamically (routes, Blade, config, class

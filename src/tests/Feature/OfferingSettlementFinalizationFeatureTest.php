@@ -14,10 +14,12 @@
 namespace Tests\Feature;
 
 use App\Mail\OfferingCertificateMail;
+use App\Models\DocumentArtifact;
 use App\Models\OfferingSettlement;
 use App\Models\People\User;
 use App\Models\Places\City;
 use App\Models\Service;
+use App\Services\DocumentArtifactService;
 use App\Services\OfferingSettlementFinalizer;
 use App\Services\RoleService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -76,6 +78,21 @@ class OfferingSettlementFinalizationFeatureTest extends TestCase
         $signaturePath = $signatures[0]['path'] ?? null;
         $this->assertIsString($signaturePath);
         Storage::assertExists($signaturePath);
+
+        $artifact = DocumentArtifact::query()
+            ->where('owner_type', 'offering_settlement')
+            ->where('owner_id', (string) $settlement->id)
+            ->where('kind', 'offering-certificate')
+            ->sole();
+        $artifacts = app(DocumentArtifactService::class);
+        $this->assertTrue($artifacts->verify($artifact));
+        $this->assertSame($settlement->pdf_hash, $artifact->checksum);
+        $this->assertSame('archived-pdf', $artifacts->read($artifact));
+        $this->assertSame($settlement->id, $artifact->snapshot['settlement_id'] ?? null);
+
+        Storage::put($artifact->path, 'Manipuliert');
+        $this->assertFalse($artifacts->verify($artifact));
+        $this->assertFalse($finalizer->verify($settlement));
     }
 
     /**

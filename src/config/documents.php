@@ -170,5 +170,6 @@ return [
             ],
         ],
     ],
+    'artifact_disk' => env('DOCUMENT_ARTIFACT_DISK'),
     'retention_days' => env('DOCUMENT_ARTIFACT_RETENTION_DAYS', 90),
 ];

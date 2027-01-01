@@ -80,4 +80,17 @@ class DocumentArtifactFeatureTest extends TestCase
         self::assertNotNull($fresh);
         self::assertSame('note', $fresh->kind);
     }
+
+    public function test_configured_artifact_disk_is_used_for_storage_and_reads(): void
+    {
+        Storage::fake('documents');
+        config(['documents.artifact_disk' => 'documents']);
+        $service = app(DocumentArtifactService::class);
+        $artifact = $service->store('Inhalt', 'note', 'text/plain');
+
+        Storage::disk('documents')->assertExists($artifact->path);
+        Storage::disk('local')->assertMissing($artifact->path);
+        self::assertTrue($service->verify($artifact));
+        self::assertSame('Inhalt', $service->read($artifact));
+    }
 }

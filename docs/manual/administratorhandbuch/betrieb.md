@@ -88,6 +88,16 @@ Sie müssen im Backup enthalten sein; lokale Containerdateien oder `storage/`
 allein sind dafür nicht ausreichend. Prüfen Sie außerdem Speicherplatz und
 Zugriff auf das MinIO-Volume.
 
+Dokumentartefakte (zum Beispiel signierte Opferurkunden) werden ebenfalls im
+privaten Objektspeicher unter `document-artifacts/` abgelegt. Standardmäßig
+verwenden sie die konfigurierte Standarddisk; mit `DOCUMENT_ARTIFACT_DISK`
+kann eine separate private Disk festgelegt werden. Die Aufbewahrungsfrist
+steuert `DOCUMENT_ARTIFACT_RETENTION_DAYS` (Standard 90 Tage); der tägliche
+Scheduler-Befehl `documents:prune` löscht abgelaufene Artefakte samt Datei und
+Datenbankeintrag. Downloads sind immer authentifiziert und werden serverseitig
+auf Berechtigung und SHA-256-Prüfsumme geprüft; öffentliche Dateilinks werden
+nicht erzeugt. Die Artefakte sind Bestandteil des MinIO-Backups.
+
 Scanner-Dateien werden vorübergehend über den Dienst `ftp` in der Inbox
 `ftp_inbox` abgelegt. Prüfen Sie nach der Einrichtung `./planer status` und
 `./planer logs ftp` sowie die Erreichbarkeit des konfigurierten FTP- und

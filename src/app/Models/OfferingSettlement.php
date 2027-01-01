@@ -19,6 +19,7 @@ use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * Immutable finalized data set for one electronically signed offering.
@@ -65,5 +66,16 @@ class OfferingSettlement extends Model
     public function service(): BelongsTo
     {
         return $this->belongsTo(Service::class);
+    }
+
+    /**
+     * Liefert die unveränderlichen Dokumentartefakte der Opferurkunde.
+     *
+     * @return HasMany<DocumentArtifact, $this>
+     */
+    public function documentArtifacts(): HasMany
+    {
+        return $this->hasMany(DocumentArtifact::class, 'owner_id', 'id')
+            ->where('owner_type', 'offering_settlement');
     }
 }

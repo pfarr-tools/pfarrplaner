@@ -14,12 +14,15 @@
 namespace App\Services;
 
 use App\Models\DocumentArtifact;
+use Illuminate\Contracts\Filesystem\Filesystem;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use RuntimeException;
+use Throwable;
 
 /**
- * Speichert und verifiziert unveränderliche Dokumentartefakte im konfigurierten Objektspeicher.
+ * Speichert und verifiziert unveränderliche Dokumentartefakte im konfigurierten privaten Objektspeicher.
  */
 class DocumentArtifactService
 {
@@ -27,6 +30,8 @@ class DocumentArtifactService
      * Speichert einen Inhalt einmalig unter einer UUID und protokolliert Metadaten.
      *
      * @param  array<string, mixed>  $snapshot  Normalisierte Erzeugungsmetadaten.
+     *
+     * @throws RuntimeException Wenn Typ, MIME-Typ oder Speicherung ungültig sind.
      */
     public function store(
         string $content,
@@ -37,26 +42,35 @@ class DocumentArtifactService
         ?string $ownerId = null,
         ?int $createdBy = null,
     ): DocumentArtifact {
+        if (trim($kind) === '' || trim($mimeType) === '') {
+            throw new RuntimeException('Dokumentartefakt benötigt Typ und MIME-Typ.');
+        }
         $uuid = (string) Str::uuid();
         $extension = $this->extensionFor($mimeType);
         $path = 'document-artifacts/'.$uuid.($extension !== '' ? '.'.$extension : '');
-        if (! Storage::put($path, $content)) {
+        $disk = $this->disk();
+        if (! $disk->put($path, $content)) {
             throw new RuntimeException('Dokumentartefakt konnte nicht gespeichert werden.');
         }
         $checksum = hash('sha256', $content);
 
-        return DocumentArtifact::query()->create([
-            'uuid' => $uuid,
-            'owner_type' => $ownerType,
-            'owner_id' => $ownerId,
-            'kind' => $kind,
-            'mime_type' => $mimeType,
-            'path' => $path,
-            'checksum' => $checksum,
-            'size' => strlen($content),
-            'snapshot' => $snapshot,
-            'created_by' => $createdBy,
-        ]);
+        try {
+            return DocumentArtifact::query()->create([
+                'uuid' => $uuid,
+                'owner_type' => $ownerType,
+                'owner_id' => $ownerId,
+                'kind' => $kind,
+                'mime_type' => $mimeType,
+                'path' => $path,
+                'checksum' => $checksum,
+                'size' => strlen($content),
+                'snapshot' => $snapshot,
+                'created_by' => $createdBy,
+            ]);
+        } catch (Throwable $exception) {
+            $disk->delete($path);
+            throw $exception;
+        }
     }
 
     /**
@@ -64,18 +78,24 @@ class DocumentArtifactService
      */
     public function verify(DocumentArtifact $artifact): bool
     {
-        $content = Storage::get($artifact->path);
+        $content = $this->disk()->get($artifact->path);
 
-        return is_string($content) && hash('sha256', $content) === $artifact->checksum;
+        return is_string($content)
+            && strlen($content) === $artifact->size
+            && hash('sha256', $content) === $artifact->checksum;
     }
 
     /**
      * Liefert den gespeicherten Inhalt eines verifizierten Artefakts.
+     *
+     * @throws RuntimeException Wenn das Artefakt fehlt oder manipuliert wurde.
      */
     public function read(DocumentArtifact $artifact): string
     {
-        $content = Storage::get($artifact->path);
-        if (! is_string($content) || hash('sha256', $content) !== $artifact->checksum) {
+        $content = $this->disk()->get($artifact->path);
+        if (! is_string($content)
+            || strlen($content) !== $artifact->size
+            || hash('sha256', $content) !== $artifact->checksum) {
             throw new RuntimeException('Dokumentartefakt ist nicht mehr integer.');
         }
 
@@ -89,11 +109,29 @@ class DocumentArtifactService
     {
         $cutoff = now()->subDays(max(0, $retentionDays));
         $artifacts = DocumentArtifact::query()->where('created_at', '<', $cutoff)->get();
+        $disk = $this->disk();
         $deleted = 0;
         foreach ($artifacts as $artifact) {
-            Storage::delete($artifact->path);
+            if (! $artifact instanceof DocumentArtifact) {
+                continue;
+            }
+            if ($disk->exists($artifact->path) && ! $disk->delete($artifact->path)) {
+                Log::warning('Dokumentartefaktdatei konnte nicht entfernt werden.', [
+                    'artifact_uuid' => $artifact->uuid,
+                    'kind' => $artifact->kind,
+                ]);
+
+                continue;
+            }
             $removed = DocumentArtifact::query()->whereKey($artifact->getKey())->delete();
-            $deleted += is_numeric($removed) ? (int) $removed : 0;
+            if (! is_numeric($removed) || (int) $removed < 1) {
+                continue;
+            }
+            $deleted += (int) $removed;
+            Log::info('Dokumentartefakt bereinigt.', [
+                'artifact_uuid' => $artifact->uuid,
+                'kind' => $artifact->kind,
+            ]);
         }
 
         return $deleted;
@@ -110,6 +148,33 @@ class DocumentArtifactService
     }
 
     /**
+     * Erzeugt einen sicheren Download-Dateinamen für ein Artefakt.
+     */
+    public function downloadFilename(DocumentArtifact $artifact): string
+    {
+        $base = trim((string) preg_replace('/[^A-Za-z0-9._-]+/', '-', $artifact->kind), '-.');
+        if ($base === '') {
+            $base = 'dokument';
+        }
+        $extension = pathinfo($artifact->path, PATHINFO_EXTENSION);
+
+        return $base.'-'.$artifact->uuid.($extension !== '' ? '.'.$extension : '');
+    }
+
+    /**
+     * Liefert das konfigurierte Speichermedium; ohne Angabe gilt der Standarddisk.
+     */
+    private function disk(): Filesystem
+    {
+        $disk = config('documents.artifact_disk');
+        if (is_string($disk) && trim($disk) !== '') {
+            return Storage::disk($disk);
+        }
+
+        return Storage::disk();
+    }
+
+    /**
      * Ermittelt die Dateiendung für einen bekannten MIME-Typ.
      */
     private function extensionFor(string $mimeType): string
@@ -119,8 +184,10 @@ class DocumentArtifactService
             'text/calendar' => 'ics',
             'text/plain' => 'txt',
             'text/html' => 'html',
+            'text/csv' => 'csv',
             'application/vnd.openxmlformats-officedocument.wordprocessingml.document' => 'docx',
             'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' => 'xlsx',
+            'application/vnd.openxmlformats-officedocument.presentationml.presentation' => 'pptx',
             default => '',
         };
     }
