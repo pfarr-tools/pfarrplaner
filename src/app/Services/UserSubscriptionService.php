@@ -15,7 +15,10 @@ namespace App\Services;
 
 use App\Models\People\User;
 use App\Models\Places\City;
+use App\Models\Service;
 use App\Models\Subscription;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * Kapselt die Benachrichtigungsabonnements eines Benutzers je Gemeinde.
@@ -23,17 +26,71 @@ use App\Models\Subscription;
 class UserSubscriptionService
 {
     /**
+     * Liefert die Abonnementbeziehung eines Benutzers.
+     *
+     * @return HasMany<Subscription, User>
+     */
+    public function relation(User $user): HasMany
+    {
+        return $user->hasMany(Subscription::class);
+    }
+
+    /**
+     * Schränkt eine Benutzerabfrage auf Empfänger:innen eines Gottesdienstes ein.
+     *
+     * @template TModel of User
+     *
+     * @param  Builder<TModel>  $query  Benutzerabfrage.
+     * @return Builder<TModel>
+     */
+    public function applySubscribedToScope(Builder $query, Service $service, bool $isNew = false): Builder
+    {
+        $participantIds = $service->participants->pluck('id');
+        $query->whereHas(
+            'subscriptions',
+            function (Builder $query) use ($service): void {
+                $query->where('city_id', $service->city_id);
+                $query->where('subscription_type', Subscription::SUBSCRIBE_ALL);
+            },
+        )->orWhere(
+            function (Builder $query) use ($service, $participantIds): void {
+                $query->whereIn('id', $participantIds);
+                $query->whereHas(
+                    'subscriptions',
+                    function (Builder $query) use ($service): void {
+                        $query->where('city_id', $service->city_id);
+                        $query->where('subscription_type', Subscription::SUBSCRIBE_OWN);
+                    },
+                );
+            },
+        );
+
+        $changed = $service->changed;
+        if ($isNew || isset($changed['time']) || isset($changed['timeText']) || isset($changed['date'])) {
+            $query->orWhereHas(
+                'subscriptions',
+                function (Builder $query) use ($service): void {
+                    $query->where('city_id', $service->city_id);
+                    $query->where('subscription_type', Subscription::SUBSCRIBE_TIME_CHANGES);
+                },
+            );
+        }
+
+        return $query;
+    }
+
+    /**
      * Liefert das Abonnement für eine Gemeinde oder legt den Standard an.
      */
     public function for(User $user, City|int|string $city): Subscription
     {
         $cityId = $city instanceof City ? $city->getKey() : $city;
-        $subscription = $user->subscriptions()->where('city_id', $cityId)->first();
+        $subscription = $this->relation($user)->where('city_id', $cityId)->first();
         if ($subscription instanceof Subscription) {
             return $subscription;
         }
 
-        return $user->subscriptions()->create([
+        return $this->relation($user)->create([
             'city_id' => $cityId,
             'subscription_type' => Subscription::SUBSCRIBE_OWN,
         ]);

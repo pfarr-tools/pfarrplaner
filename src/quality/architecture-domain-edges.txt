@@ -1,6 +1,5 @@
 Ads -> Places
 Ads -> Service
-Calendar -> Ads
 Calendar -> Location
 Calendar -> People
 Calendar -> Places

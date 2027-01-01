@@ -30,11 +30,8 @@
 
 namespace App\Models;
 
-use App\Architecture\ModuleRegistry;
-use App\Contracts\AdConfig\CreatesAdConfigs;
-use App\Contracts\AdConfig\DeletesAdConfigs;
 use App\Helpers\StoragePath;
-use App\Integrations\KonfiApp\KonfiAppIntegration;
+use App\Integrations\KonfiApp\ServiceQrCodeService;
 use App\Models\Ads\AdConfig;
 use App\Models\Calendar\Occurence;
 use App\Models\Calendar\ServiceRecurrenceException;
@@ -48,12 +45,15 @@ use App\Models\Scopes\ServicesOnlyScope;
 use App\Models\Seating\Booking;
 use App\Observers\EventRecurrenceObserver;
 use App\Seating\AbstractSeatFinder;
-use App\Seating\MaximumBasedSeatFinder;
-use App\Seating\RowBasedSeatFinder;
-use App\Services\LiturgyService;
 use App\Services\MinistryService;
 use App\Services\ServiceBroadcastService;
+use App\Services\ServiceLiturgyService;
+use App\Services\ServiceOfferingService;
+use App\Services\ServiceParticipantService;
 use App\Services\ServicePresentationService;
+use App\Services\ServicePublicationService;
+use App\Services\ServiceRelatedCityService;
+use App\Services\ServiceSeatingService;
 use App\Tools\StringTool;
 use App\Traits\HasAttachmentsTrait;
 use App\Traits\HasAttributeLabels;
@@ -76,7 +76,6 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use LogicException;
@@ -273,9 +272,6 @@ class Service extends Model
         'offering_type' => 'eO',
     ];
 
-    /** @var AbstractSeatFinder */
-    protected $seatFinder = null;
-
     /*
      * Trait accessors are overridden here so the nullable authenticated user and
      * the nullable service attributes are handled without losing type safety.
@@ -342,13 +338,7 @@ class Service extends Model
         if ($this->cachedLiturgicalInfo !== null) {
             return $this->cachedLiturgicalInfo;
         }
-        if (! $this->isAlternateProprium) {
-            $liturgyInfo = LiturgyService::getLiturgyInfoByDate($this->serviceDate());
-            /** @var array<string, mixed> $litInfo */
-            $litInfo = is_array($liturgyInfo) ? ($liturgyInfo[0] ?? []) : [];
-        } else {
-            $litInfo = (LiturgyService::getLiturgyByAltPropriumCode((string) $this->alt_proprium) ?? []);
-        }
+        $litInfo = app(ServiceLiturgyService::class)->liturgicalInfo($this);
         if ($litInfo !== []) {
             $this->cachedLiturgicalInfo = $litInfo;
         }
@@ -380,40 +370,10 @@ class Service extends Model
      * @return string|null
      */
     public function ensureKonfiAppQrCode($value = null)
-    {
-        /** @var string|null $value */
-        $value = $value ?? $this->getRawOriginal('konfiapp_event_qr');
-        if (is_string($value) && ($value !== '')) {
-            return $value;
-        }
+    {        /** @var string|null $value */
+        $value = is_string($value) ? $value : null;
 
-        $eventType = $this->getRawOriginal('konfiapp_event_type');
-        if (empty($eventType)) {
-            return $value;
-        }
-
-        $city = $this->relationLoaded('city') ? $this->city : $this->city()->first();
-        if (($city === null) || (! KonfiAppIntegration::isActive($city))) {
-            return $value;
-        }
-
-        try {
-            $service = KonfiAppIntegration::get($city)->addQRCodeToService($this);
-            /** @var string|null $value */
-            $value = $service->getRawOriginal('konfiapp_event_qr');
-            if (is_string($value) && ($value !== '')) {
-                $this->attributes['konfiapp_event_qr'] = $value;
-            }
-        } catch (Throwable $exception) {
-            Log::warning('KonfiApp: QR-Code konnte bei Zugriff nicht erzeugt werden.', [
-                'service' => $this->id,
-                'eventType' => $eventType,
-                'message' => $exception->getMessage(),
-                'exception' => $exception::class,
-            ]);
-        }
-
-        return $value;
+        return app(ServiceQrCodeService::class)->ensureKonfiAppQrCode($this, $value);
     }
 
     /**
@@ -463,13 +423,13 @@ class Service extends Model
      */
     public function participantsText($category, $fullName = false, $withTitle = true, $glue = ', ')
     {
-        $participants = $this->participantsByCategory($category);
-        $names = [];
-        foreach ($participants as $participant) {
-            $names[] = ($fullName ? $participant->fullName($withTitle) : $participant->lastName($withTitle));
-        }
-
-        return implode($glue, $names);
+        return app(ServiceParticipantService::class)->participantsText(
+            $this,
+            (string) $category,
+            (bool) $fullName,
+            (bool) $withTitle,
+            (string) $glue,
+        );
     }
 
     /**
@@ -478,31 +438,17 @@ class Service extends Model
      */
     public function participantsByCategory($category)
     {
-        switch ($category) {
-            case 'P':
-                return $this->pastors;
-            case 'O':
-                return $this->organists;
-            case 'M':
-                return $this->sacristans;
-            case 'A':
-                return $this->otherParticipants;
-            default:
-                /** @var Collection<int, User> $ministries */
-                $ministries = $this->ministries()[$category] ?? collect([]);
-
-                return $ministries;
-        }
+        return app(ServiceParticipantService::class)->participantsByCategory($this, (string) $category);
     }
 
     /**
      * Group custom-ministry participants by their pivot category.
      *
-     * @return Collection<int|string, \Illuminate\Database\Eloquent\Collection<int, User>>
+     * @return Collection<int|string, Collection<int, User>>
      */
     public function ministries()
     {
-        return $this->participantsWithMinistry->groupBy('pivot.category');
+        return app(ServiceParticipantService::class)->ministries($this);
     }
 
     /**
@@ -512,28 +458,7 @@ class Service extends Model
      */
     public function getCreditsAttribute()
     {
-        $credits = [];
-        $t = $this->participantsText('P', true, true);
-        if ($t !== '') {
-            $credits['Liturgie'] = 'Liturgie: '.$t;
-        }
-        $t = $this->participantsText('O', true, true);
-        if ($t !== '') {
-            $credits['Orgel'] = 'Orgel: '.$t;
-        }
-        foreach ($this->ministries() as $ministry => $people) {
-            $t = $this->participantsText((string) $ministry, true, true);
-            if ($t !== '') {
-                $credits[$ministry] = $ministry.': '.$t;
-            }
-        }
-        $t = $this->participantsText('M', true, true);
-        if ($t !== '') {
-            $credits[self::stringify(config('labels.sacristan'))] = 'Mesnerdienst: '.$t;
-        }
-        $separator = mb_convert_encoding(' '.chr(183).' ', 'UTF-8', 'ISO-8859-1');
-
-        return implode($separator, $credits);
+        return app(ServiceParticipantService::class)->credits($this);
     }
 
     /**
@@ -651,7 +576,7 @@ class Service extends Model
      */
     public function getFreeSeatsTextAttribute()
     {
-        return $this->getSeatFinder()->freeSeatsText();
+        return app(ServiceSeatingService::class)->freeSeatsText($this);
     }
 
     /**
@@ -661,14 +586,7 @@ class Service extends Model
      */
     public function getSeatFinder()
     {
-        if ($this->seatFinder !== null) {
-            return $this->seatFinder;
-        }
-        if (is_object($this->location) && (count($this->location->seatingSections) > 0)) {
-            return new RowBasedSeatFinder($this);
-        }
-
-        return new MaximumBasedSeatFinder($this);
+        return app(ServiceSeatingService::class)->seatFinder($this);
     }
 
     /**
@@ -702,7 +620,7 @@ class Service extends Model
      */
     public function getHasSeatsAttribute()
     {
-        return $this->getSeatFinder()->hasSeats;
+        return app(ServiceSeatingService::class)->hasSeats($this);
     }
 
     /**
@@ -779,13 +697,13 @@ class Service extends Model
      */
     public function getMaximumCapacityAttribute()
     {
-        return $this->getSeatFinder()->maximumCapacity();
+        return app(ServiceSeatingService::class)->maximumCapacity($this);
     }
 
     /**
      * Expose the participant groups used by the ministry planner.
      *
-     * @return Collection<int|string, \Illuminate\Database\Eloquent\Collection<int, User>>
+     * @return Collection<int|string, Collection<int, User>>
      */
     public function getMinistriesByCategoryAttribute()
     {
@@ -797,7 +715,7 @@ class Service extends Model
      */
     public function getOfferingsUrlAttribute()
     {
-        return self::stringify($this->attributes['offerings_url'] ?: ($this->city !== null ? $this->city->default_offering_url : ''));
+        return app(ServiceOfferingService::class)->offeringsUrl($this);
     }
 
     /**
@@ -888,24 +806,7 @@ class Service extends Model
      */
     public function getPreachersAttribute()
     {
-        $sermonItem = null;
-        foreach ($this->liturgyBlocks as $block) {
-            foreach ($block->items as $item) {
-                if ($item->data_type == 'sermon') {
-                    $sermonItem = $item;
-
-                    continue;
-                }
-            }
-            if ($sermonItem !== null) {
-                continue;
-            }
-        }
-        if ($sermonItem === null) {
-            return collect();
-        }
-
-        return $sermonItem->recipients();
+        return app(ServiceLiturgyService::class)->preachers($this);
     }
 
     /**
@@ -913,9 +814,7 @@ class Service extends Model
      */
     public function getRemainingCapacityAttribute()
     {
-        $capacity = $this->getSeatFinder()->remainingCapacity();
-
-        return is_int($capacity) ? $capacity : 0;
+        return app(ServiceSeatingService::class)->remainingCapacity($this);
     }
 
     /**
@@ -952,7 +851,7 @@ class Service extends Model
      */
     public function getSeatingAttribute()
     {
-        return $this->getSeatFinder()->getSeatingTable();
+        return app(ServiceSeatingService::class)->seatingTable($this);
     }
 
     /**
@@ -1625,15 +1524,7 @@ class Service extends Model
      */
     public function associateParticipants($request, Service $service)
     {
-        if (! $request->has('participants')) {
-            return;
-        }
-        /** @var array<string, array<int, int|string>> $participants */
-        $participants = is_array($request->input('participants')) ? $request->input('participants') : [];
-        /** @var array<int, array{people?: array<int, int|string>, description?: string}> $ministries */
-        $ministries = is_array($request->input('ministries')) ? $request->input('ministries') : [];
-
-        return $this->associateParticipantsFromInput($participants, $ministries);
+        return app(ServiceParticipantService::class)->associateFromRequest($this, $request);
     }
 
     /**
@@ -1645,32 +1536,11 @@ class Service extends Model
      */
     public function associateParticipantsFromInput(array $requestParticipants, array $ministries = [])
     {
-        $participants = [];
-        foreach ($requestParticipants as $category => $participantList) {
-            foreach ($participantList as $participant) {
-                if ($participant !== 0 && $participant !== '0' && $participant !== '') {
-                    $resolved = User::createIfNotExists($participant);
-                    $participants[(string) $category][$resolved]['category'] = (string) $category;
-                }
-            }
-        }
-
-        foreach ($ministries as $ministry) {
-            if (! isset($ministry['people']) || ! is_array($ministry['people'])) {
-                continue;
-            }
-            $description = isset($ministry['description']) && is_scalar($ministry['description'])
-                ? (string) $ministry['description'] : '';
-            foreach ($ministry['people'] as $participant) {
-                if ((is_int($participant) || is_string($participant))
-                    && $participant !== 0 && $participant !== '0' && $participant !== '') {
-                    $resolved = User::createIfNotExists($participant);
-                    $participants[$description][$resolved]['category'] = $description;
-                }
-            }
-        }
-
-        return $this->syncParticipantsFromArray($participants);
+        return app(ServiceParticipantService::class)->associateFromInput(
+            $this,
+            $requestParticipants,
+            $ministries,
+        );
     }
 
     /**
@@ -1679,16 +1549,7 @@ class Service extends Model
      */
     public function syncParticipantsFromArray($participants)
     {
-        $this->participants()->sync([]);
-        if (count($participants) > 0) {
-            foreach ($participants as $category => $participant) {
-                if ($category !== '') {
-                    $this->participants()->attach($participant);
-                }
-            }
-        }
-
-        return $participants;
+        return app(ServiceParticipantService::class)->syncFromArray($this, $participants);
     }
 
     /**
@@ -1696,14 +1557,7 @@ class Service extends Model
      */
     public function setAdConfigFromRequest(Request $request)
     {
-        if ($request->has('ad_configs')) {
-            /** @var array<int|string, array{offset?: int|string|null, ad_text?: string|null}> $adConfigs */
-            $adConfigs = is_array($request->input('ad_configs')) ? $request->input('ad_configs') : [];
-            $user = $request->user();
-            if ($user instanceof User) {
-                $this->syncAdConfigsFromData($user, $adConfigs);
-            }
-        }
+        app(ServicePublicationService::class)->syncFromRequest($this, $request);
     }
 
     /**
@@ -1715,32 +1569,7 @@ class Service extends Model
      */
     public function syncAdConfigsFromData(User $user, array $adConfigs): void
     {
-        foreach ($this->AdConfigs as $adConfig) {
-            /** @var DeletesAdConfigs $deleter */
-            $deleter = app(app(ModuleRegistry::class)->requireContractFor(AdConfig::class, 'delete'));
-            $deleter->delete($user, $adConfig);
-        }
-        /** @var array{ad_configs?: array<int|string, array{offset?: int|null, ad_text?: string|null}>} $data */
-        $data = validator(['ad_configs' => $adConfigs], [
-            'ad_configs.*.offset' => 'nullable|int|min:0',
-            'ad_configs.*.ad_text' => 'nullable|string',
-        ])->validate();
-        $validated = $data['ad_configs'] ?? [];
-        foreach (($this->city?->getActiveAdChannels() ?? []) as $key => $channel) {
-            if (isset($validated[$key])) {
-                $offset = (int) ($validated[$key]['offset'] ?? 0);
-                if ($offset > 0) {
-                    /** @var CreatesAdConfigs $creator */
-                    $creator = app(app(ModuleRegistry::class)->requireContractFor(AdConfig::class, 'create'));
-                    $creator->create($user, $this, [
-                        'service_id' => $this->id,
-                        'slug' => $key,
-                        'offset' => $offset,
-                        'ad_text' => $validated[$key]['ad_text'] ?? '',
-                    ]);
-                }
-            }
-        }
+        app(ServicePublicationService::class)->sync($this, $user, $adConfigs);
     }
 
     /**
@@ -1857,10 +1686,7 @@ class Service extends Model
      */
     public function checkIfPredicantNeeded()
     {
-        if (count($this->pastors) > 0) {
-            $this->need_predicant = false;
-            $this->save();
-        }
+        app(ServiceParticipantService::class)->checkPredicantNeeded($this);
     }
 
     /**
@@ -1890,12 +1716,7 @@ class Service extends Model
      */
     public function estimatePeoplePresent()
     {
-        $number = $this->participants->count();
-        foreach ($this->bookings as $booking) {
-            $number += $booking->number;
-        }
-
-        return $number;
+        return app(ServiceSeatingService::class)->estimatePeoplePresent($this);
     }
 
     /**
@@ -1949,12 +1770,7 @@ class Service extends Model
      */
     public function titleTextWithParticipants($categories = ['P', 'O', 'M'])
     {
-        $participants = [];
-        foreach ($categories as $category) {
-            $participants[] = $category.': '.$this->participantsText($category);
-        }
-
-        return trim($this->formatTitleText().' '.implode(' ', $participants));
+        return app(ServiceParticipantService::class)->titleTextWithParticipants($this, $categories);
     }
 
     /**
@@ -1967,12 +1783,7 @@ class Service extends Model
      */
     public function getSyncableParticipantsArray()
     {
-        $data = [];
-        foreach ($this->participants as $participant) {
-            $data[$participant->pivot->category][$participant->id]['category'] = $participant->pivot->category;
-        }
-
-        return $data;
+        return app(ServiceParticipantService::class)->syncableParticipants($this);
     }
 
     /**
@@ -2065,7 +1876,7 @@ class Service extends Model
      */
     public function offeringText()
     {
-        return $this->offeringGoal().($this->offering_type !== null && $this->offering_type !== '' ? ' ('.$this->offering_type.')' : '');
+        return app(ServiceOfferingService::class)->offeringText($this);
     }
 
     /**
@@ -2073,11 +1884,7 @@ class Service extends Model
      */
     public function offeringGoal(): string
     {
-        if (trim((string) $this->offering_goal) !== '') {
-            return (string) $this->offering_goal;
-        }
-
-        return $this->defaultOfferingValues()['goal'];
+        return app(ServiceOfferingService::class)->offeringGoal($this);
     }
 
     /**
@@ -2085,46 +1892,7 @@ class Service extends Model
      */
     public function offeringDescription(): string
     {
-        if (trim((string) $this->offering_description) !== '') {
-            return (string) $this->offering_description;
-        }
-
-        return $this->defaultOfferingValues()['description'];
-    }
-
-    /**
-     * Resolve default offering goal and description from the city, respecting funeral and wedding overrides.
-     *
-     * @return string[]
-     */
-    protected function defaultOfferingValues(): array
-    {
-        if ($this->city === null) {
-            return ['goal' => '', 'description' => ''];
-        }
-
-        if ((count($this->funerals) > 0) && (($this->city->default_funeral_offering_goal ?? '') !== '')) {
-            return [
-                'goal' => (string) $this->city->default_funeral_offering_goal,
-                'description' => (string) $this->city->default_funeral_offering_description,
-            ];
-        }
-
-        if ((count($this->weddings) > 0) && (($this->city->default_wedding_offering_goal ?? '') !== '')) {
-            return [
-                'goal' => (string) $this->city->default_wedding_offering_goal,
-                'description' => (string) $this->city->default_wedding_offering_description,
-            ];
-        }
-
-        if (($this->city->default_offering_goal ?? '') !== '') {
-            return [
-                'goal' => (string) $this->city->default_offering_goal,
-                'description' => (string) $this->city->default_offering_description,
-            ];
-        }
-
-        return ['goal' => '', 'description' => ''];
+        return app(ServiceOfferingService::class)->offeringDescription($this);
     }
 
     /**
@@ -2183,14 +1951,7 @@ class Service extends Model
      */
     public function setDefaultOfferingValues()
     {
-        if ($this->city === null) {
-            return;
-        }
-        if (($this->offering_goal ?? '') === '') {
-            $defaults = $this->defaultOfferingValues();
-            $this->offering_goal = $defaults['goal'];
-            $this->offering_description = $defaults['description'];
-        }
+        app(ServiceOfferingService::class)->setDefaultValues($this);
     }
 
     /**
@@ -2200,22 +1961,7 @@ class Service extends Model
      */
     public function syncParticipantsByCategory($category, $participantIds)
     {
-        $participants = [];
-        foreach ($participantIds as $participantId) {
-            $participants[$participantId] = ['category' => $category];
-        }
-        switch ($category) {
-            case 'P':
-                return $this->pastors()->sync($participants);
-            case 'O':
-                return $this->organists()->sync($participants);
-            case 'M':
-                return $this->sacristans()->sync($participants);
-            case 'A':
-                return $this->otherParticipants()->sync($participants);
-        }
-
-        return [];
+        return app(ServiceParticipantService::class)->syncByCategory($this, (string) $category, $participantIds);
     }
 
     /**
@@ -2277,17 +2023,7 @@ class Service extends Model
      */
     public function updateRelatedCitiesFromRequest(Request $request)
     {
-        $cityIds = $request->input('related_cities', []);
-        if (! is_array($cityIds)) {
-            return;
-        }
-        $actor = Auth::user();
-        if (! $actor instanceof User) {
-            return;
-        }
-        /** @var list<int|string> $relatedCities */
-        $relatedCities = array_values(array_filter($cityIds, static fn (mixed $value): bool => is_int($value) || is_string($value)));
-        $this->syncRelatedCitiesFromIds($relatedCities, $actor);
+        app(ServiceRelatedCityService::class)->syncFromRequest($this, $request);
     }
 
     /**
@@ -2298,23 +2034,7 @@ class Service extends Model
      */
     public function syncRelatedCitiesFromIds(array $cityIds, User $actor): void
     {
-        $userCityIds = $actor->cities->pluck('id');
-        $existing = $this->relatedCities->pluck('id');
-        $result = $existing->filter(function (mixed $item) use ($cityIds, $userCityIds) {
-            if (! $userCityIds->contains($item)) {
-                return true;
-            }
-            $cityIdStrings = array_map(static fn (mixed $value): string => is_scalar($value) ? (string) $value : '', $cityIds);
-            if (is_scalar($item) && in_array((string) $item, $cityIdStrings, true)) {
-                return true;
-            }
-        });
-        foreach ($cityIds as $cityId) {
-            if (! $result->contains($cityId)) {
-                $result->push($cityId);
-            }
-        }
-        $this->relatedCities()->sync($result);
+        app(ServiceRelatedCityService::class)->syncFromIds($this, $cityIds, $actor);
     }
 
     /**

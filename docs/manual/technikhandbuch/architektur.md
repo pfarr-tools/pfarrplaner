@@ -664,27 +664,51 @@ wird vom Finalizer/Revisionsdienst verwendet. Tests in
 `tests/Feature/AbsenceWorkflowTransitionFeatureTest.php` decken
 Unveränderlichkeit, Filterung, Aufbewahrung, Übergänge und Idempotenz ab.
 
-### Service-Präsentation und User-Entflechtung
+### Service- und User-Entflechtung
 
-Die reine Text-, Orts- und Kasualienformatierung von `Service` liegt im
-injizierbaren `App\Services\ServicePresentationService`. Die bisherigen
-Modellmethoden (`titleText`, `descriptionText`, `locationText`,
-`locationTextWithCity`, `timeText`, `baptismsText`, `weddingsText`,
-`funeralsText`) bleiben als Kompatibilitätsdelegation erhalten, sodass Druck-,
-PDF-, ICS- und UI-Ausgaben unverändert funktionieren.
-Benachrichtigungsabonnements je Gemeinde kapselt `UserSubscriptionService`;
-die bestehenden `User`-Methoden delegieren kompatibel. YouTube-/Streaming-
-Metadaten und der Community-Versandpfad nicht-textlicher Broadcast-Inhalte
-liegen in `ServiceBroadcastService`; die bisherigen Modellzugriffe delegieren
-weiter. HTTP-unabhängige Gottesdienst-Aktionen (`CreateService`, `DeleteService`,
-`UpdateService`, `AssignServiceParticipants`, `ClaimPredicant`) enthalten
-Autorenprüfung, Transaktionsgrenzen und Ereignisse nach Commit. Tests in
-`tests/Feature/ServicePresentationServiceFeatureTest.php`,
-`tests/Feature/UserSubscriptionServiceFeatureTest.php`,
-`tests/Feature/ServiceBroadcastServiceFeatureTest.php` und
-`tests/Feature/ServiceActionConventionFeatureTest.php` sichern die bisherigen
-Ausgaben, Subscription-Standardwerte und Aktionspfade ab. Weitere Schritte der
-in ADR 005 beschriebenen Entflechtung folgen inkrementell.
+Die fachlichen Verantwortlichkeiten von `Service` und `User` sind in
+injizierbare Dienste unter `app/Services` und `app/Publications` ausgelagert.
+Die bisherigen Modellmethoden bleiben als dünne Kompatibilitätsdelegation
+erhalten, sodass bestehende Controller, Reporte, PDF-/ICS-Ausgaben, APIs und
+Tests unverändert funktionieren:
+
+- `ServicePresentationService` (Titel, Beschreibung, Ort, Zeit, Kasualien),
+  `ServiceBroadcastService` (YouTube/Streaming) und
+  `ServiceQrCodeService` (KonfiApp-QR) kapseln Ausgabe und Integration.
+- `ServicePublicationService` synchronisiert Werbeeinstellungen über die
+  expliziten AdConfig-Verträge; `AdScheduleService` löst Werbeläufe aus
+  `Occurence` heraus. Die Architektur-Baseline-Kante `Calendar -> Ads` ist
+  entfernt.
+- `ServiceParticipantService` verwaltet Mitwirkende, Dienste und Credits,
+  `ServiceOfferingService` die Opferlogik, `ServiceSeatingService` Sitzmodelle
+  und Kapazitäten, `ServiceLiturgyService` liturgische Informationen und
+  Prediger:innen sowie `ServiceRelatedCityService` zusätzliche Gemeinden.
+- `UserSubscriptionService` verwaltet Abonnements und den
+  Benachrichtigungs-Scope, `UserLeaveService` Abwesenheiten, Vertretungen,
+  Poolverantwortung und Verfügbarkeit, `UserAccessService` Gemeindeberechtigungen
+  und Schreibzugriffe und `UserMergeService` die Kontenzusammenführung.
+  `UserCalendarConnectionService`, `UserCommentService` und `UserParishService`
+  stellen die Kompatibilitätsbeziehungen bereit; `SettingsService` liefert die
+  Einstellungsbeziehung.
+- HTTP-unabhängige Gottesdienst-Aktionen (`CreateService`, `DeleteService`,
+  `UpdateService`, `AssignServiceParticipants`, `ClaimPredicant`) enthalten
+  Autorenprüfung, Transaktionsgrenzen und Ereignisse nach Commit.
+
+Die Event/Worship-Schemaentscheidung bleibt gemäß ADR 005 bis zu einer
+belastbaren Datenanalyse zurückgestellt; es wird keine vorschnelle führende
+Event-Tabelle eingeführt. Tests in
+`tests/Feature/ServiceParticipantServiceFeatureTest.php`,
+`tests/Feature/ServiceOfferingServiceFeatureTest.php`,
+`tests/Feature/ServiceSeatingServiceFeatureTest.php`,
+`tests/Feature/ServicePublicationServiceFeatureTest.php`,
+`tests/Feature/ServiceQrCodeIntegrationFeatureTest.php`,
+`tests/Feature/ServiceLiturgyServiceFeatureTest.php`,
+`tests/Feature/ServiceRelatedCityServiceFeatureTest.php`,
+`tests/Feature/UserLeaveServiceFeatureTest.php`,
+`tests/Feature/UserAccessServiceFeatureTest.php`,
+`tests/Feature/UserRelationServicesFeatureTest.php` sowie die bestehenden
+Service-, User-, Merge- und Aktions-Tests sichern die bisherigen Ausgaben,
+Berechtigungen, Standardwerte und Delegationspfade ab.
 
 ## Soft-Delete-Domäne
 

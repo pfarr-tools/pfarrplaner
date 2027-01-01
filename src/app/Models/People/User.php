@@ -46,8 +46,14 @@ use App\Models\UserSetting;
 use App\Providers\AuthServiceProvider;
 use App\Services\NameService;
 use App\Services\RoleService;
+use App\Services\SettingsService;
+use App\Services\UserAccessService;
+use App\Services\UserCalendarConnectionService;
+use App\Services\UserCommentService;
+use App\Services\UserLeaveService;
+use App\Services\UserMergeService;
+use App\Services\UserParishService;
 use App\Services\UserSubscriptionService;
-use Carbon\Carbon;
 use Database\Factories\People\UserFactory;
 use Exception;
 use Illuminate\Database\Eloquent\Builder;
@@ -299,23 +305,7 @@ class User extends Authenticatable implements PasskeyUser, TwoFactorAuthenticata
      */
     public function getWritableCitiesAttribute()
     {
-        if (Auth::user()?->hasRole(AuthServiceProvider::SUPER) === true) {
-            return City::all();
-        }
-        $writableCities = $this->writableCities()->get();
-        $replacements = $this->currentReplacements();
-        if ($replacements !== null) {
-            foreach ($replacements as $replacement) {
-                $absenceOwner = $replacement->absence?->user;
-                if ($absenceOwner !== null) {
-                    foreach ($absenceOwner->writableCities as $city) {
-                        $writableCities->push($city);
-                    }
-                }
-            }
-        }
-
-        return $writableCities->unique();
+        return app(UserAccessService::class)->writableCities($this);
     }
 
     /**
@@ -331,13 +321,7 @@ class User extends Authenticatable implements PasskeyUser, TwoFactorAuthenticata
      */
     public function currentReplacements()
     {
-        return Replacement::with('absence')
-            ->whereHas('users', function (Builder $query) {
-                $query->where('user_id', $this->id);
-            })
-            ->where('from', '<=', Carbon::now())
-            ->where('to', '>=', Carbon::now())
-            ->get();
+        return app(UserLeaveService::class)->currentReplacements($this);
     }
 
     /** Return pools currently mastered by this user.
@@ -345,11 +329,7 @@ class User extends Authenticatable implements PasskeyUser, TwoFactorAuthenticata
      */
     public function currentlyMasteredPools()
     {
-        return Poolmaster::with('currentReplacements')
-            ->where('user_id', $this->id)
-            ->where('start', '<=', Carbon::now())
-            ->where('end', '>=', Carbon::now())
-            ->get();
+        return app(UserLeaveService::class)->currentlyMasteredPools($this);
     }
     // END ACCESSORS
 
@@ -391,39 +371,7 @@ class User extends Authenticatable implements PasskeyUser, TwoFactorAuthenticata
      */
     public function scopeSubscribedTo(Builder $query, Service $service, $isNew = false)
     {
-        $participantIds = $service->participants->pluck('id');
-        $query->whereHas(
-            'subscriptions',
-            function (Builder $query) use ($service) {
-                $query->where('city_id', $service->city_id);
-                $query->where('subscription_type', Subscription::SUBSCRIBE_ALL);
-            }
-        )->orWhere(
-            function (Builder $query) use ($service, $participantIds) {
-                $query->whereIn('id', $participantIds);
-                $query->whereHas(
-                    'subscriptions',
-                    function (Builder $query) use ($service) {
-                        $query->where('city_id', $service->city_id);
-                        $query->where('subscription_type', Subscription::SUBSCRIBE_OWN);
-                    }
-                );
-            }
-        );
-
-        // some users only get notified when time or date change
-        $changed = $service->changed;
-        if ($isNew || isset($changed['time']) || isset($changed['timeText']) || isset($changed['date'])) {
-            $query->orWhereHas(
-                'subscriptions',
-                function (Builder $query) use ($service) {
-                    $query->where('city_id', $service->city_id);
-                    $query->where('subscription_type', Subscription::SUBSCRIBE_TIME_CHANGES);
-                }
-            );
-        }
-
-        return $query;
+        return app(UserSubscriptionService::class)->applySubscribedToScope($query, $service, (bool) $isNew);
     }
 
     /**
@@ -498,10 +446,7 @@ class User extends Authenticatable implements PasskeyUser, TwoFactorAuthenticata
      */
     public function absencesToBeApproved()
     {
-        $approvableUsers = $this->approvableUsers();
-
-        return Absence::whereIn('user_id', $approvableUsers->pluck('id'))
-            ->where('status', 'pending')->get();
+        return app(UserLeaveService::class)->absencesToBeApproved($this);
     }
 
     /**
@@ -509,14 +454,7 @@ class User extends Authenticatable implements PasskeyUser, TwoFactorAuthenticata
      */
     public function approvableUsers()
     {
-        $id = $this->id;
-
-        return User::whereHas(
-            'approvers',
-            function (Builder $query) use ($id) {
-                $query->where('approver_id', $id);
-            }
-        )->get();
+        return app(UserLeaveService::class)->approvableUsers($this);
     }
 
     /**
@@ -528,11 +466,11 @@ class User extends Authenticatable implements PasskeyUser, TwoFactorAuthenticata
     }
 
     /**
-     * @return HasMany<CalendarConnection, $this>
+     * @return HasMany<CalendarConnection, User>
      */
     public function calendarConnections()
     {
-        return $this->hasMany(CalendarConnection::class);
+        return app(UserCalendarConnectionService::class)->relation($this);
     }
 
     /**
@@ -593,11 +531,11 @@ class User extends Authenticatable implements PasskeyUser, TwoFactorAuthenticata
     }
 
     /**
-     * @return HasMany<Comment, $this>
+     * @return HasMany<Comment, User>
      */
     public function comments()
     {
-        return $this->hasMany(Comment::class);
+        return app(UserCommentService::class)->relation($this);
     }
 
     /**
@@ -805,11 +743,11 @@ class User extends Authenticatable implements PasskeyUser, TwoFactorAuthenticata
     }
 
     /**
-     * @return HasMany<Subscription, $this>
+     * @return HasMany<Subscription, User>
      */
     public function subscriptions()
     {
-        return $this->hasMany(Subscription::class);
+        return app(UserSubscriptionService::class)->relation($this);
     }
 
     /**
@@ -833,79 +771,7 @@ class User extends Authenticatable implements PasskeyUser, TwoFactorAuthenticata
      */
     public function getViewableAbsenceUsers()
     {
-        // (C) Users without the manage_absences flag see nothing at all
-        if (! (bool) $this->manage_absences) {
-            return new Collection;
-        }
-
-        // always include the user
-        /** @var array<int|string> $ids */
-        $ids = [$this->id];
-
-        // (B) Staff (users with manage_absences flag set) may see all fellow staff in their home city
-        /** @var array<int|string> $newIds */
-        $newIds = User::whereHas(
-            'homeCities',
-            function (Builder $query) {
-                $query->whereIn('cities.id', $this->homeCities->pluck('id'));
-            }
-        )->where('manage_absences', 1)
-            ->pluck('id')->all();
-        $ids = array_merge($ids, $newIds);
-
-        // (A) Pastors (role Pastor:in, Diakon:in) may also see all fellow pastors in their district (cities with view rights)
-        if ($this->hasRole('Pfarrer:in') || $this->hasRole('Diakon:in')) {
-            /** @var array<int|string> $newIds */
-            $newIds = User::where(
-                function (Builder $query2) {
-                    $query2->whereHas(
-                        'roles',
-                        function (Builder $query) {
-                            $query->whereIn('name', ['Pfarrer:in', 'Diakon:in']);
-                        }
-                    );
-                    $query2->whereHas(
-                        'homeCities',
-                        function (Builder $query) {
-                            $query->whereIn('cities.id', $this->cities->pluck('id'));
-                        }
-                    );
-                }
-            )->pluck('id')->all();
-            $ids = array_merge($ids, $newIds);
-
-            $poolIds = $this->pools()->pluck('pools.id');
-            if ($poolIds->isNotEmpty()) {
-                /** @var array<int|string> $newIds */
-                $newIds = User::whereHas('roles', function (Builder $query) {
-                    $query->whereIn('name', ['Pfarrer:in', 'Diakon:in']);
-                })->whereHas('pools', function (Builder $query) use ($poolIds) {
-                    $query->whereIn('pools.id', $poolIds);
-                })->pluck('id')->all();
-                $ids = array_merge($ids, $newIds);
-            }
-        } elseif ($this->hasPermissionTo('pfarrer_urlaub_lesen')) {
-            $poolIds = $this->visiblePools()->pluck('pools.id');
-            if ($poolIds->isNotEmpty()) {
-                /** @var array<int|string> $newIds */
-                $newIds = User::whereHas('roles', function (Builder $query) {
-                    $query->whereIn('name', ['Pfarrer:in', 'Diakon:in']);
-                })->whereHas('pools', function (Builder $query) use ($poolIds) {
-                    $query->whereIn('pools.id', $poolIds);
-                })->pluck('id')->all();
-                $ids = array_merge($ids, $newIds);
-            }
-        }
-
-        $ids = array_unique($ids);
-
-        $userQuery = User::whereIn('id', $ids);
-        $userQuery->orderBy('last_name');
-        $userQuery->orderBy('first_name');
-
-        $users = $userQuery->get();
-
-        return $users;
+        return app(UserLeaveService::class)->viewableAbsenceUsers($this);
     }
 
     /**
@@ -925,21 +791,7 @@ class User extends Authenticatable implements PasskeyUser, TwoFactorAuthenticata
      */
     public function isAbsent($date, $returnAbsence = false)
     {
-        if (! (bool) $this->manage_absences) {
-            return $returnAbsence ? null : false;
-        }
-        if (! $date instanceof Carbon) {
-            /** @var \DateTimeInterface|float|int|string|null $dateValue */
-            $dateValue = $date;
-            $date = new Carbon($dateValue);
-        }
-        $absences = Absence::with('user')
-            ->where('user_id', $this->id)
-            ->where('from', '<=', $date)
-            ->where('to', '>=', $date)
-            ->first();
-
-        return ($absences !== null) ? ($returnAbsence ? $absences : null) : ($returnAbsence ? null : false);
+        return app(UserLeaveService::class)->isAbsent($this, $date, (bool) $returnAbsence);
     }
 
     /**
@@ -949,17 +801,7 @@ class User extends Authenticatable implements PasskeyUser, TwoFactorAuthenticata
      */
     public function isBusy($date, $returnServices = false)
     {
-        if (! is_string($date) && ! $date instanceof \DateTimeInterface) {
-            return false;
-        }
-        $services = Service::whereDate('date', $date)->whereHas(
-            'participants',
-            function (Builder $query) {
-                $query->where('user_id', $this->id);
-            }
-        )->get();
-
-        return count($services) > 0 ? ($returnServices ? $services : null) : ($services->isNotEmpty() ? null : false);
+        return app(UserLeaveService::class)->isBusy($this, $date, (bool) $returnServices);
     }
 
     /**
@@ -971,20 +813,7 @@ class User extends Authenticatable implements PasskeyUser, TwoFactorAuthenticata
      */
     public function isReplacement($date, $returnAbsence = false)
     {
-        if (! (bool) $this->manage_absences) {
-            return $returnAbsence ? null : false;
-        }
-        if (! $date instanceof Carbon) {
-            /** @var \DateTimeInterface|float|int|string|null $dateValue */
-            $dateValue = $date;
-            $date = new Carbon($dateValue);
-        }
-        $absences = Absence::where('replacement', $this->id)
-            ->where('from', '<=', $date)
-            ->where('to', '>=', $date)
-            ->first();
-
-        return ($absences !== null) ? ($returnAbsence ? $absences : null) : ($returnAbsence ? null : false);
+        return app(UserLeaveService::class)->isReplacement($this, $date, (bool) $returnAbsence);
     }
 
     /** Merge this user into another account and transfer its associations.
@@ -992,62 +821,7 @@ class User extends Authenticatable implements PasskeyUser, TwoFactorAuthenticata
      */
     public function mergeInto(User $user)
     {
-        if ((! $user->isOfficialUser) && $this->isOfficialUser) {
-            $user->roles()->sync($this->roles->pluck('id'));
-            $user->permissions()->sync($this->permissions->pluck('id'));
-            $user->update([
-                'manage_absences' => $this->manage_absences,
-                'preference_cities' => $this->preference_cities,
-            ]);
-        }
-
-        // Additive city merge: all cities from both users, keep the better permission for shared cities
-        $permissionRank = ['n' => 0, 'r' => 1, 'w' => 2, 'a' => 3];
-        foreach ($this->cities as $city) {
-            $sourcePermission = $city->pivot->permission;
-            $targetCity = $user->cities()->where('cities.id', $city->id)->first();
-            if ($targetCity === null) {
-                $user->cities()->attach($city->id, ['permission' => $sourcePermission]);
-            } elseif (($permissionRank[$sourcePermission] ?? 0) > ($permissionRank[$targetCity->pivot->permission] ?? 0)) {
-                $user->cities()->updateExistingPivot($city->id, ['permission' => $sourcePermission]);
-            }
-        }
-
-        // Merge pivot memberships additively
-        $user->cityScopes()->syncWithoutDetaching($this->cityScopes->pluck('id')->toArray());
-        $user->homeCities()->syncWithoutDetaching($this->homeCities->pluck('id')->toArray());
-        $user->pools()->syncWithoutDetaching($this->pools->pluck('id')->toArray());
-
-        // Transfer direct FK associations
-        Absence::where('user_id', $this->id)->update(['user_id' => $user->id]);
-        CalendarConnection::where('user_id', $this->id)->update(['user_id' => $user->id]);
-        Comment::where('user_id', $this->id)->update(['user_id' => $user->id]);
-        Participant::where('user_id', $this->id)->update(['user_id' => $user->id]);
-        Subscription::where('user_id', $this->id)->update(['user_id' => $user->id]);
-        UserSetting::where('user_id', $this->id)->update(['user_id' => $user->id]);
-
-        // Merge parishes — syncWithoutDetaching avoids duplicate pivot rows
-        foreach ($this->parishes as $parish) {
-            /** @var Parish $parish */
-            $parish->users()->detach($this->id);
-            $parish->users()->syncWithoutDetaching([$user->id]);
-        }
-
-        // Merge teams — syncWithoutDetaching avoids duplicate pivot rows
-        foreach ($this->teams as $team) {
-            /** @var Team $team */
-            $team->users()->detach($this->id);
-            $team->users()->syncWithoutDetaching([$user->id]);
-        }
-
-        // Transfer replacement assignments (BelongsToMany pivot, no user_id FK on replacements)
-        $srcUser = $this;
-        Replacement::whereHas('users', function (Builder $query) use ($srcUser) {
-            $query->where('user_id', $srcUser->id);
-        })->get()->each(function (Replacement $replacement) use ($user, $srcUser) {
-            $replacement->users()->detach($srcUser->id);
-            $replacement->users()->syncWithoutDetaching([$user->id]);
-        });
+        app(UserMergeService::class)->merge($this, $user);
     }
 
     /**
@@ -1062,11 +836,11 @@ class User extends Authenticatable implements PasskeyUser, TwoFactorAuthenticata
     }
 
     /**
-     * @return BelongsToMany<Parish, $this>
+     * @return BelongsToMany<Parish, User>
      */
     public function parishes()
     {
-        return $this->belongsToMany(Parish::class)->withTimestamps();
+        return app(UserParishService::class)->relation($this);
     }
 
     /**
@@ -1075,28 +849,23 @@ class User extends Authenticatable implements PasskeyUser, TwoFactorAuthenticata
      */
     public function permissionForCity($city)
     {
-        $resolvedCity = is_numeric($city) ? City::find($city) : $city;
-        if (! $resolvedCity instanceof City) {
-            return null;
-        }
-
-        return $this->cities()->where('cities.id', $resolvedCity->id)->first()->pivot->permission ?? 'n';
+        return app(UserAccessService::class)->permissionForCity($this, $city);
     }
 
     /**
-     * @return BelongsToMany<Pool, $this>
+     * @return BelongsToMany<Pool, User>
      */
     public function pools()
     {
-        return $this->belongsToMany(Pool::class);
+        return app(UserLeaveService::class)->poolsRelation($this);
     }
 
     /** Return pools whose pastors this user may see in the absence planner.
-     * @return BelongsToMany<Pool, $this>
+     * @return BelongsToMany<Pool, User>
      */
     public function visiblePools()
     {
-        return $this->belongsToMany(Pool::class, 'pool_user_visibility')->withTimestamps();
+        return app(UserLeaveService::class)->visiblePoolsRelation($this);
     }
 
     /**
@@ -1173,60 +942,7 @@ class User extends Authenticatable implements PasskeyUser, TwoFactorAuthenticata
      */
     public function updateCityPermissions($permissions, ?User $actingUser = null)
     {
-        $actingUser ??= $this;
-
-        // change array format
-        foreach ($permissions as $cityId => $permission) {
-            $permissions[$cityId] = ['permission' => $permission];
-        }
-        // check user rights, remove entries for cities without admin rights
-        foreach ($permissions as $cityId => $permission) {
-            $city = City::find($cityId);
-            if ($city === null || ! $city->administeredBy($actingUser)) {
-                unset($permissions[$cityId]);
-            }
-        }
-
-        // add missing cities
-        foreach ($this->visibleCities as $city) {
-            if (! isset($permissions[$city->id])) {
-                $permissions[$city->id] = ['permission' => $city->pivot->permission];
-            }
-        }
-
-        foreach ($permissions as $cityId => $permission) {
-            if ($permission['permission'] == 'n') {
-                unset($permissions[$cityId]);
-            }
-        }
-        $result = $this->cities()->sync($permissions);
-
-        // update the user's own sorting (remove cities which are not allowed)
-        /** @var string $sortedCities */
-        $sortedCities = $this->getSetting('sorted_cities', '');
-        $thisPref = explode(',', $sortedCities);
-        if (count($thisPref) === 0) {
-            /** @var array<string> $thisPref */
-            $thisPref = $result['attached'];
-        } else {
-            foreach ($thisPref as $key => $city) {
-                if (in_array((int) $city, $result['detached'], true)) {
-                    unset($thisPref[$key]);
-                }
-            }
-            // make added cities visible without having to edit user preference in profile:
-            /** @var array<string> $thisPref */
-            $thisPref = array_merge($thisPref, $result['attached']);
-        }
-        $this->setSetting('sorted_cities', implode(',', $thisPref));
-
-        // update the user's subscriptions (remove cities which are not allowed)
-        $subscriptions = $this->subscriptions;
-        foreach ($subscriptions as $subscription) {
-            if (in_array($subscription->city_id, $result['detached'], true)) {
-                $subscription->delete();
-            }
-        }
+        app(UserAccessService::class)->updateCityPermissions($this, $permissions, $actingUser);
     }
 
     /**
@@ -1238,24 +954,15 @@ class User extends Authenticatable implements PasskeyUser, TwoFactorAuthenticata
      */
     public function administeredBy($user)
     {
-        if ($user->hasRole('Super-Administrator:in')) {
-            return true;
-        }
-        foreach ($this->homeCities as $city) {
-            if ($city->administeredBy($user)) {
-                return true;
-            }
-        }
-
-        return false;
+        return app(UserAccessService::class)->administeredBy($this, $user);
     }
 
     /**
-     * @return HasMany<UserSetting, $this>
+     * @return HasMany<UserSetting, User>
      */
     public function userSettings()
     {
-        return $this->hasMany(UserSetting::class);
+        return app(SettingsService::class)->relation($this);
     }
 
     /**
@@ -1323,13 +1030,7 @@ class User extends Authenticatable implements PasskeyUser, TwoFactorAuthenticata
         if (array_key_exists($cacheKey, $this->poolmasterCityCache)) {
             return $this->poolmasterCityCache[$cacheKey];
         }
-
-        $this->poolmasterCityCache[$cacheKey] = Poolmaster::where('user_id', $this->id)
-            ->whereHas('pool', function (Builder $query) use ($city) {
-                $query->whereHas('cities', function (Builder $query2) use ($city) {
-                    $query2->where('city_id', $city->id);
-                });
-            })->where('start', '<=', now()->endOfDay())->where('end', '>=', now()->startOfDay())->count() > 0;
+        $this->poolmasterCityCache[$cacheKey] = app(UserLeaveService::class)->isCurrentlyPoolmasterForCity($this, $city);
 
         return $this->poolmasterCityCache[$cacheKey];
     }

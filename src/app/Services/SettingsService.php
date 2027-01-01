@@ -32,11 +32,22 @@ namespace App\Services;
 
 use App\Models\People\User;
 use App\Models\UserSetting;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Collection;
 
 /** Cache and persistence for per-user settings. */
 class SettingsService
 {
+    /**
+     * Liefert die Einstellungsbeziehung eines Benutzers.
+     *
+     * @return HasMany<UserSetting, User>
+     */
+    public function relation(User $user): HasMany
+    {
+        return $user->hasMany(UserSetting::class);
+    }
+
     /** @var array<array-key, Collection<array-key, mixed>> Cached settings per user identifier. */
     protected $settings = [];
 
@@ -64,7 +75,7 @@ class SettingsService
      *
      * @param  User  $user  User whose setting is read.
      * @param  string  $key  Setting key.
-     * @param  null  $default  Fallback value when the setting is absent.
+     * @param  mixed  $default  Fallback value when the setting is absent.
      * @param  bool  $returnObject  Whether the setting model is returned instead of its value.
      * @return mixed Setting value, or the setting model when $returnObject is true.
      */

@@ -30,9 +30,9 @@
 
 namespace App\Models\Calendar;
 
-use App\Models\Ads\AdConfig;
 use App\Models\Scopes\ServicesOnlyScope;
 use App\Models\Service;
+use App\Publications\AdScheduleService;
 use App\Services\LiturgyService;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
@@ -90,20 +90,13 @@ class Occurence extends Model
      */
     public function scopeAdRunningAt(Builder $query, string $adChannelSlug, Carbon $adDate, bool $exactDate = false, bool $includeEnded = false)
     {
-        if (! $includeEnded) {
-            $query->where('end', '>=', $adDate);
-        }
-        $query->whereHas('service', function (Builder $query2) use ($adChannelSlug, $adDate, $exactDate) {
-            $query2->whereHas('adConfigs', function (Builder $query3) use ($adChannelSlug, $adDate, $exactDate) {
-                $query3->where('ad_configs.slug', $adChannelSlug)
-                    ->whereRaw('DATE_SUB(DATE(services.date), INTERVAL ad_configs.offset DAY) '
-                               .($exactDate ? '=' : '<=').' ?',
-                        [$adDate->toDateString()]
-                    );
-            });
-        });
-
-        return $query;
+        return app(AdScheduleService::class)->scopeRunningAt(
+            $query,
+            $adChannelSlug,
+            $adDate,
+            $exactDate,
+            $includeEnded,
+        );
     }
 
     /**
@@ -116,13 +109,7 @@ class Occurence extends Model
      */
     public function hasAdRunningAt(string $adChannelSlug, Carbon $adDate, bool $exactDate = false): bool
     {
-        $adConfig = $this->getAdConfig($adChannelSlug);
-        if ($adConfig === null) {
-            return false;
-        }
-        $adStart = $this->start->copy()->subDays($adConfig->offset);
-
-        return $exactDate ? $adStart->toDateString() == $adDate->toDateString() : $adStart <= $adDate;
+        return app(AdScheduleService::class)->hasRunningAt($this, $adChannelSlug, $adDate, $exactDate);
     }
 
     /**
@@ -158,28 +145,12 @@ class Occurence extends Model
     }
 
     /**
-     * Get the ad config for a specific ad channel
-     */
-    public function getAdConfig(string $adChannelKey): ?AdConfig
-    {
-        return $this->event?->adConfigs->firstWhere('slug', $adChannelKey);
-    }
-
-    /**
      * Get the ad text for a specific ad channel
      *
      * @param  string  $defaultTo  Default text to be used if no ad text is configured
      */
     public function getAdText(string $adChannelKey, string $defaultTo = ''): string
     {
-        $adConfig = $this->getAdConfig($adChannelKey);
-        if ($adConfig !== null) {
-            $adText = $adConfig->ad_text ?? '';
-        }
-
-        $service = $this->service;
-        $serviceText = $service === null ? '' : ($service->ad_text ?: $service->descriptionText());
-
-        return ($adText ?? '') ?: $defaultTo ?: $serviceText;
+        return app(AdScheduleService::class)->textFor($this, $adChannelKey, $defaultTo);
     }
 }

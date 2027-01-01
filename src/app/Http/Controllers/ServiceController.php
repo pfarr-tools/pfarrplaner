@@ -55,6 +55,9 @@ use App\Services\FuneralAvailabilityService;
 use App\Services\GiroCodeService;
 use App\Services\OfferingSettlementFinalizer;
 use App\Services\RedirectorService;
+use App\Services\ServiceParticipantService;
+use App\Services\ServicePublicationService;
+use App\Services\ServiceRelatedCityService;
 use App\Traits\HandlesAttachmentsTrait;
 use Carbon\Carbon;
 use Illuminate\Contracts\View\View;
@@ -95,8 +98,9 @@ class ServiceController extends Controller
      */
     protected function updateFromRequest(ServiceRequest $request, Service $service): void
     {
-        $service->associateParticipants($request, $service);
-        $service->checkIfPredicantNeeded();
+        $participants = app(ServiceParticipantService::class);
+        $participants->associateFromRequest($service, $request);
+        $participants->checkPredicantNeeded($service);
 
         /** @var array<array-key, mixed>|int|string|null $tags */
         $tags = $request->input('tags');
@@ -105,8 +109,8 @@ class ServiceController extends Controller
 
         $service->tags()->sync($tags ?: []);
         $service->serviceGroups()->sync(ServiceGroup::createIfMissing($serviceGroups ?: []));
-        $service->updateRelatedCitiesFromRequest($request);
-        $service->setAdConfigFromRequest($request);
+        app(ServiceRelatedCityService::class)->syncFromRequest($service, $request);
+        app(ServicePublicationService::class)->syncFromRequest($service, $request);
     }
 
     /**

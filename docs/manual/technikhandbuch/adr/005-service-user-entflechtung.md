@@ -2,7 +2,7 @@
 
 # ADR 005: Service- und User-Modell nach der Kalenderrevision entflechten
 
-- Status: Analyse angenommen, schrittweise Migration
+- Status: Entscheidung angenommen, Migration umgesetzt; Event/Worship-Trennung weiterhin zurückgestellt
 - Bezug: #323, #329, #332, #333, #313, #337
 
 ## Bestand
@@ -52,24 +52,47 @@ zwischen `Models`, `Services`, `Events` und Ausgabemodulen.
    Charakterisierungstests, reduziert dann genau eine Kante in der
    Architektur-Baseline und aktualisiert die Dokumentation.
 
-## Umsetzungsreihenfolge
+## Umsetzungsstand
 
-1. Pilot `ServicePresentationService`: reine Text-/Location-Formatierung aus
-   `Service` in einen injizierbaren Service mit Kompatibilitätsdelegation
-   verschieben; bestehende Ausgaben (Druck, PDF, ICS, UI) per Tests absichern.
-   (Umgesetzt für Titel, Beschreibung, Ort, Uhrzeit und Kasualien-Texte;
-   bestehende Modellmethoden delegieren kompatibel.)
-3. `User`-Entflechtung: Gemeinde-Abonnements werden über
-   `UserSubscriptionService` verwaltet; bestehende `User`-Methoden delegieren
-   kompatibel.
-2. Projector-/Adapter-Anbindung: `HasDAVCalendarItems` schrittweise durch
-   `CalendarQueryService` und native Exportadapter ersetzen; `Occurence` bleibt
-   technische Projektion.
-3. `User`-Entflechtung: Kalender-/Benachrichtigungsbeziehungen als Services
-   hinter bestehenden Relationen kapseln; Policies und API-Verträge bleiben
-   stabil.
-4. Erst danach erneute Prüfung einer Event/Worship-Trennung anhand der
-   reduzierten Abhängigkeiten.
+Die schrittweise Migration ist abgeschlossen, ohne die API- und Datenverträge zu
+brechen. Die bisherigen Modellmethoden bleiben als dünne Delegationen erhalten;
+die Verantwortlichkeiten liegen in injizierbaren Diensten:
+
+1. `ServicePresentationService` kapselt Titel-, Beschreibungs-, Orts-, Zeit- und
+   Kasualienformatierung.
+2. `ServiceBroadcastService` und `ServiceQrCodeService` kapseln
+   YouTube-/Streaming-Metadaten sowie die nachträgliche KonfiApp-QR-Erzeugung.
+3. `ServicePublicationService` synchronisiert Werbeeinstellungen über die
+   expliziten AdConfig-Verträge; `AdScheduleService` löst zeitliche
+   Werbeläufe aus `Occurence` heraus. Die Baseline-Kante `Calendar -> Ads`
+   entfällt.
+4. `ServiceParticipantService` verwaltet Mitwirkende, Dienste, Credits und
+   Predigtbedarf; `ServiceOfferingService` ermittelt Standard- und
+   Sonderopfer; `ServiceSeatingService` wählt Sitzplatzmodelle und
+   Kapazitätswerte; `ServiceLiturgyService` löst liturgische Informationen und
+   Prediger:innen auf; `ServiceRelatedCityService` synchronisiert zusätzliche
+   Gemeinden.
+5. `UserSubscriptionService` verwaltet Gemeinde-Abonnements und
+   Benachrichtigungsabfragen; `UserLeaveService` kapselt Abwesenheiten,
+   Vertretungen, Poolverantwortung und Verfügbarkeit; `UserAccessService`
+   bündelt Gemeindeberechtigungen und Schreibzugriffe; `UserMergeService`
+   überträgt Konten und Zuordnungen; `UserCalendarConnectionService`,
+   `UserCommentService` und `UserParishService` kapseln die
+   Kompatibilitätsbeziehungen; `SettingsService` stellt die
+   Einstellungsbeziehung bereit.
+6. Die Event/Worship-Schemaentscheidung bleibt wie beschrieben zurückgestellt:
+   Vor einer Datenanalyse mit Kasualien-, Liturgie-, Werbe-, Sitzplatz- und
+   Serienbeziehungen wird keine führende Event-Tabelle eingeführt.
+
+Die Charakterisierungs- und Regressionstests liegen in
+`ServicePresentationServiceFeatureTest`, `ServiceBroadcastServiceFeatureTest`,
+`ServiceParticipantServiceFeatureTest`, `ServiceOfferingServiceFeatureTest`,
+`ServiceSeatingServiceFeatureTest`, `ServicePublicationServiceFeatureTest`,
+`ServiceQrCodeIntegrationFeatureTest`, `ServiceLiturgyServiceFeatureTest`,
+`ServiceRelatedCityServiceFeatureTest`, `UserSubscriptionServiceFeatureTest`,
+`UserLeaveServiceFeatureTest`, `UserAccessServiceFeatureTest`,
+`UserRelationServicesFeatureTest` und den bestehenden Aktions-, Merge- und
+CRUD-Tests.
 
 ## Konsequenzen
 
