@@ -48,6 +48,8 @@ use App\Services\CalendarService;
 use App\Services\FuneralAvailabilityService;
 use App\Support\SafeRedirectDestination;
 use App\Traits\HandlesAttachmentsTrait;
+use App\Workflows\AbsenceState;
+use App\Workflows\AbsenceTransitionService;
 use Carbon\Carbon;
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
@@ -614,20 +616,52 @@ class AbsenceController extends Controller
         $user = $request->user();
         abort_unless($user instanceof User, 403);
         $validated = $request->validated();
+        $currentState = AbsenceState::fromLegacy($absence->workflow_status) ?? AbsenceState::NEW;
+        $targetState = isset($validated['workflow_status'])
+            ? AbsenceState::fromLegacy($validated['workflow_status'])
+            : null;
+        $transition = $targetState !== null && $targetState !== $currentState;
+        $transitionReason = null;
+        if ($transition) {
+            foreach (['workflow_status', 'admin_id', 'approver_id', 'checked_at', 'approved_at', 'approver_id_id'] as $key) {
+                unset($validated[$key]);
+            }
+            $note = $validated['admin_notes'] ?? $validated['approver_notes'] ?? null;
+            $transitionReason = is_string($note) && trim($note) !== '' ? trim($note) : null;
+        }
         /** @var list<array{date: string, morning: bool, local_standard: bool, afternoon: bool}>|null $configuration */
         $configuration = $validated['funeral_availability'] ?? null;
         unset($validated['funeral_availability']);
         /** @var array<int|string, mixed> $replacements */
         $replacements = $request->input('replacements') ?: [];
-        $this->absenceTransaction(function () use ($absence, $validated, $configuration, $user, $replacements): void {
+        $this->absenceTransaction(function () use (
+            $absence,
+            $validated,
+            $configuration,
+            $user,
+            $replacements,
+            $transition,
+            $targetState,
+            $transitionReason,
+        ): void {
             $absence->update($validated);
             $absence->setupReplacements($user, $replacements);
             if (is_array($configuration)) {
                 app(FuneralAvailabilityService::class)->synchronizeForAbsence($absence, $configuration);
             }
+            if ($transition && $targetState instanceof AbsenceState) {
+                app(AbsenceTransitionService::class)->transition(
+                    $absence->refresh(),
+                    $targetState,
+                    $user,
+                    $transitionReason,
+                );
+            }
         });
 
-        event(new AbsenceUpdated($absence));
+        if (! $transition) {
+            event(new AbsenceUpdated($absence));
+        }
 
         if ((bool) $request->input('noRedirect', false)) {
             return response()->json();

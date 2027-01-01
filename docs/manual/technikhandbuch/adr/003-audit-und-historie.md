@@ -2,7 +2,7 @@
 
 # ADR 003: Audit-Log und fachliche Historie differenzieren
 
-- Status: Analyse angenommen, Ausbau schrittweise
+- Status: Angenommen, umgesetzt; Security-Log, Historie, Change Tracking und Archiv getrennt
 - Bezug: #323, #347, #349, #252, #273, #274, #289
 
 ## Bestand
@@ -54,6 +54,25 @@ Die Begriffe werden getrennt und nicht als ein Universal-Log vermischt:
 5. Regressionstests: bestehende `SecurityLoggingFeatureTest`-Fälle bleiben
    Pflicht; neue Historienmodelle erhalten Zugriffs-, Lösch- und
    Aufbewahrungstests.
+
+## Umsetzungsstand
+
+- `DomainHistoryService` validiert Subjekttyp, Subjektkennung und Entscheidung
+  und protokolliert Akteur, Vorher-/Nachherzustand, Grund, strukturierten
+  Kontext und Zeitpunkt in `domain_history_entries`. Die Einträge sind über
+  das Modell unveränderlich und werden ausschließlich über
+  `history:prune`/`pruneExpired()` bereinigt; die Frist steuert
+  `DOMAIN_HISTORY_RETENTION_DAYS` (Standard 90 Tage).
+- `DomainHistoryPolicy` schützt den lesenden Zugriff anhand des jeweiligen
+  Fachobjekts (Abwesenheit, Opferabrechnung, Gottesdienst) bzw. eigener
+  Entscheidungen; eine globale Auflistung bleibt verweigert.
+- Abwesenheitsstatus, Abwesenheitsübergänge und opferabrechnungsbezogene
+  Korrekturen schreiben ihre fachlichen Entscheidungen in die Historie;
+  Security-Log, `TracksChangesTrait`, Kalenderprojektionshistorie und
+  Papierkorb bleiben davon getrennt.
+- Das Dokumentenarchiv mit unveränderlichen Artefakten und Prüfsummen ist in
+  ADR 007 beschrieben und ergänzt die Historie um archivierte Ergebnisse, ohne
+  Historieneinträge damit zu vermischen.
 
 ## Konsequenzen
 

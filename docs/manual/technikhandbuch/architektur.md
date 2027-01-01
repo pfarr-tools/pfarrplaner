@@ -657,18 +657,26 @@ eine unveränderliche, nach Fachobjekt und Akteur getrennte Historie
 fachlicher Entscheidungen und Statuswechsel. Sie ist bewusst von Security-Logs,
 kurzlebigem Change Tracking und der technischen Kalender-Änderungshistorie
 getrennt; Einträge dürfen nur über die Aufbewahrungsbereinigung
-(`DomainHistoryService::prune`) entfernt werden. `App\Workflows\AbsenceState`
-kapselt die bestehenden Abwesenheits-Integerstatus als typisiertes Enum mit
-Übergangsmatrix; `AbsenceWorkflowHistoryObserver` protokolliert Statuswechsel
-automatisch. `App\Workflows\AbsenceTransitionService` führt autorisierte
-Übergänge transaktional aus, setzt Prüf-/Freigabedaten, ist idempotent und
-schreibt die Historie genau einmal; die API-Controller nutzen diesen Pfad.
-`App\Workflows\OfferingSettlementState` kapselt die Statuswerte der
-Opferabrechnung mit Kompatibilitätsmapping zur bestehenden Datenbankspalte und
-wird vom Finalizer/Revisionsdienst verwendet. Tests in
-`tests/Feature/DomainHistoryWorkflowFeatureTest.php` und
-`tests/Feature/AbsenceWorkflowTransitionFeatureTest.php` decken
-Unveränderlichkeit, Filterung, Aufbewahrung, Übergänge und Idempotenz ab.
+(`history:prune`, `DOMAIN_HISTORY_RETENTION_DAYS`, Standard 90 Tage) entfernt
+werden. `App\Policies\DomainHistoryPolicy` schützt den Zugriff über das
+jeweilige Fachobjekt. `App\Workflows\AbsenceState` kapselt die bestehenden
+Abwesenheits-Integerstatus als typisiertes Enum mit Übergangsmatrix;
+`AbsenceWorkflowHistoryObserver` protokolliert direkte Statuswechsel
+automatisch. `App\Workflows\AbsenceTransitionService` autorisiert Übergänge
+über `AbsencePolicy::transition`, führt sie transaktional und idempotent aus,
+setzt Prüf-/Freigabedaten, schreibt die Historie genau einmal und löst
+`AbsenceUpdated` nach dem Commit aus; API- und Web-Controller nutzen diesen
+Pfad. `App\Workflows\OfferingSettlementState`,
+`OfferingSettlementTransitionService`, `OfferingSettlementGuard` und
+`OfferingSettlementPolicy` kapseln Statusübergänge, Historisierung,
+Abschluss-Sperren und die konfigurierbare Korrekturfrist
+(`OFFERING_SETTLEMENT_CORRECTION_DEADLINE_DAYS`, Standard 365 Tage);
+`OfferingSettlementFinalizer` und `OfferingSettlementRevisionService` nutzen
+sie. Tests in `tests/Feature/DomainHistoryWorkflowFeatureTest.php`,
+`tests/Feature/AbsenceWorkflowTransitionFeatureTest.php` und
+`OfferingSettlementFinalizationFeatureTest.php` decken Unveränderlichkeit,
+Filterung, Aufbewahrung, Berechtigungen, Übergänge, Idempotenz und Fristen
+ab.
 
 ### Service- und User-Entflechtung
 

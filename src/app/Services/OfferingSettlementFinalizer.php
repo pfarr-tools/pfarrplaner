@@ -19,6 +19,7 @@ use App\Models\OfferingSettlement;
 use App\Models\People\User;
 use App\Models\Service;
 use App\Workflows\OfferingSettlementState;
+use App\Workflows\OfferingSettlementTransitionService;
 use Closure;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -35,11 +36,13 @@ class OfferingSettlementFinalizer
      * @param  OfferingSignatureService  $signatures  Signature validator.
      * @param  Closure|null  $pdfRenderer  Optional renderer for isolated tests.
      * @param  DocumentArtifactService|null  $artifacts  Optional artifact service for isolated tests.
+     * @param  OfferingSettlementTransitionService|null  $transitions  Optional transition service for isolated tests.
      */
     public function __construct(
         private readonly OfferingSignatureService $signatures,
         private readonly ?Closure $pdfRenderer = null,
         private readonly ?DocumentArtifactService $artifacts = null,
+        private readonly ?OfferingSettlementTransitionService $transitions = null,
     ) {}
 
     /**
@@ -121,10 +124,20 @@ class OfferingSettlementFinalizer
 
                 $settlement->update([
                     'signatures' => $signatureMetadata,
-                    'status' => OfferingSettlementState::FINALIZED->value,
                     'finalized_at' => now(),
                 ]);
-                $pdf = $this->renderPdf($lockedService, $settlement->refresh());
+                $settlement->refresh();
+                $settlement = $this->transitionService()->transition(
+                    $settlement,
+                    OfferingSettlementState::FINALIZED,
+                    null,
+                    'Opferabrechnung finalisiert',
+                    [
+                        'revision' => $settlement->revision,
+                        'snapshot_hash' => $settlement->snapshot_hash,
+                    ],
+                );
+                $pdf = $this->renderPdf($lockedService, $settlement);
                 $pdfPath = $this->pdfPath($settlement);
                 $this->putOrFail($pdfPath, $pdf);
                 $writtenPaths[] = $pdfPath;
@@ -268,6 +281,14 @@ class OfferingSettlementFinalizer
     private function artifactService(): DocumentArtifactService
     {
         return $this->artifacts ?? app(DocumentArtifactService::class);
+    }
+
+    /**
+     * Liefert den konfigurierten oder injizierten Übergangsdienst.
+     */
+    private function transitionService(): OfferingSettlementTransitionService
+    {
+        return $this->transitions ?? app(OfferingSettlementTransitionService::class);
     }
 
     /**

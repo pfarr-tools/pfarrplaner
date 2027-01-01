@@ -16,6 +16,7 @@ namespace App\Audit;
 use App\Models\DomainHistoryEntry;
 use App\Models\People\User;
 use Illuminate\Database\Eloquent\Collection;
+use InvalidArgumentException;
 use RuntimeException;
 
 /**
@@ -39,14 +40,24 @@ class DomainHistoryService
         ?string $reason = null,
         array $context = [],
     ): DomainHistoryEntry {
+        $subjectType = trim($subjectType);
+        $decision = trim($decision);
+        $subjectId = is_string($subjectId) ? trim($subjectId) : (string) $subjectId;
+        if ($subjectType === '' || $decision === '' || $subjectId === '') {
+            throw new InvalidArgumentException(
+                'Fachliche Historieneinträge benötigen Subjekttyp, Subjektkennung und Entscheidung.'
+            );
+        }
+        $reason = $reason !== null ? trim($reason) : null;
+
         return DomainHistoryEntry::query()->create([
             'subject_type' => $subjectType,
-            'subject_id' => (string) $subjectId,
+            'subject_id' => $subjectId,
             'actor_id' => $actor?->id,
             'decision' => $decision,
-            'previous_state' => $previousState,
-            'new_state' => $newState,
-            'reason' => $reason,
+            'previous_state' => $previousState !== null ? trim($previousState) : null,
+            'new_state' => $newState !== null ? trim($newState) : null,
+            'reason' => $reason === '' ? null : $reason,
             'context' => $context,
             'occurred_at' => now(),
         ]);
@@ -81,5 +92,15 @@ class DomainHistoryService
             ->delete();
 
         return is_numeric($deleted) ? (int) $deleted : 0;
+    }
+
+    /**
+     * Entfernt Historieneinträge nach der konfigurierten Aufbewahrungsfrist.
+     */
+    public function pruneExpired(): int
+    {
+        $days = config('audit.domain_history_retention_days', 90);
+
+        return $this->prune(is_numeric($days) ? max(0, (int) $days) : 90);
     }
 }

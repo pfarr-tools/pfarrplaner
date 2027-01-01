@@ -13,6 +13,7 @@
 
 namespace Tests\Feature;
 
+use App\Audit\DomainHistoryService;
 use App\Http\Controllers\AbsenceController;
 use App\Models\Leave\Absence;
 use App\Models\Leave\Pool;
@@ -54,6 +55,42 @@ class AbsenceWebFeatureTest extends TestCase
             ->get(route('absences.index', ['year' => date('Y'), 'month' => date('m')]))
             ->assertStatus(200)
             ->assertInertia(fn (Assert $page) => $page->component('Absences/Planner'));
+    }
+
+    public function test_web_update_uses_transition_service_and_records_history_once(): void
+    {
+        $owner = User::factory()->create();
+        $admin = User::factory()->create();
+        $owner->vacationAdmins()->attach($admin->id, ['relation' => 'vacation_admin']);
+        $absence = Absence::factory()->create([
+            'user_id' => $owner->id,
+            'workflow_status' => Absence::STATUS_NEW,
+            'from' => Carbon::parse('2026-08-01', 'Europe/Berlin'),
+            'to' => Carbon::parse('2026-08-02', 'Europe/Berlin'),
+            'reason' => 'Urlaub',
+        ]);
+
+        $this->actingAs($admin)
+            ->patch(route('absence.update', $absence->id), [
+                'id' => $absence->id,
+                'from' => '01.08.2026',
+                'to' => '02.08.2026',
+                'reason' => 'Urlaub',
+                'workflow_status' => Absence::STATUS_CHECKED,
+                'admin_notes' => 'Geprüft',
+            ])
+            ->assertRedirect();
+
+        $fresh = $absence->fresh();
+        $this->assertNotNull($fresh);
+        $this->assertSame(Absence::STATUS_CHECKED, $fresh->workflow_status);
+        $this->assertSame($admin->id, $fresh->admin_id);
+        $history = app(DomainHistoryService::class)->forSubject('absence', $absence->id);
+        $this->assertCount(1, $history);
+        $entry = $history->first();
+        $this->assertNotNull($entry);
+        $this->assertSame('workflow_transition', $entry->decision);
+        $this->assertSame('Geprüft', $entry->reason);
     }
 
     /** A secretary without the dedicated permission cannot see pastors from assigned pools. */

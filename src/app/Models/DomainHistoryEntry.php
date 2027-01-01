@@ -13,8 +13,10 @@
 
 namespace App\Models;
 
+use App\Models\People\User;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use LogicException;
 
 /**
@@ -62,6 +64,16 @@ class DomainHistoryEntry extends Model
     {
         static::updating([self::class, 'rejectUpdate']);
         static::deleting([self::class, 'rejectDelete']);
+    }
+
+    /**
+     * Liefert die handelnde Person des Historieneintrags.
+     *
+     * @return BelongsTo<User, $this>
+     */
+    public function actor(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'actor_id');
     }
 
     /**

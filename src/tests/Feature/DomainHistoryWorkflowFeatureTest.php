@@ -16,12 +16,19 @@ namespace Tests\Feature;
 use App\Audit\DomainHistoryService;
 use App\Models\DomainHistoryEntry;
 use App\Models\Leave\Absence;
+use App\Models\OfferingSettlement;
 use App\Models\People\User;
+use App\Models\Places\City;
+use App\Models\Service;
+use App\Services\RoleService;
 use App\Workflows\AbsenceState;
 use App\Workflows\OfferingSettlementState;
+use App\Workflows\OfferingSettlementTransitionService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
+use InvalidArgumentException;
 use Tests\TestCase;
 
 /**
@@ -108,5 +115,86 @@ class DomainHistoryWorkflowFeatureTest extends TestCase
         self::assertSame($actor->id, $entry->actor_id);
         self::assertSame('Neu', $entry->previous_state);
         self::assertSame('Genehmigt', $entry->new_state);
+    }
+
+    public function test_history_validates_identifiers_and_uses_subject_policy_for_access(): void
+    {
+        $owner = User::factory()->createOne();
+        $foreign = User::factory()->createOne();
+        $absence = Absence::factory()->createOne([
+            'user_id' => $owner->id,
+            'workflow_status' => Absence::STATUS_CHECKED,
+        ]);
+        $entry = app(DomainHistoryService::class)->record(
+            'absence',
+            $absence->id,
+            $owner,
+            'workflow_transition',
+            'Geprüft',
+            'Genehmigt',
+        );
+
+        self::assertTrue(Gate::forUser($owner)->allows('view', $entry));
+        self::assertFalse(Gate::forUser($foreign)->allows('view', $entry));
+        $superAdmin = User::factory()->createOne();
+        $superAdmin->assignRole(RoleService::ROLE_SUPER_ADMIN);
+        self::assertTrue(Gate::forUser($superAdmin)->allows('view', $entry));
+        self::assertFalse(Gate::forUser($owner)->allows('viewAny', DomainHistoryEntry::class));
+
+        $this->expectException(InvalidArgumentException::class);
+        app(DomainHistoryService::class)->record(' ', 1, null, 'decision');
+    }
+
+    public function test_history_prune_expired_uses_configured_retention(): void
+    {
+        config(['audit.domain_history_retention_days' => 5]);
+        $service = app(DomainHistoryService::class);
+        $old = $service->record('absence', 1, null, 'checked');
+        $fresh = $service->record('absence', 2, null, 'checked');
+        DB::table('domain_history_entries')->where('id', $old->id)->update(['occurred_at' => now()->subDays(10)]);
+
+        self::assertSame(1, $service->pruneExpired());
+        self::assertNull(DomainHistoryEntry::query()->find($old->id));
+        self::assertNotNull(DomainHistoryEntry::query()->find($fresh->id));
+    }
+
+    public function test_offering_settlement_transition_is_authorized_idempotent_and_historical(): void
+    {
+        $city = City::factory()->createOne();
+        $service = Service::factory()->createOne(['city_id' => $city->id]);
+        $settlement = OfferingSettlement::query()->create([
+            'service_id' => $service->id,
+            'revision' => 1,
+            'snapshot' => [],
+            'signatures' => [],
+            'status' => OfferingSettlementState::PENDING->value,
+            'snapshot_hash' => str_repeat('a', 64),
+        ]);
+        $actor = User::factory()->createOne();
+        $actor->assignRole(RoleService::ROLE_SUPER_ADMIN);
+        $transitions = app(OfferingSettlementTransitionService::class);
+
+        $finalized = $transitions->transition(
+            $settlement,
+            OfferingSettlementState::FINALIZED,
+            $actor,
+            'Abgeschlossen',
+            ['source' => 'test'],
+        );
+        self::assertSame(OfferingSettlementState::FINALIZED->value, $finalized->status);
+        self::assertSame($finalized->id, $transitions->transition($finalized, OfferingSettlementState::FINALIZED, $actor)->id);
+        $history = app(DomainHistoryService::class)->forSubject('offering_settlement', $settlement->id);
+        self::assertCount(1, $history);
+        $entry = $history->first();
+        self::assertNotNull($entry);
+        self::assertSame($actor->id, $entry->actor_id);
+        self::assertSame('Abgeschlossen', $entry->new_state);
+        self::assertSame(['source' => 'test', 'previous_status' => 'pending', 'new_status' => 'finalized'], $entry->context);
+        self::assertTrue(Gate::forUser($actor)->allows('view', $entry));
+
+        $foreign = User::factory()->createOne();
+        self::assertFalse(Gate::forUser($foreign)->allows('view', $entry));
+        $this->expectException(InvalidArgumentException::class);
+        $transitions->transition($finalized, OfferingSettlementState::PENDING, $actor);
     }
 }

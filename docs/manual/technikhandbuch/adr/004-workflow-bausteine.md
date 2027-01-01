@@ -2,7 +2,7 @@
 
 # ADR 004: Gemeinsame Bausteine für fachliche Workflows
 
-- Status: Analyse angenommen, Ausbau schrittweise
+- Status: Angenommen, für Abwesenheiten und Opferabrechnung umgesetzt
 - Bezug: #323, #347, #350, #336, #337
 
 ## Bestand
@@ -52,6 +52,31 @@ entstehen kleine, typisierte Bausteine:
    Migration aller Modelle).
 4. Tests decken erlaubte/abgelehnte Übergänge, Rollen/Gemeindegrenzen,
    Wiederholung/Idempotenz, Fristen, Rollback und Event-Zeitpunkt ab.
+
+## Umsetzungsstand
+
+- `AbsenceState` (Integer-Kompatibilitätsmapping) und
+  `OfferingSettlementState` (`pending`/`finalized`) bilden die typisierten
+  Zustände mit Übergangsmatrizen.
+- `AbsenceTransitionService` prüft die Übergangsmatrix, autorisiert über
+  `AbsencePolicy::transition` (Urlaubsadministration, Genehmigung,
+  Self-Administration), führt den Wechsel transaktional und idempotent aus,
+  setzt Prüf-/Freigabedaten, schreibt genau einen Historieneintrag und löst
+  `AbsenceUpdated` erst nach dem Commit aus. API-Controller und der
+  Web-Absence-Controller nutzen diesen Pfad; Benachrichtigungen laufen über
+  den bestehenden Listener.
+- `OfferingSettlementTransitionService` autorisiert Statuswechsel über
+  `OfferingSettlementPolicy`, prüft die Übergangsmatrix und historisiert den
+  Übergang. `OfferingSettlementFinalizer` nutzt ihn für
+  `pending -> finalized`.
+  `OfferingSettlementGuard` kapselt die Sperre geschützter Opferfelder
+  (`Service::assertOfferingsEditable` delegiert dorthin) und die konfigurierbare
+  Korrekturfrist (`OFFERING_SETTLEMENT_CORRECTION_DEADLINE_DAYS`, Standard 365
+  Tage). `OfferingSettlementRevisionService` prüft Autorisierung und Frist und
+  historisiert die Korrektur; die Verknüpfung zu unveränderlichen
+  Opferurkunden-Artefakten beschreibt ADR 007.
+- Tests decken erlaubte/abgelehnte Übergänge, unautorisierte Akteure,
+  Idempotenz, Historie, Abschluss-Sperre und Fristablauf ab.
 
 ## Konsequenzen
 

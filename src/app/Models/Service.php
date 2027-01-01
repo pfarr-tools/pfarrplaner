@@ -62,6 +62,7 @@ use App\Traits\HasLiturgicalInfo;
 use App\Traits\IncludesPermissionAttributes;
 use App\Traits\TracksChangesTrait;
 use App\Traits\TracksDeletedByTrait;
+use App\Workflows\OfferingSettlementGuard;
 use Carbon\Carbon;
 use Database\Factories\ServiceFactory;
 use Exception;
@@ -1445,21 +1446,7 @@ class Service extends Model
      */
     private static function assertOfferingsEditable(Service $service): void
     {
-        $protectedFields = [
-            'offering_amount',
-            'offering_denominations',
-            'offering_goal',
-            'offering_description',
-            'offering_type',
-            'offerings_counter1',
-            'offerings_counter2',
-        ];
-        if (
-            $service->isDirty($protectedFields)
-            && OfferingSettlement::query()->where('service_id', $service->id)->where('status', 'finalized')->exists()
-        ) {
-            throw new LogicException('Eine finalisierte Opferabrechnung kann nur über eine neue Revision geändert werden.');
-        }
+        app(OfferingSettlementGuard::class)->assertOfferingsEditable($service);
     }
 
     /**

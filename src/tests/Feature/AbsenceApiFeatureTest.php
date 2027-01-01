@@ -31,14 +31,37 @@ class AbsenceApiFeatureTest extends TestCase
         Mail::fake();
 
         $user = User::factory()->create();
-        $absence = Absence::factory()->create(['user_id' => $user->id]);
+        $admin = User::factory()->create();
+        $user->vacationAdmins()->attach($admin->id, ['relation' => 'vacation_admin']);
+        $absence = Absence::factory()->create([
+            'user_id' => $user->id,
+            'workflow_status' => Absence::STATUS_NEW,
+        ]);
 
-        $response = $this->actingAs($user, 'api')
+        $response = $this->actingAs($admin, 'api')
             ->postJson(route('api.absence.set-checked', $absence));
 
         $response->assertOk();
         $absence->refresh();
         $this->assertEquals(Absence::STATUS_CHECKED, $absence->workflow_status);
+    }
+
+    /**
+     * @return void
+     */
+    public function test_set_checked_rejects_unauthorized_user()
+    {
+        Mail::fake();
+
+        $user = User::factory()->create();
+        $absence = Absence::factory()->create([
+            'user_id' => $user->id,
+            'workflow_status' => Absence::STATUS_NEW,
+        ]);
+
+        $this->actingAs($user, 'api')
+            ->postJson(route('api.absence.set-checked', $absence))
+            ->assertForbidden();
     }
 
     /**
@@ -61,9 +84,14 @@ class AbsenceApiFeatureTest extends TestCase
         Mail::fake();
 
         $user = User::factory()->create();
-        $absence = Absence::factory()->create(['user_id' => $user->id]);
+        $approver = User::factory()->create();
+        $user->vacationApprovers()->attach($approver->id, ['relation' => 'vacation_approver']);
+        $absence = Absence::factory()->create([
+            'user_id' => $user->id,
+            'workflow_status' => Absence::STATUS_CHECKED,
+        ]);
 
-        $response = $this->actingAs($user, 'api')
+        $response = $this->actingAs($approver, 'api')
             ->postJson(route('api.absence.set-approved', $absence));
 
         $response->assertOk();

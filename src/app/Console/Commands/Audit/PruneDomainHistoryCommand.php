@@ -31,8 +31,9 @@ class PruneDomainHistoryCommand extends Command
     public function handle(DomainHistoryService $history): int
     {
         $daysOption = $this->option('days');
-        $days = is_numeric($daysOption) ? max(0, (int) $daysOption) : 90;
-        $deleted = $history->prune($days);
+        $deleted = is_numeric($daysOption)
+            ? $history->prune(max(0, (int) $daysOption))
+            : $history->pruneExpired();
         $this->info($deleted.' Historieneinträge entfernt.');
 
         return self::SUCCESS;

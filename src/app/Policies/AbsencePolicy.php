@@ -33,6 +33,7 @@ namespace App\Policies;
 use App\Models\Leave\Absence;
 use App\Models\People\User;
 use App\Services\RoleService;
+use App\Workflows\AbsenceState;
 use Illuminate\Auth\Access\HandlesAuthorization;
 
 /**
@@ -130,6 +131,34 @@ class AbsencePolicy
     public function forceDelete(User $user, Absence $absence)
     {
         return $this->delete($user, $absence);
+    }
+
+    /**
+     * Prüft die Berechtigung für einen konkreten Workflow-Übergang einer Abwesenheit.
+     */
+    public function transition(User $user, Absence $absence, AbsenceState $target): bool
+    {
+        if ($user->hasRole(RoleService::ROLE_SUPER_ADMIN)) {
+            return true;
+        }
+        if ($this->selfAdminister($user, $absence)
+            && in_array($target, [AbsenceState::SELF_ADMINISTERED, AbsenceState::SELF_ADMINISTERED_AND_APPROVED], true)) {
+            return true;
+        }
+        $absenceUser = $absence->user;
+        if ($absenceUser === null) {
+            return false;
+        }
+        $isAdmin = $absenceUser->vacationAdmins->pluck('id')->contains($user->id);
+        $isApprover = $absenceUser->vacationApprovers->pluck('id')->contains($user->id);
+        $current = AbsenceState::fromLegacy($absence->workflow_status) ?? AbsenceState::NEW;
+
+        return match ($target) {
+            AbsenceState::CHECKED => $isAdmin || $isApprover,
+            AbsenceState::APPROVED => $isApprover && $current !== AbsenceState::NEW,
+            AbsenceState::NEW => $isAdmin || $isApprover,
+            AbsenceState::SELF_ADMINISTERED, AbsenceState::SELF_ADMINISTERED_AND_APPROVED => false,
+        };
     }
 
     /**

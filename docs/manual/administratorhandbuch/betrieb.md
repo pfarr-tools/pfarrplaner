@@ -39,7 +39,11 @@ defekt, bleiben geplante Aufgaben liegen. Der Docker-Scheduler führt die
 Anwendungsaufgaben selbstständig aus: YouTube-Streams werden alle zehn Minuten
 aktualisiert und stündlich bereinigt; Query-Logs werden um 03:00 Uhr geleert,
 der Liturgiekalender um 05:01 Uhr aktualisiert und abgelaufene Anmeldungen um
-05:10 Uhr gelöscht.
+05:10 Uhr gelöscht. Außerdem bereinigt `documents:prune` abgelaufene
+Dokumentartefakte und `history:prune` die fachliche Historie gemäß
+`DOMAIN_HISTORY_RETENTION_DAYS` (Standard 90 Tage). Abgeschlossene
+Opferabrechnungen können bis `OFFERING_SETTLEMENT_CORRECTION_DEADLINE_DAYS`
+(Standard 365 Tage) über eine dokumentierte Revision korrigiert werden.
 
 ### YouTube-Integration prüfen
 

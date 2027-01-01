@@ -14,9 +14,11 @@
 namespace App\Workflows;
 
 use App\Audit\DomainHistoryService;
+use App\Events\AbsenceUpdated;
 use App\Models\Leave\Absence;
 use App\Models\People\User;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use InvalidArgumentException;
 
 /**
@@ -30,7 +32,7 @@ class AbsenceTransitionService
     public function __construct(private readonly DomainHistoryService $history) {}
 
     /**
-     * Setzt einen neuen Zustand und protokolliert die Transition einmalig.
+     * Setzt einen neuen Zustand, autorisiert ihn und protokolliert die Transition einmalig.
      */
     public function transition(
         Absence $absence,
@@ -44,6 +46,7 @@ class AbsenceTransitionService
                 'Statusübergang von '.$current->label().' zu '.$target->label().' ist nicht zulässig.'
             );
         }
+        Gate::forUser($actor)->authorize('transition', [$absence, $target]);
         if ($current === $target) {
             return $absence;
         }
@@ -62,7 +65,15 @@ class AbsenceTransitionService
             } elseif ($target === AbsenceState::APPROVED) {
                 $attributes['approver_id'] = $actor->id;
                 $attributes['approved_at'] = now();
-            } elseif ($target === AbsenceState::NEW) {
+            } elseif ($target === AbsenceState::SELF_ADMINISTERED) {
+                $attributes['admin_id'] = null;
+                $attributes['approver_id'] = null;
+                $attributes['checked_at'] = null;
+                $attributes['approved_at'] = null;
+            } elseif ($target === AbsenceState::SELF_ADMINISTERED_AND_APPROVED) {
+                $attributes['approver_id'] = $actor->id;
+                $attributes['approved_at'] = now();
+            } else {
                 $attributes['admin_id'] = null;
                 $attributes['approver_id'] = null;
                 $attributes['checked_at'] = null;
@@ -88,6 +99,9 @@ class AbsenceTransitionService
             $absence->suppressWorkflowHistory(false);
         }
 
-        return $absence->refresh();
+        $absence->refresh();
+        event(new AbsenceUpdated($absence));
+
+        return $absence;
     }
 }

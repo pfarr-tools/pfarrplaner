@@ -31,15 +31,12 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use App\Mail\Absence\AbsenceApproved;
-use App\Mail\Absence\AbsenceChecked;
 use App\Models\Leave\Absence;
 use App\Models\People\User;
 use App\Workflows\AbsenceState;
 use App\Workflows\AbsenceTransitionService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Mail;
 use OpenApi\Attributes as OA;
 
 /**
@@ -83,13 +80,9 @@ class AbsenceController extends Controller
     {
         $user = Auth::user();
         abort_unless($user instanceof User, 401);
-        $absence = $this->transitions->transition($absence, AbsenceState::CHECKED, $user);
-        $absence->refresh();
-        $absenceUser = $absence->user;
-        abort_unless($absenceUser !== null, 404);
-        Mail::to($absenceUser->vacationApprovers)->queue(new AbsenceChecked($absence));
+        $this->transitions->transition($absence, AbsenceState::CHECKED, $user);
 
-        return response()->json($absence);
+        return response()->json($absence->refresh());
     }
 
     /**
@@ -114,22 +107,9 @@ class AbsenceController extends Controller
     {
         $user = Auth::user();
         abort_unless($user instanceof User, 401);
-        $absence = $this->transitions->transition($absence, AbsenceState::APPROVED, $user);
-        $absence->refresh();
-        $absenceUser = $absence->user;
-        abort_unless($absenceUser !== null, 404);
-        Mail::to(
-            collect([$absenceUser])
-                ->merge($absenceUser->vacationAdmins)
-                ->merge($absenceUser->vacationApprovers)
-                ->reject(function (User $user) {
-                    // filter out users without email address
-                    return empty($user->email);
-                })
-        )
-            ->queue(new AbsenceApproved($absence));
+        $this->transitions->transition($absence, AbsenceState::APPROVED, $user);
 
-        return response()->json($absence);
+        return response()->json($absence->refresh());
     }
 
     /**

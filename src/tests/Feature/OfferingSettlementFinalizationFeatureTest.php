@@ -13,14 +13,17 @@
 
 namespace Tests\Feature;
 
+use App\Audit\DomainHistoryService;
 use App\Mail\OfferingCertificateMail;
 use App\Models\DocumentArtifact;
 use App\Models\OfferingSettlement;
+use App\Models\OfferingSettlementCorrection;
 use App\Models\People\User;
 use App\Models\Places\City;
 use App\Models\Service;
 use App\Services\DocumentArtifactService;
 use App\Services\OfferingSettlementFinalizer;
+use App\Services\OfferingSettlementRevisionService;
 use App\Services\RoleService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
@@ -89,6 +92,9 @@ class OfferingSettlementFinalizationFeatureTest extends TestCase
         $this->assertSame($settlement->pdf_hash, $artifact->checksum);
         $this->assertSame('archived-pdf', $artifacts->read($artifact));
         $this->assertSame($settlement->id, $artifact->snapshot['settlement_id'] ?? null);
+        $history = app(DomainHistoryService::class)->forSubject('offering_settlement', $settlement->id);
+        $this->assertCount(1, $history);
+        $this->assertSame('Abgeschlossen', $history->first()?->new_state);
 
         Storage::put($artifact->path, 'Manipuliert');
         $this->assertFalse($artifacts->verify($artifact));
@@ -158,6 +164,44 @@ class OfferingSettlementFinalizationFeatureTest extends TestCase
         ]);
         $this->assertSame('', $service->refresh()->offering_amount);
         $this->assertNull($service->offering_denominations);
+        $history = app(DomainHistoryService::class)->forSubject('offering_settlement', $settlement->id);
+        $entry = $history->last();
+        $this->assertNotNull($entry);
+        $this->assertSame('correction_reopened', $entry->decision);
+        $this->assertSame('Korrektur', $entry->new_state);
+    }
+
+    /**
+     * Korrekturen sind nach Ablauf der konfigurierten Frist gesperrt.
+     */
+    public function test_expired_correction_deadline_blocks_revision(): void
+    {
+        Storage::fake();
+        config(['workflows.offering_settlement.correction_deadline_days' => 1]);
+        $city = City::factory()->create();
+        $service = Service::factory()->create([
+            'city_id' => $city->id,
+            'offering_amount' => '12.50',
+            'offerings_counter1' => 'Anna',
+            'offerings_counter2' => '',
+        ]);
+        $finalizer = new OfferingSettlementFinalizer(
+            app('App\\Services\\OfferingSignatureService'),
+            static fn (): string => 'archived-pdf',
+        );
+        $settlement = $finalizer->finalize($service, [['name' => 'Anna', 'image' => self::PNG]]);
+        $settlement->update(['finalized_at' => now()->subDays(2)]);
+        $user = User::factory()->create();
+        $user->assignRole(RoleService::ROLE_SUPER_ADMIN);
+
+        try {
+            app(OfferingSettlementRevisionService::class)->create($service->refresh(), 'Korrektur zu spät', $user);
+            $this->fail('Abgelaufene Korrekturfrist wurde nicht durchgesetzt.');
+        } catch (LogicException) {
+            $this->assertCount(0, OfferingSettlementCorrection::query()->get());
+            $this->assertSame('12.50', $service->refresh()->offering_amount);
+            $this->assertSame('finalized', $settlement->fresh()?->status);
+        }
     }
 
     /**

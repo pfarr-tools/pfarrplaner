@@ -13,10 +13,12 @@
 
 namespace App\Services;
 
+use App\Audit\DomainHistoryService;
 use App\Models\OfferingSettlement;
 use App\Models\OfferingSettlementCorrection;
 use App\Models\People\User;
 use App\Models\Service;
+use App\Workflows\OfferingSettlementGuard;
 use App\Workflows\OfferingSettlementState;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -27,6 +29,14 @@ use LogicException;
  */
 class OfferingSettlementRevisionService
 {
+    /**
+     * Erzeugt den Revisionsdienst mit Abschlussprüfung und fachlicher Historie.
+     */
+    public function __construct(
+        private readonly OfferingSettlementGuard $guard,
+        private readonly DomainHistoryService $history,
+    ) {}
+
     /**
      * Reset mutable offering fields after recording an authorized correction.
      *
@@ -46,14 +56,30 @@ class OfferingSettlementRevisionService
             ->where('status', OfferingSettlementState::FINALIZED->value)
             ->latest('revision')
             ->firstOrFail();
+        Gate::forUser($user)->authorize('correct', $previous);
+        $this->guard->assertCorrectionAllowed($previous);
 
         return DB::transaction(function () use ($service, $reason, $user, $previous): Service {
-            OfferingSettlementCorrection::query()->create([
+            $correction = OfferingSettlementCorrection::query()->create([
                 'service_id' => $service->id,
                 'previous_settlement_id' => $previous->id,
                 'user_id' => $user->id,
                 'reason' => trim($reason),
             ]);
+            $this->history->record(
+                'offering_settlement',
+                (string) $previous->id,
+                $user,
+                'correction_reopened',
+                OfferingSettlementState::FINALIZED->label(),
+                'Korrektur',
+                trim($reason),
+                [
+                    'service_id' => $service->id,
+                    'revision' => $previous->revision,
+                    'correction_id' => $correction->getKey(),
+                ],
+            );
 
             Service::withoutEvents(static function () use ($service): void {
                 $service->update([

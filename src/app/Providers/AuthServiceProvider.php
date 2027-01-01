@@ -39,12 +39,14 @@ use App\Models\Calendar\CalendarDefinition;
 use App\Models\Calendar\External\CalendarConnection;
 use App\Models\Comment;
 use App\Models\DocumentArtifact;
+use App\Models\DomainHistoryEntry;
 use App\Models\Leave\Absence;
 use App\Models\Leave\Replacement;
 use App\Models\Liturgy\Psalm;
 use App\Models\Liturgy\Song;
 use App\Models\Liturgy\Songbook;
 use App\Models\Location;
+use App\Models\OfferingSettlement;
 use App\Models\Parish;
 use App\Models\People\Team;
 use App\Models\People\User;
@@ -67,8 +69,10 @@ use App\Policies\CalendarDefinitionPolicy;
 use App\Policies\CityPolicy;
 use App\Policies\CommentPolicy;
 use App\Policies\DocumentArtifactPolicy;
+use App\Policies\DomainHistoryPolicy;
 use App\Policies\FuneralPolicy;
 use App\Policies\LocationPolicy;
+use App\Policies\OfferingSettlementPolicy;
 use App\Policies\ParishPolicy;
 use App\Policies\PsalmPolicy;
 use App\Policies\ReplacementPolicy;
@@ -126,6 +130,8 @@ class AuthServiceProvider extends ServiceProvider
         AdConfig::class => AdConfigPolicy::class,
         Attachment::class => AttachmentPolicy::class,
         DocumentArtifact::class => DocumentArtifactPolicy::class,
+        DomainHistoryEntry::class => DomainHistoryPolicy::class,
+        OfferingSettlement::class => OfferingSettlementPolicy::class,
         Baptism::class => BaptismPolicy::class,
         Comment::class => CommentPolicy::class,
         Funeral::class => FuneralPolicy::class,
