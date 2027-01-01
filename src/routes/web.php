@@ -94,24 +94,6 @@ if (! function_exists('throwTestGlitchTipError')) {
     }
 }
 
-if (! function_exists('routeNames')) {
-    /**
-     * Erzeugt die Standard-Routennamen für ein Modell.
-     *
-     * @param  string  $model  Modellname als Routenpräfix
-     * @return array<string, string> Routennamen, indiziert nach HTTP-Verb
-     */
-    function routeNames(string $model): array
-    {
-        $routes = [];
-        foreach (['index', 'create', 'store', 'show', 'edit', 'update', 'destroy'] as $verb) {
-            $routes[$verb] = "{$model}.{$verb}";
-        }
-
-        return $routes;
-    }
-}
-
 // register model routes from the explicit module registry
 app(ModuleRegistry::class)->registerWebRoutes();
 

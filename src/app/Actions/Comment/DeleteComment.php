@@ -37,6 +37,9 @@ use App\Models\Comment;
 use App\Models\People\User;
 use Illuminate\Support\Facades\Gate;
 
+/**
+ * Löscht einen Kommentar nach Prüfung der Löschberechtigung.
+ */
 class DeleteComment extends AbstractDeleteAction implements DeletesComments
 {
     use ResolvesCommentOwnership;

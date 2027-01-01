@@ -31,6 +31,7 @@
 namespace App\Actions\AdConfig;
 
 use App\Actions\AbstractCreateAction;
+use App\Architecture\ModuleRegistry;
 use App\Contracts\AdConfig\CreatesAdConfigs;
 use App\Events\Models\AdConfig\CreatedAdConfig;
 use App\Models\Ads\AdConfig;
@@ -57,7 +58,7 @@ class CreateAdConfig extends AbstractCreateAction implements CreatesAdConfigs
         Gate::forUser($user)->authorize('create', [AdConfig::class, $service]);
         $input['service_id'] = $service->id;
         /** @var array<string, mixed> $input Validierte Eingabedaten. */
-        $input = Validator::make($input, AdConfig::$validationRules)->validateWithBag('createAdConfig');
+        $input = Validator::make($input, app(ModuleRegistry::class)->validationRulesFor(AdConfig::class))->validateWithBag('createAdConfig');
         $adConfig = AdConfig::create($input);
         CreatedAdConfig::dispatch($user, $adConfig);
 

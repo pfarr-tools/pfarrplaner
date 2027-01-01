@@ -14,6 +14,7 @@
 namespace App\Actions\SeatingSection;
 
 use App\Actions\AbstractCreateAction;
+use App\Architecture\ModuleRegistry;
 use App\Contracts\SeatingSection\CreatesSeatingSections;
 use App\Events\Models\SeatingSection\CreatedSeatingSection;
 use App\Models\Location;
@@ -22,6 +23,9 @@ use App\Models\Seating\SeatingSection;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
 
+/**
+ * Legt einen Sitzbereich nach Prüfung des Ortszugriffs an.
+ */
 class CreateSeatingSection extends AbstractCreateAction implements CreatesSeatingSections
 {
     /**
@@ -31,7 +35,7 @@ class CreateSeatingSection extends AbstractCreateAction implements CreatesSeatin
     {
         Gate::forUser($user)->authorize('create', SeatingSection::class);
         /** @var array{location_id: int|string, ...} $input */
-        $input = Validator::make($input, SeatingSection::$validationRules)->validateWithBag('createSeatingSection');
+        $input = Validator::make($input, app(ModuleRegistry::class)->validationRulesFor(SeatingSection::class))->validateWithBag('createSeatingSection');
 
         $location = Location::findOrFail((int) $input['location_id']);
         Gate::forUser($user)->authorize('update', $location);

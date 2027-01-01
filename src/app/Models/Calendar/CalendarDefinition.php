@@ -13,9 +13,12 @@
 
 namespace App\Models\Calendar;
 
-use App\Models\AbstractModel;
 use App\Models\People\User;
+use App\Traits\HasAttributeLabels;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Factories\Factory;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Str;
 
@@ -36,8 +39,15 @@ use Illuminate\Support\Str;
  * @property string $visibility
  * @property array<string, mixed> $filters
  */
-class CalendarDefinition extends AbstractModel
+class CalendarDefinition extends Model
 {
+    use HasAttributeLabels;
+
+    /** @use HasFactory<Factory<static>> */
+    use HasFactory;
+
+    protected $appends = ['label'];
+
     /** @var list<string> */
     protected $fillable = [
         'uuid',

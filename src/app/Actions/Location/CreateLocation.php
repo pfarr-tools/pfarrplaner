@@ -31,6 +31,7 @@
 namespace App\Actions\Location;
 
 use App\Actions\AbstractCreateAction;
+use App\Architecture\ModuleRegistry;
 use App\Contracts\Location\CreatesLocations;
 use App\Events\Models\Location\CreatedLocation;
 use App\Models\Location;
@@ -62,7 +63,7 @@ class CreateLocation extends AbstractCreateAction implements CreatesLocations
     public function create(User $user, array $input)
     {
         /** @var array{city_id: int|string, ...} $input */
-        $input = Validator::make($input, Location::$validationRules)->validateWithBag('createLocation');
+        $input = Validator::make($input, app(ModuleRegistry::class)->validationRulesFor(Location::class))->validateWithBag('createLocation');
         $city = City::findOrFail((int) $input['city_id']);
         Gate::forUser($user)->authorize('create', [Location::class, $city]);
         $location = Location::create($input);

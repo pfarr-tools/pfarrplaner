@@ -31,6 +31,7 @@
 namespace App\Actions\ServiceGroup;
 
 use App\Actions\AbstractUpdateAction;
+use App\Architecture\ModuleRegistry;
 use App\Contracts\ServiceGroup\UpdatesServiceGroups;
 use App\Events\Models\ServiceGroup\UpdatedServiceGroup;
 use App\Models\People\User;
@@ -54,7 +55,7 @@ class UpdateServiceGroup extends AbstractUpdateAction implements UpdatesServiceG
     {
         Gate::forUser($user)->authorize('update', $serviceGroup);
         /** @var array<string, mixed> $input */
-        $input = Validator::make($input, ServiceGroup::$validationRules)->validateWithBag('updateServiceGroup');
+        $input = Validator::make($input, app(ModuleRegistry::class)->validationRulesFor(ServiceGroup::class))->validateWithBag('updateServiceGroup');
         $serviceGroup->update($input);
         UpdatedServiceGroup::dispatch($user, $serviceGroup);
 

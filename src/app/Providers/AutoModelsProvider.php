@@ -6,7 +6,7 @@ use App\Architecture\ModuleRegistry;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * Registriert die explizit in `config/modules.php` deklarierten Modulverträge.
+ * Registriert die explizit in `config/model_modules.php` deklarierten Modulverträge.
  *
  * Die frühere Laufzeitsuche im Dateisystem ist entfernt; neue Modelle werden
  * bewusst in der Modulregistrierung ergänzt.

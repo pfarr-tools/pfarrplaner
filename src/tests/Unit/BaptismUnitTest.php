@@ -16,14 +16,15 @@ namespace Tests\Unit;
 use App\Actions\Baptism\CreateBaptism;
 use App\Actions\Baptism\DeleteBaptism;
 use App\Actions\Baptism\UpdateBaptism;
+use App\Architecture\ModuleRegistry;
 use App\Events\Models\Baptism\CreatedBaptism;
 use App\Events\Models\Baptism\DeletedBaptism;
 use App\Events\Models\Baptism\UpdatedBaptism;
 use App\Http\Controllers\AbstractCRUDController;
-use App\Models\AbstractModel;
 use App\Models\People\User;
 use App\Models\Rites\Baptism;
 use App\Services\RoleService;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\Event;
 use Tests\TestCase;
@@ -43,23 +44,23 @@ class BaptismUnitTest extends TestCase
         $this->assertNotNull($baptism->service_id);
     }
 
-    public function test_baptism_extends_abstract_model(): void
+    public function test_baptism_extends_eloquent_model(): void
     {
         $parents = class_parents(Baptism::class);
         $this->assertIsArray($parents);
-        $this->assertContains(AbstractModel::class, $parents);
+        $this->assertContains(Model::class, $parents);
     }
 
     public function test_baptism_controller_class_exists(): void
     {
-        $this->assertTrue(is_subclass_of(Baptism::controllerClass(), AbstractCRUDController::class));
+        $this->assertTrue(is_subclass_of((string) app(ModuleRegistry::class)->definitionFor(Baptism::class)->webController, AbstractCRUDController::class));
     }
 
     public function test_baptism_contracts_resolve(): void
     {
-        $this->assertInstanceOf(CreateBaptism::class, app(Baptism::getContractName('create')));
-        $this->assertInstanceOf(UpdateBaptism::class, app(Baptism::getContractName('update')));
-        $this->assertInstanceOf(DeleteBaptism::class, app(Baptism::getContractName('delete')));
+        $this->assertInstanceOf(CreateBaptism::class, app(app(ModuleRegistry::class)->requireContractFor(Baptism::class, 'create')));
+        $this->assertInstanceOf(UpdateBaptism::class, app(app(ModuleRegistry::class)->requireContractFor(Baptism::class, 'update')));
+        $this->assertInstanceOf(DeleteBaptism::class, app(app(ModuleRegistry::class)->requireContractFor(Baptism::class, 'delete')));
     }
 
     public function test_baptism_can_be_created_via_action(): void
@@ -69,7 +70,7 @@ class BaptismUnitTest extends TestCase
         $user->assignRole(RoleService::ROLE_SUPER_ADMIN);
 
         /** @var CreateBaptism $createAction */
-        $createAction = app(Baptism::getContractName('create'));
+        $createAction = app(app(ModuleRegistry::class)->requireContractFor(Baptism::class, 'create'));
         $baptism = $createAction->create($user, []);
 
         $this->assertInstanceOf(Baptism::class, $baptism);
@@ -84,7 +85,7 @@ class BaptismUnitTest extends TestCase
         $baptism = Baptism::factory()->create();
 
         /** @var UpdateBaptism $updateAction */
-        $updateAction = app(Baptism::getContractName('update'));
+        $updateAction = app(app(ModuleRegistry::class)->requireContractFor(Baptism::class, 'update'));
         $updated = $updateAction->update($user, $baptism, [
             'candidate_name' => 'Neuer Name',
             'city_id' => $baptism->city_id,
@@ -103,7 +104,7 @@ class BaptismUnitTest extends TestCase
         $baptism = Baptism::factory()->create();
 
         /** @var DeleteBaptism $deleteAction */
-        $deleteAction = app(Baptism::getContractName('delete'));
+        $deleteAction = app(app(ModuleRegistry::class)->requireContractFor(Baptism::class, 'delete'));
         $result = $deleteAction->delete($user, $baptism);
 
         $this->assertTrue($result);

@@ -2,19 +2,26 @@
 
 namespace App\Models\People;
 
-use App\Models\AbstractModel;
+use App\Traits\HasAttributeLabels;
+use App\Traits\HasNameLabel;
+use Illuminate\Database\Eloquent\Factories\Factory;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /** Persist a secret-free record of a Super-Admin two-factor recovery. */
-class TwoFactorRecoveryAudit extends AbstractModel
+class TwoFactorRecoveryAudit extends Model
 {
-    /** Keep this internal audit model out of generated web and API CRUD routes. */
-    public static array $exceptRoutes = [
-        'web' => ['index', 'create', 'show', 'edit', 'store', 'update', 'destroy'],
-        'api' => ['index', 'show', 'store', 'update', 'destroy'],
-    ];
+    use HasAttributeLabels;
+
+    /** @use HasFactory<Factory<static>> */
+    use HasFactory;
+
+    use HasNameLabel;
 
     /** Attributes accepted for creating an audit event. */
+    protected $appends = ['label'];
+
     protected $fillable = [
         'actor_user_id',
         'target_user_id',

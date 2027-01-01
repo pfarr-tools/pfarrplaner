@@ -31,6 +31,7 @@
 namespace App\Actions\StreetRange;
 
 use App\Actions\AbstractUpdateAction;
+use App\Architecture\ModuleRegistry;
 use App\Contracts\StreetRange\UpdatesStreetRanges;
 use App\Events\Models\StreetRange\UpdatedStreetRange;
 use App\Models\People\User;
@@ -55,7 +56,7 @@ class UpdateStreetRange extends AbstractUpdateAction implements UpdatesStreetRan
         Gate::forUser($user)->authorize('update', $streetRange);
         $input['parish_id'] = $streetRange->parish_id;
         /** @var array<string, mixed> $input */
-        $input = Validator::make($input, StreetRange::$validationRules)->validateWithBag('updateStreetRange');
+        $input = Validator::make($input, app(ModuleRegistry::class)->validationRulesFor(StreetRange::class))->validateWithBag('updateStreetRange');
         $streetRange->update($input);
         UpdatedStreetRange::dispatch($user, $streetRange);
 

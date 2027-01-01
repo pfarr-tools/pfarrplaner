@@ -37,6 +37,9 @@ use App\Models\Liturgy\Song;
 use App\Models\People\User;
 use Illuminate\Support\Facades\Gate;
 
+/**
+ * Löscht ein Lied nach Autorisierung und löst DeletedSong aus.
+ */
 class DeleteSong extends AbstractDeleteAction implements DeletesSongs
 {
     /**

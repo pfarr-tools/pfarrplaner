@@ -30,6 +30,7 @@
 
 namespace App\Models;
 
+use App\Traits\HasAttributeLabels;
 use Database\Factories\AttachmentFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -41,27 +42,12 @@ use Illuminate\Support\Facades\Storage;
 /**
  * Class Attachment
  */
-class Attachment extends AbstractModel
+class Attachment extends Model
 {
+    use HasAttributeLabels;
+
     /** @use HasFactory<AttachmentFactory> */
     use HasFactory;
-
-    protected static string $prefix = 'attachment';
-
-    protected static string $prefixPlural = 'attachments';
-
-    protected static string $path = '';
-
-    public static array $exceptRoutes = [
-        'web' => ['index', 'create', 'show', 'edit', 'store', 'update', 'destroy'],
-        'api' => ['index', 'create', 'show', 'edit', 'store', 'update', 'destroy'],
-    ];
-
-    protected static $routes = [
-        'web' => [
-            'update' => [['POST', 'PATCH'], '###/{modelId}'],
-        ],
-    ];
 
     /**
      * @var list<string>

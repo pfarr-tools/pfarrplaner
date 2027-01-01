@@ -31,6 +31,7 @@
 namespace App\Actions\AdChannel;
 
 use App\Actions\AbstractCreateAction;
+use App\Architecture\ModuleRegistry;
 use App\Contracts\AdChannel\CreatesAdChannels;
 use App\Events\Models\AdChannel\CreatedAdChannel;
 use App\Models\Ads\AdChannel;
@@ -62,7 +63,7 @@ class CreateAdChannel extends AbstractCreateAction implements CreatesAdChannels
     public function create(User $user, array $input)
     {
         /** @var array{city_id: int|string, name: string} $input */
-        $input = Validator::make($input, AdChannel::$validationRules)->validateWithBag('createTag');
+        $input = Validator::make($input, app(ModuleRegistry::class)->validationRulesFor(AdChannel::class))->validateWithBag('createTag');
         $city = City::findOrFail((int) $input['city_id']);
         Gate::forUser($user)->authorize('create', [AdChannel::class, $city]);
         $input['slug'] = Str::slug($input['name']);

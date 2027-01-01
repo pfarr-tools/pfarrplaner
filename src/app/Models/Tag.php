@@ -30,39 +30,31 @@
 
 namespace App\Models;
 
+use App\Traits\HasAttributeLabels;
+use App\Traits\HasNameLabel;
 use Database\Factories\TagFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 /**
  * Class Tag
  */
-class Tag extends AbstractModel
+class Tag extends Model
 {
+    use HasAttributeLabels;
+
     /** @use HasFactory<TagFactory> */
     use HasFactory;
+
+    use HasNameLabel;
 
     /**
      * @var list<string>
      */
+    protected $appends = ['label'];
+
     protected $fillable = ['code', 'name'];
-
-    protected static string $prefix = 'kennzeichnung';
-
-    protected static string $prefixPlural = 'kennzeichnungen';
-
-    public static array $exceptRoutes = ['web' => ['show'], 'api' => ['show']];
-
-    public static array $validationRules = [
-        'name' => 'required|max:255',
-        'code' => 'nullable|max:255',
-    ];
-
-    public static $adminIcon = 'mdi mdi-tag';
-
-    public static $adminGroup = 'Veranstaltungen';
-
-    public static $adminTitle = 'Tags';
 
     /**
      * @return BelongsToMany<Service, $this>

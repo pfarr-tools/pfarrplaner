@@ -38,6 +38,9 @@ use App\Models\Places\City;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\Gate;
 
+/**
+ * Löscht eine Kirchengemeinde nach Autorisierung und löst DeletedCity aus.
+ */
 class DeleteCity extends AbstractDeleteAction implements DeletesCities
 {
     /**

@@ -31,11 +31,12 @@
 namespace App\Models\Seating;
 
 use App\Casts\EncryptedAttribute;
-use App\Models\AbstractModel;
 use App\Models\Service;
+use App\Traits\HasAttributeLabels;
 use Database\Factories\Seating\BookingFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
@@ -45,48 +46,16 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * gewünschte Platzzahl sowie Angaben zu festen Plätzen und Sitzplatz-
  * überschreibungen. Es gehört zur Fachdomäne der Sitzplatzverwaltung.
  */
-class Booking extends AbstractModel
+class Booking extends Model
 {
+    use HasAttributeLabels;
+
     /** @use HasFactory<BookingFactory> */
     use HasFactory;
 
-    protected static string $path = '';
-
-    protected static string $prefix = 'booking';
-
-    protected static string $prefixPlural = 'bookings';
-
-    public static array $exceptRoutes = [
-        'web' => ['index', 'create', 'show', 'store', 'edit', 'update', 'destroy'],
-        'api' => ['index', 'show', 'store', 'update', 'destroy'],
-    ];
-
-    protected static $routes = [
-        'web' => [
-            'store' => [['POST'], 'anmeldung'],
-            'edit' => [['GET', 'HEAD'], 'anmeldung/{modelId}'],
-            'update' => [['PATCH', 'PUT'], 'anmeldung/{modelId}'],
-            'destroy' => [['DELETE'], 'anmeldung/{modelId}'],
-        ],
-        'api' => [
-            'destroy' => [['DELETE'], 'booking/{modelId}'],
-        ],
-    ];
-
-    public static array $validationRules = [
-        'service_id' => 'required|int|exists:services,id',
-        'code' => 'nullable|string',
-        'name' => 'required|string',
-        'first_name' => 'nullable|string',
-        'contact' => 'required|string',
-        'number' => ['required', 'int', 'min:1'],
-        'fixed_seat' => ['nullable', 'string'],
-        'override_seats' => 'nullable|int',
-        'override_split' => 'nullable|string',
-        'email' => 'nullable|email',
-    ];
-
     protected $guarded = [];
+
+    protected $appends = ['label'];
 
     protected $fillable = [
         'service_id',
@@ -135,39 +104,6 @@ class Booking extends AbstractModel
         $firstName = is_scalar($this->first_name) ? (string) $this->first_name : '';
 
         return trim($name.($firstName !== '' ? ', '.$firstName : ''));
-    }
-
-    /**
-     * Liefert die Standardwerte für eine neue Anmeldung.
-     *
-     * @return array<string, mixed> Leere Kontaktfelder und die Standard-Platzzahl.
-     */
-    public function fillDefaults(): array
-    {
-        return [
-            'name' => '',
-            'first_name' => '',
-            'contact' => '',
-            'email' => '',
-            'number' => 1,
-            'fixed_seat' => '',
-            'override_seats' => '',
-            'override_split' => '',
-        ];
-    }
-
-    /**
-     * Bestimmt die Inertia-Komponente für den Anmeldeeditor.
-     *
-     * @param  string  $page  Gewünschte Seite des Modell-Editors.
-     * @return string Pfad der Inertia-Komponente.
-     */
-    public static function getVuePath(string $page)
-    {
-        return match ($page) {
-            'editor' => 'Service/Registrations/BookingEditor',
-            default => parent::getVuePath($page),
-        };
     }
 
     /**

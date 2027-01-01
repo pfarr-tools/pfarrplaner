@@ -30,9 +30,11 @@
 
 namespace App\Models\Liturgy;
 
-use App\Models\AbstractModel;
+use App\Traits\HasAttributeLabels;
+use App\Traits\HasNameLabel;
 use Database\Factories\Liturgy\SongbookFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\Pivot;
 
@@ -41,46 +43,18 @@ use Illuminate\Database\Eloquent\Relations\Pivot;
  *
  * @property-read Pivot&object{songbook_id: int, reference: string, code: string, color: string} $pivot Pivot data of a song-songbook relation.
  */
-class Songbook extends AbstractModel
+class Songbook extends Model
 {
+    use HasAttributeLabels;
+
     /** @use HasFactory<SongbookFactory> */
     use HasFactory;
 
-    protected static string $prefix = 'liederbuch';
+    use HasNameLabel;
 
-    protected static string $prefixPlural = 'liederbuecher';
-
-    public static array $exceptRoutes = [
-        'web' => ['show'],
-        'api' => ['show', 'update', 'destroy'],
-    ];
-
-    public static array $validationRules = [
-        'name' => 'required|string',
-        'code' => 'required|string',
-        'isbn' => 'nullable|string',
-        'description' => 'nullable|string',
-        'image' => 'nullable|string',
-    ];
-
-    public static $adminTitle = 'Liederbücher';
-
-    public static $adminIcon = 'mdi mdi-book-music-outline';
-
-    public static $adminGroup = 'Liturgie';
+    protected $appends = ['label'];
 
     protected $fillable = ['name', 'code', 'description', 'isbn', 'image'];
-
-    /**
-     * @return string
-     */
-    public static function getVuePath(string $page)
-    {
-        return match ($page) {
-            'editor' => 'Admin/Songbook/SongbookEditor',
-            default => parent::getVuePath($page),
-        };
-    }
 
     /**
      * @return BelongsToMany<Song, $this, Pivot>

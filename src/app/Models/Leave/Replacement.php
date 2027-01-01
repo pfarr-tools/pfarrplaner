@@ -30,14 +30,16 @@
 
 namespace App\Models\Leave;
 
-use App\Models\AbstractModel;
 use App\Models\People\User;
 use App\Tools\StringTool;
+use App\Traits\HasAttributeLabels;
+use App\Traits\HasNameLabel;
 use App\Traits\TracksDeletedByTrait;
 use Carbon\Carbon;
 use Database\Factories\Leave\ReplacementFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -46,37 +48,24 @@ use Illuminate\Support\Collection;
 /**
  * Class Replacement
  */
-class Replacement extends AbstractModel
+class Replacement extends Model
 {
+    use HasAttributeLabels;
+
     /** @use HasFactory<ReplacementFactory> */
     use HasFactory;
 
+    use HasNameLabel;
     use SoftDeletes;
     use TracksDeletedByTrait;
-
-    protected static string $prefix = 'replacement';
-
-    protected static string $prefixPlural = 'replacements';
-
-    protected static string $path = '';
-
-    public static array $exceptRoutes = [
-        'web' => ['index', 'create', 'show', 'edit', 'store', 'update', 'destroy'],
-        'api' => ['index', 'create', 'show', 'edit', 'store', 'update', 'destroy'],
-    ];
-
-    public static array $validationRules = [
-        'absence_id' => 'required|integer|exists:absences,id',
-        'from' => 'required|date',
-        'to' => 'required|date|after_or_equal:from',
-        'pool_id' => 'nullable|integer|exists:pools,id',
-    ];
 
     /**
      * Massiv zuweisbare Felder der Vertretung.
      *
      * @var list<string>
      */
+    protected $appends = ['label'];
+
     protected $fillable = ['absence_id', 'from', 'to', 'pool_id'];
 
     /**

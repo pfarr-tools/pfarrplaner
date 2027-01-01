@@ -18,9 +18,9 @@ use App\Models\Places\City;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
-use Tests\AbstractModelUnitTest;
+use Tests\AbstractCrudUnitTest;
 
-class TeamUnitTest extends AbstractModelUnitTest
+class TeamUnitTest extends AbstractCrudUnitTest
 {
     /** @var class-string<Team> Model class exercised by this test. */
     protected $modelClass = Team::class;

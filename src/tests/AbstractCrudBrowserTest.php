@@ -30,7 +30,7 @@
 
 namespace Tests;
 
-use App\Models\AbstractModel as BaseAbstractModel;
+use App\Architecture\ModuleRegistry;
 use App\Models\Ads\AdConfig;
 use App\Models\Attachment;
 use App\Models\AttachmentUploadSession;
@@ -49,12 +49,14 @@ use App\Models\Seating\SeatingSection;
 use App\Models\ServiceGroup;
 use App\Services\RoleService;
 use Database\Seeders\RoleSeeder;
+use Illuminate\Database\Eloquent\Factories\Factory;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Seeder;
 use Illuminate\Foundation\Testing\DatabaseTruncation;
 use Illuminate\Support\Str;
 use Laravel\Dusk\Browser;
 
-abstract class AbstractModelBrowserTest extends DuskTestCase
+abstract class AbstractCrudBrowserTest extends DuskTestCase
 {
     use DatabaseTruncation;
 
@@ -75,7 +77,7 @@ abstract class AbstractModelBrowserTest extends DuskTestCase
     /**
      * Zu testende Modellklasse, sofern eine konkrete Browser-Testklasse sie festlegt.
      *
-     * @var class-string<BaseAbstractModel>|null
+     * @var class-string<Model>|null
      */
     protected $modelClass = null;
 
@@ -133,10 +135,8 @@ abstract class AbstractModelBrowserTest extends DuskTestCase
         if ($this->skipTestIfNoAdminModule()) {
             return;
         }
-        auth()->login($this->testUser);
-        /** @var array{text: string, group: string, icon: string, url: string, active: bool, inertia: true} $config */
-        $config = ($this->modelClass)::getAdminModuleConfig();
-        auth()->logout();
+        $config = app(ModuleRegistry::class)->adminFor($this->modelClass);
+        self::assertNotNull($config);
 
         $this->browse(function (Browser $browser) {
             $browser->loginAs($this->testUser, 'web')
@@ -151,7 +151,7 @@ abstract class AbstractModelBrowserTest extends DuskTestCase
             $browser->loginAs($this->testUser, 'web')
                 ->visit(route('admin.index'))
                 ->waitFor('#app', 10)
-                ->assertSee($config['text']);
+                ->assertSee($config['title']);
         });
     }
 
@@ -172,7 +172,7 @@ abstract class AbstractModelBrowserTest extends DuskTestCase
         $existing = $this->createBrowserModel($modelClass);
         $this->assertTrue($this->testUser->can('update', $existing));
         $this->browse(function (Browser $browser) use ($existing, $modelClass) {
-            $browser->loginAs($this->testUser, 'web')->visit($modelClass::getSingleRoute('web', 'index'))
+            $browser->loginAs($this->testUser, 'web')->visit(route(app(ModuleRegistry::class)->definitionFor($modelClass)->routeName('web', 'index')))
                 ->waitFor('#app', 10)
                 ->assertSee($this->expectedBrowserText($modelClass, $existing));
         });
@@ -180,52 +180,35 @@ abstract class AbstractModelBrowserTest extends DuskTestCase
     }
 
     /**
-     * @return list<array{0: class-string<BaseAbstractModel>}>
+     * @return list<array{0: class-string<Model>}>
      */
     protected static function browserModelProvider(): array
     {
         $models = [];
-        $directory = new \RecursiveDirectoryIterator(dirname(__DIR__).'/app/Models');
-        /** @var \RecursiveIteratorIterator<\RecursiveDirectoryIterator> $iterator */
-        $iterator = new \RecursiveIteratorIterator($directory);
-
-        foreach ($iterator as $file) {
-            /** @var \SplFileInfo $file Datei aus dem Modellverzeichnis. */
-            if ((! $file->isFile()) || ($file->getExtension() !== 'php') || Str::contains($file->getPathname(), 'Abstract')) {
+        foreach (app(ModuleRegistry::class)->modelClasses() as $className) {
+            if (in_array($className, self::EXCLUDED_MODEL_CLASSES, true)) {
                 continue;
             }
-
-            $relativePath = Str::after($file->getPathname(), dirname(__DIR__).'/app/Models/');
-            $className = substr('App\\Models\\'.Str::replace(DIRECTORY_SEPARATOR, '\\', $relativePath), 0, -4);
-            if (! class_exists($className)
-                || ! is_subclass_of($className, BaseAbstractModel::class)
-                || in_array($className, self::EXCLUDED_MODEL_CLASSES, true)
-            ) {
-                continue;
-            }
-
             if (count(static::getGetRouteVerbs($className)) === 0) {
                 continue;
             }
-
             $models[] = [$className];
         }
-
         usort($models, fn (array $left, array $right) => strcmp($left[0], $right[0]));
 
         return $models;
     }
 
     /**
-     * @param  class-string<BaseAbstractModel>  $modelClass
+     * @param  class-string<Model>  $modelClass
      * @return list<string>
      */
     protected static function getGetRouteVerbs(string $modelClass): array
     {
         $verbs = [];
-        foreach (($modelClass)::getRoutes()['web'] ?? [] as $routeData) {
-            if (in_array('GET', $routeData['httpVerbs'], true) || in_array('HEAD', $routeData['httpVerbs'], true)) {
-                $verbs[] = $routeData['verb'];
+        foreach (app(ModuleRegistry::class)->definitionFor($modelClass)->routeDefinitions('web') as $routeData) {
+            if (in_array('GET', $routeData['methods'], true) || in_array('HEAD', $routeData['methods'], true)) {
+                $verbs[] = $routeData['action'];
             }
         }
 
@@ -233,7 +216,7 @@ abstract class AbstractModelBrowserTest extends DuskTestCase
     }
 
     /**
-     * @param  class-string<BaseAbstractModel>  $modelClass
+     * @param  class-string<Model>  $modelClass
      */
     protected static function hasGetRouteVerb(string $modelClass, string $verb): bool
     {
@@ -241,7 +224,7 @@ abstract class AbstractModelBrowserTest extends DuskTestCase
     }
 
     /**
-     * @param  class-string<BaseAbstractModel>  $modelClass
+     * @param  class-string<Model>  $modelClass
      */
     protected static function shouldCheckAdminModule(string $modelClass): bool
     {
@@ -249,16 +232,18 @@ abstract class AbstractModelBrowserTest extends DuskTestCase
             return false;
         }
 
-        return ! empty($modelClass::$adminIcon ?? null);
+        return app(ModuleRegistry::class)->adminFor($modelClass) !== null;
     }
 
     /**
-     * @param  class-string<BaseAbstractModel>  $modelClass
+     * @param  class-string<Model>  $modelClass
      */
-    protected function createBrowserModel(string $modelClass): BaseAbstractModel
+    protected function createBrowserModel(string $modelClass): Model
     {
-        /** @var BaseAbstractModel $model */
-        $model = $modelClass::factory()->create();
+        /** @var Factory<Model> $factory */
+        $factory = (new \ReflectionMethod($modelClass, 'factory'))->invoke(null);
+        $model = $factory->create();
+        self::assertInstanceOf(Model::class, $model);
         $field = $this->browserFieldName($modelClass, $model);
 
         if (($field !== null) && (($value = $this->browserTextSeed($modelClass, $field)) !== null)) {
@@ -275,9 +260,9 @@ abstract class AbstractModelBrowserTest extends DuskTestCase
     /**
      * Ensure the browser user can see city-scoped models created by factories.
      *
-     * @param  BaseAbstractModel  $model  Modell, dessen Stadtzugriff vorbereitet wird.
+     * @param  Model  $model  Modell, dessen Stadtzugriff vorbereitet wird.
      */
-    protected function prepareBrowserAccessForModel(BaseAbstractModel $model): void
+    protected function prepareBrowserAccessForModel(Model $model): void
     {
         $cityId = $model->getAttribute('city_id');
         if ((! is_int($cityId) && ! is_string($cityId)) || $cityId === '' || $cityId === 0) {
@@ -292,10 +277,10 @@ abstract class AbstractModelBrowserTest extends DuskTestCase
     }
 
     /**
-     * @param  class-string<BaseAbstractModel>  $modelClass
-     * @param  BaseAbstractModel  $model  Modell, dessen Textfeld bestimmt wird.
+     * @param  class-string<Model>  $modelClass
+     * @param  Model  $model  Modell, dessen Textfeld bestimmt wird.
      */
-    protected function browserFieldName(string $modelClass, BaseAbstractModel $model): ?string
+    protected function browserFieldName(string $modelClass, Model $model): ?string
     {
         foreach (self::MODEL_FIELD_CANDIDATES as $field) {
             if (array_key_exists($field, $model->getAttributes())) {
@@ -307,7 +292,7 @@ abstract class AbstractModelBrowserTest extends DuskTestCase
     }
 
     /**
-     * @param  class-string<BaseAbstractModel>  $modelClass
+     * @param  class-string<Model>  $modelClass
      */
     protected function browserTextSeed(string $modelClass, string $field): ?string
     {
@@ -321,11 +306,11 @@ abstract class AbstractModelBrowserTest extends DuskTestCase
     }
 
     /**
-     * @param  class-string<BaseAbstractModel>  $modelClass
-     * @param  BaseAbstractModel|null  $model  Model whose displayed text is expected.
+     * @param  class-string<Model>  $modelClass
+     * @param  Model|null  $model  Model whose displayed text is expected.
      * @return string Text that the browser should find on the model page.
      */
-    protected function expectedBrowserText(string $modelClass, ?BaseAbstractModel $model = null): string
+    protected function expectedBrowserText(string $modelClass, ?Model $model = null): string
     {
         if ($model !== null) {
             $field = $this->browserFieldName($modelClass, $model);
@@ -350,13 +335,13 @@ abstract class AbstractModelBrowserTest extends DuskTestCase
     }
 
     /**
-     * @param  class-string<BaseAbstractModel>  $modelClass
-     * @param  BaseAbstractModel|null  $model  Model passed as the route parameter, if any.
+     * @param  class-string<Model>  $modelClass
+     * @param  Model|null  $model  Model passed as the route parameter, if any.
      * @return string Absolute URL for the requested model verb.
      */
-    protected function routeForVerb(string $modelClass, string $verb, ?BaseAbstractModel $model = null): string
+    protected function routeForVerb(string $modelClass, string $verb, ?Model $model = null): string
     {
-        $routeName = $modelClass::getSingleRouteName('web', $verb);
+        $routeName = app(ModuleRegistry::class)->definitionFor($modelClass)->routeName('web', $verb);
         $key = $model?->getKey();
         $parameters = (is_int($key) || is_string($key)) ? ['modelId' => $key] : [];
 
@@ -394,8 +379,8 @@ abstract class AbstractModelBrowserTest extends DuskTestCase
         if ($this->modelClass === null) {
             return true;
         }
-        $config = ($this->modelClass)::getAdminModuleConfig();
-        if (($config === false) || ($config === []) || ($config === null)) {
+        $config = app(ModuleRegistry::class)->adminFor($this->modelClass);
+        if ($config === null) {
             $this->addToAssertionCount(1);
 
             return true;

@@ -31,6 +31,7 @@
 namespace App\Actions\Songbook;
 
 use App\Actions\AbstractCreateAction;
+use App\Architecture\ModuleRegistry;
 use App\Contracts\Songbook\CreatesSongbooks;
 use App\Events\Models\Songbook\CreatedSongbook;
 use App\Models\Liturgy\Songbook;
@@ -55,7 +56,7 @@ class CreateSongbook extends AbstractCreateAction implements CreatesSongbooks
     {
         Gate::forUser($user)->authorize('create', Songbook::class);
         /** @var array<string, mixed> $input */
-        $input = Validator::make($input, Songbook::$validationRules)->validateWithBag('createSongbook');
+        $input = Validator::make($input, app(ModuleRegistry::class)->validationRulesFor(Songbook::class))->validateWithBag('createSongbook');
         $songbook = Songbook::create($input);
         CreatedSongbook::dispatch($user, $songbook);
 

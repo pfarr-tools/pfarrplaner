@@ -13,11 +13,12 @@
 
 namespace Tests\Unit;
 
+use App\Architecture\ModuleRegistry;
 use App\Models\Location;
 use App\Services\RoleService;
-use Tests\AbstractModelUnitTest;
+use Tests\AbstractCrudUnitTest;
 
-class LocationUnitTest extends AbstractModelUnitTest
+class LocationUnitTest extends AbstractCrudUnitTest
 {
     protected $modelClass = Location::class;
 
@@ -39,7 +40,7 @@ class LocationUnitTest extends AbstractModelUnitTest
         $this->assertTrue($this->testUser->can('update', $existing));
 
         $data = $this->factory()->raw();
-        $apiRoute = 'api.'.($this->modelClass)::singularKey().'.update';
+        $apiRoute = app(ModuleRegistry::class)->definitionFor($this->modelClass)->routeName('api', 'update');
         $response = $this->actingAs($this->testUser, 'api')
             ->patchJson(route($apiRoute, $existing->id), $data);
         $response->assertStatus(200);
@@ -55,7 +56,7 @@ class LocationUnitTest extends AbstractModelUnitTest
         $this->testUser->adminCities()->sync([$cityId]);
         $this->assertTrue($this->testUser->can('delete', $existing));
 
-        $apiRoute = 'api.'.($this->modelClass)::singularKey().'.destroy';
+        $apiRoute = app(ModuleRegistry::class)->definitionFor($this->modelClass)->routeName('api', 'destroy');
         $response = $this->actingAs($this->testUser, 'api')
             ->delete(route($apiRoute, $existing->id));
         $response->assertStatus(200);

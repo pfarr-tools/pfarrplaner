@@ -37,6 +37,9 @@ use App\Models\Leave\Replacement;
 use App\Models\People\User;
 use Illuminate\Support\Facades\Gate;
 
+/**
+ * Löscht eine Vertretung nach Autorisierung und löst DeletedReplacement aus.
+ */
 class DeleteReplacement extends AbstractDeleteAction implements DeletesReplacements
 {
     /**

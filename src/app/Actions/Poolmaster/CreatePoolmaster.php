@@ -31,6 +31,7 @@
 namespace App\Actions\Poolmaster;
 
 use App\Actions\AbstractCreateAction;
+use App\Architecture\ModuleRegistry;
 use App\Contracts\Poolmaster\CreatesPoolmasters;
 use App\Events\Models\Poolmaster\CreatedPoolmaster;
 use App\Models\Leave\Poolmaster;
@@ -40,6 +41,9 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 
+/**
+ * Legt eine Poolverantwortlichkeit nach Validierung und Autorisierung an.
+ */
 class CreatePoolmaster extends AbstractCreateAction implements CreatesPoolmasters
 {
     /**
@@ -52,7 +56,7 @@ class CreatePoolmaster extends AbstractCreateAction implements CreatesPoolmaster
     {
         Gate::forUser($user)->authorize('create', Poolmaster::class);
         /** @var array<string, mixed> $input Validierte Eingabedaten. */
-        $input = Validator::make($input, Poolmaster::$validationRules)->validateWithBag('createPoolmaster');
+        $input = Validator::make($input, app(ModuleRegistry::class)->validationRulesFor(Poolmaster::class))->validateWithBag('createPoolmaster');
         $poolmaster = Poolmaster::create($input);
         CreatedPoolmaster::dispatch($user, $poolmaster);
 

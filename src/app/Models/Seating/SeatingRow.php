@@ -30,10 +30,11 @@
 
 namespace App\Models\Seating;
 
-use App\Models\AbstractModel;
+use App\Traits\HasAttributeLabels;
 use Database\Factories\Seating\SeatingRowFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
@@ -42,78 +43,19 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * Das Modell hält Bezeichnung, Sitzzahl, Aufteilung und Abstand der Reihe
  * und gehört zur Fachdomäne der Sitzplatzverwaltung.
  */
-class SeatingRow extends AbstractModel
+class SeatingRow extends Model
 {
+    use HasAttributeLabels;
+
     /** @use HasFactory<SeatingRowFactory> */
     use HasFactory;
 
-    protected static string $path = '';
-
-    protected static string $prefix = 'reihe';
-
-    protected static string $prefixPlural = 'reihen';
-
-    public static array $exceptRoutes = [
-        'web' => ['index', 'show', 'create', 'edit', 'store', 'update', 'destroy'],
-        'api' => ['show'],
-    ];
-
-    protected static $routes = [
-        'web' => [
-            'create' => [['GET', 'HEAD'], 'admin/ort/{location}/reihe'],
-            'edit' => [['GET', 'HEAD'], 'admin/reihe/{modelId}'],
-            'store' => [['POST'], 'admin/reihe'],
-            'update' => [['PATCH', 'PUT'], 'admin/reihe/{modelId}'],
-            'destroy' => [['DELETE'], 'admin/reihe/{modelId}'],
-        ],
-    ];
-
-    public static array $validationRules = [
-        'seating_section_id' => 'required|int|exists:seating_sections,id',
-        'title' => 'required|regex:/[0-9]+/i',
-        'divides_into' => 'nullable|int',
-        'seats' => 'nullable|int',
-        'spacing' => 'nullable|int',
-        'split' => 'nullable|string|regex:/^((\\d+)(,\\s*\\d+)+)$/i',
-        'color' => 'nullable|string',
-    ];
+    protected $appends = ['label'];
 
     protected $fillable = ['seating_section_id', 'title', 'seats', 'divides_into', 'spacing', 'split', 'color'];
 
     /** @var array<int, Booking> */
     public $bookings = [];
-
-    /**
-     * Liefert den singularisierten Schlüssel für API-Antworten.
-     *
-     * @return string Schlüsselname „seatingRow“.
-     */
-    public static function singularKey(): string
-    {
-        return 'seatingRow';
-    }
-
-    /**
-     * Liefert den pluralisierten Schlüssel für API-Antworten.
-     *
-     * @return string Schlüsselname „seatingRows“.
-     */
-    public static function pluralKey(): string
-    {
-        return 'seatingRows';
-    }
-
-    /**
-     * @param  string  $page  Page name.
-     *                        * @return string
-     */
-    public static function getVuePath(string $page)
-    {
-        return match ($page) {
-            'editor' => 'Admin/Location/SeatingRowEditor',
-            default => parent::getVuePath($page),
-        };
-    }
 
     /**
      * @return void
@@ -134,20 +76,6 @@ class SeatingRow extends AbstractModel
     public function getLabelAttribute(): string
     {
         return $this->title;
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    public function fillDefaults(): array
-    {
-        return [
-            'seats' => 1,
-            'divides_into' => 1,
-            'spacing' => 0,
-            'split' => '',
-            'color' => '',
-        ];
     }
 
     /**

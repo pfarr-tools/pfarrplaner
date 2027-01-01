@@ -31,6 +31,7 @@
 namespace App\Actions\Baptism;
 
 use App\Actions\AbstractUpdateAction;
+use App\Architecture\ModuleRegistry;
 use App\Contracts\Baptism\UpdatesBaptisms;
 use App\Events\Models\Baptism\UpdatedBaptism;
 use App\Events\ServiceUpdated;
@@ -61,7 +62,7 @@ class UpdateBaptism extends AbstractUpdateAction implements UpdatesBaptisms
         $cityId = $input['city_id'] ?? null;
         $this->authorizeCityWriteAccess($user, $cityId);
         /** @var array<string, mixed> $validated */
-        $validated = Validator::make($input, Baptism::$validationRules)->validateWithBag('updateBaptism');
+        $validated = Validator::make($input, app(ModuleRegistry::class)->validationRulesFor(Baptism::class))->validateWithBag('updateBaptism');
 
         $this->transaction(function () use ($baptism, $validated): void {
             $baptism->update($this->normalizeValidatedInput($validated));

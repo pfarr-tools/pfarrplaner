@@ -15,6 +15,7 @@ namespace Tests\Feature;
 
 use App\Actions\Pool\CreatePool;
 use App\Actions\Pool\UpdatePool;
+use App\Architecture\ModuleRegistry;
 use App\Models\Leave\Absence;
 use App\Models\Leave\Pool;
 use App\Models\Leave\Replacement;
@@ -25,9 +26,9 @@ use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Event;
 use Inertia\Testing\AssertableInertia as Assert;
-use Tests\AbstractModelFeatureTest;
+use Tests\AbstractCrudFeatureTest;
 
-class PoolFeatureTest extends AbstractModelFeatureTest
+class PoolFeatureTest extends AbstractCrudFeatureTest
 {
     use RefreshDatabase;
 
@@ -46,11 +47,14 @@ class PoolFeatureTest extends AbstractModelFeatureTest
     {
         $pool = Pool::factory()->create();
 
+        $definition = app(ModuleRegistry::class)->definitionFor(Pool::class);
+        $editRoute = route($definition->routeName('web', 'edit'), $pool->id);
+        $editorComponent = $definition->requireVuePath('editor');
         $this->actingAs($this->testUser)
-            ->get(route(Pool::getSingleRouteName('web', 'edit'), $pool->id))
+            ->get($editRoute)
             ->assertStatus(200)
             ->assertInertia(fn (Assert $page) => $page
-                ->component(Pool::getVuePath('editor'))
+                ->component($editorComponent)
                 ->has('people')
                 ->etc()
             );
@@ -174,7 +178,7 @@ class PoolFeatureTest extends AbstractModelFeatureTest
         $otherPerson->cityScopes()->attach($otherCity->id);
 
         $this->actingAs($this->testUser)
-            ->get(route(Pool::getSingleRouteName('web', 'create')))
+            ->get(route(app(ModuleRegistry::class)->definitionFor(Pool::class)->routeName('web', 'create')))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->where('cities', function (iterable $cities) use ($assignedCity, $otherCity): bool {
@@ -211,7 +215,7 @@ class PoolFeatureTest extends AbstractModelFeatureTest
         $hiddenPerson->cityScopes()->attach($hiddenCity->id);
 
         $this->actingAs($pastor)
-            ->get(route(Pool::getSingleRouteName('web', 'create')))
+            ->get(route(app(ModuleRegistry::class)->definitionFor(Pool::class)->routeName('web', 'create')))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->where('cities', function (iterable $cities) use ($visibleCity): bool {

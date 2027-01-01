@@ -45,6 +45,13 @@ use Illuminate\Support\Facades\Gate;
  */
 class DeleteBooking extends AbstractDeleteAction implements DeletesBookings
 {
+    /**
+     * Löscht eine Platzbuchung nach Autorisierung.
+     *      *
+     *      * @param  User  $user  Benutzer mit Löschberechtigung.
+     *      * @param  Booking  $booking  Zu löschende Buchung.
+     *      * @return bool|null Ergebnis des Löschvorgangs.
+     */
     public function delete(User $user, Booking $booking): ?bool
     {
         Gate::forUser($user)->authorize('delete', $booking);

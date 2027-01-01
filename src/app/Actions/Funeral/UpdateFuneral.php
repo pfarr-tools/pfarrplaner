@@ -14,6 +14,7 @@
 namespace App\Actions\Funeral;
 
 use App\Actions\AbstractUpdateAction;
+use App\Architecture\ModuleRegistry;
 use App\Contracts\Funeral\UpdatesFunerals;
 use App\Events\Models\Funeral\UpdatedFuneral;
 use App\Events\ServiceUpdated;
@@ -50,7 +51,7 @@ class UpdateFuneral extends AbstractUpdateAction implements UpdatesFunerals
         $serviceId = $input['service_id'] ?? null;
         $this->authorizeServiceWriteAccess($user, $serviceId);
         /** @var array<string, mixed> $validated */
-        $validated = Validator::make($input, Funeral::$validationRules)->validateWithBag('updateFuneral');
+        $validated = Validator::make($input, app(ModuleRegistry::class)->validationRulesFor(Funeral::class))->validateWithBag('updateFuneral');
 
         $this->transaction(function () use ($funeral, $validated): void {
             $funeral->update($this->normalizeValidatedInput($validated));

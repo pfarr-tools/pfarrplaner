@@ -34,14 +34,14 @@ use App\Models\People\User;
 use App\Models\Places\City;
 use Closure;
 use Laravel\Dusk\Browser;
-use Tests\AbstractModelBrowserTest;
+use Tests\AbstractCrudBrowserTest;
 
 /**
  * Prüft die Administrationsansicht für Kirchengemeinden im Browser.
  *
  * @property User $testUser Im Setup angelegter Superadmin für Browser-Logins.
  */
-class CityBrowserTest extends AbstractModelBrowserTest
+class CityBrowserTest extends AbstractCrudBrowserTest
 {
     /** @var class-string<City> Modellklasse, deren Adminmodul geprüft wird. */
     protected $modelClass = City::class;

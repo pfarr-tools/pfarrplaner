@@ -30,7 +30,6 @@
 
 namespace App\Models\Places;
 
-use App\Models\AbstractModel;
 use App\Models\Ads\AdChannel;
 use App\Models\Leave\Pool;
 use App\Models\Location;
@@ -38,6 +37,11 @@ use App\Models\Parish;
 use App\Models\People\User;
 use App\Models\Service;
 use App\Services\RoleService;
+use App\Traits\HasAttributeLabels;
+use App\Traits\HasNameLabel;
+use Database\Factories\Places\CityFactory;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -53,60 +57,14 @@ use Illuminate\Support\Collection;
  * @property bool $hasCommuniAppToken Ob ein CommuniApp-Token hinterlegt ist, ohne dessen Wert preiszugeben.
  * @property-read Pivot&object{permission: string, connection_type: int|null} $pivot Pivot data when loaded through a many-to-many relation.
  */
-class City extends AbstractModel
+class City extends Model
 {
-    protected static string $prefix = 'kirchengemeinde';
+    use HasAttributeLabels;
 
-    protected static string $prefixPlural = 'kirchengemeinden';
+    /** @use HasFactory<CityFactory> */
+    use HasFactory;
 
-    public static array $exceptRoutes = ['web' => ['show'], 'api' => ['show']];
-
-    public static array $validationRules = [
-        'name' => 'required|max:255',
-        'public_events_calendar_url' => 'nullable',
-        'default_offering_goal' => 'nullable',
-        'default_offering_description' => 'nullable',
-        'default_funeral_offering_goal' => 'nullable',
-        'default_funeral_offering_description' => 'nullable',
-        'default_wedding_offering_goal' => 'nullable',
-        'default_wedding_offering_description' => 'nullable',
-        'op_domain' => 'nullable',
-        'op_customer_key' => 'nullable',
-        'op_customer_token' => 'nullable',
-        'podcast_title' => 'nullable|string',
-        'podcast_logo' => 'nullable|string',
-        'sermon_default_image' => 'nullable|string',
-        'homepage' => 'nullable|string',
-        'podcast_owner_name' => 'nullable|string',
-        'podcast_owner_email' => 'nullable|string',
-        'google_auth_code' => 'nullable|string',
-        'google_access_token' => 'nullable|string',
-        'google_refresh_token' => 'nullable|string',
-        'youtube_channel_url' => 'nullable|string',
-        'konfiapp_apikey' => 'nullable|string',
-        'youtube_active_stream_id' => 'nullable|string',
-        'youtube_passive_stream_id' => 'nullable|string',
-        'youtube_auto_startstop' => 'nullable|int',
-        'youtube_cutoff_days' => 'nullable|int',
-        'default_offering_url' => 'nullable|string',
-        'offering_certificate_email' => 'nullable|email',
-        'electronic_offering_signatures' => 'nullable|boolean',
-        'youtube_self_declared_for_children' => 'nullable|int',
-        'communiapp_url' => 'nullable|string',
-        'communiapp_token' => 'nullable|string',
-        'communiapp_default_group_id' => 'nullable|int',
-        'communiapp_use_outlook' => 'nullable|int',
-        'communiapp_use_op' => 'nullable|int',
-        'konfiapp_default_type' => 'nullable|string',
-        'official_name' => 'nullable|string',
-        'default_ministries' => 'nullable',
-        'iban' => 'nullable|string',
-        'bic' => 'nullable|string',
-        'is_org' => 'nullable|bool',
-        'parent_id' => 'nullable|int|exists:cities,id',
-        'childIds' => 'nullable|array',
-        'childIds.*' => 'nullable|int|exists:cities,id',
-    ];
+    use HasNameLabel;
 
     /** @var array<string, string> Casts for city-level feature switches. */
     protected $casts = [
@@ -184,8 +142,8 @@ class City extends AbstractModel
      * Öffentlich unbedenkliche Zusatzfelder, die den Konfigurationszustand
      * ohne Preisgabe der zugehörigen Geheimnisse abbilden.
      *
-     * `label` stammt aus AbstractModel und muss hier mitgeführt werden, weil
-     * eine Deklaration in der Unterklasse die Elterndeklaration ersetzt.
+     * `label` wird hier ausdrücklich mitgeführt, weil die zusätzlichen
+     * Zusatzfelder die Liste der angehängten Attribute erweitern.
      *
      * @var list<string>
      */
@@ -403,16 +361,6 @@ class City extends AbstractModel
     public function setDefaultMinistriesAttribute(array $ministries): void
     {
         $this->attributes['default_ministries'] = implode('||', $ministries);
-    }
-
-    /**
-     * Return default values for a newly initialized city.
-     *
-     * @return array<string, mixed> Default city attributes.
-     */
-    public function fillDefaults(): array
-    {
-        return ['default_ministries' => []];
     }
 
     /**

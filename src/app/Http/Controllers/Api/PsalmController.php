@@ -78,7 +78,7 @@ class PsalmController extends AbstractApiCRUDController
     public function store(Request $request)
     {
         /** @var CreatesPsalms $creator */
-        $creator = app(($this->modelClass)::getContractName('create'));
+        $creator = app($this->module()->contract('create'));
         /** @var User $user */
         $user = $request->user();
         /** @var array<string, mixed> $input */
@@ -104,7 +104,7 @@ class PsalmController extends AbstractApiCRUDController
     {
         $psalm = $this->getSingleModel($request, $modelId);
         /** @var UpdatesPsalms $updater */
-        $updater = $psalm->getContractedAction('update');
+        $updater = app($this->module()->contract('update'));
         /** @var User $user */
         $user = $request->user();
         /** @var array<string, mixed> $input */

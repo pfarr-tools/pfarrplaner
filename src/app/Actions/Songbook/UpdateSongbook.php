@@ -31,6 +31,7 @@
 namespace App\Actions\Songbook;
 
 use App\Actions\AbstractUpdateAction;
+use App\Architecture\ModuleRegistry;
 use App\Contracts\Songbook\UpdatesSongbooks;
 use App\Events\Models\Songbook\UpdatedSongbook;
 use App\Models\Liturgy\Songbook;
@@ -53,7 +54,7 @@ class UpdateSongbook extends AbstractUpdateAction implements UpdatesSongbooks
     {
         Gate::forUser($user)->authorize('update', $songbook);
         /** @var array<string, mixed> $input */
-        $input = Validator::make($input, Songbook::$validationRules)->validateWithBag('updateSongbook');
+        $input = Validator::make($input, app(ModuleRegistry::class)->validationRulesFor(Songbook::class))->validateWithBag('updateSongbook');
         $songbook->update($input);
         UpdatedSongbook::dispatch($user, $songbook);
 

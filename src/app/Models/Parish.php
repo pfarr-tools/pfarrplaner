@@ -30,16 +30,20 @@
 
 namespace App\Models;
 
+use App\Architecture\ModuleRegistry;
 use App\Contracts\StreetRange\CreatesStreetRanges;
 use App\Contracts\StreetRange\DeletesStreetRanges;
 use App\Models\People\User;
 use App\Models\Places\City;
 use App\Models\Places\StreetRange;
+use App\Traits\HasAttributeLabels;
 use App\Traits\HasCityScopes;
+use App\Traits\HasNameLabel;
 use Database\Factories\ParishFactory;
 use Exception;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -47,35 +51,20 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 /**
  * Class Parish
  */
-class Parish extends AbstractModel
+class Parish extends Model
 {
+    use HasAttributeLabels;
+
     /** @use HasFactory<ParishFactory> */
     use HasCityScopes, HasFactory;
 
-    protected static string $prefix = 'pfarramt';
-
-    protected static string $prefixPlural = 'pfarraemter';
-
-    public static array $exceptRoutes = ['web' => ['show'], 'api' => ['show']];
-
-    public static array $validationRules = [
-        'city_id' => 'required|int|exists:cities,id',
-        'name' => 'required|string',
-        'code' => 'required|string',
-        'congregation_name' => 'nullable|string',
-        'congregation_url' => 'nullable|string',
-        'address' => 'nullable|string',
-        'zip' => 'nullable|zip',
-        'city' => 'nullable|string',
-        'phone' => 'nullable|phone_number',
-        'email' => 'nullable|email',
-        'assistant' => 'nullable|string',
-        'opening_hours' => 'nullable|string',
-    ];
+    use HasNameLabel;
 
     /**
      * @var list<string>
      */
+    protected $appends = ['label'];
+
     protected $fillable = [
         'name',
         'code',
@@ -124,7 +113,7 @@ class Parish extends AbstractModel
     {
         foreach ($this->streetRanges as $streetRange) {
             /** @var DeletesStreetRanges $deleter */
-            $deleter = app(StreetRange::getContractName('delete'));
+            $deleter = app(app(ModuleRegistry::class)->requireContractFor(StreetRange::class, 'delete'));
             /** @var StreetRange $streetRange */
             $deleter->delete($user, $streetRange);
         }
@@ -143,7 +132,7 @@ class Parish extends AbstractModel
                     $record[5] = array_pad(explode(' bis ', (is_string($record[5] ?? null) ? $record[5] : ''), 2), 2, '');
                     $record[6] = array_pad(explode(' bis ', (is_string($record[6] ?? null) ? $record[6] : ''), 2), 2, '');
                     /** @var CreatesStreetRanges $creator */
-                    $creator = app(StreetRange::getContractName('create'));
+                    $creator = app(app(ModuleRegistry::class)->requireContractFor(StreetRange::class, 'create'));
                     $creator->create($user, $this, [
                         'parish_id' => $this->id,
                         'name' => $record[0],

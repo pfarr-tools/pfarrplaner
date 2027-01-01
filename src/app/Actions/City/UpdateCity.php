@@ -31,6 +31,7 @@
 namespace App\Actions\City;
 
 use App\Actions\AbstractUpdateAction;
+use App\Architecture\ModuleRegistry;
 use App\Contracts\City\UpdatesCities;
 use App\Events\Models\City\UpdatedCity;
 use App\Models\People\User;
@@ -59,7 +60,7 @@ class UpdateCity extends AbstractUpdateAction implements UpdatesCities
     {
         Gate::forUser($user)->authorize('update', $city);
         /** @var array<string, mixed> $input */
-        $input = Validator::make($input, City::$validationRules)->validateWithBag('updateCity');
+        $input = Validator::make($input, app(ModuleRegistry::class)->validationRulesFor(City::class))->validateWithBag('updateCity');
         $city = $this->transaction(function () use ($city, $input): City {
             $city->update($input);
             $city->setChildrenFromInput($input);

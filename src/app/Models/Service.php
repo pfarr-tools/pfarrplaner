@@ -30,6 +30,7 @@
 
 namespace App\Models;
 
+use App\Architecture\ModuleRegistry;
 use App\Contracts\AdConfig\CreatesAdConfigs;
 use App\Contracts\AdConfig\DeletesAdConfigs;
 use App\Helpers\StoragePath;
@@ -1716,7 +1717,7 @@ class Service extends Model
     {
         foreach ($this->AdConfigs as $adConfig) {
             /** @var DeletesAdConfigs $deleter */
-            $deleter = app(AdConfig::getContractName('delete'));
+            $deleter = app(app(ModuleRegistry::class)->requireContractFor(AdConfig::class, 'delete'));
             $deleter->delete($user, $adConfig);
         }
         /** @var array{ad_configs?: array<int|string, array{offset?: int|null, ad_text?: string|null}>} $data */
@@ -1730,7 +1731,7 @@ class Service extends Model
                 $offset = (int) ($validated[$key]['offset'] ?? 0);
                 if ($offset > 0) {
                     /** @var CreatesAdConfigs $creator */
-                    $creator = app(AdConfig::getContractName('create'));
+                    $creator = app(app(ModuleRegistry::class)->requireContractFor(AdConfig::class, 'create'));
                     $creator->create($user, $this, [
                         'service_id' => $this->id,
                         'slug' => $key,

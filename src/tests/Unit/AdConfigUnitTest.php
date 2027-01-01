@@ -16,16 +16,17 @@ namespace Tests\Unit;
 use App\Actions\AdConfig\CreateAdConfig;
 use App\Actions\AdConfig\DeleteAdConfig;
 use App\Actions\AdConfig\UpdateAdConfig;
+use App\Architecture\ModuleRegistry;
 use App\Events\Models\AdConfig\CreatedAdConfig;
 use App\Events\Models\AdConfig\DeletedAdConfig;
 use App\Events\Models\AdConfig\UpdatedAdConfig;
 use App\Http\Controllers\AbstractCRUDController;
 use App\Http\Controllers\Api\AbstractApiCRUDController;
-use App\Models\AbstractModel;
 use App\Models\Ads\AdConfig;
 use App\Models\People\User;
 use App\Models\Service;
 use App\Services\RoleService;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Event;
 use Tests\TestCase;
 
@@ -39,24 +40,24 @@ class AdConfigUnitTest extends TestCase
         $this->assertCount(1, AdConfig::all());
     }
 
-    public function test_ad_config_extends_abstract_model(): void
+    public function test_ad_config_extends_eloquent_model(): void
     {
         $parents = class_parents(AdConfig::class);
         self::assertIsArray($parents);
-        self::assertContains(AbstractModel::class, $parents);
+        self::assertContains(Model::class, $parents);
     }
 
     public function test_ad_config_controller_classes_exist(): void
     {
-        $this->assertTrue(is_subclass_of(AdConfig::controllerClass(), AbstractCRUDController::class));
-        $this->assertTrue(is_subclass_of(AdConfig::apiControllerClass(), AbstractApiCRUDController::class));
+        $this->assertTrue(is_subclass_of((string) app(ModuleRegistry::class)->definitionFor(AdConfig::class)->webController, AbstractCRUDController::class));
+        $this->assertTrue(is_subclass_of((string) app(ModuleRegistry::class)->definitionFor(AdConfig::class)->apiController, AbstractApiCRUDController::class));
     }
 
     public function test_ad_config_contracts_resolve(): void
     {
-        $this->assertInstanceOf(CreateAdConfig::class, app(AdConfig::getContractName('create')));
-        $this->assertInstanceOf(UpdateAdConfig::class, app(AdConfig::getContractName('update')));
-        $this->assertInstanceOf(DeleteAdConfig::class, app(AdConfig::getContractName('delete')));
+        $this->assertInstanceOf(CreateAdConfig::class, app(app(ModuleRegistry::class)->requireContractFor(AdConfig::class, 'create')));
+        $this->assertInstanceOf(UpdateAdConfig::class, app(app(ModuleRegistry::class)->requireContractFor(AdConfig::class, 'update')));
+        $this->assertInstanceOf(DeleteAdConfig::class, app(app(ModuleRegistry::class)->requireContractFor(AdConfig::class, 'delete')));
     }
 
     public function test_ad_config_can_be_created_via_action(): void
@@ -65,7 +66,7 @@ class AdConfigUnitTest extends TestCase
 
         $service = Service::factory()->create();
         /** @var CreateAdConfig $createAction */
-        $createAction = app(AdConfig::getContractName('create'));
+        $createAction = app(app(ModuleRegistry::class)->requireContractFor(AdConfig::class, 'create'));
         $config = $createAction->create($this->user, $service, [
             'service_id' => $service->id,
             'slug' => 'gemeindebrief',
@@ -84,7 +85,7 @@ class AdConfigUnitTest extends TestCase
 
         $config = AdConfig::factory()->create();
         /** @var UpdateAdConfig $updateAction */
-        $updateAction = app(AdConfig::getContractName('update'));
+        $updateAction = app(app(ModuleRegistry::class)->requireContractFor(AdConfig::class, 'update'));
         $updated = $updateAction->update($this->user, $config, [
             'service_id' => $config->service_id,
             'slug' => 'homepage',
@@ -102,7 +103,7 @@ class AdConfigUnitTest extends TestCase
 
         $config = AdConfig::factory()->create();
         /** @var DeleteAdConfig $deleteAction */
-        $deleteAction = app(AdConfig::getContractName('delete'));
+        $deleteAction = app(app(ModuleRegistry::class)->requireContractFor(AdConfig::class, 'delete'));
         $result = $deleteAction->delete($this->user, $config);
 
         $this->assertTrue($result);

@@ -33,7 +33,6 @@ namespace App\Http\Controllers;
 use App\Integrations\KonfiApp\KonfiAppIntegration;
 use App\Integrations\Youtube\YoutubeIntegration;
 use App\Mail\OfferingCertificateMail;
-use App\Models\AbstractModel;
 use App\Models\OfferingSettlement;
 use App\Models\People\User;
 use App\Models\Places\City;
@@ -46,6 +45,7 @@ use App\Traits\HandlesAttachedImageTrait;
 use App\Traits\HandlesAttachmentsTrait;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -108,7 +108,7 @@ class CityController extends AbstractCRUDController
     /**
      * {@inheritDoc}
      */
-    protected function getSingleModel(Request $request, $modelId = null, $relations = []): AbstractModel
+    protected function getSingleModel(Request $request, $modelId = null, $relations = []): Model
     {
         return parent::getSingleModel($request, $modelId, $relations)->load(['adChannels', 'locations', 'parishes']);
     }

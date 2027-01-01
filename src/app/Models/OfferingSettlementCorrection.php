@@ -14,14 +14,28 @@
 namespace App\Models;
 
 use App\Models\People\User;
+use App\Traits\HasAttributeLabels;
+use App\Traits\HasNameLabel;
+use Illuminate\Database\Eloquent\Factories\Factory;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * Audit record explaining why a finalized offering was reopened for correction.
  */
-class OfferingSettlementCorrection extends AbstractModel
+class OfferingSettlementCorrection extends Model
 {
+    use HasAttributeLabels;
+
+    /** @use HasFactory<Factory<static>> */
+    use HasFactory;
+
+    use HasNameLabel;
+
     /** @var list<string> Writable correction audit fields. */
+    protected $appends = ['label'];
+
     protected $fillable = ['service_id', 'previous_settlement_id', 'user_id', 'reason'];
 
     /**

@@ -31,6 +31,7 @@
 namespace App\Actions\Team;
 
 use App\Actions\AbstractCreateAction;
+use App\Architecture\ModuleRegistry;
 use App\Contracts\Team\CreatesTeams;
 use App\Events\Models\Team\CreatedTeam;
 use App\Models\People\Team;
@@ -58,13 +59,13 @@ class CreateTeam extends AbstractCreateAction implements CreatesTeams
 
         $input = $this->normalizeInput($input);
         /** @var array<string, mixed> $validated */
-        $validated = Validator::make($input, Team::$validationRules)->validateWithBag('createTeam');
+        $validated = Validator::make($input, app(ModuleRegistry::class)->validationRulesFor(Team::class))->validateWithBag('createTeam');
 
         $team = Team::create(collect($validated)->except('users')->all());
         /** @var array<int, int> $userIds */
         $userIds = $validated['users'] ?? [];
         $team->users()->sync($userIds);
-        $team->load(Team::$relationsForEditor);
+        $team->load(app(ModuleRegistry::class)->relationsForEditor(Team::class));
 
         CreatedTeam::dispatch($user, $team);
 

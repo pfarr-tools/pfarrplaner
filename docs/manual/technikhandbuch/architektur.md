@@ -80,21 +80,40 @@ Die erlaubte Abhängigkeitsrichtung ist damit:
 
 ### Explizite Modulregistrierung
 
-Die CRUD-Modelle werden nicht mehr durch Scannen von `app/Models` oder durch
-Ableitung von Klassennamen aus Modellnamen registriert. Die verbindliche Liste
-steht in [`config/model_modules.php`](../../../src/config/model_modules.php);
-jeder Eintrag nennt Modell, Web-/API-Controller, Verträge, Aktionen, optionale
-Inertia-Seiten und Verwaltungsmetadaten explizit. `App\Architecture\ModuleRegistry`
-lädt diese Definitionen und stellt sie Routing, Contract-Bindung,
-`AbstractModel` und Admin-Menü bereit.
+Die CRUD-Modelle werden weder durch Scannen von `app/Models` noch durch
+Ableitung aus Modell-, Controller- oder Klassennamen registriert. Die
+verbindliche Liste steht in
+[`config/model_modules.php`](../../../src/config/model_modules.php). Jeder
+Moduleintrag deklariert vollständig und ohne Fallback:
 
-Das Pilotmodul `City` verwendet vollständig explizite Einträge (einschließlich
-Vue-Pfade und Admin-Metadaten) und ist durch `ModuleRegistryTest` abgesichert.
-Für noch nicht umgestellte Module bleiben die bisherigen statischen Methoden
-als kompatibler Fallback erhalten; neue Modelle müssen in der Registrierung
-eingetragen werden, was der Test zusätzlich erzwingt. `AutoModelsProvider`,
-`RouteServiceProvider`, `routes/web.php` und `AdminModule` konsultieren nur noch
-die Registrierung und durchsuchen das Dateisystem nicht mehr.
+- Modell, Web-/API-Controller, Verträge, Aktionen und Ereignisklassen,
+- sämtliche Web- und API-Routen mit Routenname, HTTP-Methoden, URI und
+  Controlleraktion,
+- Inertia-Seiten für Index und Editor,
+- Verwaltungsnavigation mit Titel, Gruppe, Icon, Zielroute und Berechtigung,
+- Singular-, Plural-, Prop- und Routenschlüssel,
+- Beziehungen für Index und Editor,
+- Validierungsregeln,
+- das Verhalten des leeren Editor-Modells (Standardwerte, leere Beziehungen
+  und Namensfeld).
+
+`App\Architecture\ModuleRegistry` validiert diese Deklarationen, bindet die
+Verträge, registriert die Routen und liefert alle Metadaten an Controller,
+Aktionen und `AdminModule`. Die frühere Basisklasse `App\Models\AbstractModel`
+mit statischen Konventionsmethoden und -eigenschaften ist vollständig
+entfernt. Die Modelle erben direkt von `Illuminate\Database\Eloquent\Model` und
+verwenden nur noch ausdrücklich gewählte, kleine Traits (`HasFactory`,
+`HasAttributeLabels` und bei Bedarf `HasNameLabel`) sowie eigene fachliche
+Methoden und Accessoren.
+
+`ModuleRegistryTest` erzwingt die Vollständigkeit aller Einträge, die
+Übereinstimmung der deklarierten Routen mit den tatsächlich registrierten
+Routen, die Abwesenheit der früheren Konventions-API und das Verhalten der
+explizit konfigurierten leeren Editor-Modelle. Neue Module werden
+ausschließlich in `config/model_modules.php` ergänzt; der Test schlägt bei
+nicht registrierten oder unvollständigen Modulen fehl. `AutoModelsProvider`,
+`RouteServiceProvider`, `routes/web.php` und `AdminModule` konsultieren
+ausschließlich die Registrierung.
 
 ### Modulgrenzen und Kalender-Referenzstruktur
 

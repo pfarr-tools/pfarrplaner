@@ -49,6 +49,13 @@ use Illuminate\Support\Facades\Gate;
  */
 class DeleteBaptism extends AbstractDeleteAction implements DeletesBaptisms
 {
+    /**
+     * Löscht eine Taufe nach Autorisierung.
+     *      *
+     *      * @param  User  $user  Benutzer mit Löschberechtigung.
+     *      * @param  Baptism  $baptism  Zu löschende Taufe.
+     *      * @return bool|null Ergebnis des Löschvorgangs.
+     */
     public function delete(User $user, Baptism $baptism): ?bool
     {
         Gate::forUser($user)->authorize('delete', $baptism);

@@ -31,6 +31,7 @@
 namespace App\Actions\Pool;
 
 use App\Actions\AbstractUpdateAction;
+use App\Architecture\ModuleRegistry;
 use App\Contracts\Pool\UpdatesPools;
 use App\Events\Models\Pool\UpdatedPool;
 use App\Models\Leave\Pool;
@@ -55,7 +56,7 @@ class UpdatePool extends AbstractUpdateAction implements UpdatesPools
     {
         Gate::forUser($user)->authorize('update', $pool);
         /** @var array<string, mixed> $input Validierte Eingabedaten. */
-        $input = Validator::make($input, Pool::$validationRules)->validateWithBag('updatePool');
+        $input = Validator::make($input, app(ModuleRegistry::class)->validationRulesFor(Pool::class))->validateWithBag('updatePool');
 
         DB::transaction(function () use ($input, $pool): void {
             $pool->update($input);

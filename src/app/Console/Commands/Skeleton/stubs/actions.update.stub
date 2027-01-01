@@ -31,6 +31,7 @@ namespace App\Actions\{{ modelBase }};
 
 use App\Actions\AbstractAction;
 use App\Actions\AbstractUpdateAction;
+use App\Architecture\ModuleRegistry;
 use App\Contracts\{{ modelBase }}\Updates{{ modelBasePlural }};
 use App\Events\Models\{{ modelBase }}\Updated{{ modelBase }};
 use App\Models\People\User;
@@ -60,7 +61,7 @@ class Update{{ modelBase }} extends AbstractUpdateAction implements Updates{{ mo
     public function update(User $user, {{ modelBase }} ${{ modelVarName }}, array $input): {{ modelBase }}
     {
         Gate::forUser($user)->authorize('update', ${{ modelVarName }});
-        $input = Validator::make($input, {{ modelBase }}::$validationRules)->validateWithBag('update{{ modelBase }}');
+        $input = Validator::make($input, app(ModuleRegistry::class)->validationRulesFor({{ modelBase }}::class))->validateWithBag('update{{ modelBase }}');
         ${{ modelVarName }}->update($input);
         Updated{{ modelBase }}::dispatch($user, ${{ modelVarName }});
         return ${{ modelVarName }};

@@ -31,6 +31,7 @@
 namespace App\Actions\Parish;
 
 use App\Actions\AbstractCreateAction;
+use App\Architecture\ModuleRegistry;
 use App\Contracts\Parish\CreatesParishes;
 use App\Events\Models\Parish\CreatedParish;
 use App\Models\Parish;
@@ -61,7 +62,7 @@ class CreateParish extends AbstractCreateAction implements CreatesParishes
     public function create(User $user, array $input): Parish
     {
         /** @var array{city_id: int|string, ...} $input */
-        $input = Validator::make($input, Parish::$validationRules)->validateWithBag('createParish');
+        $input = Validator::make($input, app(ModuleRegistry::class)->validationRulesFor(Parish::class))->validateWithBag('createParish');
         $city = City::findOrFail((int) $input['city_id']);
         Gate::forUser($user)->authorize('create', [Parish::class, $city]);
         $parish = Parish::create($input);

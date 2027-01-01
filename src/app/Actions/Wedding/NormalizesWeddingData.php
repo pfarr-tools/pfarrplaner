@@ -13,6 +13,7 @@
 
 namespace App\Actions\Wedding;
 
+use App\Architecture\ModuleRegistry;
 use App\Models\People\User;
 use App\Models\Rites\Wedding;
 use App\Models\Service;
@@ -95,7 +96,7 @@ trait NormalizesWeddingData
      */
     protected function draftDefaults(Service $service): array
     {
-        return array_merge((new Wedding)->fillDefaults(), [
+        return array_merge(app(ModuleRegistry::class)->emptyDefaultsFor(Wedding::class), [
             'service_id' => $service->id,
         ]);
     }

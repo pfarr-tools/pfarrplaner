@@ -32,7 +32,6 @@ namespace App\Http\Controllers;
 
 use App\Contracts\Wedding\CreatesWeddings;
 use App\Liturgy\PronounSets\PronounSets;
-use App\Models\AbstractModel;
 use App\Models\Attachment;
 use App\Models\Location;
 use App\Models\People\User;
@@ -42,6 +41,7 @@ use App\Models\Service;
 use App\Traits\HandlesAttachmentsTrait;
 use Carbon\Carbon;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -87,7 +87,7 @@ class WeddingController extends AbstractCRUDController
         /** @var array<string, mixed> $input */
         $input = $request->all();
         /** @var CreatesWeddings $creator */
-        $creator = app(Wedding::getContractName('create'));
+        $creator = app($this->module()->contract('create'));
         $wedding = $creator->create($user, $input);
 
         return redirect()->route('weddings.edit', $wedding->id);
@@ -317,7 +317,7 @@ class WeddingController extends AbstractCRUDController
     /**
      * Leitet nach Änderungen an Kasualien zum Riten-Reiter des Gottesdienstes.
      */
-    protected function redirectAfterAction(string $verb, mixed $result = null, ?AbstractModel $model = null): string
+    protected function redirectAfterAction(string $verb, mixed $result = null, ?Model $model = null): string
     {
         $record = $result instanceof Wedding ? $result : ($model instanceof Wedding ? $model : null);
         if ($record !== null && $record->service !== null) {

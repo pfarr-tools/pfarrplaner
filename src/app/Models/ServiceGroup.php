@@ -30,36 +30,30 @@
 
 namespace App\Models;
 
+use App\Traits\HasAttributeLabels;
+use App\Traits\HasNameLabel;
 use Database\Factories\ServiceGroupFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 /**
  * Class ServiceGroup
  */
-class ServiceGroup extends AbstractModel
+class ServiceGroup extends Model
 {
+    use HasAttributeLabels;
+
     /** @use HasFactory<ServiceGroupFactory> */
     use HasFactory;
 
-    protected static string $prefix = 'servicegroup';
-
-    protected static string $prefixPlural = 'servicegroups';
-
-    protected static string $path = '';
-
-    public static array $exceptRoutes = [
-        'web' => ['index', 'create', 'show', 'edit', 'store', 'update', 'destroy'],
-        'api' => ['index', 'create', 'show', 'edit', 'store', 'update', 'destroy'],
-    ];
-
-    public static array $validationRules = [
-        'name' => 'required|string|max:255',
-    ];
+    use HasNameLabel;
 
     /**
      * @var list<string>
      */
+    protected $appends = ['label'];
+
     protected $fillable = ['name'];
 
     /**

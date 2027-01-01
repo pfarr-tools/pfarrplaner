@@ -17,11 +17,11 @@ use App\Contracts\Comment\CreatesComments;
 use App\Contracts\Comment\DeletesComments;
 use App\Events\Models\Comment\CreatedComment;
 use App\Events\Models\Comment\DeletedComment;
-use App\Models\AbstractModel;
 use App\Models\Comment;
 use App\Models\People\User;
 use App\Models\Service;
 use App\Services\RoleService;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Route;
 use Tests\AbstractSimpleModelUnitTest;
@@ -40,9 +40,9 @@ class CommentUnitTest extends AbstractSimpleModelUnitTest
         $this->assertCount(1, Comment::all());
     }
 
-    public function test_comment_uses_abstract_model_routing(): void
+    public function test_comment_uses_registered_module_routing(): void
     {
-        $this->assertContains(AbstractModel::class, class_parents(Comment::class));
+        $this->assertContains(Model::class, class_parents(Comment::class));
         $this->assertTrue(Route::has('comment.store'));
         $this->assertTrue(Route::has('comment.destroy'));
     }

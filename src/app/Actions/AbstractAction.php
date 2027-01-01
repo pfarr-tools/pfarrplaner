@@ -32,6 +32,11 @@ namespace App\Actions;
 
 use App\Actions\Concerns\RunsInTransaction;
 
+/**
+ * Gemeinsame Basisklasse für fachliche Aktionen.
+ *
+ * Stellt die transaktionale Ausführung bereit und enthält bewusst keine HTTP- oder Präsentationslogik.
+ */
 abstract class AbstractAction
 {
     use RunsInTransaction;

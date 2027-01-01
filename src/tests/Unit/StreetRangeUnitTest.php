@@ -16,16 +16,17 @@ namespace Tests\Unit;
 use App\Actions\StreetRange\CreateStreetRange;
 use App\Actions\StreetRange\DeleteStreetRange;
 use App\Actions\StreetRange\UpdateStreetRange;
+use App\Architecture\ModuleRegistry;
 use App\Events\Models\StreetRange\CreatedStreetRange;
 use App\Events\Models\StreetRange\DeletedStreetRange;
 use App\Events\Models\StreetRange\UpdatedStreetRange;
 use App\Http\Controllers\AbstractCRUDController;
 use App\Http\Controllers\Api\AbstractApiCRUDController;
-use App\Models\AbstractModel;
 use App\Models\Parish;
 use App\Models\People\User;
 use App\Models\Places\StreetRange;
 use App\Services\RoleService;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Event;
 use ReflectionClass;
 use Tests\TestCase;
@@ -40,22 +41,22 @@ class StreetRangeUnitTest extends TestCase
         $this->assertCount(1, StreetRange::all());
     }
 
-    public function test_street_range_extends_abstract_model(): void
+    public function test_street_range_extends_eloquent_model(): void
     {
-        $this->assertTrue((new ReflectionClass(StreetRange::class))->isSubclassOf(AbstractModel::class));
+        $this->assertTrue((new ReflectionClass(StreetRange::class))->isSubclassOf(Model::class));
     }
 
     public function test_street_range_controller_classes_exist(): void
     {
-        $this->assertTrue(is_subclass_of(StreetRange::controllerClass(), AbstractCRUDController::class));
-        $this->assertTrue(is_subclass_of(StreetRange::apiControllerClass(), AbstractApiCRUDController::class));
+        $this->assertTrue(is_subclass_of((string) app(ModuleRegistry::class)->definitionFor(StreetRange::class)->webController, AbstractCRUDController::class));
+        $this->assertTrue(is_subclass_of((string) app(ModuleRegistry::class)->definitionFor(StreetRange::class)->apiController, AbstractApiCRUDController::class));
     }
 
     public function test_street_range_contracts_resolve(): void
     {
-        $this->assertInstanceOf(CreateStreetRange::class, app(StreetRange::getContractName('create')));
-        $this->assertInstanceOf(UpdateStreetRange::class, app(StreetRange::getContractName('update')));
-        $this->assertInstanceOf(DeleteStreetRange::class, app(StreetRange::getContractName('delete')));
+        $this->assertInstanceOf(CreateStreetRange::class, app(app(ModuleRegistry::class)->requireContractFor(StreetRange::class, 'create')));
+        $this->assertInstanceOf(UpdateStreetRange::class, app(app(ModuleRegistry::class)->requireContractFor(StreetRange::class, 'update')));
+        $this->assertInstanceOf(DeleteStreetRange::class, app(app(ModuleRegistry::class)->requireContractFor(StreetRange::class, 'delete')));
     }
 
     public function test_street_range_can_be_created_via_action(): void
@@ -64,7 +65,7 @@ class StreetRangeUnitTest extends TestCase
 
         $parish = Parish::factory()->createOne();
         /** @var CreateStreetRange $createAction Über den Vertrag aufgelöste Erzeugungsaktion. */
-        $createAction = app(StreetRange::getContractName('create'));
+        $createAction = app(app(ModuleRegistry::class)->requireContractFor(StreetRange::class, 'create'));
         $streetRange = $createAction->create($this->user, $parish, [
             'parish_id' => $parish->id,
             'name' => 'Hauptstraße',
@@ -85,7 +86,7 @@ class StreetRangeUnitTest extends TestCase
 
         $streetRange = StreetRange::factory()->createOne();
         /** @var UpdateStreetRange $updateAction Über den Vertrag aufgelöste Änderungsaktion. */
-        $updateAction = app(StreetRange::getContractName('update'));
+        $updateAction = app(app(ModuleRegistry::class)->requireContractFor(StreetRange::class, 'update'));
         $updated = $updateAction->update($this->user, $streetRange, [
             'name' => 'Bahnhofstraße',
             'odd_start' => 11,
@@ -104,7 +105,7 @@ class StreetRangeUnitTest extends TestCase
 
         $streetRange = StreetRange::factory()->createOne();
         /** @var DeleteStreetRange $deleteAction Über den Vertrag aufgelöste Löschaktion. */
-        $deleteAction = app(StreetRange::getContractName('delete'));
+        $deleteAction = app(app(ModuleRegistry::class)->requireContractFor(StreetRange::class, 'delete'));
         $result = $deleteAction->delete($this->user, $streetRange);
 
         $this->assertTrue($result);

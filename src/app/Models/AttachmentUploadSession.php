@@ -3,12 +3,26 @@
 namespace App\Models;
 
 use App\Models\People\User;
+use App\Traits\HasAttributeLabels;
+use App\Traits\HasNameLabel;
+use Illuminate\Database\Eloquent\Factories\Factory;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /** A resumable browser upload session. */
-class AttachmentUploadSession extends AbstractModel
+class AttachmentUploadSession extends Model
 {
+    use HasAttributeLabels;
+
+    /** @use HasFactory<Factory<static>> */
+    use HasFactory;
+
+    use HasNameLabel;
+
     protected $table = 'attachment_upload_sessions';
+
+    protected $appends = ['label'];
 
     protected $fillable = [
         'user_id', 'attachable_type', 'attachable_id', 'filename', 'mime_type',

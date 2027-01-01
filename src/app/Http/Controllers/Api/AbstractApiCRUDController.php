@@ -31,7 +31,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\AbstractCRUDController;
-use App\Models\AbstractModel;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -41,7 +41,7 @@ use OpenApi\Attributes as OA;
 /**
  * Provides authenticated API CRUD endpoints for one concrete model type.
  *
- * @template TModel of AbstractModel
+ * @template TModel of Model
  *
  * @extends AbstractCRUDController<TModel>
  */

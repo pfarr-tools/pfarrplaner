@@ -13,14 +13,28 @@
 
 namespace App\Models;
 
+use App\Traits\HasAttributeLabels;
+use App\Traits\HasNameLabel;
+use Illuminate\Database\Eloquent\Factories\Factory;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * Immutable finalized data set for one electronically signed offering.
  */
-class OfferingSettlement extends AbstractModel
+class OfferingSettlement extends Model
 {
+    use HasAttributeLabels;
+
+    /** @use HasFactory<Factory<static>> */
+    use HasFactory;
+
+    use HasNameLabel;
+
     /** @var list<string> Attributes that may be written during finalization. */
+    protected $appends = ['label'];
+
     protected $fillable = [
         'service_id',
         'revision',

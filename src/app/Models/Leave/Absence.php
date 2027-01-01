@@ -30,6 +30,7 @@
 
 namespace App\Models\Leave;
 
+use App\Architecture\ModuleRegistry;
 use App\Calendars\AbstractCalendarItem;
 use App\Contracts\Replacement\CreatesReplacements;
 use App\Contracts\Replacement\DeletesReplacements;
@@ -457,13 +458,13 @@ class Absence extends Model
         $this->load('replacements');
         if (count($this->replacements) > 0) {
             /** @var DeletesReplacements $deleter */
-            $deleter = app(Replacement::getContractName('delete'));
+            $deleter = app(app(ModuleRegistry::class)->requireContractFor(Replacement::class, 'delete'));
             foreach ($this->replacements as $replacement) {
                 $deleter->delete($user, $replacement);
             }
         }
         /** @var CreatesReplacements $creator */
-        $creator = app(Replacement::getContractName('create'));
+        $creator = app(app(ModuleRegistry::class)->requireContractFor(Replacement::class, 'create'));
         foreach ($data as $replacementData) {
             /** @var array{from: mixed, to: mixed, pool_id?: mixed, users?: mixed} $replacementData */
             $replacement = $creator->create($user, $this, [

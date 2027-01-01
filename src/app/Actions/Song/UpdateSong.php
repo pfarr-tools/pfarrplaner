@@ -31,6 +31,7 @@
 namespace App\Actions\Song;
 
 use App\Actions\AbstractUpdateAction;
+use App\Architecture\ModuleRegistry;
 use App\Contracts\Song\UpdatesSongs;
 use App\Events\Models\Song\UpdatedSong;
 use App\Models\Liturgy\Song;
@@ -57,11 +58,11 @@ class UpdateSong extends AbstractUpdateAction implements UpdatesSongs
         Gate::forUser($user)->authorize('update', $song);
 
         /** @var array<string, mixed> $validated Validierte Eingabedaten. */
-        $validated = Validator::make($input, Song::$validationRules)->validateWithBag('updateSong');
+        $validated = Validator::make($input, app(ModuleRegistry::class)->validationRulesFor(Song::class))->validateWithBag('updateSong');
         $song->update(collect($validated)->except(['verses', 'songbooks'])->all());
         $song->syncVersesFromRequest($validated);
         $song->syncSongbooksFromRequest($validated);
-        $song->load(Song::$relationsForEditor);
+        $song->load(app(ModuleRegistry::class)->relationsForEditor(Song::class));
 
         UpdatedSong::dispatch($user, $song);
 

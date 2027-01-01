@@ -178,7 +178,7 @@ class SongController extends AbstractApiCRUDController
         /** @var User $user */
         $user = $request->user();
         /** @var CreatesSongs $creator */
-        $creator = app(Song::getContractName('create'));
+        $creator = app($this->module()->contract('create'));
         $song = $creator->create($user, $data);
 
         return response()->json($song);
@@ -197,11 +197,11 @@ class SongController extends AbstractApiCRUDController
         /** @var User $user */
         $user = $request->user();
         /** @var UpdatesSongs $updater */
-        $updater = $song->getContractedAction('update');
+        $updater = app($this->module()->contract('update'));
         /** @var Song $song */
         $song = $updater->update($user, $song, $data);
         $song->refresh();
-        $song->load(Song::$relationsForEditor);
+        $song->load($this->module()->relationsEditor);
 
         $id = $request->integer('ref');
         if ($id < 1000000) {

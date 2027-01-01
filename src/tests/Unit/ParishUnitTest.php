@@ -15,9 +15,9 @@ namespace Tests\Unit;
 
 use App\Models\Parish;
 use App\Services\RoleService;
-use Tests\AbstractModelUnitTest;
+use Tests\AbstractCrudUnitTest;
 
-class ParishUnitTest extends AbstractModelUnitTest
+class ParishUnitTest extends AbstractCrudUnitTest
 {
     /** @var class-string<Parish> Model class exercised by this test. */
     protected $modelClass = Parish::class;

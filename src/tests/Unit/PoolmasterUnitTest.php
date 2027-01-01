@@ -13,15 +13,16 @@
 
 namespace Tests\Unit;
 
-use App\Models\AbstractModel;
+use App\Architecture\ModuleRegistry;
 use App\Models\Leave\Poolmaster;
 use App\Services\RoleService;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Testing\Fluent\AssertableJson;
-use Tests\AbstractModelUnitTest;
+use Tests\AbstractCrudUnitTest;
 
-class PoolmasterUnitTest extends AbstractModelUnitTest
+class PoolmasterUnitTest extends AbstractCrudUnitTest
 {
     protected $modelClass = Poolmaster::class;
 
@@ -36,7 +37,7 @@ class PoolmasterUnitTest extends AbstractModelUnitTest
     {
         $data = $this->factory()->raw();
 
-        $apiRoute = 'api.'.($this->modelClass)::pluralKey().'.store';
+        $apiRoute = app(ModuleRegistry::class)->definitionFor($this->modelClass)->routeName('api', 'store');
         $response = $this->actingAs($this->testUser, 'api')
             ->postJson(route($apiRoute), $data);
 
@@ -63,7 +64,7 @@ class PoolmasterUnitTest extends AbstractModelUnitTest
         $this->assertTrue($this->testUser->can('update', $existing));
 
         $data = $this->factory()->raw();
-        $apiRoute = 'api.'.($this->modelClass)::singularKey().'.update';
+        $apiRoute = app(ModuleRegistry::class)->definitionFor($this->modelClass)->routeName('api', 'update');
         $response = $this->actingAs($this->testUser, 'api')
             ->patchJson(route($apiRoute, $existing->getKey()), $data);
         $response->assertStatus(200);
@@ -75,7 +76,7 @@ class PoolmasterUnitTest extends AbstractModelUnitTest
         Event::fake();
 
         $data = $this->factory()->raw();
-        $action = $this->contractedAction(($this->modelClass)::getContractName('create'));
+        $action = $this->contractedAction(app(ModuleRegistry::class)->requireContractFor($this->modelClass, 'create'));
         $model = $action->create($this->testUser, $data);
         $this->assertIsObject($model);
         $this->assertEquals(1, ($this->modelClass)::count());
@@ -89,7 +90,9 @@ class PoolmasterUnitTest extends AbstractModelUnitTest
             }
         }
 
-        Event::assertDispatched(($this->modelClass)::relatedClass('App\\Events\\Models\\###\\Created###'));
+        $event = app(ModuleRegistry::class)->eventFor($this->modelClass, 'create');
+        self::assertNotNull($event);
+        Event::assertDispatched($event);
     }
 
     /** Override: compare date fields by string representation since model casts to Carbon */
@@ -97,10 +100,10 @@ class PoolmasterUnitTest extends AbstractModelUnitTest
     {
         Event::fake();
 
-        /** @var AbstractModel $original Von der Factory erzeugtes Ausgangsmodell. */
+        /** @var Model $original Von der Factory erzeugtes Ausgangsmodell. */
         $original = $this->factory()->createOne();
         $data = $this->factory()->raw();
-        $action = $this->contractedAction(($this->modelClass)::getContractName('update'));
+        $action = $this->contractedAction(app(ModuleRegistry::class)->requireContractFor($this->modelClass, 'update'));
         $model = $action->update($this->testUser, $original, $data);
         $this->assertIsObject($model);
         $this->assertEquals(1, ($this->modelClass)::count());
@@ -115,6 +118,8 @@ class PoolmasterUnitTest extends AbstractModelUnitTest
             }
         }
 
-        Event::assertDispatched(($this->modelClass)::relatedClass('App\\Events\\Models\\###\\Updated###'));
+        $event = app(ModuleRegistry::class)->eventFor($this->modelClass, 'update');
+        self::assertNotNull($event);
+        Event::assertDispatched($event);
     }
 }

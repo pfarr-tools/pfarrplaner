@@ -31,6 +31,7 @@
 namespace App\Actions\Psalm;
 
 use App\Actions\AbstractCreateAction;
+use App\Architecture\ModuleRegistry;
 use App\Contracts\Psalm\CreatesPsalms;
 use App\Events\Models\Psalm\CreatedPsalm;
 use App\Models\Liturgy\Psalm;
@@ -53,7 +54,7 @@ class CreatePsalm extends AbstractCreateAction implements CreatesPsalms
     {
         Gate::forUser($user)->authorize('create', Psalm::class);
         /** @var array<string, mixed> $input Validierte Eingabedaten. */
-        $input = Validator::make($input, Psalm::$validationRules)->validateWithBag('createPsalm');
+        $input = Validator::make($input, app(ModuleRegistry::class)->validationRulesFor(Psalm::class))->validateWithBag('createPsalm');
         $psalm = Psalm::create($input);
         CreatedPsalm::dispatch($user, $psalm);
 

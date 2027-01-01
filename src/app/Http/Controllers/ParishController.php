@@ -30,9 +30,9 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\AbstractModel;
 use App\Models\Parish;
 use App\Models\Places\City;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 
 /**
@@ -68,7 +68,7 @@ class ParishController extends AbstractCRUDController
     /**
      * Leitet zum Pfarramts-Reiter der Kirchengemeinde zurück.
      */
-    protected function redirectAfterAction(string $verb, mixed $result = null, ?AbstractModel $model = null): string
+    protected function redirectAfterAction(string $verb, mixed $result = null, ?Model $model = null): string
     {
         $parish = $model instanceof Parish ? $model : ($result instanceof Parish ? $result : null);
         $cityId = $parish?->getAttribute('city_id');

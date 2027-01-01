@@ -30,11 +30,13 @@
 
 namespace App\Models\People;
 
-use App\Models\AbstractModel;
 use App\Models\Places\City;
+use App\Traits\HasAttributeLabels;
 use App\Traits\HasCityScopes;
+use App\Traits\HasNameLabel;
 use Database\Factories\People\TeamFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
@@ -45,47 +47,18 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
  * zugehörigen Benutzerinnen und Benutzern und unterliegt den
  * Kirchengemeinde-Filtern.
  */
-class Team extends AbstractModel
+class Team extends Model
 {
+    use HasAttributeLabels;
+
     /** @use HasFactory<TeamFactory> */
     use HasCityScopes, HasFactory;
 
-    protected static string $prefix = 'team';
+    use HasNameLabel;
 
-    protected static string $prefixPlural = 'teams';
-
-    public static array $exceptRoutes = [
-        'web' => ['show'],
-        'api' => ['show'],
-    ];
-
-    public static array $validationRules = [
-        'name' => 'required|string',
-        'city_id' => 'required|int|exists:cities,id',
-        'users' => 'nullable|array',
-        'users.*' => 'nullable|int|exists:users,id',
-    ];
-
-    public static $relationsForIndex = ['city', 'users'];
-
-    public static $relationsForEditor = ['city', 'users'];
+    protected $appends = ['label'];
 
     protected $fillable = ['name', 'city_id'];
-
-    /**
-     * Bestimmt die Inertia-Komponenten für die Teamverwaltung.
-     *
-     * @param  string  $page  Gewünschte Seite des Modell-Editors.
-     * @return string Pfad der Inertia-Komponente.
-     */
-    public static function getVuePath($page)
-    {
-        return match ($page) {
-            'index' => 'Teams/Index',
-            'editor' => 'Teams/TeamEditor',
-            default => parent::getVuePath($page),
-        };
-    }
 
     /**
      * @return BelongsTo<City, $this>
@@ -101,17 +74,5 @@ class Team extends AbstractModel
     public function users(): BelongsToMany
     {
         return $this->belongsToMany(User::class);
-    }
-
-    /**
-     * Liefert die Standardwerte für ein neues Team.
-     *
-     * @return array<string, mixed> Leere Benutzerauswahl.
-     */
-    public function fillDefaults(): array
-    {
-        return [
-            'users' => collect(),
-        ];
     }
 }

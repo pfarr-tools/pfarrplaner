@@ -58,7 +58,7 @@ class TeamController extends AbstractApiCRUDController
         $user = Auth::user();
         abort_unless($user instanceof User, 401);
 
-        return Team::with(Team::$relationsForIndex)
+        return Team::with($this->module()->relationsIndex)
             ->inCities($user->cities->pluck('id'))
             ->orderBy('name')
             ->get();

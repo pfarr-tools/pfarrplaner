@@ -31,6 +31,7 @@
 namespace App\Actions\Team;
 
 use App\Actions\AbstractUpdateAction;
+use App\Architecture\ModuleRegistry;
 use App\Contracts\Team\UpdatesTeams;
 use App\Events\Models\Team\UpdatedTeam;
 use App\Models\People\Team;
@@ -58,12 +59,12 @@ class UpdateTeam extends AbstractUpdateAction implements UpdatesTeams
 
         $input = $this->normalizeInput($input);
         /** @var array<string, mixed> $validated */
-        $validated = Validator::make($input, Team::$validationRules)->validateWithBag('updateTeam');
+        $validated = Validator::make($input, app(ModuleRegistry::class)->validationRulesFor(Team::class))->validateWithBag('updateTeam');
 
         $team->update(collect($validated)->except('users')->all());
         $users = $validated['users'] ?? [];
         $team->users()->sync(is_array($users) ? $users : []);
-        $team->load(Team::$relationsForEditor);
+        $team->load(app(ModuleRegistry::class)->relationsForEditor(Team::class));
 
         UpdatedTeam::dispatch($user, $team);
 

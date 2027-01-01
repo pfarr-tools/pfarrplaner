@@ -16,15 +16,16 @@ namespace Tests\Unit;
 use App\Actions\Wedding\CreateWedding;
 use App\Actions\Wedding\DeleteWedding;
 use App\Actions\Wedding\UpdateWedding;
+use App\Architecture\ModuleRegistry;
 use App\Events\Models\Wedding\CreatedWedding;
 use App\Events\Models\Wedding\DeletedWedding;
 use App\Events\Models\Wedding\UpdatedWedding;
 use App\Http\Controllers\AbstractCRUDController;
-use App\Models\AbstractModel;
 use App\Models\People\User;
 use App\Models\Rites\Wedding;
 use App\Models\Service;
 use App\Services\RoleService;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\Event;
 use Tests\TestCase;
@@ -44,22 +45,22 @@ class WeddingUnitTest extends TestCase
         $this->assertNotNull($wedding->service_id);
     }
 
-    public function test_wedding_extends_abstract_model(): void
+    public function test_wedding_extends_eloquent_model(): void
     {
         $wedding = Wedding::factory()->create();
-        $this->assertInstanceOf(AbstractModel::class, $wedding);
+        $this->assertInstanceOf(Model::class, $wedding);
     }
 
     public function test_wedding_controller_class_exists(): void
     {
-        $this->assertTrue(is_subclass_of(Wedding::controllerClass(), AbstractCRUDController::class));
+        $this->assertTrue(is_subclass_of((string) app(ModuleRegistry::class)->definitionFor(Wedding::class)->webController, AbstractCRUDController::class));
     }
 
     public function test_wedding_contracts_resolve(): void
     {
-        $this->assertInstanceOf(CreateWedding::class, app(Wedding::getContractName('create')));
-        $this->assertInstanceOf(UpdateWedding::class, app(Wedding::getContractName('update')));
-        $this->assertInstanceOf(DeleteWedding::class, app(Wedding::getContractName('delete')));
+        $this->assertInstanceOf(CreateWedding::class, app(app(ModuleRegistry::class)->requireContractFor(Wedding::class, 'create')));
+        $this->assertInstanceOf(UpdateWedding::class, app(app(ModuleRegistry::class)->requireContractFor(Wedding::class, 'update')));
+        $this->assertInstanceOf(DeleteWedding::class, app(app(ModuleRegistry::class)->requireContractFor(Wedding::class, 'delete')));
     }
 
     public function test_wedding_can_be_created_via_action(): void
@@ -70,7 +71,7 @@ class WeddingUnitTest extends TestCase
         $service = Service::factory()->create();
 
         /** @var CreateWedding $creator Create action resolved from the wedding contract. */
-        $creator = app(Wedding::getContractName('create'));
+        $creator = app(app(ModuleRegistry::class)->requireContractFor(Wedding::class, 'create'));
         $wedding = $creator->create($user, ['service' => $service->id]);
 
         $this->assertInstanceOf(Wedding::class, $wedding);
@@ -86,7 +87,7 @@ class WeddingUnitTest extends TestCase
         $wedding = Wedding::factory()->create();
 
         /** @var UpdateWedding $updater Update action resolved from the wedding contract. */
-        $updater = app(Wedding::getContractName('update'));
+        $updater = app(app(ModuleRegistry::class)->requireContractFor(Wedding::class, 'update'));
         $updated = $updater->update($user, $wedding, [
             'spouse1_name' => 'Anna Beispiel',
             'spouse2_name' => $wedding->spouse2_name,
@@ -105,7 +106,7 @@ class WeddingUnitTest extends TestCase
         $wedding = Wedding::factory()->create();
 
         /** @var DeleteWedding $deleter Delete action resolved from the wedding contract. */
-        $deleter = app(Wedding::getContractName('delete'));
+        $deleter = app(app(ModuleRegistry::class)->requireContractFor(Wedding::class, 'delete'));
         $result = $deleter->delete($user, $wedding);
 
         $this->assertTrue($result);

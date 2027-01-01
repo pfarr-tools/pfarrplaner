@@ -31,6 +31,7 @@
 namespace App\Actions\StreetRange;
 
 use App\Actions\AbstractCreateAction;
+use App\Architecture\ModuleRegistry;
 use App\Contracts\StreetRange\CreatesStreetRanges;
 use App\Events\Models\StreetRange\CreatedStreetRange;
 use App\Models\Parish;
@@ -56,7 +57,7 @@ class CreateStreetRange extends AbstractCreateAction implements CreatesStreetRan
         Gate::forUser($user)->authorize('create', [StreetRange::class, $parish]);
         $input['parish_id'] = $parish->id;
         /** @var array<string, mixed> $input */
-        $input = Validator::make($input, StreetRange::$validationRules)->validateWithBag('createStreetRange');
+        $input = Validator::make($input, app(ModuleRegistry::class)->validationRulesFor(StreetRange::class))->validateWithBag('createStreetRange');
         $streetRange = StreetRange::create($input);
         CreatedStreetRange::dispatch($user, $streetRange);
 

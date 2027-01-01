@@ -30,11 +30,13 @@
 
 namespace App\Models\Leave;
 
-use App\Models\AbstractModel;
 use App\Models\People\User;
 use App\Models\Places\City;
+use App\Traits\HasAttributeLabels;
+use App\Traits\HasNameLabel;
 use Database\Factories\Leave\PoolFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Support\Str;
 
@@ -45,41 +47,20 @@ use Illuminate\Support\Str;
  * können, und enthält Kontaktangaben sowie die Information, ob der Pool
  * gruppierbar ist. Er gehört zur Fachdomäne der Abwesenheitsverwaltung.
  */
-class Pool extends AbstractModel
+class Pool extends Model
 {
+    use HasAttributeLabels;
+
     /** @use HasFactory<PoolFactory> */
     use HasFactory;
+
+    use HasNameLabel;
+
+    protected $appends = ['label'];
 
     protected $fillable = ['id', 'name', 'groupable', 'slug', 'contact', 'office', 'phone', 'email'];
 
     protected $casts = ['groupable' => 'boolean'];
-
-    protected static string $prefix = 'pool';
-
-    protected static string $prefixPlural = 'pools';
-
-    public static array $exceptRoutes = ['web' => ['show'], 'api' => ['show']];
-
-    public static array $validationRules = [
-        'name' => 'required|max:255',
-        'groupable' => 'nullable|boolean',
-        'contact' => 'nullable|string',
-        'office' => 'nullable|string',
-        'phone' => 'nullable|string',
-        'email' => 'nullable|email',
-        'users.*' => 'nullable|int|exists:users,id',
-        'cities.*' => 'nullable|int|exists:cities,id',
-    ];
-
-    public static $adminIcon = 'mdi mdi-pool';
-
-    public static $adminGroup = 'Personen';
-
-    public static $adminTitle = 'Vertretungs-Pools';
-
-    public static $relationsForIndex = ['cities', 'users'];
-
-    public static $relationsForEditor = ['cities', 'users'];
 
     /**
      * @return BelongsToMany<User, $this>
@@ -112,19 +93,6 @@ class Pool extends AbstractModel
     public function poolmasters()
     {
         return $this->belongsToMany(User::class, 'poolmasters', 'pool_id', 'user_id');
-    }
-
-    /**
-     * Get an empty model instance with editor relations preloaded.
-     */
-    public static function getEmptyModel(): self
-    {
-        /** @var self $model */
-        $model = parent::getEmptyModel();
-        $model->setRelation('cities', collect());
-        $model->setRelation('users', collect());
-
-        return $model;
     }
 
     /**

@@ -14,6 +14,7 @@
 namespace App\Actions\Wedding;
 
 use App\Actions\AbstractUpdateAction;
+use App\Architecture\ModuleRegistry;
 use App\Contracts\Wedding\UpdatesWeddings;
 use App\Events\Models\Wedding\UpdatedWedding;
 use App\Events\ServiceUpdated;
@@ -46,7 +47,7 @@ class UpdateWedding extends AbstractUpdateAction implements UpdatesWeddings
         $serviceId = $input['service_id'] ?? null;
         $this->authorizeServiceWriteAccess($user, is_int($serviceId) || is_string($serviceId) ? $serviceId : null);
         /** @var array<string, mixed> $validated */
-        $validated = Validator::make($input, Wedding::$validationRules)->validateWithBag('updateWedding');
+        $validated = Validator::make($input, app(ModuleRegistry::class)->validationRulesFor(Wedding::class))->validateWithBag('updateWedding');
 
         $this->transaction(function () use ($wedding, $validated): void {
             $wedding->update($this->normalizeValidatedInput($validated));

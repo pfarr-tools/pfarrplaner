@@ -14,6 +14,7 @@
 namespace App\Actions\SeatingRow;
 
 use App\Actions\AbstractUpdateAction;
+use App\Architecture\ModuleRegistry;
 use App\Contracts\SeatingRow\UpdatesSeatingRows;
 use App\Events\Models\SeatingRow\UpdatedSeatingRow;
 use App\Models\Location;
@@ -23,6 +24,9 @@ use App\Models\Seating\SeatingSection;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
 
+/**
+ * Aktualisiert eine Sitzreihe nach Prüfung des Ortszugriffs.
+ */
 class UpdateSeatingRow extends AbstractUpdateAction implements UpdatesSeatingRows
 {
     /**
@@ -34,7 +38,7 @@ class UpdateSeatingRow extends AbstractUpdateAction implements UpdatesSeatingRow
     {
         Gate::forUser($user)->authorize('update', $seatingRow);
         /** @var array{seating_section_id: int|string, ...} $input */
-        $input = Validator::make($input, SeatingRow::$validationRules)->validateWithBag('updateSeatingRow');
+        $input = Validator::make($input, app(ModuleRegistry::class)->validationRulesFor(SeatingRow::class))->validateWithBag('updateSeatingRow');
 
         $section = SeatingSection::findOrFail((int) $input['seating_section_id']);
         $location = $section->location;

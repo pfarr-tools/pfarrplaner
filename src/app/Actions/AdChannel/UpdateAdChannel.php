@@ -31,6 +31,7 @@
 namespace App\Actions\AdChannel;
 
 use App\Actions\AbstractUpdateAction;
+use App\Architecture\ModuleRegistry;
 use App\Contracts\AdChannel\UpdatesAdChannels;
 use App\Events\Models\AdChannel\UpdatedAdChannel;
 use App\Models\Ads\AdChannel;
@@ -65,7 +66,7 @@ class UpdateAdChannel extends AbstractUpdateAction implements UpdatesAdChannels
         abort_unless($city instanceof City, 404);
         Gate::forUser($user)->authorize('update', $adChannel);
         /** @var array{name: string, ...} $input */
-        $input = Validator::make($input, AdChannel::$validationRules)->validateWithBag('updateAdChannel');
+        $input = Validator::make($input, app(ModuleRegistry::class)->validationRulesFor(AdChannel::class))->validateWithBag('updateAdChannel');
         $input['slug'] = Str::slug($input['name']);
         $adChannel->update($input);
         UpdatedAdChannel::dispatch($user, $adChannel);

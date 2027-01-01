@@ -37,6 +37,9 @@ use App\Models\Liturgy\Psalm;
 use App\Models\People\User;
 use Illuminate\Support\Facades\Gate;
 
+/**
+ * Löscht einen Psalm nach Autorisierung und löst DeletedPsalm aus.
+ */
 class DeletePsalm extends AbstractDeleteAction implements DeletesPsalms
 {
     /**

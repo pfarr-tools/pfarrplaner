@@ -13,14 +13,15 @@
 
 namespace Tests\Unit;
 
-use App\Models\AbstractModel;
+use App\Architecture\ModuleRegistry;
 use App\Models\Leave\Pool;
 use App\Services\RoleService;
-use Tests\AbstractModelUnitTest;
+use Illuminate\Database\Eloquent\Model;
+use Tests\AbstractCrudUnitTest;
 
-class PoolUnitTest extends AbstractModelUnitTest
+class PoolUnitTest extends AbstractCrudUnitTest
 {
-    /** @var class-string<AbstractModel> */
+    /** @var class-string<Model> */
     protected $modelClass = Pool::class;
 
     protected function setUp(): void
@@ -37,7 +38,7 @@ class PoolUnitTest extends AbstractModelUnitTest
         $this->assertTrue($this->testUser->can('update', $existing));
 
         $data = $this->factory()->raw();
-        $apiRoute = 'api.'.($this->modelClass)::singularKey().'.update';
+        $apiRoute = app(ModuleRegistry::class)->definitionFor($this->modelClass)->routeName('api', 'update');
         $response = $this->actingAs($this->testUser, 'api')
             ->patchJson(route($apiRoute, $existing->id), $data);
         $response->assertStatus(200);
@@ -50,7 +51,7 @@ class PoolUnitTest extends AbstractModelUnitTest
         $existing = $this->factory()->create();
         $this->assertTrue($this->testUser->can('delete', $existing));
 
-        $apiRoute = 'api.'.($this->modelClass)::singularKey().'.destroy';
+        $apiRoute = app(ModuleRegistry::class)->definitionFor($this->modelClass)->routeName('api', 'destroy');
         $response = $this->actingAs($this->testUser, 'api')
             ->delete(route($apiRoute, $existing->id));
         $response->assertStatus(200);

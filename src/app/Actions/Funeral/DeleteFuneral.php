@@ -27,6 +27,13 @@ use Illuminate\Support\Facades\Gate;
  */
 class DeleteFuneral extends AbstractDeleteAction implements DeletesFunerals
 {
+    /**
+     * Löscht eine Bestattung nach Autorisierung.
+     *      *
+     *      * @param  User  $user  Benutzer mit Löschberechtigung.
+     *      * @param  Funeral  $funeral  Zu löschende Bestattung.
+     *      * @return bool|null Ergebnis des Löschvorgangs.
+     */
     public function delete(User $user, Funeral $funeral): ?bool
     {
         Gate::forUser($user)->authorize('delete', $funeral);

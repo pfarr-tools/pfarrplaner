@@ -31,6 +31,7 @@
 namespace App\Actions\ServiceGroup;
 
 use App\Actions\AbstractCreateAction;
+use App\Architecture\ModuleRegistry;
 use App\Contracts\ServiceGroup\CreatesServiceGroups;
 use App\Events\Models\ServiceGroup\CreatedServiceGroup;
 use App\Models\People\User;
@@ -53,7 +54,7 @@ class CreateServiceGroup extends AbstractCreateAction implements CreatesServiceG
     {
         Gate::forUser($user)->authorize('create', ServiceGroup::class);
         /** @var array<string, mixed> $input */
-        $input = Validator::make($input, ServiceGroup::$validationRules)->validateWithBag('createServiceGroup');
+        $input = Validator::make($input, app(ModuleRegistry::class)->validationRulesFor(ServiceGroup::class))->validateWithBag('createServiceGroup');
         $serviceGroup = ServiceGroup::create($input);
         CreatedServiceGroup::dispatch($user, $serviceGroup);
 

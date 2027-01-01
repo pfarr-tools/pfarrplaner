@@ -35,8 +35,9 @@ Controllers have subdirectories for `Api/`, `Auth/`, `Extranet/`.
 ## Class Architecture
 
 ### Models
-- Extend `AbstractModel` (not `Illuminate\Database\Eloquent\Model` directly)
-- Use `HasFactory` trait plus domain traits (`HasCommentsTrait`, `TracksChangesTrait`, `HasAttachmentsTrait`, etc.)
+- Extend `Illuminate\Database\Eloquent\Model` directly
+- Use `HasFactory` trait plus domain traits (`HasCommentsTrait`, `TracksChangesTrait`, `HasAttachmentsTrait`, etc.); use `HasAttributeLabels` for translated attribute labels and `HasNameLabel` when the `label` accessor should derive from `name`
+- CRUD module metadata belongs exclusively in `config/model_modules.php`; models must not define static routing, controller, contract, Vue, admin or validation-rule conventions
 - Declare `$fillable`, `$casts`, `$with`, `$appends`, `$attributes` in that order
 - Use legacy accessor/mutator style: `get{Name}Attribute()` / `set{Name}Attribute()`
 - Return types on relationship methods: `public function city(): BelongsTo`
@@ -58,10 +59,10 @@ Controllers have subdirectories for `Api/`, `Auth/`, `Extranet/`.
 
 ## Routes
 
-- Models self-register routes via `static registerRoutes()` and `static registerApiRoutes()` methods on `AbstractModel`
-- Auto-discovered in `routes/web.php`
-- Additional routes in `routes/web/admin/*.php`
-- Resource route naming: `{singular}.{verb}` (e.g. `service.index`, `service.edit`)
+- CRUD module routes are declared explicitly in `config/model_modules.php` and registered through `App\Architecture\ModuleRegistry`
+- The registry is invoked from `routes/web.php` and `RouteServiceProvider`
+- Additional routes live in `routes/web/**/*.php` and `routes/api/**/*.php`
+- Existing resource route names remain stable (e.g. `service.index`, `service.edit`)
 
 ## Migrations
 

@@ -14,6 +14,7 @@
 namespace App\Actions\SeatingSection;
 
 use App\Actions\AbstractUpdateAction;
+use App\Architecture\ModuleRegistry;
 use App\Contracts\SeatingSection\UpdatesSeatingSections;
 use App\Events\Models\SeatingSection\UpdatedSeatingSection;
 use App\Models\Location;
@@ -40,7 +41,7 @@ class UpdateSeatingSection extends AbstractUpdateAction implements UpdatesSeatin
     {
         Gate::forUser($user)->authorize('update', $seatingSection);
         /** @var array{location_id: int|string, ...} $input */
-        $input = Validator::make($input, SeatingSection::$validationRules)->validateWithBag('updateSeatingSection');
+        $input = Validator::make($input, app(ModuleRegistry::class)->validationRulesFor(SeatingSection::class))->validateWithBag('updateSeatingSection');
 
         $location = Location::findOrFail((int) $input['location_id']);
         Gate::forUser($user)->authorize('update', $location);

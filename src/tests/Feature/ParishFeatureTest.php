@@ -17,9 +17,9 @@ use App\Models\Parish;
 use App\Models\Places\City;
 use App\Services\RoleService;
 use Illuminate\Database\Eloquent\Factories\Factory;
-use Tests\AbstractModelFeatureTest;
+use Tests\AbstractCrudFeatureTest;
 
-class ParishFeatureTest extends AbstractModelFeatureTest
+class ParishFeatureTest extends AbstractCrudFeatureTest
 {
     protected $modelClass = Parish::class;
 

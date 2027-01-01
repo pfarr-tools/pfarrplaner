@@ -30,10 +30,10 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\AbstractModel;
 use App\Models\Location;
 use App\Models\Seating\SeatingRow;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 
 /**
@@ -91,7 +91,7 @@ class LocationController extends AbstractCRUDController
     /**
      * Leitet zum Orts-Reiter der Kirchengemeinde zurück.
      */
-    protected function redirectAfterAction(string $verb, mixed $result = null, ?AbstractModel $model = null): string
+    protected function redirectAfterAction(string $verb, mixed $result = null, ?Model $model = null): string
     {
         $location = $model instanceof Location ? $model : ($result instanceof Location ? $result : null);
         $cityId = $location?->getAttribute('city_id');

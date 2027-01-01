@@ -27,6 +27,13 @@ use Illuminate\Support\Facades\Gate;
  */
 class DeleteWedding extends AbstractDeleteAction implements DeletesWeddings
 {
+    /**
+     * Löscht eine Trauung nach Autorisierung.
+     *      *
+     *      * @param  User  $user  Benutzer mit Löschberechtigung.
+     *      * @param  Wedding  $wedding  Zu löschende Trauung.
+     *      * @return bool|null Ergebnis des Löschvorgangs.
+     */
     public function delete(User $user, Wedding $wedding): ?bool
     {
         Gate::forUser($user)->authorize('delete', $wedding);

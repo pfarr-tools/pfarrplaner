@@ -14,8 +14,12 @@
 namespace App\Models;
 
 use App\Models\People\User;
+use App\Traits\HasAttributeLabels;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Factories\Factory;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Support\Str;
@@ -31,8 +35,15 @@ use Illuminate\Support\Str;
  * @property CarbonInterface|null $valid_to
  * @property int|null $legacy_parish_id
  */
-class District extends AbstractModel
+class District extends Model
 {
+    use HasAttributeLabels;
+
+    /** @use HasFactory<Factory<static>> */
+    use HasFactory;
+
+    protected $appends = ['label'];
+
     /** @var list<string> */
     protected $fillable = ['uuid', 'type', 'name', 'valid_from', 'valid_to', 'legacy_parish_id'];
 

@@ -30,28 +30,25 @@
 
 namespace App\Models\Ads;
 
-use App\Models\AbstractModel;
 use App\Models\Places\City;
+use App\Traits\HasAttributeLabels;
+use App\Traits\HasNameLabel;
 use Database\Factories\Ads\AdChannelFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /** Advertisement channel model. */
-class AdChannel extends AbstractModel
+class AdChannel extends Model
 {
+    use HasAttributeLabels;
+
     /** @use HasFactory<AdChannelFactory> */
     use HasFactory;
 
-    protected static string $prefix = 'werbekanal';
+    use HasNameLabel;
 
-    protected static string $prefixPlural = 'werbekanaele';
-
-    public static array $exceptRoutes = ['web' => ['index', 'show'], 'api' => ['show']];
-
-    public static array $validationRules = [
-        'name' => 'required|max:255',
-        'city_id' => 'required|exists:cities,id',
-    ];
+    protected $appends = ['label'];
 
     protected $fillable = ['name', 'slug', 'city_id'];
 

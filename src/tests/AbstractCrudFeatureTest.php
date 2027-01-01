@@ -30,18 +30,19 @@
 
 namespace Tests;
 
-use App\Models\AbstractModel;
+use App\Architecture\ModuleRegistry;
 use App\Models\People\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
+use Illuminate\Database\Eloquent\Model;
 use Inertia\Testing\AssertableInertia as Assert;
 use Spatie\Permission\Models\Role;
 
-abstract class AbstractModelFeatureTest extends TestCase
+abstract class AbstractCrudFeatureTest extends TestCase
 {
     /** @var string Name of the administrative module derived from the concrete test class. */
     protected $modelName = '';
 
-    /** @var class-string<AbstractModel> Model class exercised by the concrete feature test. */
+    /** @var class-string<Model> Model class exercised by the concrete feature test. */
     protected $modelClass;
 
     /** @var User */
@@ -57,15 +58,19 @@ abstract class AbstractModelFeatureTest extends TestCase
         $roles = config('roles.roles');
         $this->assertCount(count(is_array($roles) ? $roles : []), Role::all());
 
-        /** @var AbstractModel $existing Über die Factory angelegter Test-Datensatz. */
+        /** @var Model $existing Über die Factory angelegter Test-Datensatz. */
         $existing = $this->typedFactory()->createOne();
+        $definition = app(ModuleRegistry::class)->definitionFor($this->modelClass);
+        $indexRoute = route($definition->routeName('web', 'index'));
+        $indexComponent = $definition->requireVuePath('index');
+        $pluralKey = $definition->pluralKey;
 
-        $response = $this->actingAs($this->testUser)->get(($this->modelClass)::getSingleRoute('web', 'index'));
+        $response = $this->actingAs($this->testUser)->get($indexRoute);
         $response->assertStatus(200)
             ->assertInertia(fn (Assert $page) => $page
-                ->component(($this->modelClass)::getVuePath('index'))
-                ->has(($this->modelClass)::pluralKey(), 1)
-                ->has(($this->modelClass)::pluralKey().'.0', fn (Assert $page) => $page
+                ->component($indexComponent)
+                ->has($pluralKey, 1)
+                ->has($pluralKey.'.0', fn (Assert $page) => $page
                     ->where('id', $existing->getKey())
                     ->etc()
                 )
@@ -81,16 +86,18 @@ abstract class AbstractModelFeatureTest extends TestCase
         $roles = config('roles.roles');
         $this->assertCount(count(is_array($roles) ? $roles : []), Role::all());
 
-        /** @var AbstractModel $existing Über die Factory angelegter Test-Datensatz. */
+        /** @var Model $existing Über die Factory angelegter Test-Datensatz. */
         $existing = $this->typedFactory()->createOne();
+        $definition = app(ModuleRegistry::class)->definitionFor($this->modelClass);
+        $editRoute = route($definition->routeName('web', 'edit'), $existing->getKey());
+        $editorComponent = $definition->requireVuePath('editor');
+        $singularKey = $definition->singularKey;
 
-        $response = $this->actingAs($this->testUser)->get(
-            route(($this->modelClass)::getSingleRouteName('web', 'edit'), $existing->getKey())
-        );
+        $response = $this->actingAs($this->testUser)->get($editRoute);
         $response->assertStatus(200)
             ->assertInertia(fn (Assert $page) => $page
-                ->component(($this->modelClass)::getVuePath('editor'))
-                ->has(($this->modelClass)::singularKey(), fn (Assert $page) => $page
+                ->component($editorComponent)
+                ->has($singularKey, fn (Assert $page) => $page
                     ->where('id', $existing->getKey())
                     ->etc()
                 )
@@ -107,7 +114,7 @@ abstract class AbstractModelFeatureTest extends TestCase
     {
         $data = $this->typedFactory()->raw();
 
-        $routeName = ($this->modelClass)::getSingleRouteName('web', 'store');
+        $routeName = app(ModuleRegistry::class)->definitionFor($this->modelClass)->routeName('web', 'store');
         $response = $this->actingAs($this->testUser, 'web')
             ->post(route($routeName), $data);
 
@@ -128,13 +135,13 @@ abstract class AbstractModelFeatureTest extends TestCase
      */
     public function test_update_via_frontend()
     {
-        /** @var AbstractModel $existing Über die Factory angelegter Test-Datensatz. */
+        /** @var Model $existing Über die Factory angelegter Test-Datensatz. */
         $existing = $this->typedFactory()->createOne();
         $this->assertTrue($this->testUser->can('update', $existing));
 
         $data = $this->typedFactory()->raw();
 
-        $routeName = ($this->modelClass)::getSingleRouteName('web', 'update');
+        $routeName = app(ModuleRegistry::class)->definitionFor($this->modelClass)->routeName('web', 'update');
         $response = $this->actingAs($this->testUser, 'web')
             ->patchJson(route($routeName, $existing->getKey()), $data);
 
@@ -156,12 +163,12 @@ abstract class AbstractModelFeatureTest extends TestCase
      */
     public function test_delete_frontend()
     {
-        /** @var AbstractModel $existing Über die Factory angelegter Test-Datensatz. */
+        /** @var Model $existing Über die Factory angelegter Test-Datensatz. */
         $existing = $this->typedFactory()->createOne();
         $existingClone = clone $existing;
         $this->assertTrue($this->testUser->can('delete', $existing));
 
-        $routeName = ($this->modelClass)::getSingleRouteName('web', 'destroy');
+        $routeName = app(ModuleRegistry::class)->definitionFor($this->modelClass)->routeName('web', 'destroy');
         $response = $this->actingAs($this->testUser, 'web')
             ->delete(route($routeName, $existing->getKey()));
 
@@ -173,11 +180,11 @@ abstract class AbstractModelFeatureTest extends TestCase
     /**
      * Get the expected redirect URL after an action.
      *
-     * @param  AbstractModel|null  $model  Modell, dessen Aktion die Weiterleitung ausgelöst hat.
+     * @param  Model|null  $model  Modell, dessen Aktion die Weiterleitung ausgelöst hat.
      */
     protected function getActionRedirectUrl($model = null): string
     {
-        return ($this->modelClass)::getSingleRoute('web', 'index');
+        return route(app(ModuleRegistry::class)->definitionFor($this->modelClass)->routeName('web', 'index'));
     }
 
     /**
@@ -187,17 +194,22 @@ abstract class AbstractModelFeatureTest extends TestCase
      */
     protected function factory(): object
     {
-        return ($this->modelClass)::factory();
+        $factory = (new \ReflectionMethod($this->modelClass, 'factory'))->invoke(null);
+        if (! is_object($factory)) {
+            self::fail('Factory konnte nicht erzeugt werden.');
+        }
+
+        return $factory;
     }
 
     /**
      * Factory des getesteten Modells mit dem für die Tests benötigten generischen Typ.
      *
-     * @return Factory<AbstractModel>
+     * @return Factory<Model>
      */
     private function typedFactory(): Factory
     {
-        /** @var Factory<AbstractModel> $factory Vom Test modellbezogene Factory. */
+        /** @var Factory<Model> $factory Vom Test modellbezogene Factory. */
         $factory = $this->factory();
 
         return $factory;

@@ -16,13 +16,16 @@ namespace App\Models\Calendar;
 use App\Calendar\Data\CalendarEntryData;
 use App\Calendar\Enums\CalendarEntryStatus;
 use App\Calendar\Enums\CalendarEntryVisibility;
-use App\Models\AbstractModel;
 use App\Models\Location;
 use App\Models\People\User;
 use App\Models\Places\City;
 use App\Models\Tag;
+use App\Traits\HasAttributeLabels;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Factories\Factory;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Support\Str;
 
@@ -57,8 +60,15 @@ use Illuminate\Support\Str;
  * @property string $content_hash
  * @property int $revision
  */
-class CalendarEntry extends AbstractModel
+class CalendarEntry extends Model
 {
+    use HasAttributeLabels;
+
+    /** @use HasFactory<Factory<static>> */
+    use HasFactory;
+
+    protected $appends = ['label'];
+
     /** @var list<string> */
     protected $fillable = [
         'uuid',

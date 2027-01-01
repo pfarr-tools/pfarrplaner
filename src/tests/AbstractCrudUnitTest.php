@@ -30,12 +30,13 @@
 
 namespace Tests;
 
+use App\Architecture\ModuleRegistry;
 use App\Http\Controllers\AbstractCRUDController;
 use App\Http\Controllers\Api\AbstractApiCRUDController;
-use App\Models\AbstractModel;
 use App\Models\People\User;
 use App\Services\RoleService;
 use Illuminate\Database\Eloquent\Factories\Factory;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
@@ -58,31 +59,31 @@ interface ContractedModelAction
      *
      * @param  User  $user  User performing the creation.
      * @param  array<array-key, mixed>  $data  Attributes used to create the model.
-     * @return AbstractModel Newly created model.
+     * @return Model Newly created model.
      */
-    public function create(User $user, array $data): AbstractModel;
+    public function create(User $user, array $data): Model;
 
     /**
      * Update an existing model for the given user.
      *
      * @param  User  $user  User performing the update.
-     * @param  AbstractModel  $model  Model to update.
+     * @param  Model  $model  Model to update.
      * @param  array<array-key, mixed>  $data  Attributes to apply.
-     * @return AbstractModel Updated model.
+     * @return Model Updated model.
      */
-    public function update(User $user, AbstractModel $model, array $data): AbstractModel;
+    public function update(User $user, Model $model, array $data): Model;
 
     /**
      * Delete an existing model for the given user.
      *
      * @param  User  $user  User performing the deletion.
-     * @param  AbstractModel  $model  Model to delete.
+     * @param  Model  $model  Model to delete.
      * @return bool Whether the deletion succeeded.
      */
-    public function delete(User $user, AbstractModel $model): bool;
+    public function delete(User $user, Model $model): bool;
 }
 
-abstract class AbstractModelUnitTest extends TestCase
+abstract class AbstractCrudUnitTest extends TestCase
 {
     use RefreshDatabase;
     use TestsClasses;
@@ -90,7 +91,7 @@ abstract class AbstractModelUnitTest extends TestCase
     /** @var string Name of the model derived from the concrete test class. */
     protected $modelName;
 
-    /** @var class-string<AbstractModel> Fully qualified model class exercised by the test. */
+    /** @var class-string<Model> Fully qualified model class exercised by the test. */
     protected $modelClass;
 
     /** @var User */
@@ -113,19 +114,23 @@ abstract class AbstractModelUnitTest extends TestCase
     }
 
     /**
-     * Test if model class exists and is a descendant of AbstractModel
+     * Test if model class exists, extends Eloquent Model and is explicitly registered.
      *
      * @return void
      */
-    public function test_model_class_exists_and_is_descendant()
+    public function test_model_class_exists_and_is_registered()
     {
         $this->assertTrue(
             class_exists($this->modelClass),
             'Model class '.$this->modelClass.' does not exist.'
         );
         $this->assertTrue(
-            is_subclass_of($this->modelClass, AbstractModel::class),
-            'Model class '.$this->modelClass.' is not a descendant of '.AbstractModel::class,
+            is_subclass_of($this->modelClass, Model::class),
+            'Model class '.$this->modelClass.' is not a descendant of '.Model::class,
+        );
+        $this->assertNotNull(
+            app(ModuleRegistry::class)->forModel($this->modelClass),
+            'Modell '.$this->modelClass.' ist nicht im Modulregister registriert.',
         );
     }
 
@@ -171,10 +176,12 @@ abstract class AbstractModelUnitTest extends TestCase
      */
     public function test_controller_class_is_present_and_descendant()
     {
-        $this->assertTrue(class_exists(($this->modelClass)::controllerClass()));
+        $controller = app(ModuleRegistry::class)->definitionFor($this->modelClass)->webController;
+        $this->assertNotNull($controller);
+        $this->assertTrue(class_exists($controller));
         $this->assertTrue(
-            is_subclass_of(($this->modelClass)::controllerClass(), AbstractCRUDController::class),
-            ($this->modelClass)::controllerClass().' is not a descendant of '.AbstractCRUDController::class
+            is_subclass_of($controller, AbstractCRUDController::class),
+            $controller.' is not a descendant of '.AbstractCRUDController::class
         );
     }
 
@@ -185,10 +192,12 @@ abstract class AbstractModelUnitTest extends TestCase
      */
     public function test_api_controller_class_is_present_and_descendant()
     {
-        $this->assertTrue(class_exists(($this->modelClass)::apiControllerClass()));
+        $controller = app(ModuleRegistry::class)->definitionFor($this->modelClass)->apiController;
+        $this->assertNotNull($controller);
+        $this->assertTrue(class_exists($controller));
         $this->assertTrue(
-            is_subclass_of(($this->modelClass)::apiControllerClass(), AbstractApiCRUDController::class),
-            ($this->modelClass)::apiControllerClass().' is not a descendant of '.AbstractApiCRUDController::class
+            is_subclass_of($controller, AbstractApiCRUDController::class),
+            $controller.' is not a descendant of '.AbstractApiCRUDController::class
         );
     }
 
@@ -199,12 +208,15 @@ abstract class AbstractModelUnitTest extends TestCase
      */
     public function test_controller_methods_are_present()
     {
-        $routes = ($this->modelClass)::getRoutes();
-        foreach (['web' => ($this->modelClass)::controllerClass(), 'api' => ($this->modelClass)::apiControllerClass()] as $routeClass => $controllerClass) {
-            foreach ($routes[$routeClass] ?? [] as $routeData) {
+        $definition = app(ModuleRegistry::class)->definitionFor($this->modelClass);
+        foreach (['web' => $definition->webController, 'api' => $definition->apiController] as $routeClass => $controllerClass) {
+            if ($controllerClass === null) {
+                continue;
+            }
+            foreach ($definition->routeDefinitions($routeClass) as $routeData) {
                 $this->assertTrue(
-                    method_exists($controllerClass, $routeData['verb']),
-                    'Controller method missing: '.$controllerClass.'::'.$routeData['verb'].'()'
+                    method_exists($controllerClass, $routeData['action']),
+                    'Controller method missing: '.$controllerClass.'::'.$routeData['action'].'()'
                 );
             }
         }
@@ -217,7 +229,8 @@ abstract class AbstractModelUnitTest extends TestCase
      */
     public function test_routes_are_present()
     {
-        foreach (($this->modelClass)::getRoutes() as $routeClass => $routes) {
+        $definition = app(ModuleRegistry::class)->definitionFor($this->modelClass);
+        foreach ($definition->routes as $routeClass => $routes) {
             foreach (array_keys($routes) as $routeKey) {
                 $this->assertTrue(Route::has($routeKey), Str::ucfirst($routeClass).' route '.$routeKey.' is missing.');
             }
@@ -231,8 +244,11 @@ abstract class AbstractModelUnitTest extends TestCase
      */
     public function test_contracts_exists()
     {
+        $definition = app(ModuleRegistry::class)->definitionFor($this->modelClass);
         foreach (['create', 'update', 'delete'] as $verb) {
-            $this->assertInterfaceExists(($this->modelClass)::getContractName($verb));
+            $contract = $definition->contract($verb);
+            $this->assertNotNull($contract);
+            $this->assertInterfaceExists($contract);
         }
     }
 
@@ -243,13 +259,13 @@ abstract class AbstractModelUnitTest extends TestCase
      */
     public function test_contracts_resolve()
     {
+        $definition = app(ModuleRegistry::class)->definitionFor($this->modelClass);
         foreach (['create', 'update', 'delete'] as $verb) {
-            /** @var class-string $actionClass */
-            $actionClass = ($this->modelClass)::getActionName($verb);
-            $this->assertInstanceOf(
-                $actionClass,
-                app(($this->modelClass)::getContractName($verb))
-            );
+            $contract = $definition->contract($verb);
+            $actionClass = $definition->action($verb);
+            $this->assertNotNull($contract);
+            $this->assertNotNull($actionClass);
+            $this->assertInstanceOf($actionClass, app($contract));
         }
     }
 
@@ -280,7 +296,10 @@ abstract class AbstractModelUnitTest extends TestCase
         Event::fake();
 
         $data = $this->factory()->raw();
-        $action = $this->contractedAction(($this->modelClass)::getContractName('create'));
+        $definition = app(ModuleRegistry::class)->definitionFor($this->modelClass);
+        $contract = $definition->contract('create');
+        $this->assertNotNull($contract);
+        $action = $this->contractedAction($contract);
         $model = $action->create($this->testUser, $data);
         $this->assertIsObject($model);
         $this->assertIsA($this->modelClass, $model);
@@ -294,7 +313,9 @@ abstract class AbstractModelUnitTest extends TestCase
             $this->assertEquals($model->$key, $dbModel->$key);
         }
 
-        Event::assertDispatched(($this->modelClass)::relatedClass('App\\Events\\Models\\###\\Created###'));
+        $event = $definition->event('create');
+        $this->assertNotNull($event);
+        Event::assertDispatched($event);
     }
 
     /**
@@ -308,7 +329,10 @@ abstract class AbstractModelUnitTest extends TestCase
 
         $original = $this->createModel();
         $data = $this->factory()->raw();
-        $action = $this->contractedAction(($this->modelClass)::getContractName('update'));
+        $definition = app(ModuleRegistry::class)->definitionFor($this->modelClass);
+        $contract = $definition->contract('update');
+        $this->assertNotNull($contract);
+        $action = $this->contractedAction($contract);
         $model = $action->update($this->testUser, $original, $data);
         $this->assertIsObject($model);
         $this->assertIsA($this->modelClass, $model);
@@ -323,7 +347,9 @@ abstract class AbstractModelUnitTest extends TestCase
             $this->assertEquals($model->$key, $dbModel->$key);
         }
 
-        Event::assertDispatched(($this->modelClass)::relatedClass('App\\Events\\Models\\###\\Updated###'));
+        $event = $definition->event('update');
+        $this->assertNotNull($event);
+        Event::assertDispatched($event);
     }
 
     /**
@@ -337,12 +363,17 @@ abstract class AbstractModelUnitTest extends TestCase
 
         $original = $this->createModel();
         $this->assertEquals(1, ($this->modelClass)::count());
-        $action = $this->contractedAction(($this->modelClass)::getContractName('delete'));
+        $definition = app(ModuleRegistry::class)->definitionFor($this->modelClass);
+        $contract = $definition->contract('delete');
+        $this->assertNotNull($contract);
+        $action = $this->contractedAction($contract);
         $result = $action->delete($this->testUser, $original);
         $this->assertTrue($result);
         $this->assertEquals(0, ($this->modelClass)::count());
 
-        Event::assertDispatched(($this->modelClass)::relatedClass('App\\Events\\Models\\###\\Deleted###'));
+        $event = $definition->event('delete');
+        $this->assertNotNull($event);
+        Event::assertDispatched($event);
     }
 
     // test via api
@@ -356,7 +387,7 @@ abstract class AbstractModelUnitTest extends TestCase
     {
         $existing = $this->createModel();
 
-        $apiRoute = 'api.'.($this->modelClass)::pluralKey().'.index';
+        $apiRoute = app(ModuleRegistry::class)->definitionFor($this->modelClass)->routeName('api', 'index');
         $response = $this->actingAs($this->testUser, 'api')
             ->getJson(route($apiRoute));
 
@@ -375,16 +406,13 @@ abstract class AbstractModelUnitTest extends TestCase
      */
     public function test_show_via_api()
     {
-        /** @var list<string> $exceptApiRoutes */
-        $exceptApiRoutes = ($this->modelClass)::$exceptRoutes['api'] ?? [];
-        if (in_array('show', $exceptApiRoutes, true)) {
-            $this->assertContains('show', $exceptApiRoutes, 'Show route is excluded for this model.');
+        $apiRoute = app(ModuleRegistry::class)->definitionFor($this->modelClass)->routeNameOrNull('api', 'show');
+        if ($apiRoute === null) {
+            $this->addToAssertionCount(1);
 
             return;
         }
         $existing = $this->createModel();
-
-        $apiRoute = 'api.'.($this->modelClass)::pluralKey().'.show';
         $response = $this->actingAs($this->testUser, 'api')
             ->getJson(route($apiRoute));
 
@@ -403,7 +431,7 @@ abstract class AbstractModelUnitTest extends TestCase
     {
         $data = $this->factory()->raw();
 
-        $apiRoute = 'api.'.($this->modelClass)::pluralKey().'.store';
+        $apiRoute = app(ModuleRegistry::class)->definitionFor($this->modelClass)->routeName('api', 'store');
         $response = $this->actingAs($this->testUser, 'api')
             ->postJson(route($apiRoute), $data);
 
@@ -428,7 +456,7 @@ abstract class AbstractModelUnitTest extends TestCase
 
         $data = $this->factory()->raw();
 
-        $apiRoute = 'api.'.($this->modelClass)::singularKey().'.update';
+        $apiRoute = app(ModuleRegistry::class)->definitionFor($this->modelClass)->routeName('api', 'update');
         $response = $this->actingAs($this->testUser, 'api')
             ->patchJson(route($apiRoute, $existing->getAttribute('id')), $data);
 
@@ -449,7 +477,7 @@ abstract class AbstractModelUnitTest extends TestCase
         $existing = $this->createModel();
         $this->assertTrue($this->testUser->can('delete', $existing));
 
-        $apiRoute = 'api.'.($this->modelClass)::singularKey().'.destroy';
+        $apiRoute = app(ModuleRegistry::class)->definitionFor($this->modelClass)->routeName('api', 'destroy');
         $response = $this->actingAs($this->testUser, 'api')
             ->delete(route($apiRoute, $existing->getAttribute('id')));
 
@@ -472,12 +500,12 @@ abstract class AbstractModelUnitTest extends TestCase
     /**
      * Create a single model instance with the factory under test.
      *
-     * @return AbstractModel Newly created model instance.
+     * @return Model Newly created model instance.
      */
-    protected function createModel(): AbstractModel
+    protected function createModel(): Model
     {
         $model = $this->factory()->create();
-        $this->assertInstanceOf(AbstractModel::class, $model);
+        $this->assertInstanceOf(Model::class, $model);
 
         return $model;
     }
@@ -503,9 +531,12 @@ abstract class AbstractModelUnitTest extends TestCase
      */
     protected function factory(): Factory
     {
-        /** @var Factory<AbstractModel> $factory */
-        $factory = ($this->modelClass)::factory();
+        $factory = (new \ReflectionMethod($this->modelClass, 'factory'))->invoke(null);
+        if (! $factory instanceof Factory) {
+            self::fail('Factory konnte nicht erzeugt werden.');
+        }
 
+        /** @var Factory<Model> $factory */
         return $factory;
     }
 

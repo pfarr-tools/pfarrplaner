@@ -40,6 +40,9 @@ use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
 
+/**
+ * Legt einen Kommentar zu einem Eintrag nach Prüfung der Eigentümerberechtigung an.
+ */
 class CreateComment extends AbstractCreateAction implements CreatesComments
 {
     use ResolvesCommentOwnership;

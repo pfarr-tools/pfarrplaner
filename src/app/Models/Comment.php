@@ -32,6 +32,7 @@ namespace App\Models;
 
 use App\Casts\EncryptedAttribute;
 use App\Models\People\User;
+use App\Traits\HasAttributeLabels;
 use Database\Factories\CommentFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -41,32 +42,18 @@ use Illuminate\Database\Eloquent\Relations\MorphTo;
 /**
  * Class Comment
  */
-class Comment extends AbstractModel
+class Comment extends Model
 {
+    use HasAttributeLabels;
+
     /** @use HasFactory<CommentFactory> */
     use HasFactory;
-
-    protected static string $prefix = 'kommentar';
-
-    protected static string $prefixPlural = 'kommentare';
-
-    protected static string $path = '';
-
-    public static array $exceptRoutes = [
-        'web' => ['index', 'create', 'show', 'edit', 'update', 'destroy', 'store'],
-        'api' => ['index', 'create', 'show', 'edit', 'update', 'destroy', 'store'],
-    ];
-
-    protected static $routes = [
-        'web' => [
-            'store' => [['POST'], '###'],
-            'destroy' => [['DELETE'], '###/{modelId}'],
-        ],
-    ];
 
     /**
      * @var list<string>
      */
+    protected $appends = ['label'];
+
     protected $fillable = [
         'user_id',
         'body',

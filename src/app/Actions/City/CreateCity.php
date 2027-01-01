@@ -31,6 +31,7 @@
 namespace App\Actions\City;
 
 use App\Actions\AbstractCreateAction;
+use App\Architecture\ModuleRegistry;
 use App\Contracts\City\CreatesCities;
 use App\Events\Models\City\CreatedCity;
 use App\Models\People\User;
@@ -59,7 +60,7 @@ class CreateCity extends AbstractCreateAction implements CreatesCities
     {
         Gate::forUser($user)->authorize('create', City::class);
         /** @var array<string, mixed> $input */
-        $input = Validator::make($input, City::$validationRules)->validateWithBag('createCity');
+        $input = Validator::make($input, app(ModuleRegistry::class)->validationRulesFor(City::class))->validateWithBag('createCity');
         $city = $this->transaction(function () use ($input): City {
             $city = City::create($input);
             $city->setChildrenFromInput($input);

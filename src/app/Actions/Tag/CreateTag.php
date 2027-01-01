@@ -31,6 +31,7 @@
 namespace App\Actions\Tag;
 
 use App\Actions\AbstractCreateAction;
+use App\Architecture\ModuleRegistry;
 use App\Contracts\Tag\CreatesTags;
 use App\Events\Models\Tag\CreatedTag;
 use App\Models\People\User;
@@ -63,7 +64,7 @@ class CreateTag extends AbstractCreateAction implements CreatesTags
     {
         Gate::forUser($user)->authorize('create', Tag::class);
         /** @var array{name: string, ...} $input */
-        $input = Validator::make($input, Tag::$validationRules)->validateWithBag('createTag');
+        $input = Validator::make($input, app(ModuleRegistry::class)->validationRulesFor(Tag::class))->validateWithBag('createTag');
         if (empty($input['code'] ?? '')) {
             $input['code'] = Str::slug($input['name']);
         }

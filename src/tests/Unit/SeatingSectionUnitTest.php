@@ -15,9 +15,9 @@ namespace Tests\Unit;
 
 use App\Models\Seating\SeatingSection;
 use App\Services\RoleService;
-use Tests\AbstractModelUnitTest;
+use Tests\AbstractCrudUnitTest;
 
-class SeatingSectionUnitTest extends AbstractModelUnitTest
+class SeatingSectionUnitTest extends AbstractCrudUnitTest
 {
     /**
      * Modellklasse, deren Verträge und Routen dieser Test prüft.

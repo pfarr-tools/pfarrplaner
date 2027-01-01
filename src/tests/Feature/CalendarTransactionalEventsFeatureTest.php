@@ -16,6 +16,7 @@ namespace Tests\Feature;
 use App\Actions\Replacement\CreateReplacement;
 use App\Actions\Service\UpdateService as UpdateServiceAction;
 use App\Actions\Service\UpdateServiceData;
+use App\Architecture\ModuleRegistry;
 use App\Events\Models\Replacement\CreatedReplacement;
 use App\Events\ServiceUpdated;
 use App\Models\Leave\Absence;
@@ -72,7 +73,7 @@ class CalendarTransactionalEventsFeatureTest extends TestCase
 
         DB::beginTransaction();
         /** @var CreateReplacement $action */
-        $action = app(Replacement::getContractName('create'));
+        $action = app(app(ModuleRegistry::class)->requireContractFor(Replacement::class, 'create'));
         $action->create($user, $absence, [
             'absence_id' => $absence->id,
             'from' => now()->toDateString(),
@@ -94,7 +95,7 @@ class CalendarTransactionalEventsFeatureTest extends TestCase
 
         DB::beginTransaction();
         /** @var CreateReplacement $action */
-        $action = app(Replacement::getContractName('create'));
+        $action = app(app(ModuleRegistry::class)->requireContractFor(Replacement::class, 'create'));
         $action->create($user, $absence, [
             'absence_id' => $absence->id,
             'from' => now()->toDateString(),

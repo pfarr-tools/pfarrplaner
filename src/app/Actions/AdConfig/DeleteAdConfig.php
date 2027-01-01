@@ -37,6 +37,9 @@ use App\Models\Ads\AdConfig;
 use App\Models\People\User;
 use Illuminate\Support\Facades\Gate;
 
+/**
+ * Löscht eine Anzeigenkonfiguration nach Autorisierung und löst DeletedAdConfig aus.
+ */
 class DeleteAdConfig extends AbstractDeleteAction implements DeletesAdConfigs
 {
     /**

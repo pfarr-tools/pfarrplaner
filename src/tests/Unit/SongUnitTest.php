@@ -16,15 +16,16 @@ namespace Tests\Unit;
 use App\Actions\Song\CreateSong;
 use App\Actions\Song\DeleteSong;
 use App\Actions\Song\UpdateSong;
+use App\Architecture\ModuleRegistry;
 use App\Events\Models\Song\CreatedSong;
 use App\Events\Models\Song\DeletedSong;
 use App\Events\Models\Song\UpdatedSong;
 use App\Http\Controllers\AbstractCRUDController;
 use App\Http\Controllers\Api\AbstractApiCRUDController;
-use App\Models\AbstractModel;
 use App\Models\Liturgy\Song;
 use App\Models\People\User;
 use App\Services\RoleService;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\Event;
@@ -51,24 +52,24 @@ class SongUnitTest extends TestCase
         $this->assertNotEmpty($song->title);
     }
 
-    public function test_song_extends_abstract_model(): void
+    public function test_song_extends_eloquent_model(): void
     {
         $parents = class_parents(Song::class);
         $this->assertIsArray($parents);
-        $this->assertContains(AbstractModel::class, $parents);
+        $this->assertContains(Model::class, $parents);
     }
 
     public function test_song_controller_classes_exist(): void
     {
-        $this->assertTrue(is_subclass_of(Song::controllerClass(), AbstractCRUDController::class));
-        $this->assertTrue(is_subclass_of(Song::apiControllerClass(), AbstractApiCRUDController::class));
+        $this->assertTrue(is_subclass_of((string) app(ModuleRegistry::class)->definitionFor(Song::class)->webController, AbstractCRUDController::class));
+        $this->assertTrue(is_subclass_of((string) app(ModuleRegistry::class)->definitionFor(Song::class)->apiController, AbstractApiCRUDController::class));
     }
 
     public function test_song_contracts_resolve(): void
     {
-        $this->assertInstanceOf(CreateSong::class, app(Song::getContractName('create')));
-        $this->assertInstanceOf(UpdateSong::class, app(Song::getContractName('update')));
-        $this->assertInstanceOf(DeleteSong::class, app(Song::getContractName('delete')));
+        $this->assertInstanceOf(CreateSong::class, app(app(ModuleRegistry::class)->requireContractFor(Song::class, 'create')));
+        $this->assertInstanceOf(UpdateSong::class, app(app(ModuleRegistry::class)->requireContractFor(Song::class, 'update')));
+        $this->assertInstanceOf(DeleteSong::class, app(app(ModuleRegistry::class)->requireContractFor(Song::class, 'delete')));
     }
 
     public function test_song_can_be_created_via_action(): void
@@ -78,7 +79,7 @@ class SongUnitTest extends TestCase
         $user->assignRole(RoleService::ROLE_SUPER_ADMIN);
 
         /** @var CreateSong $createAction */
-        $createAction = app(Song::getContractName('create'));
+        $createAction = app(app(ModuleRegistry::class)->requireContractFor(Song::class, 'create'));
         $song = $createAction->create($user, [
             'title' => 'Testlied',
             'verses' => [['number' => '1', 'text' => 'Strophe 1', 'refrain_before' => false, 'refrain_after' => false]],
@@ -98,7 +99,7 @@ class SongUnitTest extends TestCase
         $song = Song::factory()->create(['title' => 'Alt']);
 
         /** @var UpdateSong $updateAction */
-        $updateAction = app(Song::getContractName('update'));
+        $updateAction = app(app(ModuleRegistry::class)->requireContractFor(Song::class, 'update'));
         $updated = $updateAction->update($user, $song, [
             'title' => 'Neu',
             'verses' => [['number' => '1', 'text' => 'Neue Strophe', 'refrain_before' => false, 'refrain_after' => false]],
@@ -118,7 +119,7 @@ class SongUnitTest extends TestCase
         $song = Song::factory()->create();
 
         /** @var DeleteSong $deleteAction */
-        $deleteAction = app(Song::getContractName('delete'));
+        $deleteAction = app(app(ModuleRegistry::class)->requireContractFor(Song::class, 'delete'));
         $result = $deleteAction->delete($user, $song);
 
         $this->assertTrue($result);

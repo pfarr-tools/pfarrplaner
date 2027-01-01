@@ -39,6 +39,9 @@ use App\Models\Places\City;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\Gate;
 
+/**
+ * Löscht ein Pfarramt nach Autorisierung und löst DeletedParish aus.
+ */
 class DeleteParish extends AbstractDeleteAction implements DeletesParishes
 {
     /**

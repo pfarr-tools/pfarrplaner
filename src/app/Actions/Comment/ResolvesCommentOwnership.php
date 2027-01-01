@@ -31,6 +31,7 @@
 namespace App\Actions\Comment;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 
 /**
  * Ermittelt das Modell, auf das sich ein Kommentar bezieht.
@@ -40,6 +41,15 @@ use Illuminate\Database\Eloquent\Model;
  */
 trait ResolvesCommentOwnership
 {
+    /**
+     * Ermittelt das kommentierte Modell und bricht bei unbekanntem Typ oder Datensatz ab.
+     *      *
+     *      * @param  string  $commentableType  Klassenname des kommentierten Modells.
+     *      * @param  int  $commentableId  Kennung des kommentierten Datensatzes.
+     *      * @return mixed Gefundenes Eloquent-Modell.
+     *      *
+     *      * @throws ModelNotFoundException Wenn der Datensatz fehlt.
+     */
     protected function resolveOwner(string $commentableType, int $commentableId): mixed
     {
         abort_unless(class_exists($commentableType), 404);

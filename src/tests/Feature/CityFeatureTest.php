@@ -35,9 +35,9 @@ use App\Services\RoleService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\URL;
 use Inertia\Testing\AssertableInertia as Assert;
-use Tests\AbstractModelFeatureTest;
+use Tests\AbstractCrudFeatureTest;
 
-class CityFeatureTest extends AbstractModelFeatureTest
+class CityFeatureTest extends AbstractCrudFeatureTest
 {
     use RefreshDatabase;
 

@@ -15,8 +15,12 @@ namespace App\Models;
 
 use App\Models\People\User;
 use App\Models\Places\City;
+use App\Traits\HasAttributeLabels;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Factories\Factory;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Support\Str;
@@ -34,9 +38,16 @@ use Illuminate\Support\Str;
  * @property int|null $successor_organization_id
  * @property int|null $legacy_city_id
  */
-class Organization extends AbstractModel
+class Organization extends Model
 {
+    use HasAttributeLabels;
+
+    /** @use HasFactory<Factory<static>> */
+    use HasFactory;
+
     /** @var list<string> */
+    protected $appends = ['label'];
+
     protected $fillable = [
         'uuid',
         'type',

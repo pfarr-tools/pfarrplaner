@@ -37,6 +37,9 @@ use App\Models\Liturgy\Songbook;
 use App\Models\People\User;
 use Illuminate\Support\Facades\Gate;
 
+/**
+ * Löscht ein Liederbuch nach Autorisierung und löst DeletedSongbook aus.
+ */
 class DeleteSongbook extends AbstractDeleteAction implements DeletesSongbooks
 {
     /**

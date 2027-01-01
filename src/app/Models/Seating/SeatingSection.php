@@ -30,12 +30,13 @@
 
 namespace App\Models\Seating;
 
-use App\Models\AbstractModel;
 use App\Models\Location;
 use App\Seating\RowBasedSeatingModel;
+use App\Traits\HasAttributeLabels;
 use Database\Factories\Seating\SeatingSectionFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
@@ -46,79 +47,18 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * fest, wie Plätze verteilt werden. Er gehört zur Fachdomäne der
  * Sitzplatzverwaltung.
  */
-class SeatingSection extends AbstractModel
+class SeatingSection extends Model
 {
+    use HasAttributeLabels;
+
     /** @use HasFactory<SeatingSectionFactory> */
     use HasFactory;
-
-    protected static string $path = '';
-
-    protected static string $prefix = 'bereich';
-
-    protected static string $prefixPlural = 'bereiche';
-
-    public static array $exceptRoutes = [
-        'web' => ['index', 'show', 'create', 'edit', 'store', 'update', 'destroy'],
-        'api' => ['show'],
-    ];
-
-    protected static $routes = [
-        'web' => [
-            'create' => [['GET', 'HEAD'], 'admin/ort/{location}/bereich'],
-            'edit' => [['GET', 'HEAD'], 'admin/bereich/{modelId}'],
-            'store' => [['POST'], 'admin/bereich'],
-            'update' => [['PATCH', 'PUT'], 'admin/bereich/{modelId}'],
-            'destroy' => [['DELETE'], 'admin/bereich/{modelId}'],
-        ],
-    ];
-
-    public static array $validationRules = [
-        'location_id' => 'required|int|exists:locations,id',
-        'title' => 'required|string',
-        'seating_model' => 'nullable|string',
-        'priority' => 'nullable|int',
-        'color' => 'nullable|string',
-    ];
 
     protected $fillable = ['location_id', 'title', 'seating_model', 'priority', 'color'];
 
     protected $with = ['seatingRows'];
 
     protected $appends = ['modelClass'];
-
-    /**
-     * Liefert den singularisierten Schlüssel für API-Antworten.
-     *
-     * @return string Schlüsselname „seatingSection“.
-     */
-    public static function singularKey(): string
-    {
-        return 'seatingSection';
-    }
-
-    /**
-     * Liefert den pluralisierten Schlüssel für API-Antworten.
-     *
-     * @return string Schlüsselname „seatingSections“.
-     */
-    public static function pluralKey(): string
-    {
-        return 'seatingSections';
-    }
-
-    /**
-     * Bestimmt die Inertia-Komponente für den Bereich-Editor.
-     *
-     * @param  string  $page  Gewünschte Seite des Modell-Editors.
-     * @return string Pfad der Inertia-Komponente.
-     */
-    public static function getVuePath(string $page)
-    {
-        return match ($page) {
-            'editor' => 'Admin/Location/SeatingSectionEditor',
-            default => parent::getVuePath($page),
-        };
-    }
 
     /**
      * Registriert die Standard-Sortierung für Sitzplatzbereiche.
@@ -158,20 +98,6 @@ class SeatingSection extends AbstractModel
         $modelClass = $this->attributes['seating_model'] ?? null;
 
         return is_string($modelClass) ? $modelClass : RowBasedSeatingModel::class;
-    }
-
-    /**
-     * Liefert die Standardwerte für einen neuen Sitzplatzbereich.
-     *
-     * @return array<string, mixed> Standardmodell, Priorität und Farbe.
-     */
-    public function fillDefaults(): array
-    {
-        return [
-            'seating_model' => RowBasedSeatingModel::class,
-            'priority' => 1,
-            'color' => '',
-        ];
     }
 
     /**

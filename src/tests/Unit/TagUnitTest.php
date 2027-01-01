@@ -13,10 +13,11 @@ Is  * @version git: $Id$
 
 namespace Tests\Unit;
 
+use App\Architecture\ModuleRegistry;
 use App\Models\Tag;
-use Tests\AbstractModelUnitTest;
+use Tests\AbstractCrudUnitTest;
 
-class TagUnitTest extends AbstractModelUnitTest
+class TagUnitTest extends AbstractCrudUnitTest
 {
     /** @var class-string<Tag> Model class exercised by this unit test. */
     protected $modelClass = Tag::class;
@@ -31,7 +32,7 @@ class TagUnitTest extends AbstractModelUnitTest
         $this->assertTrue($this->testUser->can('update', $existing));
 
         $data = $this->factory()->raw();
-        $apiRoute = 'api.'.($this->modelClass)::singularKey().'.update';
+        $apiRoute = app(ModuleRegistry::class)->definitionFor($this->modelClass)->routeName('api', 'update');
         $response = $this->actingAs($this->testUser, 'api')
             ->patchJson(route($apiRoute, $existing->id), $data);
         $response->assertStatus(200);

@@ -37,6 +37,9 @@ use App\Models\People\User;
 use App\Models\Places\StreetRange;
 use Illuminate\Support\Facades\Gate;
 
+/**
+ * Löscht einen Straßenbereich nach Autorisierung und löst DeletedStreetRange aus.
+ */
 class DeleteStreetRange extends AbstractDeleteAction implements DeletesStreetRanges
 {
     /**

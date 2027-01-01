@@ -31,6 +31,7 @@
 namespace App\Actions\Poolmaster;
 
 use App\Actions\AbstractUpdateAction;
+use App\Architecture\ModuleRegistry;
 use App\Contracts\Poolmaster\UpdatesPoolmasters;
 use App\Events\Models\Poolmaster\UpdatedPoolmaster;
 use App\Models\Leave\Poolmaster;
@@ -38,6 +39,9 @@ use App\Models\People\User;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
 
+/**
+ * Aktualisiert eine Poolverantwortlichkeit nach Validierung und Autorisierung.
+ */
 class UpdatePoolmaster extends AbstractUpdateAction implements UpdatesPoolmasters
 {
     /**
@@ -47,7 +51,7 @@ class UpdatePoolmaster extends AbstractUpdateAction implements UpdatesPoolmaster
     {
         Gate::forUser($user)->authorize('update', $poolmaster);
         /** @var array<string, mixed> $input Validierte Eingabedaten. */
-        $input = Validator::make($input, Poolmaster::$validationRules)->validateWithBag(('updatePool'));
+        $input = Validator::make($input, app(ModuleRegistry::class)->validationRulesFor(Poolmaster::class))->validateWithBag(('updatePool'));
         $poolmaster->update($input);
         $poolmaster->refresh();
         UpdatedPoolmaster::dispatch($user, $poolmaster);

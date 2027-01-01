@@ -16,15 +16,16 @@ namespace Tests\Unit;
 use App\Actions\Songbook\CreateSongbook;
 use App\Actions\Songbook\DeleteSongbook;
 use App\Actions\Songbook\UpdateSongbook;
+use App\Architecture\ModuleRegistry;
 use App\Events\Models\Songbook\CreatedSongbook;
 use App\Events\Models\Songbook\DeletedSongbook;
 use App\Events\Models\Songbook\UpdatedSongbook;
 use App\Http\Controllers\AbstractCRUDController;
 use App\Http\Controllers\Api\AbstractApiCRUDController;
-use App\Models\AbstractModel;
 use App\Models\Liturgy\Songbook;
 use App\Models\People\User;
 use App\Services\RoleService;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Support\Facades\Event;
 use Tests\TestCase;
@@ -45,22 +46,22 @@ class SongbookUnitTest extends TestCase
     }
 
     /** Created songbooks are instances of the shared application base model. */
-    public function test_songbook_extends_abstract_model(): void
+    public function test_songbook_extends_eloquent_model(): void
     {
-        $this->assertInstanceOf(AbstractModel::class, Songbook::factory()->create());
+        $this->assertInstanceOf(Model::class, Songbook::factory()->create());
     }
 
     public function test_songbook_controller_classes_exist(): void
     {
-        $this->assertTrue(is_subclass_of(Songbook::controllerClass(), AbstractCRUDController::class));
-        $this->assertTrue(is_subclass_of(Songbook::apiControllerClass(), AbstractApiCRUDController::class));
+        $this->assertTrue(is_subclass_of((string) app(ModuleRegistry::class)->definitionFor(Songbook::class)->webController, AbstractCRUDController::class));
+        $this->assertTrue(is_subclass_of((string) app(ModuleRegistry::class)->definitionFor(Songbook::class)->apiController, AbstractApiCRUDController::class));
     }
 
     public function test_songbook_contracts_resolve(): void
     {
-        $this->assertInstanceOf(CreateSongbook::class, app(Songbook::getContractName('create')));
-        $this->assertInstanceOf(UpdateSongbook::class, app(Songbook::getContractName('update')));
-        $this->assertInstanceOf(DeleteSongbook::class, app(Songbook::getContractName('delete')));
+        $this->assertInstanceOf(CreateSongbook::class, app(app(ModuleRegistry::class)->requireContractFor(Songbook::class, 'create')));
+        $this->assertInstanceOf(UpdateSongbook::class, app(app(ModuleRegistry::class)->requireContractFor(Songbook::class, 'update')));
+        $this->assertInstanceOf(DeleteSongbook::class, app(app(ModuleRegistry::class)->requireContractFor(Songbook::class, 'delete')));
     }
 
     /** The create action stores a songbook and dispatches its creation event. */
@@ -71,7 +72,7 @@ class SongbookUnitTest extends TestCase
         $user->assignRole(RoleService::ROLE_SUPER_ADMIN);
 
         /** @var CreateSongbook $createAction */
-        $createAction = app(Songbook::getContractName('create'));
+        $createAction = app(app(ModuleRegistry::class)->requireContractFor(Songbook::class, 'create'));
         $songbook = $createAction->create($user, [
             'name' => 'Evangelisches Gesangbuch',
             'code' => 'EG',
@@ -90,7 +91,7 @@ class SongbookUnitTest extends TestCase
         $songbook = Songbook::factory()->create(['name' => 'Alt']);
 
         /** @var UpdateSongbook $updateAction */
-        $updateAction = app(Songbook::getContractName('update'));
+        $updateAction = app(app(ModuleRegistry::class)->requireContractFor(Songbook::class, 'update'));
         $updated = $updateAction->update($user, $songbook, [
             'name' => 'Neu',
             'code' => $songbook->code,
@@ -109,7 +110,7 @@ class SongbookUnitTest extends TestCase
         $songbook = Songbook::factory()->create();
 
         /** @var DeleteSongbook $deleteAction */
-        $deleteAction = app(Songbook::getContractName('delete'));
+        $deleteAction = app(app(ModuleRegistry::class)->requireContractFor(Songbook::class, 'delete'));
         $result = $deleteAction->delete($user, $songbook);
 
         $this->assertSame(true, $result);

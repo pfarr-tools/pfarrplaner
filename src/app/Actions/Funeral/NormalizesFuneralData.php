@@ -13,6 +13,7 @@
 
 namespace App\Actions\Funeral;
 
+use App\Architecture\ModuleRegistry;
 use App\Models\People\User;
 use App\Models\Rites\Funeral;
 use App\Models\Service;
@@ -129,7 +130,7 @@ trait NormalizesFuneralData
      */
     protected function draftDefaults(Service $service): array
     {
-        return array_merge((new Funeral)->fillDefaults(), [
+        return array_merge(app(ModuleRegistry::class)->emptyDefaultsFor(Funeral::class), [
             'service_id' => $service->id,
         ]);
     }

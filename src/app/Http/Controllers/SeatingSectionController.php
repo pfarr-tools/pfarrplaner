@@ -30,10 +30,10 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\AbstractModel;
 use App\Models\Location;
 use App\Models\Seating\SeatingSection;
 use App\Seating\RowBasedSeatingModel;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 
 /**
@@ -70,7 +70,7 @@ class SeatingSectionController extends AbstractCRUDController
     /**
      * Leitet zum Sitzplan-Reiter des Kirchorts zurück.
      */
-    protected function redirectAfterAction(string $verb, mixed $result = null, ?AbstractModel $model = null): string
+    protected function redirectAfterAction(string $verb, mixed $result = null, ?Model $model = null): string
     {
         $section = $model instanceof SeatingSection ? $model : ($result instanceof SeatingSection ? $result : null);
         $locationId = $section?->getAttribute('location_id');

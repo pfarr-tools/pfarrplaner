@@ -31,6 +31,7 @@
 namespace App\Actions\Replacement;
 
 use App\Actions\AbstractCreateAction;
+use App\Architecture\ModuleRegistry;
 use App\Contracts\Replacement\CreatesReplacements;
 use App\Events\Models\Replacement\CreatedReplacement;
 use App\Models\Leave\Absence;
@@ -66,7 +67,7 @@ class CreateReplacement extends AbstractCreateAction implements CreatesReplaceme
         $input['absence_id'] = $absence->id;
         unset($input['users']);
         /** @var array<string, mixed> $input */
-        $input = Validator::make($input, Replacement::$validationRules)->validateWithBag('createReplacement');
+        $input = Validator::make($input, app(ModuleRegistry::class)->validationRulesFor(Replacement::class))->validateWithBag('createReplacement');
         $replacement = $this->transaction(function () use ($input, $users): Replacement {
             $replacement = Replacement::create($input);
             $replacement->users()->sync($users);

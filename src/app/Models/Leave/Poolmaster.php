@@ -30,9 +30,12 @@
 
 namespace App\Models\Leave;
 
-use App\Models\AbstractModel;
 use App\Models\People\User;
+use App\Traits\HasAttributeLabels;
 use Carbon\Carbon;
+use Database\Factories\Leave\PoolmasterFactory;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
@@ -49,24 +52,18 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property Carbon $end
  * @property-read Pool|null $pool
  */
-class Poolmaster extends AbstractModel
+class Poolmaster extends Model
 {
+    use HasAttributeLabels;
+
+    /** @use HasFactory<PoolmasterFactory> */
+    use HasFactory;
+
+    protected $appends = ['label'];
+
     protected $fillable = ['id',  'pool_id', 'user_id', 'start', 'end'];
 
     protected $casts = ['start' => 'date', 'end' => 'date'];
-
-    protected static string $prefix = 'poolmaster';
-
-    protected static string $prefixPlural = 'poolmaster';
-
-    public static array $exceptRoutes = ['web' => ['show'], 'api' => ['show']];
-
-    public static array $validationRules = [
-        'pool_id' => 'required|integer|exists:pools,id',
-        'user_id' => 'required|integer|exists:users,id',
-        'start' => 'required|date',
-        'end' => 'required|date',
-    ];
 
     /**
      * @return BelongsTo<Pool, $this>
@@ -96,14 +93,6 @@ class Poolmaster extends AbstractModel
     }
 
     /**
-     * @return array<string, mixed>|false
-     */
-    public static function getAdminModuleConfig()
-    {
-        return false;
-    }
-
-    /**
      * Liefert die Anzeigebezeichnung der Poolverantwortlichkeit.
      *
      * @return string Poolname und Gültigkeitszeitraum.
@@ -111,20 +100,6 @@ class Poolmaster extends AbstractModel
     public function getLabelAttribute(): string
     {
         return ($this->pool !== null ? $this->pool->name.', ' : '').$this->start.'-'.$this->end;
-    }
-
-    /**
-     * Get an empty model instance
-     *
-     * @override AbstractModel::getEmptyModel() because Poolmaster has no name field
-     */
-    public static function getEmptyModel(): AbstractModel
-    {
-        $model = new self;
-        $data = array_merge(array_fill_keys($model->getFillable(), null), $model->fillDefaults());
-        $model->fill($data);
-
-        return $model;
     }
 
     /**

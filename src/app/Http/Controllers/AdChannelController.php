@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\AbstractModel;
 use App\Models\Ads\AdChannel;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 
 /**
@@ -35,7 +35,7 @@ class AdChannelController extends AbstractCRUDController
     /**
      * Leitet zum Werbekanal-Reiter der Kirchengemeinde zurück.
      */
-    protected function redirectAfterAction(string $verb, mixed $result = null, ?AbstractModel $model = null): string
+    protected function redirectAfterAction(string $verb, mixed $result = null, ?Model $model = null): string
     {
         $channel = $model instanceof AdChannel ? $model : ($result instanceof AdChannel ? $result : null);
         $cityId = $channel?->getAttribute('city_id');

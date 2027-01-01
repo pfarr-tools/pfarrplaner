@@ -21,8 +21,18 @@ use App\Models\People\User;
 use App\Models\Seating\SeatingRow;
 use Illuminate\Support\Facades\Gate;
 
+/**
+ * Löscht eine Sitzreihe nach Prüfung des Ortszugriffs.
+ */
 class DeleteSeatingRow extends AbstractDeleteAction implements DeletesSeatingRows
 {
+    /**
+     * Löscht eine Sitzreihe nach Prüfung des Ortszugriffs.
+     *      *
+     *      * @param  User  $user  Benutzer mit Ortsberechtigung.
+     *      * @param  SeatingRow  $seatingRow  Zu löschende Sitzreihe.
+     *      * @return bool Ergebnis des Löschvorgangs.
+     */
     public function delete(User $user, SeatingRow $seatingRow): bool
     {
         Gate::forUser($user)->authorize('delete', $seatingRow);

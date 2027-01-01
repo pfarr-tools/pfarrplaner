@@ -39,6 +39,9 @@ use App\Models\Places\City;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\Gate;
 
+/**
+ * Löscht einen Ort nach Autorisierung und löst DeletedLocation aus.
+ */
 class DeleteLocation extends AbstractDeleteAction implements DeletesLocations
 {
     /**

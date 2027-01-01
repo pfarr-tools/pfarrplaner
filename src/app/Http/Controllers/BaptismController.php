@@ -33,7 +33,6 @@ namespace App\Http\Controllers;
 use App\Attachments\AttachmentFactory;
 use App\Contracts\Baptism\CreatesBaptisms;
 use App\Liturgy\PronounSets\PronounSets;
-use App\Models\AbstractModel;
 use App\Models\Attachment;
 use App\Models\People\User;
 use App\Models\Rites\Baptism;
@@ -42,6 +41,7 @@ use App\Traits\HandlesAttachmentsTrait;
 use Carbon\Carbon;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\Routing\ResponseFactory;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -93,7 +93,7 @@ class BaptismController extends AbstractCRUDController
         /** @var array<string, mixed> $input */
         $input = $request->all();
         /** @var CreatesBaptisms $creator */
-        $creator = app(Baptism::getContractName('create'));
+        $creator = app($this->module()->contract('create'));
         $baptism = $creator->create($user, $input);
 
         return redirect()->route('baptisms.edit', $baptism->id);
@@ -252,7 +252,7 @@ class BaptismController extends AbstractCRUDController
     /**
      * Leitet nach Änderungen an Kasualien zum Riten-Reiter des Gottesdienstes.
      */
-    protected function redirectAfterAction(string $verb, mixed $result = null, ?AbstractModel $model = null): string
+    protected function redirectAfterAction(string $verb, mixed $result = null, ?Model $model = null): string
     {
         $record = $result instanceof Baptism ? $result : ($model instanceof Baptism ? $model : null);
         if ($record !== null && $record->service !== null) {

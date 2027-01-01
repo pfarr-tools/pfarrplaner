@@ -16,6 +16,7 @@ namespace Tests\Unit;
 use App\Actions\ServiceGroup\CreateServiceGroup;
 use App\Actions\ServiceGroup\DeleteServiceGroup;
 use App\Actions\ServiceGroup\UpdateServiceGroup;
+use App\Architecture\ModuleRegistry;
 use App\Contracts\ServiceGroup\CreatesServiceGroups;
 use App\Contracts\ServiceGroup\DeletesServiceGroups;
 use App\Contracts\ServiceGroup\UpdatesServiceGroups;
@@ -24,10 +25,10 @@ use App\Events\Models\ServiceGroup\DeletedServiceGroup;
 use App\Events\Models\ServiceGroup\UpdatedServiceGroup;
 use App\Http\Controllers\AbstractCRUDController;
 use App\Http\Controllers\Api\AbstractApiCRUDController;
-use App\Models\AbstractModel;
 use App\Models\People\User;
 use App\Models\ServiceGroup;
 use App\Services\RoleService;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Event;
 use Tests\TestCase;
 
@@ -41,22 +42,22 @@ class ServiceGroupUnitTest extends TestCase
         $this->assertCount(1, ServiceGroup::all());
     }
 
-    public function test_service_group_extends_abstract_model(): void
+    public function test_service_group_extends_eloquent_model(): void
     {
-        $this->assertSame(AbstractModel::class, get_parent_class(ServiceGroup::class));
+        $this->assertSame(Model::class, get_parent_class(ServiceGroup::class));
     }
 
     public function test_service_group_controller_classes_exist(): void
     {
-        $this->assertTrue(is_subclass_of(ServiceGroup::controllerClass(), AbstractCRUDController::class));
-        $this->assertTrue(is_subclass_of(ServiceGroup::apiControllerClass(), AbstractApiCRUDController::class));
+        $this->assertTrue(is_subclass_of((string) app(ModuleRegistry::class)->definitionFor(ServiceGroup::class)->webController, AbstractCRUDController::class));
+        $this->assertTrue(is_subclass_of((string) app(ModuleRegistry::class)->definitionFor(ServiceGroup::class)->apiController, AbstractApiCRUDController::class));
     }
 
     public function test_service_group_contracts_resolve(): void
     {
-        $this->assertInstanceOf(CreateServiceGroup::class, app(ServiceGroup::getContractName('create')));
-        $this->assertInstanceOf(UpdateServiceGroup::class, app(ServiceGroup::getContractName('update')));
-        $this->assertInstanceOf(DeleteServiceGroup::class, app(ServiceGroup::getContractName('delete')));
+        $this->assertInstanceOf(CreateServiceGroup::class, app(app(ModuleRegistry::class)->requireContractFor(ServiceGroup::class, 'create')));
+        $this->assertInstanceOf(UpdateServiceGroup::class, app(app(ModuleRegistry::class)->requireContractFor(ServiceGroup::class, 'update')));
+        $this->assertInstanceOf(DeleteServiceGroup::class, app(app(ModuleRegistry::class)->requireContractFor(ServiceGroup::class, 'delete')));
     }
 
     public function test_service_group_can_be_created_via_action(): void
@@ -64,7 +65,7 @@ class ServiceGroupUnitTest extends TestCase
         Event::fake();
 
         /** @var CreatesServiceGroups $creator */
-        $creator = app(ServiceGroup::getContractName('create'));
+        $creator = app(app(ModuleRegistry::class)->requireContractFor(ServiceGroup::class, 'create'));
         $group = $creator->create($this->user, ['name' => 'Musikteam']);
 
         $this->assertSame('Musikteam', $group->name);
@@ -78,7 +79,7 @@ class ServiceGroupUnitTest extends TestCase
 
         $group = ServiceGroup::factory()->create(['name' => 'Alt']);
         /** @var UpdatesServiceGroups $updater */
-        $updater = app(ServiceGroup::getContractName('update'));
+        $updater = app(app(ModuleRegistry::class)->requireContractFor(ServiceGroup::class, 'update'));
         $updated = $updater->update($this->user, $group, ['name' => 'Neu']);
 
         $this->assertSame('Neu', $updated->name);
@@ -91,7 +92,7 @@ class ServiceGroupUnitTest extends TestCase
 
         $group = ServiceGroup::factory()->create();
         /** @var DeletesServiceGroups $deleter */
-        $deleter = app(ServiceGroup::getContractName('delete'));
+        $deleter = app(app(ModuleRegistry::class)->requireContractFor(ServiceGroup::class, 'delete'));
         $result = $deleter->delete($this->user, $group);
 
         $this->assertTrue($result);

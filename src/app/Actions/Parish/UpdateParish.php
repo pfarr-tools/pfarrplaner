@@ -31,6 +31,7 @@
 namespace App\Actions\Parish;
 
 use App\Actions\AbstractUpdateAction;
+use App\Architecture\ModuleRegistry;
 use App\Contracts\Parish\UpdatesParishes;
 use App\Events\Models\Parish\UpdatedParish;
 use App\Models\Parish;
@@ -65,7 +66,7 @@ class UpdateParish extends AbstractUpdateAction implements UpdatesParishes
         Gate::forUser($user)->authorize('update', $parish);
         $csv = isset($input['csv']) && is_string($input['csv']) ? $input['csv'] : '';
         /** @var array<string, mixed> $input */
-        $validated = Validator::make($input, Parish::$validationRules)->validateWithBag('updateParish');
+        $validated = Validator::make($input, app(ModuleRegistry::class)->validationRulesFor(Parish::class))->validateWithBag('updateParish');
         /** @var array<string, mixed> $validated */
         $city = $parish->owningCity;
         if (! $city instanceof City) {

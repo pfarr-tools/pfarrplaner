@@ -14,6 +14,7 @@
 namespace App\Actions\SeatingRow;
 
 use App\Actions\AbstractCreateAction;
+use App\Architecture\ModuleRegistry;
 use App\Contracts\SeatingRow\CreatesSeatingRows;
 use App\Events\Models\SeatingRow\CreatedSeatingRow;
 use App\Models\Location;
@@ -23,6 +24,9 @@ use App\Models\Seating\SeatingSection;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
 
+/**
+ * Legt eine Sitzreihe nach Prüfung des Ortszugriffs an.
+ */
 class CreateSeatingRow extends AbstractCreateAction implements CreatesSeatingRows
 {
     /**
@@ -34,7 +38,7 @@ class CreateSeatingRow extends AbstractCreateAction implements CreatesSeatingRow
     {
         Gate::forUser($user)->authorize('create', SeatingRow::class);
         /** @var array{seating_section_id: int|string, ...} $input */
-        $input = Validator::make($input, SeatingRow::$validationRules)->validateWithBag('createSeatingRow');
+        $input = Validator::make($input, app(ModuleRegistry::class)->validationRulesFor(SeatingRow::class))->validateWithBag('createSeatingRow');
 
         $section = SeatingSection::findOrFail((int) $input['seating_section_id']);
         $location = $section->location;

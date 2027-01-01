@@ -21,8 +21,18 @@ use App\Models\People\User;
 use App\Models\Seating\SeatingSection;
 use Illuminate\Support\Facades\Gate;
 
+/**
+ * Löscht einen Sitzbereich nach Prüfung des Ortszugriffs.
+ */
 class DeleteSeatingSection extends AbstractDeleteAction implements DeletesSeatingSections
 {
+    /**
+     * Löscht einen Sitzbereich nach Prüfung des Ortszugriffs.
+     *      *
+     *      * @param  User  $user  Benutzer mit Ortsberechtigung.
+     *      * @param  SeatingSection  $seatingSection  Zu löschender Sitzbereich.
+     *      * @return bool Ergebnis des Löschvorgangs.
+     */
     public function delete(User $user, SeatingSection $seatingSection): bool
     {
         Gate::forUser($user)->authorize('delete', $seatingSection);

@@ -31,6 +31,7 @@
 namespace App\Actions\Psalm;
 
 use App\Actions\AbstractUpdateAction;
+use App\Architecture\ModuleRegistry;
 use App\Contracts\Psalm\UpdatesPsalms;
 use App\Events\Models\Psalm\UpdatedPsalm;
 use App\Models\Liturgy\Psalm;
@@ -53,7 +54,7 @@ class UpdatePsalm extends AbstractUpdateAction implements UpdatesPsalms
     {
         Gate::forUser($user)->authorize('update', $psalm);
         /** @var array<string, mixed> $input Validierte Eingabedaten. */
-        $input = Validator::make($input, Psalm::$validationRules)->validateWithBag('updatePsalm');
+        $input = Validator::make($input, app(ModuleRegistry::class)->validationRulesFor(Psalm::class))->validateWithBag('updatePsalm');
         $psalm->update($input);
         UpdatedPsalm::dispatch($user, $psalm);
 

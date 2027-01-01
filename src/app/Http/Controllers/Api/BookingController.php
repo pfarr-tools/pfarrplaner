@@ -69,7 +69,7 @@ class BookingController extends AbstractApiCRUDController
     {
         $model = $this->getSingleModel($request, $modelId);
         /** @var AbstractAction $deleter */
-        $deleter = $model->getContractedAction('delete');
+        $deleter = app($this->module()->contract('delete'));
         if (! method_exists($deleter, 'delete')) {
             abort(500);
         }

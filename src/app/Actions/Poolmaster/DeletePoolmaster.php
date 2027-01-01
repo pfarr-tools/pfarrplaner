@@ -38,6 +38,9 @@ use App\Models\People\User;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\Gate;
 
+/**
+ * Löscht eine Poolverantwortlichkeit nach Autorisierung und löst DeletedPoolmaster aus.
+ */
 class DeletePoolmaster extends AbstractDeleteAction implements DeletesPoolmasters
 {
     /**

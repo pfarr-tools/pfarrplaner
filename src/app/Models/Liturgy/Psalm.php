@@ -30,10 +30,11 @@
 
 namespace App\Models\Liturgy;
 
-use App\Models\AbstractModel;
+use App\Traits\HasAttributeLabels;
 use Database\Factories\Liturgy\PsalmFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
 
 /**
  * Verwaltet Texte von Psalmen für die Liturgieplanung.
@@ -41,53 +42,16 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
  * Das Modell hält Titel, Einleitung, Text, Urheberangaben sowie Angaben zu
  * Gesangbuch und Referenz und wird in der liturgischen Stückeliste verwendet.
  */
-class Psalm extends AbstractModel
+class Psalm extends Model
 {
+    use HasAttributeLabels;
+
     /** @use HasFactory<PsalmFactory> */
     use HasFactory;
 
-    protected static string $prefix = 'psalm';
-
-    protected static string $prefixPlural = 'psalms';
-
-    public static array $exceptRoutes = [
-        'web' => ['show'],
-        'api' => ['show', 'destroy'],
-    ];
-
-    protected static $routes = [
-        'api' => [
-            'index' => [['GET', 'HEAD'], 'liturgy/#p#'],
-            'store' => [['POST'], 'liturgy/#p#'],
-            'update' => [['PATCH', 'PUT'], 'liturgy/#p#/{modelId}'],
-        ],
-    ];
-
-    public static array $validationRules = [
-        'title' => 'required|string',
-        'intro' => 'nullable|string',
-        'text' => 'nullable|string',
-        'copyrights' => 'nullable|string',
-        'songbook' => 'nullable|string',
-        'songbook_abbreviation' => 'nullable|string',
-        'reference' => 'nullable|string',
-    ];
+    protected $appends = ['label'];
 
     protected $fillable = ['title', 'intro', 'text', 'copyrights', 'songbook', 'songbook_abbreviation', 'reference'];
-
-    /**
-     * Bestimmt die Inertia-Komponente für die Bearbeitung eines Psalms.
-     *
-     * @param  string  $page  Gewünschte Seite des Modell-Editors.
-     * @return string Pfad der Inertia-Komponente.
-     */
-    public static function getVuePath(string $page)
-    {
-        return match ($page) {
-            'editor' => 'Admin/Psalm/PsalmEditor',
-            default => parent::getVuePath($page),
-        };
-    }
 
     /**
      * Liefert die Anzeigebezeichnung eines Psalms.

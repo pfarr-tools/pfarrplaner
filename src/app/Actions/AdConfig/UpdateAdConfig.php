@@ -31,6 +31,7 @@
 namespace App\Actions\AdConfig;
 
 use App\Actions\AbstractUpdateAction;
+use App\Architecture\ModuleRegistry;
 use App\Contracts\AdConfig\UpdatesAdConfigs;
 use App\Events\Models\AdConfig\UpdatedAdConfig;
 use App\Models\Ads\AdConfig;
@@ -55,7 +56,7 @@ class UpdateAdConfig extends AbstractUpdateAction implements UpdatesAdConfigs
         Gate::forUser($user)->authorize('update', $adConfig);
         $input['service_id'] = $adConfig->service_id;
         /** @var array<string, mixed> $input Validierte Eingabedaten. */
-        $input = Validator::make($input, AdConfig::$validationRules)->validateWithBag('updateAdConfig');
+        $input = Validator::make($input, app(ModuleRegistry::class)->validationRulesFor(AdConfig::class))->validateWithBag('updateAdConfig');
         $adConfig->update($input);
         UpdatedAdConfig::dispatch($user, $adConfig);
 

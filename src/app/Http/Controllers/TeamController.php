@@ -33,6 +33,7 @@ namespace App\Http\Controllers;
 use App\Models\People\Team;
 use App\Models\People\User;
 use App\Models\Places\City;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -56,7 +57,7 @@ class TeamController extends AbstractCRUDController
         abort_unless($user instanceof User, 401);
         $writableCityIds = $user->writableCities->pluck('id');
 
-        return Team::with(Team::$relationsForIndex)
+        return Team::with($this->module()->relationsIndex)
             ->inCities($user->cities->pluck('id'))
             ->orderBy('name')
             ->get()

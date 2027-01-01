@@ -31,6 +31,7 @@
 namespace App\Actions\Pool;
 
 use App\Actions\AbstractCreateAction;
+use App\Architecture\ModuleRegistry;
 use App\Contracts\Pool\CreatesPools;
 use App\Events\Models\Pool\CreatedPool;
 use App\Models\Leave\Pool;
@@ -60,7 +61,7 @@ class CreatePool extends AbstractCreateAction implements CreatesPools
     {
         Gate::forUser($user)->authorize('create', Pool::class);
         /** @var array<string, mixed> $input Validierte Eingabedaten. */
-        $input = Validator::make($input, Pool::$validationRules)->validateWithBag('createPool');
+        $input = Validator::make($input, app(ModuleRegistry::class)->validationRulesFor(Pool::class))->validateWithBag('createPool');
 
         $pool = DB::transaction(function () use ($input): Pool {
             $pool = Pool::create($input);

@@ -31,6 +31,7 @@
 namespace App\Actions\Song;
 
 use App\Actions\AbstractCreateAction;
+use App\Architecture\ModuleRegistry;
 use App\Contracts\Song\CreatesSongs;
 use App\Events\Models\Song\CreatedSong;
 use App\Models\Liturgy\Song;
@@ -55,11 +56,11 @@ class CreateSong extends AbstractCreateAction implements CreatesSongs
         Gate::forUser($user)->authorize('create', Song::class);
 
         /** @var array<string, mixed> $validated Validierte Eingabedaten. */
-        $validated = Validator::make($input, Song::$validationRules)->validateWithBag('createSong');
+        $validated = Validator::make($input, app(ModuleRegistry::class)->validationRulesFor(Song::class))->validateWithBag('createSong');
         $song = Song::create(collect($validated)->except(['verses', 'songbooks'])->all());
         $song->syncVersesFromRequest($validated);
         $song->syncSongbooksFromRequest($validated);
-        $song->load(Song::$relationsForEditor);
+        $song->load(app(ModuleRegistry::class)->relationsForEditor(Song::class));
 
         CreatedSong::dispatch($user, $song);
 

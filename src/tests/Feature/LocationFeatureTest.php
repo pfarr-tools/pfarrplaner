@@ -30,16 +30,16 @@
 
 namespace Tests\Feature;
 
-use App\Models\AbstractModel;
 use App\Models\Location;
 use App\Services\RoleService;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Tests\AbstractModelFeatureTest;
+use Tests\AbstractCrudFeatureTest;
 
 /**
  * Class LocationFeatureTest
  */
-class LocationFeatureTest extends AbstractModelFeatureTest
+class LocationFeatureTest extends AbstractCrudFeatureTest
 {
     use RefreshDatabase;
 
@@ -49,7 +49,7 @@ class LocationFeatureTest extends AbstractModelFeatureTest
     /**
      * Orte werden nach dem Speichern im Bearbeitungsdialog der zugehörigen Stadt geöffnet.
      *
-     * @param  AbstractModel|null  $model  Angelegter oder geänderter Ort.
+     * @param  Model|null  $model  Angelegter oder geänderter Ort.
      */
     protected function getActionRedirectUrl($model = null): string
     {

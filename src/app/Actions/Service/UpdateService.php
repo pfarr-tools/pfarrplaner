@@ -25,6 +25,9 @@ use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 
+/**
+ * Aktualisiert einen Gottesdienst einschließlich Teilnehmenden, Tags und Verknüpfungen.
+ */
 class UpdateService
 {
     /**

@@ -32,9 +32,9 @@ namespace Tests\Unit;
 
 use App\Models\Places\City;
 use App\Services\RoleService;
-use Tests\AbstractModelUnitTest;
+use Tests\AbstractCrudUnitTest;
 
-class CityUnitTest extends AbstractModelUnitTest
+class CityUnitTest extends AbstractCrudUnitTest
 {
     /** @var class-string<City> Model class exercised by this test. */
     protected $modelClass = City::class;

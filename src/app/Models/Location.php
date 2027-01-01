@@ -32,9 +32,12 @@ namespace App\Models;
 
 use App\Models\Places\City;
 use App\Models\Seating\SeatingSection;
+use App\Traits\HasAttributeLabels;
 use App\Traits\HasCityScopes;
+use App\Traits\HasNameLabel;
 use Database\Factories\LocationFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Str;
@@ -42,29 +45,15 @@ use Illuminate\Support\Str;
 /**
  * Class Location
  */
-class Location extends AbstractModel
+class Location extends Model
 {
+    use HasAttributeLabels;
     use HasCityScopes;
 
     /** @use HasFactory<LocationFactory> */
     use HasFactory;
 
-    protected static string $prefix = 'ort';
-
-    protected static string $prefixPlural = 'orte';
-
-    public static array $exceptRoutes = ['web' => ['show'], 'api' => ['show']];
-
-    public static array $validationRules = [
-        'name' => 'required|max:255',
-        'city_id' => 'required|exists:cities,id',
-        'default_time' => 'nullable|date_format:H:i',
-        'cc_default_location' => 'nullable|string',
-        'alternate_location_id' => 'nullable|int|exists:locations,id',
-        'general_location_name' => 'nullable|string',
-        'at_text' => 'nullable|string',
-        'instructions' => 'nullable|string',
-    ];
+    use HasNameLabel;
 
     /**
      * @var list<string>

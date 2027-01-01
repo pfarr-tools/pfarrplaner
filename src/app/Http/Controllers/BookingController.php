@@ -31,13 +31,14 @@
 namespace App\Http\Controllers;
 
 use App\Actions\AbstractAction;
+use App\Architecture\ModuleRegistry;
 use App\Documents\PDF;
-use App\Models\AbstractModel;
 use App\Models\Seating\Booking;
 use App\Models\Service;
 use App\Rules\SeatableFixed;
 use App\Services\FileNameService;
 use App\Support\Seating\BookingSeatAllocator;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -112,7 +113,7 @@ class BookingController extends AbstractCRUDController
     {
         Gate::authorize('create', [Booking::class, $service]);
         $service->setAppends([]);
-        $booking = Booking::getEmptyModel();
+        $booking = app(ModuleRegistry::class)->newEmptyModel(Booking::class);
         $booking->setAttribute('service_id', $service->id);
 
         return Inertia::render('Service/Registrations/BookingEditor', compact('service', 'booking'));
@@ -188,7 +189,7 @@ class BookingController extends AbstractCRUDController
     {
         $model = $this->getSingleModel($request, $modelId);
         /** @var AbstractAction $deleter */
-        $deleter = $model->getContractedAction('delete');
+        $deleter = app($this->module()->contract('delete'));
         if (! method_exists($deleter, 'delete')) {
             abort(500);
         }
@@ -200,7 +201,7 @@ class BookingController extends AbstractCRUDController
     /**
      * Leitet zum Anmeldungs-Reiter des zugehörigen Gottesdienstes zurück.
      */
-    protected function redirectAfterAction(string $verb, mixed $result = null, ?AbstractModel $model = null): string
+    protected function redirectAfterAction(string $verb, mixed $result = null, ?Model $model = null): string
     {
         $booking = $model instanceof Booking ? $model : ($result instanceof Booking ? $result : null);
         $slug = $booking?->service?->slug;

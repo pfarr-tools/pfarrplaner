@@ -18,9 +18,9 @@ use App\Models\Places\City;
 use App\Services\RoleService;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Database\Eloquent\Model;
-use Tests\AbstractModelFeatureTest;
+use Tests\AbstractCrudFeatureTest;
 
-class TeamFeatureTest extends AbstractModelFeatureTest
+class TeamFeatureTest extends AbstractCrudFeatureTest
 {
     /** @var class-string<Team> Modellklasse dieses Feature-Tests. */
     protected $modelClass = Team::class;

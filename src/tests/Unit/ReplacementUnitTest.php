@@ -16,15 +16,16 @@ namespace Tests\Unit;
 use App\Actions\Replacement\CreateReplacement;
 use App\Actions\Replacement\DeleteReplacement;
 use App\Actions\Replacement\UpdateReplacement;
+use App\Architecture\ModuleRegistry;
 use App\Events\Models\Replacement\CreatedReplacement;
 use App\Events\Models\Replacement\DeletedReplacement;
 use App\Events\Models\Replacement\UpdatedReplacement;
 use App\Http\Controllers\AbstractCRUDController;
 use App\Http\Controllers\Api\AbstractApiCRUDController;
-use App\Models\AbstractModel;
 use App\Models\Leave\Absence;
 use App\Models\Leave\Replacement;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\Event;
 use Tests\TestCase;
@@ -37,24 +38,24 @@ class ReplacementUnitTest extends TestCase
         $this->assertCount(1, Replacement::all());
     }
 
-    public function test_replacement_extends_abstract_model(): void
+    public function test_replacement_extends_eloquent_model(): void
     {
         $parents = class_parents(Replacement::class);
         self::assertIsArray($parents);
-        self::assertContains(AbstractModel::class, $parents);
+        self::assertContains(Model::class, $parents);
     }
 
     public function test_replacement_controller_classes_exist(): void
     {
-        $this->assertTrue(is_subclass_of(Replacement::controllerClass(), AbstractCRUDController::class));
-        $this->assertTrue(is_subclass_of(Replacement::apiControllerClass(), AbstractApiCRUDController::class));
+        $this->assertTrue(is_subclass_of((string) app(ModuleRegistry::class)->definitionFor(Replacement::class)->webController, AbstractCRUDController::class));
+        $this->assertTrue(is_subclass_of((string) app(ModuleRegistry::class)->definitionFor(Replacement::class)->apiController, AbstractApiCRUDController::class));
     }
 
     public function test_replacement_contracts_resolve(): void
     {
-        $this->assertInstanceOf(CreateReplacement::class, app(Replacement::getContractName('create')));
-        $this->assertInstanceOf(UpdateReplacement::class, app(Replacement::getContractName('update')));
-        $this->assertInstanceOf(DeleteReplacement::class, app(Replacement::getContractName('delete')));
+        $this->assertInstanceOf(CreateReplacement::class, app(app(ModuleRegistry::class)->requireContractFor(Replacement::class, 'create')));
+        $this->assertInstanceOf(UpdateReplacement::class, app(app(ModuleRegistry::class)->requireContractFor(Replacement::class, 'update')));
+        $this->assertInstanceOf(DeleteReplacement::class, app(app(ModuleRegistry::class)->requireContractFor(Replacement::class, 'delete')));
     }
 
     public function test_replacement_has_absence_relationship(): void
@@ -71,7 +72,7 @@ class ReplacementUnitTest extends TestCase
         $user = $absence->user;
         self::assertNotNull($user);
         /** @var CreateReplacement $createAction */
-        $createAction = app(Replacement::getContractName('create'));
+        $createAction = app(app(ModuleRegistry::class)->requireContractFor(Replacement::class, 'create'));
         $replacement = $createAction->create($user, $absence, [
             'absence_id' => $absence->id,
             'from' => now(),
@@ -93,7 +94,7 @@ class ReplacementUnitTest extends TestCase
         $user = $absence->user;
         self::assertNotNull($user);
         /** @var UpdateReplacement $updateAction */
-        $updateAction = app(Replacement::getContractName('update'));
+        $updateAction = app(app(ModuleRegistry::class)->requireContractFor(Replacement::class, 'update'));
         $updated = $updateAction->update($user, $replacement, [
             'from' => now()->addDays(2),
             'to' => now()->addDays(3),
@@ -117,7 +118,7 @@ class ReplacementUnitTest extends TestCase
         $user = $absence->user;
         self::assertNotNull($user);
         /** @var DeleteReplacement $deleteAction */
-        $deleteAction = app(Replacement::getContractName('delete'));
+        $deleteAction = app(app(ModuleRegistry::class)->requireContractFor(Replacement::class, 'delete'));
         $result = $deleteAction->delete($user, $replacement);
 
         $this->assertTrue($result);

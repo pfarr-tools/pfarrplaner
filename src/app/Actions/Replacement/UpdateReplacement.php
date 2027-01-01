@@ -31,6 +31,7 @@
 namespace App\Actions\Replacement;
 
 use App\Actions\AbstractUpdateAction;
+use App\Architecture\ModuleRegistry;
 use App\Contracts\Replacement\UpdatesReplacements;
 use App\Events\Models\Replacement\UpdatedReplacement;
 use App\Models\Leave\Replacement;
@@ -64,7 +65,7 @@ class UpdateReplacement extends AbstractUpdateAction implements UpdatesReplaceme
         $input['absence_id'] = $replacement->absence_id;
         unset($input['users']);
         /** @var array<string, mixed> $input */
-        $input = Validator::make($input, Replacement::$validationRules)->validateWithBag('updateReplacement');
+        $input = Validator::make($input, app(ModuleRegistry::class)->validationRulesFor(Replacement::class))->validateWithBag('updateReplacement');
         $replacement = $this->transaction(function () use ($replacement, $input, $users): Replacement {
             $replacement->update($input);
             if ($users !== []) {

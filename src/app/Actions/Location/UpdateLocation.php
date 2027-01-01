@@ -31,6 +31,7 @@
 namespace App\Actions\Location;
 
 use App\Actions\AbstractUpdateAction;
+use App\Architecture\ModuleRegistry;
 use App\Contracts\Location\UpdatesLocations;
 use App\Events\Models\Location\UpdatedLocation;
 use App\Models\Location;
@@ -65,7 +66,7 @@ class UpdateLocation extends AbstractUpdateAction implements UpdatesLocations
         $city = $location->city;
         abort_unless($city instanceof City, 404);
         /** @var array<string, mixed> $input Validierte Eingabedaten. */
-        $input = Validator::make($input, Location::$validationRules)->validateWithBag('updateLocation');
+        $input = Validator::make($input, app(ModuleRegistry::class)->validationRulesFor(Location::class))->validateWithBag('updateLocation');
         $location->update($input);
         UpdatedLocation::dispatch($user, $location);
 

@@ -31,6 +31,7 @@
 namespace App\Actions\Booking;
 
 use App\Actions\AbstractCreateAction;
+use App\Architecture\ModuleRegistry;
 use App\Contracts\Booking\CreatesBookings;
 use App\Events\Models\Booking\CreatedBooking;
 use App\Models\People\User;
@@ -94,7 +95,7 @@ class CreateBooking extends AbstractCreateAction implements CreatesBookings
     protected function validateAndNormalize(array $input): array
     {
         /** @var array{number: array<int, mixed>, fixed_seat: array<int, mixed>} $rules */
-        $rules = Booking::$validationRules;
+        $rules = app(ModuleRegistry::class)->validationRulesFor(Booking::class);
         $rules['number'][] = new Seatable('booking_id');
         $rules['fixed_seat'][] = new SeatableFixed('booking_id');
 

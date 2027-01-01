@@ -34,10 +34,12 @@ use App\Actions\AbstractAction;
 use App\Actions\AbstractCreateAction;
 use App\Actions\AbstractDeleteAction;
 use App\Actions\AbstractUpdateAction;
-use App\Models\AbstractModel;
+use App\Architecture\ModuleDefinition;
+use App\Architecture\ModuleRegistry;
 use App\Models\People\User;
 use App\Models\Service;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -45,14 +47,13 @@ use Illuminate\Http\Response;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Throwable;
 
 /**
  * Provides shared CRUD actions and response handling for one model type.
  *
- * @template TModel of AbstractModel
+ * @template TModel of Model
  */
 class AbstractCRUDController extends Controller
 {
@@ -60,11 +61,19 @@ class AbstractCRUDController extends Controller
     protected string $modelClass;
 
     /**
-     * Get the model name derived from the controller name
+     * Liefert den explizit deklarierten Eingabeschlüssel des Moduls.
      */
     protected function modelName(): string
     {
-        return str_replace('Controller', '', Str::afterLast(get_class($this), '\\'));
+        return $this->module()->inputKey;
+    }
+
+    /**
+     * Liefert die explizite Moduldefinition des Controllers.
+     */
+    protected function module(): ModuleDefinition
+    {
+        return app(ModuleRegistry::class)->definitionFor($this->modelClass);
     }
 
     /**
@@ -74,7 +83,7 @@ class AbstractCRUDController extends Controller
      */
     protected function getModelsForIndex(): Collection
     {
-        return ($this->modelClass)::with(($this->modelClass)::$relationsForIndex)->get();
+        return ($this->modelClass)::with($this->module()->relationsIndex)->get();
     }
 
     /**
@@ -87,18 +96,15 @@ class AbstractCRUDController extends Controller
     {
         $user = Auth::user();
         abort_unless($user instanceof User, 401);
+        $editRouteName = $this->module()->routeName('web', 'edit');
+        $destroyRouteName = $this->module()->routeName('web', 'destroy');
 
-        return $collection->map(function (AbstractModel $item) use ($user) {
+        return $collection->map(function (Model $item) use ($user, $editRouteName, $destroyRouteName) {
+            $key = $item->getKey();
             $item['canEdit'] = $user->can('update', $item);
-            $item['editRoute'] = $item['canEdit'] ? route(
-                ($this->modelClass)::getSingleRouteName('web', 'edit'),
-                $item->id
-            ) : null;
+            $item['editRoute'] = $item['canEdit'] ? route($editRouteName, $key) : null;
             $item['canDelete'] = $user->can('delete', $item);
-            $item['deleteRoute'] = $item['canDelete'] ? route(
-                ($this->modelClass)::getSingleRouteName('web', 'destroy'),
-                $item->id
-            ) : null;
+            $item['deleteRoute'] = $item['canDelete'] ? route($destroyRouteName, $key) : null;
 
             return $item;
         });
@@ -111,7 +117,7 @@ class AbstractCRUDController extends Controller
      * @param  list<string>  $relations  Relationships to eager load.
      * @return TModel The requested model.
      */
-    protected function getSingleModel(Request $request, $modelId = null, $relations = []): AbstractModel
+    protected function getSingleModel(Request $request, $modelId = null, $relations = []): Model
     {
         if (! (bool) ($id = $modelId)) {
             if (! $request->has($this->modelName())) {
@@ -132,7 +138,7 @@ class AbstractCRUDController extends Controller
      *
      * @param  AbstractAction  $action  Ausgeführte fachliche Aktion.
      * @param  mixed  $result  Fachliches Ergebnis der Aktion.
-     * @param  AbstractModel|null  $model  Betroffenes Modell, auch nach einem Löschvorgang.
+     * @param  Model|null  $model  Betroffenes Modell, auch nach einem Löschvorgang.
      * @return RedirectResponse|JsonResponse
      */
     protected function returnResult($action, $result = null, $model = null)
@@ -159,11 +165,11 @@ class AbstractCRUDController extends Controller
     /**
      * Bestimmt die Weiterleitung nach einer erfolgreichen Aktion.
      */
-    protected function redirectAfterAction(string $verb, mixed $result = null, ?AbstractModel $model = null): string
+    protected function redirectAfterAction(string $verb, mixed $result = null, ?Model $model = null): string
     {
-        $routeName = ($this->modelClass)::getSingleRouteName('web', 'index');
+        $routeName = $this->module()->routeNameOrNull('web', 'index');
 
-        return $routeName !== '' ? route($routeName) : url('/');
+        return $routeName !== null ? route($routeName) : url('/');
     }
 
     /**
@@ -171,7 +177,7 @@ class AbstractCRUDController extends Controller
      *
      * @return array<string, string>
      */
-    protected function actionMessages(string $verb, mixed $result = null, ?AbstractModel $model = null): array
+    protected function actionMessages(string $verb, mixed $result = null, ?Model $model = null): array
     {
         return ['success' => match ($verb) {
             'create' => $this->createdMessage($result),
@@ -214,8 +220,8 @@ class AbstractCRUDController extends Controller
         $user = $request->user();
         abort_unless($user instanceof User, 401);
 
-        return Inertia::render(($this->modelClass)::getVuePath('index'), [
-            ($this->modelClass)::pluralKey() => $records,
+        return Inertia::render($this->module()->requireVuePath('index'), [
+            $this->module()->pluralKey => $records,
             'canCreate' => $user->can('create', $this->modelClass),
         ]);
     }
@@ -240,14 +246,14 @@ class AbstractCRUDController extends Controller
     {
         Gate::authorize('create', $this->modelClass);
         $data = $this->getResourcesForEditor($request);
-        $newModel = ($this->modelClass)::getEmptyModel();
+        $newModel = app(ModuleRegistry::class)->newEmptyModel($this->modelClass);
         $newModel->fill($this->preFillNewModel($request));
-        $data[($this->modelClass)::propKey()] = $newModel;
+        $data[$this->module()->propKey] = $newModel;
         if ($request->has('tab')) {
             $data['tab'] = $request->input('tab');
         }
 
-        return Inertia::render(($this->modelClass)::getVuePath('editor'), $data);
+        return Inertia::render($this->module()->requireVuePath('editor'), $data);
     }
 
     /**
@@ -257,13 +263,16 @@ class AbstractCRUDController extends Controller
      */
     public function store(Request $request)
     {
-        /** @var AbstractAction $creator */
-        $creator = app(($this->modelClass)::getContractName('create'));
-        if (! method_exists($creator, 'create')) {
+        $contract = $this->module()->contract('create');
+        if ($contract === null) {
             abort(500);
         }
-        $result = $creator->create($request->user(), $request->all());
-        $model = $result instanceof AbstractModel ? $result : null;
+        $creator = app($contract);
+        if (! $creator instanceof AbstractAction) {
+            abort(500);
+        }
+        $result = $this->executeAction($creator, 'create', $request->user(), $request->all());
+        $model = $result instanceof Model ? $result : null;
 
         return $this->returnResult($creator, $result, $model);
     }
@@ -276,15 +285,15 @@ class AbstractCRUDController extends Controller
      */
     public function edit(Request $request, int|string $modelId)
     {
-        $model = $this->getSingleModel($request, $modelId, ($this->modelClass)::$relationsForEditor);
+        $model = $this->getSingleModel($request, $modelId, $this->module()->relationsEditor);
         Gate::authorize('update', $model);
         $data = $this->getResourcesForEditor($request, $model);
         if ($request->has('tab')) {
             $data['tab'] = $request->input('tab');
         }
 
-        return Inertia::render(($this->modelClass)::getVuePath('editor'),
-            array_merge([($this->modelClass)::propKey() => $model], $data)
+        return Inertia::render($this->module()->requireVuePath('editor'),
+            array_merge([$this->module()->propKey => $model], $data)
         );
     }
 
@@ -315,16 +324,19 @@ class AbstractCRUDController extends Controller
                 ], 409);
             }
         }
-        /** @var AbstractAction $updater */
-        $updater = $model->getContractedAction('update');
-        if (! method_exists($updater, 'update')) {
+        $updateContract = $this->module()->contract('update');
+        if ($updateContract === null) {
             abort(500);
         }
-        $result = $updater->update($request->user(), $model, $request->all());
+        $updater = app($updateContract);
+        if (! $updater instanceof AbstractAction) {
+            abort(500);
+        }
+        $result = $this->executeAction($updater, 'update', $request->user(), $model, $request->all());
 
         if ($request->boolean('_autosave')) {
             $payload = ['saved' => true];
-            if (is_string($baseUpdatedAt) && $baseUpdatedAt !== '' && $result instanceof AbstractModel) {
+            if (is_string($baseUpdatedAt) && $baseUpdatedAt !== '' && $result instanceof Model) {
                 $payload['updated_at'] = $this->updatedAtValue($result, true)?->toIso8601String();
             }
 
@@ -337,7 +349,7 @@ class AbstractCRUDController extends Controller
     /**
      * Liest den Änderungszeitpunkt eines Modells typisiert aus.
      */
-    private function updatedAtValue(AbstractModel $model, bool $refresh = false): ?Carbon
+    private function updatedAtValue(Model $model, bool $refresh = false): ?Carbon
     {
         if ($refresh) {
             $model->refresh();
@@ -369,14 +381,36 @@ class AbstractCRUDController extends Controller
     public function destroy(Request $request, int|string $modelId)
     {
         $model = $this->getSingleModel($request, $modelId);
-        /** @var AbstractAction $deleter */
-        $deleter = $model->getContractedAction('delete');
-        if (! method_exists($deleter, 'delete')) {
+        $deleteContract = $this->module()->contract('delete');
+        if ($deleteContract === null) {
             abort(500);
         }
-        $result = $deleter->delete($request->user(), $model);
+        $deleter = app($deleteContract);
+        if (! $deleter instanceof AbstractAction) {
+            abort(500);
+        }
+        $result = $this->executeAction($deleter, 'delete', $request->user(), $model);
 
         return $this->returnResult($deleter, $result, $model);
+    }
+
+    /**
+     * Führt eine Aktion des Modulvertrags mit dem angegebenen Verb aus.
+     *
+     * @param  AbstractAction  $action  Aufgelöste Aktion.
+     * @param  string  $method  Aufzurufende Aktionsmethode.
+     * @param  mixed  ...$arguments  Argumente der Aktionsmethode.
+     * @return mixed Rückgabe der fachlichen Aktion.
+     */
+    private function executeAction(AbstractAction $action, string $method, mixed ...$arguments): mixed
+    {
+        if (! method_exists($action, $method)) {
+            abort(500);
+        }
+        /** @var callable $callable */
+        $callable = [$action, $method];
+
+        return call_user_func_array($callable, $arguments);
     }
 
     /**

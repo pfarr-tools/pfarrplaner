@@ -15,9 +15,9 @@ namespace Tests\Unit;
 
 use App\Models\Seating\SeatingRow;
 use App\Services\RoleService;
-use Tests\AbstractModelUnitTest;
+use Tests\AbstractCrudUnitTest;
 
-class SeatingRowUnitTest extends AbstractModelUnitTest
+class SeatingRowUnitTest extends AbstractCrudUnitTest
 {
     /** @var class-string<SeatingRow> Modellklasse dieses Unit-Tests. */
     protected $modelClass = SeatingRow::class;

@@ -32,10 +32,7 @@ namespace App\UI\Modules;
 
 use App\Architecture\ModuleRegistry;
 use App\Http\Controllers\PapierkorbController;
-use App\Models\Liturgy\Psalm;
-use App\Models\Liturgy\Song;
 use App\Models\Liturgy\Text;
-use App\Models\People\Team;
 use App\Models\People\User;
 use App\Models\Service;
 use Illuminate\Auth\AuthenticationException;
@@ -45,9 +42,9 @@ use Illuminate\Support\Facades\Route;
 /**
  * UI-Modul für die Administration.
  *
- * Bietet den Menüeintrag und die dynamisch aus den Modellen und Berechtigungen
- * ermittelten Verwaltungsbereiche. Der Eintrag erscheint nur, wenn mindestens
- * ein Verwaltungsbereich verfügbar ist.
+ * Bietet den Menüeintrag und die aus der expliziten Modulregistrierung und den
+ * Berechtigungen ermittelten Verwaltungsbereiche. Der Eintrag erscheint nur,
+ * wenn mindestens ein Verwaltungsbereich verfügbar ist.
  */
 class AdminModule extends AbstractModule
 {
@@ -90,13 +87,22 @@ class AdminModule extends AbstractModule
         $user = Auth::user() ?? throw new AuthenticationException;
         $route = Route::currentRouteName() ?? '';
 
-        foreach (app(ModuleRegistry::class)->modelClasses() as $className) {
-            if (method_exists($className, 'getAdminModuleConfig')) {
-                $config = $className::getAdminModuleConfig();
-                if (is_array($config) && $config !== []) {
-                    $adminMenu[] = $config;
-                }
+        foreach (app(ModuleRegistry::class)->all() as $definition) {
+            $config = $definition->admin;
+            if ($config === null) {
+                continue;
             }
+            if (! $user->can($config['ability'], $definition->modelClass)) {
+                continue;
+            }
+            $adminMenu[] = [
+                'text' => $config['title'],
+                'group' => $config['group'],
+                'icon' => $config['icon'],
+                'url' => route($config['route']),
+                'active' => $route === $config['route'],
+                'inertia' => true,
+            ];
         }
 
         if ($user->can('index', User::class)) {
@@ -106,36 +112,6 @@ class AdminModule extends AbstractModule
                 'icon' => 'mdi mdi-account',
                 'url' => route('users.index'),
                 'active' => $route === 'users.index',
-                'inertia' => true,
-            ];
-        }
-        if ($user->can('index', Team::class)) {
-            $adminMenu[] = [
-                'text' => 'Teams',
-                'group' => 'Personen',
-                'icon' => 'mdi mdi-account-multiple',
-                'url' => route('admin.teams.index'),
-                'active' => $route === 'admin.teams.index',
-                'inertia' => true,
-            ];
-        }
-        if ($user->can('viewAny', Psalm::class)) {
-            $adminMenu[] = [
-                'text' => 'Psalmen',
-                'group' => 'Liturgie',
-                'icon' => 'mdi mdi-hands-pray',
-                'url' => route('admin.psalms.index'),
-                'active' => $route === 'admin.psalms.index',
-                'inertia' => true,
-            ];
-        }
-        if ($user->can('viewAny', Song::class)) {
-            $adminMenu[] = [
-                'text' => 'Lieder',
-                'group' => 'Liturgie',
-                'icon' => 'mdi mdi-music',
-                'url' => route('admin.songs.index'),
-                'active' => $route === 'admin.songs.index',
                 'inertia' => true,
             ];
         }
