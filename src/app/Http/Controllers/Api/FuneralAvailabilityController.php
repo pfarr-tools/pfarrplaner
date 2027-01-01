@@ -27,6 +27,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
+use OpenApi\Attributes as OA;
 
 /**
  * Liefert Pool- und Verfügbarkeitsdaten für berechtigte aktive Poolmaster:innen.
@@ -40,6 +41,19 @@ class FuneralAvailabilityController
      * @param  City  $city  Ausgewählte Kirchengemeinde.
      * @return JsonResponse Aktive, gemeinderelevante Poolmaster-Dienste.
      */
+    #[OA\Get(
+        path: '/funeral-availability/cities/{city}/pools',
+        operationId: 'funeralAvailabilityPools',
+        summary: 'Active poolmaster duties for a city',
+        tags: ['Pool'],
+        security: [['sanctumBearer' => []], ['legacyApiToken' => []]],
+        parameters: [new OA\Parameter(name: 'city', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        responses: [
+            new OA\Response(response: 200, description: 'Active poolmaster duties', content: new OA\JsonContent(ref: '#/components/schemas/FuneralAvailabilityPoolsResponse')),
+            new OA\Response(response: 401, description: 'Unauthenticated'),
+            new OA\Response(response: 403, description: 'Forbidden'),
+        ]
+    )]
     public function pools(Request $request, City $city): JsonResponse
     {
         $user = $request->user();
@@ -87,6 +101,24 @@ class FuneralAvailabilityController
      * @param  FuneralAvailabilityService  $availability  Verfügbarkeitsservice.
      * @return JsonResponse Verfügbarkeitsübersicht.
      */
+    #[OA\Get(
+        path: '/funeral-availability/pools/{poolmaster}/cities/{city}/{date}',
+        operationId: 'funeralAvailabilityMembers',
+        summary: 'Pool member availability for a date',
+        tags: ['Pool'],
+        security: [['sanctumBearer' => []], ['legacyApiToken' => []]],
+        parameters: [
+            new OA\Parameter(name: 'poolmaster', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
+            new OA\Parameter(name: 'city', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
+            new OA\Parameter(name: 'date', in: 'path', required: true, schema: new OA\Schema(type: 'string', format: 'date')),
+            new OA\Parameter(name: 'exclude_service_id', in: 'query', required: false, schema: new OA\Schema(type: 'integer')),
+        ],
+        responses: [
+            new OA\Response(response: 200, description: 'Pool member availability', content: new OA\JsonContent(ref: '#/components/schemas/FuneralAvailabilityMembersResponse')),
+            new OA\Response(response: 401, description: 'Unauthenticated'),
+            new OA\Response(response: 403, description: 'Forbidden'),
+        ]
+    )]
     public function members(
         Request $request,
         Poolmaster $poolmaster,
@@ -139,6 +171,23 @@ class FuneralAvailabilityController
      * @param  User  $pastor  Regulär zuständige Pfarrer:in.
      * @return JsonResponse Status und Kontaktdaten.
      */
+    #[OA\Get(
+        path: '/funeral-availability/pools/{poolmaster}/cities/{city}/pastors/{pastor}/context',
+        operationId: 'funeralAvailabilityPastorContext',
+        summary: 'Availability context of the responsible pastor',
+        tags: ['Pool'],
+        security: [['sanctumBearer' => []], ['legacyApiToken' => []]],
+        parameters: [
+            new OA\Parameter(name: 'poolmaster', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
+            new OA\Parameter(name: 'city', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
+            new OA\Parameter(name: 'pastor', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
+        ],
+        responses: [
+            new OA\Response(response: 200, description: 'Pastor context', content: new OA\JsonContent(ref: '#/components/schemas/FuneralPastorContextResponse')),
+            new OA\Response(response: 401, description: 'Unauthenticated'),
+            new OA\Response(response: 403, description: 'Forbidden'),
+        ]
+    )]
     public function pastorContext(Request $request, Poolmaster $poolmaster, City $city, User $pastor): JsonResponse
     {
         $actor = $request->user();
@@ -179,6 +228,23 @@ class FuneralAvailabilityController
      * @param  FuneralAvailabilityService  $availability  Verfügbarkeitsservice.
      * @return JsonResponse Kalenderdaten und Hinweis auf direkten Kontakt.
      */
+    #[OA\Get(
+        path: '/funeral-availability/pools/{poolmaster}/cities/{city}/pastors/{pastor}/after-duty',
+        operationId: 'funeralAvailabilityAfterDuty',
+        summary: 'Availability calendar after a poolmaster duty',
+        tags: ['Pool'],
+        security: [['sanctumBearer' => []], ['legacyApiToken' => []]],
+        parameters: [
+            new OA\Parameter(name: 'poolmaster', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
+            new OA\Parameter(name: 'city', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
+            new OA\Parameter(name: 'pastor', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
+        ],
+        responses: [
+            new OA\Response(response: 200, description: 'Availability after duty', content: new OA\JsonContent(ref: '#/components/schemas/FuneralAfterDutyResponse')),
+            new OA\Response(response: 401, description: 'Unauthenticated'),
+            new OA\Response(response: 403, description: 'Forbidden'),
+        ]
+    )]
     public function afterDuty(
         Request $request,
         Poolmaster $poolmaster,

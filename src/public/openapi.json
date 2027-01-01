@@ -31,7 +31,90 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "Updated absence"
+                        "description": "Updated absence",
+                        "content": {
+                            "application\/json": {
+                                "schema": {
+                                    "$ref": "#\/components\/schemas\/AbsenceWorkflowRecord"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthenticated"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctumBearer": []
+                    },
+                    {
+                        "legacyApiToken": []
+                    }
+                ]
+            }
+        },
+        "\/absence\/{absence}\/set-approved": {
+            "post": {
+                "tags": ["Absence"],
+                "summary": "Mark an absence as approved",
+                "description": "Force approved flag on absence to on",
+                "operationId": "absenceSetApproved",
+                "parameters": [
+                    {
+                        "name": "absence",
+                        "in": "path",
+                        "description": "Absence",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Updated absence",
+                        "content": {
+                            "application\/json": {
+                                "schema": {
+                                    "$ref": "#\/components\/schemas\/AbsenceWorkflowRecord"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthenticated"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctumBearer": []
+                    },
+                    {
+                        "legacyApiToken": []
+                    }
+                ]
+            }
+        },
+        "\/absence\/{absence}": {
+            "delete": {
+                "tags": ["Absence"],
+                "summary": "Delete an absence without comment",
+                "description": "Delete absence without comment",
+                "operationId": "absenceDestroy",
+                "parameters": [
+                    {
+                        "name": "absence",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Deleted"
                     },
                     "401": {
                         "description": "Unauthenticated"
@@ -52,7 +135,7 @@
                 "tags": ["Calendar"],
                 "summary": "Authorized calendar entries for a time range",
                 "description": "Returns calendar read-model entries filtered and authorized for the current user.",
-                "operationId": "a5e84f35810df6e647efe4133c22d158",
+                "operationId": "calendarEntries",
                 "parameters": [
                     {
                         "name": "from",
@@ -135,15 +218,7 @@
                         "content": {
                             "application\/json": {
                                 "schema": {
-                                    "properties": {
-                                        "data": {
-                                            "type": "array",
-                                            "items": {
-                                                "type": "object"
-                                            }
-                                        }
-                                    },
-                                    "type": "object"
+                                    "$ref": "#\/components\/schemas\/CalendarEntriesResponse"
                                 }
                             }
                         }
@@ -153,6 +228,249 @@
                     },
                     "422": {
                         "description": "Invalid query or range too large"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctumBearer": []
+                    },
+                    {
+                        "legacyApiToken": []
+                    }
+                ]
+            }
+        },
+        "\/funeral-availability\/cities\/{city}\/pools": {
+            "get": {
+                "tags": ["Pool"],
+                "summary": "Active poolmaster duties for a city",
+                "description": "Liefert die aktiven Poolmaster-Dienste des angemeldeten Benutzers f\u00fcr eine Gemeinde.",
+                "operationId": "funeralAvailabilityPools",
+                "parameters": [
+                    {
+                        "name": "city",
+                        "in": "path",
+                        "description": "Ausgew\u00e4hlte Kirchengemeinde.",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Active poolmaster duties",
+                        "content": {
+                            "application\/json": {
+                                "schema": {
+                                    "$ref": "#\/components\/schemas\/FuneralAvailabilityPoolsResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthenticated"
+                    },
+                    "403": {
+                        "description": "Forbidden"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctumBearer": []
+                    },
+                    {
+                        "legacyApiToken": []
+                    }
+                ]
+            }
+        },
+        "\/funeral-availability\/pools\/{poolmaster}\/cities\/{city}\/{date}": {
+            "get": {
+                "tags": ["Pool"],
+                "summary": "Pool member availability for a date",
+                "description": "Ermittelt Poolmitglieder und deren Verf\u00fcgbarkeit an einem gew\u00e4hlten Tag.\n\nDer aktive Dienst und die Gemeindezugeh\u00f6rigkeit werden bei jedem Abruf\nerneut serverseitig gepr\u00fcft.",
+                "operationId": "funeralAvailabilityMembers",
+                "parameters": [
+                    {
+                        "name": "poolmaster",
+                        "in": "path",
+                        "description": "Ausgew\u00e4hlter Poolmaster-Dienst.",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "city",
+                        "in": "path",
+                        "description": "Ausgew\u00e4hlte Gemeinde.",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "date",
+                        "in": "path",
+                        "description": "ISO-Kalendertag in Europe\/Berlin.",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "date"
+                        }
+                    },
+                    {
+                        "name": "exclude_service_id",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Pool member availability",
+                        "content": {
+                            "application\/json": {
+                                "schema": {
+                                    "$ref": "#\/components\/schemas\/FuneralAvailabilityMembersResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthenticated"
+                    },
+                    "403": {
+                        "description": "Forbidden"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctumBearer": []
+                    },
+                    {
+                        "legacyApiToken": []
+                    }
+                ]
+            }
+        },
+        "\/funeral-availability\/pools\/{poolmaster}\/cities\/{city}\/pastors\/{pastor}\/context": {
+            "get": {
+                "tags": ["Pool"],
+                "summary": "Availability context of the responsible pastor",
+                "description": "Liefert Anwesenheitsstatus und freigegebene Kontaktdaten der zust\u00e4ndigen Person.\n\nVertrauliche Abwesenheitsgr\u00fcnde werden nicht \u00fcbertragen.",
+                "operationId": "funeralAvailabilityPastorContext",
+                "parameters": [
+                    {
+                        "name": "poolmaster",
+                        "in": "path",
+                        "description": "Aktiver Poolmaster-Dienst.",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "city",
+                        "in": "path",
+                        "description": "Ausgew\u00e4hlte Gemeinde.",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "pastor",
+                        "in": "path",
+                        "description": "Regul\u00e4r zust\u00e4ndige Pfarrer:in.",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Pastor context",
+                        "content": {
+                            "application\/json": {
+                                "schema": {
+                                    "$ref": "#\/components\/schemas\/FuneralPastorContextResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthenticated"
+                    },
+                    "403": {
+                        "description": "Forbidden"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctumBearer": []
+                    },
+                    {
+                        "legacyApiToken": []
+                    }
+                ]
+            }
+        },
+        "\/funeral-availability\/pools\/{poolmaster}\/cities\/{city}\/pastors\/{pastor}\/after-duty": {
+            "get": {
+                "tags": ["Pool"],
+                "summary": "Availability calendar after a poolmaster duty",
+                "description": "Liefert die Kalenderkonfiguration der zust\u00e4ndigen Person nach Dienstende.",
+                "operationId": "funeralAvailabilityAfterDuty",
+                "parameters": [
+                    {
+                        "name": "poolmaster",
+                        "in": "path",
+                        "description": "Aktiver Poolmaster-Dienst.",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "city",
+                        "in": "path",
+                        "description": "Ausgew\u00e4hlte Gemeinde.",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "pastor",
+                        "in": "path",
+                        "description": "Regul\u00e4r zust\u00e4ndige Pfarrer:in.",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Availability after duty",
+                        "content": {
+                            "application\/json": {
+                                "schema": {
+                                    "$ref": "#\/components\/schemas\/FuneralAfterDutyResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthenticated"
+                    },
+                    "403": {
+                        "description": "Forbidden"
                     }
                 },
                 "security": [
@@ -198,12 +516,109 @@
                 }
             }
         },
+        "\/ministries\/list": {
+            "get": {
+                "tags": ["Ministries"],
+                "summary": "List configured ministry categories",
+                "description": "Get a list of all ministries",
+                "operationId": "ministriesList",
+                "responses": {
+                    "200": {
+                        "description": "Ministry options",
+                        "content": {
+                            "application\/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#\/components\/schemas\/MinistryOption"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthenticated"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctumBearer": []
+                    },
+                    {
+                        "legacyApiToken": []
+                    }
+                ]
+            }
+        },
+        "\/absences\/{absence}\/poolmasters\/period": {
+            "get": {
+                "tags": ["Absence", "Pool"],
+                "summary": "Poolmaster assignments overlapping an absence period",
+                "description": "Return poolmaster assignments overlapping the requested pool period.",
+                "operationId": "absencePoolmasters",
+                "parameters": [
+                    {
+                        "name": "absence",
+                        "in": "path",
+                        "description": "Absence whose owner determines the relevant pools.",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "from",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "date"
+                        }
+                    },
+                    {
+                        "name": "to",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "date"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Poolmaster assignments",
+                        "content": {
+                            "application\/json": {
+                                "schema": {
+                                    "$ref": "#\/components\/schemas\/AbsencePoolmasterPeriodResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthenticated"
+                    },
+                    "403": {
+                        "description": "Forbidden"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctumBearer": []
+                    },
+                    {
+                        "legacyApiToken": []
+                    }
+                ]
+            }
+        },
         "\/service\/{service}\/recurrence-preview": {
             "post": {
                 "tags": ["Service"],
                 "summary": "Preview recurrence occurrences and holiday coverage warnings",
                 "description": "Expandiert die \u00fcbermittelten Serienparameter, ohne den Gottesdienst zu speichern.",
-                "operationId": "caf65a13741014b5f75f07485272265e",
+                "operationId": "recurrencePreview",
                 "parameters": [
                     {
                         "name": "service",
@@ -219,49 +634,7 @@
                     "content": {
                         "application\/json": {
                             "schema": {
-                                "properties": {
-                                    "rrule": {
-                                        "type": "string",
-                                        "nullable": true
-                                    },
-                                    "date": {
-                                        "type": "string",
-                                        "format": "date-time",
-                                        "nullable": true
-                                    },
-                                    "end": {
-                                        "type": "string",
-                                        "format": "date-time",
-                                        "nullable": true
-                                    },
-                                    "is_allday": {
-                                        "type": "boolean",
-                                        "nullable": true
-                                    },
-                                    "exclude_school_holidays": {
-                                        "type": "boolean",
-                                        "nullable": true
-                                    },
-                                    "exclude_public_holidays": {
-                                        "type": "boolean",
-                                        "nullable": true
-                                    },
-                                    "school_holiday_state": {
-                                        "type": "string",
-                                        "nullable": true
-                                    },
-                                    "from": {
-                                        "type": "string",
-                                        "format": "date-time",
-                                        "nullable": true
-                                    },
-                                    "to": {
-                                        "type": "string",
-                                        "format": "date-time",
-                                        "nullable": true
-                                    }
-                                },
-                                "type": "object"
+                                "$ref": "#\/components\/schemas\/RecurrencePreviewInput"
                             }
                         }
                     }
@@ -272,27 +645,7 @@
                         "content": {
                             "application\/json": {
                                 "schema": {
-                                    "properties": {
-                                        "service_id": {
-                                            "type": "integer"
-                                        },
-                                        "coverage_complete": {
-                                            "type": "boolean"
-                                        },
-                                        "warnings": {
-                                            "type": "array",
-                                            "items": {
-                                                "type": "string"
-                                            }
-                                        },
-                                        "occurrences": {
-                                            "type": "array",
-                                            "items": {
-                                                "type": "object"
-                                            }
-                                        }
-                                    },
-                                    "type": "object"
+                                    "$ref": "#\/components\/schemas\/RecurrencePreviewResponse"
                                 }
                             }
                         }
@@ -322,7 +675,7 @@
                 "tags": ["Service"],
                 "summary": "List durable recurrence exceptions",
                 "description": "Liefert die Ausnahmen eines Gottesdiensts.",
-                "operationId": "7ff667b00f061aece0726611813e8eb8",
+                "operationId": "recurrenceExceptionsIndex",
                 "parameters": [
                     {
                         "name": "service",
@@ -339,15 +692,7 @@
                         "content": {
                             "application\/json": {
                                 "schema": {
-                                    "properties": {
-                                        "data": {
-                                            "type": "array",
-                                            "items": {
-                                                "type": "object"
-                                            }
-                                        }
-                                    },
-                                    "type": "object"
+                                    "$ref": "#\/components\/schemas\/RecurrenceExceptionListResponse"
                                 }
                             }
                         }
@@ -372,7 +717,7 @@
                 "tags": ["Service"],
                 "summary": "Create a durable recurrence exception",
                 "description": "Legt eine dauerhafte Ausnahme an.",
-                "operationId": "d1951889b3975b47bb0530ba3061b0b2",
+                "operationId": "recurrenceExceptionsStore",
                 "parameters": [
                     {
                         "name": "service",
@@ -388,37 +733,7 @@
                     "content": {
                         "application\/json": {
                             "schema": {
-                                "required": ["kind"],
-                                "properties": {
-                                    "kind": {
-                                        "type": "string",
-                                        "enum": ["cancel", "move", "override", "add"]
-                                    },
-                                    "original_starts_at": {
-                                        "type": "string",
-                                        "format": "date-time",
-                                        "nullable": true
-                                    },
-                                    "starts_at": {
-                                        "type": "string",
-                                        "format": "date-time",
-                                        "nullable": true
-                                    },
-                                    "ends_at": {
-                                        "type": "string",
-                                        "format": "date-time",
-                                        "nullable": true
-                                    },
-                                    "overrides": {
-                                        "type": "object",
-                                        "nullable": true
-                                    },
-                                    "note": {
-                                        "type": "string",
-                                        "nullable": true
-                                    }
-                                },
-                                "type": "object"
+                                "$ref": "#\/components\/schemas\/RecurrenceExceptionInput"
                             }
                         }
                     }
@@ -429,12 +744,7 @@
                         "content": {
                             "application\/json": {
                                 "schema": {
-                                    "properties": {
-                                        "data": {
-                                            "type": "object"
-                                        }
-                                    },
-                                    "type": "object"
+                                    "$ref": "#\/components\/schemas\/RecurrenceExceptionResponse"
                                 }
                             }
                         }
@@ -464,7 +774,7 @@
                 "tags": ["Service"],
                 "summary": "Delete a durable recurrence exception",
                 "description": "Entfernt eine dauerhafte Ausnahme.",
-                "operationId": "5dea71f559714020a6f720a8bf4d2509",
+                "operationId": "recurrenceExceptionsDestroy",
                 "parameters": [
                     {
                         "name": "service",
@@ -506,9 +816,1103 @@
                     }
                 ]
             }
+        },
+        "\/tab\/{tab}": {
+            "get": {
+                "tags": ["Tab"],
+                "summary": "Load a configured home screen tab",
+                "description": "Liefert die Daten eines einzelnen Startbildschirm-Reiters.\n\nIst der angeforderte Reiter nicht oder nicht mehr in der Konfiguration\nvorhanden, wird ein leerer, nicht gef\u00fcllter Reiter zur\u00fcckgegeben. Damit\nbleiben veraltete oder l\u00fcckenhafte Einstellungen ohne PHP-Warnung\nbedienbar; echte Fehler eines vorhandenen Reiters werden nicht gefangen.",
+                "operationId": "homeScreenTab",
+                "parameters": [
+                    {
+                        "name": "tab",
+                        "in": "path",
+                        "description": "Tab-Schl\u00fcssel aus dem Frontend.",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Tab data",
+                        "content": {
+                            "application\/json": {
+                                "schema": {
+                                    "$ref": "#\/components\/schemas\/HomeScreenTabResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthenticated"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctumBearer": []
+                    },
+                    {
+                        "legacyApiToken": []
+                    }
+                ]
+            }
+        },
+        "\/tab\/{tab}\/count": {
+            "get": {
+                "tags": ["Tab"],
+                "summary": "Load the entry count of a home screen tab",
+                "description": "Liefert die Anzahl der Eintr\u00e4ge eines einzelnen Startbildschirm-Reiters.\n\nF\u00fcr einen nicht mehr aufl\u00f6sbaren Reiter wird der Z\u00e4hler 0 zur\u00fcckgegeben,\ndamit die Startseite keine verwaisten Z\u00e4hler anzeigt.",
+                "operationId": "homeScreenTabCount",
+                "parameters": [
+                    {
+                        "name": "tab",
+                        "in": "path",
+                        "description": "Tab-Schl\u00fcssel aus dem Frontend.",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Tab entry count",
+                        "content": {
+                            "application\/json": {
+                                "schema": {
+                                    "$ref": "#\/components\/schemas\/HomeScreenTabCountResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthenticated"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctumBearer": []
+                    },
+                    {
+                        "legacyApiToken": []
+                    }
+                ]
+            }
+        },
+        "\/people\/select": {
+            "get": {
+                "tags": ["People"],
+                "summary": "Visible people and teams for selectors",
+                "description": "Get all people records for PeopleSelect",
+                "operationId": "peopleSelect",
+                "responses": {
+                    "200": {
+                        "description": "People and teams",
+                        "content": {
+                            "application\/json": {
+                                "schema": {
+                                    "$ref": "#\/components\/schemas\/PeopleSelectResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthenticated"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctumBearer": []
+                    },
+                    {
+                        "legacyApiToken": []
+                    }
+                ]
+            }
+        },
+        "\/people\/search\/{searchString}": {
+            "post": {
+                "tags": ["People"],
+                "summary": "Search visible people by name",
+                "description": "Search for people to add from other cities",
+                "operationId": "peopleSearch",
+                "parameters": [
+                    {
+                        "name": "searchString",
+                        "in": "path",
+                        "description": "Search string for the person's name.",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Matching people",
+                        "content": {
+                            "application\/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#\/components\/schemas\/ListedPerson"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthenticated"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctumBearer": []
+                    },
+                    {
+                        "legacyApiToken": []
+                    }
+                ]
+            }
+        },
+        "\/people\/email": {
+            "post": {
+                "tags": ["People"],
+                "summary": "Find a person by email address",
+                "description": "Find a person with a matching email address.",
+                "operationId": "peopleEmail",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application\/json": {
+                            "schema": {
+                                "required": ["email"],
+                                "properties": {
+                                    "email": {
+                                        "type": "string",
+                                        "format": "email"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Matching person or null",
+                        "content": {
+                            "application\/json": {
+                                "schema": {
+                                    "$ref": "#\/components\/schemas\/PeopleEmailResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthenticated"
+                    },
+                    "422": {
+                        "description": "Validation error"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctumBearer": []
+                    },
+                    {
+                        "legacyApiToken": []
+                    }
+                ]
+            }
+        },
+        "\/people\/activate\/{user}\/{city}": {
+            "post": {
+                "tags": ["People"],
+                "summary": "Activate a person in a city scope",
+                "description": "Activate a user within a certain city scope",
+                "operationId": "peopleActivate",
+                "parameters": [
+                    {
+                        "name": "user",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "city",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Activation result",
+                        "content": {
+                            "application\/json": {
+                                "schema": {
+                                    "type": "boolean"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthenticated"
+                    },
+                    "403": {
+                        "description": "Forbidden"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctumBearer": []
+                    },
+                    {
+                        "legacyApiToken": []
+                    }
+                ]
+            }
         }
     },
     "components": {
+        "schemas": {
+            "CalendarEntryPresentation": {
+                "description": "Autorisierte Darstellung eines Kalendereintrags.",
+                "required": [
+                    "id",
+                    "uuid",
+                    "type",
+                    "title",
+                    "description",
+                    "location",
+                    "starts_at",
+                    "ends_at",
+                    "all_day",
+                    "timezone",
+                    "status",
+                    "busy",
+                    "visibility",
+                    "categories"
+                ],
+                "properties": {
+                    "id": {
+                        "description": "Prim\u00e4rschl\u00fcssel.",
+                        "type": "integer"
+                    },
+                    "uuid": {
+                        "type": "string"
+                    },
+                    "type": {
+                        "type": "string"
+                    },
+                    "title": {
+                        "type": "string"
+                    },
+                    "description": {
+                        "type": "string"
+                    },
+                    "location": {
+                        "type": "string"
+                    },
+                    "starts_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "ends_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "all_day": {
+                        "type": "boolean"
+                    },
+                    "timezone": {
+                        "type": "string"
+                    },
+                    "status": {
+                        "type": "string"
+                    },
+                    "busy": {
+                        "type": "boolean"
+                    },
+                    "visibility": {
+                        "type": "string"
+                    },
+                    "categories": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "metadata": {
+                        "type": "object",
+                        "additionalProperties": true
+                    },
+                    "participants": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#\/components\/schemas\/CalendarEntryParticipant"
+                        }
+                    },
+                    "city_ids": {
+                        "type": "array",
+                        "items": {
+                            "type": "integer"
+                        }
+                    },
+                    "location_ids": {
+                        "type": "array",
+                        "items": {
+                            "type": "integer"
+                        }
+                    },
+                    "tag_ids": {
+                        "type": "array",
+                        "items": {
+                            "type": "integer"
+                        }
+                    }
+                },
+                "type": "object"
+            },
+            "CalendarEntryParticipant": {
+                "description": "Beteiligte Person eines Kalendereintrags.",
+                "required": ["id", "role"],
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "role": {
+                        "type": "string"
+                    }
+                },
+                "type": "object"
+            },
+            "CalendarEntriesResponse": {
+                "description": "Antwortumschlag des Kalender-Endpunkts.",
+                "required": ["data"],
+                "properties": {
+                    "data": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#\/components\/schemas\/CalendarEntryPresentation"
+                        }
+                    }
+                },
+                "type": "object"
+            },
+            "RecurrencePreviewInput": {
+                "description": "Eingabe der Serienvorschau.",
+                "properties": {
+                    "rrule": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "date": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true
+                    },
+                    "end": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true
+                    },
+                    "is_allday": {
+                        "type": "boolean",
+                        "nullable": true
+                    },
+                    "exclude_school_holidays": {
+                        "type": "boolean",
+                        "nullable": true
+                    },
+                    "exclude_public_holidays": {
+                        "type": "boolean",
+                        "nullable": true
+                    },
+                    "school_holiday_state": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "from": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true
+                    },
+                    "to": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true
+                    }
+                },
+                "type": "object"
+            },
+            "RecurrenceOccurrence": {
+                "description": "Ein aufgel\u00f6stes Vorkommen einer Serie.",
+                "required": [
+                    "recurrence_id",
+                    "original_starts_at",
+                    "original_ends_at",
+                    "starts_at",
+                    "ends_at",
+                    "all_day",
+                    "is_exception",
+                    "is_explicit_addition",
+                    "overrides"
+                ],
+                "properties": {
+                    "recurrence_id": {
+                        "type": "string"
+                    },
+                    "original_starts_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "original_ends_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "starts_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "ends_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "all_day": {
+                        "type": "boolean"
+                    },
+                    "is_exception": {
+                        "type": "boolean"
+                    },
+                    "is_explicit_addition": {
+                        "type": "boolean"
+                    },
+                    "overrides": {
+                        "type": "object",
+                        "additionalProperties": true
+                    }
+                },
+                "type": "object"
+            },
+            "RecurrencePreviewResponse": {
+                "description": "Antwort der Serienvorschau.",
+                "required": ["service_id", "coverage_complete", "warnings", "occurrences"],
+                "properties": {
+                    "service_id": {
+                        "type": "integer"
+                    },
+                    "coverage_complete": {
+                        "type": "boolean"
+                    },
+                    "warnings": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "occurrences": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#\/components\/schemas\/RecurrenceOccurrence"
+                        }
+                    }
+                },
+                "type": "object"
+            },
+            "RecurrenceExceptionKind": {
+                "description": "Art einer dauerhaften Serienausnahme.",
+                "type": "string",
+                "enum": ["cancel", "move", "override", "add"]
+            },
+            "RecurrenceExceptionInput": {
+                "description": "Eingabe zum Anlegen einer Serienausnahme.",
+                "required": ["kind"],
+                "properties": {
+                    "kind": {
+                        "$ref": "#\/components\/schemas\/RecurrenceExceptionKind"
+                    },
+                    "original_starts_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true
+                    },
+                    "starts_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true
+                    },
+                    "ends_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true
+                    },
+                    "overrides": {
+                        "type": "object",
+                        "nullable": true,
+                        "additionalProperties": true
+                    },
+                    "note": {
+                        "type": "string",
+                        "nullable": true
+                    }
+                },
+                "type": "object"
+            },
+            "RecurrenceExceptionRecord": {
+                "description": "Gespeicherte Serienausnahme.",
+                "required": ["id", "service_id", "kind"],
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "service_id": {
+                        "type": "integer"
+                    },
+                    "kind": {
+                        "$ref": "#\/components\/schemas\/RecurrenceExceptionKind"
+                    },
+                    "original_starts_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true
+                    },
+                    "original_ends_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true
+                    },
+                    "starts_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true
+                    },
+                    "ends_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true
+                    },
+                    "overrides": {
+                        "type": "object",
+                        "additionalProperties": true
+                    },
+                    "note": {
+                        "type": "string",
+                        "nullable": true
+                    }
+                },
+                "type": "object"
+            },
+            "RecurrenceExceptionListResponse": {
+                "description": "Antwortumschlag der Ausnahmenliste.",
+                "required": ["data"],
+                "properties": {
+                    "data": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#\/components\/schemas\/RecurrenceExceptionRecord"
+                        }
+                    }
+                },
+                "type": "object"
+            },
+            "RecurrenceExceptionResponse": {
+                "description": "Antwortumschlag einer einzelnen Ausnahme.",
+                "required": ["data"],
+                "properties": {
+                    "data": {
+                        "$ref": "#\/components\/schemas\/RecurrenceExceptionRecord"
+                    }
+                },
+                "type": "object"
+            },
+            "ListedPerson": {
+                "description": "Schlanke Personendarstellung f\u00fcr Auswahllisten.",
+                "required": ["id", "first_name", "last_name", "name"],
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "title": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "first_name": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "last_name": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "email": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "image": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "fullNameText": {
+                        "type": "string"
+                    },
+                    "isOfficialUser": {
+                        "type": "boolean"
+                    }
+                },
+                "type": "object",
+                "additionalProperties": true
+            },
+            "TeamSummary": {
+                "description": "Team mit seinen Mitgliedern.",
+                "required": ["id", "name", "users"],
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "label": {
+                        "type": "string"
+                    },
+                    "city_id": {
+                        "type": "integer",
+                        "nullable": true
+                    },
+                    "users": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#\/components\/schemas\/ListedPerson"
+                        }
+                    }
+                },
+                "type": "object",
+                "additionalProperties": true
+            },
+            "PeopleSelectResponse": {
+                "description": "Antwort der Personen- und Teamauswahl.",
+                "required": ["users", "teams"],
+                "properties": {
+                    "users": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#\/components\/schemas\/ListedPerson"
+                        }
+                    },
+                    "teams": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#\/components\/schemas\/TeamSummary"
+                        }
+                    }
+                },
+                "type": "object"
+            },
+            "PeopleEmailResponse": {
+                "description": "Antwort der Personensuche nach E-Mail.",
+                "required": ["person"],
+                "properties": {
+                    "person": {
+                        "oneOf": [
+                            {
+                                "$ref": "#\/components\/schemas\/ListedPerson"
+                            }
+                        ],
+                        "nullable": true
+                    }
+                },
+                "type": "object"
+            },
+            "MinistryOption": {
+                "description": "Dienstkategorie f\u00fcr die Gottesdienstplanung.",
+                "required": ["category"],
+                "properties": {
+                    "category": {
+                        "type": "string"
+                    }
+                },
+                "type": "object"
+            },
+            "HomeScreenTabData": {
+                "description": "Daten eines Startbildschirm-Reiters.",
+                "required": ["key"],
+                "properties": {
+                    "key": {
+                        "type": "string"
+                    },
+                    "filled": {
+                        "type": "boolean"
+                    },
+                    "count": {
+                        "type": "integer"
+                    },
+                    "config": {
+                        "type": "object",
+                        "additionalProperties": true
+                    },
+                    "services": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    },
+                    "absences": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    },
+                    "requests": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    },
+                    "title": {
+                        "type": "string"
+                    },
+                    "icon": {
+                        "type": "string"
+                    }
+                },
+                "type": "object",
+                "additionalProperties": true
+            },
+            "HomeScreenTabResponse": {
+                "description": "Antwort eines Startbildschirm-Reiters.",
+                "required": ["data"],
+                "properties": {
+                    "data": {
+                        "$ref": "#\/components\/schemas\/HomeScreenTabData"
+                    }
+                },
+                "type": "object"
+            },
+            "HomeScreenTabCountResponse": {
+                "description": "Eintragszahl eines Startbildschirm-Reiters.",
+                "required": ["key", "count"],
+                "properties": {
+                    "key": {
+                        "type": "string"
+                    },
+                    "count": {
+                        "type": "integer"
+                    }
+                },
+                "type": "object"
+            },
+            "AbsenceWorkflowRecord": {
+                "description": "Abwesenheitsdatensatz der Workflow-API.",
+                "required": ["id", "user_id", "from", "to", "workflow_status"],
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "user_id": {
+                        "type": "integer"
+                    },
+                    "from": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "to": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "reason": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "workflow_status": {
+                        "type": "integer"
+                    },
+                    "admin_notes": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "approver_notes": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "internal_notes": {
+                        "type": "string",
+                        "nullable": true
+                    }
+                },
+                "type": "object",
+                "additionalProperties": true
+            },
+            "AbsencePoolmasterPeriodRecord": {
+                "description": "Poolmaster-Eintrag im Zeitraum einer Abwesenheit.",
+                "required": ["id", "pool_id", "user_id", "start", "end"],
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "pool_id": {
+                        "type": "integer"
+                    },
+                    "user_id": {
+                        "type": "integer"
+                    },
+                    "name": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "start": {
+                        "type": "string",
+                        "format": "date"
+                    },
+                    "end": {
+                        "type": "string",
+                        "format": "date"
+                    }
+                },
+                "type": "object"
+            },
+            "AbsencePoolmasterPeriodResponse": {
+                "description": "Poolmaster-Eintr\u00e4ge im Zeitraum einer Abwesenheit.",
+                "required": ["poolmasters"],
+                "properties": {
+                    "poolmasters": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#\/components\/schemas\/AbsencePoolmasterPeriodRecord"
+                        }
+                    }
+                },
+                "type": "object"
+            },
+            "PoolUserSummary": {
+                "description": "Kontaktdaten einer Poolperson.",
+                "required": ["id", "name", "phone", "email"],
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "phone": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "email": {
+                        "type": "string",
+                        "nullable": true
+                    }
+                },
+                "type": "object"
+            },
+            "FuneralPoolSummary": {
+                "description": "Pool mit Mitgliedern f\u00fcr die Beerdigungsplanung.",
+                "required": ["id", "name", "users"],
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "users": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#\/components\/schemas\/PoolUserSummary"
+                        }
+                    }
+                },
+                "type": "object"
+            },
+            "FuneralPoolmasterAssignment": {
+                "description": "Aktiver Poolmaster-Dienst.",
+                "required": ["id", "start", "end", "pool"],
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "start": {
+                        "type": "string",
+                        "format": "date"
+                    },
+                    "end": {
+                        "type": "string",
+                        "format": "date"
+                    },
+                    "pool": {
+                        "$ref": "#\/components\/schemas\/FuneralPoolSummary"
+                    }
+                },
+                "type": "object"
+            },
+            "FuneralAvailabilityPoolsResponse": {
+                "description": "Aktive Poolmaster-Dienste einer Gemeinde.",
+                "required": ["pools"],
+                "properties": {
+                    "pools": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#\/components\/schemas\/FuneralPoolmasterAssignment"
+                        }
+                    }
+                },
+                "type": "object"
+            },
+            "AvailabilityTimeWindows": {
+                "description": "Verf\u00fcgbarkeit einer Person in den Tagesfenstern.",
+                "required": ["morning", "local_standard", "afternoon"],
+                "properties": {
+                    "morning": {
+                        "type": "boolean"
+                    },
+                    "local_standard": {
+                        "type": "boolean"
+                    },
+                    "afternoon": {
+                        "type": "boolean"
+                    }
+                },
+                "type": "object"
+            },
+            "FuneralAvailabilityUser": {
+                "description": "Verf\u00fcgbarkeit einer Poolperson an einem Tag.",
+                "required": [
+                    "id",
+                    "name",
+                    "phone",
+                    "email",
+                    "status",
+                    "available",
+                    "reasons",
+                    "time_windows"
+                ],
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "phone": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "email": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "status": {
+                        "type": "string",
+                        "enum": ["available", "limited", "unavailable"]
+                    },
+                    "available": {
+                        "type": "boolean"
+                    },
+                    "reasons": {
+                        "type": "array",
+                        "items": {
+                            "type": "string",
+                            "enum": ["absence", "existing_service", "manual_unavailability"]
+                        }
+                    },
+                    "time_windows": {
+                        "$ref": "#\/components\/schemas\/AvailabilityTimeWindows"
+                    }
+                },
+                "type": "object"
+            },
+            "FuneralAvailabilityMembersResponse": {
+                "description": "Verf\u00fcgbarkeit der Poolmitglieder an einem Tag.",
+                "required": ["date", "users"],
+                "properties": {
+                    "date": {
+                        "type": "string",
+                        "format": "date"
+                    },
+                    "users": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#\/components\/schemas\/FuneralAvailabilityUser"
+                        }
+                    }
+                },
+                "type": "object"
+            },
+            "FuneralPastorContextResponse": {
+                "description": "Anwesenheitsstatus und Kontaktdaten der zust\u00e4ndigen Person.",
+                "required": ["absent", "absence_end", "pastor"],
+                "properties": {
+                    "absent": {
+                        "type": "boolean"
+                    },
+                    "absence_end": {
+                        "type": "string",
+                        "format": "date",
+                        "nullable": true
+                    },
+                    "pastor": {
+                        "$ref": "#\/components\/schemas\/PoolUserSummary"
+                    }
+                },
+                "type": "object"
+            },
+            "FuneralAfterDutyDay": {
+                "description": "Verf\u00fcgbarkeitstag nach Dienstende.",
+                "required": ["date", "morning", "local_standard", "afternoon", "reasons"],
+                "properties": {
+                    "date": {
+                        "type": "string",
+                        "format": "date"
+                    },
+                    "morning": {
+                        "type": "boolean"
+                    },
+                    "local_standard": {
+                        "type": "boolean"
+                    },
+                    "afternoon": {
+                        "type": "boolean"
+                    },
+                    "reasons": {
+                        "type": "array",
+                        "items": {
+                            "type": "string",
+                            "enum": ["absence", "existing_service", "manual_unavailability"]
+                        }
+                    }
+                },
+                "type": "object"
+            },
+            "FuneralAfterDutyResponse": {
+                "description": "Kalender\u00fcbersicht nach Dienstende.",
+                "required": ["days", "direct_contact_required"],
+                "properties": {
+                    "days": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#\/components\/schemas\/FuneralAfterDutyDay"
+                        }
+                    },
+                    "direct_contact_required": {
+                        "type": "boolean"
+                    }
+                },
+                "type": "object"
+            }
+        },
         "securitySchemes": {
             "legacyApiToken": {
                 "type": "http",
@@ -534,8 +1938,24 @@
             "description": "Absence and leave management"
         },
         {
+            "name": "Ministries",
+            "description": "Ministry \/ service role catalogue"
+        },
+        {
+            "name": "People",
+            "description": "User \/ people lookup"
+        },
+        {
+            "name": "Pool",
+            "description": "Leave pool and poolmaster queries"
+        },
+        {
             "name": "Service",
             "description": "Church service CRUD"
+        },
+        {
+            "name": "Tab",
+            "description": "Home screen tab data"
         }
     ]
 }

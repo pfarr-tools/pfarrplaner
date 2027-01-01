@@ -41,6 +41,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use OpenApi\Attributes as OA;
 
 /**
  * Provides API endpoints for user and people administration.
@@ -60,6 +61,17 @@ class UserController extends Controller
      *
      * @return JsonResponse
      */
+    #[OA\Get(
+        path: '/people/select',
+        operationId: 'peopleSelect',
+        summary: 'Visible people and teams for selectors',
+        tags: ['People'],
+        security: [['sanctumBearer' => []], ['legacyApiToken' => []]],
+        responses: [
+            new OA\Response(response: 200, description: 'People and teams', content: new OA\JsonContent(ref: '#/components/schemas/PeopleSelectResponse')),
+            new OA\Response(response: 401, description: 'Unauthenticated'),
+        ]
+    )]
     public function select()
     {
         $actor = Auth::user();
@@ -79,6 +91,18 @@ class UserController extends Controller
      *
      * @param  string  $searchString  Search string for the person's name.
      */
+    #[OA\Post(
+        path: '/people/search/{searchString}',
+        operationId: 'peopleSearch',
+        summary: 'Search visible people by name',
+        tags: ['People'],
+        security: [['sanctumBearer' => []], ['legacyApiToken' => []]],
+        parameters: [new OA\Parameter(name: 'searchString', in: 'path', required: true, schema: new OA\Schema(type: 'string'))],
+        responses: [
+            new OA\Response(response: 200, description: 'Matching people', content: new OA\JsonContent(type: 'array', items: new OA\Items(ref: '#/components/schemas/ListedPerson'))),
+            new OA\Response(response: 401, description: 'Unauthenticated'),
+        ]
+    )]
     public function search(string $searchString): JsonResponse
     {
         $actor = Auth::user();
@@ -108,6 +132,21 @@ class UserController extends Controller
      * @param  Request  $request  Request containing the email address.
      * @return JsonResponse Matching person or null.
      */
+    #[OA\Post(
+        path: '/people/email',
+        operationId: 'peopleEmail',
+        summary: 'Find a person by email address',
+        tags: ['People'],
+        security: [['sanctumBearer' => []], ['legacyApiToken' => []]],
+        requestBody: new OA\RequestBody(required: true, content: new OA\JsonContent(required: ['email'], properties: [
+            new OA\Property(property: 'email', type: 'string', format: 'email'),
+        ])),
+        responses: [
+            new OA\Response(response: 200, description: 'Matching person or null', content: new OA\JsonContent(ref: '#/components/schemas/PeopleEmailResponse')),
+            new OA\Response(response: 401, description: 'Unauthenticated'),
+            new OA\Response(response: 422, description: 'Validation error'),
+        ]
+    )]
     public function email(Request $request)
     {
         /** @var array<string, mixed> $validated */
@@ -125,6 +164,22 @@ class UserController extends Controller
     /**
      * Activate a user within a certain city scope
      */
+    #[OA\Post(
+        path: '/people/activate/{user}/{city}',
+        operationId: 'peopleActivate',
+        summary: 'Activate a person in a city scope',
+        tags: ['People'],
+        security: [['sanctumBearer' => []], ['legacyApiToken' => []]],
+        parameters: [
+            new OA\Parameter(name: 'user', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
+            new OA\Parameter(name: 'city', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
+        ],
+        responses: [
+            new OA\Response(response: 200, description: 'Activation result', content: new OA\JsonContent(type: 'boolean')),
+            new OA\Response(response: 401, description: 'Unauthenticated'),
+            new OA\Response(response: 403, description: 'Forbidden'),
+        ]
+    )]
     public function activate(User $user, City $city): JsonResponse
     {
         Gate::authorize('create', User::class);

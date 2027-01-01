@@ -178,6 +178,11 @@
 </template>
 
 <script>
+import {
+    approveAbsenceWorkflow,
+    checkAbsenceWorkflow,
+    deleteAbsenceWorkflow,
+} from '../../helpers/absenceApi.js'
 import FakeTable from '../Ui/FakeTable.vue'
 import NavButton from '../Ui/buttons/NavButton.vue'
 import CheckedProcessItem from '../Ui/elements/CheckedProcessItem.vue'
@@ -256,16 +261,6 @@ export default {
     },
     methods: {
         /**
-         * Stellt den cookie-authentifizierten HTTP-Client des API-Mixins bereit.
-         *
-         * @returns {import('axios').AxiosInstance} Authentifizierter HTTP-Client.
-         */
-        apiClient() {
-            return /** @type {import('../Calendar/calendarTypes').CalendarApiClient} */ (
-                /** @type {unknown} */ (this.$api)
-            )()
-        },
-        /**
          * Markiert einen Urlaubsantrag als in Prüfung.
          *
          * @param {import('./homeScreenTypes').AbsenceRequest} absence Zu prüfender Antrag.
@@ -307,20 +302,14 @@ export default {
                 )
             )
                 return
-            this.apiClient()
-                .delete(
-                    route('api.absence.destroy', {
-                        absence: absence.id,
-                    }),
+            deleteAbsenceWorkflow(this.$api, absence.id).then(() => {
+                this.myCheckableAbsences = this.myCheckableAbsences.filter(
+                    (item) => String(item.id) !== String(absence.id),
                 )
-                .then((_response) => {
-                    this.myCheckableAbsences = this.myCheckableAbsences.filter(
-                        (item) => String(item.id) !== String(absence.id),
-                    )
-                    this.myApprovableAbsences = this.myApprovableAbsences.filter(
-                        (item) => String(item.id) !== String(absence.id),
-                    )
-                })
+                this.myApprovableAbsences = this.myApprovableAbsences.filter(
+                    (item) => String(item.id) !== String(absence.id),
+                )
+            })
         },
         /**
          * Setzt den Prüfstatus eines Antrags serverseitig.
@@ -329,17 +318,11 @@ export default {
          * @returns {void}
          */
         forceChecked(absence) {
-            this.apiClient()
-                .post(
-                    route('api.absence.set-checked', {
-                        absence: absence.id,
-                    }),
+            checkAbsenceWorkflow(this.$api, absence.id).then(() => {
+                this.myCheckableAbsences = this.myCheckableAbsences.filter(
+                    (item) => String(item.id) !== String(absence.id),
                 )
-                .then((_response) => {
-                    this.myCheckableAbsences = this.myCheckableAbsences.filter(
-                        (item) => String(item.id) !== String(absence.id),
-                    )
-                })
+            })
         },
         /**
          * Setzt den Genehmigungsstatus eines Antrags serverseitig.
@@ -348,17 +331,11 @@ export default {
          * @returns {void}
          */
         forceApproved(absence) {
-            this.apiClient()
-                .post(
-                    route('api.absence.set-approved', {
-                        absence: absence.id,
-                    }),
+            approveAbsenceWorkflow(this.$api, absence.id).then(() => {
+                this.myApprovableAbsences = this.myApprovableAbsences.filter(
+                    (item) => String(item.id) !== String(absence.id),
                 )
-                .then((_response) => {
-                    this.myApprovableAbsences = this.myApprovableAbsences.filter(
-                        (item) => String(item.id) !== String(absence.id),
-                    )
-                })
+            })
         },
     },
 }

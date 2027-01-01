@@ -2,10 +2,10 @@
  * Serialisiert Filter einer Kalenderbereichsabfrage für die API.
  *
  * @param {import('../types/calendarEntries').CalendarEntryQuery} query Abfrageparameter.
- * @returns {Record<string, string|boolean>} HTTP-Query-Parameter.
+ * @returns {import('../types/openapi.generated').CalendarEntriesQuery} HTTP-Query-Parameter.
  */
 export function buildCalendarEntryParams(query) {
-    /** @type {Record<string, string|boolean>} */
+    /** @type {import('../types/openapi.generated').CalendarEntriesQuery} */
     const params = {
         from: query.from,
         to: query.to,
@@ -31,7 +31,8 @@ export function buildCalendarEntryParams(query) {
  * @returns {Promise<import('../types/calendarEntries').CalendarEntryPresentation[]>} Autorisierte Einträge.
  */
 export async function fetchCalendarEntries(api, query) {
-    const response = await api().get(route('calendar.entries'), {
+    const client = typeof api === 'function' ? api() : api
+    const response = await client.get(route('calendar.entries'), {
         params: buildCalendarEntryParams(query),
     })
     /** @type {import('../types/calendarEntries').CalendarEntriesResponse|undefined} */

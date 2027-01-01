@@ -201,7 +201,8 @@ import CalendarNavTop from '../../components/Calendar/Nav/Top.vue'
 import CalendarCitySelect from '../../components/Calendar/Nav/CitySelect.vue'
 import CalendarSelect from '../../components/Calendar/Nav/CalendarSelect.vue'
 import EventsCalendar from '../../components/Calendar/Pane/EventsCalendar.vue'
-import { typedApi } from '../../components/LiturgyEditor/Types/ApiClient.js'
+import { fetchMinistries } from '../../helpers/ministriesApi.js'
+import { fetchPeopleSelect } from '../../helpers/peopleApi.js'
 
 /** @typedef {import('../../components/Calendar/calendarTypes').CalendarPageProps} CalendarPageProps */
 /** @typedef {import('../../components/Calendar/calendarTypes').CalendarId} CalendarId */
@@ -447,35 +448,31 @@ export default {
                 /** @type {unknown} */ (this.$page.props)
             )
             if (!this.peopleLoaded) {
-                typedApi(this.$api)()
-                    .get(route('api.people.select'))
-                    .then((response) => {
-                        this.myPeople = response.data.users
-                        this.myTeams = response.data.teams
-                        this.target.people = this.myPeople.filter(
-                            (person) => String(person.id) === String(pageProps.currentUser.data.id),
-                        )
-                        this.peopleLoaded = 1
-                    })
+                fetchPeopleSelect(this.$api).then((data) => {
+                    this.myPeople = data.users
+                    this.myTeams = data.teams
+                    this.target.people = this.myPeople.filter(
+                        (person) => String(person.id) === String(pageProps.currentUser.data.id),
+                    )
+                    this.peopleLoaded = 1
+                })
             }
 
             if (!this.ministriesLoaded) {
-                typedApi(this.$api)()
-                    .get(route('api.ministries.list'))
-                    .then((response) => {
-                        this.myMinistries = [
-                            { id: 'P', name: pageProps.labels['pastor'] ?? '' },
-                            { id: 'O', name: pageProps.labels['organist'] ?? '' },
-                            { id: 'M', name: pageProps.labels['sacristan'] ?? '' },
-                        ]
-                        for (const ministryKey in response.data) {
-                            this.myMinistries.push({
-                                id: response.data[ministryKey].category,
-                                name: response.data[ministryKey].category,
-                            })
-                        }
-                        this.ministriesLoaded = true
-                    })
+                fetchMinistries(this.$api).then((ministries) => {
+                    this.myMinistries = [
+                        { id: 'P', name: pageProps.labels['pastor'] ?? '' },
+                        { id: 'O', name: pageProps.labels['organist'] ?? '' },
+                        { id: 'M', name: pageProps.labels['sacristan'] ?? '' },
+                    ]
+                    for (const ministry of ministries) {
+                        this.myMinistries.push({
+                            id: ministry.category,
+                            name: ministry.category,
+                        })
+                    }
+                    this.ministriesLoaded = true
+                })
             }
         },
     },

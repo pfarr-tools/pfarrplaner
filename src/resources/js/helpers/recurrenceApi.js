@@ -6,7 +6,8 @@
  * @returns {Promise<import('../types/recurrence').RecurrenceExceptionRecord[]>} Ausnahmen.
  */
 export async function fetchRecurrenceExceptions(api, serviceId) {
-    const response = await api().get(
+    const client = typeof api === 'function' ? api() : api
+    const response = await client.get(
         route('api.service.recurrence-exceptions.index', { service: serviceId }),
     )
     const payload =
@@ -25,7 +26,8 @@ export async function fetchRecurrenceExceptions(api, serviceId) {
  * @returns {Promise<import('../types/recurrence').RecurrenceExceptionRecord|null>} Gespeicherte Ausnahme.
  */
 export async function createRecurrenceException(api, serviceId, payload) {
-    const response = await api().post(
+    const client = typeof api === 'function' ? api() : api
+    const response = await client.post(
         route('api.service.recurrence-exceptions.store', { service: serviceId }),
         payload,
     )
@@ -45,7 +47,8 @@ export async function createRecurrenceException(api, serviceId, payload) {
  * @returns {Promise<void>}
  */
 export async function deleteRecurrenceException(api, serviceId, exceptionId) {
-    await api().delete(
+    const client = typeof api === 'function' ? api() : api
+    await client.delete(
         route('api.service.recurrence-exceptions.destroy', {
             service: serviceId,
             exception: exceptionId,
@@ -62,7 +65,8 @@ export async function deleteRecurrenceException(api, serviceId, exceptionId) {
  * @returns {Promise<import('../types/recurrence').RecurrencePreviewResponse>} Vorschau.
  */
 export async function previewRecurrence(api, serviceId, input) {
-    const response = await api().post(
+    const client = typeof api === 'function' ? api() : api
+    const response = await client.post(
         route('api.service.recurrence.preview', { service: serviceId }),
         input,
     )
@@ -71,7 +75,8 @@ export async function previewRecurrence(api, serviceId, input) {
             response.data
         )
     return {
-        service_id: payload?.service_id ?? serviceId,
+        service_id:
+            typeof payload?.service_id === 'number' ? payload.service_id : Number(serviceId),
         coverage_complete: Boolean(payload?.coverage_complete),
         warnings: Array.isArray(payload?.warnings) ? payload.warnings : [],
         occurrences: Array.isArray(payload?.occurrences) ? payload.occurrences : [],

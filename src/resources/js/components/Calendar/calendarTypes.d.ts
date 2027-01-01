@@ -28,9 +28,11 @@ export interface CalendarCity {
 export interface CalendarPerson {
     id: CalendarId
     name: string
-    first_name?: string
-    last_name?: string
-    title?: string
+    first_name?: string | null
+    last_name?: string | null
+    title?: string | null
+    email?: string | null
+    image?: string | null
     [key: string]: unknown
 }
 

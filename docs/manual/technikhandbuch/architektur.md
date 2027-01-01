@@ -740,13 +740,29 @@ Das Frontend nutzt Inertia. Viele Seiten werden also serverseitig als Inertia-Re
 
 Der Help-Button in der Topbar wird serverseitig mit einer Manual-Zuordnung versorgt und kann dadurch jetzt zwischen Benutzer- und Administratorhandbuch unterscheiden.
 
-Für die autorisierte Kalendereintrags-API existiert mit
-`resources/js/types/calendarEntries.d.ts` ein typisierter Datenvertrag und mit
-`resources/js/helpers/calendarEntriesApi.js` ein schlanker Client, der Filter
-kompakt serialisiert und die Antwortliste liefert. Für Serienvorschau und
-dauerhafte Ausnahmen existieren `types/recurrence.d.ts` und
-`helpers/recurrenceApi.js`; der Serieneditor nutzt diese typisierten Aufrufe,
-und die Endpunkte sind in OpenAPI dokumentiert. Die Kasualieneditoren
+Die OpenAPI-Attribute in `app/Http/Controllers/Api` und
+`app/Http/Controllers/Api/OpenApiSchemas.php` sind die Quelle für
+`public/openapi.json`. `scripts/generate-openapi-types.mjs` erzeugt daraus
+`resources/js/types/openapi.generated.d.ts` mit Schemata, Query-Verträgen und
+einer typisierten Operationszuordnung; `./planer dev api:types:check` ist Teil
+der Qualitätsprüfung. Die vorhandenen Vertragsdateien, insbesondere
+`resources/js/types/calendarEntries.d.ts` und
+`resources/js/types/recurrence.d.ts`, exportieren die generierten Typen.
+
+Die API-Clients unter `resources/js/helpers/` kapseln die typisierten Aufrufe
+für Kalendereinträge, Serien, Personen und Teams, Dienste, Startseiten-Reiter,
+Abwesenheits-Workflow, Poolmaster-Zeitraum und Beerdigungsverfügbarkeit. Sie
+akzeptieren den API-Getter des Mixins oder eine Axios-Instanz, validieren die
+Antwortumschläge und werden direkt von den zuständigen Vue-Komponenten
+verwendet. `types/apiErrors.d.ts` und `helpers/apiError.js` beschreiben
+Validierungs- und API-Fehler einheitlich; `types/inertia.d.ts` enthält auch
+den typisierten `errors`-Prop. Generierte Datumsfelder dokumentieren UTC für
+`date-time`-Werte und `Europe/Berlin` für Kalendertage im Format `YYYY-MM-DD`;
+die Umwandlung von Formularwerten bleibt in `helpers/plannerDates.js`.
+
+Für die autorisierte Kalendereintrags-API liefert
+`resources/js/helpers/calendarEntriesApi.js` die kompakte Filterschreibweise
+und die Antwortliste. Der Serieneditor nutzt `helpers/recurrenceApi.js`. Die Kasualieneditoren
 verwenden die gemeinsamen Bausteine `helpers/riteAutoSave.js`,
 `composables/useRiteAutosave.js`, `components/RiteEditors/AutoSaveNotice.vue`
 und die Dimissoriale-Teilkomponente für Offline-Entwürfe, Wiederherstellung,

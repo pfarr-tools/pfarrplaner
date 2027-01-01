@@ -82,7 +82,7 @@ Entwicklung:
   ./planer dev composer <Befehl>
   ./planer dev npm <Befehl>
   ./planer dev pint <Optionen>
-  ./planer dev format|format:check|analyse|taint:check|architecture:check|typecheck|security:audit|security:semgrep|security:trivy|security:zap|secrets:check|workflows:check|docs:check|lint|lint:fix|deadcode:check|coverage:check|coverage:php|mutation:check|complexity:check|duplication:check|quality
+  ./planer dev format|format:check|analyse|taint:check|architecture:check|typecheck|api:types|api:types:check|security:audit|security:semgrep|security:trivy|security:zap|secrets:check|workflows:check|docs:check|lint|lint:fix|deadcode:check|coverage:check|coverage:php|mutation:check|complexity:check|duplication:check|quality
   ./planer dev fresh --force
   ./planer dev manual build|dusk|site|all|deploy|source-publish
   ./planer dev manual:build|manual:dusk|manual:site|manual:all|manual:deploy|manual:source-publish
@@ -212,6 +212,8 @@ EOF
     analyse) compose exec --user www-data app composer analyse ;;
     taint:check) compose exec --user www-data app composer taint:check ;;
     typecheck) compose run --rm vite npm run typecheck ;;
+    api:types) compose run --rm vite npm run api:types ;;
+    api:types:check) compose run --rm vite npm run api:types:check ;;
     architecture:check) run_dev test tests/Architecture --no-browser --no-js ;;
     migration:test)
       run_dev test tests/Unit/Database/MigrationConventionsTest.php --no-browser --no-js
@@ -284,6 +286,7 @@ EOF
       QUALITY_FILES="$js_quality_files" run_dev lint
       run_dev deadcode:check
       compose run --rm vite npm run typecheck
+      compose run --rm vite npm run api:types:check
       run_dev security:semgrep
       run_dev security:trivy
       run_dev security:audit
@@ -354,7 +357,7 @@ run_production() {
       ;;
     install|bootstrap) exec "$ROOT/scripts/bootstrap.sh" "$@" ;;
     help|--help|-h) usage ;;
-  test|test:mariadb|test:e2e|coverage:php|composer|npm|pint|format|format:check|analyse|taint:check|architecture:check|migration:test|backup:restore:test|deployment:smoke|performance:check|documents:check|octane:check|octane:integration:check|typecheck|security:audit|security:semgrep|security:trivy|security:zap|secrets:check|workflows:check|docs:check|a11y:check|lint|lint:fix|deadcode:check|coverage:check|mutation:check|quality|complexity:check|duplication:check|fresh)
+  test|test:mariadb|test:e2e|coverage:php|composer|npm|pint|format|format:check|analyse|taint:check|architecture:check|migration:test|backup:restore:test|deployment:smoke|performance:check|documents:check|octane:check|octane:integration:check|typecheck|api:types|api:types:check|security:audit|security:semgrep|security:trivy|security:zap|secrets:check|workflows:check|docs:check|a11y:check|lint|lint:fix|deadcode:check|coverage:check|mutation:check|quality|complexity:check|duplication:check|fresh)
       echo "Fehler: '$command' ist ein Entwicklungsbefehl. Verwende ./planer dev $command ..." >&2
       exit 2
       ;;

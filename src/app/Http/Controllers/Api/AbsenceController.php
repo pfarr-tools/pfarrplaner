@@ -75,7 +75,7 @@ class AbsenceController extends Controller
         security: [['sanctumBearer' => []], ['legacyApiToken' => []]],
         parameters: [new OA\Parameter(name: 'absence', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
         responses: [
-            new OA\Response(response: 200, description: 'Updated absence'),
+            new OA\Response(response: 200, description: 'Updated absence', content: new OA\JsonContent(ref: '#/components/schemas/AbsenceWorkflowRecord')),
             new OA\Response(response: 401, description: 'Unauthenticated'),
         ]
     )]
@@ -98,6 +98,18 @@ class AbsenceController extends Controller
      * @param  Absence  $absence  Absence
      * @return JsonResponse
      */
+    #[OA\Post(
+        path: '/absence/{absence}/set-approved',
+        operationId: 'absenceSetApproved',
+        summary: 'Mark an absence as approved',
+        tags: ['Absence'],
+        security: [['sanctumBearer' => []], ['legacyApiToken' => []]],
+        parameters: [new OA\Parameter(name: 'absence', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        responses: [
+            new OA\Response(response: 200, description: 'Updated absence', content: new OA\JsonContent(ref: '#/components/schemas/AbsenceWorkflowRecord')),
+            new OA\Response(response: 401, description: 'Unauthenticated'),
+        ]
+    )]
     public function setApproved(Absence $absence)
     {
         $user = Auth::user();
@@ -127,6 +139,18 @@ class AbsenceController extends Controller
      *
      * @throws \Exception
      */
+    #[OA\Delete(
+        path: '/absence/{absence}',
+        operationId: 'absenceDestroy',
+        summary: 'Delete an absence without comment',
+        tags: ['Absence'],
+        security: [['sanctumBearer' => []], ['legacyApiToken' => []]],
+        parameters: [new OA\Parameter(name: 'absence', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        responses: [
+            new OA\Response(response: 200, description: 'Deleted'),
+            new OA\Response(response: 401, description: 'Unauthenticated'),
+        ]
+    )]
     public function destroy(Absence $absence)
     {
         $absence->delete();

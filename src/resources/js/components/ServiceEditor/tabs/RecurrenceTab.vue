@@ -740,7 +740,10 @@ export default {
                     exclude_school_holidays: Boolean(this.myService.exclude_school_holidays),
                     exclude_public_holidays: Boolean(this.myService.exclude_public_holidays),
                     school_holiday_state: this.myService.school_holiday_state ?? null,
-                    date: this.myService.date,
+                    date:
+                        this.myService.date instanceof Date
+                            ? this.myService.date.toISOString()
+                            : this.myService.date,
                 })
                 this.previewCount = preview.occurrences.length
                 this.previewWarnings = preview.warnings

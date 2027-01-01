@@ -140,6 +140,7 @@
 </template>
 
 <script>
+import { findPersonByEmail } from '../../../helpers/peopleApi.js'
 import FormSelectize from '../../../components/Ui/forms/FormSelectize.vue'
 import FormDateRangePicker from '../../../components/Ui/forms/FormDateRangePicker.vue'
 import LocationSelect from '../../../components/Ui/elements/LocationSelect.vue'
@@ -364,13 +365,7 @@ export default {
                 )
                 if (!address) return null
 
-                const api = /** @type {import('../../Inputs/Types/PageTypes').ApiComponent} */ (
-                    /** @type {unknown} */ (this)
-                ).$api()
-                const response = await api.post(route('api.people.email'), {
-                    email: address,
-                })
-                const existingPerson = response.data.person
+                const { person: existingPerson } = await findPersonByEmail(this.$api, address)
                 if (!existingPerson) return { id: user.id, address }
 
                 const useExisting = window.confirm(
@@ -380,7 +375,7 @@ export default {
                         '". Soll diese vorhandene Person verwendet werden? Mit „Abbrechen“ kannst du eine andere E-Mailadresse eingeben.',
                 )
                 if (useExisting) {
-                    return { id: existingPerson.id, address: existingPerson.email }
+                    return { id: existingPerson.id, address: existingPerson.email ?? address }
                 }
             }
         },

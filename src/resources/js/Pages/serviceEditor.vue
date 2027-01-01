@@ -358,7 +358,8 @@ import CommentsTab from '../components/ServiceEditor/tabs/CommentsTab.vue'
 import RegistrationsTab from '../components/ServiceEditor/tabs/RegistrationsTab.vue'
 import RecurrenceTab from '../components/ServiceEditor/tabs/RecurrenceTab.vue'
 import { Link as InertiaLink } from '@inertiajs/vue3'
-import { resolveApiClient } from '../components/Ui/apiClient.js'
+import { fetchMinistries } from '../helpers/ministriesApi.js'
+import { fetchPeopleSelect } from '../helpers/peopleApi.js'
 
 /** Maximale Wartezeit für die Stammdatenabfragen des Editors in Millisekunden. */
 const API_REQUEST_TIMEOUT_MS = 15000
@@ -644,22 +645,13 @@ export default {
             const requestVersion = ++this.peopleListsRequestVersion
             this.peopleError = ''
             this.$forceUpdate()
-            const api = resolveApiClient(this.$api)
             const requestConfig = { timeout: API_REQUEST_TIMEOUT_MS }
             let peopleFailed = false
             let ministriesFailed = false
 
-            const peopleRequest = api
-                .get(route('api.people.select'), requestConfig)
-                .then((response) => {
+            const peopleRequest = fetchPeopleSelect(this.$api, requestConfig)
+                .then((data) => {
                     if (requestVersion !== this.peopleListsRequestVersion) return
-                    const data = /** @type {Partial<PeopleSelectResponse> | null} */ (
-                        response?.data ?? null
-                    )
-                    if (!data || !Array.isArray(data.users) || !Array.isArray(data.teams)) {
-                        peopleFailed = true
-                        return
-                    }
                     this.lists.users = data.users
                     this.lists.teams = data.teams
                     this.peopleLoaded = true
@@ -669,16 +661,10 @@ export default {
                     peopleFailed = true
                     console.error('[Pfarrplaner] People select load failed', { error })
                 })
-            const ministriesRequest = api
-                .get(route('api.ministries.list'), requestConfig)
-                .then((response) => {
+            const ministriesRequest = fetchMinistries(this.$api, requestConfig)
+                .then((ministries) => {
                     if (requestVersion !== this.peopleListsRequestVersion) return
-                    const ministries = response?.data
-                    if (!Array.isArray(ministries)) {
-                        ministriesFailed = true
-                        return
-                    }
-                    this.lists.ministries = /** @type {MinistryOption[]} */ (ministries)
+                    this.lists.ministries = ministries
                     this.ministriesLoaded = true
                 })
                 .catch((error) => {

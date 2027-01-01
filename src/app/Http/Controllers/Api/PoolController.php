@@ -39,6 +39,7 @@ use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use OpenApi\Attributes as OA;
 
 /**
  * Handles CRUD requests for Pool records.
@@ -56,6 +57,23 @@ class PoolController extends AbstractApiCRUDController
      * @param  Absence  $absence  Absence whose owner determines the relevant pools.
      * @return JsonResponse Matching assignments with pool and user identifiers.
      */
+    #[OA\Get(
+        path: '/absences/{absence}/poolmasters/period',
+        operationId: 'absencePoolmasters',
+        summary: 'Poolmaster assignments overlapping an absence period',
+        tags: ['Absence', 'Pool'],
+        security: [['sanctumBearer' => []], ['legacyApiToken' => []]],
+        parameters: [
+            new OA\Parameter(name: 'absence', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
+            new OA\Parameter(name: 'from', in: 'query', required: true, schema: new OA\Schema(type: 'string', format: 'date')),
+            new OA\Parameter(name: 'to', in: 'query', required: true, schema: new OA\Schema(type: 'string', format: 'date')),
+        ],
+        responses: [
+            new OA\Response(response: 200, description: 'Poolmaster assignments', content: new OA\JsonContent(ref: '#/components/schemas/AbsencePoolmasterPeriodResponse')),
+            new OA\Response(response: 401, description: 'Unauthenticated'),
+            new OA\Response(response: 403, description: 'Forbidden'),
+        ]
+    )]
     public function poolmastersForAbsencePeriod(Request $request, Absence $absence): JsonResponse
     {
         Gate::authorize('update', $absence);

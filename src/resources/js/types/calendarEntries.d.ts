@@ -3,6 +3,11 @@
  * `GET /api/kalender/eintraege`.
  */
 
+export type {
+    CalendarEntriesResponse,
+    CalendarEntryPresentation,
+} from './openapi.generated'
+
 /** Filterparameter für eine Kalenderbereichsabfrage. */
 export interface CalendarEntryQuery {
     /** ISO-Zeitpunkt des inklusiven Beginns. */
@@ -23,32 +28,4 @@ export interface CalendarEntryQuery {
     tagIds?: Array<number | string>
     /** Optionaler Belegt-Status. */
     busy?: boolean
-}
-
-/** Autorisierte Darstellung eines Kalendereintrags. */
-export interface CalendarEntryPresentation {
-    id: number
-    uuid: string
-    type: string
-    title: string
-    description: string
-    location: string
-    starts_at: string
-    ends_at: string
-    all_day: boolean
-    timezone: string
-    status: string
-    busy: boolean
-    visibility: string
-    categories: string[]
-    metadata?: Record<string, unknown>
-    participants?: Array<{ id: number | string; role: string }>
-    city_ids?: Array<number | string>
-    location_ids?: Array<number | string>
-    tag_ids?: Array<number | string>
-}
-
-/** Antwortumschlag des Kalender-Endpunkts. */
-export interface CalendarEntriesResponse {
-    data: CalendarEntryPresentation[]
 }

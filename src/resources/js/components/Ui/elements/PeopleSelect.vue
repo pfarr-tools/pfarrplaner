@@ -282,7 +282,7 @@ import { Avatar } from 'vue3-avatar'
 import EventBus from '../../../plugins/EventBus'
 import { NewPersonAddedEvent } from '../../../events/NewPersonAddedEvent'
 import { uid } from '../../../libraries/uid'
-import { resolveApiClient } from '../apiClient.js'
+import { activatePerson, findPersonByEmail, searchPeople } from '../../../helpers/peopleApi.js'
 
 /**
  * @typedef {Object} SelectUser
@@ -292,14 +292,14 @@ import { resolveApiClient } from '../apiClient.js'
  * @typedef {Object} SelectPerson
  * @property {number|string} id Identifier of the person.
  * @property {string} name Displayed name of the person.
- * @property {string} [first_name] First name of the person.
- * @property {string} [last_name] Last name of the person.
- * @property {string} [title] Academic title of the person.
- * @property {string} [email] Email address used for duplicate checks.
+ * @property {string | null} [first_name] First name of the person.
+ * @property {string | null} [last_name] Last name of the person.
+ * @property {string | null} [title] Academic title of the person.
+ * @property {string | null} [email] Email address used for duplicate checks.
  * @property {string} [type] Icon class of the person.
  * @property {string} [category] Group the person belongs to.
  * @property {string} [userString] Concatenated names of team users.
- * @property {string} [image] Avatar image URL.
+ * @property {string | null} [image] Avatar image URL.
  * @property {Array<{id: number|string, name: string}>} [city_scopes] Cities the person has access to.
  * @property {SelectUser[]} [users] Users of a team entry.
  *
@@ -559,11 +559,9 @@ export default {
          */
         async closeNewPersonModal() {
             if (this.newPerson.email) {
-                const response = await resolveApiClient(this.$api).post(route('api.people.email'), {
-                    email: this.newPerson.email,
-                })
-                if (response.data.person) {
-                    this.duplicatePerson = response.data.person
+                const { person } = await findPersonByEmail(this.$api, this.newPerson.email)
+                if (person) {
+                    this.duplicatePerson = person
                     this.showNewPersonModal = true
                     return
                 }
@@ -632,13 +630,9 @@ export default {
          */
         extendPersonScopeAndCloseModal(person) {
             this.showNewPersonModal = false
-            if (this.city) {
-                resolveApiClient(this.$api).post(
-                    route('api.people.activate', {
-                        user: person.id,
-                        city: this.city['id'],
-                    }),
-                )
+            const cityId = this.city?.['id']
+            if (typeof cityId === 'number' || typeof cityId === 'string') {
+                void activatePerson(this.$api, person.id, cityId)
             }
             person.type = 'mdi mdi-account'
             person.category = 'Andere Personen'
@@ -690,16 +684,10 @@ export default {
             this.searchingForPerson = true
             this.showNewPersonModal = true
             this.searchResults = []
-            resolveApiClient(this.$api)
-                .post(
-                    route('api.people.search', {
-                        searchString: item,
-                    }),
-                )
-                .then((response) => {
-                    this.searchResults = response.data
-                    this.searchingForPerson = false
-                })
+            searchPeople(this.$api, item).then((results) => {
+                this.searchResults = results
+                this.searchingForPerson = false
+            })
         },
         setIgnoreSearchResults() {
             if (

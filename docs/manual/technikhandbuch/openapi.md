@@ -22,7 +22,21 @@ public/openapi.json
 
 - `app/Console/Commands/GenerateOpenApiSpec.php`
 - `app/Http/Controllers/Api/OpenApiSpec.php`
+- `app/Http/Controllers/Api/OpenApiSchemas.php`
 - OpenAPI-Attribute direkt an API-Controllern
+- `scripts/generate-openapi-types.mjs` und `resources/js/types/openapi.generated.d.ts`
+
+Für die lokale Entwicklung werden die Spezifikation und anschließend die
+TypeScript-Verträge erzeugt:
+
+```bash
+./planer dev exec -u 0 app php artisan openapi:generate
+./planer dev npm run api:types
+./planer dev api:types:check
+```
+
+Die dritte Prüfung läuft als Teil von `./planer dev quality` und schlägt fehl,
+wenn `openapi.generated.d.ts` nicht zur Spezifikation passt.
 
 ## Veröffentlichung im Handbuch
 
@@ -33,8 +47,10 @@ Wenn `public/openapi.json` vorhanden ist, wird die Datei beim Build des technisc
 1. API-Route anlegen oder ändern.
 2. Controller und Request-Klassen anpassen.
 3. OpenAPI-Attribute ergänzen oder aktualisieren.
-4. `./planer artisan openapi:generate` ausführen.
-5. Technisches Handbuch prüfen und gegebenenfalls Kapiteltexte aktualisieren.
+4. `./planer dev exec -u 0 app php artisan openapi:generate` ausführen.
+5. `./planer dev npm run api:types` ausführen und die generierten Typen in
+   Clients oder Vertragsdateien verwenden.
+6. Technisches Handbuch prüfen und gegebenenfalls Kapiteltexte aktualisieren.
 
 ## Zielbild
 

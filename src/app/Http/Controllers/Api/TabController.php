@@ -36,6 +36,7 @@ use App\Models\People\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Facades\Auth;
+use OpenApi\Attributes as OA;
 
 /**
  * API-Controller für die Reiter des Startbildschirms.
@@ -71,6 +72,18 @@ class TabController extends Controller
      * @param  string  $tab  Tab-Schlüssel aus dem Frontend.
      * @return JsonResponse|JsonResource Reiterdaten oder leerer Reiter.
      */
+    #[OA\Get(
+        path: '/tab/{tab}',
+        operationId: 'homeScreenTab',
+        summary: 'Load a configured home screen tab',
+        tags: ['Tab'],
+        security: [['sanctumBearer' => []], ['legacyApiToken' => []]],
+        parameters: [new OA\Parameter(name: 'tab', in: 'path', required: true, schema: new OA\Schema(type: 'string'))],
+        responses: [
+            new OA\Response(response: 200, description: 'Tab data', content: new OA\JsonContent(ref: '#/components/schemas/HomeScreenTabResponse')),
+            new OA\Response(response: 401, description: 'Unauthenticated'),
+        ]
+    )]
     public function tab($tab)
     {
         $user = Auth::user();
@@ -94,6 +107,18 @@ class TabController extends Controller
      * @param  string  $tab  Tab-Schlüssel aus dem Frontend.
      * @return JsonResponse Angeforderter Schlüssel und Einträgezahl.
      */
+    #[OA\Get(
+        path: '/tab/{tab}/count',
+        operationId: 'homeScreenTabCount',
+        summary: 'Load the entry count of a home screen tab',
+        tags: ['Tab'],
+        security: [['sanctumBearer' => []], ['legacyApiToken' => []]],
+        parameters: [new OA\Parameter(name: 'tab', in: 'path', required: true, schema: new OA\Schema(type: 'string'))],
+        responses: [
+            new OA\Response(response: 200, description: 'Tab entry count', content: new OA\JsonContent(ref: '#/components/schemas/HomeScreenTabCountResponse')),
+            new OA\Response(response: 401, description: 'Unauthenticated'),
+        ]
+    )]
     public function tabCount($tab)
     {
         $user = Auth::user();

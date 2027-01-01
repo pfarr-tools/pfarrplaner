@@ -6,6 +6,7 @@
  * `vue-tsc` fehl.
  */
 import type { CurrentUser, PageLabels } from '@/Pages/Inputs/Types/PageTypes'
+import type { InertiaValidationErrors } from './apiErrors'
 
 /** Geteilte Props, die für Gäste und angemeldete Nutzer vorhanden sind. */
 export interface SharedPageProps {
@@ -15,6 +16,8 @@ export interface SharedPageProps {
     appProvider: string
     /** CSRF-Token für Formulare. */
     csrfToken: string
+    /** Validierungsfehler der aktuellen Seite je Formularfeld. */
+    errors: InertiaValidationErrors
     /** Flash-Nachrichten aus der Session. */
     flash: {
         message?: unknown

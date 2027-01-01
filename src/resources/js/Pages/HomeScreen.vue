@@ -379,6 +379,7 @@ import NavButton from '../components/Ui/buttons/NavButton.vue'
 import CreateServiceWizardButton from '../components/Ui/wizards/CreateServiceWizardButton.vue'
 import { SERVICE_REALTIME_CHANGED_EVENT } from '../services/ServiceRealtime.js'
 import { resolveApiClient } from '../components/Ui/apiClient.js'
+import { fetchHomeScreenTab, fetchHomeScreenTabCount } from '../helpers/homeScreenTabsApi.js'
 import dayjs from 'dayjs'
 
 /** Maximale Wartezeit für einen einzelnen Startseiten-API-Aufruf in Millisekunden. */
@@ -712,16 +713,13 @@ export default {
             this.$forceUpdate()
 
             try {
-                const response = await resolveApiClient(this.$api).get(
-                    route('api.tab', { tab: tabKey }),
-                    { timeout: API_REQUEST_TIMEOUT_MS },
-                )
+                const tabData = await fetchHomeScreenTab(this.$api, tabKey, {
+                    timeout: API_REQUEST_TIMEOUT_MS,
+                })
                 if (this.tabRequestVersions[tabKey] !== requestVersion) return
                 const currentTab = this.myTabs[tabKey]
                 if (!currentTab) return
-                const data = /** @type {{ data?: unknown }} */ (response?.data ?? {})
-                const tabData = data.data
-                if (!tabData || typeof tabData !== 'object' || Array.isArray(tabData)) {
+                if (!tabData) {
                     this.myTabs[tabKey] = {
                         ...currentTab,
                         loaded: false,
@@ -767,21 +765,12 @@ export default {
             this.tabCountRequestVersions[tabKey] = requestVersion
 
             try {
-                const response = await resolveApiClient(this.$api).get(
-                    route('api.tab.count', { tab: tabKey }),
-                    { timeout: API_REQUEST_TIMEOUT_MS },
-                )
+                const data = await fetchHomeScreenTabCount(this.$api, tabKey, {
+                    timeout: API_REQUEST_TIMEOUT_MS,
+                })
                 if (this.tabCountRequestVersions[tabKey] !== requestVersion) return
                 const currentTab = this.myTabs[tabKey]
-                if (!currentTab) return
-                const data = /** @type {{ key?: unknown, count?: unknown }} */ (
-                    response?.data ?? {}
-                )
-                if (
-                    (typeof data.key === 'string' && data.key !== tabKey) ||
-                    typeof data.count !== 'number' ||
-                    !Number.isFinite(data.count)
-                ) {
+                if (!currentTab || !data || data.key !== tabKey) {
                     return
                 }
                 this.myTabs[tabKey] = { ...currentTab, count: data.count }
@@ -816,16 +805,12 @@ export default {
             this.tabRequestVersions[tabKey] = requestVersion
 
             try {
-                const response = await resolveApiClient(this.$api).get(
-                    route('api.tab', { tab: tabKey }),
-                    { timeout: API_REQUEST_TIMEOUT_MS },
-                )
+                const tabData = await fetchHomeScreenTab(this.$api, tabKey, {
+                    timeout: API_REQUEST_TIMEOUT_MS,
+                })
                 if (this.tabRequestVersions[tabKey] !== requestVersion) return
                 const currentTab = this.myTabs[tabKey]
-                if (!currentTab) return
-                const data = /** @type {{ data?: unknown }} */ (response?.data ?? {})
-                const tabData = data.data
-                if (!tabData || typeof tabData !== 'object' || Array.isArray(tabData)) return
+                if (!currentTab || !tabData) return
                 this.myTabs[tabKey] = {
                     ...currentTab,
                     .../** @type {Partial<HomeTabView>} */ (tabData),

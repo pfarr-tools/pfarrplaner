@@ -254,7 +254,12 @@ import Modal from '../../Ui/modals/Modal.vue'
 import FuneralAvailabilityCalendar from '../../FuneralAvailabilityCalendar.vue'
 import FuneralAvailabilityOverview from '../../FuneralAvailabilityOverview.vue'
 import FuneralContactDetails from '../../FuneralContactDetails.vue'
-import { resolveApiClient } from '../../Ui/apiClient'
+import {
+    fetchFuneralAfterDuty,
+    fetchFuneralAvailabilityMembers,
+    fetchFuneralAvailabilityPools,
+    fetchFuneralPastorContext,
+} from '../../../helpers/funeralAvailabilityApi.js'
 import { serializePlannerDateToBerlinDateString } from '../../../helpers/plannerDates'
 import { DateTime } from 'luxon'
 
@@ -438,14 +443,6 @@ export default {
     },
     methods: {
         /**
-         * Liefert den API-Client der ServiceEditor-Seite.
-         *
-         * @returns {import('axios').AxiosInstance} API-Client.
-         */
-        apiClient() {
-            return resolveApiClient(this.$api)
-        },
-        /**
          * Lädt aktive, gemeinderelevante Poolmaster-Dienste.
          *
          * @returns {Promise<void>} Abschluss der Abfrage.
@@ -457,11 +454,9 @@ export default {
             if (!this.myService.funerals?.length || !this.myService.city?.id) return
 
             try {
-                const response = await this.apiClient().get(
-                    route('api.funeral-availability.pools', { city: this.myService.city.id }),
-                )
+                const pools = await fetchFuneralAvailabilityPools(this.$api, this.myService.city.id)
                 if (requestVersion !== this.poolOptionsRequestVersion) return
-                this.funeralAvailabilityPools = response.data.pools
+                this.funeralAvailabilityPools = pools
                 if (this.funeralAvailabilityPools.length === 1) {
                     const solePool = this.funeralAvailabilityPools[0]
                     if (solePool) this.selectedFuneralPoolmasterId = solePool.id
@@ -508,19 +503,17 @@ export default {
 
             this.funeralAvailabilityLoading = true
             const pastor = this.myService.pastors?.[0] ?? null
-            const api = this.apiClient()
             try {
                 if (pastor?.id) {
-                    const context = await api.get(
-                        route('api.funeral-availability.pastor-context', {
-                            poolmaster: pool.id,
-                            city: cityId,
-                            pastor: pastor.id,
-                        }),
+                    const context = await fetchFuneralPastorContext(
+                        this.$api,
+                        pool.id,
+                        cityId,
+                        pastor.id,
                     )
                     if (requestVersion !== this.funeralAvailabilityRequestVersion) return
-                    this.funeralPastorContext = context.data
-                    if (!context.data.absent) return
+                    this.funeralPastorContext = context
+                    if (!context?.absent) return
                 } else {
                     this.funeralPastorContext = null
                 }
@@ -535,29 +528,27 @@ export default {
                         this.funeralAfterDutyDirectContact = true
                         return
                     }
-                    const response = await api.get(
-                        route('api.funeral-availability.after-duty', {
-                            poolmaster: pool.id,
-                            city: cityId,
-                            pastor: pastor.id,
-                        }),
+                    const afterDuty = await fetchFuneralAfterDuty(
+                        this.$api,
+                        pool.id,
+                        cityId,
+                        pastor.id,
                     )
                     if (requestVersion !== this.funeralAvailabilityRequestVersion) return
-                    this.funeralAfterDutyDays = response.data.days
-                    this.funeralAfterDutyDirectContact = response.data.direct_contact_required
+                    this.funeralAfterDutyDays = afterDuty.days
+                    this.funeralAfterDutyDirectContact = afterDuty.direct_contact_required
                     return
                 }
 
-                const response = await api.get(
-                    route('api.funeral-availability.members', {
-                        poolmaster: pool.id,
-                        city: cityId,
-                        date,
-                        exclude_service_id: this.myService.id,
-                    }),
+                const members = await fetchFuneralAvailabilityMembers(
+                    this.$api,
+                    pool.id,
+                    cityId,
+                    date,
+                    this.myService.id,
                 )
                 if (requestVersion !== this.funeralAvailabilityRequestVersion) return
-                this.funeralAvailabilityMembers = response.data.users
+                this.funeralAvailabilityMembers = members
             } catch {
                 if (requestVersion === this.funeralAvailabilityRequestVersion) {
                     this.funeralAvailabilityError = 'Die Verfügbarkeitsabfrage ist fehlgeschlagen.'

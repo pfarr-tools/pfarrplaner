@@ -41,7 +41,9 @@
         "manual:all:server": "node scripts/build-manual-with-server.js",
         "manual:all:skip-dusk": "SKIP_DUSK=1 npm run manual:all:server",
         "manual:release": "npm run manual:all:server && npm run manual:site && npm run manual:deploy && git add ../docs/manual/benutzerhandbuch/versionsangaben.md ../docs/manual/benutzerhandbuch/lizenzen.md ../docs/manual/media/images ../docs/manual/media/site",
-        "typecheck": "vue-tsc --noEmit --project tsconfig.json"
+        "typecheck": "vue-tsc --noEmit --project tsconfig.json",
+        "api:types": "node scripts/generate-openapi-types.mjs",
+        "api:types:check": "node scripts/generate-openapi-types.mjs --check"
     },
     "overrides": {
         "qs": "^6.17.1",

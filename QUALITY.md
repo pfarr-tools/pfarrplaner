@@ -23,6 +23,7 @@ Merge nach `main` frisch und erfolgreich auszuführen:
 | Duplikatanalyse | `./planer dev duplication:check` | 0 blockierende Befunde (nicht-blockierende Hinweise erlaubt) |
 | Deployment-Smoke-Test | `./planer dev deployment:smoke <URL>` | Health, Anmeldeseite und geschützte Ansicht erreichbar |
 | TypeScript/Vue | `./planer dev typecheck` | 0 Typfehler |
+| OpenAPI/TypeScript-Verträge | `./planer dev api:types:check` | 0 Abweichungen |
 | ESLint | `./planer dev lint` | 0 Fehler, 0 Warnungen |
 | Dead-Code-Erkennung | `./planer dev deadcode:check` | 0 Befunde |
 | JavaScript-Abdeckung | `./planer dev coverage:check` | Mindestens 25 % Anweisungen, 23 % Zweige, 18 % Funktionen, 26 % Zeilen |
@@ -295,13 +296,16 @@ Die Anwendung bleibt bewusst bei JavaScript in den Vue-Komponenten; die
 Typprüfung erfolgt über `vue-tsc` mit `allowJs`/`checkJs` und JSDoc. Eine
 flächige Migration auf `<script lang="ts">` ist nicht vorgesehen, weil die
 bestehenden Komponenten vollständig über JSDoc-Verträge geprüft werden und eine
-Migration ohne fachlichen Gewinn das Review erschweren würde. Es gibt keine
-PHP-DTOs oder Enums, aus denen TypeScript-Typen generiert werden könnten;
-Payloads werden als Arrays und Resources übergeben. Der Vertrag für die
-geteilten Inertia-Props liegt daher zentral in `resources/js/types/inertia.d.ts`
-und wird durch einen PHP-Test gegen `HandleInertiaRequests::share()`
-abgesichert. Ziggy v1 kann keine Typen generieren; `route()` bleibt vorerst
-allgemein typisiert.
+Migration ohne fachlichen Gewinn das Review erschweren würde. Die dokumentierten
+API-Verträge werden aus den OpenAPI-Attributen über `public/openapi.json` in
+`resources/js/types/openapi.generated.d.ts` generiert und mit
+`./planer dev api:types:check` gegen die Spezifikation geprüft. Handgepflegte
+Vertragsdateien exportieren die generierten Typen; die API-Clients validieren
+Antworten und nutzen die gemeinsamen Fehler- und Datumskonventionen. Der
+Vertrag für die geteilten Inertia-Props liegt zentral in
+`resources/js/types/inertia.d.ts` und wird durch einen PHP-Test gegen
+`HandleInertiaRequests::share()` abgesichert. Ziggy v1 kann keine Typen
+generieren; `route()` bleibt vorerst allgemein typisiert.
 
 ## Regeln für Entwicklung und KI-Agenten
 

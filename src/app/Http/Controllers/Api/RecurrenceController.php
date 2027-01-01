@@ -43,28 +43,14 @@ class RecurrenceController extends Controller
      */
     #[OA\Post(
         path: '/service/{service}/recurrence-preview',
+        operationId: 'recurrencePreview',
         tags: ['Service'],
         summary: 'Preview recurrence occurrences and holiday coverage warnings',
         security: [['sanctumBearer' => []], ['legacyApiToken' => []]],
         parameters: [new OA\Parameter(name: 'service', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
-        requestBody: new OA\RequestBody(required: false, content: new OA\JsonContent(properties: [
-            new OA\Property(property: 'rrule', type: 'string', nullable: true),
-            new OA\Property(property: 'date', type: 'string', format: 'date-time', nullable: true),
-            new OA\Property(property: 'end', type: 'string', format: 'date-time', nullable: true),
-            new OA\Property(property: 'is_allday', type: 'boolean', nullable: true),
-            new OA\Property(property: 'exclude_school_holidays', type: 'boolean', nullable: true),
-            new OA\Property(property: 'exclude_public_holidays', type: 'boolean', nullable: true),
-            new OA\Property(property: 'school_holiday_state', type: 'string', nullable: true),
-            new OA\Property(property: 'from', type: 'string', format: 'date-time', nullable: true),
-            new OA\Property(property: 'to', type: 'string', format: 'date-time', nullable: true),
-        ])),
+        requestBody: new OA\RequestBody(required: false, content: new OA\JsonContent(ref: '#/components/schemas/RecurrencePreviewInput')),
         responses: [
-            new OA\Response(response: 200, description: 'Occurrences, coverage flag and warnings', content: new OA\JsonContent(properties: [
-                new OA\Property(property: 'service_id', type: 'integer'),
-                new OA\Property(property: 'coverage_complete', type: 'boolean'),
-                new OA\Property(property: 'warnings', type: 'array', items: new OA\Items(type: 'string')),
-                new OA\Property(property: 'occurrences', type: 'array', items: new OA\Items(type: 'object')),
-            ])),
+            new OA\Response(response: 200, description: 'Occurrences, coverage flag and warnings', content: new OA\JsonContent(ref: '#/components/schemas/RecurrencePreviewResponse')),
             new OA\Response(response: 401, description: 'Unauthenticated'),
             new OA\Response(response: 403, description: 'Forbidden'),
             new OA\Response(response: 422, description: 'Invalid recurrence parameters'),

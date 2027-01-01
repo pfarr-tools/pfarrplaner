@@ -33,6 +33,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Services\MinistryService;
 use Illuminate\Http\JsonResponse;
+use OpenApi\Attributes as OA;
 
 /**
  * API-Controller für den Katalog der Dienste (Ministries).
@@ -56,6 +57,17 @@ class MinistryController extends Controller
      *
      * @return JsonResponse
      */
+    #[OA\Get(
+        path: '/ministries/list',
+        operationId: 'ministriesList',
+        summary: 'List configured ministry categories',
+        tags: ['Ministries'],
+        security: [['sanctumBearer' => []], ['legacyApiToken' => []]],
+        responses: [
+            new OA\Response(response: 200, description: 'Ministry options', content: new OA\JsonContent(type: 'array', items: new OA\Items(ref: '#/components/schemas/MinistryOption'))),
+            new OA\Response(response: 401, description: 'Unauthenticated'),
+        ]
+    )]
     public function list()
     {
         $ministries = [];

@@ -33,9 +33,15 @@ Im Repository-Stamm stehen folgende Befehle zur Verfügung:
   `strict` sowie `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`,
   `noImplicitOverride`, `noPropertyAccessFromIndexSignature` und
   `noFallthroughCasesInSwitch`.
+- `./planer dev api:types` erzeugt die TypeScript-Verträge aus
+  `public/openapi.json`; `./planer dev api:types:check` prüft im Quality-Lauf,
+  dass die generierten Typen aktuell sind.
 - Die von Laravel geteilten Inertia-Props sind zentral in
   `resources/js/types/inertia.d.ts` beschrieben; ein PHP-Test prüft die
   Schlüsselmenge gegen `HandleInertiaRequests::share()`.
+- Die API-Fehlerverträge liegen in `resources/js/types/apiErrors.d.ts` und
+  `resources/js/helpers/apiError.js`; Datumsfelder folgen den dokumentierten
+  UTC-/Europe-Berlin-Konventionen der API-Verträge.
 - `./planer dev deadcode:check` findet mit Knip ungenutzte Dateien, Exports
   und Abhängigkeiten; der aktuelle Stand ist 0 Befunde.
 - `./planer dev coverage:check` misst die JavaScript-Abdeckung und prüft die

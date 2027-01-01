@@ -44,6 +44,7 @@ class CalendarEntryController extends Controller
      */
     #[OA\Get(
         path: '/kalender/eintraege',
+        operationId: 'calendarEntries',
         tags: ['Calendar'],
         summary: 'Authorized calendar entries for a time range',
         description: 'Returns calendar read-model entries filtered and authorized for the current user.',
@@ -60,7 +61,7 @@ class CalendarEntryController extends Controller
             new OA\Parameter(name: 'busy', in: 'query', required: false, schema: new OA\Schema(type: 'boolean')),
         ],
         responses: [
-            new OA\Response(response: 200, description: 'Authorized calendar entries', content: new OA\JsonContent(properties: [new OA\Property(property: 'data', type: 'array', items: new OA\Items(type: 'object'))])),
+            new OA\Response(response: 200, description: 'Authorized calendar entries', content: new OA\JsonContent(ref: '#/components/schemas/CalendarEntriesResponse')),
             new OA\Response(response: 401, description: 'Unauthenticated'),
             new OA\Response(response: 422, description: 'Invalid query or range too large'),
         ],

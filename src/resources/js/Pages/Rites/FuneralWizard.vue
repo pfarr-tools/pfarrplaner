@@ -198,7 +198,12 @@ import PeopleSelect from '../../components/Ui/elements/PeopleSelect.vue'
 import FuneralContactDetails from '../../components/FuneralContactDetails.vue'
 import FuneralAvailabilityCalendar from '../../components/FuneralAvailabilityCalendar.vue'
 import FuneralAvailabilityOverview from '../../components/FuneralAvailabilityOverview.vue'
-import { resolveApiClient } from '../../components/Ui/apiClient'
+import {
+    fetchFuneralAfterDuty,
+    fetchFuneralAvailabilityMembers,
+    fetchFuneralAvailabilityPools,
+    fetchFuneralPastorContext,
+} from '../../helpers/funeralAvailabilityApi.js'
 
 /** @typedef {{id: number|string, name: string, phone?: string|null, email?: string|null, data?: FuneralPerson, available?: boolean}} FuneralPerson */
 /** @typedef {{id: number, start: string, end: string, pool: {id: number, name: string}}} AvailabilityPoolmaster */
@@ -404,13 +409,10 @@ export default {
             this.availabilityError = ''
             if (!this.funeral.city) return
 
-            const api = resolveApiClient(this.$api)
             try {
-                const response = await api.get(
-                    route('api.funeral-availability.pools', { city: this.funeral.city }),
-                )
+                const pools = await fetchFuneralAvailabilityPools(this.$api, this.funeral.city)
                 if (requestVersion !== this.poolRequestVersion) return
-                this.availabilityPools = response.data.pools
+                this.availabilityPools = pools
                 if (this.availabilityPools.length === 1) {
                     const solePool = this.availabilityPools[0]
                     if (solePool) {
@@ -439,22 +441,21 @@ export default {
             this.availabilityError = ''
             this.availabilityLoading = false
             if (!this.availabilityPool || !this.funeral.city) return
+            const poolmasterId = this.availabilityPool.id
 
             const selectedDate = this.funeral.date
                 ? String(this.funeral.date).substring(0, 10)
                 : this.todayBerlinDate()
             this.availabilityLoading = true
-            const api = resolveApiClient(this.$api)
             try {
-                const response = await api.get(
-                    route('api.funeral-availability.members', {
-                        poolmaster: this.selectedPoolmasterId,
-                        city: this.funeral.city,
-                        date: selectedDate,
-                    }),
+                const users = await fetchFuneralAvailabilityMembers(
+                    this.$api,
+                    poolmasterId,
+                    this.funeral.city,
+                    selectedDate,
                 )
                 if (requestVersion !== this.availabilityRequestVersion) return
-                this.availabilityMembers = response.data.users
+                this.availabilityMembers = users
                 this.poolsUpdated++
             } catch {
                 if (requestVersion === this.availabilityRequestVersion) {
@@ -478,20 +479,19 @@ export default {
             this.afterDutyDays = []
             this.afterDutyDirectContact = false
             if (!this.availabilityPool || !this.funeral.city || !this.selectedPastor?.id) return
+            const poolmasterId = this.availabilityPool.id
 
             this.pastorContextLoading = true
-            const api = resolveApiClient(this.$api)
             try {
-                const response = await api.get(
-                    route('api.funeral-availability.pastor-context', {
-                        poolmaster: this.selectedPoolmasterId,
-                        city: this.funeral.city,
-                        pastor: this.selectedPastor.id,
-                    }),
+                const context = await fetchFuneralPastorContext(
+                    this.$api,
+                    poolmasterId,
+                    this.funeral.city,
+                    this.selectedPastor.id,
                 )
                 if (requestVersion !== this.pastorContextRequestVersion) return
-                this.pastorContext = response.data
-                if (response.data.absent) await this.loadAfterDutyAvailability()
+                this.pastorContext = context
+                if (context?.absent) await this.loadAfterDutyAvailability()
             } catch {
                 if (requestVersion === this.pastorContextRequestVersion) {
                     this.availabilityError =
@@ -512,20 +512,19 @@ export default {
             const requestVersion = ++this.afterDutyRequestVersion
             this.afterDutyDays = []
             this.afterDutyDirectContact = false
-            const api = resolveApiClient(this.$api)
             const pastor = this.selectedPastor
             if (!pastor || !this.availabilityPool || !this.funeral.city) return
+            const poolmasterId = this.availabilityPool.id
             try {
-                const response = await api.get(
-                    route('api.funeral-availability.after-duty', {
-                        poolmaster: this.selectedPoolmasterId,
-                        city: this.funeral.city,
-                        pastor: pastor.id,
-                    }),
+                const data = await fetchFuneralAfterDuty(
+                    this.$api,
+                    poolmasterId,
+                    this.funeral.city,
+                    pastor.id,
                 )
                 if (requestVersion !== this.afterDutyRequestVersion) return
-                this.afterDutyDays = response.data.days
-                this.afterDutyDirectContact = response.data.direct_contact_required
+                this.afterDutyDays = data.days
+                this.afterDutyDirectContact = data.direct_contact_required
             } catch {
                 if (requestVersion === this.afterDutyRequestVersion) {
                     this.availabilityError =
