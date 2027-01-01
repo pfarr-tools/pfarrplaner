@@ -63,8 +63,15 @@ Entitäten und begrenzen die Request-Größe. Ungültige Anmeldeversuche sind pr
 Konto/IP ratenbegrenzt.
 
 iCalendar-Feeds bleiben unter `/ical/...` und authentifizieren über den Token
-im Link. Details zur Authentifizierung stehen im Kapitel
-[API-Authentifizierung](api-authentifizierung.md).
+im Link. Sie liefern `text/calendar; charset=utf-8`, einen deterministischen
+`ETag`, `Cache-Control: private, no-cache, must-revalidate` und beantworten
+Conditional GET mit `If-None-Match` durch HTTP 304. Widerrufene persönliche
+Tokens und abgelaufene Legacy-Tokens werden abgelehnt; Feed-Tokens mit
+`calendar:feed` sind von der allgemeinen JSON-API ausgeschlossen. Details zur
+Authentifizierung stehen im Kapitel
+[API-Authentifizierung](api-authentifizierung.md); die reproduzierbare
+Client-Matrix und die verbleibende manuelle Geräteabnahme stehen in
+[Kalender-Client-Kompatibilität](kalender-client-kompatibilitaet.md).
 
 ## Kalender und Veranstaltungen
 

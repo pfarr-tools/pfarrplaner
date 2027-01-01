@@ -30,6 +30,11 @@
 
 namespace App\Reports;
 
+use App\Calendar\Data\CalendarAccessContext;
+use App\Calendar\Data\CalendarQuery;
+use App\Calendar\Enums\CalendarEntryVisibility;
+use App\Calendar\Services\CalendarAccessService;
+use App\Calendar\Services\CalendarEventQueryService;
 use App\Helpers\StoragePath;
 use App\Liturgy\Bible\ReferenceParser;
 use App\Models\Calendar\Occurence;
@@ -43,9 +48,10 @@ use App\Services\FileNameService;
 use App\Services\LiturgyService;
 use App\Services\NameService;
 use Carbon\Carbon;
-use Illuminate\Database\Eloquent\Builder;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -144,29 +150,94 @@ class BillBoardReport extends AbstractWordDocumentReport
         $startDate = $data['start'];
         $start = Carbon::parse($startDate, 'UTC')->setTimeZone('Europe/Berlin')->startOfDay();
         $end = $start->copy()->addDays(7)->endOfDay();
-        /** @var array<int, int> $cityIds */
-        $cityIds = $data['cities'];
+        /** @var list<int|string> $cityIds */
+        $cityIds = [];
+        $rawCityIds = $data['cities'];
+        if (is_array($rawCityIds)) {
+            foreach ($rawCityIds as $cityId) {
+                if (is_int($cityId) || is_string($cityId)) {
+                    $cityIds[] = $cityId;
+                }
+            }
+        }
         $cities = City::whereIn('id', $cityIds)->get();
         /** @var array<int, int> $parishIds */
         $parishIds = $data['parishes'] ?? [];
         $parishes = (count($parishIds) > 0) ? Parish::with('users')->whereIn('id', $parishIds)->get() : collect();
 
-        $events = Occurence::with('event')
-            ->between($start, $end)
-            ->whereHas('service', function (Builder $query) use ($cities, $start) {
-                $query->inCities($cities)->displayable($start);
-            })
-            ->orderBy('start')
-            ->get()
-            ->groupBy(function (Occurence $item) {
-                return $item->start->format('Ymd');
-            });
+        $actor = $this->authenticatedUser();
+        $eventsService = app(CalendarEventQueryService::class);
+        $startUtc = CarbonImmutable::instance($start)->utc();
+        $endUtc = CarbonImmutable::instance($end)->addSecond()->utc();
+        $eventsQuery = new CalendarQuery(
+            start: $startUtc,
+            end: $endUtc,
+            sourceTypes: ['service'],
+            cityIds: $cityIds,
+            visibilities: [CalendarEntryVisibility::PUBLIC],
+        );
+        $events = $eventsService->occurrences(
+            $eventsQuery,
+            CalendarAccessContext::guest(),
+            displayableAt: CarbonImmutable::instance($start),
+        )->groupBy(static function (Occurence $item): string {
+            return $item->start->format('Ymd');
+        });
 
-        $firstService = Service::inCities($cities)->between($start, $end)->ordered()->first();
+        $firstService = $eventsService->services(
+            new CalendarQuery(
+                start: $startUtc,
+                end: $endUtc,
+                sourceTypes: ['service'],
+                cityIds: $cityIds,
+            ),
+            app(CalendarAccessService::class)->forUser($actor),
+            filter: static fn (Service $service): bool => $service->event_class === 'service',
+            limit: 1,
+        )->first();
 
-        /** @var array<int, int> $pastorIds */
-        $pastorIds = $data['pastors'] ?? [];
-        $absences = (count($pastorIds) > 0) ? Absence::whereIn('user_id', $pastorIds)->byPeriod($start, $end)->get() : collect();
+        /** @var list<int|string> $pastorIds */
+        $pastorIds = [];
+        $rawPastorIds = $data['pastors'] ?? [];
+        if (is_array($rawPastorIds)) {
+            foreach ($rawPastorIds as $pastorId) {
+                if (is_int($pastorId) || is_string($pastorId)) {
+                    $pastorIds[] = $pastorId;
+                }
+            }
+        }
+        $absences = collect();
+        if ($pastorIds !== []) {
+            $allowedAbsenceUsers = [];
+            $viewableIds = [];
+            foreach ($actor->getViewableAbsenceUsers() as $viewableUser) {
+                $viewableId = $viewableUser->getKey();
+                if (is_int($viewableId) || is_string($viewableId)) {
+                    $viewableIds[(string) $viewableId] = true;
+                }
+            }
+            foreach (User::query()->whereIn('id', $pastorIds)->get() as $pastor) {
+                $pastorId = $pastor->getKey();
+                if (! is_int($pastorId) && ! is_string($pastorId)) {
+                    continue;
+                }
+                if ($actor->getKey() === $pastorId
+                    || isset($viewableIds[(string) $pastorId])
+                    || Gate::forUser($actor)->allows('editAbsences', $pastor)) {
+                    $allowedAbsenceUsers[] = $pastorId;
+                }
+            }
+            $absenceContext = app(CalendarAccessService::class)->forUser($actor, $allowedAbsenceUsers);
+            $absences = $eventsService->absences(
+                new CalendarQuery(
+                    start: $startUtc,
+                    end: $endUtc,
+                    sourceTypes: ['absence'],
+                    userIds: $pastorIds,
+                ),
+                $absenceContext,
+            );
+        }
 
         $this->section = $this->wordDocument->addSection(
             [

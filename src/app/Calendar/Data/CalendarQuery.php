@@ -37,6 +37,9 @@ final readonly class CalendarQuery
      * @param  list<int|string>|null  $tagIds  Erlaubte Tags.
      * @param  list<CalendarEntryStatus>|null  $statuses  Erlaubte Statuswerte.
      * @param  list<CalendarEntryVisibility>|null  $visibilities  Zusätzliche Sichtbarkeitsauswahl (innerhalb der Autorisierung).
+     * @param  list<int|string>|null  $locationIds  Erlaubte Veranstaltungsorte.
+     * @param  list<int|string>|null  $sourceIds  Erlaubte fachliche Quellkennungen.
+     * @param  bool  $includeRecurring  Ob Serien-Master auch vor dem Zeitraum geladen werden.
      */
     public function __construct(
         public CarbonImmutable $start,
@@ -52,10 +55,94 @@ final readonly class CalendarQuery
         public ?array $visibilities = null,
         public ?bool $busy = null,
         public ?string $uid = null,
+        public ?array $locationIds = null,
+        public ?array $sourceIds = null,
+        public bool $includeRecurring = false,
     ) {
         if ($end <= $start) {
             throw new InvalidArgumentException('Das Abfrageende muss nach dem Beginn liegen.');
         }
+    }
+
+    /**
+     * Kopiert die Abfrage mit erweiterten Gemeinde-IDs.
+     *
+     * @param  list<int|string>  $cityIds  Erweiterte Gemeinde-IDs.
+     */
+    public function withCityIds(array $cityIds): self
+    {
+        return new self(
+            start: $this->start,
+            end: $this->end,
+            types: $this->types,
+            sourceTypes: $this->sourceTypes,
+            cityIds: $cityIds,
+            organizationIds: $this->organizationIds,
+            userIds: $this->userIds,
+            roles: $this->roles,
+            tagIds: $this->tagIds,
+            statuses: $this->statuses,
+            visibilities: $this->visibilities,
+            busy: $this->busy,
+            uid: $this->uid,
+            locationIds: $this->locationIds,
+            sourceIds: $this->sourceIds,
+            includeRecurring: $this->includeRecurring,
+        );
+    }
+
+    /**
+     * Kopiert die Abfrage mit erweiterten Orts-IDs.
+     *
+     * @param  list<int|string>  $locationIds  Erweiterte Orts-IDs.
+     */
+    public function withLocationIds(array $locationIds): self
+    {
+        return new self(
+            start: $this->start,
+            end: $this->end,
+            types: $this->types,
+            sourceTypes: $this->sourceTypes,
+            cityIds: $this->cityIds,
+            organizationIds: $this->organizationIds,
+            userIds: $this->userIds,
+            roles: $this->roles,
+            tagIds: $this->tagIds,
+            statuses: $this->statuses,
+            visibilities: $this->visibilities,
+            busy: $this->busy,
+            uid: $this->uid,
+            locationIds: $locationIds,
+            sourceIds: $this->sourceIds,
+            includeRecurring: $this->includeRecurring,
+        );
+    }
+
+    /**
+     * Kopiert die Abfrage mit eingeschlossenen Serien-Mastern.
+     *
+     * @param  bool  $includeRecurring  Ob Serien-Master auch vor dem Zeitraum geladen werden.
+     */
+    public function withIncludeRecurring(bool $includeRecurring = true): self
+    {
+        return new self(
+            start: $this->start,
+            end: $this->end,
+            types: $this->types,
+            sourceTypes: $this->sourceTypes,
+            cityIds: $this->cityIds,
+            organizationIds: $this->organizationIds,
+            userIds: $this->userIds,
+            roles: $this->roles,
+            tagIds: $this->tagIds,
+            statuses: $this->statuses,
+            visibilities: $this->visibilities,
+            busy: $this->busy,
+            uid: $this->uid,
+            locationIds: $this->locationIds,
+            sourceIds: $this->sourceIds,
+            includeRecurring: $includeRecurring,
+        );
     }
 
     /**

@@ -30,6 +30,7 @@
 
 namespace App\Calendars\LocalEventCalendars;
 
+use App\Calendar\Data\CalendarQuery;
 use App\Models\Service;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Str;
@@ -69,6 +70,14 @@ abstract class AbstractLocalEventCalendar
      * @return Builder<Service>
      */
     abstract public function adjustQuery(Builder $query): Builder;
+
+    /**
+     * Überträgt den Kalenderfilter auf eine zentrale Kalenderabfrage.
+     */
+    public function applyToCalendarQuery(CalendarQuery $query): CalendarQuery
+    {
+        return $query;
+    }
 
     /**
      * Get the key identifying this calendar type.

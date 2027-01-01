@@ -66,7 +66,7 @@ class PersonalServicesCalendarLink extends AbstractCalendarLink
      */
     public function setupRoute()
     {
-        return route('ical.link', ['key' => $this->getKey(), 'includeHidden' => request()->input('includeHidden', 0)]);
+        return route('ical.setup', ['key' => $this->getKey(), 'includeHidden' => request()->input('includeHidden', 0)]);
     }
 
     /**

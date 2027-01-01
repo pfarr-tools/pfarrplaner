@@ -30,11 +30,15 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Calendar\Data\CalendarQuery;
+use App\Calendar\Services\CalendarAccessService;
+use App\Calendar\Services\CalendarEventQueryService;
 use App\Calendars\LocalEventCalendars\LocalEventCalendarFactory;
 use App\Http\Resources\OccurenceResource;
 use App\Models\Calendar\Occurence;
+use App\Models\People\User;
 use Carbon\Carbon;
-use Illuminate\Database\Eloquent\Builder;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Str;
@@ -61,32 +65,40 @@ class EventController
         $startDate = Carbon::parse(Str::beforeLast($start, '('));
         $endDate = Carbon::parse(Str::beforeLast($end, '('));
 
+        $user = $request->user();
+        abort_unless($user instanceof User, 401);
         $calendars = explode(',', $calendar);
         if (count($calendars) === 0) {
             return new JsonResource([]);
         }
-
-        $occurences = Occurence::with('event')
-            ->between($startDate, $endDate)
-            ->whereHas('service', function (Builder $query) use ($calendars) {
-                $ct = 0;
-                foreach ($calendars as $calendarReference) {
-                    $calendar = LocalEventCalendarFactory::get($calendarReference);
-                    if ($ct == 0) {
-                        $query->where(function (Builder $q) use ($calendar) {
-                            $q = $calendar->adjustQuery($q);
-                        });
-                    } else {
-                        $query->orWhere(function (Builder $q) use ($calendar) {
-                            $q = $calendar->adjustQuery($q);
-                        });
-                    }
-                    $ct++;
+        $context = app(CalendarAccessService::class)->forUser($user);
+        $eventQuery = app(CalendarEventQueryService::class);
+        $occurrences = [];
+        $seen = [];
+        foreach ($calendars as $calendarReference) {
+            $calendar = LocalEventCalendarFactory::get($calendarReference);
+            $query = $calendar->applyToCalendarQuery(new CalendarQuery(
+                start: CarbonImmutable::instance($startDate)->utc()->subSecond(),
+                end: CarbonImmutable::instance($endDate)->utc()->addSecond(),
+                sourceTypes: ['service'],
+            ));
+            foreach ($eventQuery->occurrences($query, $context) as $occurrence) {
+                $key = implode('|', [
+                    (string) $occurrence->service_id,
+                    $occurrence->start?->format('Y-m-d H:i:s') ?? '',
+                    $occurrence->end?->format('Y-m-d H:i:s') ?? '',
+                ]);
+                if (isset($seen[$key])) {
+                    continue;
                 }
-            })
-            ->orderBy('start')
-            ->get();
+                $seen[$key] = true;
+                $occurrences[] = $occurrence;
+            }
+        }
+        usort($occurrences, static function (Occurence $left, Occurence $right): int {
+            return [$left->start?->getTimestamp() ?? 0, $left->service_id] <=> [$right->start?->getTimestamp() ?? 0, $right->service_id];
+        });
 
-        return OccurenceResource::collection($occurences);
+        return OccurenceResource::collection(collect($occurrences));
     }
 }

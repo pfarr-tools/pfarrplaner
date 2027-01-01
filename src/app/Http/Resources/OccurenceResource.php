@@ -105,7 +105,7 @@ class OccurenceResource extends JsonResource
      */
     public function toArray(Request $request): array
     {
-        $eventDate = $this->event->date;
+        $eventDate = $this->event->getAttribute('original_date') ?? $this->event->date;
         $eventEnd = $this->event->end;
 
         return [

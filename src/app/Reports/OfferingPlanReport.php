@@ -30,12 +30,15 @@
 
 namespace App\Reports;
 
-use App\Models\Calendar\Occurence;
+use App\Calendar\Data\CalendarQuery;
+use App\Calendar\Services\CalendarAccessService;
+use App\Calendar\Services\CalendarEventQueryService;
 use App\Models\Location;
 use App\Models\Places\City;
+use App\Models\Service;
 use App\Services\FileNameService;
 use Carbon\Carbon;
-use Illuminate\Database\Eloquent\Builder;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -97,16 +100,37 @@ class OfferingPlanReport extends AbstractPDFDocumentReport
         /** @var array{cities: array<int, int>, locations?: array<int, int>|null, start: string, end: string, includeOfferingCounters?: bool, highlightEmpty?: bool} $data */
         $start = Carbon::parse($data['start'])->startOfDay();
         $end = Carbon::parse($data['end'])->endOfDay();
+        $cityIds = [];
+        foreach (is_array($data['cities']) ? $data['cities'] : [] as $cityId) {
+            if (is_int($cityId) || is_string($cityId)) {
+                $cityIds[] = $cityId;
+            }
+        }
+        $locationIds = [];
+        if (is_array($data['locations'] ?? null)) {
+            foreach ($data['locations'] as $locationId) {
+                if (is_int($locationId) || is_string($locationId)) {
+                    $locationIds[] = $locationId;
+                }
+            }
+        }
+        $query = new CalendarQuery(
+            start: CarbonImmutable::instance($start)->utc(),
+            end: CarbonImmutable::instance($end)->addSecond()->utc(),
+            sourceTypes: ['service'],
+            cityIds: $cityIds,
+            locationIds: $locationIds === [] ? null : $locationIds,
+        );
+        $context = app(CalendarAccessService::class)->forUser($this->authenticatedUser());
+        $data['occurences'] = app(CalendarEventQueryService::class)->occurrences(
+            $query,
+            $context,
+            serviceFilter: static fn (Service $service): bool => $service->event_class === 'service'
+                && $service->funerals->isEmpty(),
+        );
         $data['start'] = $start;
         $data['end'] = $end;
-        $data['occurences'] = Occurence::with('event')->whereHas('event', function (Builder $query) use ($data, $start, $end): void {
-            $query->servicesOnly()
-                ->inCitiesAndLocations($data['cities'], $data['locations'] ?? null)
-                ->whereDoesntHave('funerals')
-                ->between($start, $end)
-                ->ordered();
-        })->orderBy('start')->get();
-        $cities = City::whereIn('id', $data['cities'])->get();
+        $cities = City::whereIn('id', $cityIds)->get();
         $data['cities'] = $cities;
         /** @var string $cityNames */
         $cityNames = $cities->pluck('name')->join(' ');

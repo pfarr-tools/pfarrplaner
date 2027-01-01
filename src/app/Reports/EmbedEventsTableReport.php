@@ -37,11 +37,15 @@
 
 namespace App\Reports;
 
+use App\Calendar\Data\CalendarAccessContext;
+use App\Calendar\Data\CalendarQuery;
+use App\Calendar\Enums\CalendarEntryVisibility;
+use App\Calendar\Services\CalendarEventQueryService;
 use App\Models\Calendar\Occurence;
 use Carbon\Carbon;
+use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\Factory;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 use Inertia\Inertia;
@@ -119,8 +123,18 @@ class EmbedEventsTableReport extends AbstractEmbedReport
     public function embed(Request $request)
     {
 
-        $cityIds = $request->input('cities', [$request->input('city')]);
-        if (empty($cityIds)) {
+        $rawCityIds = $request->input('cities', [$request->input('city')]);
+        $cityIds = [];
+        if (is_array($rawCityIds)) {
+            foreach ($rawCityIds as $cityId) {
+                if (is_int($cityId) || is_string($cityId)) {
+                    $cityIds[] = $cityId;
+                }
+            }
+        } elseif (is_int($rawCityIds) || is_string($rawCityIds)) {
+            $cityIds[] = $rawCityIds;
+        }
+        if ($cityIds === []) {
             abort(404);
         }
 
@@ -129,14 +143,19 @@ class EmbedEventsTableReport extends AbstractEmbedReport
 
         $start = Carbon::now('Europe/Berlin')->startOfDay();
         $end = $start->copy()->addDays((int) $days)->endOfDay();
-
-        $events = Occurence::with('event')
-            ->between($start, $end)
-            ->whereHas('service', function (Builder $query) use ($cityIds): void {
-                $query->inCities($cityIds)->displayable();
-            })
-            ->orderBy('start')
-            ->get()
+        $query = new CalendarQuery(
+            start: CarbonImmutable::instance($start)->utc(),
+            end: CarbonImmutable::instance($end)->addSecond()->utc(),
+            sourceTypes: ['service'],
+            cityIds: $cityIds,
+            visibilities: [CalendarEntryVisibility::PUBLIC],
+        );
+        $events = app(CalendarEventQueryService::class)
+            ->occurrences(
+                $query,
+                CalendarAccessContext::guest(),
+                displayableAt: CarbonImmutable::instance($start),
+            )
             ->groupBy(static function (Occurence $item): string {
                 return $item->start->format('Ymd');
             });

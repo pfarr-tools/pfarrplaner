@@ -21,6 +21,7 @@ use App\Calendar\Services\CalendarAccessService;
 use App\Calendar\Services\CalendarPresentationService;
 use App\Calendar\Services\CalendarQueryService;
 use App\Models\Calendar\CalendarEntry;
+use App\Models\Location;
 use App\Models\People\User;
 use App\Models\Places\City;
 use App\Services\RoleService;
@@ -152,6 +153,96 @@ class CalendarQueryServiceFeatureTest extends TestCase
         $internal = $presentation->present($entry->fresh() ?? $entry, $access->forUser($this->userA));
         self::assertSame(['secret' => 'intern'], $internal['metadata'] ?? null);
         self::assertNotEmpty($internal['participants'] ?? []);
+    }
+
+    public function test_location_source_and_recurrence_master_filters_keep_access_rules(): void
+    {
+        $locationA = Location::factory()->createOne();
+        $locationB = Location::factory()->createOne();
+        $earlier = CarbonImmutable::parse('2025-01-05 10:00', 'Europe/Berlin')->utc();
+        $entry = $this->createEntry('Serie', CalendarEntryVisibility::PUBLIC, [$this->cityA->id]);
+        $entry->forceFill([
+            'source_id' => 'series-1',
+            'starts_at' => $earlier,
+            'ends_at' => $earlier->addHour(),
+            'metadata' => ['rrule' => 'FREQ=WEEKLY'],
+        ])->save();
+        $entry->locations()->sync([$locationA->id]);
+
+        $otherStart = CarbonImmutable::parse('2025-01-06 10:00', 'Europe/Berlin')->utc();
+        $other = $this->createEntry('Andere', CalendarEntryVisibility::PUBLIC, [$this->cityA->id]);
+        $other->forceFill([
+            'source_id' => 'series-2',
+            'starts_at' => $otherStart,
+            'ends_at' => $otherStart->addHour(),
+            'metadata' => ['rrule' => 'FREQ=WEEKLY'],
+        ])->save();
+        $other->locations()->sync([$locationB->id]);
+
+        $queryService = app(CalendarQueryService::class);
+        $range = CalendarQuery::forRange(
+            CarbonImmutable::parse('2026-01-01 00:00', 'Europe/Berlin'),
+            CarbonImmutable::parse('2026-12-31 23:59', 'Europe/Berlin'),
+        );
+        self::assertSame([], $queryService->query($range, CalendarAccessContext::guest())->pluck('title')->all());
+
+        $recurring = $queryService->query(
+            $range->withIncludeRecurring(),
+            CalendarAccessContext::guest(),
+        );
+        self::assertSame(['Serie', 'Andere'], $recurring->pluck('title')->all());
+
+        self::assertSame(
+            ['Serie'],
+            $queryService->query(
+                $range->withIncludeRecurring()->withLocationIds([$locationA->id]),
+                CalendarAccessContext::guest(),
+            )->pluck('title')->all(),
+        );
+        $bySource = new CalendarQuery(
+            start: $range->start,
+            end: $range->end,
+            sourceTypes: ['service'],
+            sourceIds: ['series-2'],
+            includeRecurring: true,
+        );
+        self::assertSame(['Andere'], $queryService->query($bySource, CalendarAccessContext::guest())->pluck('title')->all());
+    }
+
+    public function test_explicitly_viewable_absence_owners_are_authorized_without_widening_other_entries(): void
+    {
+        $absence = $this->createEntry('Abwesenheit', CalendarEntryVisibility::PRIVATE, [], null);
+        $absence->forceFill([
+            'source_type' => 'absence',
+            'metadata' => ['user_id' => $this->userB->id],
+        ])->save();
+        $absence->users()->attach($this->userB->id, ['role' => 'absent']);
+        $queryService = app(CalendarQueryService::class);
+        $access = app(CalendarAccessService::class);
+        $range = CalendarQuery::forRange(
+            CarbonImmutable::parse('2026-01-01 00:00', 'Europe/Berlin'),
+            CarbonImmutable::parse('2026-12-31 23:59', 'Europe/Berlin'),
+        );
+        $query = new CalendarQuery(
+            start: $range->start,
+            end: $range->end,
+            sourceTypes: ['absence'],
+            userIds: [$this->userB->id],
+        );
+
+        self::assertCount(0, $queryService->query($query, $access->forUser($this->userA)));
+        self::assertCount(1, $queryService->query(
+            $query,
+            $access->forUser($this->userA, [$this->userB->id]),
+        ));
+        self::assertNull($queryService->findByUid(
+            $absence->uuid,
+            $access->forUser($this->userA),
+        ));
+        self::assertNotNull($queryService->findByUid(
+            $absence->uuid,
+            $access->forUser($this->userA, [$this->userB->id]),
+        ));
     }
 
     /**

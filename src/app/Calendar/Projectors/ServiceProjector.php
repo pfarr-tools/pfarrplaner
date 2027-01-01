@@ -254,11 +254,14 @@ class ServiceProjector implements CalendarProjector
             'hidden' => (bool) $service->hidden,
             'event_class' => $service->event_class,
         ];
-        if ($seriesUuid !== null && is_string($service->rrule) && trim($service->rrule) !== '') {
+        if (! $isException && $seriesUuid !== null && is_string($service->rrule) && trim($service->rrule) !== '') {
             $rule = preg_replace('/^RRULE:/i', '', trim($service->rrule)) ?? trim($service->rrule);
             if ($exportHorizon !== null
                 && preg_match('/\b(COUNT|UNTIL)=/i', $rule) !== 1) {
-                $rule .= ';UNTIL='.$exportHorizon->format('Ymd\THis\Z');
+                $horizon = $allDay
+                    ? $exportHorizon->setTimezone('Europe/Berlin')->format('Ymd')
+                    : $exportHorizon->format('Ymd\THis\Z');
+                $rule .= ';UNTIL='.$horizon;
             }
             $metadata['rrule'] = $rule;
         }

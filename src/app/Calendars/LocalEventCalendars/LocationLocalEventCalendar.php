@@ -30,6 +30,7 @@
 
 namespace App\Calendars\LocalEventCalendars;
 
+use App\Calendar\Data\CalendarQuery;
 use App\Models\Location;
 use App\Models\Service;
 use Carbon\Carbon;
@@ -74,6 +75,14 @@ class LocationLocalEventCalendar extends AbstractLocalEventCalendar
     public function adjustQuery(Builder $query): Builder
     {
         return $query->where('location_id', $this->id);
+    }
+
+    /**
+     * Überträgt den Ortsfilter auf die zentrale Kalenderabfrage.
+     */
+    public function applyToCalendarQuery(CalendarQuery $query): CalendarQuery
+    {
+        return $query->withLocationIds([$this->id]);
     }
 
     /**

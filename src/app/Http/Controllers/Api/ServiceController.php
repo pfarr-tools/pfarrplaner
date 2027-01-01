@@ -42,6 +42,9 @@ use App\Actions\Service\ClaimPredicant;
 use App\Actions\Service\DeleteService as DeleteServiceAction;
 use App\Actions\Service\UpdateService as UpdateServiceAction;
 use App\Actions\Service\UpdateServiceData;
+use App\Calendar\Data\CalendarQuery;
+use App\Calendar\Services\CalendarAccessService;
+use App\Calendar\Services\CalendarEventQueryService;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\ServiceRequest;
 use App\Http\Resources\Calendar\CalendarServicesCollectionResource;
@@ -52,7 +55,7 @@ use App\Services\CalendarWebQueryService;
 use App\Services\LiturgyService;
 use App\Traits\HandlesAttachmentsTrait;
 use Carbon\Carbon;
-use Illuminate\Database\Eloquent\Builder;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -120,13 +123,20 @@ class ServiceController extends Controller
         abort_unless($user instanceof User, 401);
         $parsedDate = Carbon::parse((string) $date);
         $start = $parsedDate->copy()->firstOfMonth()->setTime(0, 0, 0);
-        $end = $start->copy()->addMonth()->subSecond();
-        $ids = $calendarQueries->authorizedServiceSourceIds($start, $start->copy()->addMonth(), $user);
-        $services = Service::inCities(explode(',', (string) $cities))
-            ->between($start, $end)
-            ->whereIn('id', $ids)
-            ->ordered()
-            ->get();
+        $cityIds = array_values(array_filter(
+            array_map('trim', explode(',', (string) $cities)),
+            static fn (string $cityId): bool => $cityId !== '',
+        ));
+        $services = app(CalendarEventQueryService::class)->services(
+            new CalendarQuery(
+                start: CarbonImmutable::instance($start)->utc(),
+                end: CarbonImmutable::instance($start)->addMonth()->utc(),
+                sourceTypes: ['service'],
+                cityIds: $cityIds,
+            ),
+            app(CalendarAccessService::class)->forUser($user),
+            filter: static fn (Service $service): bool => $service->event_class === 'service',
+        );
 
         return new CalendarServicesCollectionResource($services);
     }
@@ -136,16 +146,20 @@ class ServiceController extends Controller
      */
     public function byUser(User $user)
     {
-        $services = Service::select('services.*')
-            ->with('location', 'city', 'participants', 'funerals', 'baptisms', 'weddings')
-            ->whereHas(
-                'participants',
-                function (Builder $query) use ($user): void {
-                    $query->where('user_id', $user->id);
-                }
-            )->startingFrom(Carbon::now())
-            ->ordered()
-            ->get();
+        $actor = Auth::user();
+        abort_unless($actor instanceof User, 401);
+        $userId = $user->getKey();
+        abort_unless(is_int($userId) || is_string($userId), 404);
+        $services = app(CalendarEventQueryService::class)->services(
+            new CalendarQuery(
+                start: CarbonImmutable::now()->startOfDay()->utc(),
+                end: CarbonImmutable::parse('2999-12-31 23:59:59', 'UTC'),
+                sourceTypes: ['service'],
+                userIds: [$userId],
+            ),
+            app(CalendarAccessService::class)->forUser($actor),
+            filter: static fn (Service $service): bool => $service->event_class === 'service',
+        );
 
         foreach ($services as $service) {
             $liturgy = $service->date !== null

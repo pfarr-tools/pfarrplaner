@@ -543,6 +543,7 @@ class ServiceController extends Controller
      */
     public function ical(Request $request, Service $service, CalendarFeedService $feeds): Response
     {
+        Gate::authorize('view', $service);
         $response = $feeds->respond($request, $feeds->renderServices([$service]));
         $response->headers->set(
             'Content-Disposition',

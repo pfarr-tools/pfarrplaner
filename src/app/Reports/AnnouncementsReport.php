@@ -30,6 +30,11 @@
 
 namespace App\Reports;
 
+use App\Calendar\Data\CalendarAccessContext;
+use App\Calendar\Data\CalendarQuery;
+use App\Calendar\Enums\CalendarEntryVisibility;
+use App\Calendar\Services\CalendarAccessService;
+use App\Calendar\Services\CalendarEventQueryService;
 use App\Integrations\KonfiApp\KonfiAppIntegration;
 use App\Liturgy\ItemHelpers\PsalmItemHelper;
 use App\Liturgy\ItemHelpers\ReadingItemHelper;
@@ -42,10 +47,10 @@ use App\Services\FileNameService;
 use App\Services\NameService;
 use App\Services\QRService;
 use Carbon\Carbon;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -156,12 +161,20 @@ class AnnouncementsReport extends AbstractWordDocumentReport
         $data = $request->validate(['city' => 'required|int']);
         /** @var array{city: int} $data */
         $city = City::findOrFail((int) $data['city']);
-        $serviceList = Service::with(['location'])
-            ->regularForCity($city)
-            ->displayable()
-            ->startingFrom(Carbon::now()->subHours(8))
-            ->ordered()
-            ->get();
+        $serviceList = app(CalendarEventQueryService::class)->services(
+            new CalendarQuery(
+                start: CarbonImmutable::now()->subHours(8)->startOfDay()->utc(),
+                end: CarbonImmutable::parse('2999-12-31 23:59:59', 'UTC'),
+                sourceTypes: ['service'],
+                cityIds: [$city->id],
+                visibilities: [CalendarEntryVisibility::PUBLIC],
+            ),
+            CalendarAccessContext::guest(),
+            filter: static fn (Service $service): bool => $service->event_class === 'service'
+                && $service->funerals->isEmpty()
+                && $service->weddings->isEmpty(),
+            displayableAt: CarbonImmutable::now(),
+        );
 
         $services = [];
         foreach ($serviceList as $service) {
@@ -187,24 +200,33 @@ class AnnouncementsReport extends AbstractWordDocumentReport
         ]);
         /** @var array{city: int, service: int} $data */
         $city = City::findOrFail((int) $data['city']);
-        $service = Service::findOrFail((int) $data['service']);
+        $service = $this->resolveService((string) $data['service']);
 
         $date = $service->trueDate();
         abort_unless($date instanceof Carbon, 404);
 
-        $days = Service::select(DB::raw('DISTINCT DATE(date) AS day'))
-            ->endingAt($date->copy()->subDays(1))
-            ->regularForCity($city)
-            ->orderBy('day', 'desc')
-            ->limit(10)
-            ->get()
-            ->pluck('day');
+        $services = app(CalendarEventQueryService::class)->services(
+            new CalendarQuery(
+                start: CarbonImmutable::parse('1900-01-01 00:00:00', 'UTC'),
+                end: CarbonImmutable::instance($date)->subDay()->endOfDay()->addSecond()->utc(),
+                sourceTypes: ['service'],
+                cityIds: [$city->id],
+            ),
+            app(CalendarAccessService::class)->forUser($this->authenticatedUser()),
+            filter: static fn (Service $candidate): bool => $candidate->event_class === 'service'
+                && $candidate->funerals->isEmpty()
+                && $candidate->weddings->isEmpty(),
+        );
+
+        $days = $services->map(static fn (Service $candidate): string => (string) $candidate->date?->format('Y-m-d'))
+            ->filter(static fn (string $day): bool => $day !== '')
+            ->unique()
+            ->sortDesc()
+            ->take(10)
+            ->values();
 
         $lastServiceDays = [];
         foreach ($days as $day) {
-            if (! is_string($day)) {
-                continue;
-            }
             $lastServiceDays[] = ['id' => $day, 'name' => Carbon::parse($day)->isoFormat('dddd, DD. MMMM YYYY')];
         }
 
@@ -221,9 +243,17 @@ class AnnouncementsReport extends AbstractWordDocumentReport
             'day' => 'required|date',
         ]);
         /** @var array{city: int, day: string} $data */
-        $services = Service::whereDate('date', Carbon::parse($data['day']))
-            ->where('city_id', $data['city'])
-            ->get();
+        $day = Carbon::parse($data['day']);
+        $services = app(CalendarEventQueryService::class)->services(
+            new CalendarQuery(
+                start: CarbonImmutable::instance($day)->startOfDay()->utc(),
+                end: CarbonImmutable::instance($day)->endOfDay()->addSecond()->utc(),
+                sourceTypes: ['service'],
+                cityIds: [$data['city']],
+            ),
+            app(CalendarAccessService::class)->forUser($this->authenticatedUser()),
+            filter: static fn (Service $service): bool => $service->event_class === 'service',
+        );
 
         $amount = 0;
         foreach ($services as $service) {
@@ -245,11 +275,25 @@ class AnnouncementsReport extends AbstractWordDocumentReport
         if (! is_numeric($serviceId)) {
             abort(404);
         }
-        $service = Service::findOrFail((int) $serviceId);
-        $lastService = Service::where('offering_amount', '!=', '')
-            ->endingAt($service->dateTime)
-            ->orderedDesc()
-            ->first();
+        $service = $this->resolveService((string) $serviceId);
+        $lastService = app(CalendarEventQueryService::class)->services(
+            new CalendarQuery(
+                start: CarbonImmutable::parse('1900-01-01 00:00:00', 'UTC'),
+                end: CarbonImmutable::instance($service->dateTime)->endOfDay()->addSecond()->utc(),
+                sourceTypes: ['service'],
+            ),
+            app(CalendarAccessService::class)->forUser($this->authenticatedUser()),
+            filter: static function (Service $candidate): bool {
+                if ($candidate->event_class !== 'service') {
+                    return false;
+                }
+                $amount = $candidate->getAttribute('offering_amount');
+
+                return is_scalar($amount) && (string) $amount !== '';
+            },
+            descending: true,
+            limit: 1,
+        )->first();
         abort_unless($lastService instanceof Service, 404);
 
         return $this->renderReport([
@@ -269,7 +313,7 @@ class AnnouncementsReport extends AbstractWordDocumentReport
     public function renderReport($data)
     {
         /** @var array{service: int|null, city: int|null, lastService: string|null, offerings: string|int|float|null, excludeRegularWeekly?: bool|null} $data */
-        $service = Service::findOrFail((int) $data['service']);
+        $service = $this->resolveService((string) $data['service']);
         $city = City::findOrFail((int) $data['city']);
 
         // is this part of an org?
@@ -366,6 +410,27 @@ class AnnouncementsReport extends AbstractWordDocumentReport
                 $service->trueDate()
             )
         );
+    }
+
+    /**
+     * Lädt einen Gottesdienst über die gemeinsame autorisierte Kalenderschicht.
+     */
+    private function resolveService(string $serviceId): Service
+    {
+        $service = app(CalendarEventQueryService::class)->services(
+            new CalendarQuery(
+                start: CarbonImmutable::parse('1900-01-01 00:00:00', 'UTC'),
+                end: CarbonImmutable::parse('2999-12-31 23:59:59', 'UTC'),
+                sourceTypes: ['service'],
+                sourceIds: [$serviceId],
+            ),
+            app(CalendarAccessService::class)->forUser($this->authenticatedUser()),
+            filter: static fn (Service $candidate): bool => $candidate->event_class === 'service',
+            limit: 1,
+        )->first();
+        abort_unless($service instanceof Service, 404);
+
+        return $service;
     }
 
     /**

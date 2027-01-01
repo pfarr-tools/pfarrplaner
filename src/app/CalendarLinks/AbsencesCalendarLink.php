@@ -38,6 +38,7 @@
 namespace App\CalendarLinks;
 
 use App\Calendar\Data\CalendarQuery;
+use App\Calendar\Services\CalendarAccessService;
 use App\Models\Calendar\CalendarEntry;
 use App\Models\People\User;
 use App\Services\CalendarFeedService;
@@ -71,7 +72,7 @@ class AbsencesCalendarLink extends AbstractCalendarLink
      */
     public function setupRoute()
     {
-        return route('ical.link', ['key' => $this->getKey()]);
+        return route('ical.setup', ['key' => $this->getKey()]);
     }
 
     /**
@@ -97,8 +98,17 @@ class AbsencesCalendarLink extends AbstractCalendarLink
             end: CarbonImmutable::parse('2999-12-31 23:59:59', 'UTC'),
             sourceTypes: ['absence'],
         );
+        $viewableAbsenceUserIds = [];
+        foreach ($user->getViewableAbsenceUsers() as $viewableUser) {
+            $viewableId = $viewableUser->getKey();
+            if (is_int($viewableId) || is_string($viewableId)) {
+                $viewableAbsenceUserIds[] = $viewableId;
+            }
+        }
+        $context = app(CalendarAccessService::class)
+            ->forUser($user, $viewableAbsenceUserIds);
 
-        return app(CalendarFeedService::class)->query($user, $query);
+        return app(CalendarFeedService::class)->query($user, $query, $context);
     }
 
     /**

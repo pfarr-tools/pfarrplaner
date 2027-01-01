@@ -37,13 +37,18 @@
 
 namespace App\Reports;
 
+use App\Calendar\Data\CalendarAccessContext;
+use App\Calendar\Data\CalendarQuery;
+use App\Calendar\Enums\CalendarEntryVisibility;
+use App\Calendar\Services\CalendarEventQueryService;
 use App\Models\Calendar\Occurence;
 use App\Models\Location;
-use App\Models\Scopes\ServicesOnlyScope;
+use App\Models\Service;
 use App\Models\Tag;
+use App\Publications\AdScheduleService;
 use Carbon\Carbon;
+use Carbon\CarbonImmutable;
 use Illuminate\Contracts\View\View;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\URL;
@@ -93,6 +98,24 @@ class EmbedWebBuilderReport extends AbstractEmbedReport
         'template' => 'required|string',
         'adChannelCode' => 'nullable|string',
     ];
+
+    /**
+     * Normalisiert eine Liste von Kennungen auf skalare Integer- oder String-Werte.
+     *
+     * @param  array<array-key, mixed>  $values  Rohwerte aus der Anfrage.
+     * @return list<int|string> Bereinigte Kennungen.
+     */
+    private function idList(array $values): array
+    {
+        $ids = [];
+        foreach ($values as $value) {
+            if (is_int($value) || is_string($value)) {
+                $ids[] = $value;
+            }
+        }
+
+        return $ids;
+    }
 
     /**
      * @return list<array<string, mixed>> Verfügbare Layouts mit existierenden Templates.
@@ -212,67 +235,60 @@ class EmbedWebBuilderReport extends AbstractEmbedReport
         $data = $validator->validated();
         /** @var array{cities: array<int, int>, locations?: array<int, int>|null, tags?: array<int, int>|null, eventClass: string, maxDays?: int|null, limit?: int|null, template: string, adChannelCode?: string|null} $data */
         $data['maxDays'] ??= 730;
-
+        $locations = $this->idList(is_array($data['locations'] ?? null) ? $data['locations'] : []);
+        $tags = $this->idList(is_array($data['tags'] ?? null) ? $data['tags'] : []);
+        $cityIds = $this->idList(is_array($data['cities'] ?? null) ? $data['cities'] : []);
+        $data['locations'] = $locations;
+        $data['tags'] = $tags;
         $start = Carbon::now();
         $end = $start->copy()->addDays((int) $data['maxDays']);
         $randomId = uniqid();
-
-        $eventQuery = Occurence::with('event')
-            ->between($start, $end)
-            ->whereHas('service', function (Builder $query) use ($data) {
-                $query
-                    ->notHidden()
-                    ->inCities($data['cities']);
-                switch ($data['eventClass']) {
-                    case '*':
-                        $query->withoutGlobalScope(ServicesOnlyScope::class);
-                        break;
-                    case 'service':
-                        break;
-                    case 'event':
-                        $query
-                            ->withoutGlobalScope(ServicesOnlyScope::class)
-                            ->where('event_class', $data['eventClass']);
-                        break;
-                    case 'baptismalService':
-                        $query->where('baptism', true);
-                        break;
-                    case 'eucharist':
-                        $query->where('eucharist', true);
-                        break;
-                    case 'baptism':
-                        $query->whereHas('baptisms');
-                        break;
-                    case 'funeral':
-                        $query->whereHas('funerals');
-                        break;
-                    case 'wedding':
-                        $query->whereHas('weddings');
-                        break;
-                }
-
-                if (count($data['locations'] ??= []) > 0) {
-                    $query->whereHas('location', function (Builder $query) use ($data) {
-                        $query->whereIn('location_id', $data['locations']);
-                    });
-                }
-                if (count($data['tags'] ??= []) > 0) {
-                    $query->whereHas('tags', function (Builder $query) use ($data) {
-                        $query->whereIn('tags.id', $data['tags']);
-                    });
-                }
-            })->orderBy('start');
-
-        if (($data['limit'] ?? null) !== null) {
-            $eventQuery->limit($data['limit']);
-        }
+        $query = new CalendarQuery(
+            start: CarbonImmutable::instance($start)->utc(),
+            end: CarbonImmutable::instance($end)->utc()->addSecond(),
+            sourceTypes: ['service'],
+            cityIds: $cityIds,
+            tagIds: $tags === [] ? null : $tags,
+            visibilities: [CalendarEntryVisibility::PUBLIC],
+            locationIds: $locations === [] ? null : $locations,
+        );
+        $eventClass = $data['eventClass'];
+        $serviceFilter = static fn (Service $service): bool => match ($eventClass) {
+            '*' => true,
+            'service' => $service->event_class === 'service',
+            'event' => $service->event_class === 'event',
+            'baptismalService' => (bool) $service->baptism,
+            'eucharist' => (bool) $service->eucharist,
+            'baptism' => $service->baptisms->isNotEmpty(),
+            'funeral', 'funerals' => $service->funerals->isNotEmpty(),
+            'wedding' => $service->weddings->isNotEmpty(),
+            default => true,
+        };
         $adChannelCode = $data['adChannelCode'] ?? null;
-        if ($adChannelCode !== null && $adChannelCode !== '') {
-            $eventQuery->adRunningAt($adChannelCode, $start);
+        $occurrenceFilter = null;
+        if (is_string($adChannelCode) && $adChannelCode !== '') {
+            $reference = Carbon::instance($start);
+            $ads = app(AdScheduleService::class);
+            $occurrenceFilter = static function (Occurence $occurrence) use ($ads, $adChannelCode, $reference): bool {
+                if (! $occurrence->end instanceof Carbon || $occurrence->end->lt($reference)) {
+                    return false;
+                }
+
+                return $ads->hasRunningAt($occurrence, $adChannelCode, $reference);
+            };
         }
+        $limitValue = $data['limit'] ?? null;
+        $limit = is_numeric($limitValue) ? max(0, (int) $limitValue) : null;
+        $occurrences = app(CalendarEventQueryService::class)->occurrences(
+            $query,
+            CalendarAccessContext::guest(),
+            serviceFilter: $serviceFilter,
+            occurrenceFilter: $occurrenceFilter,
+            limit: $limit,
+        );
 
         $viewPath = ViewFacade::getFinder()->find('embed.webbuilder.'.$data['template']);
 
-        return ViewFacade::file($viewPath, ['options' => $data, 'occurences' => $eventQuery->get(), 'randomId' => $randomId]);
+        return ViewFacade::file($viewPath, ['options' => $data, 'occurences' => $occurrences, 'randomId' => $randomId]);
     }
 }

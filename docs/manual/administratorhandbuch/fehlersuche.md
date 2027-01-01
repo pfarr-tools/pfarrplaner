@@ -98,6 +98,14 @@ zuerst die Zugangsdaten und den vorgeschalteten Proxy:
   zugehörigen Release gebündelt; prüfen Sie, ob das aktuelle Image läuft. Bei
   sehr großen Kalendern oder langsamer Datenbank kann `OCTANE_MAX_EXECUTION_TIME`
   in `.env` erhöht und der Anwendungsdienst neu erstellt werden.
+- Für iCalendar-Abonnements unter `/ical/...` gelten dieselben Tokenregeln:
+  Ein widerrufenes Token im Tokenbereich sperrt den Feed sofort. Ein
+  wiederholter Abruf mit unverändertem Inhalt liefert mit `If-None-Match` den
+  ETag erneut und HTTP 304; ein geänderter Termin liefert einen neuen ETag.
+- Die reproduzierbare Kompatibilitätsmatrix für DAVx⁵, Thunderbird, Apple
+  Kalender, KDE/Akonadi, Evolution und Outlook CalDav Synchronizer sowie die
+  noch ausstehende manuelle Geräteabnahme stehen im technischen Handbuch unter
+  [Kalender-Client-Kompatibilität](https://handbuch.pfarrplaner.de/technikhandbuch/kalender-client-kompatibilitaet/).
 
 ### Debug- oder Entwicklerseiten sind erreichbar
 

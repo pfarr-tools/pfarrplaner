@@ -26,8 +26,10 @@ class CalendarAccessService implements CalendarAccessEvaluator
 {
     /**
      * Erzeugt den Zugriffskontext für einen Benutzer oder einen Gast.
+     *
+     * @param  list<int|string>  $viewableAbsenceUserIds  Explizit für Abwesenheitsleser freigegebene Konten.
      */
-    public function forUser(?User $user): CalendarAccessContext
+    public function forUser(?User $user, array $viewableAbsenceUserIds = []): CalendarAccessContext
     {
         if (! $user instanceof User) {
             return CalendarAccessContext::guest();
@@ -55,6 +57,7 @@ class CalendarAccessService implements CalendarAccessEvaluator
             userId: is_int($userId) || is_string($userId) ? (int) $userId : null,
             cityIds: array_values(array_unique($cityIds)),
             roles: $roles,
+            viewableAbsenceUserIds: array_values(array_unique($viewableAbsenceUserIds)),
         );
     }
 
@@ -73,6 +76,11 @@ class CalendarAccessService implements CalendarAccessEvaluator
         }
         $visibility = $entry->visibility;
         if ($visibility === CalendarEntryVisibility::PUBLIC) {
+            return true;
+        }
+        if ($entry->source_type === 'absence'
+            && $context->authenticated
+            && $this->canViewAbsenceOwner($entry, $context)) {
             return true;
         }
         if ($visibility === CalendarEntryVisibility::INTERNAL) {
@@ -96,5 +104,25 @@ class CalendarAccessService implements CalendarAccessEvaluator
         }
 
         return $entry->users()->whereKey($context->userId)->exists();
+    }
+
+    /**
+     * Prüft, ob das Eigentümerkonto einer Abwesenheit im Kontext freigegeben ist.
+     */
+    private function canViewAbsenceOwner(CalendarEntry $entry, CalendarAccessContext $context): bool
+    {
+        $metadata = $entry->metadata;
+        $ownerId = is_array($metadata) ? ($metadata['user_id'] ?? null) : null;
+        if (! is_int($ownerId) && ! is_string($ownerId)) {
+            return false;
+        }
+        $candidate = (string) $ownerId;
+        foreach ($context->viewableAbsenceUserIds as $allowedId) {
+            if ((string) $allowedId === $candidate) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

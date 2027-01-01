@@ -34,6 +34,21 @@ use RuntimeException;
 class CalendarProjectionService
 {
     /**
+     * Stellt sicher, dass die benötigten Quelltypen mindestens einmal projiziert sind.
+     *
+     * @param  list<string>|null  $sourceTypes  Zu prüfende Quellaliasse; ohne Angabe alle Standardquellen.
+     */
+    public function ensureProjected(?array $sourceTypes = null): void
+    {
+        $types = $sourceTypes ?? ['service', 'absence', 'baptism', 'funeral', 'wedding'];
+        foreach ($types as $sourceType) {
+            if (! CalendarEntry::query()->where('source_type', $sourceType)->exists()) {
+                $this->projectAll($sourceType);
+            }
+        }
+    }
+
+    /**
      * Projiziert alle registrierten Quellen oder nur einen Quelltyp.
      *
      * @param  string|null  $sourceType  Optionaler Quellalias.

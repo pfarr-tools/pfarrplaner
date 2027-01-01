@@ -41,9 +41,21 @@ class CalendarQueryService
     public function query(CalendarQuery $query, CalendarAccessContext $context): Collection
     {
         $builder = CalendarEntry::query()
-            ->with(['users', 'cities', 'locations', 'tags'])
-            ->where('starts_at', '<', $query->end)
-            ->where('ends_at', '>', $query->start);
+            ->with(['users', 'cities', 'locations', 'tags']);
+        if ($query->includeRecurring) {
+            $builder->where(function (Builder $timeQuery) use ($query): void {
+                $timeQuery->where(function (Builder $overlap) use ($query): void {
+                    $overlap->where('starts_at', '<', $query->end)
+                        ->where('ends_at', '>', $query->start);
+                })->orWhere(function (Builder $recurring) use ($query): void {
+                    $recurring->whereNotNull('metadata->rrule')
+                        ->where('starts_at', '<', $query->end);
+                });
+            });
+        } else {
+            $builder->where('starts_at', '<', $query->end)
+                ->where('ends_at', '>', $query->start);
+        }
 
         $this->applyAccess($builder, $context);
         $this->applyFilters($builder, $query);
@@ -114,6 +126,15 @@ class CalendarQueryService
                     );
                 });
             }
+            if ($context->authenticated && $context->viewableAbsenceUserIds !== []) {
+                $accessQuery->orWhere(function (Builder $absence) use ($context): void {
+                    $absence->where('source_type', 'absence')
+                        ->whereHas('users', static function (Builder $user) use ($context): void {
+                            $user->whereIn('users.id', $context->viewableAbsenceUserIds)
+                                ->where('calendar_entry_user.role', 'absent');
+                        });
+                });
+            }
         });
     }
 
@@ -147,9 +168,32 @@ class CalendarQueryService
             $builder->where('uuid', $query->uid);
         }
         if ($query->cityIds !== null) {
-            $builder->whereHas('cities', static function (Builder $city) use ($query): void {
-                $city->whereIn('cities.id', $query->cityIds);
-            });
+            $cityIds = $query->cityIds;
+            if ($cityIds === []) {
+                $builder->whereRaw('1 = 0');
+            } else {
+                $builder->whereHas('cities', static function (Builder $city) use ($cityIds): void {
+                    $city->whereIn('cities.id', $cityIds);
+                });
+            }
+        }
+        if ($query->locationIds !== null) {
+            $locationIds = $query->locationIds;
+            if ($locationIds === []) {
+                $builder->whereRaw('1 = 0');
+            } else {
+                $builder->whereHas('locations', static function (Builder $location) use ($locationIds): void {
+                    $location->whereIn('locations.id', $locationIds);
+                });
+            }
+        }
+        if ($query->sourceIds !== null) {
+            $sourceIds = array_map(static fn (int|string $id): string => (string) $id, $query->sourceIds);
+            if ($sourceIds === []) {
+                $builder->whereRaw('1 = 0');
+            } else {
+                $builder->whereIn('source_id', $sourceIds);
+            }
         }
         if ($query->organizationIds !== null) {
             $resolvedCityIds = Organization::query()

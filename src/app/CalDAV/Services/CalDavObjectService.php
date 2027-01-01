@@ -260,7 +260,8 @@ class CalDavObjectService
      */
     private function host(): string
     {
-        $url = url('/');
+        $configuredUrl = config('app.url');
+        $url = is_string($configuredUrl) && $configuredUrl !== '' ? $configuredUrl : url('/');
         $host = parse_url($url, PHP_URL_HOST);
 
         return is_string($host) && $host !== '' ? $host : 'pfarrplaner';

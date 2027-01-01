@@ -30,11 +30,16 @@
 
 namespace App\Reports;
 
+use App\Calendar\Data\CalendarAccessContext;
+use App\Calendar\Data\CalendarQuery;
+use App\Calendar\Enums\CalendarEntryVisibility;
+use App\Calendar\Services\CalendarEventQueryService;
 use App\Models\Announcements;
 use App\Models\Calendar\Occurence;
 use App\Models\Location;
+use App\Publications\AdScheduleService;
 use Carbon\Carbon;
-use Illuminate\Database\Eloquent\Builder;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\View;
 use Inertia\Inertia;
@@ -99,30 +104,64 @@ class NewsletterReport extends AbstractWordDocumentReport
 
         $start = Carbon::parse($data['start'])->setTime(0, 0, 0);
         $end = Carbon::parse($data['end'])->setTime(23, 59, 59);
-
-        $events = Occurence::with('event')
-            ->between($start, $end)
-            ->whereHas('service', function (Builder $query) use ($data, $start) {
-                $query->inCitiesAndLocations($data['cities'], $data['locations'] ?? null)
-                    ->displayable($start)
-                    ->notHidden();
-            })
-            ->orderBy('start')
-            ->get();
+        $cityIds = [];
+        foreach (is_array($data['cities']) ? $data['cities'] : [] as $cityId) {
+            if (is_int($cityId) || is_string($cityId)) {
+                $cityIds[] = $cityId;
+            }
+        }
+        $locationIds = [];
+        if (is_array($data['locations'] ?? null)) {
+            foreach ($data['locations'] as $locationId) {
+                if (is_int($locationId) || is_string($locationId)) {
+                    $locationIds[] = $locationId;
+                }
+            }
+        }
+        $locationFilter = $locationIds === [] ? null : $locationIds;
+        $startUtc = CarbonImmutable::instance($start)->utc();
+        $query = new CalendarQuery(
+            start: $startUtc,
+            end: CarbonImmutable::instance($end)->addSecond()->utc(),
+            sourceTypes: ['service'],
+            cityIds: $cityIds,
+            visibilities: [CalendarEntryVisibility::PUBLIC],
+            locationIds: $locationFilter,
+        );
+        $eventQuery = app(CalendarEventQueryService::class);
+        $displayableAt = CarbonImmutable::instance($start);
+        $events = $eventQuery->occurrences(
+            $query,
+            CalendarAccessContext::guest(),
+            displayableAt: $displayableAt,
+        );
         $groupedEvents = Announcements::expandMultiDayEvents($events)
-            ->groupBy(function (Occurence $item): string {
+            ->groupBy(static function (Occurence $item): string {
                 return $item->start->format('Y-m-d');
             });
 
-        $featuredEvents = Occurence::with('event')
-            ->adRunningAt('newsletter', $start)
-            ->whereHas('service', function (Builder $query) use ($data, $start) {
-                $query->inCitiesAndLocations($data['cities'], $data['locations'] ?? null)
-                    ->displayable($start)
-                    ->notHidden();
-            })
-            ->orderBy('start')
-            ->get();
+        $reference = Carbon::instance($start);
+        $ads = app(AdScheduleService::class);
+        $featuredQuery = new CalendarQuery(
+            start: $startUtc,
+            end: CarbonImmutable::instance($start)->addYear()->utc(),
+            sourceTypes: ['service'],
+            cityIds: $cityIds,
+            visibilities: [CalendarEntryVisibility::PUBLIC],
+            locationIds: $locationFilter,
+        );
+        $featuredEvents = $eventQuery->occurrences(
+            $featuredQuery,
+            CalendarAccessContext::guest(),
+            occurrenceFilter: static function (Occurence $occurrence) use ($ads, $reference): bool {
+                if (! $occurrence->end instanceof Carbon || $occurrence->end->lt($reference)) {
+                    return false;
+                }
+
+                return $ads->hasRunningAt($occurrence, 'newsletter', $reference);
+            },
+            displayableAt: $displayableAt,
+        );
 
         $html = View::make('reports.newsletter.html', [
             'events' => $groupedEvents,

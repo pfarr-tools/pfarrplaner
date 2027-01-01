@@ -31,6 +31,7 @@
 namespace App\Http\Controllers;
 
 use App\Calendar\Data\CalendarQuery;
+use App\Calendar\Services\CalendarAccessService;
 use App\CalendarLinks\AbstractCalendarLink;
 use App\CalendarLinks\CalendarLinks;
 use App\Http\Middleware\Support\LegacyApiTokenRotation;
@@ -161,7 +162,16 @@ class ICalController extends Controller
             end: CarbonImmutable::parse('2999-12-31 23:59:59', 'UTC'),
             sourceTypes: ['absence'],
         );
-        $entries = $feeds->query($tokenUser, $query);
+        $viewableAbsenceUserIds = [];
+        foreach ($tokenUser->getViewableAbsenceUsers() as $viewableUser) {
+            $viewableId = $viewableUser->getKey();
+            if (is_int($viewableId) || is_string($viewableId)) {
+                $viewableAbsenceUserIds[] = $viewableId;
+            }
+        }
+        $context = app(CalendarAccessService::class)
+            ->forUser($tokenUser, $viewableAbsenceUserIds);
+        $entries = $feeds->query($tokenUser, $query, $context);
 
         return $feeds->respond($request, $feeds->renderLegacy($entries, 'absence'));
     }

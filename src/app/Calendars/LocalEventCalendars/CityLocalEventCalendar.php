@@ -30,6 +30,7 @@
 
 namespace App\Calendars\LocalEventCalendars;
 
+use App\Calendar\Data\CalendarQuery;
 use App\Models\Places\City;
 use App\Models\Service;
 use Carbon\Carbon;
@@ -74,6 +75,14 @@ class CityLocalEventCalendar extends AbstractLocalEventCalendar
     public function adjustQuery(Builder $query): Builder
     {
         return $query->inCity($this->id);
+    }
+
+    /**
+     * Überträgt den Gemeindefilter auf die zentrale Kalenderabfrage.
+     */
+    public function applyToCalendarQuery(CalendarQuery $query): CalendarQuery
+    {
+        return $query->withCityIds([$this->id]);
     }
 
     /**

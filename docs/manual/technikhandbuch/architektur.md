@@ -240,12 +240,42 @@ ergänzt Cache-Control und Conditional-GET (`If-None-Match`/304).
 CalendarLinks). Die alten ICS-Blade-Templates wurden entfernt; bestehende
 Abonnements behalten ihre bisherigen UID-Schemata (`{id}@{host}` bzw.
 `{id}@absences.{host}`) über `ICalendarSerializer::serializeModelsWithUids`.
-Transportadapter für Web, CalDAV und Embeds setzen auf dieser Schicht und dem
-`CalendarQueryService` auf. Tests in
-`tests/Feature/CalendarSerializationFeatureTest.php` und
-`tests/Feature/LegacyCalendarFeedMigrationFeatureTest.php` prüfen
-Serialisierung, Escaping, Sonderzeichen, Ganztag, Status, Legacy-UIDs,
-ETag-Stabilität und Conditional GET.
+Zusatztermine einer Serie erhalten für Abonnements eine eigene, kollisionsfreie
+UID; Serienausnahmen übernehmen dieselbe Serien-UID mit `RECURRENCE-ID` und
+tragen selbst keine `RRULE`/`EXDATE`-Eigenschaften. Ganztägige Serien verwenden
+durchgehend `VALUE=DATE` für `EXDATE`, `RDATE`, `RECURRENCE-ID` und `UNTIL`.
+Zusätzliche Testfälle in `CalendarSerializationFeatureTest` und
+`CalendarClientCompatibilityFeatureTest` prüfen diese Regeln, Legacy-UIDs,
+ETag-Stabilität, Conditional GET, Token-Widerruf und die Transportkonsistenz.
+Die reproduzierbare Client-Matrix und die verbleibende manuelle Geräteabnahme
+stehen in [Kalender-Client-Kompatibilität](kalender-client-kompatibilitaet.md).
+
+### Einheitliche Ausgabeschicht für Embeds, Berichte und JSON
+
+`CalendarEventQueryService` bündelt die autorisierte Quellauswahl für alle
+weiteren Kalenderausgaben. Er projiziert die benötigten Quellen, fragt die
+zulässigen Einträge über `CalendarQueryService` und `CalendarAccessService` ab
+und lädt erst danach die fachlichen Modelle für die bestehenden Ausgabeformate.
+Serienvorkommen werden über `RecurrenceService` inklusive dauerhafter Ausnahmen
+und Ferienregeln aufgelöst; `CalendarQuery` unterstützt dafür neben Zeitraum,
+Gemeinden, Personen, Tags und Sichtbarkeit auch Orts-, Quell-ID- und
+Serien-Master-Filter. Öffentliche Embeds nutzen den Gastkontext und damit nur
+`PUBLIC`-Einträge; explizit für Abwesenheitsleser freigegebene Konten werden
+über `viewableAbsenceUserIds` im Zugriffskontext nur für die jeweilige
+Abwesenheitsquelle autorisiert.
+
+`EmbedController`, `EmbedWebBuilderReport`, `EmbedEventsTableReport`,
+`EmbedStreamingReport`, `EmbedRegistrationReport`, `BillBoardReport`,
+`Announcements`/`AnnouncementsReport`, `NewsletterReport`,
+`OfferingPlanReport`, `EventListReport` sowie `Api\EventController` lesen
+Termine und Abwesenheiten nicht mehr über eigene `Occurence`-, `Service`- oder
+`Absence`-Abfragepfade, sondern über diese gemeinsame Schicht. Die bisherigen
+Routen, Filter, Ausgabeformate und Berechtigungsgrenzen bleiben erhalten;
+ausgeblendete Termine werden in öffentlichen Embeds zuverlässig ausgeschlossen.
+Tests in `tests/Feature/CalendarEmbedMigrationFeatureTest.php` prüfen
+Serienvorkommen, Ausnahmen, ausgeblendete Termine, objektbezogene
+Abwesenheitsfreigaben, Newsletter-/Bekanntgaben-/Kirchzettelausgaben und die
+Abwesenheit direkter Abfragepfade in den umgestellten Klassen.
 
 ### Bestehende Quellen als Projectors
 
@@ -278,10 +308,10 @@ typisierten Personen-/Gemeinde-/Orts-/Tag-Zuordnungen für Beteiligung sowie
 `CalendarAccessEvaluator` wird von `CalendarAccessService` implementiert und
 von Query-/Darstellungsschicht nur noch über den Vertrag verwendet, sodass
 DAV-, Web-, Export- und Realtime-Adapter dieselbe Entscheidung nutzen können,
-ohne von Eloquent-Modellen interner Services abzuhängen. Die Übersetzung der
-bestehenden DAV-/Occurrence-Pfade auf diese Verträge erfolgt schrittweise mit
-#316/#321/#312; das Kalendermodul führt weiterhin keine konkurrierende
-führende Event-Tabelle ein.
+ohne von Eloquent-Modellen interner Services abzuhängen. Die bestehenden
+DAV-, ICS-, JSON-, Embed- und Berichtspfade sind auf diese Verträge und den
+`CalendarEventQueryService` umgestellt; das Kalendermodul führt weiterhin keine
+konkurrierende führende Event-Tabelle ein.
 
 ### Nativer CalDAV-Dienst
 
@@ -379,8 +409,10 @@ nutzt diesen Query-/Access-/Presentation-Stack direkt: Er akzeptiert
 `from`, `to` (maximal 366 Tage), optionale Typ-/Quell-/Gemeinde-/Personen-/Tag-
 Filter und `busy`, setzt den Zugriffskontext aus dem angemeldeten Benutzer und
 liefert ausschließlich die darstellbaren Einträge. Der Endpunkt ist durch
-`CalendarEntryApiFeatureTest` abgesichert und bildet die Grundlage für die
-schrittweise Umstellung bestehender Webkalender-Verbraucher.
+`CalendarEntryApiFeatureTest` abgesichert. Der JSON-Endpunkt
+`api.events.range` (`Api\EventController`) nutzt ebenfalls die zentrale
+Abfrage- und Vorkommensauflösung; die lokalen Kalenderfilter übertragen ihre
+Einschränkungen auf `CalendarQuery`.
 
 ### Kalenderrelevante Organisation und Zuständigkeiten
 

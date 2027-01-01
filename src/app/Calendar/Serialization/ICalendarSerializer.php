@@ -176,7 +176,9 @@ class ICalendarSerializer
         if ($data->isException && $data->recurrenceId !== null && $data->recurrenceId !== '') {
             $this->addRecurrenceId($calendar, $event, $data);
         }
-        $this->addRecurrenceRules($calendar, $event, $data);
+        if (! $data->isException) {
+            $this->addRecurrenceRules($calendar, $event, $data);
+        }
 
         if ($data->allDay) {
             $start = $data->startsAt->copy()->setTimezone($data->timezone)->format('Ymd');
@@ -202,6 +204,13 @@ class ICalendarSerializer
         if (is_string($rule) && trim($rule) !== '') {
             $normalized = preg_replace('/^RRULE:/i', '', trim($rule));
             if (is_string($normalized) && $normalized !== '') {
+                if ($data->allDay) {
+                    $normalized = (string) preg_replace_callback(
+                        '/UNTIL=(\d{8})(?:T\d{6}Z?)?/i',
+                        static fn (array $match): string => 'UNTIL='.$match[1],
+                        $normalized,
+                    );
+                }
                 $this->setProperty($event, 'RRULE', $normalized);
             }
         }
@@ -259,6 +268,18 @@ class ICalendarSerializer
      */
     private function formatRecurrenceValue(string $value, CalendarEntryData $data): ?array
     {
+        if ($data->allDay) {
+            if (preg_match('/^(\d{8})(?:T\d{6}Z?)?$/', $value, $matches) === 1) {
+                return ['value' => $matches[1], 'dateOnly' => true];
+            }
+            try {
+                $date = CarbonImmutable::parse($value, $data->timezone);
+
+                return ['value' => $date->format('Ymd'), 'dateOnly' => true];
+            } catch (\Throwable) {
+                return null;
+            }
+        }
         if (preg_match('/^\d{8}$/', $value) === 1) {
             return ['value' => $value, 'dateOnly' => true];
         }

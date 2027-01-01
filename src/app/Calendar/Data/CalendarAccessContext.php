@@ -24,6 +24,7 @@ final readonly class CalendarAccessContext
      * @param  int|null  $userId  Benutzerkennung des Akteurs.
      * @param  list<int|string>  $cityIds  Sichtbare/verwaltete Gemeinden.
      * @param  list<string>  $roles  Rollen des Akteurs.
+     * @param  list<int|string>  $viewableAbsenceUserIds  Explizit für Abwesenheitsleser freigegebene Konten.
      */
     public function __construct(
         public bool $authenticated = false,
@@ -31,6 +32,7 @@ final readonly class CalendarAccessContext
         public ?int $userId = null,
         public array $cityIds = [],
         public array $roles = [],
+        public array $viewableAbsenceUserIds = [],
     ) {}
 
     /**

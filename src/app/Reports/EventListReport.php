@@ -30,6 +30,10 @@
 
 namespace App\Reports;
 
+use App\Calendar\Data\CalendarAccessContext;
+use App\Calendar\Data\CalendarQuery;
+use App\Calendar\Enums\CalendarEntryVisibility;
+use App\Calendar\Services\CalendarEventQueryService;
 use App\Imports\EventCalendarImport;
 use App\Imports\OPEventsImport;
 use App\Models\Places\City;
@@ -37,6 +41,7 @@ use App\Models\Service;
 use App\Services\FileNameService;
 use App\Services\LiturgyService;
 use Carbon\Carbon;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -124,12 +129,20 @@ class EventListReport extends AbstractWordDocumentReport
         $end = Carbon::parse($endDate);
         $city = City::findOrFail((int) $cityId);
 
-        $services = Service::with(['location'])
-            ->regularForCity($city)
-            ->displayable()
-            ->between($start, $end)
-            ->ordered()
-            ->get();
+        $services = app(CalendarEventQueryService::class)->services(
+            new CalendarQuery(
+                start: CarbonImmutable::instance($start)->startOfDay()->utc(),
+                end: CarbonImmutable::instance($end)->endOfDay()->addSecond()->utc(),
+                sourceTypes: ['service'],
+                cityIds: [$city->id],
+                visibilities: [CalendarEntryVisibility::PUBLIC],
+            ),
+            CalendarAccessContext::guest(),
+            filter: static fn (Service $service): bool => $service->event_class === 'service'
+                && $service->funerals->isEmpty()
+                && $service->weddings->isEmpty(),
+            displayableAt: CarbonImmutable::now(),
+        );
 
         $events = [];
 

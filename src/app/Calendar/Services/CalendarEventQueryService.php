@@ -1,0 +1,414 @@
+<?php
+
+/*
+ * Pfarrplaner
+ *
+ * @package Pfarrplaner
+ * @author Christoph Fischer <chris@toph.de>
+ * @copyright (c) Christoph Fischer, https://christoph-fischer.org
+ * @license https://www.gnu.org/licenses/gpl-3.0.txt GPL 3.0 or later
+ * @link https://github.com/pfarr-tools/pfarrplaner
+ * @version git: $Id$
+ */
+
+namespace App\Calendar\Services;
+
+use App\Calendar\Data\CalendarAccessContext;
+use App\Calendar\Data\CalendarQuery;
+use App\Calendar\Data\RecurrenceOccurrence;
+use App\Models\Calendar\CalendarEntry;
+use App\Models\Calendar\Occurence;
+use App\Models\Leave\Absence;
+use App\Models\Places\City;
+use App\Models\Scopes\ServicesOnlyScope;
+use App\Models\Service;
+use Carbon\Carbon;
+use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
+use Closure;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
+
+/**
+ * Bereitet autorisierte Kalendereinträge für Embeds, Exporte und Berichte auf.
+ *
+ * Die Autorisierung und Filterung erfolgt ausschließlich über das Calendar
+ * Read Model und den CalendarQueryService. Erst danach werden die
+ * fachlichen Quellmodelle für die vorhandenen Ausgabeformate geladen und
+ * Serienvorkommen über den zentralen RecurrenceService aufgelöst.
+ */
+class CalendarEventQueryService
+{
+    /**
+     * Standardbeziehungen für die Ausgabe von Gottesdiensten und Terminen.
+     *
+     * @var list<string>
+     */
+    public const DEFAULT_SERVICE_RELATIONS = [
+        'city',
+        'location',
+        'participants',
+        'pastors',
+        'organists',
+        'sacristans',
+        'otherParticipants',
+        'liturgyBlocks',
+        'baptisms',
+        'funerals',
+        'weddings',
+        'tags',
+        'adConfigs',
+    ];
+
+    /**
+     * Standardbeziehungen für die Ausgabe von Abwesenheiten.
+     *
+     * @var list<string>
+     */
+    public const DEFAULT_ABSENCE_RELATIONS = [
+        'user',
+        'replacements.users',
+    ];
+
+    /**
+     * Injiziert Projektion, Read-Model-Abfrage und Serienexpansion.
+     */
+    public function __construct(
+        private readonly CalendarProjectionService $projection,
+        private readonly CalendarQueryService $queries,
+        private readonly RecurrenceService $recurrences,
+    ) {}
+
+    /**
+     * Liefert autorisierte Gottesdienste und Termine für eine Listenausgabe.
+     *
+     * @param  list<string>|null  $relations  Zusätzliche Eloquent-Beziehungen.
+     * @param  (Closure(Service): bool)|null  $filter  Optionaler Quellfilter nach der Autorisierung.
+     * @return EloquentCollection<int, Service>
+     */
+    public function services(
+        CalendarQuery $query,
+        CalendarAccessContext $context,
+        ?array $relations = null,
+        ?Closure $filter = null,
+        bool $descending = false,
+        ?int $limit = null,
+        ?CarbonInterface $displayableAt = null,
+    ): EloquentCollection {
+        $this->projection->ensureProjected(['service']);
+        $entries = $this->queries->query($this->expandCityFilter($query), $context);
+        $orderedEntries = $descending ? $entries->reverse()->values() : $entries;
+        $serviceIds = $this->serviceIds($orderedEntries);
+        if ($serviceIds === []) {
+            return new EloquentCollection;
+        }
+        $models = $this->loadServices($serviceIds, $relations, $displayableAt);
+        $result = [];
+        foreach ($orderedEntries as $entry) {
+            if ($entry->source_type !== 'service' || $entry->source_id === '') {
+                continue;
+            }
+            $key = (string) $entry->source_id;
+            $service = $models->get($key);
+            if (! $service instanceof Service || isset($result[$key])) {
+                continue;
+            }
+            if ($filter !== null && ! $filter($service)) {
+                continue;
+            }
+            if ($displayableAt !== null && ! $this->isDisplayable($service, $displayableAt)) {
+                continue;
+            }
+            $result[$key] = $service;
+            if ($limit !== null && count($result) >= $limit) {
+                break;
+            }
+        }
+
+        return new EloquentCollection(array_values($result));
+    }
+
+    /**
+     * Liefert autorisierte Serienvorkommen im angefragten Zeitraum.
+     *
+     * @param  list<string>|null  $relations  Zusätzliche Eloquent-Beziehungen.
+     * @param  (Closure(Service): bool)|null  $serviceFilter  Optionaler Quellfilter vor der Expansion.
+     * @param  (Closure(Occurence): bool)|null  $occurrenceFilter  Optionaler Filter je Vorkommen.
+     * @return EloquentCollection<int, Occurence>
+     */
+    public function occurrences(
+        CalendarQuery $query,
+        CalendarAccessContext $context,
+        ?array $relations = null,
+        ?Closure $serviceFilter = null,
+        ?Closure $occurrenceFilter = null,
+        ?CarbonInterface $displayableAt = null,
+        bool $descending = false,
+        ?int $limit = null,
+    ): EloquentCollection {
+        $this->projection->ensureProjected(['service']);
+        $entries = $this->queries->query(
+            $this->expandCityFilter($query)->withIncludeRecurring(true),
+            $context,
+        );
+        $serviceIds = $this->serviceIds($entries);
+        if ($serviceIds === []) {
+            return new EloquentCollection;
+        }
+        $models = $this->loadServices($serviceIds, $relations, $displayableAt);
+        $maximum = $this->maxOccurrences();
+        $rows = [];
+        foreach ($models as $service) {
+            if ($serviceFilter !== null && ! $serviceFilter($service)) {
+                continue;
+            }
+            if ($displayableAt !== null && ! $this->isDisplayable($service, $displayableAt)) {
+                continue;
+            }
+            $expansion = $this->recurrences->expand($service, $query->start, $query->end, $maximum);
+            foreach ($expansion->occurrences as $occurrence) {
+                $item = $this->buildOccurrence($service, $occurrence);
+                if ($occurrenceFilter !== null && ! $occurrenceFilter($item)) {
+                    continue;
+                }
+                $start = $occurrence->startsAt->getTimestamp();
+                $serviceId = $service->getKey();
+                $sortServiceId = is_int($serviceId) || is_string($serviceId)
+                    ? (string) $serviceId
+                    : '';
+                $rows[] = [$start, $sortServiceId, $occurrence->recurrenceId, $item];
+            }
+        }
+        usort($rows, static function (array $left, array $right): int {
+            /** @var array{0: int, 1: string, 2: string, 3: Occurence} $left */
+            /** @var array{0: int, 1: string, 2: string, 3: Occurence} $right */
+            return [$left[0], $left[1], $left[2]] <=> [$right[0], $right[1], $right[2]];
+        });
+        if ($descending) {
+            $rows = array_reverse($rows);
+        }
+        if ($limit !== null) {
+            $rows = array_slice($rows, 0, max(0, $limit));
+        }
+        $items = [];
+        foreach ($rows as $row) {
+            $items[] = $row[3];
+        }
+
+        return new EloquentCollection($items);
+    }
+
+    /**
+     * Liefert autorisierte Abwesenheiten im angefragten Zeitraum.
+     *
+     * @param  list<string>|null  $relations  Zusätzliche Eloquent-Beziehungen.
+     * @return EloquentCollection<int, Absence>
+     */
+    public function absences(
+        CalendarQuery $query,
+        CalendarAccessContext $context,
+        ?array $relations = null,
+    ): EloquentCollection {
+        $this->projection->ensureProjected(['absence']);
+        $entries = $this->queries->query($this->expandCityFilter($query), $context);
+        $orderedEntries = $entries;
+        $ids = [];
+        foreach ($orderedEntries as $entry) {
+            if ($entry->source_type === 'absence' && $entry->source_id !== '' && ! isset($ids[(string) $entry->source_id])) {
+                $ids[(string) $entry->source_id] = true;
+            }
+        }
+        if ($ids === []) {
+            return new EloquentCollection;
+        }
+        $relations = array_values(array_unique(array_merge(
+            self::DEFAULT_ABSENCE_RELATIONS,
+            $relations ?? [],
+        )));
+        $models = Absence::query()
+            ->with($relations)
+            ->whereIn('id', array_keys($ids))
+            ->get()
+            ->keyBy(static function (Absence $absence): string {
+                $id = $absence->getKey();
+
+                return is_int($id) || is_string($id) ? (string) $id : '';
+            });
+        $result = [];
+        foreach ($orderedEntries as $entry) {
+            if ($entry->source_type !== 'absence' || $entry->source_id === '') {
+                continue;
+            }
+            $key = (string) $entry->source_id;
+            $absence = $models->get($key);
+            if ($absence instanceof Absence && ! isset($result[$key])) {
+                $result[$key] = $absence;
+            }
+        }
+
+        return new EloquentCollection(array_values($result));
+    }
+
+    /**
+     * Erweitert Organisationsgemeinden auf ihre zugeordneten Tochtergemeinden.
+     */
+    private function expandCityFilter(CalendarQuery $query): CalendarQuery
+    {
+        if ($query->cityIds === null || $query->cityIds === []) {
+            return $query;
+        }
+        $organizationIds = City::query()
+            ->whereIn('id', $query->cityIds)
+            ->where('is_org', true)
+            ->pluck('id')
+            ->all();
+        if ($organizationIds === []) {
+            return $query;
+        }
+        $childIds = City::query()
+            ->whereIn('parent_id', $organizationIds)
+            ->pluck('id')
+            ->all();
+        if ($childIds === []) {
+            return $query;
+        }
+        $expanded = [];
+        foreach (array_merge($query->cityIds, $childIds) as $cityId) {
+            if (is_int($cityId) || is_string($cityId)) {
+                $expanded[(string) $cityId] = $cityId;
+            }
+        }
+
+        return $query->withCityIds(array_values($expanded));
+    }
+
+    /**
+     * Ermittelt eindeutige Gottesdienst-Quellkennungen in der Reihenfolge der Einträge.
+     *
+     * @param  iterable<CalendarEntry>  $entries  Autorisierte Kalendereinträge.
+     * @return list<string>
+     */
+    private function serviceIds(iterable $entries): array
+    {
+        $ids = [];
+        foreach ($entries as $entry) {
+            if ($entry->source_type === 'service' && $entry->source_id !== '') {
+                $ids[$entry->source_id] = true;
+            }
+        }
+
+        return array_keys($ids);
+    }
+
+    /**
+     * Lädt die autorisierten Gottesdienste mit Ausgabe- und Filterbeziehungen.
+     *
+     * @param  list<string>  $serviceIds  Autorisierte Quellkennungen.
+     * @param  list<string>|null  $relations  Zusätzliche Eloquent-Beziehungen.
+     * @return EloquentCollection<string, Service>
+     */
+    private function loadServices(
+        array $serviceIds,
+        ?array $relations,
+        ?CarbonInterface $displayableAt,
+    ): EloquentCollection {
+        $loaded = array_values(array_unique(array_merge(
+            self::DEFAULT_SERVICE_RELATIONS,
+            $relations ?? [],
+        )));
+        if ($displayableAt !== null) {
+            $loaded[] = 'funerals';
+            $loaded = array_values(array_unique($loaded));
+        }
+        /** @var EloquentCollection<string, Service> $models */
+        $models = Service::query()
+            ->withoutGlobalScope(ServicesOnlyScope::class)
+            ->with($loaded)
+            ->whereIn('id', $serviceIds)
+            ->get()
+            ->keyBy(static function (Service $service): string {
+                $id = $service->getKey();
+
+                return is_int($id) || is_string($id) ? (string) $id : '';
+            });
+
+        return $models;
+    }
+
+    /**
+     * Prüft die historische Sichtbarkeitsregel für öffentliche Ausgaben.
+     */
+    private function isDisplayable(Service $service, CarbonInterface $date): bool
+    {
+        if ((bool) $service->hidden) {
+            return false;
+        }
+        if (! $service->relationLoaded('funerals')) {
+            $service->load('funerals');
+        }
+        $referenceDay = CarbonImmutable::instance($date)->toDateString();
+        foreach ($service->funerals as $funeral) {
+            $announcement = $funeral->announcement;
+            if ($announcement === null) {
+                return false;
+            }
+            if (CarbonImmutable::instance($announcement)->toDateString() > $referenceDay) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * Erzeugt ein legacy-kompatibles Vorkommen mit Quellgottesdienst und Ausnahmen.
+     */
+    private function buildOccurrence(Service $service, RecurrenceOccurrence $occurrence): Occurence
+    {
+        $start = Carbon::instance($occurrence->startsAt)->utc();
+        $end = Carbon::instance($occurrence->endsAt)->utc();
+        $event = clone $service;
+        $event->setAttribute('original_date', $service->getAttribute('date'));
+        $event->setAttribute('date', $start->copy());
+        if (! $occurrence->allDay) {
+            $event->setAttribute('time', $start->copy()->setTimezone('Europe/Berlin')->format('H:i'));
+        }
+        $this->applyOverrides($event, $occurrence->overrides);
+        $item = new Occurence([
+            'service_id' => $service->getKey(),
+            'start' => $start,
+            'end' => $end,
+        ]);
+        $item->setRelation('event', $event);
+        $item->setRelation('service', $event);
+
+        return $item;
+    }
+
+    /**
+     * Übernimmt individuelle Serienüberschreibungen in den Ausgabeklon.
+     *
+     * @param  array<string, mixed>  $overrides  Überschriebene Eigenschaften.
+     */
+    private function applyOverrides(Service $event, array $overrides): void
+    {
+        if (isset($overrides['title']) && is_scalar($overrides['title'])) {
+            $event->setAttribute('title', (string) $overrides['title']);
+        }
+        if (isset($overrides['description']) && is_scalar($overrides['description'])) {
+            $event->setAttribute('description', (string) $overrides['description']);
+        }
+        if (isset($overrides['location']) && is_scalar($overrides['location'])) {
+            $event->setAttribute('special_location', (string) $overrides['location']);
+        }
+    }
+
+    /**
+     * Liest das sichere Vorkommenslimit aus der Kalenderkonfiguration.
+     */
+    private function maxOccurrences(): int
+    {
+        $value = config('calendar.recurrence_max_occurrences', 5000);
+
+        return is_numeric($value) ? max(1, (int) $value) : 5000;
+    }
+}

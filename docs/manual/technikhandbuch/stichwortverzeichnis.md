@@ -54,6 +54,11 @@ Dieses Stichwortverzeichnis bündelt technische Begriffe, damit Architektur, Bet
 
 - **JSON**: [API-Endpunkte](api-endpunkte.md)
 
+## K
+
+- **Kalender-Client-Kompatibilität**: [Kalender-Client-Kompatibilität](kalender-client-kompatibilitaet.md)
+- **Kalenderfeed**: [Kalender-Client-Kompatibilität](kalender-client-kompatibilitaet.md), [API-Endpunkte](api-endpunkte.md)
+
 ## L
 
 - **Laravel**: [Überblick](ueberblick.md), [Architektur und Domänen](architektur.md)

@@ -37,10 +37,15 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Leave\Absence;
+use App\Calendar\Data\CalendarAccessContext;
+use App\Calendar\Data\CalendarQuery;
+use App\Calendar\Enums\CalendarEntryVisibility;
+use App\Calendar\Services\CalendarAccessService;
+use App\Calendar\Services\CalendarEventQueryService;
 use App\Models\People\User;
 use App\Models\Service;
 use Carbon\Carbon;
+use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Request;
@@ -69,17 +74,26 @@ class EmbedController extends Controller
      * @param  int  $limit  Limit (optional)
      * @return Application|Factory|View
      */
-    public function embedByLocations(Request $request, $ids, $limit = 10)
+    public function embedByLocations(Request $request, CalendarEventQueryService $events, $ids, $limit = 10)
     {
         $idList = explode(',', $ids);
         $title = $request->has('title') ? $request->input('title') : '';
-        $services = Service::with('location')
-            ->startingFrom(Carbon::now()->setTime(0, 0, 0))
-            ->whereIn('location_id', $idList)
-            ->where('hidden', '!=', 1)
-            ->ordered()
-            ->limit($limit)
-            ->get();
+        $start = CarbonImmutable::now('Europe/Berlin')->startOfDay()->utc();
+        $query = new CalendarQuery(
+            start: $start,
+            end: CarbonImmutable::parse('2999-12-31 23:59:59', 'UTC'),
+            sourceTypes: ['service'],
+            locationIds: $idList,
+            visibilities: [CalendarEntryVisibility::PUBLIC],
+        );
+        $services = $events->services(
+            $query,
+            CalendarAccessContext::guest(),
+            ['location', 'city', 'participants', 'pastors', 'organists', 'sacristans'],
+            static fn (Service $service): bool => $service->event_class === 'service',
+            false,
+            (int) $limit,
+        );
 
         return view('embed.services.table', [
             'services' => $services,
@@ -97,21 +111,28 @@ class EmbedController extends Controller
      * @param  int  $limit  Limit (optional)
      * @return Application|Factory|View
      */
-    public function embedByCities(Request $request, $ids, $limit = 10)
+    public function embedByCities(Request $request, CalendarEventQueryService $events, $ids, $limit = 10)
     {
         $idList = explode(',', $ids);
         $title = $request->has('title') ? $request->input('title') : '';
         $withStreaming = $request->input('withStreaming', false);
-        $services = Service::with(['location', 'participants'])
-            ->where('event_class', 'service')
-            ->inCities($idList)
-            ->notHidden()
-            ->startingFrom(Carbon::now()->setTime(0, 0, 0))
-            ->doesntHave('funerals')
-            ->doesntHave('weddings')
-            ->ordered()
-            ->limit($limit)
-            ->get();
+        $query = new CalendarQuery(
+            start: CarbonImmutable::now('Europe/Berlin')->startOfDay()->utc(),
+            end: CarbonImmutable::parse('2999-12-31 23:59:59', 'UTC'),
+            sourceTypes: ['service'],
+            cityIds: $idList,
+            visibilities: [CalendarEntryVisibility::PUBLIC],
+        );
+        $services = $events->services(
+            $query,
+            CalendarAccessContext::guest(),
+            ['location', 'city', 'participants', 'pastors', 'organists', 'sacristans'],
+            static fn (Service $service): bool => $service->event_class === 'service'
+                && $service->funerals->isEmpty()
+                && $service->weddings->isEmpty(),
+            false,
+            (int) $limit,
+        );
 
         $id = uniqid();
 
@@ -132,18 +153,25 @@ class EmbedController extends Controller
      * @param  int  $limit  Limit (optional)
      * @return Response
      */
-    public function embedCCByCities(Request $request, $ids, $limit = 5)
+    public function embedCCByCities(Request $request, CalendarEventQueryService $events, $ids, $limit = 5)
     {
         $idList = explode(',', $ids);
         $title = $request->has('title') ? $request->input('title') : '';
-        $services = Service::with('location', 'baptisms')
-            ->notHidden()
-            ->startingFrom(Carbon::now('Europe/Berlin')->setTime(0, 0, 0))
-            ->where('cc', true)
-            ->inCities($idList)
-            ->ordered()
-            ->limit($limit)
-            ->get();
+        $query = new CalendarQuery(
+            start: CarbonImmutable::now('Europe/Berlin')->startOfDay()->utc(),
+            end: CarbonImmutable::parse('2999-12-31 23:59:59', 'UTC'),
+            sourceTypes: ['service'],
+            cityIds: $idList,
+            visibilities: [CalendarEntryVisibility::PUBLIC],
+        );
+        $services = $events->services(
+            $query,
+            CalendarAccessContext::guest(),
+            ['location', 'city', 'participants'],
+            static fn (Service $service): bool => $service->event_class === 'service' && (bool) $service->cc,
+            false,
+            (int) $limit,
+        );
 
         return response()
             ->view('embed.services.ccTable', ['services' => $services, 'ids' => $idList, 'title' => $title]);
@@ -156,15 +184,21 @@ class EmbedController extends Controller
      * @param  User  $user  User whose absences and replacements are shown.
      * @return Response
      */
-    public function embedUserVacations(Request $request, User $user)
+    public function embedUserVacations(Request $request, CalendarEventQueryService $events, User $user)
     {
         $actor = $request->user();
         abort_unless($actor instanceof User, 401);
         abort_unless($actor->can('editAbsences', $user), 403);
         $start = Carbon::now();
         $end = (clone $start)->addWeek();
-        // $vacations = Vacations::getByPeriodAndUser($start, $end, $user);
-        $vacations = Absence::with('replacements')->byUserAndPeriod($user, $start, $end)->get();
+        $query = new CalendarQuery(
+            start: CarbonImmutable::instance($start)->startOfDay()->utc(),
+            end: CarbonImmutable::instance($end)->endOfDay()->addSecond()->utc(),
+            sourceTypes: ['absence'],
+            userIds: [$user->id],
+        );
+        $context = app(CalendarAccessService::class)->forUser($actor, [$user->id]);
+        $vacations = $events->absences($query, $context, ['replacements.users']);
 
         return response()
             ->view('embed.user.vacations', compact('user', 'vacations'));
@@ -174,23 +208,36 @@ class EmbedController extends Controller
      * Return a table of baptismal services for specific cities.
      *
      * @param  Request  $request  Request
-     * @param  User  $user  Authenticated user.
+     * @param  CalendarEventQueryService  $events  Zentrale Kalenderabfrage.
      * @param  string  $ids  comma-separated city ids
      * @param  int  $limit
      * @param  int  $maxBaptisms
      * @return Application|Factory|View
      */
-    public function embedByBaptismalServices(Request $request, User $user, $ids, $limit = 10, $maxBaptisms = 0)
-    {
+    public function embedByBaptismalServices(
+        Request $request,
+        CalendarEventQueryService $events,
+        $ids,
+        $limit = 10,
+        $maxBaptisms = 0,
+    ) {
         $idList = explode(',', $ids);
         $title = $request->has('title') ? $request->input('title') : '';
-        $services = Service::with('location', 'baptisms')
-            ->startingFrom(Carbon::now('Europe/Berlin')->setTime(0, 0, 0))
-            ->where('baptism', true)
-            ->inCities($idList)
-            ->ordered()
-            ->limit($limit)
-            ->get();
+        $query = new CalendarQuery(
+            start: CarbonImmutable::now('Europe/Berlin')->startOfDay()->utc(),
+            end: CarbonImmutable::parse('2999-12-31 23:59:59', 'UTC'),
+            sourceTypes: ['service'],
+            cityIds: $idList,
+            visibilities: [CalendarEntryVisibility::PUBLIC],
+        );
+        $services = $events->services(
+            $query,
+            CalendarAccessContext::guest(),
+            ['location', 'city', 'participants', 'baptisms'],
+            static fn (Service $service): bool => $service->event_class === 'service' && (bool) $service->baptism,
+            false,
+            (int) $limit,
+        );
 
         return view('embed.services.baptismalServices', [
             'services' => $services,

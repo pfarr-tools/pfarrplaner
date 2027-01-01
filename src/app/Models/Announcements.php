@@ -30,6 +30,10 @@
 
 namespace App\Models;
 
+use App\Calendar\Data\CalendarAccessContext;
+use App\Calendar\Data\CalendarQuery;
+use App\Calendar\Enums\CalendarEntryVisibility;
+use App\Calendar\Services\CalendarEventQueryService;
 use App\Liturgy\ItemHelpers\PsalmItemHelper;
 use App\Liturgy\ItemHelpers\SongItemHelper;
 use App\Models\Calendar\Occurence;
@@ -39,9 +43,10 @@ use App\Models\Places\City;
 use App\Models\Rites\Baptism;
 use App\Models\Rites\Funeral;
 use App\Models\Rites\Wedding;
-use App\Models\Scopes\ServicesOnlyScope;
+use App\Publications\AdScheduleService;
 use App\Services\NameService;
 use Carbon\Carbon;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Collection;
@@ -118,35 +123,68 @@ class Announcements
             59
         );
 
-        $events = Occurence::with('event')
-            ->between($serviceDate->copy()->addHours(2), $nextWeek)
-            ->whereHas('service', function (Builder $query) use ($service, $cities, $excludeRegularWeekly) {
-                $query->withoutGlobalScope(ServicesOnlyScope::class);
-                $query->where('id', '!=', $service->id);
-                $query->inCities($cities)->displayable($service->date);
-                if ($excludeRegularWeekly ?? false) {
-                    // do not include events that are (1) not services and (2) repeat every week
-                    $query->where(function (Builder $q2) {
-                        $q2->where('event_class', 'service')
-                            ->orWhere('rrule', 'not like', '%FREQ=WEEKLY;INTERVAL=1%');
-                    });
+        $cityIds = [];
+        foreach ($cities as $cityItem) {
+            $cityId = $cityItem->getKey();
+            if (is_int($cityId) || is_string($cityId)) {
+                $cityIds[] = $cityId;
+            }
+        }
+        $eventQuery = app(CalendarEventQueryService::class);
+        $serviceKey = $service->getKey();
+        $serviceId = is_int($serviceKey) || is_string($serviceKey) ? (string) $serviceKey : null;
+        $events = $eventQuery->occurrences(
+            new CalendarQuery(
+                start: CarbonImmutable::instance($serviceDate->copy()->addHours(2))->utc()->subSecond(),
+                end: CarbonImmutable::instance($nextWeek)->utc()->addSecond(),
+                sourceTypes: ['service'],
+                cityIds: $cityIds,
+                visibilities: [CalendarEntryVisibility::PUBLIC],
+            ),
+            CalendarAccessContext::guest(),
+            serviceFilter: function (Service $candidate) use ($serviceId, $excludeRegularWeekly): bool {
+                $candidateKey = $candidate->getKey();
+                if ($serviceId !== null
+                    && (is_int($candidateKey) || is_string($candidateKey))
+                    && (string) $candidateKey === $serviceId) {
+                    return false;
                 }
-            })
-            ->orderBy('start')
-            ->get();
+                if ((bool) $excludeRegularWeekly && $candidate->event_class !== 'service') {
+                    $rule = is_string($candidate->rrule) ? $candidate->rrule : '';
+
+                    return $rule !== '' && ! str_contains($rule, 'FREQ=WEEKLY;INTERVAL=1');
+                }
+
+                return true;
+            },
+            displayableAt: CarbonImmutable::instance($serviceDate),
+        );
 
         // expand multi-full-day events to each of the days
         $this->events = static::expandMultiDayEvents($events)->groupBy(function (Occurence $event) {
             return $event->start->setTimezone('Europe/Berlin')->isoFormat($this->eventListKeyFormat);
         });
 
-        $this->featuredEvents = Occurence::with('event')
-            ->whereHas('service', function (Builder $query) use ($service, $cities) {
-                $query->inCities($cities)->displayable($service->date);
-            })
-            ->adRunningAt('bekanntgaben', $serviceDate)
-            ->orderBy('start')
-            ->get();
+        $ads = app(AdScheduleService::class);
+        $reference = Carbon::instance($serviceDate);
+        $this->featuredEvents = $eventQuery->occurrences(
+            new CalendarQuery(
+                start: CarbonImmutable::instance($serviceDate->copy()->subDays(31))->utc(),
+                end: CarbonImmutable::instance($serviceDate->copy()->addYear())->utc(),
+                sourceTypes: ['service'],
+                cityIds: $cityIds,
+                visibilities: [CalendarEntryVisibility::PUBLIC],
+            ),
+            CalendarAccessContext::guest(),
+            occurrenceFilter: static function (Occurence $occurrence) use ($ads, $reference): bool {
+                if (! $occurrence->end instanceof Carbon || $occurrence->end->lt($reference)) {
+                    return false;
+                }
+
+                return $ads->hasRunningAt($occurrence, 'bekanntgaben', $reference);
+            },
+            displayableAt: CarbonImmutable::instance($serviceDate),
+        );
 
         $this->funerals = Funeral::where('announcement', $serviceDate->format('Y-m-d'))
             ->whereHas(

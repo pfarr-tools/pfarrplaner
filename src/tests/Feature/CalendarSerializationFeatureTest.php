@@ -131,6 +131,48 @@ class CalendarSerializationFeatureTest extends TestCase
         self::assertSame('20260614T080000Z', $this->value($exceptionEvent, 'RECURRENCE-ID'));
     }
 
+    public function test_all_day_series_uses_date_values_and_exceptions_omit_rrule(): void
+    {
+        $series = $this->data([
+            'all_day' => true,
+            'starts_at' => CarbonImmutable::parse('2026-06-07 00:00:00', 'Europe/Berlin')->utc(),
+            'ends_at' => CarbonImmutable::parse('2026-06-08 00:00:00', 'Europe/Berlin')->utc(),
+            'series_uuid' => 'service-77',
+            'metadata' => [
+                'rrule' => 'FREQ=WEEKLY;UNTIL=20260630T220000Z',
+                'exdates' => ['20260614T000000'],
+                'rdates' => ['2026-06-21T00:00:00+02:00'],
+            ],
+        ]);
+        $serializer = app(ICalendarSerializer::class);
+        $event = $this->eventFrom($serializer->serializeEntry($series));
+
+        self::assertSame('FREQ=WEEKLY;UNTIL=20260630', $this->value($event, 'RRULE'));
+        self::assertSame('20260614', $this->raw($event, 'EXDATE'));
+        self::assertSame('DATE', $this->stringValue($this->property($event, 'EXDATE')['VALUE']));
+        self::assertSame('20260621', $this->raw($event, 'RDATE'));
+        self::assertSame('DATE', $this->stringValue($this->property($event, 'RDATE')['VALUE']));
+        self::assertSame([], (new IcsValidator)->validate($serializer->serializeEntry($series)));
+
+        $exception = $this->data([
+            'all_day' => true,
+            'starts_at' => CarbonImmutable::parse('2026-06-21 00:00:00', 'Europe/Berlin')->utc(),
+            'ends_at' => CarbonImmutable::parse('2026-06-22 00:00:00', 'Europe/Berlin')->utc(),
+            'series_uuid' => 'service-77',
+            'recurrence_id' => '20260614T000000',
+            'is_exception' => true,
+            'metadata' => [
+                'rrule' => 'FREQ=WEEKLY;COUNT=2',
+                'exdates' => ['20260614T000000'],
+            ],
+        ]);
+        $exceptionEvent = $this->eventFrom($serializer->serializeEntry($exception));
+        self::assertSame([], $exceptionEvent->select('RRULE'));
+        self::assertSame([], $exceptionEvent->select('EXDATE'));
+        self::assertSame('20260614', $this->raw($exceptionEvent, 'RECURRENCE-ID'));
+        self::assertSame('DATE', $this->stringValue($this->property($exceptionEvent, 'RECURRENCE-ID')['VALUE']));
+    }
+
     public function test_service_projector_projects_series_metadata_and_exception_entries(): void
     {
         Storage::fake();

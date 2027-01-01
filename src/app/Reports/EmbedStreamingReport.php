@@ -37,8 +37,12 @@
 
 namespace App\Reports;
 
+use App\Calendar\Data\CalendarAccessContext;
+use App\Calendar\Data\CalendarQuery;
+use App\Calendar\Enums\CalendarEntryVisibility;
+use App\Calendar\Services\CalendarEventQueryService;
 use App\Models\Service;
-use Carbon\Carbon;
+use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Request;
@@ -111,19 +115,32 @@ class EmbedStreamingReport extends AbstractEmbedReport
         if (! $request->has('city')) {
             abort(404);
         }
-        $nextService = Service::where('city_id', $request->input('city'))
-            ->startingFrom(Carbon::now())
-            ->displayable()
-            ->where('youtube_url', '!=', '')
-            ->ordered()
-            ->first();
-
-        $lastServices = Service::where('city_id', $request->input('city'))
-            ->startingFrom(Carbon::now())
-            ->displayable()
-            ->orderedDesc()
-            ->limit(100)
-            ->get();
+        $cityId = $request->input('city');
+        $query = new CalendarQuery(
+            start: CarbonImmutable::now()->startOfDay()->utc(),
+            end: CarbonImmutable::parse('2999-12-31 23:59:59', 'UTC'),
+            sourceTypes: ['service'],
+            cityIds: is_int($cityId) || is_string($cityId) ? [$cityId] : [],
+            visibilities: [CalendarEntryVisibility::PUBLIC],
+        );
+        $displayableAt = CarbonImmutable::now();
+        $eventQuery = app(CalendarEventQueryService::class);
+        $nextService = $eventQuery->services(
+            $query,
+            CalendarAccessContext::guest(),
+            filter: static fn (Service $service): bool => $service->event_class === 'service'
+                && (string) ($service->youtube_url ?? '') !== '',
+            limit: 1,
+            displayableAt: $displayableAt,
+        )->first();
+        $lastServices = $eventQuery->services(
+            $query,
+            CalendarAccessContext::guest(),
+            filter: static fn (Service $service): bool => $service->event_class === 'service',
+            descending: true,
+            limit: 100,
+            displayableAt: $displayableAt,
+        );
 
         return view('reports.embedstreaming.embed', compact('nextService', 'lastServices'));
     }

@@ -19,7 +19,6 @@ use App\Calendar\Services\CalendarProjectionService;
 use App\Calendar\Services\CalendarQueryService;
 use App\Http\Resources\Calendar\CalendarAbsenceResource;
 use App\Http\Resources\Calendar\CalendarMonthServiceResource;
-use App\Models\Calendar\CalendarEntry;
 use App\Models\Leave\Absence;
 use App\Models\People\User;
 use App\Models\Places\City;
@@ -289,9 +288,7 @@ class CalendarWebQueryService
      */
     private function ensureProjected(string $sourceType): void
     {
-        if (! CalendarEntry::query()->where('source_type', $sourceType)->exists()) {
-            $this->projection->projectAll($sourceType);
-        }
+        $this->projection->ensureProjected([$sourceType]);
     }
 
     /**

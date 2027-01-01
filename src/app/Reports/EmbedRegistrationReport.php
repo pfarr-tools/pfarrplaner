@@ -37,11 +37,16 @@
 
 namespace App\Reports;
 
+use App\Calendar\Data\CalendarAccessContext;
+use App\Calendar\Data\CalendarQuery;
+use App\Calendar\Enums\CalendarEntryVisibility;
+use App\Calendar\Services\CalendarEventQueryService;
 use App\Http\CORS;
 use App\Models\Seating\Booking;
 use App\Models\Service;
 use App\Support\Seating\BookingSeatAllocator;
 use Carbon\Carbon;
+use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Request;
@@ -203,16 +208,35 @@ class EmbedRegistrationReport extends AbstractEmbedReport
             }
         }
 
-        if ((bool) $singleService) {
-            $tmpServices = Service::with([])->where('id', $singleService)->get();
-        } else {
-            $tmpServices = Service::where('needs_reservations', 1)
-                ->between($start, $end)
-                ->inCities($cities)
-                ->where('hidden', '!=', 1)
-                ->ordered()
-                ->get();
+        $cityIds = [];
+        foreach ($cities as $cityId) {
+            if (is_int($cityId) || is_string($cityId)) {
+                $cityIds[] = $cityId;
+            }
         }
+        if ((bool) $singleService) {
+            $query = new CalendarQuery(
+                start: CarbonImmutable::parse('1900-01-01 00:00:00', 'UTC'),
+                end: CarbonImmutable::parse('2999-12-31 23:59:59', 'UTC'),
+                sourceTypes: ['service'],
+                sourceIds: [is_scalar($singleService) ? (string) $singleService : ''],
+                visibilities: [CalendarEntryVisibility::PUBLIC],
+            );
+        } else {
+            $query = new CalendarQuery(
+                start: CarbonImmutable::instance($start)->utc(),
+                end: CarbonImmutable::instance($end)->endOfDay()->addSecond()->utc(),
+                sourceTypes: ['service'],
+                cityIds: $cityIds,
+                visibilities: [CalendarEntryVisibility::PUBLIC],
+            );
+        }
+        $tmpServices = app(CalendarEventQueryService::class)->services(
+            $query,
+            CalendarAccessContext::guest(),
+            filter: static fn (Service $service): bool => $service->event_class === 'service'
+                && ((bool) $singleService || (bool) $service->needs_reservations),
+        );
 
         $services = [];
         foreach ($tmpServices as $service) {

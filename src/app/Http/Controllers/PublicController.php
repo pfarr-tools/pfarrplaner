@@ -30,6 +30,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Calendar\Data\CalendarAccessContext;
+use App\Calendar\Data\CalendarQuery;
+use App\Calendar\Enums\CalendarEntryVisibility;
+use App\Calendar\Services\CalendarEventQueryService;
 use App\Documents\PDF;
 use App\Mail\ContactFormMessage;
 use App\Mail\MinistryRequestFilled;
@@ -43,11 +47,13 @@ use App\Services\FileNameService;
 use App\Services\MinistryService;
 use App\Support\SafeRedirectDestination;
 use Carbon\Carbon;
+use Carbon\CarbonImmutable;
 use GuzzleHttp\Client;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
-use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\Pivot;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
@@ -81,41 +87,50 @@ class PublicController extends Controller
             return redirect()->route('home');
         }
 
+        $eventQuery = app(CalendarEventQueryService::class);
+        $cityIds = [$resolvedCity->id];
         $minDate = $maxDate = Carbon::now()->subDays(8);
-        $latest = Service::inCity($resolvedCity)
-            ->notHidden()
-            ->ordered('DESC')
-            ->limit(1)
-            ->first();
+        $latest = $eventQuery->services(
+            new CalendarQuery(
+                start: CarbonImmutable::parse('1900-01-01 00:00:00', 'UTC'),
+                end: CarbonImmutable::parse('2999-12-31 23:59:59', 'UTC'),
+                sourceTypes: ['service'],
+                cityIds: $cityIds,
+                visibilities: [CalendarEntryVisibility::PUBLIC],
+            ),
+            CalendarAccessContext::guest(),
+            filter: static fn (Service $service): bool => $service->event_class === 'service',
+            descending: true,
+            limit: 1,
+        )->first();
         if ($latest?->date !== null) {
             $maxDate = $latest->date;
         }
 
-        $serviceList = Service::with(['location'])
-            ->between($minDate, $maxDate)
-            ->notHidden()
-            ->where('cc', 1)
-            ->inCity($resolvedCity)
-            ->ordered()
-            ->get();
+        /** @var EloquentCollection<int, Service> $serviceList */
+        $serviceList = new EloquentCollection;
+        if (CarbonImmutable::instance($maxDate)->greaterThanOrEqualTo(CarbonImmutable::instance($minDate))) {
+            $serviceList = $eventQuery->services(
+                new CalendarQuery(
+                    start: CarbonImmutable::instance($minDate)->startOfDay()->utc(),
+                    end: CarbonImmutable::instance($maxDate)->endOfDay()->addSecond()->utc(),
+                    sourceTypes: ['service'],
+                    cityIds: $cityIds,
+                    visibilities: [CalendarEntryVisibility::PUBLIC],
+                ),
+                CalendarAccessContext::guest(),
+                filter: static fn (Service $service): bool => $service->event_class === 'service'
+                    && (bool) $service->cc,
+            );
+        }
         $count = count($serviceList);
         $groupedServices = $serviceList->groupBy('key_date');
 
         if ($count !== 0) {
-            $firstService = Service::with(['location'])
-                ->between($minDate, $maxDate)
-                ->where('cc', 1)
-                ->inCity($resolvedCity)
-                ->ordered()
-                ->first();
+            $firstService = $serviceList->first();
             abort_unless($firstService?->date !== null, 404);
             $minDate = $firstService->date;
-            $lastService = Service::with(['location'])
-                ->between($minDate, $maxDate)
-                ->where('cc', 1)
-                ->inCity($resolvedCity)
-                ->ordered('DESC')
-                ->first();
+            $lastService = $serviceList->last();
             abort_unless($lastService?->date !== null, 404);
             $maxDate = $lastService->date;
         }
@@ -166,19 +181,35 @@ class PublicController extends Controller
             abort(404);
         }
 
-        $service = Service::inCities($cityIds)
-            ->notHidden()
-            ->startingFrom(Carbon::now()->setTime(0, 0, 0))
-            ->where('youtube_url', '!=', '')
-            ->ordered()
-            ->first();
+        $eventQuery = app(CalendarEventQueryService::class);
+        $hasYouTubeStream = static fn (Service $candidate): bool => $candidate->event_class === 'service'
+            && (string) ($candidate->youtube_url ?? '') !== '';
+        $service = $eventQuery->services(
+            new CalendarQuery(
+                start: CarbonImmutable::now()->startOfDay()->utc(),
+                end: CarbonImmutable::parse('2999-12-31 23:59:59', 'UTC'),
+                sourceTypes: ['service'],
+                cityIds: $cityIds,
+                visibilities: [CalendarEntryVisibility::PUBLIC],
+            ),
+            CalendarAccessContext::guest(),
+            filter: $hasYouTubeStream,
+            limit: 1,
+        )->first();
         if ($service === null) {
-            // get the last available service with a stream
-            $service = Service::inCities($cityIds)
-                ->notHidden()
-                ->where('youtube_url', '!=', '')
-                ->ordered('DESC')
-                ->first();
+            $service = $eventQuery->services(
+                new CalendarQuery(
+                    start: CarbonImmutable::parse('1900-01-01 00:00:00', 'UTC'),
+                    end: CarbonImmutable::parse('2999-12-31 23:59:59', 'UTC'),
+                    sourceTypes: ['service'],
+                    cityIds: $cityIds,
+                    visibilities: [CalendarEntryVisibility::PUBLIC],
+                ),
+                CalendarAccessContext::guest(),
+                filter: $hasYouTubeStream,
+                descending: true,
+                limit: 1,
+            )->first();
             if ($service === null) {
                 abort(404);
             }
@@ -298,17 +329,41 @@ class PublicController extends Controller
             }
         );
 
-        $services = Service::where('city_id', $city->id)
-            ->notHidden()
-            ->whereHas(
-                'participants',
-                function (Builder $q) use ($ministries) {
-                    return $q->whereIn('category', $ministries);
+        $ministryCategories = [];
+        foreach ($ministries as $ministry) {
+            if (is_string($ministry) || is_int($ministry)) {
+                $ministryCategories[] = (string) $ministry;
+            }
+        }
+        $services = app(CalendarEventQueryService::class)->services(
+            new CalendarQuery(
+                start: CarbonImmutable::now()->subDay()->startOfDay()->utc(),
+                end: CarbonImmutable::parse('2999-12-31 23:59:59', 'UTC'),
+                sourceTypes: ['service'],
+                cityIds: [$city->id],
+                visibilities: [CalendarEntryVisibility::PUBLIC],
+            ),
+            CalendarAccessContext::guest(),
+            filter: static function (Service $service) use ($city, $ministryCategories): bool {
+                if ($service->event_class !== 'service' || (string) $service->city_id !== (string) $city->id) {
+                    return false;
                 }
-            )
-            ->startingFrom(Carbon::now()->subDays(1))
-            ->ordered()
-            ->get();
+
+                return $service->participants->contains(
+                    static function (mixed $participant) use ($ministryCategories): bool {
+                        if (! $participant instanceof User) {
+                            return false;
+                        }
+                        $pivot = $participant->getRelation('pivot');
+                        $category = $pivot instanceof Pivot
+                            ? $pivot->getAttribute('category')
+                            : null;
+
+                        return is_scalar($category) && in_array((string) $category, $ministryCategories, true);
+                    },
+                );
+            },
+        );
 
         return view('public.ministries.plan', compact('city', 'ministries', 'services'));
     }

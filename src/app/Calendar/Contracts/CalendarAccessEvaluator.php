@@ -24,8 +24,10 @@ interface CalendarAccessEvaluator
 {
     /**
      * Erzeugt den Zugriffskontext für Benutzer oder Gast.
+     *
+     * @param  list<int|string>  $viewableAbsenceUserIds  Explizit für Abwesenheitsleser freigegebene Konten.
      */
-    public function forUser(?User $user): CalendarAccessContext;
+    public function forUser(?User $user, array $viewableAbsenceUserIds = []): CalendarAccessContext;
 
     /**
      * Prüft die Sichtbarkeit eines Eintrags im Kontext.

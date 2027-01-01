@@ -188,25 +188,6 @@ class AbstractCalendarLink
     }
 
     /**
-     * @param  string  $s  Text to wrap.
-     */
-    public function wrap(string $s): string
-    {
-        return implode("\n ", str_split($s, 32));
-    }
-
-    /**
-     * Convert line endings to CR+LF and remove empty lines
-     */
-    protected function normalizeLineEndings(string $s): string
-    {
-        $s = (string) preg_replace("/(^[\r\n]*|[\r\n]+)[\s\t]*[\r\n]+/", "\n", $s);
-        $s = str_replace("\n", "\r\n", $s);
-
-        return $s;
-    }
-
-    /**
      * Liefert die autorisierten Kalendereinträge für diesen Link.
      *
      * @return Collection<int, CalendarEntry>

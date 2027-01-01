@@ -13,6 +13,7 @@
 
 namespace App\Services;
 
+use App\Calendar\Data\CalendarAccessContext;
 use App\Calendar\Data\CalendarFeedData;
 use App\Calendar\Data\CalendarQuery;
 use App\Calendar\Serialization\ICalendarSerializer;
@@ -49,24 +50,20 @@ class CalendarFeedService
      */
     public function ensureProjected(?array $sourceTypes = null): void
     {
-        $types = $sourceTypes ?? ['service', 'absence', 'baptism', 'funeral', 'wedding'];
-        foreach ($types as $sourceType) {
-            if (! CalendarEntry::query()->where('source_type', $sourceType)->exists()) {
-                $this->projection->projectAll($sourceType);
-            }
-        }
+        $this->projection->ensureProjected($sourceTypes);
     }
 
     /**
      * Liefert autorisierte Kalendereinträge für eine Abfrage.
      *
+     * @param  CalendarAccessContext|null  $context  Optional vorab aufgelöster Zugriffskontext.
      * @return EloquentCollection<int, CalendarEntry>
      */
-    public function query(User $user, CalendarQuery $query): EloquentCollection
+    public function query(User $user, CalendarQuery $query, ?CalendarAccessContext $context = null): EloquentCollection
     {
         $this->ensureProjected($query->sourceTypes);
 
-        return $this->queries->query($query, $this->access->forUser($user));
+        return $this->queries->query($query, $context ?? $this->access->forUser($user));
     }
 
     /**
@@ -119,6 +116,10 @@ class CalendarFeedService
                     return $entry->source_id.'@absences.'.$host;
                 }
                 if ($entry->source_type === 'service') {
+                    if (str_starts_with($entry->source_key, 'add-')) {
+                        return $entry->source_id.'--'.$entry->source_key.'@'.$host;
+                    }
+
                     return $entry->source_id.'@'.$host;
                 }
 
