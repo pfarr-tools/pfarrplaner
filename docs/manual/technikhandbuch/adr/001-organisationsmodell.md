@@ -26,17 +26,23 @@ räumliche und personelle Sachverhalte vermischen:
 
 ### Vollständige Inventur der Integrationen und Konfigurationsträger
 
-Die Konfiguration liegt heute überwiegend direkt an `City`; Geheimnisse sind
-dort über `$hidden` und `CityResource` vor Ausgabe geschützt.
+Die Konfiguration liegt im Ausgangsbestand überwiegend direkt an `City`.
+**Ist-Zustand der Geheimnisse:** Die Integrationsfelder stehen als
+Datenbankspalten in `cities` und werden nicht verschlüsselt gespeichert;
+geschützt sind sie durch `City::$hidden`, die Whitelist in `CityResource`
+(Geheimnisse werden nie ausgegeben, nur `has*`-Zustandsflags) und die
+Bereinigung durch `DemoBuilder`. Die Verschlüsselung der Zugangsdaten ist
+Bestandteil der Zielphase E (siehe unten). #336 und #337 haben daran nichts
+geändert.
 
 | Integration / Kanal | Datenfelder und Tabellen | Schreibpfade | Lesepfade |
 | --- | --- | --- | --- |
-| Google/YouTube | `cities.google_auth_code`, `google_access_token`, `google_refresh_token`, `youtube_channel_url`, `youtube_active_stream_id`, `youtube_passive_stream_id`, `youtube_auto_startstop`, `youtube_cutoff_days`, `youtube_self_declared_for_children` | `GoogleApiController::auth()` (OAuth), `CityController`/`City`-Aktionen, `YoutubeIntegration::refreshAccessToken()` | `YoutubeIntegration`, `Models\Streaming\Broadcast`, `ServiceBroadcastService`, `UpdateYoutubeStream`, `CheckYoutube`, `UnpublishYoutubeBroadcasts`, `ServiceUpdatedListener`, `CityResource` (`hasGoogleToken`) |
-| KonfiApp | `cities.konfiapp_apikey`, `konfiapp_default_type`; `services.konfiapp_event_type`, `konfiapp_event_qr` | `City`-Aktionen, `ServiceController`/`KonfiApp`-Listener, `ServiceQrCodeService` | `KonfiAppIntegration`, `ServiceCreatedListener`, `ServiceUpdatedListener`, `ServiceBeforeUpdateListener`, `ServiceBeforeDeleteListener`, `api.city.konfiAppTypes`, `KonfiAppQRReport` |
-| CommuniApp | `cities.communiapp_url`, `communiapp_token`, `communiapp_default_group_id`, `communiapp_use_outlook`, `communiapp_use_op` | `City`-Aktionen, `CommuniAppIntegration`, `PushToCommuniApp`, `CommuniAppPublicationAdapter` über Outbox | `CommuniAppIntegration`, `PublicationService`, `LegacyAdConfigBridge`, `legacyAdConfig`/`AdConfig`-Pfade |
-| OP/Online-Geplant | `cities.op_domain`, `op_customer_key`, `op_customer_token` | `City`-Aktionen | `OPEventsImport` für öffentliche Veranstaltungen |
+| Google/YouTube | `cities.google_auth_code`, `google_access_token`, `google_refresh_token`, `youtube_channel_url`, `youtube_active_stream_id`, `youtube_passive_stream_id`, `youtube_auto_startstop`, `youtube_cutoff_days`, `youtube_self_declared_for_children` | `GoogleApiController::auth()`: `startAuthorization()` aktualisiert `google_access_token` (Zeile 124), `completeAuthorization()` schreibt `google_auth_code`/`google_access_token`/`google_refresh_token` bzw. leert Tokens (Zeilen 191 bis 210). Die Konfigurationsfelder schreiben `CreateCity`/`UpdateCity` über `CityController`/`Api\CityController`. `YoutubeIntegration::refreshAccessToken()` und `Broadcast::authenticate()` erneuern nur den Google-Client im Speicher und schreiben nicht in die Datenbank. | `YoutubeIntegration`, `Models\Streaming\Broadcast`, `ServiceBroadcastService`, `UpdateYoutubeStream`, `CheckYoutube`, `UnpublishYoutubeBroadcasts`, `ServiceUpdatedListener`, `CityResource` (`hasGoogleToken`) |
+| KonfiApp | `cities.konfiapp_apikey`, `konfiapp_default_type`; `services.konfiapp_event_type`, `konfiapp_event_qr` | `CreateCity`/`UpdateCity`, `ServiceController`/`KonfiApp`-Listener, `ServiceQrCodeService` | `KonfiAppIntegration`, `ServiceCreatedListener`, `ServiceUpdatedListener`, `ServiceBeforeUpdateListener`, `ServiceBeforeDeleteListener`, `api.city.konfiAppTypes`, `KonfiAppQRReport` |
+| CommuniApp | `cities.communiapp_url`, `communiapp_token`, `communiapp_default_group_id`, `communiapp_use_outlook`, `communiapp_use_op` | `CreateCity`/`UpdateCity`, `CommuniAppIntegration`, `PushToCommuniApp`, `CommuniAppPublicationAdapter` über Outbox | `CommuniAppIntegration`, `PublicationService`, `LegacyAdConfigBridge`, `AdConfig`-Pfade |
+| OP/Online-Geplant | `cities.op_domain`, `op_customer_key`, `op_customer_token` | `CreateCity`/`UpdateCity` | `OPEventsImport` für öffentliche Veranstaltungen |
 | Werbekanäle und Publikationen | `config/ads.php`, `ad_channels` (`city_id`, `name`, `slug`), `ad_configs` je Gottesdienst; `publications`/`outbox_messages` | `CreateAdChannel`/`UpdateAdChannel`/`DeleteAdChannel`, `AdChannelController`, `AdConfig`-Aktionen, `PublicationService` | `City::getDefaultAdChannels()`, `City::getActiveAdChannels()`, `ServicePublicationService`, `StoryPublicationAdapter`, `CommuniAppPublicationAdapter` |
-| Kalender und CalDAV | `calendar_connections` (`user_id`, `calendar_definition_id`, Filterflags), `calendar_connection_city` (`connection_type`), `calendar_definitions.filters.cities[].city_id`, `calendar_entries` mit `calendar_entry_city`/`calendar_entry_location` | `CalendarConnectionController`, `CalendarDefinition`-Aktionen, `CalendarProjectionService`, `CalendarSyncService` | `CalendarConnection`, `CalendarDefinition::connectionTypeForCity()`, `CalendarQueryService`, `CalendarWebQueryService`, `CalendarAccessService`, `CalDavObjectService` |
+| Kalender und CalDAV | `calendar_connections` (`user_id`, `calendar_definition_id`, Filterflags), `calendar_connection_city` (`calendar_connection_id`, `city_id`, `connection_type`), `calendar_definitions.filters` mit mehrwertigem `cities: [{city_id, connection_type}]`, `calendar_entries` mit `calendar_entry_city`/`calendar_entry_location` | `CalendarConnectionController` (`store`, `update`, `destroy`) mit `CalendarConnectionRequest`: legt `CalendarConnection` an/ändert/löscht sie und legt `CalendarDefinition` inline an bzw. aktualisiert sie (`CalendarDefinition::query()->create()`, `$definition->update()`); `syncCities()` schreibt `calendar_connection_city` und `filters.cities`. Es gibt keine eigenen Aktionen, keinen eigenen Controller und keine eigenen Routen für `CalendarDefinition`. `CalendarProjectionService` schreibt `calendar_entries`, `calendar_entry_city` und `calendar_entry_location`; `CalendarSyncService` schreibt Tokens/Änderungen. | `CalendarConnection`, `CalendarDefinition::connectionTypeForCity()`, `CalendarConnectionPolicy`, `CalendarDefinitionPolicy`, `CalendarQueryService`, `CalendarWebQueryService`, `CalendarAccessService`, `CalendarPresentationService`, `CalDavObjectService` |
 | Öffentliche Inhalte, Opfer und Podcast | `cities.public_events_calendar_url`, `homepage`, `podcast_title`, `podcast_logo`, `podcast_owner_name`, `podcast_owner_email`, `sermon_default_image`, Opferstandards, `default_offering_url`, `iban`, `bic`, `offering_certificate_email`, `electronic_offering_signatures` | `City`-Aktionen, `CityController` (Anhänge/Opfer), `OfferingSettlementFinalizer`, `OfferingSignatureService` | `PublicController`, `PodcastController`, `ServiceOfferingService`, `ServiceController`, `PublicOfferings`-Ansichten, `OfferingCertificateReport` |
 | Benachrichtigungen und Zuordnungen | `subscriptions.city_id`, `user_home`, `user_scopes`, `teams.city_id`, `parishes.city_id`, `locations.city_id`, `services.city_id`, `city_service`, `baptisms.city_id` | `UserAccessService`, `UserController`, `UserSubscriptionService`, `UserMergeService`, `Service`-Aktionen, `ServiceRelatedCityService`, `Team`-Aktionen | `User::visibleCities`/`writableCities`, `Notification`-/`MailNotifications`-Listener, `CalendarAccessService`, `BestatterAbsenceExportService`, `CityPolicy`, `ParishPolicy`, `LocationPolicy` |
 
@@ -48,8 +54,9 @@ dort über `$hidden` und `CityResource` vor Ausgabe geschützt.
   `CityController`/`Api\CityController`; Hierarchie über
   `City::setChildrenFromInput()` (`parent_id`), Anhänge/Bilder über
   `HandlesAttachedImageTrait`/`HandlesAttachmentsTrait`, OAuth-Tokens über
-  `GoogleApiController`, Personenrechte über `UserAccessService` und
-  `city_user`, Pfarramtszuordnungen über `UserController` und `parish_user`.
+  `GoogleApiController` (siehe oben), Personenrechte über `UserAccessService`
+  und `city_user`, Pfarramtszuordnungen über `UserController` und
+  `parish_user`.
 - `Parish`: `Actions\Parish\CreateParish`, `UpdateParish`, `DeleteParish`
   sowie `ParishController`/`Api\ParishController`; Straßenbereiche und
   CSV-Import über `Parish::importStreetsFromCSV()` und
@@ -60,9 +67,15 @@ dort über `$hidden` und `CityResource` vor Ausgabe geschützt.
 - `Pool`: `Actions\Pool\CreatePool`, `UpdatePool`, `DeletePool` (inklusive
   `cities()->sync()`), Poolmitgliedschaften, `Poolmaster`-Zeiträume und
   `pool_user_visibility`.
-- `AdChannel`, `AdConfig`, `CalendarConnection` und `CalendarDefinition`:
-  Modulaktionen und Controller; zusätzlich `ServicePublicationService` und
-  `LegacyAdConfigBridge` für Publikationen.
+- `AdChannel`: `CreateAdChannel`/`UpdateAdChannel`/`DeleteAdChannel` und
+  `AdChannelController`.
+- `CalendarConnection` und `CalendarDefinition`:
+  `CalendarConnectionController` mit `CalendarConnectionRequest` verwaltet
+  `CalendarConnection`, legt `CalendarDefinition` inline an bzw. aktualisiert
+  sie und synchronisiert `calendar_connection_city` sowie `filters.cities`;
+  `CalendarProjectionService`, `CalendarSyncService` und
+  `ServicePublicationService`/`LegacyAdConfigBridge` schreiben die
+  abgeleiteten Kalender- und Publikationsdaten.
 - `Service`: `city_id`, `location_id` und `city_service` werden über die
   Service-Aktionen und `ServiceRelatedCityService` geschrieben;
   Kalenderprojektionen entstehen über Projectors und Beobachter.
@@ -77,9 +90,11 @@ dort über `$hidden` und `CityResource` vor Ausgabe geschützt.
   `CalendarPresentationService`, `CalendarDefinition`, `CalendarConnection`.
 - Rechte und Sichtbarkeit: `User::visibleCities`/`writableCities`,
   `UserAccessService`, `City::administeredBy()`, `CityPolicy`,
-  `ParishPolicy`, `LocationPolicy`, `PoolPolicy`, `AdChannelPolicy`,
-  `CalendarConnectionPolicy`, `CalendarDefinitionPolicy` sowie die
-  Gemeinde-/Pfarramtsprüfungen in `ServicePolicy`.
+  `ParishPolicy` und `StreetRangePolicy` (Straßenbereiche delegieren an
+  `ParishPolicy::update()`), `LocationPolicy`, `PoolPolicy`,
+  `AdChannelPolicy`, `CalendarConnectionPolicy`, `CalendarDefinitionPolicy`
+  sowie `ServicePolicy` (Gottesdienst-/Stadtgrenzen und Poolmaster;
+  `ServicePolicy` enthält keine Pfarramtsprüfungen).
 - Fachliche Auswertungen: Berichte (insbesondere
   `EmbedContactLookupReport` über `StreetRange`), öffentliche Seiten,
   Podcast, Opferurkunden, Benachrichtigungen und
@@ -100,39 +115,52 @@ und `DatabaseSchemaContractTest`.
 1. **Organisation, Pfarrbezirk, Ort, Gebäude und Zuständigkeit werden
    fachlich getrennt.**
    - `Organization` trägt eine stabile Identität (UUID, Typ, Name, rechtlicher
-     Träger, Status, Gültigkeit) für Kirchengemeinde, Gesamtkirchengemeinde,
-     Kirchenbezirk und Verbund. Hierarchie und Fusionen werden über datierte
-     Zuordnungen und Nachfolgerbeziehungen abgebildet.
+     Träger und Gültigkeit über `valid_from`/`valid_to` sowie
+     Nachfolgerbezug). Ein separates `status`-Feld ist weder im aktuellen
+     Schattenmodell noch im Zielbild vorgesehen; Lebenszyklus und Fusion
+     werden ausschließlich über Gültigkeitszeiträume und
+     `successor_organization_id` abgebildet. `Organization` ist für
+     Kirchengemeinde, Gesamtkirchengemeinde, Kirchenbezirk und Verbund
+     zuständig; Hierarchie und Fusionen laufen über datierte Zuordnungen und
+     Nachfolgerbeziehungen.
    - `District` beschreibt einen zeitlich gültigen Pfarrbezirk
-     (Zuständigkeitsraum) mit Organisations- und Personenbindung.
+     (Zuständigkeitsraum) mit Organisations- und Personenbindung und einem
+     optionalen Nachfolgerbezug `successor_district_id` für Bezirksfusionen.
    - `Parish` bleibt das Pfarramt als Büro- und Kontaktstelle mit Anschrift,
      Öffnungszeiten und Trägerbezug. **Bezirks- und Pfarramtsmodell werden
      nicht zusammengeführt und nicht durch ein gemeinsames Modell ersetzt.**
      Die beiden Modelle bleiben getrennt und werden über eine datierte
-     Zuordnung `district_parish` (Rolle, `valid_from`/`valid_to`) verbunden;
-     ein Pfarramt kann mehrere Bezirke betreuen und ein Bezirk kann im
-     Zeitverlauf von wechselnden Pfarramtsstellen betreut werden. Die
+     Zuordnung `district_parish` (Rolle `office`, `valid_from`/`valid_to`)
+     verbunden; ein Pfarramt kann mehrere Bezirke betreuen und ein Bezirk kann
+     im Zeitverlauf von wechselnden Pfarramtsstellen betreut werden. Die
      bestehende 1:1-Verknüpfung `districts.legacy_parish_id` ist ausschließlich
      der Kompatibilitätsschlüssel aus dem Backfill.
    - `Location` bleibt die buchbare und einem Gottesdienst zuordenbare
      Veranstaltungsort- bzw. Raumidentität mit Sitzplan, Standardzeit,
      Alternativort und Zusatztexten. **Gebäude und Räume werden nicht in
      einer Zeile vermischt; eine separate `rooms`-Tabelle wird nicht
-     eingeführt.** Neu entsteht `buildings` als physisches Gebäude;
-     `locations` erhält einen optionalen Verweis `building_id` und eine
-     datierte Gültigkeit. Ein Gebäude kann mehrere Orte/Räume beherbergen, ein
-     Ort gehört höchstens einem Gebäude an; Orte ohne Gebäude (Freiluft,
-     Sonderort) bleiben zulässig. Ein Standortwechsel wird als Schließen des
-     alten Ortes und Anlage eines neuen Ortes mit neuer Identität abgebildet,
-     sodass historische Gottesdienste auf den alten Ort zeigen; Renovierung
-     oder Umbenennung eines Gebäudes ändern die Identität nicht. Adress- und
-     Besitzwechsel werden über datierte
-     `building_organization`-Zuordnungen und die fachliche Historie nach
-     ADR 003 nachvollziehbar gehalten.
+     eingeführt.** Neu entsteht `buildings` als reine physische
+     Gebäudeidentität; Name und Adresse werden in `building_revisions`
+     datiert geführt, Besitz bzw. Nutzung in `building_organization`.
+     `locations` erhält einen optionalen Verweis `building_id`, den
+     Trägerbezug `organization_id` und eine datierte Gültigkeit. Ein Gebäude
+     kann mehrere Orte/Räume beherbergen, ein Ort gehört höchstens einem
+     Gebäude an; Orte ohne Gebäude (Freiluft, Sonderort) bleiben zulässig. Ein
+     Standortwechsel wird als Schließen des alten Ortes und Anlage eines neuen
+     Ortes mit neuer Identität abgebildet, sodass historische Gottesdienste
+     auf den alten Ort zeigen; Renovierung oder Umbenennung eines Gebäudes
+     ändern die Gebäudeidentität nicht. **Adresshistorie:** Die veränderbaren
+     Felder (`name`, `street`, `zip`, `city`) liegen nicht direkt auf
+     `buildings`, sondern als datierte Zeilen in `building_revisions`. Eine
+     Änderung schließt die bisherige Zeile am Vortag (`valid_to`) und legt
+     eine neue Zeile mit `valid_from` am Änderungstag an; historische Adressen
+     bleiben abfragbar. Zusätzlich kann der Vorgang in der fachlichen Historie
+     nach ADR 003 protokolliert werden. `building_organization` datiert nur
+     Eigentum/Nutzung und ersetzt nicht die Adresshistorie.
    - Straßenbereiche (`street_ranges`) beschreiben die räumliche Zuständigkeit
-     und gehören fachlich zum Pfarrbezirk. Bis zur Umstellung der Leser
-     bleiben die Legacy-Felder kompatibel; der Zielzustand bindet sie an
-     `districts`.
+     und gehören fachlich zum Pfarrbezirk. Der Zielzustand ergänzt
+     `district_id` sowie `valid_from`/`valid_to`; bis zur Umstellung der Leser
+     bleiben die Legacy-Felder kompatibel.
 2. **Zeitliche Zuständigkeiten sind eigene, datierte Beziehungen.**
    Zuordnungen zwischen Organisationen, Bezirken, Orten und Personen erhalten
    `valid_from`/`valid_to` (Laravel-Pivots mit Zeitfenster, keine
@@ -142,13 +170,39 @@ und `DatabaseSchemaContractTest`.
    Nachfolger; historische Termine, Dokumente und Kalenderfilter bleiben den
    alten Identitäten zugeordnet. Vertretungen sind datierte Rollen
    (`deputy`) und keine Kopie von Rechten.
-3. **Pools bleiben Einsatzplanung und erzeugen keine Organisationsrechte.**
+3. **Rollen und Fähigkeiten bei der Berechtigungsmigration.** Die Legacy-Stufe
+   `city_user.permission` wird verlustfrei auf Organisationsrollen abgebildet;
+   globale Spatie-Berechtigungen bleiben zusätzlich required und werden nicht
+   durch Organisationsrollen ersetzt. Die Rollenhierarchie ist
+   `member < editor < admin`; bei mehreren am Stichtag gültigen Zeilen
+   derselben Person/Organisation gewinnt die höchste Rolle, und die
+   Schreibpfade verhindern überlappende Rollen derselben Person.
+
+   | Legacy-Quelle | Legacy-Wert | Zielrolle | Capability-Umfang |
+   | --- | --- | --- | --- |
+   | `city_user.permission` | `r` | `organization_user.role = member` | Lesen/Sichtbarkeit, Kalender lesen; entspricht `visibleCities`, keine Schreib- oder Adminrechte |
+   | `city_user.permission` | `w` | `organization_user.role = editor` | Alle `member`-Fähigkeiten plus Schreiben/Planen/Pflegen im Organisationsscope; entspricht `writableCities` ohne Admin (`writableCitiesWithoutAdmin`) |
+   | `city_user.permission` | `a` | `organization_user.role = admin` | Alle `editor`-Fähigkeiten plus Organisations-/Benutzer-/Rechteverwaltung; entspricht `adminCities` und `City::administeredBy()`, weiterhin abhängig von der jeweiligen globalen Spatie-Berechtigung |
+   | `parish_user` | ohne Stufe | `district_user.role = member` | Informations-/Berichtszugehörigkeit (z. B. `BillBoardReport`), keine Stadt- oder Schreibrechte |
+   | `district_organization.role = owner` | strukturell | keine Benutzerrolle | Trägerschaft des Bezirks; begründet allein keine Fähigkeit für Benutzer:innen |
+   | `district_parish.role = office` | strukturell | keine Benutzerrolle | Bürozuordnung zwischen Bezirk und Pfarramt; begründet allein keine Fähigkeit für Benutzer:innen |
+   | explizite Vertretung | datiert | `district_user.role = deputy` | Vertretungs-/Lesesichtbarkeit im Gültigkeitszeitraum; Schreib-/Adminrechte nur über zusätzlich datierte `editor`-/`admin`-Zeile |
+
+   Der #336-Backfill hat `city_user` pauschal als `member` übernommen. Vor
+   dem Umschalten in Phase D gleicht eine idempotente Rekonziliation jede
+   bestehende `city_user`-Zeile auf die obige Rolle ab (`r` → `member`,
+   `w` → `editor`, `a` → `admin`), ohne `city_user` zu verändern. Ein
+   Vergleichslauf prüft für jede Person, dass die aus Legacy-Rechten und
+   Zielrollen abgeleiteten Fähigkeiten identisch sind; erst bei
+   null Abweichungen werden Policies umgestellt. Bis dahin bleiben
+   `city_user`/`parish_user` autoritativ und dienen als Fallback.
+4. **Pools bleiben Einsatzplanung und erzeugen keine Organisationsrechte.**
    `Pool`, `pool_user`, `city_pool`, `pool_user_visibility` und
    `poolmasters` bleiben Bestandteil der Abwesenheits- und
    Vertretungsdomäne. Zeitliche `poolmasters`-Zeiträume sind operative
    Verantwortlichkeit und werden weder in `organization_user` noch in
    `district_user` gespiegelt; `groupable` bleibt reine Darstellung.
-4. **Zugriffsschutz bleibt eine eigene Schicht.**
+5. **Zugriffsschutz bleibt eine eigene Schicht.**
    Die heute an `city_user`/`parish_user` hängenden Rechte wurden in #337 als
    kontextbezogene Autorisierung (Capability, Scope, Objekt, Feld, Zeit und
    öffentliche Darstellung) geordnet und über Policies/Gates umgesetzt. Die
@@ -156,19 +210,37 @@ und `DatabaseSchemaContractTest`.
    Berechtigungen nicht pauschal: Bis zur ausdrücklich geplanten Umstellung in
    Phase D bleiben `city_user`/`parish_user` die autoritative Quelle; die
    Organisationspivots begründen noch keine zusätzlichen Rechte.
-5. **Integrationen werden an Konfigurationsträger gebunden.**
-   Werbekanäle, YouTube-/KonfiApp-/CommuniApp-/OP-Zugänge und
-   Kalenderkonfigurationen hängen langfristig an einer Organisation oder einem
-   Ort als Konfigurationsträger, nicht an einer austauschbaren Anzeigezeile.
-   Geheimnisse bleiben in geschützten Feldern (verschlüsselte
-   Integrationskonfiguration) und werden nicht in Historien,
-   Kalenderprojektionen oder öffentliche Darstellungen übernommen.
-6. **Kalender und andere Lesemodelle konsumieren stabile Identitäten.**
-   Kalenderdefinitionen, Kalendereinträge und Exporte referenzieren
-   Organisations-/Orts-Identitäten langfristig als stabile Schlüssel;
-   Anzeigenamen werden bei Bedarf aus dem aktuellen oder historischen Stand
-   aufgelöst. Bestehende Gemeinde-IDs bleiben über die Kompatibilitätsschicht
-   gültig, bis die Verbraucher umgestellt sind.
+6. **Integrationen werden ausschließlich an Organisationen als
+   Konfigurationsträger gebunden.** Werbekanäle, YouTube-/KonfiApp-/
+   CommuniApp-/OP-Zugänge hängen fachlich an einer `Organization`, nicht an
+   einem Ort und nicht an einer austauschbaren Anzeigezeile.
+   `organization_integrations` erhält deshalb einen Pflichtbezug
+   `organization_id` und ausdrücklich **kein** `location_id`;
+   `ad_channels` erhält `organization_id` (ohne `location_id`). Orte tragen
+   nur ortsspezifische Fachdaten (Sitzplan, Standardzeit, Alternativort,
+   Kinderkirche-Standard). Eine Ortsbindung von Zugangsdaten oder kanalweiten
+   Einstellungen ist nicht Bestandteil des Zielbilds. Im Zielzustand werden
+   Integrationssettings verschlüsselt gespeichert (über einen verschlüsselten
+   Payload des bestehenden `EncryptedAttribute`/`DATABASE_KEY`-Mechanismus)
+   und dürfen nicht in Historien, Kalenderprojektionen oder öffentliche
+   Darstellungen gelangen.
+7. **Kalender und andere Lesemodelle konsumieren stabile Identitäten
+   mehrwertig.** Kalenderreferenzen sind nicht einzelne
+   `organization_id`-/`location_id`-Spalten, sondern bleiben bzw. werden
+   mehrwertige Pivots und Filterlisten: `calendar_connection_city` und
+   `filters.cities` bestehen aus `city_id`/`connection_type`,
+   `calendar_entry_city` und `calendar_entry_location` aus mehreren
+   Zuordnungen je Eintrag. Im Zielbild kommen
+   `calendar_connection_organization` (`connection_type`),
+   `calendar_entry_organization` und die Filterliste
+   `filters.organizations: [{organization_id, connection_type}]` hinzu;
+   `calendar_entry_location` verwendet weiterhin die stabile `locations.id`
+   und wird nicht durch eine Einzelspalte ersetzt. Details und
+   Kompatibilitätsauflösung stehen unten.
+8. **Fusionssemantik ist vollständig festgelegt.** Eine Fusion erhält alte
+   Identitäten und überträgt ausschließlich aktive Zuordnungen auf den
+   Nachfolger; Einzelheiten zu Organisation, Bezirk, Kalenderfilter und
+   Legacy-Gemeinderechten stehen unten.
 
 ### Verbindliches Zielmodell
 
@@ -188,13 +260,16 @@ organization_user (id, organization_id, user_id, role, valid_from,
                    valid_to)                                          # #336 umgesetzt
 district_user (id, district_id, user_id, role, valid_from, valid_to)  # #336 umgesetzt
 
+districts (zusätzlich successor_district_id)                          # Zielbild, Phase C
 district_parish (id, district_id, parish_id, role, valid_from,
                  valid_to)                                            # Zielbild, Phase C
 parishes (id, city_id legacy, organization_id, contact fields, ...)   # organization_id Zielbild Phase C
 street_ranges (id, parish_id legacy, district_id, name, odd/even
-               bounds, ...)                                           # district_id Zielbild Phase D
+               bounds, valid_from, valid_to)                          # Zielbild, Phase D
 
-buildings (id, uuid, name, address, zip, city, ...)                   # Zielbild, Phase C
+buildings (id, uuid, valid_from, valid_to)                            # Zielbild, Phase C
+building_revisions (id, building_id, name, street, zip, city,
+                    valid_from, valid_to)                             # Zielbild, Phase C
 building_organization (id, building_id, organization_id, role,
                        valid_from, valid_to)                          # Zielbild, Phase C
 locations (id, city_id legacy, organization_id, building_id nullable,
@@ -203,16 +278,22 @@ locations (id, city_id legacy, organization_id, building_id nullable,
 
 organization_integrations (id, organization_id, provider, settings,
                            valid_from, valid_to)                      # Zielbild, Phase E
-ad_channels (id, city_id legacy, organization_id, location_id nullable,
-             name, slug)                                              # Zielbild, Phase E
-calendar_connections / calendar_definitions / calendar_entries:
-    zusätzlich stabile organization_id/location_id-Referenzen mit
-    Kompatibilitätsauflösung über legacy_city_id                       # Zielbild, Phase E
+ad_channels (id, city_id legacy, organization_id, name, slug)         # Zielbild, Phase E
+
+calendar_connection_organization (id, calendar_connection_id,
+                                  organization_id, connection_type)   # Zielbild, Phase E
+calendar_entry_organization (id, calendar_entry_id, organization_id)  # Zielbild, Phase E
+calendar_definitions.filters.organizations:
+    [{organization_id, connection_type}]                              # Zielbild, Phase E
+calendar_entry_city / calendar_connection_city / filters.cities:
+    Legacy-Mehrfachzuordnungen bleiben bis Phase F kompatibel         # Bestand
+calendar_entry_location (id, calendar_entry_id, location_id):         # Bestand, mehrwertig
+    stabile Ortsidentität, unverändert
 ```
 
 Die Rollen in den Organisations-/Bezirkspivots bleiben fachliche
-Zeichenketten (`member`, `deputy`, `owner`, `office`), keine
-Spatie-Rollennamen; Policies bilden Fähigkeiten darauf ab. Pools
+Zeichenketten (`member`, `editor`, `admin`, `deputy`, `owner`, `office`),
+keine Spatie-Rollennamen; Policies bilden Fähigkeiten darauf ab. Pools
 (`pools`, `pool_user`, `poolmasters`, `city_pool`, `pool_user_visibility`)
 bleiben unverändert in der Einsatzplanung.
 
@@ -227,7 +308,7 @@ genau die sechs Schattenmodelle an und ruft am Ende
   `name`, `legal_name`, `valid_from`, `valid_to`,
   `successor_organization_id` (`nullOnDelete` auf `organizations`),
   `legacy_city_id` (eindeutig, `nullOnDelete` auf `cities`), Zeitstempel;
-  Index auf `type`, `valid_from`, `valid_to`.
+  Index auf `type`, `valid_from`, `valid_to`. **Kein `status`-Feld.**
 - `organization_relations`: `id`, `parent_organization_id`,
   `child_organization_id` (beide kaskadierend), `relation_type` (Standard
   `member`), `valid_from`, `valid_to`, Zeitstempel; eindeutige Kombination
@@ -254,22 +335,53 @@ je `City` eine `Organization` (`association` bei `is_org`, sonst `parish`;
 Trägergemeinde) und `parish_user` nach `district_user` (Rolle `member`).
 Wiederholungen am selben Stichtag sind idempotent. **Nicht umgesetzt** sind in
 dieser Migration: `locations.organization_id`/`building_id`, `buildings`,
-`district_parish`, eine Verlagerung von `street_ranges`, eine Änderung der
-Regelmodelle `Organization`/`District` als Autorisierungsquelle, eine
-Migration von Integrationsfeldern oder eine Umstellung der
+`building_revisions`, `district_parish`, einer Verlagerung von
+`street_ranges`, eine Änderung der Regelmodelle `Organization`/`District` als
+Autorisierungsquelle, eine Migration von Integrationsfeldern, eine
+Verschlüsselung der `cities`-Geheimnisse oder eine Umstellung der
 Kalenderspeicherung.
 
 `App\Models\Organization` und `App\Models\District` bieten `activeAt()`,
 `Organization::forCity()`, Beziehungen zu Hierarchie, Bezirken und Personen
 sowie `OrganizationService::assign()`, `OrganizationService::activeUsers()`
-und `OrganizationService::merge()`. `merge()` schließt aktive Zuordnungen am Vortag, setzt `valid_to` und
-`successor_organization_id`, überträgt aktive Benutzerzuordnungen und erhält
-die alte Identität für historische Abfragen. `CalendarQueryService`
+und `OrganizationService::merge()`. Der aktuelle `merge()` schließt aktive
+`organization_user`-Zuordnungen und `organization_relations` mit der alten
+Organisation als Kind am Vortag, setzt `valid_to` und
+`successor_organization_id` und überträgt aktive
+`organization_user`-Zuordnungen. Er berücksichtigt **noch nicht**
+`district_organization`, `district_user`, Bezirksfusionen,
+Kalenderfilter oder Legacy-`City`-Rechte; deren verbindliche Semantik
+beschreibt der Abschnitt „Fusionssemantik“. `CalendarQueryService`
 unterstützt `organizationIds` und löst sie derzeit über
 `organizations.legacy_city_id` auf die Kalender-Gemeindezuordnung auf;
 Organisationen ohne Legacy-Bezug liefern in diesem Filter noch keine Treffer.
 `config/model_modules.php` registriert `organization` und `district` nur als
 Modulmetadaten ohne Controller, Routen, Aktionen oder Vue-Seiten.
+
+## Fusionssemantik
+
+Für eine Fusion mit Stichtag `D` gilt verbindlich: Aktive Zuordnungen der
+alten Identität werden mit `valid_to = D - 1 Tag` geschlossen; übertragene
+Zuordnungen des Nachfolgers beginnen mit `valid_from = D` und übernehmen das
+ursprüngliche `valid_to` bzw. eine offene Gültigkeit. Historische Zeilen
+werden nicht gelöscht oder umgeschrieben. Bereits vorhandene gleichwertige
+aktive Zeilen am Nachfolger werden nicht dupliziert.
+
+| Bereich | Verhalten bei Organisationsfusion (`OrganizationService::merge()`) |
+| --- | --- |
+| `organization_user` | Aktive Rollen der alten Organisation werden geschlossen und mit gleicher Rolle und `valid_from = D` auf den Nachfolger übertragen (`member`/`editor`/`admin`/`deputy`); Rückgabewert bleibt die Anzahl übertragener Benutzerzuordnungen. |
+| `organization_relations` | Aktive Beziehungen mit alter Organisation als Kind **und** als Elternteil werden am Vortag geschlossen. Aktive Elternbeziehungen der alten Organisation sowie aktive Kinderbeziehungen werden mit dem Nachfolger als neues Kind bzw. Elternteil neu angelegt (`valid_from = D`, gleicher `relation_type`, ursprüngliches `valid_to`). Die historischen Kanten der alten Identität bleiben erhalten. |
+| `district_organization` | Aktive Verknüpfungen der alten Organisation zu Bezirken werden am Vortag geschlossen und mit `valid_from = D`, gleichem `district_id`, `role` und `valid_to` auf den Nachfolger übertragen. |
+| `district_user` | Personenbezogene Bezirkszuordnungen bleiben bei einer reinen Organisationsfusion unverändert am Bezirk (der Bezirk behält seine Identität). Bei einer Bezirksfusion (Ziel: `districts.successor_district_id` mit eigener `mergeDistricts()`-Operation) werden aktive `district_user`-Zuordnungen am Vortag geschlossen und mit gleicher Rolle auf den Nachfolgebezirk übertragen. |
+| `district_parish`, `street_ranges` | Bei reiner Organisationsfusion unverändert. Bei Bezirksfusion werden aktive `district_parish`-Verknüpfungen auf den Nachfolgebezirk übertragen und aktive `street_ranges` des alten Bezirks am Vortag geschlossen sowie mit `valid_from = D` beim Nachfolgebezirk neu angelegt; historische Zuordnungen bleiben erhalten. |
+| Kalenderfilter und Kalenderhistorie | Bestehende `calendar_entry_city`-/`calendar_entry_organization`-Zuordnungen und Filter (`calendar_connection_city`, `filters.cities`, `calendar_connection_organization`, `filters.organizations`) werden nicht umgeschrieben. Historische Einträge bleiben der alten Identität zugeordnet. Abfragen auf den Nachfolger beziehen über `successor_organization_id` (transitiv) alle Vorgängerorganisationen ein; Abfragen auf die alte Identität liefern deren historischen Bestand. Neue Kalenderverbindungen/-definitionen verwenden nach der Fusion ausschließlich den Nachfolger. |
+| Legacy-`City` und `city_user`/`parish_user` | Die Fusion löscht oder überschreibt keine `city_user`-/`parish_user`-Zeilen der alten Gemeinde; die alte Gemeinde bleibt für historische Leser gültig. Für weiter aktive Legacy-Schreibpfade während der Übergangsphasen werden aktive `city_user`-Rechte (`r`/`w`/`a`) zusätzlich auf die Legacy-Gemeinde des Nachfolgers (`legacy_city_id`) mit gleicher Stufe übertragen, sofern vorhanden und nicht bereits gleichwertig; `parish_user` bleibt am historischen Pfarramt. Nach Phase D sind neue Schreib-/Adminzuordnungen zur inaktiven alten Organisation unzulässig; Leser erhalten über die Nachfolgerkette ausschließlich historische Lesesicht. |
+
+Die Fusion wird transaktional ausgeführt, schreibt die Übergänge
+nachvollziehbar in die fachliche Historie (ADR 003) und wird durch
+Regressionstests für Hierarchie in beide Richtungen, Bezirkszuordnungen,
+Kalenderhistorie, Legacy-Rechteerhalt und idempotente Wiederholung
+abgesichert.
 
 ## Abgrenzung zu #336 und #337
 
@@ -302,53 +414,80 @@ Modulmetadaten ohne Controller, Routen, Aktionen oder Vue-Seiten.
    `parish_user` idempotent übernehmen. Noch nicht übernommen werden Orte,
    Gebäude, `district_parish`, Straßenbereiche und Integrationen; deren
    Zuordnung erfolgt in den folgenden Phasen.
-3. **Phase C – Kompatibilität und Orts-/Bezirksmodell (geplant, konkret
-   abgegrenzt):**
+3. **Phase C – Kompatibilität, Orts-/Gebäude- und Bezirksmodell (geplant,
+   konkret abgegrenzt):**
    - Dual-Write in den bestehenden City-/Parish-/Location-Aktionen: neue oder
      geänderte Datensätze pflegen die Schattenzuordnung in derselben
      Transaktion (inklusive `Organization::forCity()`-Auflösung und
-     Vergleichsjob für Abweichungen).
-   - `buildings` und `building_organization` anlegen; `locations` um
-     `organization_id`, `building_id`, `valid_from`/`valid_to` erweitern und
-     bestehende Orte über `legacy_city_id` der Trägerorganisation zuordnen.
-     Gebäude werden nur aus ausdrücklichen Stammdaten befüllt; alte Orte ohne
-     Gebäude bleiben mit `building_id = null` gültig.
-   - `district_parish` anlegen und aus `districts.legacy_parish_id` mit
-     Rollenwert `office` und offenem Gültigkeitsende befüllen; `parishes`
-     erhält `organization_id` aus `city_id`. Bestehende 1:1-Leser bleiben
-     kompatibel, bis sie auf `district_parish` umgestellt sind.
+     Vergleichsjob für Abweichungen). `city_user` wird gemäß der
+     Rollenmatrix in `organization_user` gespiegelt, `parish_user` als
+     `district_user.member`.
+   - `buildings`, `building_revisions` und `building_organization` anlegen;
+     `locations` um `organization_id`, `building_id`,
+     `valid_from`/`valid_to` erweitern und bestehende Orte über
+     `legacy_city_id` der Trägerorganisation zuordnen. Gebäude werden nur aus
+     ausdrücklichen Stammdaten befüllt; alte Orte ohne Gebäude bleiben mit
+     `building_id = null` gültig. Jede Gebäudeanlage erhält eine offene
+     `building_revisions`-Zeile; Namens-/Adressänderungen erzeugen neue
+     datierte Zeilen. `building_organization` hält Eigentümer-/Nutzungswechsel
+     datiert fest.
+   - `districts.successor_district_id`, `district_parish` und
+     `parishes.organization_id` anlegen; `district_parish` aus
+     `districts.legacy_parish_id` mit Rollenwert `office` und offenem
+     Gültigkeitsende befüllen, `parishes.organization_id` aus `city_id`.
+     Bestehende 1:1-Leser bleiben kompatibel, bis sie auf `district_parish`
+     umgestellt sind.
 4. **Phase D – Zuständigkeiten und Autorisierung umstellen (geplant):**
-   - `street_ranges` um `district_id` erweitern und aus dem verknüpften
-     `Parish` befüllen; `Parish::byAddress()`, `EmbedContactLookupReport` und
-     `StreetRange`-Aktionen lesen zunächst dual mit Legacy-Fallback.
-   - Policies und `UserAccessService` lesen zuerst die datierten
+   - `street_ranges` um `district_id` sowie `valid_from`/`valid_to` erweitern
+     und aus dem verknüpften `Parish` befüllen; `Parish::byAddress()`,
+     `EmbedContactLookupReport` und `StreetRange`-Aktionen lesen zunächst dual
+     mit Legacy-Fallback.
+   - Rollenrekonziliation gemäß Matrix: bestehende `city_user`-Einträge mit
+     `r`/`w`/`a` werden vor dem Umschalten auf `member`/`editor`/`admin`
+     korrigiert und `parish_user` auf `district_user.member` abgeglichen.
+     Ein Vergleichslauf prüft die abgeleiteten Fähigkeiten für alle
+     Benutzer:innen gegen den Legacy-Bestand. Policies und
+     `UserAccessService` lesen danach zuerst die datierten
      `organization_user`-/`district_user`-Zuordnungen und fallen während der
      Übergangszeit auf `city_user`/`parish_user` zurück. Voraussetzung ist
-     die grüne Matrix aus #337 sowie Vergleichstests für Berechtigungsentzug,
-     Vertretungen und öffentliche Darstellung. Es werden keine Rechte
-     pauschal erweitert oder entzogen.
+     die grüne Matrix aus #337 sowie Tests für Rechteentzug, Vertretungen und
+     öffentliche Darstellung. Es werden keine Rechte pauschal erweitert oder
+     entzogen.
 5. **Phase E – Integrationen und Leser auf stabile Identitäten umstellen
    (geplant):**
-   - `organization_integrations` für die Provider Google/YouTube, KonfiApp,
-     CommuniApp und OP anlegen und die bestehenden `cities`-Felder atomar
-     übernehmen; Geheimnisse werden verschlüsselt gespeichert und bleiben aus
-     Historien und Projektionen heraus. `ad_channels` erhält
-     `organization_id` (und optional `location_id`) neben dem kompatiblen
-     `city_id`; `AdConfig` bleibt dienstbezogen.
-   - Kalenderdefinitionen und -verbindungen schreiben zusätzlich stabile
-     Organisations-/Orts-IDs; `CalendarQueryService`, `CalendarConnection`
-     und `CalDavObjectService` bevorzugen diese IDs und akzeptieren weiterhin
-     `city_id`/`organizationIds` mit `legacy_city_id`-Auflösung. Feature-Flags
+   - `organization_integrations` (mit Pflicht-`organization_id`, Provider,
+     verschlüsseltem `settings`-Payload, Gültigkeit) für die Provider
+     Google/YouTube, KonfiApp, CommuniApp und OP anlegen und die bestehenden
+     `cities`-Felder in einer Transaktion übernehmen; Klartextfelder werden
+     erst nach erfolgreicher Verifikation und Backup geleert. `ad_channels`
+     erhält `organization_id` neben dem kompatiblen `city_id`; `AdConfig`
+     bleibt dienstbezogen. Es gibt keine Ortsbindung von
+     Integrationsgeheimnissen.
+   - `calendar_connection_organization`, `calendar_entry_organization` und
+     die Filterliste `filters.organizations` anlegen. `CalendarConnectionController`
+     und `CalendarProjectionService` schreiben beide Strukturen
+     (Dual-Write): `calendar_connection_city` + `calendar_connection_organization`,
+     `filters.cities` + `filters.organizations`, `calendar_entry_city` +
+     `calendar_entry_organization`; `calendar_entry_location` bleibt
+     unverändert mehrwertig auf `locations.id`. Leser bevorzugen die
+     Organisationsstrukturen und lösen fehlende Organisationseinträge über
+     `organizations.legacy_city_id` auf die Legacy-Gemeindezuordnung auf;
+     `CalendarQuery.cityIds` bleibt kompatibel, `CalendarQuery.organizationIds`
+     prüft wahlweise `calendar_entry_organization` oder die aufgelöste
+     Legacy-Gemeinde und schließt bei Filter auf einen Nachfolger die
+     Vorgängerorganisationen über die Nachfolgerkette ein. Feature-Flags
      erlauben den Rückfall auf die Legacy-Leser.
 6. **Phase F – Ablösung (geplant, nach dokumentierter Übergangsfrist):**
    Erst wenn alle Verbraucher umgestellt, Vergleichsjobs fehlerfrei und die
    Regressionstests grün sind, werden Legacy-Felder (`cities.is_org`,
-   `cities.parent_id`, alte Pivots, doppelte Integrationsspalten) in einer
-   eigenen, vorwärtsgerichteten Migration entfernt. Bestehende
-   Datenbankmigrationen werden nicht umgeschrieben; neue Migrationen besitzen
-   `up()` und `down()`. Ein vollständiger Rollback erfolgt über das vorherige
-   Anwendungsimage zusammen mit dem verifizierten Datenbankbackup; Phasen mit
-   Datenübernahme werden vorher gesichert und einzeln deployt.
+   `cities.parent_id`, `calendar_connection_city`/`filters.cities`/
+   `calendar_entry_city` nach vollständiger Übernahme, alte Pivots, doppelte
+   Integrationsspalten) in einer eigenen, vorwärtsgerichteten Migration
+   entfernt. Bestehende Datenbankmigrationen werden nicht umgeschrieben; neue
+   Migrationen besitzen `up()` und `down()`. Ein vollständiger Rollback
+   erfolgt über das vorherige Anwendungsimage zusammen mit dem verifizierten
+   Datenbankbackup; Phasen mit Datenübernahme werden vorher gesichert und
+   einzeln deployt.
 
 ## Kompatibilität, Berechtigungen, Octane und Horizon
 
@@ -356,13 +495,16 @@ Modulmetadaten ohne Controller, Routen, Aktionen oder Vue-Seiten.
   (`city_ids`, `organization_ids`) und Legacy-Schlüssel bleiben während der
   Phasen gültig. `Organization::forCity()` und `legacy_city_id`/
   `legacy_parish_id` sind die Brücke; Anzeigenamen werden bei Bedarf aus dem
-  historischen Stand aufgelöst. Keine Phase erfordert einen Big-Bang-Umbau.
+  historischen Stand aufgelöst. Mehrwertige Kalenderzuordnungen werden nur
+  ergänzt, nicht durch Einzelspalten ersetzt. Keine Phase erfordert einen
+  Big-Bang-Umbau.
 - **Berechtigungen:** Policies und Spatie bleiben die Autoritätsquelle.
-  `organization_user`/`district_user` begründen erst in Phase D Rechte;
-  bis dahin gelten `city_user` (`r`/`w`/`a`), `user->visibleCities`/
-  `writableCities` und `parish_user` unverändert. Entzug wirkt sofort, weil
-  der Zugriffskontext pro Anfrage neu aufgebaut wird. `PoolPolicy` und
-  `poolmasters` bleiben von Organisationsrechten getrennt.
+  `organization_user`/`district_user` begründen erst in Phase D Rechte und
+  bilden die Legacy-Stufen gemäß Rollenmatrix ab; bis dahin gelten
+  `city_user` (`r`/`w`/`a`), `user->visibleCities`/`writableCities` und
+  `parish_user` unverändert. Entzug wirkt sofort, weil der Zugriffskontext pro
+  Anfrage neu aufgebaut wird. `PoolPolicy` und `poolmasters` bleiben von
+  Organisationsrechten getrennt.
 - **Octane und Horizon:** Organisationszuordnungen, Hierarchien und
   Berechtigungen dürfen nicht in statischen Prozessvariablen oder
   langlebigen Singletons gecacht werden; jede Anfrage und jeder Worker lädt
@@ -386,11 +528,13 @@ Modulmetadaten ohne Controller, Routen, Aktionen oder Vue-Seiten.
   `ContextualAuthorizationMatrixFeatureTest` die Autorisierungsmatrix;
   `DatabaseSchemaContractTest` die neuen Tabellen, Unique-Schlüssel und
   kaskadierenden Fremdschlüssel.
-- Die Architekturdokumentation wird durch
-  `OrganizationArchitectureDocumentationTest` abgesichert: Er prüft den
-  abgeschlossenen ADR-Status, die dokumentierten Pflichtentscheidungen
-  (Gebäude/Räume, Bezirk/Pfarramt, Pools, Integrationen), die Abgrenzung zu
-  #336/#337 sowie die Übereinstimmung mit der Architektur-Dokumentation.
+- Die Architektur- und Dokumentationskonsistenz wird durch
+  `OrganizationArchitectureDocumentationTest` und
+  `OrganizationArchitectureContractFeatureTest` abgesichert: Sie prüfen den
+  abgeschlossenen ADR-Status, die Pflichtentscheidungen (Gebäude/Räume,
+  Bezirk/Pfarramt, Pools, Integrationsträger, Rollenmatrix, Fusionssemantik)
+  sowie die Übereinstimmung der ADR-Aussagen mit vorhandenen Tabellen,
+  Spalten, Modellen, Methoden, Policies und Controllern im Code und Schema.
 - Vor jedem Merge nach `main` bleiben `./planer dev format:check`,
   `./planer dev quality`, `./planer dev architecture:check`,
   `./planer dev docs:check`, `./planer dev migration:test` und
@@ -412,19 +556,21 @@ Big-Bang-Umbau. Die Checkliste ist damit wie folgt abgenommen:
 2. **Zielentscheidung und konkrete Migration umgesetzt, sofern dieses Issue
    nicht ausdrücklich eine Analyse/ADR verlangt:** Die Zielentscheidungen zu
    Organisation, Pfarrbezirk, Pfarramt, Ort, Gebäude, Zuständigkeit, Pools,
-   Integrationen und Kalender sind hier abschließend getroffen; der konkrete,
-   in Phasen mit Zielbild, Datenmodell und Kompatibilitätspfad beschriebene
-   Migrationsplan ist verbindlich. Die kalenderrelevanten Teile sind in #336
-   und #337 bereits umgesetzt; die verbleibenden Phasen C bis F sind konkrete,
-   abgegrenzte Ausführungsphasen mit entschiedenem Zielbild. Es gibt keine
-   offenen Kernentscheidungen und keine dafür vorgesehene spätere
+   Integrationsträgern, Kalenderstruktur, Rollen und Fusionen sind hier
+   abschließend getroffen; der konkrete, in Phasen mit Zielbild, Datenmodell
+   und Kompatibilitätspfad beschriebene Migrationsplan ist verbindlich. Die
+   kalenderrelevanten Teile sind in #336 und #337 bereits umgesetzt; die
+   verbleibenden Phasen C bis F sind konkrete, abgegrenzte
+   Ausführungsphasen mit entschiedenem Zielbild. Es gibt keine offenen
+   Kernentscheidungen und keine dafür vorgesehene spätere
    Grundsatzentscheidung.
 3. **Relevante Regressionstests und Architekturregeln ergänzt; bestehende
    Qualitätsgates bleiben erfüllt:** `OrganizationModelFeatureTest`,
    `OrganizationCalendarFilterFeatureTest`,
    `ContextualAuthorizationMatrixFeatureTest`,
-   `DatabaseSchemaContractTest` und
-   `OrganizationArchitectureDocumentationTest` sichern die Entscheidung und
+   `DatabaseSchemaContractTest`,
+   `OrganizationArchitectureDocumentationTest` und
+   `OrganizationArchitectureContractFeatureTest` sichern die Entscheidung und
    den aktuellen Umsetzungsstand ab; die Gates werden frisch ausgeführt.
 4. **Kompatibilität, Berechtigungen und Octane/Horizon berücksichtigt;
    technische Dokumentation aktualisiert:** Die Abschnitte
@@ -438,10 +584,12 @@ Big-Bang-Umbau. Die Checkliste ist damit wie folgt abgenommen:
   die Anzahl der Tabellen und erfordert einen sauberen, rückverfolgbaren
   Backfill. Bestehende Daten und Schnittstellen bleiben über
   Kompatibilitätsschlüssel nutzbar.
-- Das Verhältnis von Bezirk und Pfarramt, die Behandlung von Gebäuden und
-  Räumen, die Rolle der Pools sowie die Trägerschaft von Integrationen sind
-  abschließend entschieden; spätere Ausbauphasen setzen dieses Zielbild um,
-  ohne neue Grundsatzentscheidung.
+- Das Verhältnis von Bezirk und Pfarramt, die Behandlung von Gebäuden,
+  Räumen und Adresshistorie, die Rolle der Pools, die ausschließlich
+  organisationsgebundene Trägerschaft von Integrationen, die mehrwertige
+  Kalenderstruktur, die Rollenmigration und die vollständige Fusionssemantik
+  sind abschließend entschieden; spätere Ausbauphasen setzen dieses Zielbild
+  um, ohne neue Grundsatzentscheidung.
 - #336 und #337 bleiben eigenständige, bereits umgesetzte Bausteine dieser
   Architektur. Weitere Arbeiten erfolgen phasenweise anhand des
   Migrationsplans und werden durch die genannten Regressionstests sowie die

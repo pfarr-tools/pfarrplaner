@@ -47,6 +47,38 @@ class TestCommandTest extends TestCase
         $this->assertSame('true', (string) $cacheStore['force']);
     }
 
+    /**
+     * PHPUnit muss alle Isolationsvariablen unabhängig von geerbten .env-Werten erzwingen.
+     */
+    public function test_phpunit_configuration_forces_all_test_isolation_environment_values(): void
+    {
+        $configuration = new SimpleXMLElement((string) file_get_contents(base_path('phpunit.xml')));
+        $expected = [
+            'APP_ENV' => 'testing',
+            'DB_CONNECTION' => 'sqlite',
+            'DB_DATABASE' => ':memory:',
+            'CACHE_STORE' => 'array',
+            'CACHE_DRIVER' => 'array',
+            'SESSION_DRIVER' => 'array',
+            'QUEUE_CONNECTION' => 'sync',
+            'MAIL_MAILER' => 'array',
+        ];
+        $actual = [];
+
+        foreach ($configuration->php->env as $env) {
+            $name = (string) $env['name'];
+            if (! array_key_exists($name, $expected)) {
+                continue;
+            }
+            $actual[$name] = (string) $env['value'];
+            $this->assertSame('true', (string) $env['force'], $name.' muss force="true" setzen.');
+        }
+
+        ksort($expected);
+        ksort($actual);
+        $this->assertSame($expected, $actual);
+    }
+
     public function test_query_log_permissions_are_restored_before_following_test_suites(): void
     {
         $originalStoragePath = $this->app->storagePath();

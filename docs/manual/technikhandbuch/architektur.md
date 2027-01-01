@@ -388,13 +388,17 @@ Die verbindlichen Kernentscheidungen und der stufenweise Migrationsplan stehen
 in [ADR 001](adr/001-organisationsmodell.md). Danach bleiben Organisation,
 Pfarrbezirk, Pfarramt, Veranstaltungsort/Gebäude, Zuständigkeit und
 Einsatzpools fachlich getrennt: `Organization` trägt die stabile
-Organisationsidentität, `District` den datierten Pfarrbezirk, `Parish` das
-Pfarramt als Büro- und Kontaktstelle, `Location` den Veranstaltungsort bzw.
-Raum und ein künftiges `buildings` das physische Gebäude. Bezirke und
-Pfarramtsstellen werden nicht zusammengeführt, sondern über die datierte
-Zuordnung `district_parish` verbunden; `street_ranges` gehören fachlich zum
-Bezirk. Pools und `poolmasters` bleiben Einsatzplanung ohne
-Organisationsrechte.
+Organisationsidentität ohne separates Statusfeld, `District` den datierten
+Pfarrbezirk, `Parish` das Pfarramt als Büro- und Kontaktstelle, `Location` den
+Veranstaltungsort bzw. Raum und ein künftiges `buildings` das physische
+Gebäude. Gebäudename und -adresse werden in der Zielphase über datierte
+`building_revisions` historisiert; `building_organization` datiert lediglich
+Eigentum/Nutzung. Bezirke und Pfarramtsstellen werden nicht zusammengeführt,
+sondern über die datierte Zuordnung `district_parish` verbunden;
+`street_ranges` gehören fachlich zum Bezirk. Pools und `poolmasters` bleiben
+Einsatzplanung ohne Organisationsrechte. Integrations- und
+Werbekanal-Konfigurationen werden ausschließlich an Organisationen gebunden
+(`organization_integrations` ohne Ortsbezug, `ad_channels.organization_id`).
 
 In #336 umgesetzt sind die Schattenmodelle `organizations`, `districts`,
 `organization_relations`, `district_organization`, `organization_user` und
@@ -403,10 +407,12 @@ In #336 umgesetzt sind die Schattenmodelle `organizations`, `districts`,
 Nachfolgerbezug und eine eindeutige Zuordnung zur Legacy-Gemeinde
 (`legacy_city_id`); `District` wird je Legacy-Pfarramt über das eindeutige
 `legacy_parish_id` gespiegelt. Hierarchie, Nutzerzuständigkeiten und
-Vertretungsrollen sind datiert (`valid_from`/`valid_to`), sodass Fusionen die
-alte Identität erhalten und aktive Zuordnungen auf die Nachfolgeorganisation
-übertragen (`OrganizationService::merge()`), während historische Abfragen
-weiterhin die alten Stände sehen.
+Vertretungsrollen sind datiert (`valid_from`/`valid_to`). `OrganizationService::merge()`
+schließt derzeit aktive `organization_user`-Zuordnungen sowie
+`organization_relations` mit der alten Organisation als Kind und überträgt
+aktive Benutzerzuordnungen; die vollständige, in ADR 001 festgelegte
+Fusionssemantik für Eltern-/Kindbeziehungen, Bezirkszuordnungen,
+Kalenderhistorie und Legacy-Gemeinderechte ist Ziel der Ausbauphasen.
 
 `OrganizationBackfillService` übernimmt Gemeinden, `parent_id`-Hierarchien,
 `city_user`, Pfarramtsbezirke, `district_organization` und `parish_user`
@@ -414,20 +420,32 @@ idempotent am Stichtag in die neuen Tabellen; die Migration stößt ihn beim
 Upgrade an. Noch nicht umgesetzt sind Orts-/Gebäudeverweise, `district_parish`,
 die Verlagerung der Straßenbereiche, eine Umstellung der Autorisierung auf
 Organisationspivots oder eine Migration der Integrationsfelder; diese
-Zielphasen sind in ADR 001 konkret abgegrenzt. Bestehende
-`CalendarDefinition`-/`CalendarConnection`-Filter auf Gemeinde-IDs bleiben
-kompatibel; `CalendarQuery` unterstützt zusätzlich `organizationIds` und löst
-sie derzeit über `legacy_city_id` auf, sodass Kalenderabfragen langfristig an
-stabile Organisationsidentitäten gebunden werden können. Die kontextbezogene
+Zielphasen sind in ADR 001 konkret abgegrenzt. Die Rollenmigration bildet
+`city_user` (`r`/`w`/`a`) verbindlich auf `organization_user`
+(`member`/`editor`/`admin`) ab und `parish_user` auf `district_user.member`;
+vor dem Umschalten wird die Gleichwertigkeit der Fähigkeiten verglichen.
+`city_user` und `parish_user` bleiben bis Phase D autoritativ.
+
+Kalenderbezüge bleiben mehrwertig: `calendar_connection_city` und
+`filters.cities` bestehen aus `city_id`/`connection_type`,
+`calendar_entry_city` und `calendar_entry_location` aus mehreren Zuordnungen
+je Eintrag. Im Zielbild ergänzen `calendar_connection_organization`,
+`calendar_entry_organization` und `filters.organizations` die
+Organisationsbindung, ohne die bestehenden Pivots durch Einzelspalten zu
+ersetzen; Leser lösen Legacy-Gemeinden über `legacy_city_id` und
+Nachfolgerketten auf. `CalendarQuery` unterstützt bereits `organizationIds`
+und löst sie derzeit über `legacy_city_id` auf. Die kontextbezogene
 Autorisierung aus #337 bleibt auf Policies/Gates und den bisherigen
 Gemeinde-/Pfarramtsrechten aufgebaut, prüft jede Anfrage neu und ist unter
 Octane/Horizon ohne prozessweiten Rechtexport ausgeführt. Tests in
 `tests/Feature/OrganizationModelFeatureTest.php`,
 `tests/Feature/OrganizationCalendarFilterFeatureTest.php`,
-`tests/Feature/ContextualAuthorizationMatrixFeatureTest.php` und
+`tests/Feature/ContextualAuthorizationMatrixFeatureTest.php`,
+`tests/Feature/OrganizationArchitectureContractFeatureTest.php` und
 `tests/Architecture/OrganizationArchitectureDocumentationTest.php` decken
 Backfill, Idempotenz, Vertretungen, Fusionen, historische Gültigkeit,
-Kalenderfilter, Autorisierungsgrenzen und die Dokumentationskonsistenz ab.
+Kalenderfilter, Autorisierungsgrenzen, Code-/Schemaprüfungen und die
+Dokumentationskonsistenz ab.
 ### Kalenderdefinitionen und externe Verbindungen
 
 Kalenderfilter liegen in `calendar_definitions` (`CalendarDefinition`) mit

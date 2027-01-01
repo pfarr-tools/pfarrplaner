@@ -97,6 +97,12 @@ class TestCommand extends Command
 
     /**
      * Remove env vars loaded from .env so phpunit.xml <env> entries are not blocked by inherited values.
+     *
+     * Die schützenden Einträge in `phpunit.xml` tragen zusätzlich
+     * `force="true"`, damit auch extern gesetzte Werte die Testisolation
+     * nicht aushebeln. Extern gesetzte Schlüssel wie `APP_KEY` und
+     * `DATABASE_KEY` werden nicht entfernt, weil sie nicht aus der
+     * Projekt-`.env` stammen.
      */
     protected function clearEnv(): void
     {
@@ -135,6 +141,11 @@ class TestCommand extends Command
 
     /**
      * Run PHPUnit with the configured options, including an optional test filter.
+     *
+     * Die Testumgebung wird über die mit `force="true"` markierten
+     * `<env>`-Einträge in `phpunit.xml` gesetzt; zuvor werden aus `.env`
+     * geladene Variablen entfernt, damit die Kindumgebung die erzwungenen
+     * Testwerte erhält.
      *
      * @return int PHPUnit process exit status.
      */
