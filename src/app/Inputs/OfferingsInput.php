@@ -33,6 +33,7 @@ namespace App\Inputs;
 use App\Models\Location;
 use App\Models\Places\City;
 use App\Models\Service;
+use App\Services\RoleService;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -65,7 +66,7 @@ class OfferingsInput extends AbstractInput
      */
     public function canEdit(): bool
     {
-        return Auth::user()?->can('gd-opfer-bearbeiten') ?? false;
+        return Auth::user()?->can(RoleService::PERMISSION_SERVICE_OFFERING) ?? false;
     }
 
     /**

@@ -33,6 +33,7 @@ namespace App\Policies;
 use App\Models\Parish;
 use App\Models\People\User;
 use App\Models\Places\City;
+use App\Services\RoleService;
 use Illuminate\Auth\Access\HandlesAuthorization;
 
 /**
@@ -57,14 +58,14 @@ class ParishPolicy
      */
     public function index(User $user)
     {
-        if ($user->hasRole('Administrator:in')) {
+        if ($user->hasRole(RoleService::ROLE_ADMIN)) {
             return true;
         }
         if ($user->isLocalAdmin) {
             return true;
         }
 
-        return $user->hasPermissionTo('pfarramt-bearbeiten');
+        return $user->hasPermissionTo(RoleService::PERMISSION_PARISH_EDIT);
     }
 
     /**
@@ -92,7 +93,7 @@ class ParishPolicy
             return true;
         }
 
-        return $user->hasPermissionTo('pfarramt-bearbeiten');
+        return $user->hasPermissionTo(RoleService::PERMISSION_PARISH_EDIT);
     }
 
     /**
@@ -104,7 +105,7 @@ class ParishPolicy
             return true;
         }
 
-        return $user->hasPermissionTo('pfarramt-bearbeiten');
+        return $user->hasPermissionTo(RoleService::PERMISSION_PARISH_EDIT);
     }
 
     /**
@@ -112,7 +113,7 @@ class ParishPolicy
      */
     public function restore(User $user, Parish $model)
     {
-        return $user->hasPermissionTo('pfarramt-bearbeiten');
+        return $user->hasPermissionTo(RoleService::PERMISSION_PARISH_EDIT);
     }
 
     /**
@@ -120,6 +121,6 @@ class ParishPolicy
      */
     public function forceDelete(User $user, Parish $model)
     {
-        return $user->hasPermissionTo('pfarramt-bearbeiten');
+        return $user->hasPermissionTo(RoleService::PERMISSION_PARISH_EDIT);
     }
 }

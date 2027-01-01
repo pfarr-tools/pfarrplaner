@@ -32,7 +32,6 @@ namespace App\Policies;
 
 use App\Models\People\User;
 use App\Models\Service;
-use App\Providers\AuthServiceProvider;
 use App\Services\RoleService;
 use Illuminate\Auth\Access\HandlesAuthorization;
 
@@ -51,7 +50,7 @@ class ServicePolicy
      */
     public function index(User $user)
     {
-        return $user->hasPermissionTo('gd-bearbeiten');
+        return $user->hasPermissionTo(RoleService::PERMISSION_SERVICE_EDIT);
     }
 
     /**
@@ -62,7 +61,7 @@ class ServicePolicy
      */
     public function viewAny(User $user)
     {
-        return $user->hasPermissionTo('gd-bearbeiten');
+        return $user->hasPermissionTo(RoleService::PERMISSION_SERVICE_EDIT);
     }
 
     /**
@@ -82,7 +81,7 @@ class ServicePolicy
      */
     public function create(User $user)
     {
-        return $user->hasPermissionTo('gd-bearbeiten');
+        return $user->hasPermissionTo(RoleService::PERMISSION_SERVICE_EDIT);
     }
 
     /**
@@ -93,16 +92,16 @@ class ServicePolicy
     public function update(User $user, Service $service)
     {
         if ($service->is_template) {
-            return $user->hasPermissionTo('gd-bearbeiten');
+            return $user->hasPermissionTo(RoleService::PERMISSION_SERVICE_EDIT);
         }
         $service->loadMissing('pastors');
         if ($service->pastors->contains($user)) {
             return true;
         }
-        if ($user->hasRole(AuthServiceProvider::ADMIN) && $this->hasCityPermission($user, $service)) {
+        if ($user->hasRole(RoleService::ROLE_ADMIN) && $this->hasCityPermission($user, $service)) {
             return true;
         }
-        if ($user->hasPermissionTo('gd-bearbeiten') && $this->hasCityPermission($user, $service)) {
+        if ($user->hasPermissionTo(RoleService::PERMISSION_SERVICE_EDIT) && $this->hasCityPermission($user, $service)) {
             return true;
         }
 
@@ -126,6 +125,53 @@ class ServicePolicy
     }
 
     /**
+     * Prüft, ob die Person zur Übernahme offener Predigeranfragen berechtigt ist.
+     *
+     * @param  User  $user  Zu prüfende Person.
+     * @return bool true für Prädikant:innen, Gottesdienstbearbeiter:innen und Pfarrer:innen.
+     */
+    public function hasPredicantClaimRole(User $user): bool
+    {
+        return $user->hasAnyRole([
+            RoleService::ROLE_PREDICANT,
+            RoleService::ROLE_WORSHIP_EDITOR,
+            RoleService::ROLE_PASTOR,
+        ]);
+    }
+
+    /**
+     * Prüft, ob eine Predigeranfrage zum aktuellen Zeitpunkt offen ist.
+     *
+     * @param  Service  $service  Zu prüfender Gottesdienst.
+     * @return bool true für heute oder künftige Gottesdienste ohne zugewiesene Pfarrer:in.
+     */
+    public function isPredicantClaimOpen(Service $service): bool
+    {
+        $hasPastors = $service->relationLoaded('pastors')
+            ? $service->pastors->isNotEmpty()
+            : $service->pastors()->exists();
+
+        return $service->need_predicant === true
+            && ! $hasPastors
+            && ($service->date?->isToday() === true || $service->date?->isFuture() === true);
+    }
+
+    /**
+     * Prüft, ob der Gottesdienst im Sichtbereich der Person liegt.
+     *
+     * @param  User  $user  Zu prüfende Person.
+     * @param  Service  $service  Zu prüfender Gottesdienst.
+     * @return bool true, wenn die Gemeinde für die Person sichtbar ist.
+     */
+    public function isPredicantClaimVisibleTo(User $user, Service $service): bool
+    {
+        return Service::query()
+            ->whereKey($service->getKey())
+            ->inCities($user->visibleCities()->pluck('cities.id'))
+            ->exists();
+    }
+
+    /**
      * Prüft, ob die Person als Prediger:in eingetragen werden darf.
      *
      * @param  User  $user  Zu prüfende Person.
@@ -134,22 +180,9 @@ class ServicePolicy
      */
     public function claimPredicant(User $user, Service $service): bool
     {
-        if (! $user->hasAnyRole([
-            RoleService::ROLE_PREDICANT,
-            'Gottesdienstbearbeiter:in',
-            RoleService::ROLE_PASTOR,
-        ])) {
-            return false;
-        }
-
-        $hasPastors = $service->relationLoaded('pastors')
-            ? $service->pastors->isNotEmpty()
-            : $service->pastors()->exists();
-
-        return $service->need_predicant === true
-            && ! $hasPastors
-            && ($service->date?->isToday() === true || $service->date?->isFuture() === true)
-            && $user->visibleCities->contains('id', $service->city_id);
+        return $this->hasPredicantClaimRole($user)
+            && $this->isPredicantClaimOpen($service)
+            && $this->isPredicantClaimVisibleTo($user, $service);
     }
 
     /**

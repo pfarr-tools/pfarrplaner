@@ -15,7 +15,6 @@ namespace App\Services;
 
 use App\Models\People\User;
 use App\Models\Places\City;
-use App\Providers\AuthServiceProvider;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Auth;
 
@@ -41,7 +40,7 @@ class UserAccessService
      */
     public function writableCities(User $user): Collection
     {
-        if (Auth::user()?->hasRole(AuthServiceProvider::SUPER) === true) {
+        if (Auth::user()?->isSuperAdmin === true) {
             return City::all();
         }
         $writableCities = $user->writableCities()->get();
@@ -133,7 +132,7 @@ class UserAccessService
      */
     public function administeredBy(User $subject, User $administrator): bool
     {
-        if ($administrator->hasRole('Super-Administrator:in')) {
+        if ($administrator->isSuperAdmin) {
             return true;
         }
         foreach ($subject->homeCities as $city) {

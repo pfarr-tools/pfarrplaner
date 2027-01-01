@@ -16,6 +16,7 @@ namespace App\Policies;
 use App\Models\People\User;
 use App\Models\Rites\Funeral;
 use App\Models\Service;
+use App\Services\RoleService;
 use Illuminate\Auth\Access\HandlesAuthorization;
 
 /**
@@ -65,7 +66,7 @@ class FuneralPolicy
      */
     public function create(User $user, ?Service $service = null): bool
     {
-        if (! $user->hasPermissionTo('gd-bearbeiten')) {
+        if (! $user->hasPermissionTo(RoleService::PERMISSION_SERVICE_EDIT)) {
             return false;
         }
 
@@ -81,7 +82,7 @@ class FuneralPolicy
      */
     public function update(User $user, ?Funeral $funeral = null): bool
     {
-        return $user->hasPermissionTo('gd-bearbeiten')
+        return $user->hasPermissionTo(RoleService::PERMISSION_SERVICE_EDIT)
             && ($funeral !== null)
             && $this->hasServicePermission($user, $funeral->service);
     }

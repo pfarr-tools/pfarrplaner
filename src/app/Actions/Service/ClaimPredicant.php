@@ -16,6 +16,7 @@ namespace App\Actions\Service;
 use App\Actions\Concerns\RunsInTransaction;
 use App\Models\People\User;
 use App\Models\Service;
+use App\Policies\ServicePolicy;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Validation\ValidationException;
@@ -35,28 +36,20 @@ class ClaimPredicant
      */
     public function claim(User $actor, Service $service): Service
     {
-        if (! $actor->hasAnyRole([
-            'Prädikant:in',
-            'Gottesdienstbearbeiter:in',
-            'Pfarrer:in',
-        ])) {
+        $policy = app(ServicePolicy::class);
+        if (! $policy->hasPredicantClaimRole($actor)) {
             throw new AuthorizationException('Keine Berechtigung zur Übernahme von Predigerdiensten.');
         }
-        $visible = Service::query()
-            ->inCities($actor->visibleCities()->pluck('cities.id'))
-            ->whereKey($service->id)
-            ->exists();
-        if (! $visible) {
+        if (! $policy->isPredicantClaimVisibleTo($actor, $service)) {
             throw new AuthorizationException('Gottesdienst liegt außerhalb der sichtbaren Gemeinden.');
         }
 
-        $claimed = $this->transaction(function () use ($service, $actor): ?Service {
+        $claimed = $this->transaction(function () use ($service, $actor, $policy): ?Service {
             $locked = Service::query()->lockForUpdate()->find($service->id);
             if (! $locked instanceof Service) {
                 return null;
             }
-            if (! ($locked->date?->isToday() === true || $locked->date?->isFuture() === true)
-                || ! ($locked->need_predicant === true && ! $locked->pastors()->exists())) {
+            if (! $policy->isPredicantClaimOpen($locked)) {
                 throw ValidationException::withMessages([
                     'service' => 'Die Predigeranfrage ist nicht mehr offen.',
                 ]);

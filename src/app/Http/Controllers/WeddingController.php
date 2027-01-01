@@ -233,7 +233,7 @@ class WeddingController extends AbstractCRUDController
         );
         $service->update(['slug' => $service->createSlug()]);
         if (! is_array($data['pastor'])) {
-            if ($user->hasRole('Pfarrer:in')) {
+            if ($user->isPastor) {
                 $service->pastors()->sync([$user->id => ['category' => 'P']]);
             }
         } else {

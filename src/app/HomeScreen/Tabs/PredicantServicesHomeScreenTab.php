@@ -53,7 +53,7 @@ class PredicantServicesHomeScreenTab extends AbstractHomeScreenTab
 
         return $user->hasAnyRole([
             RoleService::ROLE_PREDICANT,
-            'Gottesdienstbearbeiter:in',
+            RoleService::ROLE_WORSHIP_EDITOR,
             RoleService::ROLE_PASTOR,
         ]);
     }

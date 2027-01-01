@@ -140,4 +140,27 @@ class PredicantServicesFeatureTest extends TestCase
             'category' => 'P',
         ]);
     }
+
+    /** Vergangene Predigeranfragen gelten als nicht mehr offen. */
+    public function test_claim_rejects_past_service_as_not_open(): void
+    {
+        $city = City::factory()->create();
+        $user = User::factory()->create();
+        $user->cities()->attach($city);
+        $user->assignRole(RoleService::ROLE_PREDICANT);
+        $service = Service::factory()->create([
+            'city_id' => $city->id,
+            'date' => Carbon::yesterday(),
+            'need_predicant' => true,
+        ]);
+
+        $this->actingAs($user, 'api')
+            ->postJson(route('api.service.claimPredicant', $service))
+            ->assertUnprocessable();
+
+        $this->assertDatabaseMissing('service_user', [
+            'service_id' => $service->id,
+            'user_id' => $user->id,
+        ]);
+    }
 }

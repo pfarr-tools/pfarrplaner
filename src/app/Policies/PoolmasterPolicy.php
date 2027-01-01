@@ -4,6 +4,7 @@ namespace App\Policies;
 
 use App\Models\Leave\Poolmaster;
 use App\Models\People\User;
+use App\Services\RoleService;
 
 /**
  * Regelt den Zugriff auf Urlaubsvertretungen mit Selbsterlaubnis und besonderen Vertretungsrollen.
@@ -51,10 +52,10 @@ class PoolmasterPolicy
             return false;
         }
 
-        if ($user->hasPermissionTo('fremden-urlaub-bearbeiten')) {
+        if ($user->hasPermissionTo(RoleService::PERMISSION_LEAVE_EDIT_OTHERS)) {
             $cityIds = $poolmasterUser->homeCities->pluck('id');
             foreach ($user->writableCities as $city) {
-                if ($cityIds->contains($city->id) && (! $poolmasterUser->hasRole('Pfarrer:in'))) {
+                if ($cityIds->contains($city->id) && (! $poolmasterUser->isPastor)) {
                     return true;
                 }
             }

@@ -34,6 +34,7 @@ use App\Models\Location;
 use App\Models\People\Participant;
 use App\Models\Service;
 use App\Services\FileNameService;
+use App\Services\RoleService;
 use App\Support\SpreadsheetFormulaSanitizer;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Collection;
@@ -307,33 +308,33 @@ class SingleMinistryReport extends AbstractPDFDocumentReport
             }
             switch ($ministry) {
                 case 'P':
-                    if ($this->authenticatedUser()->can('gd-pfarrer-bearbeiten')) {
+                    if ($this->authenticatedUser()->can(RoleService::PERMISSION_SERVICE_PASTOR)) {
                         /** @var string $label */
                         $label = config('labels.pastor');
                         $ministries[$ministry] = $label;
                     }
                     break;
                 case 'O':
-                    if ($this->authenticatedUser()->can('gd-organist-bearbeiten')) {
+                    if ($this->authenticatedUser()->can(RoleService::PERMISSION_SERVICE_ORGANIST)) {
                         /** @var string $label */
                         $label = config('labels.organist');
                         $ministries[$ministry] = $label;
                     }
                     break;
                 case 'M':
-                    if ($this->authenticatedUser()->can('gd-mesner-bearbeiten')) {
+                    if ($this->authenticatedUser()->can(RoleService::PERMISSION_SERVICE_SACRISTAN)) {
                         /** @var string $label */
                         $label = config('labels.sacristan');
                         $ministries[$ministry] = $label;
                     }
                     break;
                 case 'A':
-                    if ($this->authenticatedUser()->can('gd-allgemein-bearbeiten')) {
+                    if ($this->authenticatedUser()->can(RoleService::PERMISSION_SERVICE_GENERAL)) {
                         $ministries[$ministry] = 'Weitere Beteiligte';
                     }
                     break;
                 default:
-                    if ($this->authenticatedUser()->can('gd-allgemein-bearbeiten')) {
+                    if ($this->authenticatedUser()->can(RoleService::PERMISSION_SERVICE_GENERAL)) {
                         $ministries[$ministry] = $ministry;
                     }
             }

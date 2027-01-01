@@ -35,6 +35,7 @@ use App\Mail\ServiceCreatedMultiple;
 use App\Models\Location;
 use App\Models\Service;
 use App\Models\Subscription;
+use App\Services\RoleService;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -61,7 +62,7 @@ class MultipleServicesInput extends AbstractInput
      */
     public function canEdit(): bool
     {
-        return Auth::user()?->can('gd-bearbeiten') ?? false;
+        return Auth::user()?->can(RoleService::PERMISSION_SERVICE_EDIT) ?? false;
     }
 
     /**

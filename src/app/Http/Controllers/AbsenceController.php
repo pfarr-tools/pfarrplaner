@@ -46,7 +46,6 @@ use App\Models\Service;
 use App\Services\BestatterAbsenceExportService;
 use App\Services\CalendarService;
 use App\Services\FuneralAvailabilityService;
-use App\Services\RoleService;
 use App\Support\SafeRedirectDestination;
 use App\Traits\HandlesAttachmentsTrait;
 use Carbon\Carbon;
@@ -115,7 +114,7 @@ class AbsenceController extends Controller
 
         $pools = $authUser->pools;
         $exportPastorIds = $authUser->getViewableAbsenceUsers()
-            ->filter(fn (User $user): bool => $user->hasRole(RoleService::ROLE_PASTOR))
+            ->filter(fn (User $user): bool => $user->isPastor)
             ->map(static fn (User $user): int => (int) $user->id)
             ->all();
         /** @var list<int> $exportPastorIds */
@@ -176,7 +175,7 @@ class AbsenceController extends Controller
         abort_if($rangeStart->diffInDays($rangeEnd) > 366, 422, 'Der Exportzeitraum darf höchstens ein Jahr umfassen.');
 
         $viewablePastorIds = $authUser->getViewableAbsenceUsers()
-            ->filter(fn (User $user): bool => $user->hasRole(RoleService::ROLE_PASTOR))
+            ->filter(fn (User $user): bool => $user->isPastor)
             ->map(static fn (User $user): int => (int) $user->id)
             ->all();
         /** @var list<int> $viewablePastorIds */
@@ -340,15 +339,8 @@ class AbsenceController extends Controller
         abort_unless($authUser instanceof User, 403);
 
         $users = $authUser->getViewableAbsenceUsers()->each->load('pools');
-        foreach ($users as $key => $user) {
-            $user->canEdit = false;
-            if (($user->id == $authUser->id)
-                || ($authUser->hasPermissionTo('fremden-urlaub-bearbeiten')
-                    && (! $user->hasRole('Pfarrer:in'))
-                    && (count($authUser->writableCities->intersect($user->homeCities)) > 0))
-            ) {
-                $user->canEdit = true;
-            }
+        foreach ($users as $user) {
+            $user->canEdit = $authUser->can('editAbsences', $user);
         }
 
         return response()->json($users);

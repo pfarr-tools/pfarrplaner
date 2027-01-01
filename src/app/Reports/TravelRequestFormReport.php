@@ -67,7 +67,7 @@ class TravelRequestFormReport extends AbstractPDFDocumentReport
      */
     public function isActive(): bool
     {
-        return $this->authenticatedUser()->hasRole('Pfarrer:in');
+        return $this->authenticatedUser()->isPastor;
     }
 
     /**

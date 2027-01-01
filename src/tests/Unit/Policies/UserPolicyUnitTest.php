@@ -165,4 +165,70 @@ class UserPolicyUnitTest extends TestCase
         $user = User::factory()->create();
         $this->assertTrue($this->policy->editAbsences($user, $user));
     }
+
+    /** Die Aktivierung folgt Gemeinde-Verwaltung oder globaler Administratorrolle. */
+    public function test_activate_in_city_requires_admin_or_city_administration(): void
+    {
+        $city = City::factory()->create();
+        $admin = User::factory()->create();
+        $admin->assignRole(RoleService::ROLE_ADMIN);
+        $localAdmin = User::factory()->create();
+        $localAdmin->cities()->attach($city->id, ['permission' => 'a']);
+        $foreignAdmin = User::factory()->create();
+        $foreignAdmin->cities()->attach(City::factory()->create()->id, ['permission' => 'a']);
+        $regular = User::factory()->create();
+
+        $this->assertTrue($this->policy->activateInCity($admin, $city));
+        $this->assertTrue($this->policy->activateInCity($localAdmin, $city));
+        $this->assertFalse($this->policy->activateInCity($foreignAdmin, $city));
+        $this->assertFalse($this->policy->activateInCity($regular, $city));
+    }
+
+    /** Wartungspatches bleiben Administrator- und Super-Administratorkonten vorbehalten. */
+    public function test_run_maintenance_patch_requires_admin_roles(): void
+    {
+        $regular = User::factory()->create();
+        $admin = User::factory()->create();
+        $admin->assignRole(RoleService::ROLE_ADMIN);
+        $superAdmin = User::factory()->create();
+        $superAdmin->assignRole(RoleService::ROLE_SUPER_ADMIN);
+
+        $this->assertFalse($this->policy->runMaintenancePatch($regular));
+        $this->assertTrue($this->policy->runMaintenancePatch($admin));
+        $this->assertTrue($this->policy->runMaintenancePatch($superAdmin));
+    }
+
+    /** Die Wiederherstellungshistorie ist nur für andere Konten und Super-Administratoren sichtbar. */
+    public function test_view_recovery_history_requires_super_admin_for_another_account(): void
+    {
+        $regular = User::factory()->create();
+        $superAdmin = User::factory()->create();
+        $superAdmin->assignRole(RoleService::ROLE_SUPER_ADMIN);
+        $other = User::factory()->create();
+
+        $this->assertFalse($this->policy->viewRecoveryHistory($regular, $other));
+        $this->assertFalse($this->policy->viewRecoveryHistory($superAdmin, $superAdmin));
+        $this->assertTrue($this->policy->viewRecoveryHistory($superAdmin, $other));
+    }
+
+    /** Die Rollenvergabe behält die historische Super-Admin-Ausnahme für Administrator:in bei. */
+    public function test_role_management_helpers_preserve_admin_role_exception(): void
+    {
+        $regular = User::factory()->create();
+        $admin = User::factory()->create();
+        $admin->assignRole(RoleService::ROLE_ADMIN);
+        $superAdmin = User::factory()->create();
+        $superAdmin->assignRole(RoleService::ROLE_SUPER_ADMIN);
+        $superAdminWithAdminRole = User::factory()->create();
+        $superAdminWithAdminRole->assignRole([RoleService::ROLE_SUPER_ADMIN, RoleService::ROLE_ADMIN]);
+
+        $this->assertFalse($this->policy->manageSuperAdminRole($regular));
+        $this->assertFalse($this->policy->manageAdminRole($regular));
+        $this->assertFalse($this->policy->manageSuperAdminRole($admin));
+        $this->assertFalse($this->policy->manageAdminRole($admin));
+        $this->assertTrue($this->policy->manageSuperAdminRole($superAdmin));
+        $this->assertTrue($this->policy->manageAdminRole($superAdmin));
+        $this->assertTrue($this->policy->manageSuperAdminRole($superAdminWithAdminRole));
+        $this->assertFalse($this->policy->manageAdminRole($superAdminWithAdminRole));
+    }
 }

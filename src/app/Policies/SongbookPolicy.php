@@ -32,6 +32,7 @@ namespace App\Policies;
 
 use App\Models\Liturgy\Songbook;
 use App\Models\People\User;
+use App\Services\RoleService;
 use Illuminate\Auth\Access\HandlesAuthorization;
 
 /**
@@ -66,7 +67,7 @@ class SongbookPolicy
      */
     public function viewAny(User $user): bool
     {
-        return $user->isAdmin || $user->isLocalAdmin || $user->hasPermissionTo('liederbuecher-bearbeiten');
+        return $user->isAdmin || $user->isLocalAdmin || $user->hasPermissionTo(RoleService::PERMISSION_SONGBOOKS_EDIT);
     }
 
     /**
@@ -74,7 +75,7 @@ class SongbookPolicy
      */
     public function view(User $user, Songbook $songbook): bool
     {
-        return $user->isAdmin || $user->isLocalAdmin || $user->hasPermissionTo('liederbuecher-bearbeiten');
+        return $user->isAdmin || $user->isLocalAdmin || $user->hasPermissionTo(RoleService::PERMISSION_SONGBOOKS_EDIT);
     }
 
     /**
@@ -82,7 +83,7 @@ class SongbookPolicy
      */
     public function create(User $user): bool
     {
-        return $user->isAdmin || $user->isLocalAdmin || $user->hasPermissionTo('liederbuecher-bearbeiten');
+        return $user->isAdmin || $user->isLocalAdmin || $user->hasPermissionTo(RoleService::PERMISSION_SONGBOOKS_EDIT);
     }
 
     /**
@@ -90,7 +91,7 @@ class SongbookPolicy
      */
     public function update(User $user, Songbook $songbook): bool
     {
-        return $user->isAdmin || $user->isLocalAdmin || $user->hasPermissionTo('liederbuecher-bearbeiten');
+        return $user->isAdmin || $user->isLocalAdmin || $user->hasPermissionTo(RoleService::PERMISSION_SONGBOOKS_EDIT);
     }
 
     /**
@@ -98,7 +99,7 @@ class SongbookPolicy
      */
     public function delete(User $user, Songbook $songbook): bool
     {
-        return $user->isAdmin || $user->isLocalAdmin || $user->hasPermissionTo('liederbuecher-bearbeiten');
+        return $user->isAdmin || $user->isLocalAdmin || $user->hasPermissionTo(RoleService::PERMISSION_SONGBOOKS_EDIT);
     }
 
     /**
@@ -106,7 +107,7 @@ class SongbookPolicy
      */
     public function restore(User $user, Songbook $songbook): bool
     {
-        return $user->isAdmin || $user->isLocalAdmin || $user->hasPermissionTo('liederbuecher-bearbeiten');
+        return $user->isAdmin || $user->isLocalAdmin || $user->hasPermissionTo(RoleService::PERMISSION_SONGBOOKS_EDIT);
     }
 
     /**
@@ -114,6 +115,6 @@ class SongbookPolicy
      */
     public function forceDelete(User $user, Songbook $songbook): bool
     {
-        return $user->isAdmin || $user->isLocalAdmin || $user->hasPermissionTo('liederbuecher-bearbeiten');
+        return $user->isAdmin || $user->isLocalAdmin || $user->hasPermissionTo(RoleService::PERMISSION_SONGBOOKS_EDIT);
     }
 }

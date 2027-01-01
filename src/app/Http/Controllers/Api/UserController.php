@@ -35,7 +35,6 @@ use App\Models\People\ListedPerson;
 use App\Models\People\Team;
 use App\Models\People\User;
 use App\Models\Places\City;
-use App\Providers\AuthServiceProvider;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -131,12 +130,7 @@ class UserController extends Controller
         Gate::authorize('create', User::class);
         $actor = Auth::user();
         abort_unless($actor instanceof User, 401);
-        abort_unless(
-            $city->administeredBy($actor)
-            || $actor->hasRole(AuthServiceProvider::ADMIN)
-            || $actor->hasRole(AuthServiceProvider::SUPER),
-            403
-        );
+        Gate::authorize('activateInCity', [User::class, $city]);
         $user->cityScopes()->syncWithoutDetaching([$city->id]);
 
         return response()->json(true);

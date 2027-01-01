@@ -31,8 +31,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\People\User;
-use App\Providers\AuthServiceProvider;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 
 /**
  * Führt Wartungspatches über ihren Routennamen aus.
@@ -64,11 +64,7 @@ class PatchController extends Controller
     {
         $user = $request->user();
         abort_unless($user instanceof User, 401);
-        abort_unless(
-            $user->hasRole(AuthServiceProvider::ADMIN)
-            || $user->hasRole(AuthServiceProvider::SUPER),
-            403
-        );
+        Gate::authorize('runMaintenancePatch', User::class);
 
         $patchClass = '\\App\\Maintenance\\Patches\\'.ucfirst($patch).'Patch';
         if (class_exists($patchClass)) {

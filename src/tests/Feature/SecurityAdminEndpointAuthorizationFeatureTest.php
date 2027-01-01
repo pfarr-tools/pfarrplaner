@@ -188,4 +188,25 @@ final class SecurityAdminEndpointAuthorizationFeatureTest extends TestCase
         self::assertDatabaseMissing('users', ['id' => $source->getKey()]);
         self::assertDatabaseHas('users', ['id' => $target->getKey()]);
     }
+
+    /** Reguläre Benutzer dürfen keine Wartungspatches ausführen. */
+    public function test_regular_user_cannot_run_maintenance_patch(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)
+            ->post('/patch/unknown')
+            ->assertForbidden();
+    }
+
+    /** Administrator:innen dürfen Wartungspatches ausführen. */
+    public function test_admin_can_run_maintenance_patch(): void
+    {
+        $admin = User::factory()->create();
+        $admin->assignRole(RoleService::ROLE_ADMIN);
+
+        $this->actingAs($admin)
+            ->post('/patch/unknown')
+            ->assertOk();
+    }
 }

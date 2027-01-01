@@ -32,6 +32,7 @@ namespace App\Policies;
 
 use App\Models\Leave\Absence;
 use App\Models\People\User;
+use App\Services\RoleService;
 use Illuminate\Auth\Access\HandlesAuthorization;
 
 /**
@@ -68,7 +69,7 @@ class AbsencePolicy
             return true;
         }
 
-        return (bool) $user->manage_absences || $user->hasPermissionTo('fremden-urlaub-bearbeiten');
+        return (bool) $user->manage_absences || $user->hasPermissionTo(RoleService::PERMISSION_LEAVE_EDIT_OTHERS);
     }
 
     /**
@@ -86,10 +87,10 @@ class AbsencePolicy
         }
 
         // via permission
-        if ($user->hasPermissionTo('fremden-urlaub-bearbeiten')) {
+        if ($user->hasPermissionTo(RoleService::PERMISSION_LEAVE_EDIT_OTHERS)) {
             $cityIds = $absenceUser->homeCities->pluck('id');
             foreach ($user->writableCities as $city) {
-                if ($cityIds->contains($city->id) && (! $absenceUser->hasRole('Pfarrer:in'))) {
+                if ($cityIds->contains($city->id) && (! $absenceUser->isPastor)) {
                     return true;
                 }
             }

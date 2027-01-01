@@ -198,7 +198,7 @@ class City extends Model
      */
     public function pastors()
     {
-        return $this->belongsToMany(User::class, 'user_home')->role('Pfarrer:in');
+        return $this->belongsToMany(User::class, 'user_home')->role(RoleService::ROLE_PASTOR);
     }
 
     /**
@@ -233,7 +233,7 @@ class City extends Model
      */
     public function administeredBy(User $user)
     {
-        if ($user->hasRole(RoleService::ROLE_SUPER_ADMIN)) {
+        if ($user->isSuperAdmin) {
             return true;
         }
         $city = $user->cities->where('id', $this->id)->first();

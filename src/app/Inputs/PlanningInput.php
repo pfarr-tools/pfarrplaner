@@ -36,6 +36,7 @@ use App\Models\People\Participant;
 use App\Models\People\Team;
 use App\Models\People\User;
 use App\Models\Service;
+use App\Services\RoleService;
 use Carbon\Carbon;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\Factory;
@@ -66,10 +67,10 @@ class PlanningInput extends AbstractInput
      */
     public function canEdit(): bool
     {
-        return Auth::user()?->can('gd-pfarrer-bearbeiten') === true ||
-            Auth::user()?->can('gd-organist-bearbeiten') === true ||
-            Auth::user()?->can('gd-mesner-bearbeiten') === true ||
-            Auth::user()?->can('gd-allgemein-bearbeiten') === true;
+        return Auth::user()?->can(RoleService::PERMISSION_SERVICE_PASTOR) === true ||
+            Auth::user()?->can(RoleService::PERMISSION_SERVICE_ORGANIST) === true ||
+            Auth::user()?->can(RoleService::PERMISSION_SERVICE_SACRISTAN) === true ||
+            Auth::user()?->can(RoleService::PERMISSION_SERVICE_GENERAL) === true;
     }
 
     /**
@@ -105,33 +106,33 @@ class PlanningInput extends AbstractInput
         foreach ($reqMinistries as $ministry) {
             switch ($ministry) {
                 case 'P':
-                    if (Auth::user()?->can('gd-pfarrer-bearbeiten') === true) {
+                    if (Auth::user()?->can(RoleService::PERMISSION_SERVICE_PASTOR) === true) {
                         /** @var string $label */
                         $label = config('labels.pastor');
                         $ministries[$ministry] = $label;
                     }
                     break;
                 case 'O':
-                    if (Auth::user()?->can('gd-organist-bearbeiten') === true) {
+                    if (Auth::user()?->can(RoleService::PERMISSION_SERVICE_ORGANIST) === true) {
                         /** @var string $label */
                         $label = config('labels.organist');
                         $ministries[$ministry] = $label;
                     }
                     break;
                 case 'M':
-                    if (Auth::user()?->can('gd-mesner-bearbeiten') === true) {
+                    if (Auth::user()?->can(RoleService::PERMISSION_SERVICE_SACRISTAN) === true) {
                         /** @var string $label */
                         $label = config('labels.sacristan');
                         $ministries[$ministry] = $label;
                     }
                     break;
                 case 'A':
-                    if (Auth::user()?->can('gd-allgemein-bearbeiten') === true) {
+                    if (Auth::user()?->can(RoleService::PERMISSION_SERVICE_GENERAL) === true) {
                         $ministries[$ministry] = 'Weitere Beteiligte';
                     }
                     break;
                 default:
-                    if (Auth::user()?->can('gd-allgemein-bearbeiten') === true || Auth::user()?->can(
+                    if (Auth::user()?->can(RoleService::PERMISSION_SERVICE_GENERAL) === true || Auth::user()?->can(
                         'gd-freie-dienste-bearbeiten'
                     ) === true) {
                         $ministries[$ministry] = $ministry;

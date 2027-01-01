@@ -17,6 +17,7 @@ use App\Models\People\User;
 use App\Models\Places\City;
 use App\Services\RoleService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Spatie\Permission\Models\Permission;
 use Tests\TestCase;
 
 class PeopleApiFeatureTest extends TestCase
@@ -128,5 +129,31 @@ class PeopleApiFeatureTest extends TestCase
 
         $response = $this->postJson(route('api.people.activate', ['user' => $target->id, 'city' => $city->id]));
         $response->assertUnauthorized();
+    }
+
+    /** Die Aktivierung erfordert eine verwaltete Gemeinde, nicht nur die allgemeine Benutzerberechtigung. */
+    public function test_activate_requires_city_administration_or_admin_role(): void
+    {
+        Permission::findOrCreate('benutzer-bearbeiten', 'web');
+        $city = City::factory()->create();
+        $otherCity = City::factory()->create();
+        $cityAdmin = User::factory()->create();
+        $cityAdmin->givePermissionTo('benutzer-bearbeiten');
+        $cityAdmin->cities()->attach($city->id, ['permission' => 'a']);
+        $admin = User::factory()->create();
+        $admin->givePermissionTo('benutzer-bearbeiten');
+        $admin->assignRole(RoleService::ROLE_ADMIN);
+        $target = User::factory()->create();
+
+        $this->actingAs($cityAdmin, 'api')
+            ->postJson(route('api.people.activate', ['user' => $target->id, 'city' => $otherCity->id]))
+            ->assertForbidden();
+        $this->postJson(route('api.people.activate', ['user' => $target->id, 'city' => $city->id]))
+            ->assertOk();
+
+        $otherTarget = User::factory()->create();
+        $this->actingAs($admin, 'api')
+            ->postJson(route('api.people.activate', ['user' => $otherTarget->id, 'city' => $otherCity->id]))
+            ->assertOk();
     }
 }

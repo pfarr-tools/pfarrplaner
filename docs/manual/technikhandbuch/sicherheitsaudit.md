@@ -612,9 +612,18 @@ Die Kalender-Read-Model-Schicht (`CalendarAccessService`,
 neue kontextbezogene Zugriffe: Filter schränken nur ein und können
 Autorisierungsgrenzen niemals erweitern; direkte UID-Abfragen nutzen dieselbe
 Prüfung wie Listen. Bestehende Policies und Rollen wurden mit dieser Einordnung
-nicht pauschal verändert. Die vollständige Ablösung aller verbliebenen
-Policy-Sonderfälle (insbesondere historische Feld- und Zeitregeln) bleibt
-schrittweise über #336/#337 zu migrieren.
+nicht pauschal verändert. Die früheren historischen Policy-Sonderfälle sind in
+die Matrix überführt: Technische Rollen- und Berechtigungskennungen liegen
+zentral in `RoleService`; Controller prüfen Capabilities über Policies und
+Accessors statt über direkte Rollenabfragen; die nicht mehr verwendeten
+feldbasierten `User`-Prüfungen (`canEdit*`, `canEditFields`) wurden entfernt.
+Die Predigerübernahme (Rolle, Zeitpunkt, offener Zustand, Sichtbarkeit) sowie
+die Urlaubsregeln (Workflow-Status, Rollen- und Gemeindeausnahmen) sind in
+`ServicePolicy` und `AbsencePolicy` zusammengeführt und durch
+`ServicePolicyUnitTest`, `AbsencePolicyUnitTest`, `UserPolicyUnitTest`,
+`PredicantServicesFeatureTest` und `PeopleApiFeatureTest` abgedeckt. Zeit- und
+objektabhängige Ausnahmen bleiben bewusst Policy-Logik und werden nicht zu
+statischen Rollen- oder Berechtigungsflags verflacht.
 
 ## Wichtige behobene Schwachstellen
 

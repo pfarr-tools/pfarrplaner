@@ -31,11 +31,12 @@
 namespace App\Services;
 
 /**
- * Hält die im Programm fest verankerten Rollenbezeichnungen.
+ * Hält die im Programm fest verankerten Rollen- und Berechtigungskennungen.
  *
- * Über die Konstanten werden Super-Administratoren, Administratoren,
- * Pfarrerinnen und Pfarrer sowie Prädikantinnen und Prädikanten eindeutig
- * angesprochen, ohne Rollenamen an mehreren Stellen zu wiederholen.
+ * Über die Konstanten werden technische Rollen und Capabilities eindeutig
+ * angesprochen, ohne Kennungen an mehreren Stellen zu wiederholen. Die
+ * Zuordnung der Rollen zu Berechtigungen bleibt ausschließlich in
+ * `config/roles.php` gepflegt.
  */
 class RoleService
 {
@@ -45,5 +46,73 @@ class RoleService
 
     public const ROLE_PASTOR = 'Pfarrer:in';
 
+    public const ROLE_DEACON = 'Diakon:in';
+
     public const ROLE_PREDICANT = 'Prädikant:in';
+
+    public const ROLE_SECRETARY = 'Gemeindesekretär:in';
+
+    public const ROLE_CHURCH_ADMIN = 'Kirchenpflege';
+
+    public const ROLE_WORSHIP_EDITOR = 'Gottesdienstbearbeiter:in';
+
+    public const ROLE_LEAVE_EDITOR = 'Urlaubsbearbeiter:in';
+
+    public const ROLE_CHURCH_COUNCIL = 'KGR';
+
+    public const ROLE_OFFERING_ADMIN = 'Opferverwaltung';
+
+    public const ROLE_STREAMING_EDITOR = 'Streaming-Bearbeiter:in';
+
+    public const PERMISSION_ADMIN = 'admin';
+
+    public const PERMISSION_USERS_EDIT = 'benutzer-bearbeiten';
+
+    public const PERMISSION_USERS_LOCAL_LIST = 'benutzerliste-lokal-sehen';
+
+    public const PERMISSION_LEAVE_EDIT_OTHERS = 'fremden-urlaub-bearbeiten';
+
+    public const PERMISSION_SERVICE_HOLY_COMMUNION = 'gd-abendmahl-bearbeiten';
+
+    public const PERMISSION_SERVICE_GENERAL = 'gd-allgemein-bearbeiten';
+
+    public const PERMISSION_SERVICE_NOTES = 'gd-anmerkungen-bearbeiten';
+
+    public const PERMISSION_SERVICE_EDIT = 'gd-bearbeiten';
+
+    public const PERMISSION_SERVICE_RITES = 'gd-kasualien-bearbeiten';
+
+    public const PERMISSION_SERVICE_RITES_READ = 'gd-kasualien-lesen';
+
+    public const PERMISSION_SERVICE_RITES_STATS = 'gd-kasualien-nur-statistik';
+
+    public const PERMISSION_SERVICE_CHILDREN = 'gd-kinderkirche-bearbeiten';
+
+    public const PERMISSION_SERVICE_DELETE = 'gd-loeschen';
+
+    public const PERMISSION_SERVICE_SACRISTAN = 'gd-mesner-bearbeiten';
+
+    public const PERMISSION_SERVICE_OFFERING = 'gd-opfer-bearbeiten';
+
+    public const PERMISSION_SERVICE_ORGANIST = 'gd-organist-bearbeiten';
+
+    public const PERMISSION_SERVICE_PASTOR = 'gd-pfarrer-bearbeiten';
+
+    public const PERMISSION_SERVICE_BAPTISM = 'gd-taufe-bearbeiten';
+
+    public const PERMISSION_CHURCH_EDIT = 'kirche-bearbeiten';
+
+    public const PERMISSION_SONGS_EDIT = 'lieder-bearbeiten';
+
+    public const PERMISSION_SONGBOOKS_EDIT = 'liederbuecher-bearbeiten';
+
+    public const PERMISSION_LOCATION_EDIT = 'ort-bearbeiten';
+
+    public const PERMISSION_PARISH_EDIT = 'pfarramt-bearbeiten';
+
+    public const PERMISSION_LEAVE_READ_PASTORS = 'pfarrer_urlaub_lesen';
+
+    public const PERMISSION_ROLES_EDIT = 'rollen-bearbeiten';
+
+    public const PERMISSION_LEAVE_READ = 'urlaub-lesen';
 }

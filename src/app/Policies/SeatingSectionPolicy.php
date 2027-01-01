@@ -15,6 +15,7 @@ namespace App\Policies;
 
 use App\Models\People\User;
 use App\Models\Seating\SeatingSection;
+use App\Services\RoleService;
 use Illuminate\Auth\Access\HandlesAuthorization;
 
 /**
@@ -35,7 +36,7 @@ class SeatingSectionPolicy
      */
     public function before(User $user, string $ability): ?bool
     {
-        return $user->hasRole('Super-Administrator:in') ? true : null;
+        return $user->hasRole(RoleService::ROLE_SUPER_ADMIN) ? true : null;
     }
 
     /**

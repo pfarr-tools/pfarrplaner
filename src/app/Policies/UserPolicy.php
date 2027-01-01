@@ -31,7 +31,7 @@
 namespace App\Policies;
 
 use App\Models\People\User;
-use App\Providers\AuthServiceProvider;
+use App\Models\Places\City;
 use App\Services\RoleService;
 use Illuminate\Auth\Access\HandlesAuthorization;
 
@@ -57,7 +57,7 @@ class UserPolicy
             return true;
         }
 
-        return $user->hasPermissionTo('benutzerliste-lokal-sehen') || $user->hasPermissionTo('benutzer-bearbeiten');
+        return $user->hasPermissionTo(RoleService::PERMISSION_USERS_LOCAL_LIST) || $user->hasPermissionTo(RoleService::PERMISSION_USERS_EDIT);
     }
 
     /**
@@ -67,7 +67,7 @@ class UserPolicy
      */
     public function view(User $user, User $model)
     {
-        return $user->hasPermissionTo('benutzer-bearbeiten');
+        return $user->hasPermissionTo(RoleService::PERMISSION_USERS_EDIT);
     }
 
     /**
@@ -81,7 +81,7 @@ class UserPolicy
             return true;
         }
 
-        return $user->hasPermissionTo('benutzer-bearbeiten');
+        return $user->hasPermissionTo(RoleService::PERMISSION_USERS_EDIT);
     }
 
     /**
@@ -91,19 +91,19 @@ class UserPolicy
      */
     public function update(User $user, User $model)
     {
-        if ($model->hasRole(AuthServiceProvider::SUPER)) {
+        if ($model->hasRole(RoleService::ROLE_SUPER_ADMIN)) {
             return false;
         }
         if ($user->id === $model->id) {
             return true;
         }
-        if ($user->hasRole(AuthServiceProvider::ADMIN)) {
+        if ($user->hasRole(RoleService::ROLE_ADMIN)) {
             return true;
         }
         if (count($user->adminCities->intersect($model->cities)) > 0) {
             return true;
         }
-        if ($user->hasPermissionTo('benutzer-bearbeiten')) {
+        if ($user->hasPermissionTo(RoleService::PERMISSION_USERS_EDIT)) {
             foreach ($model->homeCities as $city) {
                 if ($city->administeredBy($user)) {
                     return true;
@@ -121,10 +121,10 @@ class UserPolicy
      */
     public function delete(User $user, User $model)
     {
-        if ($model->hasRole(AuthServiceProvider::SUPER)) {
+        if ($model->hasRole(RoleService::ROLE_SUPER_ADMIN)) {
             return false;
         }
-        if ($user->hasRole(AuthServiceProvider::ADMIN) || $user->hasPermissionTo('benutzer-bearbeiten')) {
+        if ($user->hasRole(RoleService::ROLE_ADMIN) || $user->hasPermissionTo(RoleService::PERMISSION_USERS_EDIT)) {
             foreach ($model->homeCities as $city) {
                 if ($city->administeredBy($user)) {
                     return true;
@@ -142,7 +142,7 @@ class UserPolicy
      */
     public function restore(User $user, User $model)
     {
-        return $user->hasPermissionTo('benutzer-bearbeiten');
+        return $user->hasPermissionTo(RoleService::PERMISSION_USERS_EDIT);
     }
 
     /**
@@ -152,7 +152,7 @@ class UserPolicy
      */
     public function forceDelete(User $user, User $model)
     {
-        return $user->hasPermissionTo('benutzer-bearbeiten');
+        return $user->hasPermissionTo(RoleService::PERMISSION_USERS_EDIT);
     }
 
     /**
@@ -162,10 +162,10 @@ class UserPolicy
      */
     public function join(User $user, User $model)
     {
-        if ($user->hasRole(AuthServiceProvider::ADMIN)) {
+        if ($user->hasRole(RoleService::ROLE_ADMIN)) {
             return true;
         }
-        if ($user->hasPermissionTo('benutzer-bearbeiten')) {
+        if ($user->hasPermissionTo(RoleService::PERMISSION_USERS_EDIT)) {
             return true;
         }
     }
@@ -175,7 +175,7 @@ class UserPolicy
      */
     public function findDuplicates(User $user): bool
     {
-        return $user->hasRole(AuthServiceProvider::SUPER);
+        return $user->hasRole(RoleService::ROLE_SUPER_ADMIN);
     }
 
     /**
@@ -183,7 +183,7 @@ class UserPolicy
      */
     public function fixDuplicates(User $user): bool
     {
-        return $user->hasRole(AuthServiceProvider::SUPER);
+        return $user->hasRole(RoleService::ROLE_SUPER_ADMIN);
     }
 
     /**
@@ -192,10 +192,10 @@ class UserPolicy
      */
     public function merge(User $user, User $model): bool
     {
-        if ($model->hasRole(AuthServiceProvider::SUPER)) {
+        if ($model->hasRole(RoleService::ROLE_SUPER_ADMIN)) {
             return false;
         }
-        if ($user->hasRole(AuthServiceProvider::ADMIN)) {
+        if ($user->hasRole(RoleService::ROLE_ADMIN)) {
             return true;
         }
 
@@ -212,11 +212,68 @@ class UserPolicy
      */
     public function impersonate(User $user, User $model): bool
     {
-        if ($model->hasRole(AuthServiceProvider::SUPER)) {
+        if ($model->hasRole(RoleService::ROLE_SUPER_ADMIN)) {
             return false;
         }
 
-        return $user->hasRole(AuthServiceProvider::ADMIN);
+        return $user->hasRole(RoleService::ROLE_ADMIN);
+    }
+
+    /**
+     * Prüft, ob der Benutzer die Rolle „Super-Administrator:in“ vergeben oder entziehen darf.
+     *
+     * @param  User  $user  Anfragender Benutzer.
+     * @return bool true für Super-Administratoren.
+     */
+    public function manageSuperAdminRole(User $user): bool
+    {
+        return $user->hasRole(RoleService::ROLE_SUPER_ADMIN);
+    }
+
+    /**
+     * Prüft, ob der Benutzer die globale Rolle „Administrator:in“ vergeben oder entziehen darf.
+     *
+     * @param  User  $user  Anfragender Benutzer.
+     * @return bool true für Super-Administratoren ohne zusätzliche Administratorrolle.
+     */
+    public function manageAdminRole(User $user): bool
+    {
+        return $user->hasRole(RoleService::ROLE_SUPER_ADMIN) && ! $user->hasRole(RoleService::ROLE_ADMIN);
+    }
+
+    /**
+     * Prüft, ob der Benutzer eine Person in der angegebenen Gemeinde aktivieren darf.
+     *
+     * @param  User  $user  Anfragender Benutzer.
+     * @param  City  $city  Gemeinde, für die eine Person freigeschaltet werden soll.
+     * @return bool true bei administrativer Zuständigkeit für die Gemeinde.
+     */
+    public function activateInCity(User $user, City $city): bool
+    {
+        return $user->hasRole(RoleService::ROLE_ADMIN) || $city->administeredBy($user);
+    }
+
+    /**
+     * Prüft, ob der Benutzer Wartungspatches ausführen darf.
+     *
+     * @param  User  $user  Anfragender Benutzer.
+     * @return bool true für Administrator- und Super-Administrator-Konten.
+     */
+    public function runMaintenancePatch(User $user): bool
+    {
+        return $user->hasRole(RoleService::ROLE_ADMIN) || $user->hasRole(RoleService::ROLE_SUPER_ADMIN);
+    }
+
+    /**
+     * Prüft, ob der Benutzer die Zwei-Faktor-Wiederherstellungshistorie eines anderen Kontos sehen darf.
+     *
+     * @param  User  $user  Anfragender Benutzer.
+     * @param  User  $model  Zielkonto.
+     * @return bool true für Super-Administratoren bei einem anderen Zielkonto.
+     */
+    public function viewRecoveryHistory(User $user, User $model): bool
+    {
+        return $user->hasRole(RoleService::ROLE_SUPER_ADMIN) && $user->getKey() !== $model->getKey();
     }
 
     /** Permit a Super-Admin to recover another account's two-factor access. */
@@ -254,8 +311,8 @@ class UserPolicy
         if ($user->id == $model->id) {
             return true;
         }
-        if ($user->hasPermissionTo('fremden-urlaub-bearbeiten') || ($user->hasRole(AuthServiceProvider::ADMIN))) {
-            if (! $model->hasRole('Pfarrer:in')) {
+        if ($user->hasPermissionTo(RoleService::PERMISSION_LEAVE_EDIT_OTHERS) || ($user->hasRole(RoleService::ROLE_ADMIN))) {
+            if (! $model->isPastor) {
                 if (count($user->writableCities->intersect($model->homeCities)) > 0) {
                     return true;
                 }

@@ -135,14 +135,14 @@ class UserLeaveService
             ->pluck('id')->all();
         $ids = array_merge($ids, $newIds);
 
-        if ($user->hasRole('Pfarrer:in') || $user->hasRole('Diakon:in')) {
+        if ($user->isPastor || $user->isDeacon) {
             /** @var array<int|string> $newIds */
             $newIds = User::where(
                 function (Builder $query2) use ($user): void {
                     $query2->whereHas(
                         'roles',
                         function (Builder $query): void {
-                            $query->whereIn('name', ['Pfarrer:in', 'Diakon:in']);
+                            $query->whereIn('name', [RoleService::ROLE_PASTOR, RoleService::ROLE_DEACON]);
                         },
                     );
                     $query2->whereHas(
@@ -159,18 +159,18 @@ class UserLeaveService
             if ($poolIds->isNotEmpty()) {
                 /** @var array<int|string> $newIds */
                 $newIds = User::whereHas('roles', function (Builder $query): void {
-                    $query->whereIn('name', ['Pfarrer:in', 'Diakon:in']);
+                    $query->whereIn('name', [RoleService::ROLE_PASTOR, RoleService::ROLE_DEACON]);
                 })->whereHas('pools', function (Builder $query) use ($poolIds): void {
                     $query->whereIn('pools.id', $poolIds);
                 })->pluck('id')->all();
                 $ids = array_merge($ids, $newIds);
             }
-        } elseif ($user->hasPermissionTo('pfarrer_urlaub_lesen')) {
+        } elseif ($user->hasPermissionTo(RoleService::PERMISSION_LEAVE_READ_PASTORS)) {
             $poolIds = $user->visiblePools()->pluck('pools.id');
             if ($poolIds->isNotEmpty()) {
                 /** @var array<int|string> $newIds */
                 $newIds = User::whereHas('roles', function (Builder $query): void {
-                    $query->whereIn('name', ['Pfarrer:in', 'Diakon:in']);
+                    $query->whereIn('name', [RoleService::ROLE_PASTOR, RoleService::ROLE_DEACON]);
                 })->whereHas('pools', function (Builder $query) use ($poolIds): void {
                     $query->whereIn('pools.id', $poolIds);
                 })->pluck('id')->all();

@@ -13,10 +13,14 @@
 
 namespace Tests\Unit\Policies;
 
+use App\Models\Leave\Pool;
+use App\Models\Leave\Poolmaster;
 use App\Models\People\User;
 use App\Models\Places\City;
 use App\Models\Service;
 use App\Policies\ServicePolicy;
+use App\Services\RoleService;
+use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Spatie\Permission\Models\Permission;
 use Tests\TestCase;
@@ -122,5 +126,108 @@ class ServicePolicyUnitTest extends TestCase
         $user->cities()->attach($service->city_id, ['permission' => 'r']);
 
         $this->assertFalse($this->policy->update($user, $service));
+    }
+
+    /** Vorlagen folgen ausschließlich dem Bearbeitungsrecht und nicht der Gemeinde. */
+    public function test_template_update_requires_service_edit_permission(): void
+    {
+        $user = User::factory()->create();
+        $template = Service::factory()->create(['date' => '1978-03-05 00:00:00']);
+        $user->writableCities()->attach($template->city_id, ['permission' => 'w']);
+
+        $this->assertFalse($this->policy->update($user, $template));
+
+        $user->givePermissionTo('gd-bearbeiten');
+        $this->assertTrue($this->policy->update($user, $template));
+    }
+
+    /** Nur eine aktuell laufende Poolverantwortung erlaubt Änderungen an Gottesdiensten der Gemeinde. */
+    public function test_only_current_poolmaster_can_update_service_in_pool_city(): void
+    {
+        $city = City::factory()->create();
+        $service = Service::factory()->create(['city_id' => $city->id]);
+        $pool = Pool::factory()->create();
+        $pool->cities()->attach($city->id);
+
+        $currentMaster = User::factory()->create();
+        Poolmaster::factory()->create([
+            'pool_id' => $pool->id,
+            'user_id' => $currentMaster->id,
+            'start' => now()->subDay()->toDateString(),
+            'end' => now()->addDay()->toDateString(),
+        ]);
+        $expiredMaster = User::factory()->create();
+        Poolmaster::factory()->create([
+            'pool_id' => $pool->id,
+            'user_id' => $expiredMaster->id,
+            'start' => now()->subDays(5)->toDateString(),
+            'end' => now()->subDays(1)->toDateString(),
+        ]);
+
+        $this->assertTrue($this->policy->update($currentMaster, $service));
+        $this->assertFalse($this->policy->update($expiredMaster, $service));
+    }
+
+    /** Die Predigerübernahme prüft Rolle, offenen Zustand, Datum und Gemeindesichtbarkeit gemeinsam. */
+    public function test_predicant_claim_respects_role_open_state_date_and_city_visibility(): void
+    {
+        $city = City::factory()->create();
+        $otherCity = City::factory()->create();
+        $predicant = User::factory()->create();
+        $predicant->assignRole(RoleService::ROLE_PREDICANT);
+        $predicant->cities()->attach($city->id, ['permission' => 'r']);
+
+        $openFuture = Service::factory()->create([
+            'city_id' => $city->id,
+            'date' => Carbon::tomorrow(),
+            'need_predicant' => true,
+        ]);
+        $openToday = Service::factory()->create([
+            'city_id' => $city->id,
+            'date' => Carbon::today(),
+            'need_predicant' => true,
+        ]);
+        $closed = Service::factory()->create([
+            'city_id' => $city->id,
+            'date' => Carbon::tomorrow(),
+            'need_predicant' => false,
+        ]);
+        $past = Service::factory()->create([
+            'city_id' => $city->id,
+            'date' => Carbon::yesterday(),
+            'need_predicant' => true,
+        ]);
+        $assigned = Service::factory()->create([
+            'city_id' => $city->id,
+            'date' => Carbon::tomorrow(),
+            'need_predicant' => true,
+        ]);
+        $assigned->pastors()->attach(User::factory()->create()->id, ['category' => 'P']);
+        $foreign = Service::factory()->create([
+            'city_id' => $otherCity->id,
+            'date' => Carbon::tomorrow(),
+            'need_predicant' => true,
+        ]);
+
+        $this->assertTrue($this->policy->claimPredicant($predicant, $openFuture));
+        $this->assertTrue($this->policy->claimPredicant($predicant, $openToday));
+        $this->assertTrue($this->policy->selfAssign($predicant, $openFuture));
+        $this->assertFalse($this->policy->claimPredicant($predicant, $closed));
+        $this->assertFalse($this->policy->claimPredicant($predicant, $past));
+        $this->assertFalse($this->policy->claimPredicant($predicant, $assigned));
+        $this->assertFalse($this->policy->claimPredicant($predicant, $foreign));
+
+        $pastor = User::factory()->create();
+        $pastor->assignRole(RoleService::ROLE_PASTOR);
+        $pastor->cities()->attach($city->id, ['permission' => 'r']);
+        $worshipEditor = User::factory()->create();
+        $worshipEditor->assignRole(RoleService::ROLE_WORSHIP_EDITOR);
+        $worshipEditor->cities()->attach($city->id, ['permission' => 'r']);
+        $regular = User::factory()->create();
+        $regular->cities()->attach($city->id, ['permission' => 'r']);
+
+        $this->assertTrue($this->policy->claimPredicant($pastor, $openFuture));
+        $this->assertTrue($this->policy->claimPredicant($worshipEditor, $openFuture));
+        $this->assertFalse($this->policy->claimPredicant($regular, $openFuture));
     }
 }

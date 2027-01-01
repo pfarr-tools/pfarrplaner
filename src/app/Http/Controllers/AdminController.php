@@ -32,7 +32,6 @@ namespace App\Http\Controllers;
 
 use App\Models\People\User;
 use App\Models\Places\City;
-use App\Services\RoleService;
 use App\UI\Modules\AdminModule;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
@@ -74,7 +73,7 @@ class AdminController extends Controller
             ->reject(fn (array $module) => empty($module['group']))
             ->groupBy('group');
 
-        if ($user->hasRole(RoleService::ROLE_SUPER_ADMIN)) {
+        if ($user->isSuperAdmin) {
             $cities = City::all();
         } else {
             $cities = collect($user->writableCities)->merge($user->adminCities)->unique('id');

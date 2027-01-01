@@ -46,9 +46,9 @@ use App\Models\People\TwoFactorRecoveryAudit;
 use App\Models\People\User;
 use App\Models\Places\City;
 use App\Models\Subscription;
-use App\Providers\AuthServiceProvider;
 use App\Rules\CreatedInLocalAdminDomainRule;
 use App\Services\MinistryService;
+use App\Services\RoleService;
 use App\Services\SessionRegistryService;
 use App\Traits\HandlesAttachedImageTrait;
 use App\Traits\HandlesAttachmentsTrait;
@@ -134,10 +134,10 @@ class UserController extends Controller
                 })->orWhere(function (Builder $q) {
                     $q->whereDoesntHave('homeCities');
                 });
-            } elseif ($authUser->can('benutzer-bearbeiten')) {
+            } elseif ($authUser->can(RoleService::PERMISSION_USERS_EDIT)) {
                 // Clerk: Can only see users
                 $userQuery->where('is_official_user', true);
-            } elseif ($authUser->can('benutzerliste-lokal-sehen')) {
+            } elseif ($authUser->can(RoleService::PERMISSION_USERS_LOCAL_LIST)) {
                 // Local clerk: Can only see users from own cities
                 $cityIds = $authUser->writableCities->pluck('id');
                 $userQuery->whereHas('cities', function (Builder $q) use ($cityIds) {
@@ -221,10 +221,10 @@ class UserController extends Controller
 
         $authUser = Auth::user();
         abort_unless($authUser instanceof User, 403);
-        if ($authUser->hasRole('Super-Administrator:in')) {
+        if ($authUser->isSuperAdmin) {
             $roles = $rolesQuery->get();
         } else {
-            $roles = $rolesQuery->where('name', '!=', 'Super-Administrator:in')->get();
+            $roles = $rolesQuery->where('name', '!=', RoleService::ROLE_SUPER_ADMIN)->get();
         }
 
         return $roles->sortBy('name');
@@ -308,8 +308,7 @@ class UserController extends Controller
         $pools = $this->compactOptions($this->visibilityPoolsFor($actor));
 
         $activeTab = $request->input('tab', 'home');
-        $canViewRecoveryHistory = $actor->hasRole(AuthServiceProvider::SUPER)
-            && Auth::id() !== $compactUser['id'];
+        $canViewRecoveryHistory = Gate::forUser($actor)->allows('viewRecoveryHistory', $user);
         $canManageAccount = Gate::forUser($actor)->allows('manageAccount', $user);
         $passkeys = $canManageAccount && $user->isOfficialUser
             ? $user->passkeys()->latest()->get()->map(static fn (Passkey $passkey): array => [
@@ -393,11 +392,11 @@ class UserController extends Controller
         /** @var Collection<int, Role> $roles */
         $roles = $user->getRelation('roles');
         /** @var Collection<int, City> $adminCities */
-        $adminCities = $user->hasRole(AuthServiceProvider::SUPER)
+        $adminCities = $user->isSuperAdmin
             ? $allCities
             : $user->getRelation('adminCities');
         /** @var Collection<int, City> $writableCities */
-        $writableCities = $user->hasRole(AuthServiceProvider::SUPER)
+        $writableCities = $user->isSuperAdmin
             ? $allCities
             : $user->getRelation('writableCities');
 
@@ -460,8 +459,8 @@ class UserController extends Controller
             'needs_replacement' => $user->needs_replacement,
             'isOfficialUser' => $user->isOfficialUser,
             'isLocked' => $user->isLocked,
-            'isSuperAdmin' => $user->hasRole(AuthServiceProvider::SUPER),
-            'isPastorOrDeacon' => $user->hasAnyRole(['Pfarrer:in', 'Diakon:in']),
+            'isSuperAdmin' => $user->isSuperAdmin,
+            'isPastorOrDeacon' => $user->isPastorOrDeacon,
             'home_cities' => $this->compactIds($homeCities),
             'parishes' => $this->compactIds($parishes),
             'roles' => $this->compactIds($roles),

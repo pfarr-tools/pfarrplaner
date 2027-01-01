@@ -33,6 +33,7 @@ namespace App\Policies;
 use App\Models\Location;
 use App\Models\People\User;
 use App\Models\Places\City;
+use App\Services\RoleService;
 use Illuminate\Auth\Access\HandlesAuthorization;
 
 /**
@@ -47,10 +48,10 @@ class LocationPolicy
      */
     public function index(User $user)
     {
-        if ($user->hasRole('Administrator:in')) {
+        if ($user->hasRole(RoleService::ROLE_ADMIN)) {
             return true;
         }
-        if ($user->can('ort-bearbeiten') || $user->can('gd-opfer-bearbeiten')) {
+        if ($user->can(RoleService::PERMISSION_LOCATION_EDIT) || $user->can(RoleService::PERMISSION_SERVICE_OFFERING)) {
             return true;
         }
         if (count($user->writableCities) > 0) {
@@ -90,10 +91,10 @@ class LocationPolicy
     public function update(User $user, Location $location)
     {
         $city = $location->city;
-        if ($user->hasRole('Administrator:in') && $city?->administeredBy($user) === true) {
+        if ($user->hasRole(RoleService::ROLE_ADMIN) && $city?->administeredBy($user) === true) {
             return true;
         }
-        if ($user->can('kirche-bearbeiten') && $city !== null && $user->writableCities->contains($city)) {
+        if ($user->can(RoleService::PERMISSION_CHURCH_EDIT) && $city !== null && $user->writableCities->contains($city)) {
             return true;
         }
 
@@ -108,10 +109,10 @@ class LocationPolicy
     public function delete(User $user, Location $location)
     {
         $city = $location->city;
-        if ($user->hasRole('Administrator:in') && $city?->administeredBy($user) === true) {
+        if ($user->hasRole(RoleService::ROLE_ADMIN) && $city?->administeredBy($user) === true) {
             return true;
         }
-        if ($user->can('kirche-bearbeiten') && $city !== null && $user->writableCities->contains($city)) {
+        if ($user->can(RoleService::PERMISSION_CHURCH_EDIT) && $city !== null && $user->writableCities->contains($city)) {
             return true;
         }
 
@@ -126,10 +127,10 @@ class LocationPolicy
     public function restore(User $user, Location $location)
     {
         $city = $location->city;
-        if ($user->hasRole('Administrator:in') && $city?->administeredBy($user) === true) {
+        if ($user->hasRole(RoleService::ROLE_ADMIN) && $city?->administeredBy($user) === true) {
             return true;
         }
-        if ($user->can('kirche-bearbeiten') && $city !== null && $user->writableCities->contains($city)) {
+        if ($user->can(RoleService::PERMISSION_CHURCH_EDIT) && $city !== null && $user->writableCities->contains($city)) {
             return true;
         }
 
@@ -144,10 +145,10 @@ class LocationPolicy
     public function forceDelete(User $user, Location $location)
     {
         $city = $location->city;
-        if ($user->hasRole('Administrator:in') && $city?->administeredBy($user) === true) {
+        if ($user->hasRole(RoleService::ROLE_ADMIN) && $city?->administeredBy($user) === true) {
             return true;
         }
-        if ($user->can('kirche-bearbeiten') && $city !== null && $user->writableCities->contains($city)) {
+        if ($user->can(RoleService::PERMISSION_CHURCH_EDIT) && $city !== null && $user->writableCities->contains($city)) {
             return true;
         }
 

@@ -43,7 +43,6 @@ use App\Models\Places\City;
 use App\Models\Service;
 use App\Models\Subscription;
 use App\Models\UserSetting;
-use App\Providers\AuthServiceProvider;
 use App\Services\NameService;
 use App\Services\RoleService;
 use App\Services\SettingsService;
@@ -78,13 +77,10 @@ use Spatie\Permission\Traits\HasRoles;
 /**
  * Class User
  *
- * @property string|null $canEditFields Comma-separated editable field names.
  * @property int<0, max> $id
  * @property bool $canEdit Whether the viewing user may edit this user.
  * @property Collection<int, User> $duplicates Potential duplicate accounts.
  * @property string $fullNameText Display name for duplicate lists.
- * @property mixed $Church Legacy church flag.
- * @property mixed $General Legacy general flag.
  * @property-read \Illuminate\Database\Eloquent\Collection<int, City&object{pivot: Pivot&object{permission: string}}> $cities Cities with this user's access level.
  */
 class User extends Authenticatable implements PasskeyUser, TwoFactorAuthenticatable
@@ -121,8 +117,6 @@ class User extends Authenticatable implements PasskeyUser, TwoFactorAuthenticata
         'address',
         'phone',
         'preference_cities',
-        'canEditOfferings',
-        'canEditCC',
         'new_features',
         'manage_absences',
         'api_token',
@@ -202,7 +196,7 @@ class User extends Authenticatable implements PasskeyUser, TwoFactorAuthenticata
      */
     public function getAdminCitiesAttribute()
     {
-        if ($this->hasRole(AuthServiceProvider::SUPER)) {
+        if ($this->isSuperAdmin) {
             return City::all();
         }
 
@@ -273,6 +267,18 @@ class User extends Authenticatable implements PasskeyUser, TwoFactorAuthenticata
     public function getIsPastorAttribute()
     {
         return $this->hasRole(RoleService::ROLE_PASTOR);
+    }
+
+    /** Return whether the user has the deacon role. */
+    public function getIsDeaconAttribute(): bool
+    {
+        return $this->hasRole(RoleService::ROLE_DEACON);
+    }
+
+    /** Return whether the user is a pastor or deacon. */
+    public function getIsPastorOrDeaconAttribute(): bool
+    {
+        return $this->isPastor || $this->isDeacon;
     }
 
     /**
@@ -488,38 +494,6 @@ class User extends Authenticatable implements PasskeyUser, TwoFactorAuthenticata
         }
 
         return $can;
-    }
-
-    /**
-     * @param  string  $area  Area or field to check.
-     * @return bool
-     */
-    public function canEdit($area)
-    {
-        if (in_array($area, ['general', 'church'], true)) {
-            $property = ucfirst($area);
-
-            return $this->isAdmin || (bool) $this->$property;
-        } else {
-            return $this->canEditField($area);
-        }
-    }
-
-    /**
-     * @param  string  $field  Field to check.
-     * @return bool
-     */
-    public function canEditField($field)
-    {
-        return $this->isAdmin || in_array($field, $this->getEditableFields() ?: [], true);
-    }
-
-    /**
-     * @return list<string>
-     */
-    public function getEditableFields()
-    {
-        return explode(',', $this->canEditFields ?? '');
     }
 
     /**

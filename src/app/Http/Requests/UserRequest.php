@@ -31,6 +31,7 @@
 namespace App\Http\Requests;
 
 use App\Models\People\User;
+use App\Policies\UserPolicy;
 use App\Services\RoleService;
 use Illuminate\Foundation\Http\FormRequest;
 use Spatie\Permission\Models\Role;
@@ -172,13 +173,13 @@ class UserRequest extends FormRequest
             return $roles->all();
         }
 
-        if (! $actor->hasRole(RoleService::ROLE_SUPER_ADMIN)) {
+        $policy = app(UserPolicy::class);
+        if (! $policy->manageSuperAdminRole($actor)) {
             $roles = $roles->reject(function (mixed $item) use ($superAdminRole) {
                 return $item == $superAdminRole;
             });
         }
-        if (! $actor->hasRole(RoleService::ROLE_SUPER_ADMIN)
-            || $actor->hasRole(RoleService::ROLE_ADMIN)) {
+        if (! $policy->manageAdminRole($actor)) {
             $roles = $roles->reject(function (mixed $item) use ($adminRole) {
                 return $item == $adminRole;
             });

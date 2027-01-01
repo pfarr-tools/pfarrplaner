@@ -32,6 +32,7 @@ namespace App\Console\Commands\Install;
 
 use App\Models\People\User;
 use App\Services\RoleConfigurationSynchronizer;
+use App\Services\RoleService;
 use Illuminate\Console\Command;
 use Spatie\Permission\Models\Role;
 
@@ -66,7 +67,7 @@ class InstallAdmin extends Command
         }
 
         $synchronizer->synchronize();
-        $role = Role::where('name', 'Super-Administrator:in')->firstOrFail();
+        $role = Role::where('name', RoleService::ROLE_SUPER_ADMIN)->firstOrFail();
         $domain = parse_url(url('/'), PHP_URL_HOST);
         $host = is_string($domain) && $domain !== '' ? $domain : 'localhost';
 

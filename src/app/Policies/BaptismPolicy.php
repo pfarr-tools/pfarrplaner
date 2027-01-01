@@ -32,6 +32,7 @@ namespace App\Policies;
 
 use App\Models\People\User;
 use App\Models\Rites\Baptism;
+use App\Services\RoleService;
 use Illuminate\Auth\Access\HandlesAuthorization;
 
 /**
@@ -77,7 +78,7 @@ class BaptismPolicy
      */
     protected function mayChange(User $user, ?Baptism $baptism = null): bool
     {
-        if (! $user->hasPermissionTo('gd-bearbeiten')) {
+        if (! $user->hasPermissionTo(RoleService::PERMISSION_SERVICE_EDIT)) {
             return false;
         }
         if ($baptism === null) {
@@ -95,7 +96,7 @@ class BaptismPolicy
      */
     public function create(User $user): bool
     {
-        return $user->hasPermissionTo('gd-bearbeiten');
+        return $user->hasPermissionTo(RoleService::PERMISSION_SERVICE_EDIT);
     }
 
     /**

@@ -50,7 +50,7 @@ class CityPolicy
         if ($user->isAdmin || $user->isLocalAdmin) {
             return true;
         }
-        if ($user->can('ort-bearbeiten')) {
+        if ($user->can(RoleService::PERMISSION_LOCATION_EDIT)) {
             return true;
         }
 
@@ -94,7 +94,7 @@ class CityPolicy
      */
     public function update(User $user, City $city)
     {
-        if (($user->can('gd-opfer-bearbeiten') || $user->can('ort-bearbeiten')) && $user->writableCities->contains(
+        if (($user->can(RoleService::PERMISSION_SERVICE_OFFERING) || $user->can(RoleService::PERMISSION_LOCATION_EDIT)) && $user->writableCities->contains(
             $city
         )) {
             return true;

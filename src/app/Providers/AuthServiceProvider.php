@@ -81,6 +81,7 @@ use App\Policies\TeamPolicy;
 use App\Policies\UserPolicy;
 use App\Policies\WeddingPolicy;
 use App\Services\ApiTokenAuthenticator;
+use App\Services\RoleService;
 use Illuminate\Foundation\Support\Providers\AuthServiceProvider as ServiceProvider;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Router;
@@ -92,9 +93,16 @@ use Illuminate\Support\Facades\Gate;
  */
 class AuthServiceProvider extends ServiceProvider
 {
-    public const SUPER = 'Super-Administrator:in';
+    public const SUPER = RoleService::ROLE_SUPER_ADMIN;
 
-    public const ADMIN = 'Administrator:in';
+    public const ADMIN = RoleService::ROLE_ADMIN;
+
+    /** @var list<string> Fähigkeiten mit eigenem Zielkonto-Schutz, die der Super-Admin-Hook nicht übersteuert. */
+    private const SUBJECT_SPECIFIC_ABILITIES = [
+        'manageAccount',
+        'recoverTwoFactor',
+        'viewRecoveryHistory',
+    ];
 
     /**
      * The policy mappings for the application.
@@ -173,7 +181,9 @@ class AuthServiceProvider extends ServiceProvider
         // Super-Administrator:in can do everything except subject-specific account management.
         Gate::before(
             function (mixed $user, string $ability) {
-                if ($user instanceof User && $user->hasRole(self::SUPER) && $ability !== 'manageAccount') {
+                if ($user instanceof User
+                    && $user->hasRole(RoleService::ROLE_SUPER_ADMIN)
+                    && ! in_array($ability, self::SUBJECT_SPECIFIC_ABILITIES, true)) {
                     return true;
                 }
             }
